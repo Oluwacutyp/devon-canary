@@ -158,3 +158,40 @@ class BuildStampTests(unittest.TestCase):
         finally:
             os.environ.pop("DEVON_BUILD_SHA", None)
             if old is not None: os.environ["DEVON_BUILD_SHA"] = old
+
+class PreflightTests(unittest.TestCase):
+    def test_gateway_refuses_credential_url_no_echo(self):
+        old_gw, old_env = app._gateway, os.environ.get("GITHUB_GATEWAY")
+        try:
+            app._gateway = None
+            os.environ["GITHUB_GATEWAY"] = \
+                "https://user:SECRETTOKEN@example.com/gw?token=SECRETTOKEN"
+            with self.assertRaises(RuntimeError) as cm:
+                app.gateway()
+            self.assertEqual(str(cm.exception), "bad_input:connector_gateway")
+            self.assertNotIn("SECRETTOKEN", str(cm.exception))
+            self.assertIsNone(app._gateway)
+        finally:
+            app._gateway = old_gw
+            if old_env is None: os.environ.pop("GITHUB_GATEWAY", None)
+            else: os.environ["GITHUB_GATEWAY"] = old_env
+    def test_video_preflight_exact_mismatch_garbage(self):
+        old = os.environ.get("DEVON_BUILD_SHA")
+        try:
+            os.environ["DEVON_BUILD_SHA"] = "973be6a44f2bed89e386c0945bdc3355811fe576"
+            r = app.video_preflight("973be6a4")
+            self.assertEqual(r["expected_build_match"], "exact")
+            self.assertEqual(r["connector"], "mock")  # tests run mock
+            self.assertFalse(r["record_live_claim"])  # mock never live
+            self.assertEqual(app.video_preflight("deadbeef")
+                             ["expected_build_match"], "mismatch")
+            with self.assertRaises(ValueError) as cm:
+                app.video_preflight("garbage-secret!")
+            self.assertEqual(str(cm.exception), "bad_input:expected_build")
+            self.assertNotIn("garbage", str(cm.exception))
+            os.environ.pop("DEVON_BUILD_SHA")
+            self.assertEqual(app.video_preflight("973be6a4")
+                             ["expected_build_match"], "unconfigured")
+        finally:
+            if old is None: os.environ.pop("DEVON_BUILD_SHA", None)
+            else: os.environ["DEVON_BUILD_SHA"] = old

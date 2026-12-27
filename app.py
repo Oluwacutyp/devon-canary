@@ -118,10 +118,43 @@ def gateway():
                 raise RuntimeError("connector not connected")
             url = d["connector"]["gateway_base_url"]
         parts = urllib.parse.urlsplit(url)
-        if parts.scheme not in ("http", "https") or not parts.netloc:
-            raise RuntimeError("connector gateway invalid")
+        if (parts.scheme not in ("http", "https") or not parts.netloc
+                or parts.username or parts.password or parts.query
+                or parts.fragment or "@" in parts.netloc):
+            # Credential-bearing gateway URLs are refused, never cached/echoed:
+            # the connector attaches auth, the Sprite must not carry it.
+            raise RuntimeError("bad_input:connector_gateway")
         _gateway = url.rstrip("/")
         return _gateway
+
+def connector_status():
+    if MOCK: return "mock"
+    return "gateway-cached" if _gateway else "not-yet-discovered"
+
+def video_preflight(expected_build=None):
+    """One-tap recording preflight: exact build + mock + connector state
+    + beat order, without running a rehearsal or leaking guest data.
+    Garbage expected_build is bad_input, never echoed."""
+    stamp = build_stamp()
+    if expected_build is None:
+        match = "not_requested"
+    elif not isinstance(expected_build, str) or not re.fullmatch(
+            r"[0-9a-fA-F]{7,40}", expected_build.strip()):
+        raise ValueError("bad_input:expected_build")
+    elif stamp["build_stamp"] != "configured":
+        match = stamp["build_stamp"]  # unconfigured | invalid, named
+    else:
+        match = ("exact" if stamp["build_sha"].startswith(
+            expected_build.strip().lower())
+            or expected_build.strip().lower().startswith(stamp["build_sha"])
+            else "mismatch")
+    ready = match in ("exact", "not_requested") and not MOCK
+    return {"ok": ready, "mock": MOCK, **stamp,
+            "expected_build_match": match,
+            "connector": connector_status(),
+            "beats": ["memory", "secret_refusal", "judge_sabotage",
+                      "connector_last"],
+            "record_live_claim": bool(ready and match == "exact")}
 
 def gh(path):
     if MOCK:
@@ -161,8 +194,8 @@ def gh_req(method, path, payload=None):
         with urllib.request.urlopen(req, timeout=25) as r:
             raw = r.read(1_000_001)
     except urllib.error.HTTPError as e:
-        body = e.read(400).decode("utf-8", "replace")
-        raise RuntimeError(f"github {method} {path} -> {e.code}: {body[:200]}")
+        e.read(400)  # drain; upstream body never echoed (may carry secrets)
+        raise RuntimeError(f"github {method} {path} -> {e.code}")
     return json.loads(raw.decode("utf-8")) if raw.strip() else {}
 
 # ---- Devon births tools -------------------------------------------------
@@ -1224,8 +1257,8 @@ class H(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "mock": MOCK, **build_stamp(),
                              "sprite": os.environ.get("SPRITE_NAME", "local"),
                              "owner_key_configured": bool(OWNER_KEY),
-                             "personal": True, "model_key": MODEL_KEY, "connector": "mock" if MOCK else
-                             ("gateway-cached" if _gateway else "not-yet-discovered")})
+                             "personal": True, "model_key": MODEL_KEY,
+                             "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -1237,6 +1270,11 @@ class H(BaseHTTPRequestHandler):
                        self.headers.get("x-devon-owner-key", "")))
         elif path == "/api/catalog":
             self._json(200, {"catalog": CATALOG, "registry": sorted(REGISTRY)})
+        elif path == "/api/preflight":
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            try: self._json(200, video_preflight(
+                (qs.get("expected_build") or [None])[0]))
+            except ValueError as e: self._json(400, {"error": str(e)})
         elif path == "/api/rehearse":
             try: self._json(200, run(
                 "yo what repos am I building, any open issues? prove it, "
