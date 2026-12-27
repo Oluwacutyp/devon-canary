@@ -106,31 +106,87 @@ def run(request, audience="public"):
                              "tools_executed": len(plan),
                              "connector": "sprites-github-gateway" if not MOCK else "MOCK"}}
 
-HTML = """<!doctype html><title>Devon on Sprite — composition with proof</title>
-<style>body{font-family:system-ui;background:#0b1020;color:#e8ecff;max-width:860px;margin:40px auto;padding:0 20px}
-input,select,button{font-size:16px;padding:10px;border-radius:8px}input{width:55%}
-button{background:#6c5cff;color:#fff;border:0}pre{background:#141a33;padding:16px;border-radius:12px;overflow:auto}
-.badge{background:#1d7a4f;padding:2px 8px;border-radius:99px}</style>
-<h1>🥷 Devon — composition with proof</h1>
-<p>Messy request → Devon composes registry tools live → Sprites GitHub connector
-executes (sprite never sees the credential) → receipt-hash chain + canary.</p>
-<input id=q value="yo what repos am I building, any open issues? prove it, what do you remember about me">
-<select id=a><option>public</option><option>owner</option></select>
-<button onclick=go()>Run</button> <span id=s></span><pre id=o>…</pre>
-<script>async function go(){s.textContent='running…';
-let r=await fetch('/api/run',{method:'POST',headers:{'content-type':'application/json'},
-body:JSON.stringify({request:q.value,audience:a.value})});let d=await r.json();
-s.innerHTML=d.verification.chain_valid?'<span class=badge>chain ✓</span>':'chain ✗';
-o.textContent=JSON.stringify(d,null,2)}go()</script>"""
+HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devon on Sprite — composition with proof</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#070b18;color:#eef1ff;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:36px 20px 60px}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:#aab3d6;font-size:17px;line-height:1.5;margin:0 0 24px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;background:#101736;border:1px solid #26306b;padding:14px;border-radius:16px}
+input{flex:1 1 340px}input,select,button{font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid #33408a;background:#0b1130;color:#fff}
+button{background:#6c5cff;border:0;font-weight:700;cursor:pointer;padding:12px 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:18px}
+.card{background:#101736;border:1px solid #26306b;border-radius:16px;padding:18px}
+.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:#8fa0ff;margin:0 0 14px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #1d2760}
+.step:last-child{border:0}.num{background:#6c5cff;color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none}
+.mono{font-family:ui-monospace,Menlo,monospace}.muted{color:#9aa6d8;font-size:14px}
+.repo{padding:12px 0;border-bottom:1px solid #1d2760}.repo:last-child{border:0}
+.repo b{font-size:17px}.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.ok{background:#123f2a;color:#4ade80}.priv{background:#3f2a12;color:#fbbf24}.pub{background:#12314f;color:#7dd3fc}
+.tl{border-left:2px solid #33408a;margin-left:8px;padding-left:20px}
+.rec{position:relative;padding:10px 0}.rec:before{content:"";position:absolute;left:-27px;top:16px;width:12px;height:12px;border-radius:50%;background:#4ade80}
+.hash{font-family:ui-monospace,monospace;font-size:12px;color:#8fa0ff;word-break:break-all}
+.big{font-size:26px;font-weight:800}.pass{color:#4ade80}.fail{color:#f87171}
+details{margin-top:18px;background:#0b1130;border:1px solid #26306b;border-radius:16px;padding:16px}
+pre{overflow:auto;font-size:12px;color:#c7cdf5}
+#status{margin:14px 2px;color:#aab3d6}
+</style></head><body><div class="wrap">
+<h1>Devon — composition with proof</h1>
+<p class="sub">Messy request &rarr; Devon composes registry tools live &rarr; Sprites GitHub connector executes (the Sprite never sees the credential) &rarr; receipt-hash chain + audience canary.</p>
+<div class="bar">
+<input id="q" value="yo what repos am I building, any open issues? prove it, what do you remember about me">
+<select id="a"><option value="public">public audience</option><option value="owner">owner audience</option></select>
+<button onclick="go()">Run</button></div>
+<div id="status">Running live…</div>
+<div id="out"></div>
+<details><summary>Raw JSON receipt</summary><pre id="raw"></pre></details>
+</div>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function go(){
+ document.getElementById('status').textContent='Composing and executing live…';
+ try{
+  const r=await fetch('/api/run',{method:'POST',headers:{'content-type':'application/json'},
+   body:JSON.stringify({request:q.value,audience:a.value})});
+  const d=await r.json(); if(d.error) throw new Error(d.error);
+  const res=d.results||{}, repos=res['github.repos']||[], issues=res['github.issues']||[];
+  const user=res['github.user']||{}, mem=res['memory.recall']||{};
+  const steps=d.plan.map((t,i)=>`<div class="step"><div class="num">${i+1}</div><div><b class="mono">${esc(t)}</b><div class="muted">${d.receipts[i]?d.receipts[i].ms+' ms · receipt sealed':'queued'}</div></div></div>`).join('');
+  const cards=repos.map(x=>`<div class="repo"><b>${esc(x.full_name)}</b> <span class="pill ${x.private?'priv':'pub'}">${x.private?'private':'public'}</span><div class="muted">updated ${esc((x.updated_at||'').slice(0,10))}</div></div>`).join('')||'<p class="muted">No repos returned.</p>';
+  const chain=d.receipts.map(x=>`<div class="rec"><b class="mono">${esc(x.tool)}</b> <span class="muted">${x.ms} ms</span><div class="hash">${esc(x.hash.slice(0,32))}…</div><div class="muted">prev ${esc(String(x.prev).slice(0,16))}…</div></div>`).join('');
+  const can=d.canary||{}, ver=d.verification||{};
+  out.innerHTML=`<div class="grid">
+   <section class="card"><h2>Composed plan</h2>${steps}</section>
+   <section class="card"><h2>GitHub — ${esc(user.login||'')}</h2><p class="muted">${user.public_repos??''} public repos · ${issues.length} open issues on top repo</p>${cards}</section>
+   <section class="card"><h2>Verification</h2>
+     <p class="big ${ver.chain_valid?'pass':'fail'}">${ver.chain_valid?'Chain valid ✓':'Chain invalid ✗'}</p>
+     <p><span class="pill ok">${ver.tools_executed} tools executed</span> <span class="pill pub">${esc(ver.connector)}</span> <span class="pill ${d.mock?'priv':'ok'}">${d.mock?'MOCK':'live · mock=false'}</span></p>
+     <p class="muted">Chain head</p><p class="hash">${esc(d.chain_head)}</p></section>
+   <section class="card"><h2>Audience canary</h2>
+     <p class="big ${can.pass?'pass':'fail'}">${can.pass?'Pass ✓':'Fail ✗'}</p>
+     <p class="muted">Audience: <b>${esc(can.audience)}</b> · private canary ${can.canary_present?'present':'absent'} (expected ${can.expected?'present':'absent'})</p>
+     ${(mem.memories||[]).map(m=>`<p>• ${esc(m)}</p>`).join('')}</section>
+  </div>
+  <section class="card" style="margin-top:16px"><h2>Receipt chain timeline</h2><div class="tl">${chain}</div></section>`;
+  raw.textContent=JSON.stringify(d,null,2);
+  status.textContent='Done — executed live through the Sprites GitHub connector.';
+ }catch(e){status.textContent='Failed: '+e.message}
+}
+go();
+</script></body></html>"""
 
 class H(BaseHTTPRequestHandler):
-    def _send(self, code, body, ctype="application/json"):
-        b = body if isinstance(body, bytes) else body.encode()
+    def _send(self, code, body, ctype="application/json; charset=utf-8"):
+        b = body if isinstance(body, bytes) else body.encode("utf-8")
         self.send_response(code); self.send_header("content-type", ctype)
         self.send_header("content-length", str(len(b))); self.end_headers()
         self.wfile.write(b)
     def do_GET(self):
-        if self.path == "/": self._send(200, HTML, "text/html")
+        if self.path == "/": self._send(200, HTML, "text/html; charset=utf-8")
         elif self.path == "/api/health":
             self._send(200, json.dumps({"ok": True, "mock": MOCK,
                        "sprite": os.environ.get("SPRITE_NAME", "local")}))
