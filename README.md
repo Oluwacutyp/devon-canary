@@ -1,15 +1,25 @@
-# Devon — composition with proof, on a Fly Sprite
+# Devon — your personal agent, living on a Fly Sprite
 
 **Live demo:** https://devon-canary-camdj.sprites.app
 **Hack-mas 2026 entry** (Fly.io Sprites + GitHub connector)
 
-Devon doesn't need the tool to exist first — she composes. Give her a messy
-request and she builds an ordered plan from her tool registry, executes it
-live through the Sprites GitHub connector (the credential never enters the
-Sprite), and returns a tamper-evident, HMAC-signed receipt-hash chain plus a
-verification panel. Audience-scoped memory is proven, not claimed: a seeded
-owner-only canary appears only in key-authorized owner runs and is verifiably
-absent in public runs.
+Devon is a personal agent who *lives* on this Sprite. Talk to her in chat:
+teach her a fact ("remember that …"), reload the page — she still knows it.
+Her memory, tasks, reminders, notes, journal and wallet persist on the
+Sprite's disk (`~/.devon_home.json`), scoped per person: the owner scope
+needs the owner key, guests get their own home, and owner memory never
+leaks to public. She briefs you, checks weather/news live, plays wallet
+games, and reaches GitHub through the Sprites connector (credential never
+enters the Sprite) for repos/issues/PRs. Birth-a-tool, receipt chains and
+judge-sabotage are tools she can use — not her whole personality. Honest
+brain: no model API key is configured on the Sprite, so routing is
+deterministic + real tools, and she says so instead of faking an LLM.
+
+Try: `remember that …` · `what do you remember about me?` · `brief me` ·
+`add task: …` · `my repos` · `weather in Ikere-Ekiti` · `news` · `daily` ·
+`slots 500` · `help`
+
+---
 
 ## How it works
 

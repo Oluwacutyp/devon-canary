@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Devon composition-with-proof on a Fly Sprite.
+"""Devon — personal agent living on a Fly Sprite (Hack-mas).
+
+Chat + persistent memory/tasks/journal/wallet on Sprite disk; GitHub via
+Sprites connector; birth-organ + receipt proof kept as tools.
 
 Messy request -> Devon composes registry tools -> Sprites GitHub connector
 executes (gateway attaches credential; sprite never sees it) -> receipt-hash
@@ -672,7 +675,416 @@ def judge_api(d, write=True):
     if "budget_ms" in d: kw["budget_ms"] = d["budget_ms"]
     return judge_sabotage(action, **kw)
 
-HTML = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Devon — composition with proof</title>\n<style>\n*{box-sizing:border-box}\n:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24}\nbody{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#0a0618;overflow-x:hidden}\n.aurora{position:fixed;inset:-20%;z-index:-2;background:\n radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),\n radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),\n radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),\n radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#0a0618;\n animation:drift 18s ease-in-out infinite alternate}\n@keyframes drift{to{transform:translate(3%,-2%) scale(1.06) rotate(2deg)}}\n.gridbg{position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}\n.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 70px}\nnav{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px)}\n.logo{font-weight:900;letter-spacing:-.02em}.logo i{display:inline-block;width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--vio),var(--pink),var(--amber));margin-right:8px;animation:spin 6s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n.live{font-size:13px;color:#bef264}.live:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#a3e635;margin-right:7px;animation:pulse 1.6s infinite}\n@keyframes pulse{50%{opacity:.25;transform:scale(1.5)}}\n.hero{text-align:center;padding:64px 0 34px}\n.eyebrow{display:inline-block;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-size:13px;color:#ddd6fe}\nh1{font-size:clamp(42px,8vw,84px);line-height:.98;letter-spacing:-.04em;margin:22px 0 16px;font-weight:900}\n.grad{background:linear-gradient(90deg,var(--cyan),var(--vio),var(--pink),var(--amber),var(--lime));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}\n@keyframes shine{to{background-position:300% 0}}\n.sub{max-width:720px;margin:0 auto;color:#c4b5fd;font-size:18px;line-height:1.6}\n.bar{position:relative;display:flex;gap:10px;flex-wrap:wrap;margin:34px auto 0;max-width:900px;padding:12px;border-radius:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px)}\n.bar:before{content:"";position:absolute;inset:-1px;border-radius:22px;padding:1px;background:linear-gradient(90deg,transparent,var(--pink),var(--cyan),transparent);background-size:200% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:shine 4s linear infinite;pointer-events:none}\ninput{flex:1 1 320px}input,select,button{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff}\nbutton{background:linear-gradient(135deg,var(--vio),var(--pink));border:0;font-weight:800;cursor:pointer;transition:.25s;box-shadow:0 10px 34px rgba(236,72,153,.45)}\nbutton:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 16px 42px rgba(139,92,246,.6)}\n#status{text-align:center;color:#ddd6fe;margin:18px}\n.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}\n.card{position:relative;overflow:hidden;border-radius:24px;padding:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);transition:transform .3s,border-color .3s;animation:rise .7s both}\n.card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.35)}\n.card:before{content:"";position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),transparent 45%);opacity:0;transition:.3s;pointer-events:none}\n.card:hover:before{opacity:1}\n@keyframes rise{from{opacity:0;transform:translateY(24px)}}\n.span4{grid-column:span 4}.span2{grid-column:span 2}.span3{grid-column:span 3}.span6{grid-column:span 6}\n@media(max-width:820px){.span4,.span2,.span3{grid-column:span 6}}\n.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.16em;margin:0 0 18px;color:#c4b5fd}\n.step{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.1)}\n.step:last-child{border:0}.num{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#0a0618;flex:none}\n.n0{background:var(--cyan)}.n1{background:var(--vio);color:#fff}.n2{background:var(--pink);color:#fff}.n3{background:var(--amber)}.n4{background:var(--lime)}\n.mono{font-family:ui-monospace,Menlo,monospace}.muted{color:#b8aede;font-size:14px}\n.repo{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1)}\n.repo:last-child{border:0}.repo b{font-size:17px}\n.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800}\n.ok{background:rgba(163,230,53,.18);color:#bef264}.priv{background:rgba(251,191,36,.18);color:#fcd34d}.pub{background:rgba(34,211,238,.18);color:#67e8f9}.pink{background:rgba(236,72,153,.2);color:#f9a8d4}\n.big{font-size:38px;font-weight:900;letter-spacing:-.03em;margin:4px 0}.pass{color:#a3e635}.fail{color:#fb7185}\n.hash{font-family:ui-monospace,monospace;font-size:12px;color:#a5b4fc;word-break:break-all}\n.tl{border-left:2px solid rgba(255,255,255,.18);margin-left:8px;padding-left:22px}\n.rec{position:relative;padding:11px 0}.rec:before{content:"";position:absolute;left:-30px;top:17px;width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--pink));box-shadow:0 0 18px rgba(236,72,153,.8)}\n.marquee{overflow:hidden;white-space:nowrap;margin:44px 0 0;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}\n.marquee div{display:inline-block;animation:mq 26s linear infinite;color:#a78bfa;font-weight:700}\n@keyframes mq{to{transform:translateX(-50%)}}\ndetails{margin-top:16px;border-radius:20px;padding:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}\npre{overflow:auto;font-size:12px;color:#ddd6fe}\n</style></head><body>\n<div class="aurora"></div><div class="gridbg"></div>\n<div class="wrap">\n<nav><span class="logo"><i></i>DEVON</span><span class="live">live on a Fly Sprite · GitHub connector</span></nav>\n<header class="hero">\n<span class="eyebrow">Fly Hack-mas · composition with proof</span>\n<h1>She doesn&rsquo;t need<br>the tool to exist. <span class="grad">She births it. Ships it.</span></h1>\n<p class="sub">Ask for a tool that doesn&rsquo;t exist. Devon generates the organ, tests it on this Sprite, registers it, executes it on real data, and ships a real GitHub PR — then try sabotaging the receipt: she catches and repairs it in-frame.</p>\n<div class="bar">\n<input id="q" value="yo Devon I need a tool that scores my repos health and flags stale ones after 30 days, we dont have that — birth it and ship a PR proving it">\n<select id="a"><option value="public">public audience</option><option value="owner">owner audience</option></select>\n<input id="k" type="password" placeholder="owner key (owner only)" autocomplete="off" style="flex:0 1 200px">\n<button id="runbtn" onclick="go()">Run it →</button></div>\n</header>\n<div id="status">Composing live…</div>\n<div id="out"></div>\n<section class="card span6" style="margin-top:16px"><h2>Judge sabotage — seal, tamper, catch, repair, reexecute</h2><p class="muted">Devon seals your artifact (hash + vault + manifest). Pick a sabotage; she must catch it by hash, self-repair from the sealed vault (a poisoned vault is refused, never restored), and re-execute byte-identical. Every stage is a hash-chained receipt with measured latency. Unkeyed chain = tamper-evidence, not signer authenticity.</p><div class="bar" style="margin:0"><input id="jcontent" value="judge artifact alpha beta alpha"><select id="jmode"><option>flip_byte</option><option>truncate</option><option>swap</option><option>delete</option><option>forge_manifest</option><option>replay_receipt</option><option>tamper_vault</option></select><button onclick="judgeGo()">Sabotage the artifact</button></div><div id="jout" style="margin-top:14px"></div></section>\n<div class="marquee"><div>compose · execute · receipt · verify · canary · compose · execute · receipt · verify · canary ·&nbsp;</div></div>\n<details><summary>Raw JSON receipt</summary><pre id="raw"></pre></details>\n</div>\n<script>\nconst esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]));\ndocument.addEventListener(\'pointermove\',e=>{document.querySelectorAll(\'.card\').forEach(c=>{const r=c.getBoundingClientRect();c.style.setProperty(\'--mx\',((e.clientX-r.left)/r.width*100)+\'%\');c.style.setProperty(\'--my\',((e.clientY-r.top)/r.height*100)+\'%\')})});\nasync function verify(bundle,label){\n const r=await fetch(\'/api/verify\',{method:\'POST\',headers:{\'content-type\':\'application/json\'},body:JSON.stringify(bundle)});\n const d=await r.json();\n status.textContent=label+\': \'+(d.valid?\'VALID \\u2713 \\u2014 \':\'INVALID \\u2717 \\u2014 \')+d.reason;\n}\nasync function sabotage(){\n const t=JSON.parse(JSON.stringify(window.last));\n const r=(t.results[\'github.repos\']||[])[0]; if(r)r.full_name=\'evil/forged\';\n if(t.receipts[1])t.receipts[1].ms+=999;\n status.textContent=\'Sabotage injected: repo forged + receipt mutated. Devon checking…\';\n const t0=performance.now();\n const resp=await fetch(\'/api/repair\',{method:\'POST\',headers:{\'content-type\':\'application/json\'},body:JSON.stringify({bundle:t})});\n const d=await resp.json(); const wall=Math.round(performance.now()-t0);\n if(!d.tampered){status.textContent=\'No tamper detected?!\';return}\n status.innerHTML=\'SABOTAGE CAUGHT in \'+d.latency_ms+\' ms (wall \'+wall+\' ms) — mismatched: \'+esc(d.mismatched_tools.join(\', \')||\'receipt\')+\' · \'+esc(d.reason)+\' · repair \'+(d.repair_success?\'SUCCESS\':\'FAILED\')+\' · repair receipt chained to tamper \'+esc(d.tamper_hash.slice(0,16))+\'…\';\n if(d.repaired){window.last=d.repaired;raw.textContent=JSON.stringify(d,null,2)}\n}\nasync function judgeGo(){\n jout.textContent=\'Sealing, sabotaging (\'+jmode.value+\'), checking…\';\n try{const r=await fetch(\'/api/judge\',{method:\'POST\',headers:{\'content-type\':\'application/json\'},body:JSON.stringify({action:\'judge\',mode:jmode.value,content:jcontent.value,name:\'judge-demo\',op_id:\'ui-\'+Date.now()})});\n const d=await r.json();\n jout.innerHTML=\'<p class="big \'+(d.caught?\'pass\':\'fail\')+\'">\'+(d.caught?\'Caught ✓\':\'NOT caught ✗\')+\'</p>\'+\'<p><span class="pill pink">\'+esc(d.mode)+\'</span> <span class="pill priv">findings: \'+esc((d.findings||[]).join(\', \')||\'none\')+\'</span> \'+\'<span class="pill \'+(d.repaired?\'ok\':\'priv\')+\'">\'+(d.repaired?\'repaired from vault\':\'repair refused\')+\'</span> \'+\'<span class="pill \'+(d.identical?\'ok\':\'priv\')+\'">reexecute identical: \'+esc(d.identical)+\'</span></p>\'+\'<p class="muted">total \'+esc(d.total_latency_ms)+\' ms vs budget \'+esc(d.budget_ms)+\' ms · within=\'+esc(d.within_budget)+\' · receipts \'+esc((d.receipts||[]).join(\' → \'))+\' · chain ok=\'+esc(d.chain&&d.chain.ok)+(d.error?\' · \'+esc(d.error):\'\')+\'</p>\'+\'<p class="hash">sealed sha256 \'+esc(d.sealed_sha256||\'\')+\'</p>\';\n raw.textContent=JSON.stringify(d,null,2);\n }catch(e){jout.textContent=\'Failed: \'+e.message}\n}\nasync function go(){\n status.textContent=\'Composing and executing live…\';\n try{\n  const headers={\'content-type\':\'application/json\'}; if(k.value) headers[\'x-devon-owner-key\']=k.value;\n  const r=await fetch(\'/api/run\',{method:\'POST\',headers,body:JSON.stringify({request:q.value,audience:a.value})}); const d=await r.json(); window.last=d; if(d.error) throw new Error(d.error);\n  const res=d.results||{},repos=res[\'github.repos\']||[],issues=res[\'github.issues\']||[],user=res[\'github.user\']||{},mem=res[\'memory.recall\']||{},can=d.canary||{},ver=d.verification||{};\n  const steps=d.plan.map((t,i)=>`<div class="step"><div class="num n${i%5}">${i+1}</div><div><b class="mono">${esc(t)}</b><div class="muted">${d.receipts[i]?d.receipts[i].ms+\' ms · receipt sealed\':\'\'}</div></div></div>`).join(\'\');\n  const cards=repos.map(x=>`<div class="repo"><div><b>${esc(x.full_name)}</b><div class="muted">updated ${esc((x.updated_at||\'\').slice(0,10))}</div></div><span class="pill ${x.private?\'priv\':\'pub\'}">${x.private?\'private\':\'public\'}</span></div>`).join(\'\');\n  const chain=d.receipts.map(x=>`<div class="rec"><b class="mono">${esc(x.tool)}</b> <span class="muted">${x.ms} ms</span><div class="hash">${esc(x.hash.slice(0,40))}…</div></div>`).join(\'\');\n  out.innerHTML=`<div class="bento">\n   <section class="card span3"><h2>Composed plan — in sequence</h2>${steps}</section>\n   <section class="card span3"><h2>GitHub · ${esc(user.login||\'\')}</h2><p class="muted">${user.public_repos??\'\'} public repos · ${issues.length} open issues on top repo</p>${cards}</section>\n   <section class="card span2"><h2>Verification</h2><p class="big ${ver.chain_valid?\'pass\':\'fail\'}">${ver.chain_valid?\'Valid ✓\':\'Invalid ✗\'}</p><p><span class="pill ok">${ver.tools_executed} tools</span> <span class="pill pink">${esc(ver.connector)}</span></p><p class="pill ${d.mock?\'priv\':\'ok\'}">${d.mock?\'MOCK\':\'live · mock=false\'}</p>\n     <p><button onclick="verify(window.last,\'Re-verify signed bundle\')">Re-verify</button>\n     <button onclick="sabotage()">Sabotage it</button></p></section>\n   <section class="card span2"><h2>Audience canary</h2><p class="big ${can.pass?\'pass\':\'fail\'}">${can.pass?\'Pass ✓\':\'Fail ✗\'}</p><p class="muted">${esc(d.effective_audience||can.audience)}${d.owner_locked?\' · owner locked (no/invalid key)\':\'\'} · private memory ${can.canary_present?\'present\':\'absent\'}, expected ${can.expected?\'present\':\'absent\'}</p>${(mem.memories||[]).map(m=>`<p>• ${esc(m)}</p>`).join(\'\')}</section>\n   <section class="card span2"><h2>Chain head</h2><p class="hash" style="font-size:14px">${esc(d.chain_head)}</p><p class="muted">Tamper with any result and verification fails.</p></section>\n   ${res[\'devon.birth\']?`<section class="card span4"><h2>Organ born live — ${esc(res[\'devon.birth\'].slug)}</h2>\n     <p>${esc(res[\'devon.birth\'].desc)}</p>\n     <p><span class="pill ok">test ${esc(res[\'devon.birth\'].test_result)} · ${res[\'devon.birth\'].test_ms} ms on Sprite</span>\n     <span class="pill pink">registered in catalog (${res[\'devon.birth\'].catalog.length})</span></p>\n     <p class="hash">code sha256 ${esc(res[\'devon.birth\'].code_sha256)}</p>\n     <details><summary>Born code</summary><pre>${esc(res[\'devon.birth\'].code)}</pre></details>\n     <details><summary>Its own test</summary><pre>${esc(res[\'devon.birth\'].test_code)}</pre></details>\n     <pre>${esc(JSON.stringify(res[\'devon.birth\'].output,null,2))}</pre></section>\n   <section class="card span2"><h2>Shipped via connector</h2>\n     ${res[\'github.ship\']?`<p class="big pass">PR #${res[\'github.ship\'].pr_number}</p>\n     <p class="muted">${esc(res[\'github.ship\'].repo)} · branch <span class="mono">${esc(res[\'github.ship\'].branch)}</span>${res[\'github.ship\'].existing?\' · existing (deterministic)\':\'\'}</p>\n     <p><a href="${esc(res[\'github.ship\'].pr_url)}" target="_blank" style="color:#67e8f9;font-weight:900;font-size:19px">Open the real PR →</a></p>`:\'<p>not shipped</p>\'}\n   </section>`:\'\'}\n   <section class="card span6"><h2>Receipt chain timeline</h2><div class="tl">${chain}</div></section>\n  </div>`;\n  raw.textContent=JSON.stringify(d,null,2);\n  status.textContent=\'Done — executed live through the Sprites GitHub connector.\';\n }catch(e){status.textContent=\'Failed: \'+e.message}\n}\ngo();\n</script></body></html>\n'
+# ---- PERSONAL DEVON: she lives here --------------------------------------
+# Persistent home on the Sprite disk. Owner scope needs the owner key;
+# guests get their own scoped home keyed by a browser session id, so a
+# judge can teach her something, reload, and she still knows it — while
+# owner memory never leaks to public. Deterministic brain + real tools;
+# no model key on this Sprite, and she says so instead of faking one.
+import ast, datetime, random
+HOME_FILE = os.environ.get("DEVON_HOME") or os.path.expanduser("~/.devon_home.json")
+MODEL_KEY = any(os.environ.get(k) for k in
+                ("OPENAI_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY"))
+_home_lock = threading.Lock()
+def _blank():
+    return {"facts":[],"notes":[],"tasks":[],"reminders":[],"journal":[],
+            "chat":[],"wallet":{"balance":2500,"last_daily":"","history":[]},
+            "born":""}
+def load_home():
+    try:
+        with open(HOME_FILE, encoding="utf-8") as f: d = json.load(f)
+        if isinstance(d, dict): return d
+    except (OSError, ValueError): pass
+    return {"scopes":{}}
+def save_home(d):
+    tmp = HOME_FILE + ".tmp"
+    with open(tmp,"w",encoding="utf-8") as f: json.dump(d,f,ensure_ascii=False)
+    os.replace(tmp, HOME_FILE)
+def scope_of(session, owner_key):
+    auth = globals().get("_key_authorized")
+    if auth and auth(owner_key): return "owner", True
+    if OWNER_KEY and isinstance(owner_key,str) and owner_key and \
+            hmac.compare_digest(owner_key.encode(), OWNER_KEY.encode()): return "owner", True
+    sid = re.sub(r"[^A-Za-z0-9_-]","",str(session or ""))[:40] or "anon"
+    return "guest:"+sid, False
+def _now(): return datetime.datetime.now(datetime.timezone.utc)
+def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
+def fetch_json(url, timeout=10):
+    req = urllib.request.Request(url, headers={"User-Agent":"devon-personal"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read(500_000).decode("utf-8"))
+def tool_weather(place):
+    g = fetch_json("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
+                   + urllib.parse.quote(place))
+    if not g.get("results"): return f"I couldn't find '{place}' on the map."
+    r0 = g["results"][0]
+    w = fetch_json("https://api.open-meteo.com/v1/forecast?current="
+                   "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"
+                   f"&latitude={r0['latitude']}&longitude={r0['longitude']}")
+    c = w["current"]
+    codes={0:"clear sky",1:"mostly clear",2:"partly cloudy",3:"overcast",
+           45:"fog",51:"light drizzle",61:"rain",63:"rain",65:"heavy rain",
+           80:"rain showers",95:"thunderstorm"}
+    return (f"{r0['name']}, {r0.get('country','')}: {c['temperature_2m']}°C, "
+            f"{codes.get(c['weather_code'],'code '+str(c['weather_code']))}, "
+            f"humidity {c['relative_humidity_2m']}%, wind {c['wind_speed_10m']} km/h. "
+            f"(Open-Meteo, live)")
+def tool_news():
+    d = fetch_json("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=5")
+    lines = [f"• {h['title']} ({h.get('points',0)} pts)" for h in d["hits"]]
+    return "Top of Hacker News right now:\n" + "\n".join(lines)
+def tool_github(kind, owner):
+    if kind == "prs":
+        prs = gh(f"/repos/{SHIP_REPO}/pulls?state=open&per_page=5")
+        if not prs: return "No open PRs on devon-canary."
+        return "Open PRs:\n" + "\n".join(
+            f"• #{x['number']} {x['title']} — {x['html_url']}" for x in prs)
+    if kind == "issues":
+        repos = gh("/user/repos?sort=updated&per_page=5")
+        out=[]
+        for r in repos[:3]:
+            iss = gh(f"/repos/{r['full_name']}/issues?state=open&per_page=3")
+            out += [f"• {r['full_name']} #{i['number']} {i['title']}" for i in iss]
+        return "Open issues:\n" + ("\n".join(out) if out else "none on your recent repos 🎉")
+    user = gh("/user"); repos = gh("/user/repos?sort=updated&per_page=6")
+    if not owner: repos = [r for r in repos if not r.get("private")]
+    return (f"GitHub @{user.get('login')} — {user.get('public_repos')} public repos. "
+            "Most recent:\n" + "\n".join(
+            f"• {r['full_name']} (updated {str(r.get('updated_at'))[:10]})"
+            for r in repos))
+def tool_calc(expr):
+    tree = ast.parse(expr, mode="eval")
+    def ev(n):
+        if isinstance(n, ast.Expression): return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value,(int,float)): return n.value
+        if isinstance(n, ast.BinOp):
+            a,b = ev(n.left), ev(n.right)
+            return {ast.Add:a+b,ast.Sub:a-b,ast.Mult:a*b,ast.Div:a/b,
+                    ast.Pow:a**b,ast.Mod:a%b}[type(n.op)]
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub): return -ev(n.operand)
+        raise ValueError("bad expr")
+    return f"{expr} = {ev(tree)}"
+HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. Try:\n"
+ "• remember that my sister's birthday is in June\n"
+ "• what do you remember about me?\n"
+ "• add task: pull GoldenSwing and restart\n"
+ "• remind me to drink water tomorrow\n"
+ "• note: Septorch floor is the benchmark\n"
+ "• journal: shipped the personal rebuild today\n"
+ "• brief me  ·  weather in Ikere-Ekiti  ·  news  ·  time\n"
+ "• my repos / open issues / open PRs  (live via GitHub connector)\n"
+ "• wallet  ·  daily  ·  slots 500  ·  flip\n"
+ "• calc 15% of 240000 → calc 0.15*240000\n"
+ "• birth a tool that flags stale repos (one of my tools, not my whole personality)")
+def chat(message, session="", owner_key=""):
+    msg = clean_request(message); low = msg.lower().strip()
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); scopes = home.setdefault("scopes",{})
+        if len(scopes) > 300 and scope not in scopes:
+            for k in [k for k in scopes if k.startswith("guest:")][:50]: del scopes[k]
+        me = scopes.setdefault(scope, _blank())
+        if not me.get("born"): me["born"] = _stamp()
+        reply, tool = None, "brain"
+        def facts_text():
+            return ("\n".join("• "+f for f in me["facts"]) if me["facts"]
+                    else "nothing yet — teach me: 'remember that …'")
+        m = re.match(r"(?:please\s+)?remember(?:\s+that)?\s+(.+)", low)
+        m2 = re.match(r"my name is\s+(.+)", low) or re.match(r"i (?:live in|like|love|hate|work on|am building)\s+.+", low)
+        if m or m2:
+            fact = (m.group(1) if m else msg).strip().rstrip(".")
+            if fact not in me["facts"]: me["facts"] = (me["facts"]+[fact])[-100:]
+            reply, tool = f"Locked in. I now remember: {fact}", "memory.write"
+        elif re.search(r"what do you (remember|know) about me|recall|my facts", low):
+            reply, tool = "Here's what I remember about you:\n"+facts_text(), "memory.recall"
+        elif (m := re.match(r"forget\s+(.+)", low)):
+            before=len(me["facts"])
+            me["facts"]=[f for f in me["facts"] if m.group(1) not in f.lower()]
+            reply,tool = (f"Forgotten ({before-len(me['facts'])} fact(s) removed)."
+                          if len(me["facts"])<before else "I don't have that stored."), "memory.forget"
+        elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", low)):
+            me["notes"]=(me["notes"]+[{"t":_stamp(),"text":m.group(1)}])[-100:]
+            reply,tool = f"Noted: {m.group(1)}", "notes.write"
+        elif re.match(r"(my )?notes\b", low):
+            reply = "\n".join(f"• {n['text']} ({n['t']})" for n in me["notes"]) or "No notes yet."
+            tool="notes.read"
+        elif (m := re.match(r"(?:add task|task|todo)[:\s]+(.+)", low)):
+            me["tasks"]=(me["tasks"]+[{"text":m.group(1),"done":False,"t":_stamp()}])[-100:]
+            reply,tool = f"Task added: {m.group(1)}", "tasks.write"
+        elif (m := re.match(r"(?:done|complete|finish)\s+(\d+)", low)):
+            i=int(m.group(1))-1
+            if 0<=i<len(me["tasks"]):
+                me["tasks"][i]["done"]=True
+                reply=f"Done: {me['tasks'][i]['text']} ✔"
+            else: reply="No task with that number."
+            tool="tasks.done"
+        elif re.match(r"(my )?tasks\b|what.*to do", low):
+            reply = "\n".join(f"{i+1}. {'✔' if t['done'] else '○'} {t['text']}"
+                              for i,t in enumerate(me["tasks"])) or "No tasks. Add one: 'add task: …'"
+            tool="tasks.read"
+        elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", low)):
+            me["reminders"]=(me["reminders"]+[{"text":m.group(1),"t":_stamp()}])[-100:]
+            reply,tool = f"I'll hold that for you: {m.group(1)}", "reminders.write"
+        elif re.match(r"(my )?reminders\b", low):
+            reply = "\n".join("• "+r["text"] for r in me["reminders"]) or "No reminders held."
+            tool="reminders.read"
+        elif (m := re.match(r"journal[:\s]+(.+)", low)):
+            me["journal"]=(me["journal"]+[{"t":_stamp(),"text":m.group(1)}])[-200:]
+            reply,tool = "Journaled. Future-you will thank present-you.", "journal.write"
+        elif re.match(r"(my )?journal\b", low):
+            reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
+            tool="journal.read"
+        elif re.search(r"\b(wallet|balance)\b", low):
+            w=me["wallet"]; reply,tool = f"Wallet: ₦{w['balance']:,}. Say 'daily' to claim, 'slots 500' to play.", "wallet"
+        elif re.match(r"daily\b|claim\b", low):
+            w=me["wallet"]; today=_now().strftime("%Y-%m-%d")
+            if w["last_daily"]==today: reply="Daily already claimed today. Come back tomorrow."
+            else:
+                w["last_daily"]=today; w["balance"]+=2500
+                w["history"]=(w["history"]+[f"+2500 daily {today}"])[-50:]
+                reply=f"Daily claimed: +₦2,500 → ₦{w['balance']:,}"
+            tool="wallet.daily"
+        elif (m := re.match(r"slots?\s*(\d+)?", low)):
+            w=me["wallet"]; bet=min(int(m.group(1) or 100), w["balance"])
+            if bet<=0: reply="Wallet empty — claim your daily first."
+            else:
+                reels=[random.choice("🍒🍋🔔💎7️⃣") for _ in range(3)]
+                mult=10 if len(set(reels))==1 else 2 if len(set(reels))==2 else 0
+                delta=bet*mult-bet; w["balance"]+=delta
+                reply=f"{' '.join(reels)} — {'WIN ₦'+format(bet*mult,',') if mult else 'no match'} · wallet ₦{w['balance']:,}"
+            tool="game.slots"
+        elif re.match(r"flip\b|coin", low):
+            reply,tool = random.choice(["Heads 🪙","Tails 🪙"]), "game.flip"
+        elif re.match(r"(what.*)?(time|date|day is it)", low):
+            wat=_now()+datetime.timedelta(hours=1)
+            reply,tool = f"{wat.strftime('%A %d %B %Y, %H:%M')} WAT ({_stamp()}).", "time"
+        elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
+            try: reply=tool_weather(m.group(1).strip(" ?"))
+            except Exception: reply="Weather feed unreachable right now — I won't invent a forecast."
+            tool="weather"
+        elif re.search(r"\bnews\b|headlines", low):
+            try: reply=tool_news()
+            except Exception: reply="News feed unreachable right now."
+            tool="news"
+        elif re.search(r"pull requests|\bprs?\b", low):
+            try: reply=tool_github("prs", is_owner)
+            except Exception: reply="GitHub connector unreachable right now."
+            tool="github.prs"
+        elif re.search(r"\bissues?\b|bugs?\b", low):
+            try: reply=tool_github("issues", is_owner)
+            except Exception: reply="GitHub connector unreachable right now."
+            tool="github.issues"
+        elif re.search(r"\brepos?\b|github|projects", low):
+            try: reply=tool_github("repos", is_owner)
+            except Exception: reply="GitHub connector unreachable right now."
+            tool="github.repos"
+        elif (m := re.match(r"(?:calc|calculate)\s+(.+)", low)):
+            try: reply=tool_calc(m.group(1))
+            except Exception: reply="I can do + - * / ** % — try: calc 0.15*240000"
+            tool="calc"
+        elif _BIRTH_RE.search(msg):
+            try:
+                b=run(msg, "owner" if is_owner else "public", owner_key)
+                born=b["results"].get("devon.birth",{}); ship=b["results"].get("github.ship",{})
+                reply=(f"Born: {born.get('slug','organ')} — test {born.get('test_result')} "
+                       f"on this Sprite, registered. Shipped: {ship.get('pr_url','(no PR)')}")
+            except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
+            tool="devon.birth"
+        elif re.search(r"brief|my day|morning|status", low):
+            wat=_now()+datetime.timedelta(hours=1)
+            open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
+            reply=(f"Your brief — {wat.strftime('%A %H:%M')} WAT.\n"
+                   f"• Wallet ₦{me['wallet']['balance']:,}\n"
+                   f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
+                   f"• Reminders held: {len(me['reminders'])}\n"
+                   f"• I remember {len(me['facts'])} fact(s) about you.\n"
+                   "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
+            tool="briefing"
+        elif re.match(r"(hi|hello|hey|yo)\b", low):
+            name = next((f for f in me["facts"] if f.lower().startswith("my name is")), "")
+            reply=(f"Hey{' '+name[11:].strip() if name else ''}. I'm Devon, living on this "
+                   f"Sprite since {me['born']}. I remember {len(me['facts'])} fact(s) about "
+                   "you. Say 'brief me' or 'help'.")
+            tool="greet"
+        elif re.search(r"who are you|what are you|model|brain", low):
+            reply=("I'm Devon, a personal agent living on a Fly Sprite. My memory, tasks, "
+                   "journal and wallet persist on this Sprite's disk. Tools: GitHub via the "
+                   "Sprites connector (credential never touches this box), weather, news, "
+                   "calc, games, and I can birth missing tools. Honest bit: "
+                   + ("a model key is configured." if MODEL_KEY else
+                      "no model API key is configured on this Sprite, so my brain is "
+                      "deterministic routing + real tools — I won't fake being an LLM."))
+            tool="identity"
+        elif re.match(r"help\b|what can you do", low):
+            reply,tool = HELP, "help"
+        else:
+            words={w for w in re.findall(r"[a-z]{4,}", low)}
+            hits=[f for f in me["facts"] if words & set(re.findall(r"[a-z]{4,}", f.lower()))]
+            reply=(("From my memory of you:\n"+"\n".join("• "+x for x in hits)) if hits else
+                   "I don't have a tool or memory for that yet — and no model key here to "
+                   "improvise with. Teach me ('remember that …'), give me a task, or say "
+                   "'help' for everything I can actually do.")
+            tool="fallback"
+        me["chat"]=(me["chat"]+[{"t":_stamp(),"you":msg,"devon":reply,"tool":tool}])[-100:]
+        save_home(home)
+        state={"scope":"owner" if is_owner else "guest","since":me["born"],
+               "facts":me["facts"],"notes":me["notes"][-5:],
+               "tasks":me["tasks"],"reminders":me["reminders"][-5:],
+               "journal":me["journal"][-5:],"wallet":me["wallet"]["balance"],
+               "model_key":MODEL_KEY,"mock":MOCK}
+        return {"reply":reply,"tool":tool,"state":state}
+def personal_state(session="", owner_key=""):
+    scope,is_owner=scope_of(session,owner_key)
+    with _home_lock:
+        me=load_home().get("scopes",{}).get(scope) or _blank()
+    return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
+            "facts":me["facts"],"tasks":me["tasks"],"notes":me["notes"][-5:],
+            "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
+            "wallet":me["wallet"]["balance"],"chat":me["chat"][-20:],
+            "model_key":MODEL_KEY,"mock":MOCK}
+
+
+
+HTML = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devon — your personal agent, living on a Sprite</title>
+<style>
+*{box-sizing:border-box}:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#0a0618;min-height:100vh}
+.aurora{position:fixed;inset:-20%;z-index:-2;background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#0a0618;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(3%,-2%) scale(1.06) rotate(2deg)}}
+.gridbg{position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px)}
+.logo{font-weight:900;letter-spacing:-.02em}.logo i{display:inline-block;width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--vio),var(--pink),var(--amber));margin-right:8px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.live{font-size:13px;color:#bef264}.live:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#a3e635;margin-right:7px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25;transform:scale(1.5)}}
+.hero{text-align:center;padding:38px 0 8px}
+.eyebrow{display:inline-block;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-size:13px;color:#ddd6fe}
+h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margin:18px 0 10px;font-weight:900}
+.grad{background:linear-gradient(90deg,var(--cyan),var(--vio),var(--pink),var(--amber),var(--lime));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.sub{max-width:720px;margin:0 auto;color:#c4b5fd;font-size:17px;line-height:1.6}
+.layout{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;margin-top:26px}
+@media(max-width:880px){.layout{grid-template-columns:1fr}}
+.card{border-radius:24px;padding:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px)}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.16em;margin:0 0 12px;color:#c4b5fd}
+#chat{height:430px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.msg{max-width:86%;padding:12px 15px;border-radius:18px;line-height:1.55;white-space:pre-wrap;word-break:break-word;animation:rise .35s both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.you{align-self:flex-end;background:linear-gradient(135deg,var(--vio),var(--pink));border-bottom-right-radius:6px}
+.devon{align-self:flex-start;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-bottom-left-radius:6px}
+.tool{font-size:11px;color:#a5b4fc;margin-top:6px;font-family:ui-monospace,monospace}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{font-size:13px;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#ede9fe;cursor:pointer}
+.chip:hover{border-color:var(--pink)}
+.bar{display:flex;gap:10px;flex-wrap:wrap}
+input{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff}
+#q{flex:1 1 280px}#k{flex:0 1 170px;font-size:14px}
+button{font:inherit;font-size:16px;padding:14px 20px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 34px rgba(236,72,153,.4)}
+button:hover{transform:translateY(-1px)}
+.side{display:flex;flex-direction:column;gap:16px}
+.item{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.09);font-size:14px;line-height:1.5}
+.item:last-child{border:0}.muted{color:#b8aede;font-size:13px}
+.big{font-size:32px;font-weight:900;letter-spacing:-.03em}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(163,230,53,.18);color:#bef264}
+.pill.warn{background:rgba(251,191,36,.18);color:#fcd34d}
+a{color:#67e8f9}
+</style></head><body>
+<div class="aurora"></div><div class="gridbg"></div>
+<div class="wrap">
+<nav><span class="logo"><i></i>DEVON</span><span class="live">living on a Fly Sprite · GitHub connector · memory on disk</span></nav>
+<header class="hero">
+<span class="eyebrow">Fly Hack-mas · a personal agent that lives here</span>
+<h1>Hi, I'm Devon.<br><span class="grad">I remember you.</span></h1>
+<p class="sub">Teach me something, reload the page — I still know it. My memory, tasks,
+journal and wallet persist on this Sprite's disk. I check your GitHub through the
+Sprites connector, brief you, play, and birth tools I don't have yet.</p>
+</header>
+<div class="layout">
+<section class="card">
+<h2>Talk to Devon</h2>
+<div id="chat"></div>
+<div class="chips" id="chips"></div>
+<div class="bar">
+<input id="q" placeholder="remember that… / brief me / my repos / weather in Ikere-Ekiti" autocomplete="off">
+<input id="k" type="password" placeholder="owner key" autocomplete="off">
+<button id="send">Send →</button>
+</div>
+<p class="muted" id="brain"></p>
+</section>
+<aside class="side">
+<section class="card"><h2>What Devon remembers</h2><div id="facts"></div></section>
+<section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
+<section class="card"><h2>Wallet</h2><div class="big" id="wallet">₦—</div>
+<p class="muted">Say <b>daily</b> to claim ₦2,500 · <b>slots 500</b> to play</p></section>
+<section class="card"><h2>Journal</h2><div id="journal"></div></section>
+<section class="card"><h2>Judge sabotage</h2>
+<p class="muted">One of my tools: I seal an artifact, you sabotage it
+(tamper_vault / forge_manifest / flip_byte…), I catch + repair + re-execute.</p>
+<div class="bar"><input id="jcontent" value="judge artifact alpha beta" style="flex:1 1 140px">
+<select id="jmode" style="font:inherit;padding:12px;border-radius:14px;background:rgba(10,6,24,.55);color:#fff;border:1px solid rgba(255,255,255,.18)">
+<option>flip_byte</option><option>truncate</option><option>swap</option><option>delete</option>
+<option>forge_manifest</option><option>replay_receipt</option><option>tamper_vault</option></select>
+<button onclick="judgeGo()">Sabotage</button></div><div id="jout" class="muted" style="margin-top:10px"></div></section>
+</aside>
+</div>
+</div>
+<script>
+const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let sid=localStorage.getItem("devon-sid");
+if(!sid){sid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("devon-sid",sid)}
+const chatEl=document.getElementById("chat"),q=document.getElementById("q"),k=document.getElementById("k");
+k.value=sessionStorage.getItem("devon-owner")||"";
+function add(text,who,tool){const d=document.createElement("div");d.className="msg "+who;
+ d.innerHTML=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank">$1</a>')
+ +(tool?'<div class="tool">tool: '+esc(tool)+'</div>':"");
+ chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight}
+function render(st){if(!st)return;
+ document.getElementById("facts").innerHTML=(st.facts.length?st.facts.map(f=>'<div class="item">• '+esc(f)+'</div>').join(""):'<div class="item muted">Nothing yet — say "remember that …"</div>')
+  +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
+ const open=(st.tasks||[]).map((t,i)=>'<div class="item">'+(i+1)+'. '+(t.done?"✔":"○")+" "+esc(t.text)+'</div>').join("");
+ const rem=(st.reminders||[]).map(r=>'<div class="item">⏰ '+esc(r.text)+'</div>').join("");
+ document.getElementById("tasks").innerHTML=(open+rem)||'<div class="item muted">No tasks yet — "add task: …"</div>';
+ document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
+ document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
+ document.getElementById("brain").innerHTML=st.mock?'<span class="pill warn">MOCK MODE</span>'
+  :(st.model_key?'<span class="pill">model key configured</span>'
+   :'<span class="pill warn">honest brain: deterministic routing + real tools — no model key on this Sprite</span>');
+}
+async function send(text){const msg=(text||q.value).trim();if(!msg)return;q.value="";
+ add(msg,"you");sessionStorage.setItem("devon-owner",k.value);
+ try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
+  const r=await fetch("/api/chat",{method:"POST",headers,body:JSON.stringify({message:msg,session:sid})});
+  const d=await r.json();if(d.error)throw new Error(d.error);
+  add(d.reply,"devon",d.tool);render(d.state);
+ }catch(e){add("I hit a wall: "+e.message,"devon","error")}}
+async function judgeGo(){const jout=document.getElementById("jout");
+ jout.textContent="Sealing, sabotaging, checking…";
+ try{const r=await fetch("/api/judge",{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify({action:"judge",mode:document.getElementById("jmode").value,
+  content:document.getElementById("jcontent").value,name:"judge-demo",op_id:"ui-"+Date.now()})});
+  const d=await r.json();
+  jout.textContent=(d.caught?"Caught ✓":"NOT caught ✗")+" · "+d.mode+" · findings: "
+   +((d.findings||[]).join(", ")||"none")+" · "+(d.repaired?"repaired from vault":"repair refused")
+   +" · reexecute identical: "+d.identical+" · "+d.total_latency_ms+"ms";
+ }catch(e){jout.textContent="Failed: "+e.message}}
+document.getElementById("send").onclick=()=>send();
+q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+["brief me","remember that I am building Devon and GoldenSwing","what do you remember about me?",
+ "my repos","weather in Ikere-Ekiti","news","daily","help"].forEach(c=>{
+ const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
+ document.getElementById("chips").appendChild(b)});
+(async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
+ const r=await fetch("/api/state?session="+encodeURIComponent(sid),{headers});
+ const st=await r.json();render(st);
+ (st.chat||[]).slice(-8).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
+ if(!st.chat||!st.chat.length)add("Hey, I'm Devon — I live on this Sprite. Teach me something about you, then reload: I'll still know it. Or say 'brief me'.","devon","greet");
+}catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
+</script></body></html>
+"""
 
 class H(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype="application/json; charset=utf-8"):
@@ -698,13 +1110,17 @@ class H(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "mock": MOCK,
                              "sprite": os.environ.get("SPRITE_NAME", "local"),
                              "owner_key_configured": bool(OWNER_KEY),
-                             "connector": "mock" if MOCK else
+                             "personal": True, "model_key": MODEL_KEY, "connector": "mock" if MOCK else
                              ("gateway-cached" if _gateway else "not-yet-discovered")})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
             try: self._json(200, judge_api(q, write=False))
             except ValueError as e: self._json(400, {"error": str(e)})
+        elif path == "/api/state":
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            self._json(200, personal_state((qs.get("session") or [""])[0],
+                       self.headers.get("x-devon-owner-key", "")))
         elif path == "/api/catalog":
             self._json(200, {"catalog": CATALOG, "registry": sorted(REGISTRY)})
         elif path == "/api/rehearse":
@@ -728,7 +1144,10 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         try:
             d = self._body()
-            if path == "/api/run":
+            if path == "/api/chat":
+                self._json(200, chat(d.get("message", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", "")))
+            elif path == "/api/run":
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),
                                     self.headers.get("x-devon-owner-key", "")))
