@@ -8,7 +8,10 @@ teach her a fact ("remember that …"), reload the page — she still knows it.
 Her memory, tasks, reminders, notes, journal and wallet persist on the
 Sprite's disk (`~/.devon_home.json`), scoped per person: the owner scope
 needs the owner key, guests get their own home, and owner memory never
-leaks to public. She briefs you, checks weather/news live, plays wallet
+leaks to public. She learns each user — name/city/timezone/language —
+with supersession ("call me Adaeze" replaces "my name is Ada" as current,
+old value kept in history, never recalled as current); nothing about a
+user is hardcoded, and secret-shaped chat is refused, never stored/echoed. She briefs you, checks weather/news live, plays wallet
 games, and reaches GitHub through the Sprites connector (credential never
 enters the Sprite) for repos/issues/PRs. Birth-a-tool, receipt chains and
 judge-sabotage are tools she can use — not her whole personality. Honest
@@ -60,7 +63,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (31 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (38 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -73,14 +76,17 @@ restarts) in the Sprite env, then just `python3 app.py`.
 
 ## 60-second demo script
 
-1. (0–10s) Open live URL. "Devon doesn't need the tool to exist first — she composes."
-2. (10–25s) Messy request, audience=public, Run. Plan appears and executes
-   live through the Sprites GitHub connector — no credential in the Sprite.
-3. (25–40s) Receipt chain: each step hash-linked, verification panel chain ✓.
-   Hit **Tamper test**: forged copy → INVALID; **Re-verify** → VALID.
-4. (40–55s) Switch audience to owner *without* the key, rerun: owner locked,
-   canary absent. Enter the owner key, rerun: canary appears only now.
-5. (55–60s) "Composition with proof, on a Sprite. Devon."
+1. (0–15s) Open live URL, say "hi" — Devon asks who you are. "My name is
+   Ada", "i live in Lagos", "my timezone is Africa/Lagos", "remember that
+   my sister's birthday is in June". Reload — she still knows you.
+2. (15–30s) "Call me Adaeze" → superseded, history kept. "Brief me" →
+   your tasks/reminders/wallet in *your* timezone. "Weather in Lagos",
+   "news", "daily".
+3. (30–45s) "My repos" / "open issues" — live through the Sprites GitHub
+   connector, credential never on the Sprite; guests never see private
+   repos/issues, owner scope needs the owner key.
+4. (45–60s) One tool, not her personality: Judge sabotage card — seal,
+   sabotage, she catches + repairs + re-executes. "Devon lives here."
 
 ## Births-and-ships + sabotage-repair
 

@@ -687,14 +687,59 @@ MODEL_KEY = any(os.environ.get(k) for k in
                 ("OPENAI_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY"))
 _home_lock = threading.Lock()
 def _blank():
-    return {"facts":[],"notes":[],"tasks":[],"reminders":[],"journal":[],
-            "chat":[],"wallet":{"balance":2500,"last_daily":"","history":[]},
+    return {"facts":[],"identity":{},"fact_history":[],"notes":[],"tasks":[],
+            "reminders":[],"journal":[],"chat":[],
+            "wallet":{"balance":2500,"last_daily":"","history":[]},
             "born":""}
+_SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
+                        r"\s*[:=]\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
+                        r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
+def _secret_shaped(text): return bool(_SECRET_RE.search(str(text)))
+_IDENTITY_PATTERNS = [
+    ("name", re.compile(r"(?i)^(?:my name is|call me)\s+(.+)$")),
+    ("timezone", re.compile(r"(?i)^my timezone is\s+(\S+)$")),
+    ("city", re.compile(r"(?i)^i live in\s+(.+)$")),
+    ("language", re.compile(r"(?i)^my language is\s+(.+)$")),
+    ("pronouns", re.compile(r"(?i)^my pronouns are\s+(.+)$")),
+    ("currency", re.compile(r"(?i)^my currency is\s+(.+)$")),
+]
+def _learn_identity(me, text):
+    """Learn one identity field, superseding the prior value for that
+    field only; old value moves to fact_history, never recalled current."""
+    for field, pat in _IDENTITY_PATTERNS:
+        m = pat.match(text.strip().rstrip("."))
+        if not m: continue
+        new = m.group(1).strip()
+        if field == "timezone":
+            try:
+                from zoneinfo import ZoneInfo; ZoneInfo(new)
+            except Exception: return ("timezone-invalid", None, new)
+        old = me.setdefault("identity", {}).get(field)
+        if old == new: return (field, old, new)
+        if old is not None:
+            me.setdefault("fact_history", []).append(
+                {"field": field, "was": old, "now": new, "t": _stamp()})
+            me["fact_history"] = me["fact_history"][-100:]
+        me["identity"][field] = new
+        return (field, old, new)
+    return None
+def _local_now(me):
+    tz = (me.get("identity") or {}).get("timezone")
+    if tz:
+        try:
+            from zoneinfo import ZoneInfo
+            return _now().astimezone(ZoneInfo(tz)), tz
+        except Exception: pass
+    return _now(), "UTC (teach me: 'my timezone is Africa/Lagos')"
 def load_home():
     try:
         with open(HOME_FILE, encoding="utf-8") as f: d = json.load(f)
         if isinstance(d, dict): return d
-    except (OSError, ValueError): pass
+    except ValueError:
+        try: os.replace(HOME_FILE, HOME_FILE + ".corrupt-" +
+                        _now().strftime("%Y%m%d%H%M%S"))
+        except OSError: pass
+    except OSError: pass
     return {"scopes":{}}
 def save_home(d):
     tmp = HOME_FILE + ".tmp"
@@ -705,7 +750,9 @@ def scope_of(session, owner_key):
     if auth and auth(owner_key): return "owner", True
     if OWNER_KEY and isinstance(owner_key,str) and owner_key and \
             hmac.compare_digest(owner_key.encode(), OWNER_KEY.encode()): return "owner", True
-    sid = re.sub(r"[^A-Za-z0-9_-]","",str(session or ""))[:40] or "anon"
+    sid = re.sub(r"[^A-Za-z0-9_-]","",str(session or ""))[:40]
+    if len(sid) < 8:  # no/short session: fresh unguessable home,
+        sid = secrets.token_urlsafe(18)  # returned in state.session
     return "guest:"+sid, False
 def _now(): return datetime.datetime.now(datetime.timezone.utc)
 def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
@@ -741,6 +788,7 @@ def tool_github(kind, owner):
             f"• #{x['number']} {x['title']} — {x['html_url']}" for x in prs)
     if kind == "issues":
         repos = gh("/user/repos?sort=updated&per_page=5")
+        if not owner: repos = [r for r in repos if not r.get("private")]
         out=[]
         for r in repos[:3]:
             iss = gh(f"/repos/{r['full_name']}/issues?state=open&per_page=3")
@@ -759,8 +807,12 @@ def tool_calc(expr):
         if isinstance(n, ast.Constant) and isinstance(n.value,(int,float)): return n.value
         if isinstance(n, ast.BinOp):
             a,b = ev(n.left), ev(n.right)
-            return {ast.Add:a+b,ast.Sub:a-b,ast.Mult:a*b,ast.Div:a/b,
+            if isinstance(n.op, ast.Pow) and (abs(b) > 64 or abs(a) > 1e6):
+                raise ValueError("pow too large")
+            out = {ast.Add:a+b,ast.Sub:a-b,ast.Mult:a*b,ast.Div:a/b,
                     ast.Pow:a**b,ast.Mod:a%b}[type(n.op)]
+            if abs(out) > 1e18: raise ValueError("result too large")
+            return out
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub): return -ev(n.operand)
         raise ValueError("bad expr")
     return f"{expr} = {ev(tree)}"
@@ -784,15 +836,39 @@ def chat(message, session="", owner_key=""):
         if len(scopes) > 300 and scope not in scopes:
             for k in [k for k in scopes if k.startswith("guest:")][:50]: del scopes[k]
         me = scopes.setdefault(scope, _blank())
+        for k, v in _blank().items(): me.setdefault(k, v)
         if not me.get("born"): me["born"] = _stamp()
         reply, tool = None, "brain"
         def facts_text():
             return ("\n".join("• "+f for f in me["facts"]) if me["facts"]
                     else "nothing yet — teach me: 'remember that …'")
-        m = re.match(r"(?:please\s+)?remember(?:\s+that)?\s+(.+)", low)
-        m2 = re.match(r"my name is\s+(.+)", low) or re.match(r"i (?:live in|like|love|hate|work on|am building)\s+.+", low)
-        if m or m2:
-            fact = (m.group(1) if m else msg).strip().rstrip(".")
+        if _secret_shaped(msg):
+            reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
+                           "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
+            m = None
+        elif (ident := _learn_identity(me, msg)) is not None:
+            field, old, new = ident; m = None
+            if field == "timezone-invalid":
+                reply, tool = (f"'{new}' isn't a timezone I know — try e.g. "
+                               "'my timezone is Africa/Lagos'."), "identity.refused"
+            elif old and old != new:
+                reply, tool = (f"Updated: your {field} is now {new} "
+                               f"(was {old} — kept in history, no longer current)."), "identity.supersede"
+            else:
+                reply, tool = f"Locked in: your {field} is {new}.", "identity.learn"
+        elif re.search(r"who am i|what changed", low):
+            ident_now = me.get("identity") or {}; hist = me.get("fact_history") or []
+            reply = ("You, as I know you:\n" + ("\n".join(
+                f"• {k}: {v}" for k, v in sorted(ident_now.items()))
+                or "• nothing learned yet — tell me your name, city, timezone"))
+            if hist:
+                reply += "\nChanged:\n" + "\n".join(
+                    f"• {x['field']}: {x['was']} → {x['now']} ({x['t']})" for x in hist[-5:])
+            tool = "identity.recall"; m = None
+        elif (m := re.match(r"(?:please\s+)?remember(?:\s+that)?\s+(.+)", low)) or \
+                re.match(r"i (?:like|love|hate|work on|am building)\s+.+", low):
+            fact = (re.match(r"(?i)(?:please\s+)?remember(?:\s+that)?\s+(.+)", msg).group(1)
+                    if m else msg).strip().rstrip(".")
             if fact not in me["facts"]: me["facts"] = (me["facts"]+[fact])[-100:]
             reply, tool = f"Locked in. I now remember: {fact}", "memory.write"
         elif re.search(r"what do you (remember|know) about me|recall|my facts", low):
@@ -856,8 +932,8 @@ def chat(message, session="", owner_key=""):
         elif re.match(r"flip\b|coin", low):
             reply,tool = random.choice(["Heads 🪙","Tails 🪙"]), "game.flip"
         elif re.match(r"(what.*)?(time|date|day is it)", low):
-            wat=_now()+datetime.timedelta(hours=1)
-            reply,tool = f"{wat.strftime('%A %d %B %Y, %H:%M')} WAT ({_stamp()}).", "time"
+            loc, tzn = _local_now(me)
+            reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
         elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
             try: reply=tool_weather(m.group(1).strip(" ?"))
             except Exception: reply="Weather feed unreachable right now — I won't invent a forecast."
@@ -891,9 +967,10 @@ def chat(message, session="", owner_key=""):
             except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
             tool="devon.birth"
         elif re.search(r"brief|my day|morning|status", low):
-            wat=_now()+datetime.timedelta(hours=1)
+            loc, tzn = _local_now(me)
             open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
-            reply=(f"Your brief — {wat.strftime('%A %H:%M')} WAT.\n"
+            nm = (me.get("identity") or {}).get("name")
+            reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
                    f"• Wallet ₦{me['wallet']['balance']:,}\n"
                    f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
                    f"• Reminders held: {len(me['reminders'])}\n"
@@ -901,10 +978,12 @@ def chat(message, session="", owner_key=""):
                    "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
             tool="briefing"
         elif re.match(r"(hi|hello|hey|yo)\b", low):
-            name = next((f for f in me["facts"] if f.lower().startswith("my name is")), "")
-            reply=(f"Hey{' '+name[11:].strip() if name else ''}. I'm Devon, living on this "
+            name = (me.get("identity") or {}).get("name", "")
+            reply=(f"Hey{' '+name if name else ''}. I'm Devon, living on this "
                    f"Sprite since {me['born']}. I remember {len(me['facts'])} fact(s) about "
-                   "you. Say 'brief me' or 'help'.")
+                   "you. Say 'brief me' or 'help'."
+                   + ("" if name else " I don't know you yet — what's your name? "
+                      "('my name is …', 'i live in …', 'my timezone is …')"))
             tool="greet"
         elif re.search(r"who are you|what are you|model|brain", low):
             reply=("I'm Devon, a personal agent living on a Fly Sprite. My memory, tasks, "
@@ -928,6 +1007,8 @@ def chat(message, session="", owner_key=""):
         me["chat"]=(me["chat"]+[{"t":_stamp(),"you":msg,"devon":reply,"tool":tool}])[-100:]
         save_home(home)
         state={"scope":"owner" if is_owner else "guest","since":me["born"],
+               "session":scope.split(":",1)[1] if scope.startswith("guest:") else "",
+               "identity":me.get("identity",{}),
                "facts":me["facts"],"notes":me["notes"][-5:],
                "tasks":me["tasks"],"reminders":me["reminders"][-5:],
                "journal":me["journal"][-5:],"wallet":me["wallet"]["balance"],
@@ -937,7 +1018,10 @@ def personal_state(session="", owner_key=""):
     scope,is_owner=scope_of(session,owner_key)
     with _home_lock:
         me=load_home().get("scopes",{}).get(scope) or _blank()
+        for k, v in _blank().items(): me.setdefault(k, v)
     return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
+            "session":scope.split(":",1)[1] if scope.startswith("guest:") else "",
+            "identity":me.get("identity",{}),
             "facts":me["facts"],"tasks":me["tasks"],"notes":me["notes"][-5:],
             "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
             "wallet":me["wallet"]["balance"],"chat":me["chat"][-20:],
