@@ -307,3 +307,47 @@ class SubmissionPacketTests(unittest.TestCase):
         finally:
             if old is None: os.environ.pop("DEVON_BUILD_SHA", None)
             else: os.environ["DEVON_BUILD_SHA"] = old
+
+class RedesignGateTests(SubmissionPacketTests):
+    SOURCE = {"name": "21st.dev components", "url": "https://21st.dev",
+              "license": "attributed"}
+    def test_redesign_ready_sourced_checklist_taps_never_submit(self):
+        state = self._ready_env()
+        try:
+            r = app.redesign_gate(self.SHA, dict(self.PACKET), dict(self.SOURCE),
+                                  list(app._REDESIGN_CHECKLIST),
+                                  list(app._REDESIGN_TAPS))
+            self.assertTrue(r["redesign_ready"]); self.assertEqual(r["missing"], [])
+            self.assertFalse(r["submit_allowed"]); self.assertFalse(r["post_allowed"])
+            self.assertFalse(r["live"]); self.assertFalse(r["green"])
+            bare = app.redesign_gate(self.SHA, dict(self.PACKET), dict(self.SOURCE))
+            self.assertFalse(bare["redesign_ready"])
+            self.assertIn("deploy_checklist_incomplete", bare["missing"])
+            self.assertIn("prove_live_taps_incomplete", bare["missing"])
+        finally: self._restore(state)
+    def test_redesign_source_garbage_no_echo(self):
+        state = self._ready_env()
+        try:
+            for source, code in (
+                    (None, "bad_input:source"),
+                    (dict(self.SOURCE, url="https://u:SECRETTOKEN@example.com"),
+                     "bad_input:source_url"),
+                    (dict(self.SOURCE, name=app.CANARY), "bad_input:source_name")):
+                with self.assertRaises(ValueError) as cm:
+                    app.redesign_gate(self.SHA, dict(self.PACKET), source,
+                                      list(app._REDESIGN_CHECKLIST),
+                                      list(app._REDESIGN_TAPS))
+                self.assertEqual(str(cm.exception), code)
+                self.assertNotIn("SECRETTOKEN", str(cm.exception))
+                self.assertNotIn(app.CANARY, str(cm.exception))
+        finally: self._restore(state)
+    def test_redesign_claimed_live_incomplete(self):
+        state = self._ready_env()
+        try:
+            r = app.redesign_gate(self.SHA, dict(self.PACKET, claimed_live=True),
+                                  dict(self.SOURCE),
+                                  list(app._REDESIGN_CHECKLIST),
+                                  list(app._REDESIGN_TAPS))
+            self.assertFalse(r["redesign_ready"])
+            self.assertIn("claimed_live_unproven", r["missing"])
+        finally: self._restore(state)

@@ -93,6 +93,15 @@ build, mock, undiscovered connector, wrong repo, credential-bearing video
 URL, or credential/canary text in title/description is refused/incomplete
 named (`bad_input:<field>`, never echoed). Packet-ready is not live proof.
 
+**Redesign gate (consensus: built thing, redesign sourced, deploy, prove
+live; no submit/post until proven):**
+`GET /api/redesign-gate?expected_build=<full-40>&title=…&description=…&repo=Oluwacutyp/devon-canary&video_url=https://…&source_name=…&source_url=https://…&source_license=…&checklist=redeploy_exact_build,health_exact_build,preflight_ready,rehearse_once,beats_memory_secret_judge_connector&taps=health,preflight,teach_reload,private_absent,secret_refused,judge_flip,connector_last`
+must show `redesign_ready: true`, `missing: []`, `submit_allowed: false`,
+`post_allowed: false`, `live: false`. Missing source attribution, deploy
+checklist, or prove-live taps is incomplete named; garbage/secret source
+is `bad_input:source_*`, never echoed. Redesign-ready is not live proof
+and never authorizes submit/post.
+
 1. (0–15s) Open live URL, say "hi" — Devon asks who you are. "My name is
    Ada", "i live in Lagos", "my timezone is Africa/Lagos", "remember that
    my sister's birthday is in June". Reload — she still knows you.

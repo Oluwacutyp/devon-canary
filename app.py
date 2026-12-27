@@ -286,6 +286,63 @@ def submission_packet(expected_build=None, packet=None):
             "record_live_claim": bool(ready and pre["record_live_claim"]),
             "submit_allowed": False, "live": False, "green": False}
 
+_REDESIGN_CHECKLIST = ["redeploy_exact_build", "health_exact_build",
+    "preflight_ready", "rehearse_once", "beats_memory_secret_judge_connector"]
+_REDESIGN_TAPS = ["health", "preflight", "teach_reload", "private_absent",
+    "secret_refused", "judge_flip", "connector_last"]
+
+def redesign_gate(expected_build=None, packet=None, source=None,
+                  checklist=None, taps=None):
+    """Hack-mas redesign consensus gate: built thing, redesign sourced,
+    deploy, prove live; no submit/post until proven.
+
+    Composes submission_packet (exact full-40, preflight ready, beats,
+    credential-free video). redesign_ready additionally requires source
+    attribution (name + credential-free https url + license, no secret/
+    canary/owner-key value), the full deploy checklist and Stephanie
+    prove-live taps in exact order. Claimed live/submitted/posted is
+    incomplete, never proof. Garbage is bad_input:<field>, never echoed.
+    submit_allowed/post_allowed/live/green are always False."""
+    pkt = submission_packet(expected_build, packet)
+    if not isinstance(source, dict) or set(source) - {"name", "url", "license"}:
+        raise ValueError("bad_input:source")
+    def _src(field, cap):
+        v = source.get(field)
+        if not isinstance(v, str) or not v.strip() or len(v) > cap \
+                or any(ord(c) < 32 for c in v) \
+                or _PACKET_SECRET_RE.search(v) or CANARY in v \
+                or (OWNER_KEY and OWNER_KEY in v):
+            raise ValueError(f"bad_input:source_{field}")
+        return v.strip()
+    name, lic = _src("name", 120), _src("license", 80)
+    url = source.get("url")
+    parts = urllib.parse.urlsplit(url.strip()) if isinstance(url, str) else None
+    if parts is None or parts.scheme != "https" or not parts.netloc \
+            or parts.username or parts.password or parts.fragment \
+            or "@" in parts.netloc or _PACKET_SECRET_RE.search(url):
+        raise ValueError("bad_input:source_url")
+    for field, want in (("checklist", _REDESIGN_CHECKLIST),
+                        ("taps", _REDESIGN_TAPS)):
+        v = checklist if field == "checklist" else taps
+        if v is not None and (not isinstance(v, list)
+                or any(not isinstance(x, str) for x in v)):
+            raise ValueError(f"bad_input:{field}")
+    missing = list(pkt["missing"])
+    if checklist != _REDESIGN_CHECKLIST:
+        missing.append("deploy_checklist_incomplete")
+    if taps != _REDESIGN_TAPS:
+        missing.append("prove_live_taps_incomplete")
+    ready = pkt["packet_ready"] and not missing
+    return {"ok": ready, "redesign_ready": ready,
+            "packet_ready": pkt["packet_ready"], "missing": missing,
+            "build_sha": pkt["build_sha"], "mock": MOCK,
+            "source": {"name": name, "url": url.strip(), "license": lic},
+            "deploy_checklist": list(_REDESIGN_CHECKLIST),
+            "prove_live_taps": list(_REDESIGN_TAPS),
+            "record_live_claim": bool(ready and pkt["record_live_claim"]),
+            "submit_allowed": False, "post_allowed": False,
+            "live": False, "green": False}
+
 def gh(path):
     if MOCK:
         return {"mock": True, "path": path,
@@ -1412,6 +1469,18 @@ class H(BaseHTTPRequestHandler):
                 q.get("expected_build"),
                 {"title": q.get("title"), "description": q.get("description"),
                  "repo": q.get("repo"), "video_url": q.get("video_url")}))
+            except ValueError as e: self._json(400, {"error": str(e)})
+        elif path == "/api/redesign-gate":
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            q = {k: v[0] for k, v in qs.items()}
+            try: self._json(200, redesign_gate(
+                q.get("expected_build"),
+                {"title": q.get("title"), "description": q.get("description"),
+                 "repo": q.get("repo"), "video_url": q.get("video_url")},
+                {"name": q.get("source_name"), "url": q.get("source_url"),
+                 "license": q.get("source_license")},
+                q.get("checklist", "").split(",") if q.get("checklist") else None,
+                q.get("taps", "").split(",") if q.get("taps") else None))
             except ValueError as e: self._json(400, {"error": str(e)})
         elif path == "/api/rehearse":
             try: self._json(200, run(
