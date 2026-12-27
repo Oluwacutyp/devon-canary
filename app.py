@@ -19,6 +19,13 @@ Security notes (audit 2026-12-26):
   be reforgeable, so authenticity rests on the HMAC, not the chain alone.
 - All output is UTF-8 with explicit charset; lone surrogates/control chars
   in input are rejected cleanly instead of 502 mojibake.
+- Merlin conditional fixes: the HMAC signs the WHOLE bundle (canary,
+  verification, owner_locked, mock, any extra field), owner-key compare is
+  byte-wise UTF-8 (non-ASCII keys and latin-1-mojibake headers work, never
+  TypeError), repair refuses malformed/cross-mock/write-plan bundles instead
+  of executing an unsigned request, and held-out requests (no supported
+  intent, unsupported write verb, unsupported birth kind) are refused by
+  name instead of silently composing unrelated tools.
 """
 import base64, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
 import urllib.request, urllib.error, urllib.parse
@@ -27,13 +34,31 @@ from judge_sabotage import judge_sabotage, judge_sabotage_is_write
 
 MOCK = os.environ.get("DEVON_MOCK") == "1"
 def _owner_key():
-    if os.environ.get("DEVON_OWNER_KEY"): return os.environ["DEVON_OWNER_KEY"]
+    if os.environ.get("DEVON_OWNER_KEY"):
+        return os.environ["DEVON_OWNER_KEY"].rstrip("\r\n")
     try:
-        with open(os.path.expanduser("~/.devon_owner_key")) as f: return f.read().strip()
-    except OSError: return ""
+        with open(os.path.expanduser("~/.devon_owner_key"),
+                  encoding="utf-8") as f: return f.read().strip()
+    except (OSError, UnicodeDecodeError): return ""
 OWNER_KEY = _owner_key()
+
+def _key_authorized(owner_key):
+    """Byte-wise owner-key check. HTTP headers arrive latin-1-decoded, so a
+    UTF-8 key sent by a client shows up as mojibake; accept either the raw
+    header string or its UTF-8 recovery. compare_digest on str raises
+    TypeError for non-ASCII, so always compare UTF-8 bytes."""
+    if not OWNER_KEY or not isinstance(owner_key, str) or not owner_key:
+        return False
+    candidates = {owner_key}
+    try:
+        candidates.add(owner_key.encode("latin-1").decode("utf-8"))
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        pass
+    want = OWNER_KEY.encode("utf-8")
+    return any(hmac.compare_digest(c.encode("utf-8"), want)
+               for c in candidates)
 CANARY = os.environ.get("DEVON_CANARY") or "CANARY-OWNER-ONLY-" + secrets.token_hex(8)
-_RECEIPT_KEY = (os.environ.get("DEVON_RECEIPT_KEY") or secrets.token_hex(32)).encode()
+_RECEIPT_KEY = (os.environ.get("DEVON_RECEIPT_KEY") or secrets.token_hex(32)).encode("utf-8")
 MEMORY = {"owner": [CANARY, "owner prefers proof over claims"],
           "public": ["public: Devon composes tools with receipts"]}
 MAX_BODY = 262144
@@ -271,7 +296,11 @@ _BIRTH_RE = re.compile(r"\b(birth|build|create|make|ship|invent|generate)\b.*"
 def birth_plan(request):
     q = request.lower()
     kind = next((k for k, v in _ORGANS.items() if re.search(v["match"], q)),
-                "repo_health")
+                None)
+    if kind is None:
+        raise ValueError(
+            "held-out birth refused: no supported organ kind matches; "
+            "supported kinds: " + ", ".join(sorted(_ORGANS)))
     m = re.search(r"(\d{1,3})\s*days?", q)
     stale = max(1, min(365, int(m.group(1)))) if m else 30
     slug = f"{kind}_{stale}d" if kind in ("repo_health", "stale_issues") else kind
@@ -374,32 +403,65 @@ def ship_organ(born, request):
 
 def sabotage_repair(bundle):
     """Judge tampered the bundle in-frame. Catch it, name the mismatch,
-    re-execute the original request live, chain a repair receipt to the
-    tamper event. Latency + success measured."""
+    re-execute the original request live, chain a signed repair receipt to
+    the tamper event. Refuses (never executes) malformed bundles, bundles
+    from the other mock/live mode, and bundles whose unsigned request
+    would re-run a write plan (birth/ship) — repair is read-only."""
     t0 = time.time()
+    def refused(reason):
+        return {"tampered": True, "valid": False, "caught": True,
+                "refused": True, "repair_success": False,
+                "reason": reason, "mismatched_tools": [],
+                "latency_ms": round((time.time() - t0) * 1000)}
+    if not isinstance(bundle, dict):
+        return refused("repair refused: bundle must be an object")
+    if not isinstance(bundle.get("request"), str) or \
+       not isinstance(bundle.get("plan"), list) or \
+       not isinstance(bundle.get("results"), dict) or \
+       not isinstance(bundle.get("receipts"), list):
+        return refused("repair refused: bundle missing request/plan/"
+                       "results/receipts")
+    if bundle.get("mock") is not MOCK:
+        return refused("repair refused: cross-mode bundle "
+                       f"(bundle mock={bundle.get('mock')!r}, "
+                       f"server mock={MOCK}); a mock receipt cannot be "
+                       "repaired into live proof or vice versa")
     ok, reason = verify_bundle(bundle)
     tamper_hash = h(bundle)
     mismatched = []
-    if isinstance(bundle, dict):
-        results = bundle.get("results") or {}
-        for rec in bundle.get("receipts") or []:
-            tool = rec.get("tool")
-            if tool in results and rec.get("output_hash") != h(results[tool]):
-                mismatched.append(tool)
+    results = bundle.get("results") or {}
+    for rec in bundle.get("receipts") or []:
+        if not isinstance(rec, dict):
+            continue
+        tool = rec.get("tool")
+        if tool in results and rec.get("output_hash") != h(results[tool]):
+            mismatched.append(tool)
     if ok:
         return {"tampered": False, "valid": True, "reason": reason,
                 "latency_ms": round((time.time() - t0) * 1000)}
-    request = bundle.get("request") or "repos"
+    try:
+        request = clean_request(bundle["request"])
+        plan = compose(request)
+    except ValueError as e:
+        return refused(f"repair refused: {e}")
+    if any(t in plan or t in bundle["plan"]
+           for t in ("devon.birth", "github.ship")):
+        return refused("repair refused: write plan (birth/ship) is not "
+                       "re-executed from an unsigned tampered bundle; "
+                       "re-run the request directly")
     repaired = run(request, "public")
     repair_core = {"tamper_hash": tamper_hash, "mismatched_tools": mismatched,
-                   "reason": reason, "repaired_chain_head": repaired["chain_head"]}
+                   "reason": reason, "mock": MOCK,
+                   "repaired_chain_head": repaired["chain_head"],
+                   "prev": tamper_hash}
     latency = round((time.time() - t0) * 1000)
     return {"tampered": True, "valid": False, "caught": True,
+            "refused": False,
             "reason": reason, "mismatched_tools": mismatched,
             "tamper_hash": tamper_hash, "latency_ms": latency,
             "repair_success": verify_bundle(repaired)[0],
             "repair_receipt": {**repair_core, "hash": h(repair_core),
-                               "prev": tamper_hash},
+                               "signature": sign(repair_core)},
             "repaired": repaired}
 
 _INTENTS = [
@@ -408,11 +470,28 @@ _INTENTS = [
     ("github.issues", r"\b(issues?|bugs?|broken|todo)\b"),
     ("memory.recall", r"\b(remember|memory|know about me)\b"),
 ]
+_UNSUPPORTED_WRITE = re.compile(
+    r"\b(delete|remove|merge|close|transfer|pay|buy|book|send|email|"
+    r"post|publish|deploy|rename|edit|update|create issue|open issue)\b",
+    re.I)
 def compose(request):
-    """Messy NL -> ordered registry plan. Sequence, not simultaneity."""
+    """Messy NL -> ordered registry plan. Sequence, not simultaneity.
+    Held-out requests are refused by name, never silently mapped onto
+    unrelated tools."""
     q = request.lower()
+    if _BIRTH_RE.search(request):
+        birth_plan(request)  # raises named refusal for unsupported kind
+    elif _UNSUPPORTED_WRITE.search(request):
+        raise ValueError(
+            "held-out request refused: unsupported write/action verb; "
+            "Devon here reads GitHub + memory, verifies receipts, or "
+            "births a supported organ and ships its PR")
     plan = [tool for tool, pat in _INTENTS if re.search(pat, q)]
-    if not plan: plan = ["github.user", "github.repos"]
+    if not plan and not _BIRTH_RE.search(request):
+        raise ValueError(
+            "held-out request refused: no supported intent matched; "
+            "supported: who/repos/issues/remember, or birth a supported "
+            "organ (" + ", ".join(sorted(_ORGANS)) + ") and ship a PR")
     if "github.issues" in plan and "github.repos" not in plan:
         plan.insert(plan.index("github.issues"), "github.repos")
     if _BIRTH_RE.search(request):
@@ -445,6 +524,8 @@ def verify_receipts(receipts, results, request):
         return False
     prev = "GENESIS"
     for i, rec in enumerate(receipts):
+        if not isinstance(rec, dict):
+            return False
         try:
             if rec["step"] != i or rec["prev"] != prev: return False
             if rec["input_hash"] != h({"request": request, "tool": rec["tool"]}):
@@ -457,22 +538,38 @@ def verify_receipts(receipts, results, request):
         prev = rec["hash"]
     return True
 
+def _signed_core(bundle):
+    """Everything except the signature itself is signed: flipping canary,
+    verification, owner_locked, mock, or adding any extra field fails."""
+    return {k: v for k, v in bundle.items() if k != "signature"}
+
 def verify_bundle(bundle):
     """Full bundle check incl. HMAC signature. Returns (ok, reason)."""
     if not isinstance(bundle, dict):
         return False, "bundle must be an object"
-    core = {k: bundle.get(k) for k in
-            ("request", "audience", "effective_audience", "mock", "plan",
-             "results", "receipts", "chain_head")}
-    if not isinstance(core["plan"], list) or \
-       [r.get("tool") for r in core["receipts"] or []] != core["plan"]:
+    required = ("request", "audience", "effective_audience", "mock",
+                "plan", "results", "receipts", "chain_head", "canary",
+                "verification", "owner_locked")
+    if any(k not in bundle for k in required):
+        return False, "bundle missing signed fields"
+    if not isinstance(bundle["plan"], list) or \
+       not isinstance(bundle["receipts"], list) or \
+       not isinstance(bundle["results"], dict):
+        return False, "plan/receipts/results malformed"
+    if [r.get("tool") if isinstance(r, dict) else None
+            for r in bundle["receipts"]] != bundle["plan"]:
         return False, "plan/receipt mismatch"
-    if not verify_receipts(core["receipts"], core["results"], core["request"]):
+    if set(bundle["results"]) != set(bundle["plan"]):
+        return False, "results/plan mismatch"
+    if not verify_receipts(bundle["receipts"], bundle["results"],
+                           bundle["request"]):
         return False, "receipt chain does not bind results"
-    if core["receipts"] and core["chain_head"] != core["receipts"][-1]["hash"]:
+    if bundle["receipts"] and \
+       bundle["chain_head"] != bundle["receipts"][-1].get("hash"):
         return False, "chain_head mismatch"
     sig = bundle.get("signature", "")
-    if not isinstance(sig, str) or not hmac.compare_digest(sig, sign(core)):
+    if not isinstance(sig, str) or not hmac.compare_digest(
+            sig.encode("utf-8"), sign(_signed_core(bundle)).encode("utf-8")):
         return False, "signature invalid (tampered or foreign bundle)"
     return True, "chain binds results and signature valid"
 
@@ -480,8 +577,7 @@ def run(request, audience="public", owner_key=""):
     request = clean_request(request)
     if audience not in ("public", "owner"):
         raise ValueError("audience must be 'public' or 'owner'")
-    authorized = bool(OWNER_KEY) and isinstance(owner_key, str) and \
-        hmac.compare_digest(owner_key, OWNER_KEY)
+    authorized = _key_authorized(owner_key)
     effective = "owner" if (audience == "owner" and authorized) else "public"
     plan = compose(request); receipts = []; prev = "GENESIS"; results = {}
     ctx = {}
@@ -556,10 +652,7 @@ def run(request, audience="public", owner_key=""):
                   "chain_valid": results["proof.verify"]["chain_valid"],
                   "tools_executed": len(plan),
                   "connector": "sprites-github-gateway" if not MOCK else "MOCK"}}
-    core = {k: bundle[k] for k in
-            ("request", "audience", "effective_audience", "mock", "plan",
-             "results", "receipts", "chain_head")}
-    bundle["signature"] = sign(core)
+    bundle["signature"] = sign(_signed_core(bundle))
     return bundle
 
 

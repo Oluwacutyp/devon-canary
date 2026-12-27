@@ -50,9 +50,13 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (25 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (31 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
-judge-sabotage seal/catch/repair/reexecute).
+judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
+whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
+repair refuses malformed/cross-mock/write-plan bundles with a signed
+repair receipt, non-ASCII + mojibake owner keys, held-out requests
+refused by name).
 On a Sprite with the GitHub connector attached, set `DEVON_OWNER_KEY`
 (and optionally `DEVON_CANARY`, `DEVON_RECEIPT_KEY` so signatures survive
 restarts) in the Sprite env, then just `python3 app.py`.
@@ -106,7 +110,7 @@ fixture sample content is labelled `fixture: true`.
 - `POST /api/judge` `{"action":"judge","mode":"flip_byte","content":"..."}`
   (writes `seal|sabotage|repair|judge` are POST-only)
 - `GET /api/judge?action=status|verify|receipts|verify_chain|latency&name=judge-demo`
-- Tests: `tests/test_judge_sabotage.py` (14 tests; 25 total with
+- Tests: `tests/test_judge_sabotage.py` (14 tests; 31 total with
   `tests/test_app.py`): every sabotage mode caught, vault-poison refusal,
   external on-disk tamper, op-id dedupe, chain verify, caps, secret
   refusal, API write gate, UI demo markers.

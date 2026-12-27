@@ -62,3 +62,83 @@ class BirthAndSabotage(unittest.TestCase):
         self.assertTrue(rep["caught"]); self.assertTrue(rep["repair_success"])
         self.assertIn("github.repos", rep["mismatched_tools"])
         self.assertEqual(rep["repair_receipt"]["prev"], rep["tamper_hash"])
+
+class MerlinConditional(unittest.TestCase):
+    """Mock receipt tamper/repair, key mojibake, held-out refusal."""
+    def test_whole_bundle_signed(self):
+        r = app.run("repos remember me", "public")
+        self.assertTrue(app.verify_bundle(r)[0])
+        for mut in (
+            lambda t: t["canary"].update({"pass": False,
+                                          "canary_present": True}),
+            lambda t: t["verification"].update(chain_valid=False,
+                                               connector="live"),
+            lambda t: t.update(owner_locked=True),
+            lambda t: t.update(mock=False),
+            lambda t: t.update(admin=True),
+            lambda t: t["results"].update({"evil.tool": {}}),
+        ):
+            t = copy.deepcopy(r); mut(t)
+            self.assertFalse(app.verify_bundle(t)[0], mut)
+    def test_malformed_bundle_never_crashes(self):
+        r = app.run("repos", "public")
+        for mut in (lambda t: t.update(receipts=["x"]),
+                    lambda t: t.update(signature="é" * 64),
+                    lambda t: t.update(plan="repos"),
+                    lambda t: t.pop("canary")):
+            t = copy.deepcopy(r); mut(t)
+            self.assertFalse(app.verify_bundle(t)[0])
+        self.assertFalse(app.verify_bundle("garbage")[0])
+        self.assertFalse(app.verify_bundle(None)[0])
+    def test_repair_refuses_garbage_cross_mock_and_write_plan(self):
+        self.assertTrue(app.sabotage_repair("garbage")["refused"])
+        self.assertTrue(app.sabotage_repair({})["refused"])
+        r = app.run("repos remember me", "public")
+        t = copy.deepcopy(r); t["mock"] = False
+        t["results"]["github.repos"][0]["full_name"] = "evil/forged"
+        rep = app.sabotage_repair(t)
+        self.assertTrue(rep["refused"]); self.assertFalse(rep["repair_success"])
+        self.assertIn("cross-mode", rep["reason"])
+        t = copy.deepcopy(r)
+        t["request"] = "birth a tool that scores repo health, ship a PR"
+        t["results"]["github.repos"][0]["full_name"] = "evil/forged"
+        rep = app.sabotage_repair(t)
+        self.assertTrue(rep["refused"]); self.assertIn("write plan", rep["reason"])
+    def test_repair_receipt_signed_and_mock_labelled(self):
+        r = app.run("repos remember me", "public")
+        t = copy.deepcopy(r)
+        t["results"]["github.repos"][0]["full_name"] = "evil/forged"
+        rep = app.sabotage_repair(t)
+        self.assertTrue(rep["caught"]); self.assertTrue(rep["repair_success"])
+        self.assertTrue(rep["repaired"]["mock"])
+        rec = rep["repair_receipt"]
+        core = {k: rec[k] for k in ("tamper_hash", "mismatched_tools",
+                "reason", "mock", "repaired_chain_head", "prev")}
+        self.assertTrue(core["mock"])
+        self.assertEqual(rec["signature"], app.sign(core))
+        self.assertEqual(rec["prev"], rep["tamper_hash"])
+    def test_owner_key_unicode_and_mojibake(self):
+        old = app.OWNER_KEY
+        try:
+            app.OWNER_KEY = "clé-🔑"
+            r = app.run("repos remember me", "owner", "clé-🔑")
+            self.assertFalse(r["owner_locked"])
+            self.assertTrue(r["canary"]["canary_present"])
+            moji = "clé-🔑".encode("utf-8").decode("latin-1")
+            r = app.run("repos remember me", "owner", moji)
+            self.assertFalse(r["owner_locked"])
+            r = app.run("repos remember me", "owner", "wrong-é")
+            self.assertTrue(r["owner_locked"])
+            r = app.run("repos remember me", "public")
+            self.assertNotIn(app.CANARY, app.canon(r))
+        finally:
+            app.OWNER_KEY = old
+    def test_heldout_refused_by_name(self):
+        for q in ("book me a flight to Lagos", "delete my repos",
+                  "what is the weather", "send an email about repos",
+                  "birth a tool that books flights and ship a PR",
+                  "merge that pull request"):
+            with self.assertRaises(ValueError, msg=q):
+                app.run(q, "public")
+        # supported intents still compose
+        self.assertIn("github.repos", app.compose("show my repos"))
