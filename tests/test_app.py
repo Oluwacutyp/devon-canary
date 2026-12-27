@@ -147,13 +147,13 @@ class BuildStampTests(unittest.TestCase):
         old = os.environ.pop("DEVON_BUILD_SHA", None)
         try:
             self.assertEqual(app.build_stamp(),
-                             {"build_sha": None, "build_stamp": "unconfigured"})
+                             {"build_sha": None, "build_stamp": "unconfigured", "build_exact": False})
             os.environ["DEVON_BUILD_SHA"] = "C0468E9E"
             self.assertEqual(app.build_stamp(),
-                             {"build_sha": "c0468e9e", "build_stamp": "configured"})
+                             {"build_sha": "c0468e9e", "build_stamp": "configured", "build_exact": False})
             os.environ["DEVON_BUILD_SHA"] = "garbage-secret-value!"
             stamp = app.build_stamp()
-            self.assertEqual(stamp, {"build_sha": None, "build_stamp": "invalid"})
+            self.assertEqual(stamp, {"build_sha": None, "build_stamp": "invalid", "build_exact": False})
             self.assertNotIn("garbage", str(stamp))
         finally:
             os.environ.pop("DEVON_BUILD_SHA", None)
@@ -180,7 +180,12 @@ class PreflightTests(unittest.TestCase):
         try:
             os.environ["DEVON_BUILD_SHA"] = "973be6a44f2bed89e386c0945bdc3355811fe576"
             r = app.video_preflight("973be6a4")
-            self.assertEqual(r["expected_build_match"], "exact")
+            # prefix is named prefix, never exact: only full-40 proves live
+            self.assertEqual(r["expected_build_match"], "prefix")
+            self.assertIn("expected_build_exact", r["missing"])
+            full = app.video_preflight(
+                "973be6a44f2bed89e386c0945bdc3355811fe576")
+            self.assertEqual(full["expected_build_match"], "exact")
             self.assertEqual(r["connector"], "mock")  # tests run mock
             self.assertFalse(r["record_live_claim"])  # mock never live
             self.assertEqual(app.video_preflight("deadbeef")
@@ -228,7 +233,11 @@ class OperatorPreflightTests(unittest.TestCase):
                         GITHUB_GATEWAY="https://gateway.example.com/github")
         try:
             app.MOCK, app._gateway = False, None
-            r = app.video_preflight("75d10a46")
+            pre = app.video_preflight("75d10a46")
+            self.assertEqual(pre["expected_build_match"], "prefix")
+            self.assertFalse(pre["record_live_claim"])
+            r = app.video_preflight(
+                "75d10a463ee0e1f2b3933744745368d9035e0494")
             self.assertEqual(r["operator_status"], "ready")
             self.assertEqual(r["connector"], "gateway-env-configured")
             self.assertTrue(r["record_live_claim"])

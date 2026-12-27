@@ -55,7 +55,9 @@ cards are the demo surface.
 
 - Open the live demo, type a messy request, pick an audience, Run.
   Owner demo: also enter the owner key.
-- `GET /api/health` → `{"ok": true, "mock": false, "build_sha": "<deployed commit>", "build_stamp": "configured", ...}` (set `DEVON_BUILD_SHA` at redeploy; garbage is named `invalid`, never echoed)
+- `GET /api/health` → `{"ok": true, "mock": false, "build_sha": "<deployed commit>", "build_stamp": "configured", "build_exact": true, "memory": "provenance-v1", ...}` (set `DEVON_BUILD_SHA` to the full-40 deployed commit at redeploy; a short stamp is `build_exact: false` and preflight names it `prefix`, never `exact`; garbage is named `invalid`, never echoed)
+- Memory surface: "what do you know about me?" lists identity + facts with since/source, "why do you know my city?" answers provenance, "forget my city" / "forget <fact>" / "forget everything about me" purges current + history + chat replay in your scope only. State carries `memory:{identity,facts,history}` beside legacy `facts:[text]`.
+- Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - `POST /api/run` `{"request": "...", "audience": "owner"|"public"}`
   (+ `X-Devon-Owner-Key` header for owner)
@@ -63,7 +65,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (49 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (65 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -160,7 +162,7 @@ fixture sample content is labelled `fixture: true`.
 - `POST /api/judge` `{"action":"judge","mode":"flip_byte","content":"..."}`
   (writes `seal|sabotage|repair|judge` are POST-only)
 - `GET /api/judge?action=status|verify|receipts|verify_chain|latency&name=judge-demo`
-- Tests: `tests/test_judge_sabotage.py` (17 tests; 49 total with
+- Tests: `tests/test_judge_sabotage.py` (17 tests; 65 total with
   `tests/test_app.py` + `tests/test_personal.py`): every sabotage mode caught, vault-poison refusal,
   external on-disk tamper, op-id dedupe, chain verify, caps, secret
   refusal, API write gate, UI demo markers.

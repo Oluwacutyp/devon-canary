@@ -42,10 +42,14 @@ def build_stamp():
     is named unconfigured and garbage is named invalid, never echoed,
     so a stale Sprite cannot masquerade as the landed head."""
     raw = os.environ.get("DEVON_BUILD_SHA", "").strip()
-    if not raw: return {"build_sha": None, "build_stamp": "unconfigured"}
+    if not raw: return {"build_sha": None, "build_stamp": "unconfigured",
+                        "build_exact": False}
     if re.fullmatch(r"[0-9a-fA-F]{7,40}", raw):
-        return {"build_sha": raw.lower(), "build_stamp": "configured"}
-    return {"build_sha": None, "build_stamp": "invalid"}
+        # A short stamp is named configured but never exact: only a
+        # full-40 stamp can prove the live build is the landed head.
+        return {"build_sha": raw.lower(), "build_stamp": "configured",
+                "build_exact": len(raw) == 40}
+    return {"build_sha": None, "build_stamp": "invalid", "build_exact": False}
 def _owner_key():
     if os.environ.get("DEVON_OWNER_KEY"):
         return os.environ["DEVON_OWNER_KEY"].rstrip("\r\n")
@@ -178,10 +182,11 @@ def video_preflight(expected_build=None):
     elif stamp["build_stamp"] != "configured":
         match = stamp["build_stamp"]  # unconfigured | invalid, named
     else:
-        match = ("exact" if stamp["build_sha"].startswith(
-            expected_build.strip().lower())
-            or expected_build.strip().lower().startswith(stamp["build_sha"])
-            else "mismatch")
+        want = expected_build.strip().lower()
+        match = ("exact" if stamp["build_exact"] and len(want) == 40
+                 and stamp["build_sha"] == want
+                 else "prefix" if stamp["build_sha"].startswith(want)
+                 or want.startswith(stamp["build_sha"]) else "mismatch")
     connector, connector_ready, errors = _connector_operator()
     missing = []
     if match != "exact": missing.append("expected_build_exact")
@@ -922,7 +927,8 @@ MODEL_KEY = any(os.environ.get(k) for k in
                 ("OPENAI_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY"))
 _home_lock = threading.Lock()
 def _blank():
-    return {"facts":[],"identity":{},"fact_history":[],"notes":[],"tasks":[],
+    return {"facts":[],"identity":{},"identity_since":{},
+            "fact_history":[],"notes":[],"tasks":[],
             "reminders":[],"journal":[],"chat":[],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "born":""}
@@ -938,6 +944,58 @@ _IDENTITY_PATTERNS = [
     ("pronouns", re.compile(r"(?i)^my pronouns are\s+(.+)$")),
     ("currency", re.compile(r"(?i)^my currency is\s+(.+)$")),
 ]
+def _fact_text(f):
+    t = f.get("text","") if isinstance(f, dict) else f
+    t = t if isinstance(t, str) else ""
+    return "[secret-shaped legacy fact redacted]" if _secret_shaped(t) else t
+def _fact_row(f):
+    if isinstance(f, dict):
+        return {"text": _fact_text(f),
+                "since": f.get("t","") if isinstance(f.get("t"), str) else "",
+                "source": f.get("source") if f.get("source") in
+                          ("taught",) else "taught (pre-provenance)"}
+    return {"text": _fact_text(f), "since": "",
+            "source": "taught (pre-provenance)"}
+def _fact_list(me):
+    facts = me.get("facts")
+    if isinstance(facts, str): return [facts]
+    return facts if isinstance(facts, list) else []
+def _memory_surface(me):
+    """Visible memory: what Devon knows, since when, from whom, and what
+    changed. Own scope only; legacy bare-string facts stay readable and
+    are named pre-provenance, never backdated."""
+    since = me.get("identity_since")
+    since = since if isinstance(since, dict) else {}
+    ident = me.get("identity"); ident = ident if isinstance(ident, dict) else {}
+    hist = me.get("fact_history"); hist = hist if isinstance(hist, list) else []
+    return {"identity": [{"field": k,
+                           "value": ("[redacted]" if _secret_shaped(str(v))
+                                     else v),
+                           "since": since.get(k,"") if isinstance(
+                               since.get(k), str) else "",
+                           "source": "taught"}
+                          for k, v in sorted(ident.items())
+                          if isinstance(k, str) and isinstance(v, str)],
+            "facts": [_fact_row(f) for f in _fact_list(me) if _fact_text(f)],
+            "history": [{"field": x.get("field"), "was": x.get("was"),
+                         "now": x.get("now"), "t": x.get("t","")}
+                        for x in hist if isinstance(x, dict)][-20:]}
+def _memory_text(me):
+    surf = _memory_surface(me); lines = []
+    for r in surf["identity"]:
+        lines.append(f"• {r['field']}: {r['value']}" +
+                     (f" (since {r['since']}, you taught me)" if r["since"]
+                      else " (you taught me)"))
+    for r in surf["facts"]:
+        lines.append(f"• {r['text']}" +
+                     (f" (since {r['since']}, you taught me)" if r["since"]
+                      else " (taught before provenance stamps)"))
+    if surf["history"]:
+        lines.append("Changed:")
+        lines += [f"• {x.get('field')}: {x.get('was')} → {x.get('now')} "
+                  f"({x.get('t','')})" for x in surf["history"][-5:]]
+    return "\n".join(lines) if lines else \
+        "nothing yet — teach me: 'my name is …', 'remember that …'"
 def _learn_identity(me, text):
     """Learn one identity field, superseding the prior value for that
     field only; old value moves to fact_history, never recalled current."""
@@ -956,6 +1014,7 @@ def _learn_identity(me, text):
                 {"field": field, "was": old, "now": new, "t": _stamp()})
             me["fact_history"] = me["fact_history"][-100:]
         me["identity"][field] = new
+        me.setdefault("identity_since", {})[field] = _stamp()
         return (field, old, new)
     return None
 def _local_now(me):
@@ -1066,7 +1125,7 @@ def tool_calc(expr):
     return f"{expr} = {ev(tree)}"
 HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. Try:\n"
  "• remember that my sister's birthday is in June\n"
- "• what do you remember about me?\n"
+ "• what do you know about me? · why do you know my city? · forget my city\n"
  "• add task: pull GoldenSwing and restart\n"
  "• remind me to drink water tomorrow\n"
  "• note: Septorch floor is the benchmark\n"
@@ -1087,9 +1146,7 @@ def chat(message, session="", owner_key=""):
         for k, v in _blank().items(): me.setdefault(k, v)
         if not me.get("born"): me["born"] = _stamp()
         reply, tool = None, "brain"
-        def facts_text():
-            return ("\n".join("• "+f for f in me["facts"]) if me["facts"]
-                    else "nothing yet — teach me: 'remember that …'")
+        def facts_text(): return _memory_text(me)
         if _secret_shaped(msg):
             reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                            "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
@@ -1104,6 +1161,31 @@ def chat(message, session="", owner_key=""):
                                f"(was {old} — kept in history, no longer current)."), "identity.supersede"
             else:
                 reply, tool = f"Locked in: your {field} is {new}.", "identity.learn"
+        elif (m := re.match(r"(?:why|how) do you know (.+?)\??$|"
+                            r"since when (?:do you know )?(.+?)\??$|"
+                            r"where did you learn (.+?)\??$", low)):
+            q = next(g for g in m.groups() if g).strip(" .?")
+            q = re.sub(r"^(?:that|about)\s+", "", q); m = None
+            surf = _memory_surface(me); hits = []
+            field_q = re.sub(r"^my\s+", "", q)
+            for r in surf["identity"]:
+                if field_q == r["field"] or q in str(r["value"]).lower():
+                    hits.append(f"your {r['field']} is {r['value']} — you "
+                                f"taught me" + (f" on {r['since']}" if r["since"] else ""))
+            for r in surf["facts"]:
+                if q and q in r["text"].lower():
+                    hits.append(f"'{r['text']}' — you taught me" +
+                                (f" on {r['since']}" if r["since"]
+                                 else " before provenance stamps"))
+            for x in surf["history"]:
+                if q in str(x.get("was","")).lower() or field_q == x.get("field"):
+                    hits.append(f"{x.get('field')} changed {x.get('was')} → "
+                                f"{x.get('now')} on {x.get('t','')} — "
+                                f"{x.get('was')} is no longer current")
+            reply = ("Because " + "; ".join(hits) + "." if hits else
+                     "I don't have that stored, so I don't know it — teach me "
+                     "and I'll remember with provenance.")
+            tool = "memory.why"
         elif re.search(r"who am i|what changed", low):
             ident_now = me.get("identity") or {}; hist = me.get("fact_history") or []
             reply = ("You, as I know you:\n" + ("\n".join(
@@ -1117,15 +1199,80 @@ def chat(message, session="", owner_key=""):
                 re.match(r"i (?:like|love|hate|work on|am building)\s+.+", low):
             fact = (re.match(r"(?i)(?:please\s+)?remember(?:\s+that)?\s+(.+)", msg).group(1)
                     if m else msg).strip().rstrip(".")
-            if fact not in me["facts"]: me["facts"] = (me["facts"]+[fact])[-100:]
-            reply, tool = f"Locked in. I now remember: {fact}", "memory.write"
-        elif re.search(r"what do you (remember|know) about me|recall|my facts", low):
-            reply, tool = "Here's what I remember about you:\n"+facts_text(), "memory.recall"
-        elif (m := re.match(r"forget\s+(.+)", low)):
-            before=len(me["facts"])
-            me["facts"]=[f for f in me["facts"] if m.group(1) not in f.lower()]
-            reply,tool = (f"Forgotten ({before-len(me['facts'])} fact(s) removed)."
-                          if len(me["facts"])<before else "I don't have that stored."), "memory.forget"
+            known = next((r for r in map(_fact_row, _fact_list(me))
+                          if r["text"].lower() == fact.lower()), None)
+            if known:
+                reply = (f"I already remember that" +
+                         (f" (since {known['since']})" if known["since"] else "") +
+                         f": {known['text']}")
+            else:
+                me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
+                                "source": "taught"}])[-100:]
+                reply = f"Locked in. I now remember: {fact}"
+            tool = "memory.write"
+        elif re.search(r"what do you (remember|know) about me|show (?:me )?"
+                       r"(?:your )?memory|recall|my facts", low):
+            reply, tool = ("Here's what I know about you:\n"+facts_text()+
+                           "\nAsk 'why do you know …?' or 'forget …'."), "memory.recall"
+        elif (m := re.match(r"forget\s+(.+?)\.?$", low)):
+            target = m.group(1).strip(); m = None; removed = []
+            def _purge_chat(needle):
+                if not needle: return
+                me["chat"] = [c for c in me.get("chat", [])
+                              if needle.lower() not in
+                              (str(c.get("you",""))+" "+str(c.get("devon",""))).lower()]
+            if target in ("everything about me", "everything", "all memory",
+                          "all about me"):
+                removed = ([r["field"] for r in _memory_surface(me)["identity"]] +
+                           [_fact_text(f) for f in _fact_list(me)])
+                me["facts"], me["identity"] = [], {}
+                me["identity_since"], me["fact_history"] = {}, []
+                me["chat"] = []
+                for k in ("notes", "journal", "tasks", "reminders"):
+                    me[k] = []  # wallet/born/scope retained, named in reply
+            elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
+                                     r"pronouns|currency)", target)):
+                field = fm.group(1)
+                if field in (me.get("identity") or {}):
+                    removed.append(field); _purge_chat(str(me["identity"][field]))
+                    for x in me.get("fact_history", []):
+                        if isinstance(x, dict) and x.get("field") == field:
+                            _purge_chat(str(x.get("was","")))
+                            _purge_chat(str(x.get("now","")))
+                    del me["identity"][field]
+                    (me.get("identity_since") or {}).pop(field, None)
+                    me["fact_history"] = [x for x in me.get("fact_history", [])
+                                          if x.get("field") != field]
+            else:
+                keep = []
+                for f in _fact_list(me):
+                    if target in _fact_text(f).lower():
+                        removed.append(_fact_text(f)); _purge_chat(_fact_text(f))
+                    else: keep.append(f)
+                me["facts"] = keep
+                for x in me.get("fact_history", []):
+                    if isinstance(x, dict) and (target in
+                            str(x.get("was","")).lower() or target in
+                            str(x.get("now","")).lower()):
+                        _purge_chat(str(x.get("was","")))
+                        _purge_chat(str(x.get("now","")))
+                hist = [x for x in me.get("fact_history", [])
+                        if not isinstance(x, dict) or
+                        (target not in str(x.get("was","")).lower()
+                         and target not in str(x.get("now","")).lower())]
+                if len(hist) < len(me.get("fact_history", [])):
+                    removed.append("history"); me["fact_history"] = hist
+                for k in ("notes", "journal", "tasks", "reminders"):
+                    rows = me.get(k) if isinstance(me.get(k), list) else []
+                    keep_rows = [r for r in rows if target not in
+                                 str(r.get("text","") if isinstance(r, dict)
+                                     else r).lower()]
+                    if len(keep_rows) < len(rows):
+                        removed.append(k); me[k] = keep_rows
+            reply = (f"Forgotten ({len(removed)} item(s) removed, history "
+                     "and chat purged too; wallet and home kept)."
+                     if removed else "I don't have that stored.")
+            tool = "memory.forget"
         elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", low)):
             me["notes"]=(me["notes"]+[{"t":_stamp(),"text":m.group(1)}])[-100:]
             reply,tool = f"Noted: {m.group(1)}", "notes.write"
@@ -1246,20 +1393,24 @@ def chat(message, session="", owner_key=""):
             reply,tool = HELP, "help"
         else:
             words={w for w in re.findall(r"[a-z]{4,}", low)}
-            hits=[f for f in me["facts"] if words & set(re.findall(r"[a-z]{4,}", f.lower()))]
+            hits=[_fact_text(f) for f in _fact_list(me)
+                  if words & set(re.findall(r"[a-z]{4,}", _fact_text(f).lower()))]
             reply=(("From my memory of you:\n"+"\n".join("• "+x for x in hits)) if hits else
                    "I don't have a tool or memory for that yet — and no model key here to "
                    "improvise with. Teach me ('remember that …'), give me a task, or say "
                    "'help' for everything I can actually do.")
             tool="fallback"
         shown = ("[secret-shaped message refused, not stored]"
-                 if _secret_shaped(msg) else msg)
+                 if _secret_shaped(msg) else
+                 "[forget request — purged from memory]"
+                 if tool == "memory.forget" and "Forgotten" in reply else msg)
         me["chat"]=(me["chat"]+[{"t":_stamp(),"you":shown,"devon":reply,"tool":tool}])[-100:]
         save_home(home)
         state={"scope":"owner" if is_owner else "guest","since":me["born"],
                "session":_signed_session(scope),
                "identity":me.get("identity",{}),
-               "facts":me["facts"],"notes":me["notes"][-5:],
+               "facts":[_fact_text(f) for f in _fact_list(me)],
+               "memory":_memory_surface(me),"notes":me["notes"][-5:],
                "tasks":me["tasks"],"reminders":me["reminders"][-5:],
                "journal":me["journal"][-5:],"wallet":me["wallet"]["balance"],
                "model_key":MODEL_KEY,"mock":MOCK}
@@ -1272,7 +1423,9 @@ def personal_state(session="", owner_key=""):
     return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
-            "facts":me["facts"],"tasks":me["tasks"],"notes":me["notes"][-5:],
+            "facts":[_fact_text(f) for f in _fact_list(me)],
+            "memory":_memory_surface(me),
+            "tasks":me["tasks"],"notes":me["notes"][-5:],
             "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
             "wallet":me["wallet"]["balance"],"chat":me["chat"][-20:],
             "model_key":MODEL_KEY,"mock":MOCK}
@@ -1377,7 +1530,12 @@ function add(text,who,tool){const d=document.createElement("div");d.className="m
  chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight}
 function render(st){if(!st)return;
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
- document.getElementById("facts").innerHTML=(st.facts.length?st.facts.map(f=>'<div class="item">• '+esc(f)+'</div>').join(""):'<div class="item muted">Nothing yet — say "remember that …"</div>')
+ const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
+ document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
+  mem.identity.map(r=>'<div class="item">• '+esc(r.field)+': '+esc(r.value)+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':"")+'</div>').join("")+
+  mem.facts.map(r=>'<div class="item">• '+esc(r.text)+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':'<div class="muted">taught before provenance stamps</div>')+'</div>').join("")+
+  (mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':"")
+  :'<div class="item muted">Nothing yet — say "remember that …"</div>')
   +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
  const open=(st.tasks||[]).map((t,i)=>'<div class="item">'+(i+1)+'. '+(t.done?"✔":"○")+" "+esc(t.text)+'</div>').join("");
  const rem=(st.reminders||[]).map(r=>'<div class="item">⏰ '+esc(r.text)+'</div>').join("");
@@ -1407,7 +1565,7 @@ async function judgeGo(){const jout=document.getElementById("jout");
  }catch(e){jout.textContent="Failed: "+e.message}}
 document.getElementById("send").onclick=()=>send();
 q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-["brief me","remember that I am building Devon and GoldenSwing","what do you remember about me?",
+["brief me","remember that I am building Devon and GoldenSwing","what do you know about me?","why do you know my city?",
  "my repos","weather in Ikere-Ekiti","news","daily","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
@@ -1445,6 +1603,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
+                             "memory": "provenance-v1",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in

@@ -1,0 +1,90 @@
+import io, json, os, sys, tempfile, unittest
+os.environ["DEVON_MOCK"] = "1"
+os.environ["DEVON_HOME"] = tempfile.mktemp(suffix=".json")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tools"))
+import app, live_walk
+
+class MemorySurface(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+    def test_provenance_why_forget(self):
+        sid = app.chat("my name is Ada")["state"]["session"]
+        app.chat("i live in Ikere", sid)
+        app.chat("remember that my dog is Bingo", sid)
+        know = app.chat("what do you know about me?", sid)
+        self.assertIn("name: Ada", know["reply"]); self.assertIn("since", know["reply"])
+        self.assertIn("Bingo", know["reply"])
+        mem = know["state"]["memory"]
+        self.assertTrue(mem["facts"][0]["since"]); self.assertEqual(
+            mem["facts"][0]["source"], "taught")
+        why = app.chat("why do you know my city?", sid)
+        self.assertEqual(why["tool"], "memory.why"); self.assertIn("Ikere", why["reply"])
+        again = app.chat("remember that my dog is Bingo", sid)
+        self.assertIn("already remember", again["reply"])
+        self.assertEqual(len(again["state"]["facts"]), 1)
+        app.chat("forget Bingo", sid)
+        self.assertNotIn("Bingo", app.chat("what do you know about me?", sid)["reply"])
+        self.assertNotIn("Bingo", str(app.personal_state(sid)["chat"]))
+        app.chat("i live in Lagos", sid); app.chat("forget my city", sid)
+        who = app.chat("who am i", sid)["reply"]
+        self.assertNotIn("Lagos", who); self.assertNotIn("Ikere", who)
+    def test_legacy_fact_and_forget_everything(self):
+        sid = app.chat("hi")["state"]["session"]
+        home = app.load_home(); scope = [k for k in home["scopes"]][0]
+        home["scopes"][scope]["facts"] = ["legacy bare fact"]
+        home["scopes"][scope]["identity"] = {"name": "Old"}
+        app.save_home(home)
+        know = app.chat("what do you know about me?", sid)
+        self.assertIn("before provenance", know["reply"])
+        self.assertEqual(know["state"]["facts"], ["legacy bare fact"])
+        app.chat("forget everything about me", sid)
+        st = app.personal_state(sid)
+        self.assertEqual(st["facts"], []); self.assertEqual(st["identity"], {})
+        self.assertNotIn("legacy", str(st))
+    def test_why_unknown_honest(self):
+        r = app.chat("why do you know my city?")
+        self.assertIn("don't have that stored", r["reply"])
+
+SHA = "a" * 40
+class FakeSprite:
+    """In-process sprite: routes harness calls into app.chat/health shape."""
+    def __init__(self, build=SHA, exact=True, mock=False):
+        self.build, self.exact, self.mock, self.chats = build, exact, mock, 0
+    def __call__(self, req, timeout=30):
+        url = req.full_url
+        if url.endswith("/api/health"):
+            body = {"ok": True, "mock": self.mock, "build_sha": self.build,
+                    "build_exact": self.exact, "build_stamp": "configured", "connector": "gateway",
+                    "model_key": False, "memory": "provenance-v1"}
+        elif "/api/state" in url:
+            body = app.personal_state(url.split("session=")[1])
+        elif url.endswith("/api/chat"):
+            self.chats += 1
+            d = json.loads(req.data.decode())
+            body = app.chat(d["message"], d.get("session", ""))
+        else: raise AssertionError(url)
+        return io.BytesIO(json.dumps(body).encode())
+
+class LiveWalk(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+    def test_walk_passes_on_exact_build(self):
+        r = live_walk.run_walk("https://sprite.example", SHA,
+                               opener=FakeSprite(), nonce="t1")
+        self.assertEqual(r["verdict"], "pass", r["beats"])
+        self.assertTrue(r["live_proven"]); self.assertEqual(len(r["receipt_sha256"]), 64)
+    def test_walk_blocked_on_stale_or_prefix_stamp_no_beats(self):
+        for fake in (FakeSprite(build="b" * 40), FakeSprite(build=SHA[:8], exact=False),
+                     FakeSprite(mock=True)):
+            r = live_walk.run_walk("https://sprite.example", SHA, opener=fake)
+            self.assertEqual(r["verdict"], "blocked_build_stamp")
+            self.assertFalse(r["live_proven"]); self.assertEqual(fake.chats, 0)
+    def test_walk_requires_https(self):
+        with self.assertRaises(ValueError):
+            live_walk.run_walk("http://sprite.example", SHA, opener=FakeSprite())
+    def test_walk_requires_full40(self):
+        with self.assertRaises(ValueError):
+            live_walk.run_walk("https://sprite.example", SHA[:8], opener=FakeSprite())
+if __name__ == "__main__": unittest.main()
+
