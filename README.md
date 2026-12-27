@@ -50,8 +50,9 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (9 tests: canary leak, owner lock,
-private-repo filtering, tamper/reforge, encoding/input validation).
+`python3 -m unittest discover -s tests -v` (25 tests: canary leak, owner lock,
+private-repo filtering, tamper/reforge, encoding/input validation,
+judge-sabotage seal/catch/repair/reexecute).
 On a Sprite with the GitHub connector attached, set `DEVON_OWNER_KEY`
 (and optionally `DEVON_CANARY`, `DEVON_RECEIPT_KEY` so signatures survive
 restarts) in the Sprite env, then just `python3 app.py`.
@@ -82,3 +83,30 @@ receipt in-frame. Devon catches the mismatch (`POST /api/repair`), names
 the mismatched tool, re-executes the original request live, and chains a
 repair receipt to the tamper event hash — tamper latency and repair
 success measured on screen.
+
+## Judge sabotage — seal, tamper, catch, repair, reexecute
+
+Ported from the nomorals `devon_canary` organ (which stays in nomorals)
+as standalone `judge_sabotage.py`, stdlib only. Devon seals an external
+artifact (content hash + vault copy + manifest); the judge sabotages the
+on-disk artifact — `flip_byte`, `truncate`, `swap`, `delete`,
+`forge_manifest`, `replay_receipt`, `tamper_vault` — Devon catches it by
+hash against the sealed chain, self-repairs from the vault (a poisoned
+vault is refused by name, never restored), re-executes the deterministic
+task byte-identical, and chains `seal → tamper_detected → repair →
+reexecute` receipts with measured per-stage latency vs a named budget.
+`op_id` dedupes repair retries exactly-once; secret-shaped content is
+refused, never echoed; caps refuse, never clamp. Honest limit: the
+unkeyed SHA-256 chain is tamper-evidence, not signer authenticity;
+fixture sample content is labelled `fixture: true`.
+
+- UI: the **Judge sabotage** card — type an artifact, pick a sabotage,
+  hit *Sabotage the artifact*; caught/findings/repaired/identical,
+  latency vs budget, and the receipt chain render in-frame.
+- `POST /api/judge` `{"action":"judge","mode":"flip_byte","content":"..."}`
+  (writes `seal|sabotage|repair|judge` are POST-only)
+- `GET /api/judge?action=status|verify|receipts|verify_chain|latency&name=judge-demo`
+- Tests: `tests/test_judge_sabotage.py` (14 tests; 25 total with
+  `tests/test_app.py`): every sabotage mode caught, vault-poison refusal,
+  external on-disk tamper, op-id dedupe, chain verify, caps, secret
+  refusal, API write gate, UI demo markers.
