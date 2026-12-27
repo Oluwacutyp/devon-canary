@@ -117,19 +117,53 @@ def gateway():
             if d.get("match") != "connected":
                 raise RuntimeError("connector not connected")
             url = d["connector"]["gateway_base_url"]
-        parts = urllib.parse.urlsplit(url)
-        if (parts.scheme not in ("http", "https") or not parts.netloc
-                or parts.username or parts.password or parts.query
-                or parts.fragment or "@" in parts.netloc):
+        if not _gateway_url_ok(url):
             # Credential-bearing gateway URLs are refused, never cached/echoed:
             # the connector attaches auth, the Sprite must not carry it.
             raise RuntimeError("bad_input:connector_gateway")
         _gateway = url.rstrip("/")
         return _gateway
 
+def _gateway_url_ok(url):
+    if not isinstance(url, str) or not url.strip(): return False
+    parts = urllib.parse.urlsplit(url.strip())
+    return (parts.scheme in ("http", "https") and bool(parts.netloc)
+            and not parts.username and not parts.password
+            and not parts.query and not parts.fragment
+            and "@" not in parts.netloc)
+
 def connector_status():
     if MOCK: return "mock"
     return "gateway-cached" if _gateway else "not-yet-discovered"
+
+def sprite_name():
+    """Health sprite label: validated name only, secret-shaped/garbage
+    env is named invalid and never echoed."""
+    raw = os.environ.get("SPRITE_NAME", "local").strip()
+    if (re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", raw)
+            and not re.search(r"(?i)(ghp_|github_pat_|api[_-]?key|secret|"
+                              r"password|passwd|token|private[_-]?key)", raw)):
+        return raw
+    return "invalid"
+
+def _connector_operator():
+    """Non-mutating connector readiness: validates cached/env gateway
+    without discovery, caching, or echoing the URL."""
+    if MOCK: return "mock", False, []
+    if _gateway:
+        return (("gateway-cached", True, []) if _gateway_url_ok(_gateway)
+                else ("bad_input:connector_gateway", False,
+                      ["bad_input:connector_gateway"]))
+    env_url = os.environ.get("GITHUB_GATEWAY", "")
+    if env_url:
+        return (("gateway-env-configured", True, [])
+                if _gateway_url_ok(env_url)
+                else ("bad_input:connector_gateway", False,
+                      ["bad_input:connector_gateway"]))
+    return "not-yet-discovered", False, []
+
+def sprite_operator_preflight(expected_build=None):
+    return video_preflight(expected_build)
 
 def video_preflight(expected_build=None):
     """One-tap recording preflight: exact build + mock + connector state
@@ -148,10 +182,28 @@ def video_preflight(expected_build=None):
             expected_build.strip().lower())
             or expected_build.strip().lower().startswith(stamp["build_sha"])
             else "mismatch")
-    ready = match in ("exact", "not_requested") and not MOCK
+    connector, connector_ready, errors = _connector_operator()
+    missing = []
+    if match != "exact": missing.append("expected_build_exact")
+    if MOCK: missing.append("mock_off")
+    if not connector_ready: missing.append("connector_ready")
+    warnings = []
+    if not OWNER_KEY: warnings.append("owner_key_not_configured")
+    if not os.environ.get("DEVON_RECEIPT_KEY"):
+        warnings.append("receipt_key_ephemeral")
+    if not os.environ.get("DEVON_CANARY"):
+        warnings.append("canary_ephemeral")
+    ready = not missing
     return {"ok": ready, "mock": MOCK, **stamp,
             "expected_build_match": match,
-            "connector": connector_status(),
+            "connector": connector, "connector_ready": connector_ready,
+            "operator_status": "ready" if ready else "incomplete",
+            "missing": missing, "warnings": warnings, "errors": errors,
+            "owner_key_configured": bool(OWNER_KEY),
+            "receipt_key_configured": bool(
+                os.environ.get("DEVON_RECEIPT_KEY")),
+            "canary_configured": bool(os.environ.get("DEVON_CANARY")),
+            "sprite": sprite_name(),
             "beats": ["memory", "secret_refusal", "judge_sabotage",
                       "connector_last"],
             "record_live_claim": bool(ready and match == "exact")}
@@ -1255,7 +1307,7 @@ class H(BaseHTTPRequestHandler):
         if path == "/": self._send(200, HTML, "text/html; charset=utf-8")
         elif path == "/api/health":
             self._json(200, {"ok": True, "mock": MOCK, **build_stamp(),
-                             "sprite": os.environ.get("SPRITE_NAME", "local"),
+                             "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
                              "connector": connector_status()})

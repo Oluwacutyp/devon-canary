@@ -195,3 +195,49 @@ class PreflightTests(unittest.TestCase):
         finally:
             if old is None: os.environ.pop("DEVON_BUILD_SHA", None)
             else: os.environ["DEVON_BUILD_SHA"] = old
+
+class OperatorPreflightTests(unittest.TestCase):
+    def _env(self, **kw):
+        old = {k: os.environ.get(k) for k in kw}
+        for k, v in kw.items():
+            if v is None: os.environ.pop(k, None)
+            else: os.environ[k] = v
+        return old
+    def _restore(self, old):
+        for k, v in old.items():
+            if v is None: os.environ.pop(k, None)
+            else: os.environ[k] = v
+    def test_credential_gateway_incomplete_no_echo(self):
+        old_mock, old_gw = app.MOCK, app._gateway
+        old = self._env(DEVON_BUILD_SHA="75d10a463ee0e1f2b3933744745368d9035e0494",
+                        GITHUB_GATEWAY="https://user:SECRETTOKEN@example.com/gw?token=x")
+        try:
+            app.MOCK, app._gateway = False, None
+            r = app.sprite_operator_preflight("75d10a46")
+            self.assertEqual(r["operator_status"], "incomplete")
+            self.assertIn("connector_ready", r["missing"])
+            self.assertEqual(r["errors"], ["bad_input:connector_gateway"])
+            self.assertFalse(r["record_live_claim"])
+            self.assertNotIn("SECRETTOKEN", str(r))
+            self.assertIsNone(app._gateway)  # non-mutating
+        finally:
+            app.MOCK, app._gateway = old_mock, old_gw; self._restore(old)
+    def test_valid_env_gateway_ready_record_claim(self):
+        old_mock, old_gw = app.MOCK, app._gateway
+        old = self._env(DEVON_BUILD_SHA="75d10a463ee0e1f2b3933744745368d9035e0494",
+                        GITHUB_GATEWAY="https://gateway.example.com/github")
+        try:
+            app.MOCK, app._gateway = False, None
+            r = app.video_preflight("75d10a46")
+            self.assertEqual(r["operator_status"], "ready")
+            self.assertEqual(r["connector"], "gateway-env-configured")
+            self.assertTrue(r["record_live_claim"])
+            self.assertIsNone(app._gateway)
+        finally:
+            app.MOCK, app._gateway = old_mock, old_gw; self._restore(old)
+    def test_sprite_name_secret_invalid_no_echo(self):
+        old = self._env(SPRITE_NAME="ghp_SECRETTOKEN")
+        try:
+            self.assertEqual(app.sprite_name(), "invalid")
+            self.assertNotIn("SECRETTOKEN", app.sprite_name())
+        finally: self._restore(old)
