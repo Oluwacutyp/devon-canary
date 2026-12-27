@@ -672,6 +672,11 @@ def judge_api(d, write=True):
         if k in d:
             if not isinstance(d[k], str): raise ValueError(f"{k} must be a string")
             kw[k] = d[k]
+    unknown = set(d) - {"action", "name", "content", "content_b64",
+                        "mode", "op_id", "budget_ms"}
+    if unknown:
+        raise ValueError("unknown field(s): "
+                         + ", ".join(sorted(unknown)))
     if "budget_ms" in d: kw["budget_ms"] = d["budget_ms"]
     return judge_sabotage(action, **kw)
 
@@ -692,7 +697,7 @@ def _blank():
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "born":""}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
-                        r"\s*[:=]\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
+                        r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
                         r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 def _secret_shaped(text): return bool(_SECRET_RE.search(str(text)))
 _IDENTITY_PATTERNS = [
@@ -745,15 +750,28 @@ def save_home(d):
     tmp = HOME_FILE + ".tmp"
     with open(tmp,"w",encoding="utf-8") as f: json.dump(d,f,ensure_ascii=False)
     os.replace(tmp, HOME_FILE)
+def _session_sig(token):
+    return hmac.new(_RECEIPT_KEY, ("guest-session:"+token).encode(),
+                    hashlib.sha256).hexdigest()[:32]
+def _signed_session(scope):
+    if not scope.startswith("guest:"): return ""
+    token = scope.split(":",1)[1]
+    return token + "." + _session_sig(token)
 def scope_of(session, owner_key):
     auth = globals().get("_key_authorized")
     if auth and auth(owner_key): return "owner", True
     if OWNER_KEY and isinstance(owner_key,str) and owner_key and \
             hmac.compare_digest(owner_key.encode(), OWNER_KEY.encode()): return "owner", True
-    sid = re.sub(r"[^A-Za-z0-9_-]","",str(session or ""))[:40]
-    if len(sid) < 8:  # no/short session: fresh unguessable home,
-        sid = secrets.token_urlsafe(18)  # returned in state.session
-    return "guest:"+sid, False
+    # Guest homes are server-issued only: a client-chosen/guessable
+    # session id (e.g. "judge123") must never open another member's
+    # home, so only our HMAC-signed token is honoured; anything else
+    # gets a fresh unguessable home, returned in state.session.
+    raw = str(session or "")
+    token, dot, sig = raw.rpartition(".")
+    if dot and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token) and \
+            hmac.compare_digest(sig, _session_sig(token)):
+        return "guest:"+token, False
+    return "guest:"+secrets.token_urlsafe(18), False
 def _now(): return datetime.datetime.now(datetime.timezone.utc)
 def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
 def fetch_json(url, timeout=10):
@@ -1004,10 +1022,12 @@ def chat(message, session="", owner_key=""):
                    "improvise with. Teach me ('remember that …'), give me a task, or say "
                    "'help' for everything I can actually do.")
             tool="fallback"
-        me["chat"]=(me["chat"]+[{"t":_stamp(),"you":msg,"devon":reply,"tool":tool}])[-100:]
+        shown = ("[secret-shaped message refused, not stored]"
+                 if _secret_shaped(msg) else msg)
+        me["chat"]=(me["chat"]+[{"t":_stamp(),"you":shown,"devon":reply,"tool":tool}])[-100:]
         save_home(home)
         state={"scope":"owner" if is_owner else "guest","since":me["born"],
-               "session":scope.split(":",1)[1] if scope.startswith("guest:") else "",
+               "session":_signed_session(scope),
                "identity":me.get("identity",{}),
                "facts":me["facts"],"notes":me["notes"][-5:],
                "tasks":me["tasks"],"reminders":me["reminders"][-5:],
@@ -1020,7 +1040,7 @@ def personal_state(session="", owner_key=""):
         me=load_home().get("scopes",{}).get(scope) or _blank()
         for k, v in _blank().items(): me.setdefault(k, v)
     return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
-            "session":scope.split(":",1)[1] if scope.startswith("guest:") else "",
+            "session":_signed_session(scope),
             "identity":me.get("identity",{}),
             "facts":me["facts"],"tasks":me["tasks"],"notes":me["notes"][-5:],
             "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
@@ -1118,8 +1138,7 @@ Sprites connector, brief you, play, and birth tools I don't have yet.</p>
 </div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let sid=localStorage.getItem("devon-sid");
-if(!sid){sid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("devon-sid",sid)}
+let sid=localStorage.getItem("devon-sid")||"";
 const chatEl=document.getElementById("chat"),q=document.getElementById("q"),k=document.getElementById("k");
 k.value=sessionStorage.getItem("devon-owner")||"";
 function add(text,who,tool){const d=document.createElement("div");d.className="msg "+who;
@@ -1127,6 +1146,7 @@ function add(text,who,tool){const d=document.createElement("div");d.className="m
  +(tool?'<div class="tool">tool: '+esc(tool)+'</div>':"");
  chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight}
 function render(st){if(!st)return;
+ if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  document.getElementById("facts").innerHTML=(st.facts.length?st.facts.map(f=>'<div class="item">• '+esc(f)+'</div>').join(""):'<div class="item muted">Nothing yet — say "remember that …"</div>')
   +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
  const open=(st.tasks||[]).map((t,i)=>'<div class="item">'+(i+1)+'. '+(t.done?"✔":"○")+" "+esc(t.text)+'</div>').join("");

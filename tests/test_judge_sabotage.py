@@ -126,6 +126,35 @@ class TestJudgeSabotage(unittest.TestCase):
         self.assertIn("judge", out["error"])
 
 
+    def test_garbage_mode_seals_nothing_and_secret_kv_refused(self):
+        out = self.run_("judge", name="g1", mode="explode",
+                        content="x\n")
+        self.assertFalse(out["ok"])
+        self.assertIn("nothing sealed", out["error"])
+        self.assertFalse(self.run_("status", name="g1")["sealed"])
+        sec = self.run_("seal", name="g2",
+                        content="api_key=FAKESECRET123456 alpha")
+        self.assertFalse(sec["ok"])
+        self.assertNotIn("FAKESECRET123456", str(sec))
+    def test_budget_must_be_finite(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            out = self.run_("latency", budget_ms=bad)
+            self.assertFalse(out["ok"], bad)
+            self.assertIn("finite", out["error"])
+    def test_corrupt_manifest_and_ledger_named_not_crash(self):
+        self.run_("seal", name="c1", content="alpha beta")
+        (Path(self.store) / "c1.manifest.json").write_text("[1,2]")
+        v = self.run_("verify", name="c1")
+        self.assertTrue(v["tampered"])
+        self.assertIn("manifest_unreadable", v["findings"])
+        self.run_("seal", name="c2", content="alpha beta")
+        (Path(self.store) / "c2.ledger.json").write_text('["x"]')
+        v2 = self.run_("verify", name="c2")
+        self.assertTrue(v2["tampered"])
+        self.assertIn("seal_receipt_missing", v2["findings"])
+        self.assertEqual(
+            self.run_("verify_chain", name="c2")["chain"]["receipts"], 0)
+
 class TestJudgeApi(unittest.TestCase):
     def test_app_judge_api_and_write_gate(self):
         out = app.judge_api({"action": "judge", "mode": "swap",

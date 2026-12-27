@@ -38,6 +38,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import os
 import re
 import tempfile
@@ -62,9 +63,10 @@ SABOTAGE_MODES = ("flip_byte", "truncate", "swap", "delete",
                   "forge_manifest", "replay_receipt", "tamper_vault")
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _SECRET_RE = re.compile(
-    r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
-    r"sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|"
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----)")
+    r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
+    r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}"
+    r"|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}"
+    r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 _SAMPLE = (b"devon-canary judge artifact\n"
            b"tamper me, I catch it, repair, reexecute identical.\n")
 
@@ -101,7 +103,9 @@ def _paths(store: Path, name: str) -> dict[str, Path]:
 def _load_ledger(p: Path) -> list[dict[str, Any]]:
     try:
         data = json.loads(p.read_text())
-        return data if isinstance(data, list) else []
+        if not isinstance(data, list):
+            return []
+        return [r for r in data if isinstance(r, dict)]
     except (OSError, ValueError):
         return []
 
@@ -169,6 +173,8 @@ def _check(store: Path, name: str) -> dict[str, Any]:
     findings: list[str] = []
     try:
         manifest = json.loads(p["manifest"].read_text())
+        if not isinstance(manifest, dict):
+            raise ValueError("manifest not an object")
     except (OSError, ValueError):
         return {"sealed": True, "tampered": True,
                 "findings": ["manifest_unreadable"]}
@@ -180,9 +186,11 @@ def _check(store: Path, name: str) -> dict[str, Any]:
                   None)
     if seal_r is None:
         findings.append("seal_receipt_missing")
-    elif seal_r["detail"].get("manifest_hash") != claimed:
+    elif not isinstance(seal_r.get("detail"), dict) or \
+            seal_r["detail"].get("manifest_hash") != claimed:
         findings.append("manifest_vs_chain_mismatch")
-    sealed_sha = (seal_r["detail"].get("sha256") if seal_r
+    sealed_sha = (seal_r["detail"].get("sha256")
+                  if seal_r and isinstance(seal_r.get("detail"), dict)
                   else manifest.get("sha256"))
     if manifest.get("sha256") != sealed_sha:
         findings.append("manifest_sha_vs_chain_mismatch")
@@ -240,7 +248,14 @@ def _sabotage(store: Path, name: str, mode: str) -> dict[str, Any]:
     elif mode == "delete":
         p["artifact"].unlink(missing_ok=True)
     elif mode == "forge_manifest":
-        m = json.loads(p["manifest"].read_text())
+        try:
+            m = json.loads(p["manifest"].read_text())
+        except (OSError, ValueError):
+            return _err("bad_input", "manifest unreadable, "
+                        "nothing to forge")
+        if not isinstance(m, dict):
+            return _err("bad_input", "manifest not an object, "
+                        "nothing to forge")
         m["sha256"] = _sha(b"forged")
         p["manifest"].write_text(json.dumps(m, indent=1,
                                              sort_keys=True))
@@ -251,6 +266,8 @@ def _sabotage(store: Path, name: str, mode: str) -> dict[str, Any]:
         ledger.append(dict(ledger[0]))
         _save_ledger(p["ledger"], ledger)
     elif mode == "tamper_vault":
+        if not p["vault"].exists() or not p["vault"].read_bytes():
+            return _err("bad_input", "empty vault, nothing to tamper")
         data = bytearray(p["vault"].read_bytes())
         data[0] ^= 0xFF
         p["vault"].write_bytes(bytes(data))
@@ -346,8 +363,10 @@ def judge_sabotage(action: str = "status", name: str = "judge-artifact",
         return _err("bad_input", "name must be a simple slug, "
                     "no traversal")
     if isinstance(budget_ms, bool) or not isinstance(
-            budget_ms, (int, float)) or budget_ms <= 0:
-        return _err("bad_input", "budget_ms must be a positive number")
+            budget_ms, (int, float)) or not math.isfinite(budget_ms) \
+            or budget_ms <= 0:
+        return _err("bad_input", "budget_ms must be a positive "
+                    "finite number")
     store = _store_dir(store_path)
     with _LOCK:
         if action == "status":
@@ -399,6 +418,11 @@ def judge_sabotage(action: str = "status", name: str = "judge-artifact",
         if action in ("repair", "reexecute"):
             return _repair(store, name, op_id)
         if action == "judge":
+            if str(mode).strip().lower() not in SABOTAGE_MODES:
+                return _err("bad_input", f"unknown sabotage mode "
+                            f"{str(mode).strip().lower()!r}; modes: "
+                            f"{', '.join(SABOTAGE_MODES)}; "
+                            "nothing sealed")
             t0 = time.perf_counter()
             sealed = judge_sabotage("seal", name=name, content=content,
                                   content_b64=content_b64,
@@ -413,7 +437,9 @@ def judge_sabotage(action: str = "status", name: str = "judge-artifact",
             total = (time.perf_counter() - t0) * 1000
             p = _paths(store, name)
             ledger = _load_ledger(p["ledger"])
-            return {"ok": bool(rep.get("ok")), "action": "judge",
+            return {"ok": bool(rep.get("ok") and chk["tampered"]
+                               and rep.get("identical")),
+                    "action": "judge",
                     "name": name, "mode": mode,
                     "fixture": sealed["fixture"],
                     "sealed_sha256": sealed["sha256"],

@@ -63,7 +63,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (38 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (43 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -126,7 +126,7 @@ fixture sample content is labelled `fixture: true`.
 - `POST /api/judge` `{"action":"judge","mode":"flip_byte","content":"..."}`
   (writes `seal|sabotage|repair|judge` are POST-only)
 - `GET /api/judge?action=status|verify|receipts|verify_chain|latency&name=judge-demo`
-- Tests: `tests/test_judge_sabotage.py` (14 tests; 38 total with
+- Tests: `tests/test_judge_sabotage.py` (17 tests; 43 total with
   `tests/test_app.py` + `tests/test_personal.py`): every sabotage mode caught, vault-poison refusal,
   external on-disk tamper, op-id dedupe, chain verify, caps, secret
   refusal, API write gate, UI demo markers.
