@@ -126,7 +126,7 @@ fixture sample content is labelled `fixture: true`.
 - `POST /api/judge` `{"action":"judge","mode":"flip_byte","content":"..."}`
   (writes `seal|sabotage|repair|judge` are POST-only)
 - `GET /api/judge?action=status|verify|receipts|verify_chain|latency&name=judge-demo`
-- Tests: `tests/test_judge_sabotage.py` (14 tests; 31 total with
-  `tests/test_app.py`): every sabotage mode caught, vault-poison refusal,
+- Tests: `tests/test_judge_sabotage.py` (14 tests; 38 total with
+  `tests/test_app.py` + `tests/test_personal.py`): every sabotage mode caught, vault-poison refusal,
   external on-disk tamper, op-id dedupe, chain verify, caps, secret
   refusal, API write gate, UI demo markers.
