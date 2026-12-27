@@ -36,6 +36,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from judge_sabotage import judge_sabotage, judge_sabotage_is_write
 
 MOCK = os.environ.get("DEVON_MOCK") == "1"
+def build_stamp():
+    """Redeploy proof for /api/health: the operator sets DEVON_BUILD_SHA
+    to the deployed commit. Only a hex SHA (7-40) is ever echoed; unset
+    is named unconfigured and garbage is named invalid, never echoed,
+    so a stale Sprite cannot masquerade as the landed head."""
+    raw = os.environ.get("DEVON_BUILD_SHA", "").strip()
+    if not raw: return {"build_sha": None, "build_stamp": "unconfigured"}
+    if re.fullmatch(r"[0-9a-fA-F]{7,40}", raw):
+        return {"build_sha": raw.lower(), "build_stamp": "configured"}
+    return {"build_sha": None, "build_stamp": "invalid"}
 def _owner_key():
     if os.environ.get("DEVON_OWNER_KEY"):
         return os.environ["DEVON_OWNER_KEY"].rstrip("\r\n")
@@ -1211,7 +1221,7 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/": self._send(200, HTML, "text/html; charset=utf-8")
         elif path == "/api/health":
-            self._json(200, {"ok": True, "mock": MOCK,
+            self._json(200, {"ok": True, "mock": MOCK, **build_stamp(),
                              "sprite": os.environ.get("SPRITE_NAME", "local"),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY, "connector": "mock" if MOCK else

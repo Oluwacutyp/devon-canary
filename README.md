@@ -55,7 +55,7 @@ cards are the demo surface.
 
 - Open the live demo, type a messy request, pick an audience, Run.
   Owner demo: also enter the owner key.
-- `GET /api/health` → `{"ok": true, "mock": false, "sprite": "devon-canary", ...}`
+- `GET /api/health` → `{"ok": true, "mock": false, "build_sha": "<deployed commit>", "build_stamp": "configured", ...}` (set `DEVON_BUILD_SHA` at redeploy; garbage is named `invalid`, never echoed)
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - `POST /api/run` `{"request": "...", "audience": "owner"|"public"}`
   (+ `X-Devon-Owner-Key` header for owner)
@@ -63,7 +63,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (43 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (44 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -76,17 +76,34 @@ restarts) in the Sprite env, then just `python3 app.py`.
 
 ## 60-second demo script
 
+**Preflight (before recording, never on camera):** redeploy the landed
+head with `DEVON_BUILD_SHA=<deployed commit>` in the Sprite env, then
+`GET /api/health` must show that exact `build_sha` with
+`build_stamp: "configured"` and `mock: false` — `unconfigured`/`invalid`
+means the redeploy is not proven, do not record a live claim. Run
+`GET /api/rehearse` once; if the connector is unavailable, record the
+memory + judge beats only and say the connector beat is down, never
+fake it. Owner key stays off camera; use a fresh guest home.
+
 1. (0–15s) Open live URL, say "hi" — Devon asks who you are. "My name is
    Ada", "i live in Lagos", "my timezone is Africa/Lagos", "remember that
    my sister's birthday is in June". Reload — she still knows you.
+   Open a private window — different home, fact absent.
 2. (15–30s) "Call me Adaeze" → superseded, history kept. "Brief me" →
-   your tasks/reminders/wallet in *your* timezone. "Weather in Lagos",
-   "news", "daily".
+   your tasks/reminders/wallet in *your* timezone. Secret beat:
+   "remember that my password is …" → refused, never stored/echoed.
+   ("Weather in Lagos" / "news" only if preflight showed them live.)
 3. (30–45s) "My repos" / "open issues" — live through the Sprites GitHub
    connector, credential never on the Sprite; guests never see private
    repos/issues, owner scope needs the owner key.
 4. (45–60s) One tool, not her personality: Judge sabotage card — seal,
    sabotage, she catches + repairs + re-executes. "Devon lives here."
+
+**Video prep:** 16:9, browser zoom so chat + judge card are legible,
+notifications off, one clean take per beat (cut, don't speed-ramp past
+a refusal), captions name each verdict (`caught_repaired_identical`,
+secret refused, private-window absent). Fallback order if a live beat
+fails: memory → secret refusal → judge sabotage → connector last.
 
 ## Births-and-ships + sabotage-repair
 
@@ -126,7 +143,7 @@ fixture sample content is labelled `fixture: true`.
 - `POST /api/judge` `{"action":"judge","mode":"flip_byte","content":"..."}`
   (writes `seal|sabotage|repair|judge` are POST-only)
 - `GET /api/judge?action=status|verify|receipts|verify_chain|latency&name=judge-demo`
-- Tests: `tests/test_judge_sabotage.py` (17 tests; 43 total with
+- Tests: `tests/test_judge_sabotage.py` (17 tests; 44 total with
   `tests/test_app.py` + `tests/test_personal.py`): every sabotage mode caught, vault-poison refusal,
   external on-disk tamper, op-id dedupe, chain verify, caps, secret
   refusal, API write gate, UI demo markers.

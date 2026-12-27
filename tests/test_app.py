@@ -142,3 +142,19 @@ class MerlinConditional(unittest.TestCase):
                 app.run(q, "public")
         # supported intents still compose
         self.assertIn("github.repos", app.compose("show my repos"))
+class BuildStampTests(unittest.TestCase):
+    def test_build_stamp_states(self):
+        old = os.environ.pop("DEVON_BUILD_SHA", None)
+        try:
+            self.assertEqual(app.build_stamp(),
+                             {"build_sha": None, "build_stamp": "unconfigured"})
+            os.environ["DEVON_BUILD_SHA"] = "C0468E9E"
+            self.assertEqual(app.build_stamp(),
+                             {"build_sha": "c0468e9e", "build_stamp": "configured"})
+            os.environ["DEVON_BUILD_SHA"] = "garbage-secret-value!"
+            stamp = app.build_stamp()
+            self.assertEqual(stamp, {"build_sha": None, "build_stamp": "invalid"})
+            self.assertNotIn("garbage", str(stamp))
+        finally:
+            os.environ.pop("DEVON_BUILD_SHA", None)
+            if old is not None: os.environ["DEVON_BUILD_SHA"] = old
