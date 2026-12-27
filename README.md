@@ -6,9 +6,10 @@
 Devon doesn't need the tool to exist first — she composes. Give her a messy
 request and she builds an ordered plan from her tool registry, executes it
 live through the Sprites GitHub connector (the credential never enters the
-Sprite), and returns a tamper-evident receipt-hash chain plus a verification
-panel. Audience-scoped memory is proven, not claimed: a seeded owner-only
-canary appears in owner runs and is verifiably absent in public runs.
+Sprite), and returns a tamper-evident, HMAC-signed receipt-hash chain plus a
+verification panel. Audience-scoped memory is proven, not claimed: a seeded
+owner-only canary appears only in key-authorized owner runs and is verifiably
+absent in public runs.
 
 ## How it works
 
@@ -19,25 +20,41 @@ canary appears in owner runs and is verifiably absent in public runs.
 2. **Execute via connector** — the app discovers the gateway at runtime with
    `sprite-env connectors find github` and calls GitHub through it. No token
    in code, no credential on the Sprite.
-3. **Prove** — every step emits a receipt hash-linked to the previous one;
-   `proof.verify` re-walks the chain. Flip any result and verification fails.
-4. **Canary** — memory recall is audience-scoped. Run as `public`: canary
-   absent. Run as `owner`: canary present. Both verdicts are in the output.
+3. **Prove** — every step emits a receipt hash-linked to the previous one and
+   binding the actual result; the bundle is HMAC-signed. `POST /api/verify`
+   re-walks it: flip any result or receipt (the UI's Tamper test does this)
+   and verification fails. Unkeyed hashes alone would be reforgeable, so
+   authenticity rests on the signature, not the chain alone.
+4. **Canary** — memory recall is audience-scoped and the owner audience is
+   **not client-asserted**: it requires the `DEVON_OWNER_KEY` secret
+   (`X-Devon-Owner-Key` header / UI password field). Picking "owner" without
+   the key runs as public (`owner_locked: true`), canary absent, private
+   repos filtered out. The canary value comes from `DEVON_CANARY` or is
+   generated per boot — never in source or client code.
 
-Stdlib only (`app.py`, ~156 lines). Mock mode exists only behind
-`DEVON_MOCK=1` and is labelled `mock: true` in every output; the live Sprite
-runs `mock: false` against the real connector.
+Stdlib only (`app.py`). Mock mode exists only behind `DEVON_MOCK=1` and is
+labelled `mock: true` in every output; the live Sprite runs `mock: false`
+against the real connector. All output is UTF-8 (`charset=utf-8`); raw JSON
+lives behind a collapsed "Raw JSON receipt" details element, the designed
+cards are the demo surface.
 
 ## Try it
 
 - Open the live demo, type a messy request, pick an audience, Run.
-- `GET /api/health` → `{"ok": true, "mock": false, "sprite": "devon-canary"}`
+  Owner demo: also enter the owner key.
+- `GET /api/health` → `{"ok": true, "mock": false, "sprite": "devon-canary", ...}`
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - `POST /api/run` `{"request": "...", "audience": "owner"|"public"}`
+  (+ `X-Devon-Owner-Key` header for owner)
+- `POST /api/verify` with a run bundle → `{"valid": bool, "reason": "..."}`
 
-Local: `DEVON_MOCK=1 python3 app.py` then open http://localhost:8080
-(mock-labelled). On a Sprite with the GitHub connector attached, just
-`python3 app.py`.
+Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
+http://localhost:8080 (mock-labelled). Tests:
+`python3 -m unittest discover -s tests -v` (9 tests: canary leak, owner lock,
+private-repo filtering, tamper/reforge, encoding/input validation).
+On a Sprite with the GitHub connector attached, set `DEVON_OWNER_KEY`
+(and optionally `DEVON_CANARY`, `DEVON_RECEIPT_KEY` so signatures survive
+restarts) in the Sprite env, then just `python3 app.py`.
 
 ## 60-second demo script
 
@@ -45,6 +62,7 @@ Local: `DEVON_MOCK=1 python3 app.py` then open http://localhost:8080
 2. (10–25s) Messy request, audience=public, Run. Plan appears and executes
    live through the Sprites GitHub connector — no credential in the Sprite.
 3. (25–40s) Receipt chain: each step hash-linked, verification panel chain ✓.
-4. (40–55s) Switch audience to owner, rerun: canary appears only for owner;
-   the public run proved it absent.
+   Hit **Tamper test**: forged copy → INVALID; **Re-verify** → VALID.
+4. (40–55s) Switch audience to owner *without* the key, rerun: owner locked,
+   canary absent. Enter the owner key, rerun: canary appears only now.
 5. (55–60s) "Composition with proof, on a Sprite. Devon."
