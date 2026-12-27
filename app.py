@@ -208,6 +208,84 @@ def video_preflight(expected_build=None):
                       "connector_last"],
             "record_live_claim": bool(ready and match == "exact")}
 
+_PACKET_BEATS = ["memory", "secret_refusal", "judge_sabotage", "connector_last"]
+_PACKET_SECRET_RE = re.compile(
+    r"(?i)(ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|sk-[A-Za-z0-9]{8,}"
+    r"|(api[_-]?key|secret|password|passwd|token|private[_-]?key)\s*[:=]\s*\S+"
+    r"|CANARY-OWNER-ONLY-[A-Za-z0-9]+)")
+
+def submission_packet(expected_build=None, packet=None):
+    """Hack-mas submission-packet gate: prep only, never submits.
+
+    packet_ready only when the operator preflight is ready at the exact
+    full-40 build (a 7-char prefix that satisfies video_preflight is not
+    a submission binding), the repo is this demo repo, beats are in
+    canonical fallback order, the video URL is credential-free https,
+    and title/description carry no credential/canary/owner-key value.
+    Garbage/secret input is bad_input:<field>, never echoed.
+    submit_allowed/live/green are always False: a human submits, and
+    packet-ready is not live proof."""
+    if not isinstance(expected_build, str) or not re.fullmatch(
+            r"[0-9a-fA-F]{40}", expected_build.strip()):
+        raise ValueError("bad_input:expected_build")
+    if not isinstance(packet, dict):
+        raise ValueError("bad_input:packet")
+    allowed = {"title", "description", "repo", "video_url", "beats",
+               "claimed_live", "claimed_submitted"}
+    if set(packet) - allowed:
+        raise ValueError("bad_input:packet")
+    def _text(field, cap):
+        v = packet.get(field)
+        if not isinstance(v, str) or not v.strip() or len(v) > cap \
+                or any(ord(c) < 32 for c in v):
+            raise ValueError(f"bad_input:{field}")
+        if _PACKET_SECRET_RE.search(v) or CANARY in v \
+                or (OWNER_KEY and OWNER_KEY in v):
+            raise ValueError(f"bad_input:{field}")
+        return v.strip()
+    title = _text("title", 120)
+    description = _text("description", 2000)
+    repo = packet.get("repo")
+    if repo != "Oluwacutyp/devon-canary":
+        raise ValueError("bad_input:repo")
+    video = packet.get("video_url")
+    parts = urllib.parse.urlsplit(video.strip()) \
+        if isinstance(video, str) else None
+    if parts is None or parts.scheme != "https" or not parts.netloc \
+            or parts.username or parts.password or parts.fragment \
+            or "@" in parts.netloc or _PACKET_SECRET_RE.search(video):
+        raise ValueError("bad_input:video_url")
+    beats = packet.get("beats", _PACKET_BEATS)
+    if beats != _PACKET_BEATS:
+        raise ValueError("bad_input:beats")
+    for field in ("claimed_live", "claimed_submitted"):
+        if field in packet and not isinstance(packet[field], bool):
+            raise ValueError(f"bad_input:{field}")
+    pre = video_preflight(expected_build.strip())
+    missing = list(pre["missing"])
+    if pre["build_sha"] != expected_build.strip().lower():
+        if "expected_build_exact" not in missing:
+            missing.append("expected_build_exact")
+    if packet.get("claimed_live"):
+        missing.append("claimed_live_unproven")
+    if packet.get("claimed_submitted"):
+        missing.append("claimed_submitted_unproven")
+    ready = not missing and pre["operator_status"] == "ready"
+    return {"ok": ready, "packet_ready": ready,
+            "operator_status": "ready" if ready else "incomplete",
+            "missing": missing, "mock": MOCK,
+            "build_sha": pre["build_sha"],
+            "build_stamp": pre["build_stamp"],
+            "expected_build_match": ("exact" if ready or
+                pre["build_sha"] == expected_build.strip().lower()
+                else pre["expected_build_match"]),
+            "connector": pre["connector"],
+            "connector_ready": pre["connector_ready"],
+            "repo": repo, "title": title, "description": description,
+            "video_url": video.strip(), "beats": list(_PACKET_BEATS),
+            "record_live_claim": bool(ready and pre["record_live_claim"]),
+            "submit_allowed": False, "live": False, "green": False}
+
 def gh(path):
     if MOCK:
         return {"mock": True, "path": path,
@@ -1326,6 +1404,14 @@ class H(BaseHTTPRequestHandler):
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             try: self._json(200, video_preflight(
                 (qs.get("expected_build") or [None])[0]))
+            except ValueError as e: self._json(400, {"error": str(e)})
+        elif path == "/api/submission-packet":
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            q = {k: v[0] for k, v in qs.items()}
+            try: self._json(200, submission_packet(
+                q.get("expected_build"),
+                {"title": q.get("title"), "description": q.get("description"),
+                 "repo": q.get("repo"), "video_url": q.get("video_url")}))
             except ValueError as e: self._json(400, {"error": str(e)})
         elif path == "/api/rehearse":
             try: self._json(200, run(

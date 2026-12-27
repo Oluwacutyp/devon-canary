@@ -85,6 +85,14 @@ means the redeploy is not proven, do not record a live claim. Run
 memory + judge beats only and say the connector beat is down, never
 fake it. Owner key stays off camera; use a fresh guest home.
 
+**Submission packet (prep only, never auto-submits):**
+`GET /api/submission-packet?expected_build=<full-40 deployed commit>&title=…&description=…&repo=Oluwacutyp/devon-canary&video_url=https://…`
+must show `packet_ready: true`, `missing: []`, `submit_allowed: false`,
+`live: false` before a human submits. A 7-char prefix, stale/unconfigured
+build, mock, undiscovered connector, wrong repo, credential-bearing video
+URL, or credential/canary text in title/description is refused/incomplete
+named (`bad_input:<field>`, never echoed). Packet-ready is not live proof.
+
 1. (0–15s) Open live URL, say "hi" — Devon asks who you are. "My name is
    Ada", "i live in Lagos", "my timezone is Africa/Lagos", "remember that
    my sister's birthday is in June". Reload — she still knows you.

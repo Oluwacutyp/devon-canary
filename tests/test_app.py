@@ -241,3 +241,69 @@ class OperatorPreflightTests(unittest.TestCase):
             self.assertEqual(app.sprite_name(), "invalid")
             self.assertNotIn("SECRETTOKEN", app.sprite_name())
         finally: self._restore(old)
+
+class SubmissionPacketTests(unittest.TestCase):
+    SHA = "1e550b64eea1f165a69d2b94671e3ce2f3453e9f"
+    PACKET = {"title": "Devon on a Sprite",
+              "description": "Memory, secret refusal, judge sabotage, connector last.",
+              "repo": "Oluwacutyp/devon-canary",
+              "video_url": "https://example.com/devon-demo"}
+    def _ready_env(self):
+        old_mock, old_gw = app.MOCK, app._gateway
+        old = {k: os.environ.get(k) for k in ("DEVON_BUILD_SHA", "GITHUB_GATEWAY")}
+        os.environ["DEVON_BUILD_SHA"] = self.SHA
+        os.environ["GITHUB_GATEWAY"] = "https://gateway.example.com/github"
+        app.MOCK, app._gateway = False, None
+        return old_mock, old_gw, old
+    def _restore(self, state):
+        old_mock, old_gw, old = state
+        app.MOCK, app._gateway = old_mock, old_gw
+        for k, v in old.items():
+            if v is None: os.environ.pop(k, None)
+            else: os.environ[k] = v
+    def test_packet_ready_full40_never_submit_or_live(self):
+        state = self._ready_env()
+        try:
+            r = app.submission_packet(self.SHA, dict(self.PACKET))
+            self.assertTrue(r["packet_ready"]); self.assertEqual(r["missing"], [])
+            self.assertTrue(r["record_live_claim"])
+            self.assertFalse(r["submit_allowed"])
+            self.assertFalse(r["live"]); self.assertFalse(r["green"])
+            with self.assertRaises(ValueError) as cm:  # 7-char prefix refused
+                app.submission_packet(self.SHA[:7], dict(self.PACKET))
+            self.assertEqual(str(cm.exception), "bad_input:expected_build")
+            claimed = app.submission_packet(
+                self.SHA, dict(self.PACKET, claimed_live=True))
+            self.assertFalse(claimed["packet_ready"])
+            self.assertIn("claimed_live_unproven", claimed["missing"])
+        finally: self._restore(state)
+    def test_packet_secret_and_garbage_no_echo(self):
+        state = self._ready_env()
+        try:
+            for field, packet in (
+                    ("description", dict(self.PACKET,
+                                         description="token=SECRETTOKEN123")),
+                    ("repo", dict(self.PACKET, repo="evil/other")),
+                    ("video_url", dict(self.PACKET,
+                                       video_url="https://u:SECRETTOKEN@example.com/v")),
+                    ("beats", dict(self.PACKET, beats=["connector_last"])),
+                    ("title", dict(self.PACKET, title=app.CANARY))):
+                with self.assertRaises(ValueError) as cm:
+                    app.submission_packet(self.SHA, packet)
+                self.assertEqual(str(cm.exception), f"bad_input:{field}")
+                self.assertNotIn("SECRETTOKEN", str(cm.exception))
+                self.assertNotIn(app.CANARY, str(cm.exception))
+        finally: self._restore(state)
+    def test_packet_mock_and_stale_incomplete(self):
+        old = os.environ.get("DEVON_BUILD_SHA")
+        try:
+            os.environ["DEVON_BUILD_SHA"] = self.SHA  # tests run mock
+            r = app.submission_packet(self.SHA, dict(self.PACKET))
+            self.assertFalse(r["packet_ready"]); self.assertIn("mock_off", r["missing"])
+            self.assertFalse(r["record_live_claim"])
+            stale = app.submission_packet("0" * 40, dict(self.PACKET))
+            self.assertFalse(stale["packet_ready"])
+            self.assertIn("expected_build_exact", stale["missing"])
+        finally:
+            if old is None: os.environ.pop("DEVON_BUILD_SHA", None)
+            else: os.environ["DEVON_BUILD_SHA"] = old
