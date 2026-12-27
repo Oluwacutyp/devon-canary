@@ -47,3 +47,18 @@ class CanaryAudit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class BirthAndSabotage(unittest.TestCase):
+    def test_birth_ship_mock(self):
+        r = app.run("birth a tool that scores repo health, ship a PR", "public")
+        self.assertIn("devon.birth", r["plan"]); self.assertIn("github.ship", r["plan"])
+        self.assertIn("PASS", r["results"]["devon.birth"]["test_result"])
+        self.assertTrue(r["results"]["github.ship"]["pr_url"].endswith("/pull/1"))
+        self.assertTrue(app.verify_bundle(r)[0])
+    def test_sabotage_repair(self):
+        r = app.run("repos remember me", "public")
+        t = copy.deepcopy(r); t["results"]["github.repos"][0]["full_name"] = "evil/forged"
+        rep = app.sabotage_repair(t)
+        self.assertTrue(rep["caught"]); self.assertTrue(rep["repair_success"])
+        self.assertIn("github.repos", rep["mismatched_tools"])
+        self.assertEqual(rep["repair_receipt"]["prev"], rep["tamper_hash"])

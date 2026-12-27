@@ -20,7 +20,7 @@ Security notes (audit 2026-12-26):
 - All output is UTF-8 with explicit charset; lone surrogates/control chars
   in input are rejected cleanly instead of 502 mojibake.
 """
-import hashlib, hmac, json, os, re, secrets, subprocess, threading, time
+import base64, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
 import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -35,16 +35,22 @@ CANARY = os.environ.get("DEVON_CANARY") or "CANARY-OWNER-ONLY-" + secrets.token_
 _RECEIPT_KEY = (os.environ.get("DEVON_RECEIPT_KEY") or secrets.token_hex(32)).encode()
 MEMORY = {"owner": [CANARY, "owner prefers proof over claims"],
           "public": ["public: Devon composes tools with receipts"]}
-MAX_BODY = 16384
+MAX_BODY = 262144
 MAX_REQUEST = 2000
 
 REGISTRY = {
     "github.user":   {"path": "/user", "desc": "authenticated GitHub user"},
-    "github.repos":  {"path": "/user/repos?sort=updated&per_page=5", "desc": "recent repos"},
+    "github.repos":  {"path": "/user/repos?sort=updated&per_page=20", "desc": "recent repos"},
     "github.issues": {"path": "/repos/{owner}/{repo}/issues?per_page=5&state=open", "desc": "open issues"},
     "memory.recall": {"path": None, "desc": "audience-scoped memory recall"},
     "proof.verify":  {"path": None, "desc": "verify receipt hash chain"},
+    "devon.birth":   {"path": None, "desc": "birth a missing tool: generate, test, register"},
+    "github.ship":   {"path": None, "desc": "ship born organ as branch + PR via connector"},
 }
+CATALOG = []          # organs born this boot, registered live
+_birth_lock = threading.Lock()
+_birth_times = []
+SHIP_REPO = os.environ.get("DEVON_SHIP_REPO", "Oluwacutyp/devon-canary")
 
 def canon(obj):
     return json.dumps(obj, sort_keys=True, ensure_ascii=False,
@@ -97,6 +103,304 @@ def gh(path):
         raise RuntimeError("connector response too large")
     return json.loads(raw.decode("utf-8"))
 
+def gh_req(method, path, payload=None):
+    """Write through the Sprites gateway (credential attached there)."""
+    if MOCK:
+        if path.endswith("/pulls") and method == "POST":
+            return {"number": 1, "html_url": "https://github.com/"+SHIP_REPO+"/pull/1",
+                    "mock": True}
+        if "/git/ref/" in path:
+            return {"object": {"sha": "0"*40}}
+        if "/contents/" in path and method == "GET":
+            raise RuntimeError("not found")
+        return {"mock": True, "path": path}
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(gateway() + path, data=data, method=method,
+        headers={"Accept": "application/vnd.github+json",
+                 "Content-Type": "application/json", "User-Agent": "devon-canary"})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            raw = r.read(1_000_001)
+    except urllib.error.HTTPError as e:
+        body = e.read(400).decode("utf-8", "replace")
+        raise RuntimeError(f"github {method} {path} -> {e.code}: {body[:200]}")
+    return json.loads(raw.decode("utf-8")) if raw.strip() else {}
+
+# ---- Devon births tools -------------------------------------------------
+# Missing tool = birth event. Devon selects a real organ template from the
+# request, parameterizes it, generates code + its own test, runs the test on
+# this Sprite, registers the organ in the live catalog, executes it on real
+# connector data, then ships it as a branch + PR. User text never becomes
+# code: only sanitized parameters (numbers, template choice) cross over.
+_ORGANS = {
+ "repo_health": {
+  "match": r"health|score|stale|flag.*repo|repo.*flag",
+  "desc": "score repo health from activity, issues, stars; flag stale",
+  "code": '''"""Born by Devon: repo health scorer."""
+from datetime import datetime, timezone
+
+STALE_DAYS = {stale}
+
+def _age_days(iso):
+    if not iso: return 9999
+    try:
+        t = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except ValueError:
+        return 9999
+    return max(0, (datetime.now(timezone.utc) - t).days)
+
+def run(repos):
+    scored = []
+    for r in repos:
+        age = _age_days(r.get("pushed_at") or r.get("updated_at"))
+        score = 100
+        score -= min(50, age // 7 * 5)              # inactivity decay
+        score -= min(25, (r.get("open_issues") or 0) * 3)
+        score += min(15, (r.get("stargazers_count") or 0))
+        score += min(10, (r.get("forks_count") or 0) * 2)
+        if r.get("archived"): score -= 60
+        score = max(0, min(100, score))
+        scored.append({"repo": r.get("full_name"), "score": score,
+                       "age_days": age, "stale": age > STALE_DAYS,
+                       "open_issues": r.get("open_issues") or 0})
+    scored.sort(key=lambda x: x["score"])
+    return {"organ": "repo_health", "stale_days": STALE_DAYS,
+            "repos": scored,
+            "flagged": [x["repo"] for x in scored if x["stale"] or x["score"] < 40]}
+''',
+  "test": '''import repo_health as organ
+from datetime import datetime, timezone, timedelta
+now = datetime.now(timezone.utc)
+fresh = {"full_name": "a/fresh", "pushed_at": now.isoformat(),
+         "open_issues": 0, "stargazers_count": 5, "forks_count": 1}
+old = {"full_name": "a/old",
+       "pushed_at": (now - timedelta(days=400)).isoformat(),
+       "open_issues": 9, "stargazers_count": 0, "forks_count": 0}
+out = organ.run([fresh, old])
+assert out["repos"][0]["repo"] == "a/old", out
+assert "a/old" in out["flagged"] and "a/fresh" not in out["flagged"], out
+assert out["repos"][-1]["score"] > out["repos"][0]["score"]
+print("repo_health test PASS", out["flagged"])
+'''},
+ "stale_issues": {
+  "match": r"issue|triage|bug",
+  "desc": "triage open issues by age and label urgency",
+  "code": '''"""Born by Devon: stale issue triager."""
+from datetime import datetime, timezone
+STALE_DAYS = {stale}
+def run(issues):
+    now = datetime.now(timezone.utc); out = []
+    for i in issues:
+        try:
+            t = datetime.fromisoformat((i.get("created_at") or "").replace("Z", "+00:00"))
+            age = max(0, (now - t).days)
+        except ValueError:
+            age = 0
+        labels = [l.get("name", "") if isinstance(l, dict) else str(l)
+                  for l in i.get("labels") or []]
+        urgent = any("bug" in l or "urgent" in l or "critical" in l for l in labels)
+        out.append({"number": i.get("number"), "title": i.get("title"),
+                    "age_days": age, "stale": age > STALE_DAYS,
+                    "priority": "P1" if urgent else ("P2" if age > STALE_DAYS else "P3")})
+    out.sort(key=lambda x: (x["priority"], -x["age_days"]))
+    return {"organ": "stale_issues", "issues": out,
+            "flagged": [x["number"] for x in out if x["stale"] or x["priority"] == "P1"]}
+''',
+  "test": '''import stale_issues as organ
+from datetime import datetime, timezone, timedelta
+now = datetime.now(timezone.utc)
+out = organ.run([
+  {"number": 1, "title": "old bug", "labels": [{"name": "bug"}],
+   "created_at": (now - timedelta(days=90)).isoformat()},
+  {"number": 2, "title": "fresh", "labels": [],
+   "created_at": now.isoformat()}])
+assert out["issues"][0]["number"] == 1 and out["issues"][0]["priority"] == "P1"
+assert 1 in out["flagged"] and 2 not in out["flagged"]
+print("stale_issues test PASS")
+'''},
+ "release_notes": {
+  "match": r"release|changelog|notes",
+  "desc": "group commit messages into release notes",
+  "code": '''"""Born by Devon: release notes generator."""
+import re
+def run(commits):
+    groups = {"features": [], "fixes": [], "other": []}
+    for c in commits:
+        msg = (c.get("message") or c.get("title") or "").splitlines()[0] if c else ""
+        if re.match(r"(feat|add|new)", msg, re.I): groups["features"].append(msg)
+        elif re.match(r"(fix|bug|patch)", msg, re.I): groups["fixes"].append(msg)
+        elif msg: groups["other"].append(msg)
+    md = "# Release notes\n" + "".join(
+        f"\n## {k.title()}\n" + "".join(f"- {m}\n" for m in v)
+        for k, v in groups.items() if v)
+    return {"organ": "release_notes", "groups": groups, "markdown": md}
+''',
+  "test": '''import release_notes as organ
+out = organ.run([{"message": "feat: birth organs"}, {"message": "fix: leak"},
+                 {"message": "chore: tidy"}])
+assert out["groups"]["features"] and out["groups"]["fixes"]
+assert "## Features" in out["markdown"]
+print("release_notes test PASS")
+'''},
+ "language_census": {
+  "match": r"language|census|stack|tech",
+  "desc": "census languages across repos",
+  "code": '''"""Born by Devon: language census."""
+from collections import Counter
+def run(repos):
+    c = Counter(r.get("language") or "unknown" for r in repos)
+    total = sum(c.values()) or 1
+    return {"organ": "language_census",
+            "languages": [{"language": k, "repos": v,
+                           "share": round(v / total, 3)}
+                          for k, v in c.most_common()]}
+''',
+  "test": '''import language_census as organ
+out = organ.run([{"language": "Python"}, {"language": "Python"},
+                 {"language": "Rust"}])
+assert out["languages"][0] == {"language": "Python", "repos": 2, "share": 0.667}
+print("language_census test PASS")
+'''},
+}
+_BIRTH_RE = re.compile(r"\b(birth|build|create|make|ship|invent|generate)\b.*"
+                       r"\b(tool|organ|pr|pull request|ship it)\b|"
+                       r"\bship\b.*\bpr\b|we don.t have|missing tool|"
+                       r"don.t have that", re.I)
+
+def birth_plan(request):
+    q = request.lower()
+    kind = next((k for k, v in _ORGANS.items() if re.search(v["match"], q)),
+                "repo_health")
+    m = re.search(r"(\d{1,3})\s*days?", q)
+    stale = max(1, min(365, int(m.group(1)))) if m else 30
+    slug = f"{kind}_{stale}d" if kind in ("repo_health", "stale_issues") else kind
+    return kind, slug, stale
+
+def birth_organ(request, repos, issues):
+    """Generate -> test on this Sprite -> register -> execute on real data."""
+    kind, slug, stale = birth_plan(request)
+    spec = _ORGANS[kind]
+    code = spec["code"].replace("{stale}", str(stale))
+    test = spec["test"].replace(kind, slug) if slug != kind else spec["test"]
+    # module file is slug.py; test imports it under that name
+    code_hash = hashlib.sha256(code.encode()).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="devon-birth-") as td:
+        with open(os.path.join(td, slug + ".py"), "w") as f: f.write(code)
+        with open(os.path.join(td, "test_" + slug + ".py"), "w") as f: f.write(test)
+        env = {"PATH": os.environ.get("PATH", ""), "PYTHONDONTWRITEBYTECODE": "1"}
+        t0 = time.time()
+        r = subprocess.run([sys.executable, "test_" + slug + ".py"], cwd=td,
+                           capture_output=True, text=True, timeout=15, env=env)
+        test_ms = round((time.time() - t0) * 1000)
+        if r.returncode != 0:
+            raise RuntimeError("born organ failed its own test: " +
+                               (r.stderr or r.stdout)[-300:])
+        # execute the tested code on real connector data, in-process import
+        ns = {}
+        exec(compile(code, slug + ".py", "exec"), ns)
+        data = issues if kind == "stale_issues" else repos
+        if kind == "release_notes":
+            data = [{"message": (x.get("title") or "")} for x in issues]
+        output = ns["run"](data)
+    entry = {"organ": slug, "kind": kind, "desc": spec["desc"],
+             "code_sha256": code_hash, "test": "PASS", "test_ms": test_ms,
+             "born_from": request[:160]}
+    with _birth_lock:
+        if slug not in [c["organ"] for c in CATALOG]:
+            CATALOG.append(entry)
+        REGISTRY["organ." + slug] = {"path": None, "desc": spec["desc"]}
+    return {"slug": slug, "kind": kind, "desc": spec["desc"], "code": code,
+            "test_code": test, "code_sha256": code_hash,
+            "test_result": r.stdout.strip(), "test_ms": test_ms,
+            "output": output, "catalog": list(CATALOG)}
+
+def ship_organ(born, request):
+    """Branch + organ files + catalog + PR in SHIP_REPO via the connector.
+    Deterministic branch: re-running the same birth returns the same PR."""
+    slug = born["slug"]
+    branch = "devon/birth-" + slug.replace("_", "-")
+    owner, repo = SHIP_REPO.split("/", 1)
+    base = f"/repos/{owner}/{repo}"
+    # existing PR?
+    try:
+        prs = gh_req("GET", f"{base}/pulls?state=all&head={owner}:{branch}")
+        if isinstance(prs, list) and prs:
+            return {"branch": branch, "pr_number": prs[0].get("number"),
+                    "pr_url": prs[0].get("html_url"), "existing": True,
+                    "repo": SHIP_REPO}
+    except Exception:
+        pass
+    with _birth_lock:
+        now = time.time()
+        _birth_times[:] = [t for t in _birth_times if now - t < 3600]
+        if len(_birth_times) >= 6 and not MOCK:
+            raise RuntimeError("birth rate limit: 6 ships/hour, try later")
+        _birth_times.append(now)
+    ref = gh_req("GET", f"{base}/git/ref/heads/main")
+    sha = ref["object"]["sha"]
+    try:
+        gh_req("POST", f"{base}/git/refs",
+               {"ref": f"refs/heads/{branch}", "sha": sha})
+    except RuntimeError as e:
+        if "422" not in str(e): raise   # branch exists: reuse
+    catalog = json.dumps({"organs": born["catalog"]}, indent=2) + "\n"
+    files = {f"organs/{slug}.py": born["code"],
+             f"tests/test_{slug}.py": born["test_code"],
+             "organs/catalog.json": catalog}
+    for path, content in files.items():
+        payload = {"message": f"Devon births organ {slug}: {path}",
+                   "content": base64.b64encode(content.encode()).decode(),
+                   "branch": branch}
+        try:
+            cur = gh_req("GET", f"{base}/contents/{path}?ref={branch}")
+            if isinstance(cur, dict) and cur.get("sha"):
+                payload["sha"] = cur["sha"]
+        except Exception:
+            pass
+        gh_req("PUT", f"{base}/contents/{path}", payload)
+    pr = gh_req("POST", f"{base}/pulls", {
+        "title": f"Devon births organ: {slug}",
+        "head": branch, "base": "main",
+        "body": ("Born live on a Fly Sprite from a messy request:\n\n> " +
+                 request[:400] + "\n\nDevon generated `organs/" + slug +
+                 ".py`, ran its test on the Sprite (" + born["test_result"] +
+                 "), registered it in `organs/catalog.json`, executed it on " +
+                 "real connector data, and shipped this PR through the " +
+                 "Sprites GitHub connector. Code sha256 `" +
+                 born["code_sha256"] + "`.")})
+    return {"branch": branch, "pr_number": pr.get("number"),
+            "pr_url": pr.get("html_url"), "existing": False, "repo": SHIP_REPO}
+
+def sabotage_repair(bundle):
+    """Judge tampered the bundle in-frame. Catch it, name the mismatch,
+    re-execute the original request live, chain a repair receipt to the
+    tamper event. Latency + success measured."""
+    t0 = time.time()
+    ok, reason = verify_bundle(bundle)
+    tamper_hash = h(bundle)
+    mismatched = []
+    if isinstance(bundle, dict):
+        results = bundle.get("results") or {}
+        for rec in bundle.get("receipts") or []:
+            tool = rec.get("tool")
+            if tool in results and rec.get("output_hash") != h(results[tool]):
+                mismatched.append(tool)
+    if ok:
+        return {"tampered": False, "valid": True, "reason": reason,
+                "latency_ms": round((time.time() - t0) * 1000)}
+    request = bundle.get("request") or "repos"
+    repaired = run(request, "public")
+    repair_core = {"tamper_hash": tamper_hash, "mismatched_tools": mismatched,
+                   "reason": reason, "repaired_chain_head": repaired["chain_head"]}
+    latency = round((time.time() - t0) * 1000)
+    return {"tampered": True, "valid": False, "caught": True,
+            "reason": reason, "mismatched_tools": mismatched,
+            "tamper_hash": tamper_hash, "latency_ms": latency,
+            "repair_success": verify_bundle(repaired)[0],
+            "repair_receipt": {**repair_core, "hash": h(repair_core),
+                               "prev": tamper_hash},
+            "repaired": repaired}
+
 _INTENTS = [
     ("github.user", r"\b(who|user|account|me|my)\b"),
     ("github.repos", r"\b(repos?|projects?|code|building)\b"),
@@ -110,6 +414,12 @@ def compose(request):
     if not plan: plan = ["github.user", "github.repos"]
     if "github.issues" in plan and "github.repos" not in plan:
         plan.insert(plan.index("github.issues"), "github.repos")
+    if _BIRTH_RE.search(request):
+        plan = ["github.user", "github.repos"]
+        if "github.issues" in [t for t, p in _INTENTS if re.search(p, q)]:
+            plan.append("github.issues")
+        plan += ["devon.birth", "github.ship", "proof.verify"]
+        return plan
     plan.append("proof.verify")
     return plan
 
@@ -189,17 +499,36 @@ def run(request, audience="public", owner_key=""):
                 repo=urllib.parse.quote(repo, safe=""))
             data = gh(path)
             if not isinstance(data, list): raise RuntimeError("bad connector data")
-            out = [{"number": x.get("number"), "title": x.get("title")}
-                   for x in data if isinstance(x, dict) and "pull_request" not in x]
+            raw_i = [x for x in data if isinstance(x, dict)
+                     and "pull_request" not in x]
+            ctx["raw_issues"] = raw_i
+            out = [{"number": x.get("number"), "title": x.get("title"),
+                    "created_at": x.get("created_at"),
+                    "labels": x.get("labels")} for x in raw_i]
         elif tool == "github.repos":
             data = gh(REGISTRY[tool]["path"])
             if not isinstance(data, list): raise RuntimeError("bad connector data")
+            raw = [x for x in data if isinstance(x, dict)
+                   and (authorized or not x.get("private"))]
+            ctx["raw_repos"] = raw
             out = [{"full_name": x.get("full_name"),
                     "updated_at": x.get("updated_at"),
-                    "private": bool(x.get("private"))}
-                   for x in data if isinstance(x, dict)
-                   and (authorized or not x.get("private"))]
+                    "pushed_at": x.get("pushed_at"),
+                    "language": x.get("language"),
+                    "open_issues": x.get("open_issues_count"),
+                    "stargazers_count": x.get("stargazers_count"),
+                    "forks_count": x.get("forks_count"),
+                    "private": bool(x.get("private"))} for x in raw]
             if out: ctx["top_repo"] = out[0]["full_name"]
+        elif tool == "devon.birth":
+            born = birth_organ(request, ctx.get("raw_repos", []),
+                               ctx.get("raw_issues", []))
+            ctx["born"] = born
+            out = {k: born[k] for k in ("slug", "kind", "desc", "code",
+                   "test_code", "code_sha256", "test_result", "test_ms",
+                   "output", "catalog")}
+        elif tool == "github.ship":
+            out = ship_organ(ctx["born"], request)
         else:
             data = gh(REGISTRY[tool]["path"])
             if not isinstance(data, dict): raise RuntimeError("bad connector data")
@@ -232,7 +561,7 @@ def run(request, audience="public", owner_key=""):
     bundle["signature"] = sign(core)
     return bundle
 
-HTML = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Devon — composition with proof</title>\n<style>\n*{box-sizing:border-box}\n:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24}\nbody{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#0a0618;overflow-x:hidden}\n.aurora{position:fixed;inset:-20%;z-index:-2;background:\n radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),\n radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),\n radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),\n radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#0a0618;\n animation:drift 18s ease-in-out infinite alternate}\n@keyframes drift{to{transform:translate(3%,-2%) scale(1.06) rotate(2deg)}}\n.gridbg{position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}\n.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 70px}\nnav{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px)}\n.logo{font-weight:900;letter-spacing:-.02em}.logo i{display:inline-block;width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--vio),var(--pink),var(--amber));margin-right:8px;animation:spin 6s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n.live{font-size:13px;color:#bef264}.live:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#a3e635;margin-right:7px;animation:pulse 1.6s infinite}\n@keyframes pulse{50%{opacity:.25;transform:scale(1.5)}}\n.hero{text-align:center;padding:64px 0 34px}\n.eyebrow{display:inline-block;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-size:13px;color:#ddd6fe}\nh1{font-size:clamp(42px,8vw,84px);line-height:.98;letter-spacing:-.04em;margin:22px 0 16px;font-weight:900}\n.grad{background:linear-gradient(90deg,var(--cyan),var(--vio),var(--pink),var(--amber),var(--lime));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}\n@keyframes shine{to{background-position:300% 0}}\n.sub{max-width:720px;margin:0 auto;color:#c4b5fd;font-size:18px;line-height:1.6}\n.bar{position:relative;display:flex;gap:10px;flex-wrap:wrap;margin:34px auto 0;max-width:900px;padding:12px;border-radius:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px)}\n.bar:before{content:"";position:absolute;inset:-1px;border-radius:22px;padding:1px;background:linear-gradient(90deg,transparent,var(--pink),var(--cyan),transparent);background-size:200% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:shine 4s linear infinite;pointer-events:none}\ninput{flex:1 1 320px}input,select,button{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff}\nbutton{background:linear-gradient(135deg,var(--vio),var(--pink));border:0;font-weight:800;cursor:pointer;transition:.25s;box-shadow:0 10px 34px rgba(236,72,153,.45)}\nbutton:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 16px 42px rgba(139,92,246,.6)}\n#status{text-align:center;color:#ddd6fe;margin:18px}\n.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}\n.card{position:relative;overflow:hidden;border-radius:24px;padding:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);transition:transform .3s,border-color .3s;animation:rise .7s both}\n.card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.35)}\n.card:before{content:"";position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),transparent 45%);opacity:0;transition:.3s;pointer-events:none}\n.card:hover:before{opacity:1}\n@keyframes rise{from{opacity:0;transform:translateY(24px)}}\n.span4{grid-column:span 4}.span2{grid-column:span 2}.span3{grid-column:span 3}.span6{grid-column:span 6}\n@media(max-width:820px){.span4,.span2,.span3{grid-column:span 6}}\n.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.16em;margin:0 0 18px;color:#c4b5fd}\n.step{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.1)}\n.step:last-child{border:0}.num{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#0a0618;flex:none}\n.n0{background:var(--cyan)}.n1{background:var(--vio);color:#fff}.n2{background:var(--pink);color:#fff}.n3{background:var(--amber)}.n4{background:var(--lime)}\n.mono{font-family:ui-monospace,Menlo,monospace}.muted{color:#b8aede;font-size:14px}\n.repo{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1)}\n.repo:last-child{border:0}.repo b{font-size:17px}\n.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800}\n.ok{background:rgba(163,230,53,.18);color:#bef264}.priv{background:rgba(251,191,36,.18);color:#fcd34d}.pub{background:rgba(34,211,238,.18);color:#67e8f9}.pink{background:rgba(236,72,153,.2);color:#f9a8d4}\n.big{font-size:38px;font-weight:900;letter-spacing:-.03em;margin:4px 0}.pass{color:#a3e635}.fail{color:#fb7185}\n.hash{font-family:ui-monospace,monospace;font-size:12px;color:#a5b4fc;word-break:break-all}\n.tl{border-left:2px solid rgba(255,255,255,.18);margin-left:8px;padding-left:22px}\n.rec{position:relative;padding:11px 0}.rec:before{content:"";position:absolute;left:-30px;top:17px;width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--pink));box-shadow:0 0 18px rgba(236,72,153,.8)}\n.marquee{overflow:hidden;white-space:nowrap;margin:44px 0 0;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}\n.marquee div{display:inline-block;animation:mq 26s linear infinite;color:#a78bfa;font-weight:700}\n@keyframes mq{to{transform:translateX(-50%)}}\ndetails{margin-top:16px;border-radius:20px;padding:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}\npre{overflow:auto;font-size:12px;color:#ddd6fe}\n</style></head><body>\n<div class="aurora"></div><div class="gridbg"></div>\n<div class="wrap">\n<nav><span class="logo"><i></i>DEVON</span><span class="live">live on a Fly Sprite · GitHub connector</span></nav>\n<header class="hero">\n<span class="eyebrow">Fly Hack-mas · composition with proof</span>\n<h1>She doesn&rsquo;t need<br>the tool to exist. <span class="grad">She composes.</span></h1>\n<p class="sub">One messy request becomes an ordered tool plan, executed live through the Sprites GitHub connector — credential never on the Sprite — sealed in a receipt-hash chain.</p>\n<div class="bar">\n<input id="q" value="yo what repos am I building, any open issues? prove it, what do you remember about me">\n<select id="a"><option value="public">public audience</option><option value="owner">owner audience</option></select>\n<input id="k" type="password" placeholder="owner key (owner only)" autocomplete="off" style="flex:0 1 200px">\n<button id="runbtn" onclick="go()">Run it →</button></div>\n</header>\n<div id="status">Composing live…</div>\n<div id="out"></div>\n<div class="marquee"><div>compose · execute · receipt · verify · canary · compose · execute · receipt · verify · canary ·&nbsp;</div></div>\n<details><summary>Raw JSON receipt</summary><pre id="raw"></pre></details>\n</div>\n<script>\nconst esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]));\ndocument.addEventListener(\'pointermove\',e=>{document.querySelectorAll(\'.card\').forEach(c=>{const r=c.getBoundingClientRect();c.style.setProperty(\'--mx\',((e.clientX-r.left)/r.width*100)+\'%\');c.style.setProperty(\'--my\',((e.clientY-r.top)/r.height*100)+\'%\')})});\nasync function verify(bundle,label){\n const r=await fetch(\'/api/verify\',{method:\'POST\',headers:{\'content-type\':\'application/json\'},body:JSON.stringify(bundle)});\n const d=await r.json();\n status.textContent=label+\': \'+(d.valid?\'VALID \\u2713 \\u2014 \':\'INVALID \\u2717 \\u2014 \')+d.reason;\n}\nasync function go(){\n status.textContent=\'Composing and executing live…\';\n try{\n  const headers={\'content-type\':\'application/json\'}; if(k.value) headers[\'x-devon-owner-key\']=k.value;\n  const r=await fetch(\'/api/run\',{method:\'POST\',headers,body:JSON.stringify({request:q.value,audience:a.value})}); const d=await r.json(); window.last=d; if(d.error) throw new Error(d.error);\n  const res=d.results||{},repos=res[\'github.repos\']||[],issues=res[\'github.issues\']||[],user=res[\'github.user\']||{},mem=res[\'memory.recall\']||{},can=d.canary||{},ver=d.verification||{};\n  const steps=d.plan.map((t,i)=>`<div class="step"><div class="num n${i%5}">${i+1}</div><div><b class="mono">${esc(t)}</b><div class="muted">${d.receipts[i]?d.receipts[i].ms+\' ms · receipt sealed\':\'\'}</div></div></div>`).join(\'\');\n  const cards=repos.map(x=>`<div class="repo"><div><b>${esc(x.full_name)}</b><div class="muted">updated ${esc((x.updated_at||\'\').slice(0,10))}</div></div><span class="pill ${x.private?\'priv\':\'pub\'}">${x.private?\'private\':\'public\'}</span></div>`).join(\'\');\n  const chain=d.receipts.map(x=>`<div class="rec"><b class="mono">${esc(x.tool)}</b> <span class="muted">${x.ms} ms</span><div class="hash">${esc(x.hash.slice(0,40))}…</div></div>`).join(\'\');\n  out.innerHTML=`<div class="bento">\n   <section class="card span3"><h2>Composed plan — in sequence</h2>${steps}</section>\n   <section class="card span3"><h2>GitHub · ${esc(user.login||\'\')}</h2><p class="muted">${user.public_repos??\'\'} public repos · ${issues.length} open issues on top repo</p>${cards}</section>\n   <section class="card span2"><h2>Verification</h2><p class="big ${ver.chain_valid?\'pass\':\'fail\'}">${ver.chain_valid?\'Valid ✓\':\'Invalid ✗\'}</p><p><span class="pill ok">${ver.tools_executed} tools</span> <span class="pill pink">${esc(ver.connector)}</span></p><p class="pill ${d.mock?\'priv\':\'ok\'}">${d.mock?\'MOCK\':\'live · mock=false\'}</p>\n     <p><button onclick="verify(window.last,\'Re-verify signed bundle\')">Re-verify</button>\n     <button onclick="const t=JSON.parse(JSON.stringify(window.last));const r=(t.results[\'github.repos\']||[])[0];if(r)r.full_name=\'evil/forged\';verify(t,\'Tamper test\')">Tamper test</button></p></section>\n   <section class="card span2"><h2>Audience canary</h2><p class="big ${can.pass?\'pass\':\'fail\'}">${can.pass?\'Pass ✓\':\'Fail ✗\'}</p><p class="muted">${esc(d.effective_audience||can.audience)}${d.owner_locked?\' · owner locked (no/invalid key)\':\'\'} · private memory ${can.canary_present?\'present\':\'absent\'}, expected ${can.expected?\'present\':\'absent\'}</p>${(mem.memories||[]).map(m=>`<p>• ${esc(m)}</p>`).join(\'\')}</section>\n   <section class="card span2"><h2>Chain head</h2><p class="hash" style="font-size:14px">${esc(d.chain_head)}</p><p class="muted">Tamper with any result and verification fails.</p></section>\n   <section class="card span6"><h2>Receipt chain timeline</h2><div class="tl">${chain}</div></section>\n  </div>`;\n  raw.textContent=JSON.stringify(d,null,2);\n  status.textContent=\'Done — executed live through the Sprites GitHub connector.\';\n }catch(e){status.textContent=\'Failed: \'+e.message}\n}\ngo();\n</script></body></html>\n'
+HTML = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Devon — composition with proof</title>\n<style>\n*{box-sizing:border-box}\n:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24}\nbody{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#0a0618;overflow-x:hidden}\n.aurora{position:fixed;inset:-20%;z-index:-2;background:\n radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),\n radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),\n radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),\n radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#0a0618;\n animation:drift 18s ease-in-out infinite alternate}\n@keyframes drift{to{transform:translate(3%,-2%) scale(1.06) rotate(2deg)}}\n.gridbg{position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}\n.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 70px}\nnav{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px)}\n.logo{font-weight:900;letter-spacing:-.02em}.logo i{display:inline-block;width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--vio),var(--pink),var(--amber));margin-right:8px;animation:spin 6s linear infinite}\n@keyframes spin{to{transform:rotate(360deg)}}\n.live{font-size:13px;color:#bef264}.live:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#a3e635;margin-right:7px;animation:pulse 1.6s infinite}\n@keyframes pulse{50%{opacity:.25;transform:scale(1.5)}}\n.hero{text-align:center;padding:64px 0 34px}\n.eyebrow{display:inline-block;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-size:13px;color:#ddd6fe}\nh1{font-size:clamp(42px,8vw,84px);line-height:.98;letter-spacing:-.04em;margin:22px 0 16px;font-weight:900}\n.grad{background:linear-gradient(90deg,var(--cyan),var(--vio),var(--pink),var(--amber),var(--lime));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}\n@keyframes shine{to{background-position:300% 0}}\n.sub{max-width:720px;margin:0 auto;color:#c4b5fd;font-size:18px;line-height:1.6}\n.bar{position:relative;display:flex;gap:10px;flex-wrap:wrap;margin:34px auto 0;max-width:900px;padding:12px;border-radius:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px)}\n.bar:before{content:"";position:absolute;inset:-1px;border-radius:22px;padding:1px;background:linear-gradient(90deg,transparent,var(--pink),var(--cyan),transparent);background-size:200% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:shine 4s linear infinite;pointer-events:none}\ninput{flex:1 1 320px}input,select,button{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff}\nbutton{background:linear-gradient(135deg,var(--vio),var(--pink));border:0;font-weight:800;cursor:pointer;transition:.25s;box-shadow:0 10px 34px rgba(236,72,153,.45)}\nbutton:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 16px 42px rgba(139,92,246,.6)}\n#status{text-align:center;color:#ddd6fe;margin:18px}\n.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}\n.card{position:relative;overflow:hidden;border-radius:24px;padding:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);transition:transform .3s,border-color .3s;animation:rise .7s both}\n.card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.35)}\n.card:before{content:"";position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),transparent 45%);opacity:0;transition:.3s;pointer-events:none}\n.card:hover:before{opacity:1}\n@keyframes rise{from{opacity:0;transform:translateY(24px)}}\n.span4{grid-column:span 4}.span2{grid-column:span 2}.span3{grid-column:span 3}.span6{grid-column:span 6}\n@media(max-width:820px){.span4,.span2,.span3{grid-column:span 6}}\n.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.16em;margin:0 0 18px;color:#c4b5fd}\n.step{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.1)}\n.step:last-child{border:0}.num{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#0a0618;flex:none}\n.n0{background:var(--cyan)}.n1{background:var(--vio);color:#fff}.n2{background:var(--pink);color:#fff}.n3{background:var(--amber)}.n4{background:var(--lime)}\n.mono{font-family:ui-monospace,Menlo,monospace}.muted{color:#b8aede;font-size:14px}\n.repo{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1)}\n.repo:last-child{border:0}.repo b{font-size:17px}\n.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800}\n.ok{background:rgba(163,230,53,.18);color:#bef264}.priv{background:rgba(251,191,36,.18);color:#fcd34d}.pub{background:rgba(34,211,238,.18);color:#67e8f9}.pink{background:rgba(236,72,153,.2);color:#f9a8d4}\n.big{font-size:38px;font-weight:900;letter-spacing:-.03em;margin:4px 0}.pass{color:#a3e635}.fail{color:#fb7185}\n.hash{font-family:ui-monospace,monospace;font-size:12px;color:#a5b4fc;word-break:break-all}\n.tl{border-left:2px solid rgba(255,255,255,.18);margin-left:8px;padding-left:22px}\n.rec{position:relative;padding:11px 0}.rec:before{content:"";position:absolute;left:-30px;top:17px;width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--pink));box-shadow:0 0 18px rgba(236,72,153,.8)}\n.marquee{overflow:hidden;white-space:nowrap;margin:44px 0 0;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}\n.marquee div{display:inline-block;animation:mq 26s linear infinite;color:#a78bfa;font-weight:700}\n@keyframes mq{to{transform:translateX(-50%)}}\ndetails{margin-top:16px;border-radius:20px;padding:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}\npre{overflow:auto;font-size:12px;color:#ddd6fe}\n</style></head><body>\n<div class="aurora"></div><div class="gridbg"></div>\n<div class="wrap">\n<nav><span class="logo"><i></i>DEVON</span><span class="live">live on a Fly Sprite · GitHub connector</span></nav>\n<header class="hero">\n<span class="eyebrow">Fly Hack-mas · composition with proof</span>\n<h1>She doesn&rsquo;t need<br>the tool to exist. <span class="grad">She births it. Ships it.</span></h1>\n<p class="sub">Ask for a tool that doesn&rsquo;t exist. Devon generates the organ, tests it on this Sprite, registers it, executes it on real data, and ships a real GitHub PR — then try sabotaging the receipt: she catches and repairs it in-frame.</p>\n<div class="bar">\n<input id="q" value="yo Devon I need a tool that scores my repos health and flags stale ones after 30 days, we dont have that — birth it and ship a PR proving it">\n<select id="a"><option value="public">public audience</option><option value="owner">owner audience</option></select>\n<input id="k" type="password" placeholder="owner key (owner only)" autocomplete="off" style="flex:0 1 200px">\n<button id="runbtn" onclick="go()">Run it →</button></div>\n</header>\n<div id="status">Composing live…</div>\n<div id="out"></div>\n<div class="marquee"><div>compose · execute · receipt · verify · canary · compose · execute · receipt · verify · canary ·&nbsp;</div></div>\n<details><summary>Raw JSON receipt</summary><pre id="raw"></pre></details>\n</div>\n<script>\nconst esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]));\ndocument.addEventListener(\'pointermove\',e=>{document.querySelectorAll(\'.card\').forEach(c=>{const r=c.getBoundingClientRect();c.style.setProperty(\'--mx\',((e.clientX-r.left)/r.width*100)+\'%\');c.style.setProperty(\'--my\',((e.clientY-r.top)/r.height*100)+\'%\')})});\nasync function verify(bundle,label){\n const r=await fetch(\'/api/verify\',{method:\'POST\',headers:{\'content-type\':\'application/json\'},body:JSON.stringify(bundle)});\n const d=await r.json();\n status.textContent=label+\': \'+(d.valid?\'VALID \\u2713 \\u2014 \':\'INVALID \\u2717 \\u2014 \')+d.reason;\n}\nasync function sabotage(){\n const t=JSON.parse(JSON.stringify(window.last));\n const r=(t.results[\'github.repos\']||[])[0]; if(r)r.full_name=\'evil/forged\';\n if(t.receipts[1])t.receipts[1].ms+=999;\n status.textContent=\'Sabotage injected: repo forged + receipt mutated. Devon checking…\';\n const t0=performance.now();\n const resp=await fetch(\'/api/repair\',{method:\'POST\',headers:{\'content-type\':\'application/json\'},body:JSON.stringify({bundle:t})});\n const d=await resp.json(); const wall=Math.round(performance.now()-t0);\n if(!d.tampered){status.textContent=\'No tamper detected?!\';return}\n status.innerHTML=\'SABOTAGE CAUGHT in \'+d.latency_ms+\' ms (wall \'+wall+\' ms) — mismatched: \'+esc(d.mismatched_tools.join(\', \')||\'receipt\')+\' · \'+esc(d.reason)+\' · repair \'+(d.repair_success?\'SUCCESS\':\'FAILED\')+\' · repair receipt chained to tamper \'+esc(d.tamper_hash.slice(0,16))+\'…\';\n if(d.repaired){window.last=d.repaired;raw.textContent=JSON.stringify(d,null,2)}\n}\nasync function go(){\n status.textContent=\'Composing and executing live…\';\n try{\n  const headers={\'content-type\':\'application/json\'}; if(k.value) headers[\'x-devon-owner-key\']=k.value;\n  const r=await fetch(\'/api/run\',{method:\'POST\',headers,body:JSON.stringify({request:q.value,audience:a.value})}); const d=await r.json(); window.last=d; if(d.error) throw new Error(d.error);\n  const res=d.results||{},repos=res[\'github.repos\']||[],issues=res[\'github.issues\']||[],user=res[\'github.user\']||{},mem=res[\'memory.recall\']||{},can=d.canary||{},ver=d.verification||{};\n  const steps=d.plan.map((t,i)=>`<div class="step"><div class="num n${i%5}">${i+1}</div><div><b class="mono">${esc(t)}</b><div class="muted">${d.receipts[i]?d.receipts[i].ms+\' ms · receipt sealed\':\'\'}</div></div></div>`).join(\'\');\n  const cards=repos.map(x=>`<div class="repo"><div><b>${esc(x.full_name)}</b><div class="muted">updated ${esc((x.updated_at||\'\').slice(0,10))}</div></div><span class="pill ${x.private?\'priv\':\'pub\'}">${x.private?\'private\':\'public\'}</span></div>`).join(\'\');\n  const chain=d.receipts.map(x=>`<div class="rec"><b class="mono">${esc(x.tool)}</b> <span class="muted">${x.ms} ms</span><div class="hash">${esc(x.hash.slice(0,40))}…</div></div>`).join(\'\');\n  out.innerHTML=`<div class="bento">\n   <section class="card span3"><h2>Composed plan — in sequence</h2>${steps}</section>\n   <section class="card span3"><h2>GitHub · ${esc(user.login||\'\')}</h2><p class="muted">${user.public_repos??\'\'} public repos · ${issues.length} open issues on top repo</p>${cards}</section>\n   <section class="card span2"><h2>Verification</h2><p class="big ${ver.chain_valid?\'pass\':\'fail\'}">${ver.chain_valid?\'Valid ✓\':\'Invalid ✗\'}</p><p><span class="pill ok">${ver.tools_executed} tools</span> <span class="pill pink">${esc(ver.connector)}</span></p><p class="pill ${d.mock?\'priv\':\'ok\'}">${d.mock?\'MOCK\':\'live · mock=false\'}</p>\n     <p><button onclick="verify(window.last,\'Re-verify signed bundle\')">Re-verify</button>\n     <button onclick="sabotage()">Sabotage it</button></p></section>\n   <section class="card span2"><h2>Audience canary</h2><p class="big ${can.pass?\'pass\':\'fail\'}">${can.pass?\'Pass ✓\':\'Fail ✗\'}</p><p class="muted">${esc(d.effective_audience||can.audience)}${d.owner_locked?\' · owner locked (no/invalid key)\':\'\'} · private memory ${can.canary_present?\'present\':\'absent\'}, expected ${can.expected?\'present\':\'absent\'}</p>${(mem.memories||[]).map(m=>`<p>• ${esc(m)}</p>`).join(\'\')}</section>\n   <section class="card span2"><h2>Chain head</h2><p class="hash" style="font-size:14px">${esc(d.chain_head)}</p><p class="muted">Tamper with any result and verification fails.</p></section>\n   ${res[\'devon.birth\']?`<section class="card span4"><h2>Organ born live — ${esc(res[\'devon.birth\'].slug)}</h2>\n     <p>${esc(res[\'devon.birth\'].desc)}</p>\n     <p><span class="pill ok">test ${esc(res[\'devon.birth\'].test_result)} · ${res[\'devon.birth\'].test_ms} ms on Sprite</span>\n     <span class="pill pink">registered in catalog (${res[\'devon.birth\'].catalog.length})</span></p>\n     <p class="hash">code sha256 ${esc(res[\'devon.birth\'].code_sha256)}</p>\n     <details><summary>Born code</summary><pre>${esc(res[\'devon.birth\'].code)}</pre></details>\n     <details><summary>Its own test</summary><pre>${esc(res[\'devon.birth\'].test_code)}</pre></details>\n     <pre>${esc(JSON.stringify(res[\'devon.birth\'].output,null,2))}</pre></section>\n   <section class="card span2"><h2>Shipped via connector</h2>\n     ${res[\'github.ship\']?`<p class="big pass">PR #${res[\'github.ship\'].pr_number}</p>\n     <p class="muted">${esc(res[\'github.ship\'].repo)} · branch <span class="mono">${esc(res[\'github.ship\'].branch)}</span>${res[\'github.ship\'].existing?\' · existing (deterministic)\':\'\'}</p>\n     <p><a href="${esc(res[\'github.ship\'].pr_url)}" target="_blank" style="color:#67e8f9;font-weight:900;font-size:19px">Open the real PR →</a></p>`:\'<p>not shipped</p>\'}\n   </section>`:\'\'}\n   <section class="card span6"><h2>Receipt chain timeline</h2><div class="tl">${chain}</div></section>\n  </div>`;\n  raw.textContent=JSON.stringify(d,null,2);\n  status.textContent=\'Done — executed live through the Sprites GitHub connector.\';\n }catch(e){status.textContent=\'Failed: \'+e.message}\n}\ngo();\n</script></body></html>\n'
 
 class H(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype="application/json; charset=utf-8"):
@@ -260,6 +589,8 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "connector": "mock" if MOCK else
                              ("gateway-cached" if _gateway else "not-yet-discovered")})
+        elif path == "/api/catalog":
+            self._json(200, {"catalog": CATALOG, "registry": sorted(REGISTRY)})
         elif path == "/api/rehearse":
             try: self._json(200, run(
                 "yo what repos am I building, any open issues? prove it, "
@@ -285,6 +616,8 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),
                                     self.headers.get("x-devon-owner-key", "")))
+            elif path == "/api/repair":
+                self._json(200, sabotage_repair(d.get("bundle", d)))
             elif path == "/api/verify":
                 ok, reason = verify_bundle(d)
                 self._json(200, {"valid": ok, "reason": reason})

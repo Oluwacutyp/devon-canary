@@ -66,3 +66,19 @@ restarts) in the Sprite env, then just `python3 app.py`.
 4. (40–55s) Switch audience to owner *without* the key, rerun: owner locked,
    canary absent. Enter the owner key, rerun: canary appears only now.
 5. (55–60s) "Composition with proof, on a Sprite. Devon."
+
+## Births-and-ships + sabotage-repair
+
+Ask for a tool that doesn't exist ("birth a tool that scores my repos
+health and flags stale ones after 30 days, ship a PR"): Devon generates
+the organ code + its own test, runs the test on the Sprite, registers it
+in the live catalog (`/api/catalog`), executes it on real connector data,
+and ships a real branch + PR in this repo through the Sprites GitHub
+connector (deterministic branch, rate-limited, PR never auto-merged).
+First born organ: `repo_health_30d` — PR #1, created by Devon herself.
+
+Sabotage it: the **Sabotage it** button forges a result and mutates a
+receipt in-frame. Devon catches the mismatch (`POST /api/repair`), names
+the mismatched tool, re-executes the original request live, and chains a
+repair receipt to the tamper event hash — tamper latency and repair
+success measured on screen.
