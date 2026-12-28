@@ -2935,13 +2935,14 @@ def general_job(me, msg, is_owner):
                                                if isinstance(a, str)]},
                 "brain": brain, "thinking": thinking[:4000],
                 "summary": summary}
+    saved = _save_artifact(me, msg[:90],
+                   summary + "\n\n" + thinking, kind="general",
+                   summary=summary)
+    artifact["artifact_id"] = saved.get("id", "")
     receipt = hashlib.sha256(json.dumps(
         artifact, sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"] = receipt
     me.setdefault("jobs", []).append(artifact); me["jobs"] = me["jobs"][-20:]
-    _save_artifact(me, msg[:90],
-                   summary + "\n\n" + thinking, kind="general",
-                   summary=summary)
     return summary, "devon.general+" + brain, artifact
 
 def messy_job(me,msg,is_owner):
@@ -3016,12 +3017,13 @@ def messy_job(me,msg,is_owner):
               "plan":plan[:4000],"plan_json":plan_obj,"brain":brain,
               "thinking":thinking[:4000],
               "summary":plan_summary(plan_obj)}
+    saved=_save_artifact(me, (plan_obj.get("goal") or msg)[:90],
+                   plan + "\n\nEvidence: " + ", ".join(sorted(evidence)),
+                   kind=door, summary=plan_summary(plan_obj))
+    artifact["artifact_id"]=saved.get("id","")
     receipt=hashlib.sha256(json.dumps(artifact,sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"]=receipt
     me.setdefault("jobs",[]).append(artifact); me["jobs"]=me["jobs"][-20:]
-    _save_artifact(me, (plan_obj.get("goal") or msg)[:90],
-                   plan + "\n\nEvidence: " + ", ".join(sorted(evidence)),
-                   kind=door, summary=plan_summary(plan_obj))
     _add_job_tasks(me,plan_obj,receipt)
     reply=plan_summary(plan_obj)
     return reply,f"devon.door.{door}+"+brain,artifact
@@ -4338,10 +4340,56 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     return {"reply":disp,"suggestions":opts,"thinking":thinking,
             "tool":tool, "state":state,
             "job":job, "chat_id":thread["id"]}
+def _judge_run(me, is_owner=False):
+    """First-60-seconds arc, beats earned from real state only."""
+    jobs = [j for j in me.get("jobs", []) if isinstance(j, dict)]
+    steps = [
+        {"id": "teach", "label": "Teach her one thing",
+         "prompt": "remember that I am testing Devon for the first time",
+         "done": bool(me.get("identity") or _fact_list(me))},
+        {"id": "task", "label": "Give her a task to hold",
+         "prompt": "add task: try the messy job below",
+         "done": bool(me.get("tasks"))},
+        {"id": "job", "label": "Finish a messy job",
+         "prompt": "Do my day: plan my tomorrow around deep work and rest",
+         "done": bool(jobs)},
+        {"id": "proof", "label": "Artifact + receipt saved",
+         "prompt": "my jobs",
+         "done": any(j.get("receipt") and j.get("artifact_id")
+                     for j in jobs)},
+        {"id": "correct", "label": "Correct her — she supersedes",
+         "prompt": "my city is Ikere-Ekiti",
+         "done": bool(me.get("fact_history"))},
+    ]
+    done = sum(1 for s in steps if s["done"])
+    nxt = next((s for s in steps if not s["done"]), None)
+    return {"steps": steps, "progress": f"{done}/5",
+            "next_step": ({"id": nxt["id"], "label": nxt["label"],
+                           "prompt": nxt["prompt"]} if nxt else None)}
+def verify_receipt_api(session="", owner_key="", receipt=""):
+    """Recompute a job receipt in the caller's own home only."""
+    scope, _ = scope_of(session, owner_key)
+    receipt = str(receipt or "").strip()[:64]
+    with _home_lock:
+        me = load_home().get("scopes", {}).get(scope) or {}
+    job = next((j for j in me.get("jobs", [])
+                if isinstance(j, dict)
+                and j.get("receipt") == receipt), None)
+    if not job:
+        return {"valid": False, "reason": "receipt not in your home"}
+    core = {k: v for k, v in job.items() if k != "receipt"}
+    calc = hashlib.sha256(json.dumps(
+        core, sort_keys=True).encode()).hexdigest()[:16]
+    return {"valid": calc == receipt, "receipt": receipt,
+            "door": job.get("door", ""), "t": job.get("t", ""),
+            "artifact_id": job.get("artifact_id", ""),
+            "reason": ("hash matches the saved job — untampered"
+                       if calc == receipt else
+                       "hash mismatch — job changed since receipt")}
 def _public_job(j):
     if not isinstance(j, dict): return j
     out = {k: v for k, v in j.items()
-           if k not in ("evidence_detail", "brain", "receipt")}
+           if k not in ("evidence_detail", "brain")}
     pj = dict(out.get("plan_json") or {})
     pj.pop("repairs", None)
     if pj: out["plan_json"] = pj
@@ -4358,6 +4406,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "journal":me["journal"][-20:],
             "counts":{"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
+            "judge_run":_judge_run(me, is_owner),
             "artifacts":_artifact_rows(me)[:30],
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
             "wallet":me["wallet"]["balance"],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
@@ -4968,6 +5017,17 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 .proof{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:20px auto 0;max-width:860px}
 .proof button{flex:1 1 150px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);box-shadow:none;padding:14px}
 .proof b{display:block;font-size:22px}.proof span{font-size:12px;color:#c4b5fd;text-transform:uppercase;letter-spacing:.1em}
+.herojob{max-width:820px;margin:24px auto 0;text-align:left;background:rgba(255,255,255,.08);border:1px solid rgba(196,181,253,.45);border-radius:24px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.herojob label{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd}
+.herojob textarea{width:100%;margin-top:8px;font:inherit;font-size:17px;line-height:1.5;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(10,6,24,.6);color:#fff;resize:vertical}
+.herojob .rowbtns{margin-top:12px}.herojob #finishit{min-height:56px;padding:14px 28px;font-size:17px;border-radius:99px}
+.arc{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px auto 0;max-width:860px}
+.arc button{box-shadow:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:10px 14px;font-size:13px;font-weight:700;color:#ede9fe;min-height:44px}
+.arc button.done{border-color:#a3e635;color:#d9f99d}.arc button.next{border-color:#fbbf24;color:#fde68a}
+.resultcard{margin-top:12px;border:1px solid rgba(163,230,53,.5);background:linear-gradient(160deg,rgba(163,230,53,.12),rgba(139,92,246,.14));border-radius:18px;padding:14px}
+.resultcard b.rc-title{display:block;font-size:16px}.resultcard .rc-ev{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.resultcard .rc-ev span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.resultcard .rc-receipt{font-family:ui-monospace,monospace;font-size:12px;color:#d9f99d;word-break:break-all}
 .ctarow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .ctarow button{min-height:56px;padding:14px 26px;font-size:17px;border-radius:99px}
 .card{border-radius:24px;padding:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px)}
@@ -5049,7 +5109,7 @@ a{color:#67e8f9}
 .acct .who{font-weight:800;color:#bef264}
 #acctmsg{width:100%}
 
-body.light{color:#1e1b4b;background:#f5f3ff}body.light .card,body.light nav{background:rgba(255,255,255,.85)}
+body.light{color:#1e1b4b;background:#f5f3ff}body.light .aurora{background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.35),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.28),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.25),transparent 60%),#f5f3ff}body.light .herojob{background:rgba(255,255,255,.88)}body.light .arc button{background:rgba(255,255,255,.85);color:#1e1b4b;border-color:rgba(91,33,182,.35)}body.light .arc button.done{color:#3f6212;border-color:#65a30d}body.light .arc button.next{color:#92400e;border-color:#d97706}body.light .eyebrow{color:#5b21b6;background:rgba(255,255,255,.8)}body.light .card,body.light nav{background:rgba(255,255,255,.85)}
 body.light .sub,body.light .muted{color:#5b21b6}body.light .devon{background:#fff;color:#1e1b4b}
 body.light input,body.light select,body.light textarea{background:#fff;color:#1e1b4b}
 body.midnight{background:#000}body.midnight .aurora{opacity:.35}
@@ -5183,6 +5243,14 @@ body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b
 <p class="sub">Give her a messy job. She gathers real evidence first — weather, news,
 GitHub, your memory and tasks — plans with a live brain, saves the plan to your
 home, and hands you tappable next steps. Talk, type, or call.</p>
+<form class="herojob" id="heroform"><label for="herojob">Judge first-run · give her a messy job — finished in one run</label>
+<textarea id="herojob" rows="3" maxlength="2000">Do my day: plan my tomorrow around deep work, errands and rest — use what you know about me, check the weather and news, save the plan and give me my first moves</textarea>
+<div class="rowbtns"><button id="finishit" type="submit">Finish it →</button>
+<button class="mini" type="button" onclick="heroExample(this)" data-hero="Research desk: brief me on one live topic with sources and unknowns named, save it">Research brief</button>
+<button class="mini" type="button" onclick="heroExample(this)" data-hero="Money desk: help me save up for a goal in 30 days — show the arithmetic and my first moves">Save-up plan</button>
+<button class="mini" type="button" onclick="heroExample(this)" data-hero="task: convert 84 kg to lb, save the answer as a note, and tell me what tool you used">Unpredicted task</button></div>
+<div class="arc" id="judgerun" aria-label="Judge first-run progress"></div>
+<p class="muted" style="margin:10px 2px 0">Real evidence first, then a saved artifact + a receipt you can verify. Wallet coins are seeded play credits, not money.</p></form>
 <div class="ctarow"><button id="startchat" type="button">Start chat →</button>
 <button class="smallbtn" id="startcall" type="button">📞 Voice call</button>
 <button class="smallbtn" id="startaccount" type="button">Create account</button></div>
@@ -5390,11 +5458,11 @@ function startThinking(turnId){const row=add("Working it live…","devon","infli
  paint();
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
-  settle(reply,suggestions,thinking){if(row.dataset.settled)return false;
+  settle(reply,suggestions,thinking,job){if(row.dataset.settled)return false;
    row.dataset.settled="1";row.dataset.thinkstate="settled";clearInterval(t1);
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
-   row.innerHTML=md(text)+thinkHtml(thinking);
+   row.innerHTML=md(text)+resultCard(job)+thinkHtml(thinking);wireResultCard(row);
    appendSuggests(row,opts);appendDevonActions(row,text);
    maybeScroll("devon");return true},
   fail(message){if(row.dataset.settled)return false;
@@ -5406,7 +5474,32 @@ function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn
  if(!det){det=document.createElement("details");det.className="think";det.open=true;
   det.innerHTML="<summary>💭 Thinking</summary><div class=\"thinkbody\"></div>";row.appendChild(det)}
  det.querySelector(".thinkbody").textContent+=String(chunk??"");maybeScroll("devon");return true}
-function render(st){if(!st)return;lastState=st;applySettings(st);
+function renderJudgeRun(st){const el=document.getElementById("judgerun");if(!el||!st.judge_run)return;
+ el.innerHTML=st.judge_run.steps.map(s=>'<button type="button" class="'+(s.done?"done":(st.judge_run.next_step&&st.judge_run.next_step.id===s.id?"next":""))+'" data-beat="'+esc(s.prompt)+'">'+(s.done?"✓ ":"")+esc(s.label)+"</button>").join("")
+  +'<span class="muted" style="align-self:center">'+esc(st.judge_run.progress)+" beats earned from real state</span>";
+ el.querySelectorAll("[data-beat]").forEach(b=>b.onclick=()=>send(b.dataset.beat))}
+function resultCard(job){if(!job||!job.receipt)return "";
+ const goal=(job.plan_json&&job.plan_json.goal)||job.job||"Finished job";
+ const ev=(job.evidence||[]).map(e=>"<span>✓ "+esc(e)+"</span>").join("");
+ return '<div class="resultcard"><b class="rc-title">✅ Finished — artifact saved</b>'
+  +'<div>'+esc(goal)+'</div><div class="rc-ev">'+ev+"</div>"
+  +'<div class="rc-receipt">receipt '+esc(job.receipt)+" · "+esc(job.t||"")+'</div>'
+  +'<div class="rowbtns"><button class="mini" type="button" data-rc-open="'+esc(job.artifact_id||"")+'">Open artifact</button>'
+  +'<button class="mini" type="button" data-rc-verify="'+esc(job.receipt)+'">Verify receipt</button>'
+  +'<button class="mini" type="button" data-rc-copy="'+esc(job.receipt)+'">Copy receipt</button></div>'
+  +'<div class="muted" data-rc-out></div></div>'}
+function wireResultCard(row){row.querySelectorAll("[data-rc-open]").forEach(b=>b.onclick=()=>{
+  showPage("artifacts");const d=document.querySelector('details[data-artid="'+CSS.escape(b.dataset.rcOpen)+'"]');
+  if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"})}else toast("Artifact is in your Artifacts page.")});
+ row.querySelectorAll("[data-rc-verify]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+  const out=row.querySelector("[data-rc-out]");
+  try{const r=await fetch("/api/receipt",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({session:sid,receipt:b.dataset.rcVerify})});const d=await r.json();
+   out.textContent=(d.valid?"✓ Receipt verified — ":"✗ ")+d.reason}catch(e){out.textContent="Verify failed: "+e.message}
+  b.disabled=false});
+ row.querySelectorAll("[data-rc-copy]").forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.rcCopy);b.textContent="Copied ✓"}catch(e){b.textContent="Copy failed"}})}
+function render(st){if(!st)return;lastState=st;applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
@@ -5665,7 +5758,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
   const d=await fetchJsonTimeout("/api/chat",{method:"POST",headers,
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})},90000);
   if(d.error)throw new Error(d.error);
-  wait.settle(d.reply,d.suggestions,d.thinking);render(d.state);scrollToChat();return d;
+  wait.settle(d.reply,d.suggestions,d.thinking,d.job);render(d.state);scrollToChat();return d;
  }catch(e){if(!navigator.onLine&&typeof queueOffline==="function"){
    queueOffline(msg);
    wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.")}
@@ -5931,7 +6024,7 @@ function applySettings(st){const set=st.settings||{},idn=st.identity||{};
   document.body.classList.toggle("reduced",set.reduced_motion!=null?!!set.reduced_motion:osReduced);
  if(typeof set.voice==="boolean"&&set.voice!==window._srvVoice){window._srvVoice=set.voice;ttsOn=set.voice;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts()}
  const ob=document.getElementById("onboard");
- if(ob){const was=ob.classList.contains("open");const open=!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done";
+ if(ob){const was=ob.classList.contains("open");const open=!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done"&&((st.counts||{}).jobs||0)>=1;
   ob.classList.toggle("open",open);if(open&&!was){const oe=ob.querySelector(".oberr");if(oe)oe.textContent=""}}}
 const openArtifacts=new Set();
 function renderArtifacts(st){const el=document.getElementById("artifacts");if(!el)return;
@@ -6278,6 +6371,11 @@ document.querySelectorAll("#sidebar .navbtn").forEach(b=>{
 paintNav(curPage);
 document.getElementById("backbtn").onclick=()=>showPage("landing");
 document.getElementById("accountbtn").onclick=()=>showPage("account");
+document.getElementById("heroform").addEventListener("submit",async e=>{e.preventDefault();
+ const v=document.getElementById("herojob").value.trim();if(!v||inflight)return;
+ const fb=document.getElementById("finishit");fb.disabled=true;fb.textContent="Working…";
+ try{await send(v)}finally{fb.disabled=false;fb.textContent="Finish it →"}});
+window.heroExample=b=>{document.getElementById("herojob").value=b.dataset.hero;send(b.dataset.hero)};
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
 document.getElementById("startcall").onclick=startCall;
 document.getElementById("startaccount").onclick=()=>showPage("account");
@@ -6588,7 +6686,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth-v6",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth-v6",
                              "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
@@ -6652,7 +6750,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/receipt": (30, 60)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -6739,6 +6837,11 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),
                                     self.headers.get("x-devon-owner-key", "")))
+            elif path == "/api/receipt":
+                self._json(200, verify_receipt_api(
+                    d.get("session", ""),
+                    self.headers.get("x-devon-owner-key", ""),
+                    d.get("receipt", "")))
             elif path == "/api/judge":
                 self._json(200, judge_api(d, write=True))
             elif path == "/api/repair":
