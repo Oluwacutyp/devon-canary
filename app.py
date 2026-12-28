@@ -1664,8 +1664,8 @@ def _sunset_key(home_key=None):
     return hashlib.sha256(("legacy-sunset:" + home_key)
                           .encode()).hexdigest()[:16]
 def _sunset_anchor(home=None):
-    anchor = os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or None
-    if anchor and anchor.strip().lower() == "off": return None  # explicit operator opt-out
+    anchor = (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip() or None
+    if anchor and anchor.lower() == "off": return None  # explicit operator opt-out
     if anchor is None:
         home = home or os.path.realpath(HOME_FILE)
         tmp = os.path.realpath(tempfile.gettempdir())
@@ -1677,6 +1677,17 @@ def _sunset_anchor(home=None):
     anchor = os.path.realpath(anchor)
     if os.path.exists(anchor) and not os.path.isdir(anchor): return None
     return anchor
+def _sunset_explicit_real():
+    # Operator anchor outside tmp: twin anchors must be written even
+    # for a tmp home, or removing the env var later loses the only
+    # anchor marker and a restore re-arms legacy sigs.
+    a=(os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip()
+    if not a or a.lower()=="off": return False
+    a=os.path.expanduser(a)
+    if not os.path.isabs(a): a=os.path.join(os.path.expanduser("~"),a)
+    a=os.path.realpath(a); tmp=os.path.realpath(tempfile.gettempdir())
+    return not (a==tmp or a.startswith(tmp+os.sep)
+                or a.startswith("/tmp/") or a.startswith("/private/tmp/"))
 def _sunset_state_anchor(home=None):
     # Second anchor under the user state dir: primary anchor off /
     # unwritable / different-parent restore still finds a keyed
@@ -1684,9 +1695,10 @@ def _sunset_state_anchor(home=None):
     if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return None
     home = home or os.path.realpath(HOME_FILE)
     tmp = os.path.realpath(tempfile.gettempdir())
-    if home == tmp or home.startswith(tmp + os.sep) \
-            or home.startswith("/tmp/") \
-            or home.startswith("/private/tmp/"): return None
+    if (home == tmp or home.startswith(tmp + os.sep)
+            or home.startswith("/tmp/")
+            or home.startswith("/private/tmp/")) \
+            and not _sunset_explicit_real(): return None
     base = os.environ.get("XDG_STATE_HOME") or ""
     if not os.path.isabs(base):  # relative XDG ignored per spec
         base = os.path.join(os.path.expanduser("~"), ".local", "state")
@@ -1699,16 +1711,32 @@ def _sunset_default_state_anchor(home=None):
     if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return None
     home = home or os.path.realpath(HOME_FILE)
     tmp = os.path.realpath(tempfile.gettempdir())
-    if home == tmp or home.startswith(tmp + os.sep) \
-            or home.startswith("/tmp/") \
-            or home.startswith("/private/tmp/"): return None
+    if (home == tmp or home.startswith(tmp + os.sep)
+            or home.startswith("/tmp/")
+            or home.startswith("/private/tmp/")) \
+            and not _sunset_explicit_real(): return None
     d = os.path.realpath(os.path.join(os.path.expanduser("~"),
                                       ".local", "state", "devon"))
     if os.path.exists(d) and not os.path.isdir(d): return None
     return d
+def _sunset_config_anchor(home=None):
+    # Third twin under ~/.config: state+default share ~/.local, one
+    # symlink swap orphans both; config twin survives that.
+    if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return None
+    home = home or os.path.realpath(HOME_FILE)
+    tmp = os.path.realpath(tempfile.gettempdir())
+    if (home == tmp or home.startswith(tmp + os.sep)
+            or home.startswith("/tmp/")
+            or home.startswith("/private/tmp/")) \
+            and not _sunset_explicit_real(): return None
+    d = os.path.realpath(os.path.join(os.path.expanduser("~"),
+                                      ".config", "devon"))
+    if os.path.exists(d) and not os.path.isdir(d): return None
+    return d
 def _sunset_anchor_dirs(home=None):
     return [a for a in (_sunset_anchor(home), _sunset_state_anchor(home),
-                        _sunset_default_state_anchor(home)) if a]
+                        _sunset_default_state_anchor(home),
+                        _sunset_config_anchor(home)) if a]
 def _sunset_paths(home_key=None, for_read=False):
     # Marker lives outside HOME_FILE in several places: restoring a
     # pre-marker HOME/.bak (or one sidecar path being unwritable)
@@ -1748,12 +1776,17 @@ def _sunset_paths(home_key=None, for_read=False):
         if default_anchor:
             paths.append(os.path.join(default_anchor,
                                       ".devon-legacy-sunset-" + k))
+        config_anchor = _sunset_config_anchor(home)
+        if config_anchor:
+            paths.append(os.path.join(config_anchor,
+                                      ".devon-legacy-sunset-" + k))
         if for_read:
             # Tmp restore must still FIND anchors written at a real
             # home (read-only here; record never writes via these).
             for _a in (_sunset_state_anchor(os.path.expanduser("~")),
                        _sunset_default_state_anchor(
-                           os.path.expanduser("~"))):
+                           os.path.expanduser("~")),
+                       _sunset_config_anchor(os.path.expanduser("~"))):
                 if _a:
                     paths.append(os.path.join(
                         _a, ".devon-legacy-sunset-" + k))
@@ -1770,7 +1803,7 @@ def _record_sunset(home_key=None):
     # Returns how many sidecars were durably recorded. Never truncates
     # a FIFO/hardlink/symlink: O_NONBLOCK + regular-file + nlink==1.
     import stat as _stat
-    ok = 0; keyed_ok = 0; outside_ok = 0; anchor_ok = 0; explicit_ok = 0
+    ok = 0; keyed_ok = 0; outside_ok = 0; anchor_ok = 0; explicit_ok = 0; twin_ok = 0
     seen_real = set()
     home_dir = os.path.dirname(os.path.realpath(HOME_FILE)) or "."
     anchor_dirs = set(_sunset_anchor_dirs())
@@ -1788,6 +1821,8 @@ def _record_sunset(home_key=None):
                                   dir_fd=fd)
                 except FileNotFoundError:
                     os.mkdir(part, 0o700, dir_fd=fd)
+                    try: os.fsync(fd)  # parent durable vs crash
+                    except OSError: pass
                     nfd = os.open(part, os.O_RDONLY
                                   | getattr(os, "O_DIRECTORY", 0)
                                   | getattr(os, "O_NOFOLLOW", 0),
@@ -1812,20 +1847,27 @@ def _record_sunset(home_key=None):
                               | getattr(os, "O_DIRECTORY", 0)
                               | getattr(os, "O_NOFOLLOW", 0), dir_fd=fd)
                 os.close(fd); fd = nfd
+            # Real-dir swap mid-walk: walked inode must be the dir
+            # the caller resolved, else marker lands elsewhere.
+            _a=os.fstat(fd); _b=os.stat(d)
+            if (_a.st_dev,_a.st_ino)!=(_b.st_dev,_b.st_ino):
+                raise OSError("sunset dir swapped")
             return fd
         except OSError:
             os.close(fd); raise
     for path in paths:
         try:
             dfd = _open_dir_nofollow(os.path.dirname(path) or ".")
+            _dir_ino = None; _leaf_ino = None
             try:
+                _ds = os.fstat(dfd); _dir_ino = (_ds.st_dev, _ds.st_ino)
                 fd = os.open(os.path.basename(path),
                              os.O_WRONLY | os.O_CREAT
                              | getattr(os, "O_NOFOLLOW", 0)
                              | getattr(os, "O_NONBLOCK", 0), 0o600,
                              dir_fd=dfd)
                 try:
-                    st = os.fstat(fd)
+                    st = os.fstat(fd); _leaf_ino = (st.st_dev, st.st_ino)
                     if not _stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
                         continue
                     os.ftruncate(fd, 0)
@@ -1836,6 +1878,14 @@ def _record_sunset(home_key=None):
                 finally: os.close(fd)
                 os.fsync(dfd)
             finally: os.close(dfd)
+            # Count only if path still names the written inode in
+            # the written dir (rename+recreate swap must not count).
+            try:
+                _ps = os.stat(path); _pds = os.stat(os.path.dirname(path) or ".")
+                if (_ps.st_dev, _ps.st_ino) != _leaf_ino \
+                        or (_pds.st_dev, _pds.st_ino) != _dir_ino:
+                    continue
+            except OSError: continue
             real = os.path.realpath(path)
             if real in seen_real: continue  # symlink alias: count once
             seen_real.add(real); ok += 1
@@ -1845,6 +1895,10 @@ def _record_sunset(home_key=None):
                 outside_ok += 1
             if os.path.dirname(real) in anchor_dirs:
                 anchor_ok += 1
+            _twins = {a for a in (_sunset_state_anchor(),
+                       _sunset_default_state_anchor(),
+                       _sunset_config_anchor()) if a}
+            if os.path.dirname(real) in _twins: twin_ok += 1
             _explicit = _sunset_anchor()
             if _explicit and os.path.dirname(real) == _explicit \
                     and (os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
@@ -1866,6 +1920,13 @@ def _record_sunset(home_key=None):
         if not _off and not anchor_ok: return 0  # no anchor, no prune
         if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip() \
                 and not _off and not explicit_ok: return 0
+        # Explicit-real anchor + tmp home: env removal later must
+        # still find a twin marker, so twin failure defers prune.
+        _home = os.path.realpath(HOME_FILE)
+        _tmp = os.path.realpath(tempfile.gettempdir())
+        if _sunset_explicit_real() and (_home == _tmp
+                or _home.startswith(_tmp + os.sep)) and not twin_ok:
+            return 0
     return ok
 def load_home():
     # .bak lives beside the real target (save_home writes through
@@ -11218,13 +11279,22 @@ function swSwitch(w,session,outbox){if(!w)return;
  let _t=Date.now()*1000;let _seq=_t;
  const _post=()=>{if(_posted)return;_posted=true;
   if(_g0!==_acctGen&&session!==sid)return; // stale queued switch
+  try{const _sa=localStorage.getItem("devon-auth");
+   const _sb=localStorage.getItem("devon-sid");
+   if((_sa||_sb)&&!_storedSidOk(session))return} // stale tab never replays
+  catch(e){}
   _t=Date.now()*1000;_seq=_t; // re-stamp: lock delay must not regress intent
   // Cross-tab intent order: a switch queued behind the lock in a
   // stale tab must not overwrite a newer tab's switch intent, and
   // intent never regresses (same-bind stale switches drop too).
   let _cur=null;
   try{_cur=JSON.parse(localStorage.getItem("devon-sw-intent")||"null")}
-  catch(e){try{localStorage.removeItem("devon-sw-intent")}catch(_){}return}
+  catch(e){_cur="corrupt"}
+  if(_cur==="corrupt"||(_cur&&typeof _cur!=="object")){
+   // Corrupt intent: stored-current session repairs+proceeds (no
+   // switch lost); stale tab still drops, cannot ride corruption.
+   if(!_storedSidOk(session))return; // never delete guard for stale
+   _cur=null}
   if(_cur&&!(typeof _cur.t==="number"&&isFinite(_cur.t)
       &&typeof _cur.seq==="number"&&isFinite(_cur.seq)
       &&_cur.seq<=_t+10000000&&_cur.t<=_t+10000000)){
@@ -11232,15 +11302,24 @@ function swSwitch(w,session,outbox){if(!w)return;
    // overwrite); anything else drops this switch and repairs, so a
    // stale tab cannot ride a corrupt intent past the guard.
    if(!(typeof _cur.seq==="number"&&typeof _cur.t==="number"&&(_cur.seq>_t+10000000||_cur.t>_t+10000000))){
-    try{localStorage.removeItem("devon-sw-intent")}catch(_){}return}
-   if(_cur.bind!==cacheBind(session))_cur=null} // same-bind rollback keeps cur
+    if(!_storedSidOk(session))return; // stale: guard stays
+    _cur=null} // stored-current repairs shape-corrupt intent
+   else if(!(isFinite(_cur.t)&&isFinite(_cur.seq))){
+    if(!_storedSidOk(session))return;_cur=null} // Infinity never kept
+   else if(_cur.seq>_t+10000000){
+    // Far-future seq = poison/rollback: stored-current recovers
+    // fresh (SW poisoned-floor recovery); stale drops.
+    if(!_storedSidOk(session))return;_cur=null}
+   else if(_cur.bind!==cacheBind(session))_cur=null} // same-bind keeps cur
   if(_cur&&_cur.t>_t&&_cur.t-_t<=10000000
      &&_cur.bind!==cacheBind(session))return; // newer other-tab intent wins; same-bind = clock rollback, proceed seq+1
   // seq never regresses within SW window; rollback >10s posts fresh
   // (SW poisoned-floor recovery) and t never regresses either.
+  if(_cur&&_cur.seq>=_t+9999000&&_cur.seq<=_t+10000000){
+   try{setTimeout(_swResync,1200)}catch(e){}return} // near-cap: retry ~1s, no regress either bind
   _seq=(_cur&&_cur.seq+1<=_t+9999000)?Math.max(_t,_cur.seq+1):_t;
   try{localStorage.setItem("devon-sw-intent",
-   JSON.stringify({t:Math.max(_t,_cur?_cur.t:0),seq:_seq,
+   JSON.stringify({t:Math.min(_t+10000000,Math.max(_t,_cur?_cur.t:0)),seq:_seq,
     bind:cacheBind(session)}))}catch(e){}
   try{w.postMessage({type:"outbox",session:session,outbox:outbox||[],seq:_seq});
    w.postMessage({type:"session",session:session,seq:_seq})}catch(e){}
@@ -12098,35 +12177,86 @@ function cacheBkLoad(){const g=_cacheBkGen;return _cacheBkOp(async()=>{
  if(_cacheBkValid(v)){_cacheBkMem=v;_cacheBkPersisted=true}
  else{_cacheBkMem="";_cacheBkPersisted=false}
  return _cacheBkMem})}
+let _bkLeaseId="";let _bkClearInflight=null;
+function _bkLeaseMine(){if(!_bkLeaseId)return true; // Web Locks path
+ try{const v=JSON.parse(localStorage.getItem(
+   "devon-bk-intent-"+_bkLeaseId)||"null");
+  return !!(v&&v.id===_bkLeaseId&&v.exp>Date.now())}catch(e){return false}}
 function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheBkMem;_ran=true;return fn()};
  try{if(typeof navigator!=="undefined"&&navigator.locks&&navigator.locks.request)
   return navigator.locks.request("devon-cachebk",_once).catch(()=>_once())}catch(e){}
- // No Web Locks (old Safari): LS lease serializes mint/clear across
- // tabs; fail closed (never run unserialized), renew while running.
+ // No Web Locks (old Safari): bakery intent keys serialize
+ // mint/clear across tabs (lowest live intent wins; legacy lock
+ // key honoured+set for old tabs); fail closed, renew, and
+ // ownership is re-verified before any IDB write lands.
  return (async()=>{const _id=Date.now()+"-"+Math.random().toString(36).slice(2);
-  const _deadline=Date.now()+20000;let _held=false;
+  const _ikey="devon-bk-intent-"+_id,_t0=Date.now();
+  const _deadline=_t0+20000;let _held=false;
+  const _cleanup=()=>{try{localStorage.removeItem(_ikey)}catch(e){}
+   try{const _c=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+    if(_c&&_c.id===_id)localStorage.removeItem("devon-bk-lock")}catch(e){}};
+  try{localStorage.setItem(_ikey,
+    JSON.stringify({id:_id,t:_t0,exp:_t0+15000}))}
+  catch(e){return ""} // LS unavailable: fail closed
   while(Date.now()<_deadline){
-   try{const _cur=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
-    const _exp=_cur&&typeof _cur.exp==="number"&&isFinite(_cur.exp)
-     ?_cur.exp:0;
-    if(!_cur||_exp<Date.now()||_exp>Date.now()+15000){
-     localStorage.setItem("devon-bk-lock",
-      JSON.stringify({id:_id,exp:Date.now()+5000}));
-     await new Promise(r=>setTimeout(r,60)); // settle vs racing tab
-     const _back=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
-     if(_back&&_back.id===_id){_held=true;break}}
-   }catch(e){return ""} // LS unavailable: fail closed, no mint/clear
+   try{
+    const _scan=()=>{const _now=Date.now();
+     let _winner=_id,_wt=_t0,_legacy=false;
+     const _keys=[];for(let i=0;i<localStorage.length;i++)
+      _keys.push(localStorage.key(i)); // snapshot vs index-shift
+     for(const k of _keys){
+     if(!k||k.indexOf("devon-bk-intent-")!==0)continue;
+     let v=null;try{v=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+     if(!v||typeof v.exp!=="number"||!isFinite(v.exp)
+        ||v.exp<_now||v.exp>_now+15000
+        ||typeof v.t!=="number"||!isFinite(v.t)
+        ||v.t>_now+15000||v.t<_now-25000)continue; // planted/stale
+     if(v.t<_wt||(v.t===_wt&&String(v.id)<_winner)){
+      _winner=String(v.id);_wt=v.t}}
+     const _lc=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+     if(_lc&&_lc.id!==_id&&typeof _lc.exp==="number"
+        &&isFinite(_lc.exp)&&_lc.exp>_now&&_lc.exp<=_now+15000)
+      _legacy=true; // old-version tab holds legacy lease
+     return{winner:_winner,legacy:_legacy}};
+    let _st=_scan();
+    if(_st.winner===_id&&!_st.legacy){
+     // settle + rescan until stable: tie/legacy/index-shift
+     // arrivals during settle must not double-hold.
+     for(let _try=0;_try<3&&!_held;_try++){
+      await new Promise(r=>setTimeout(r,60));
+      _st=_scan();
+      const _back=JSON.parse(localStorage.getItem(_ikey)||"null");
+      if(_st.winner===_id&&!_st.legacy&&_back&&_back.id===_id){
+       localStorage.setItem("devon-bk-lock",
+        JSON.stringify({id:_id,exp:Date.now()+5000}));
+       await new Promise(r=>setTimeout(r,40)); // legacy race settle
+       const _lc2=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+       _st=_scan();
+       if(_lc2&&_lc2.id===_id&&_st.winner===_id){
+        _held=true;break}
+       if(_lc2&&_lc2.id===_id)localStorage.removeItem("devon-bk-lock")}}
+     if(_held)break}
+    // renew own intent only while still live (expired = lost)
+    const _own=JSON.parse(localStorage.getItem(_ikey)||"null");
+    if(_own&&_own.id===_id&&_own.exp>Date.now())
+     localStorage.setItem(_ikey,JSON.stringify(
+      {id:_id,t:_t0,exp:Date.now()+15000}));
+    else{localStorage.setItem(_ikey,JSON.stringify(
+      {id:_id,t:Date.now(),exp:Date.now()+15000}))}
+   }catch(e){_cleanup();return ""}
    await new Promise(r=>setTimeout(r,40+Math.random()*60))}
-  if(!_held)return ""; // lease timeout: pending flag/load retries
-  const _renew=setInterval(()=>{try{const _cur=JSON.parse(
-     localStorage.getItem("devon-bk-lock")||"null");
-    if(_cur&&_cur.id===_id)localStorage.setItem("devon-bk-lock",
+  if(!_held){_cleanup();return ""} // timeout: flag/load retries
+  _bkLeaseId=_id;
+  const _renew=setInterval(()=>{try{
+    const _own=JSON.parse(localStorage.getItem(_ikey)||"null");
+    if(!_own||_own.id!==_id||_own.exp<=Date.now())return; // lost: no revive
+    localStorage.setItem(_ikey,JSON.stringify(
+     {id:_id,t:_t0,exp:Date.now()+15000}));
+    const _c=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+    if(_c&&_c.id===_id)localStorage.setItem("devon-bk-lock",
      JSON.stringify({id:_id,exp:Date.now()+5000}))}catch(e){}},2000);
   try{return await _once()}
-  finally{clearInterval(_renew);try{const _cur=JSON.parse(
-     localStorage.getItem("devon-bk-lock")||"null");
-    if(_cur&&_cur.id===_id)localStorage.removeItem("devon-bk-lock")}
-   catch(e){}}})()}
+  finally{clearInterval(_renew);_bkLeaseId="";_cleanup()}})()}
 function cacheBkEnsure(){const g=_cacheBkGen;return _cacheBkLock(()=>_cacheBkOp(async()=>{
  if(_bkClearPending()){cacheBkClear();return ""}
  if(_cacheBkMem&&_cacheBkPersisted){
@@ -12139,19 +12269,26 @@ function cacheBkEnsure(){const g=_cacheBkGen;return _cacheBkLock(()=>_cacheBkOp(
    _cacheBkVerifiedAt=Date.now();return _cacheBkMem}
   if(_cacheBkValid(rv)){_cacheBkMem=rv;return rv} // rotation adopted
   _cacheBkMem="";_cacheBkPersisted=false;return ""} // cleared elsewhere
- if(_cacheBkMem){const put0=await _cacheIdb('readwrite',
+ if(_cacheBkMem){if(!_bkLeaseMine()||_bkClearPending())return "";
+  const put0=await _cacheIdb('readwrite',
    st=>st.put(_cacheBkMem,'cachebk'));
+  if(!_bkLeaseMine()||_bkClearPending()){
+   await _cacheIdb('readwrite',st=>st.delete('cachebk'));return ""}
   if(put0!==_IDB_ERR&&put0!==null)_cacheBkPersisted=true;return _cacheBkMem}
  const v=await _cacheIdb('readonly',st=>st.get('cachebk'));
  if(v===_IDB_ERR)return ""; // unknown truth: never mint over it
  if(g!==_cacheBkGen)return _cacheBkMem; // cleared mid-ensure
  if(_cacheBkValid(v)){_cacheBkMem=v;_cacheBkPersisted=true;return v}
+ if(!_bkLeaseMine())return ""; // lease stolen: never mint
  const bk=_cacheBkMint();
  const put=await _cacheIdb('readwrite',st=>st.put(bk,'cachebk'));
  if(g!==_cacheBkGen)return _cacheBkMem;
  if(put===null||put===_IDB_ERR)return ""; // unverified mint
  const back=await _cacheIdb('readonly',st=>st.get('cachebk'));
  if(back===_IDB_ERR)return "";
+ if(!_bkLeaseMine()||_bkClearPending()){
+  if(back===bk)await _cacheIdb('readwrite',st=>st.delete('cachebk'));
+  return ""} // put landed after lease loss/clear: undo, never adopt
  if(g!==_cacheBkGen)return _cacheBkMem;
  if(back!==bk){ // peer mint won / clear landed: adopt truth
   if(_cacheBkValid(back)){_cacheBkMem=back;_cacheBkPersisted=true;return back}
@@ -12159,25 +12296,37 @@ function cacheBkEnsure(){const g=_cacheBkGen;return _cacheBkLock(()=>_cacheBkOp(
  _cacheBkMem=bk;_cacheBkPersisted=true;_cacheBkStaleSince=0;
  _cacheBkVerifiedAt=Date.now();
  return bk}))}
-function cacheBkClear(){_cacheBkGen++;_cacheBkMem="";_cacheBkPersisted=false;
+function cacheBkClear(){if(_bkClearInflight){
+  _cacheBkGen++;_cacheBkMem="";_cacheBkPersisted=false;
+  try{localStorage.setItem("devon-bk-gen",String(_bkGenLS()+1));
+   localStorage.setItem("devon-bk-clear",String(Date.now()))}catch(e){}
+  return _bkClearInflight}
+ _cacheBkGen++;_cacheBkMem="";_cacheBkPersisted=false;
  _cacheBkStaleSince=0;_cacheBkVerifiedAt=0;
  try{localStorage.setItem("devon-bk-gen",String(_bkGenLS()+1))}catch(e){}
  try{localStorage.removeItem("devon-cache-bind");
   localStorage.setItem("devon-bk-clear",String(Date.now()))}catch(e){}
- return _cacheBkLock(()=>_cacheBkOp(async()=>{
+ _bkClearInflight=_cacheBkLock(()=>_cacheBkOp(async()=>{
   // Verified clear only: pending flag (LS) survives reload/other
   // tabs until delete-or-rotate is read back; load/ensure refuse
   // to adopt or write under the old bk while it stands.
   for(let _round=0;_round<3;_round++){
+   if(!_bkLeaseMine())break; // stolen: pending flag retries
    await _cacheIdb('readwrite',st=>st.delete('cachebk'));
    const v=await _cacheIdb('readonly',st=>st.get('cachebk'));
    if(v===_IDB_ERR)continue;
-   if(!_cacheBkValid(v)){try{localStorage.removeItem("devon-bk-clear")}catch(e){}break}
+   if(!_cacheBkValid(v)){if(_bkLeaseMine())
+     try{localStorage.removeItem("devon-bk-clear")}catch(e){}break}
+   if(!_bkLeaseMine())break;
    const _rot=_cacheBkMint();
    await _cacheIdb('readwrite',st=>st.put(_rot,'cachebk'));
    const back=await _cacheIdb('readonly',st=>st.get('cachebk'));
-   if(back===_rot){try{localStorage.removeItem("devon-bk-clear")}catch(e){}break}}
-  _cacheBkMem="";_cacheBkPersisted=false}))}
+   if(back===_rot){if(_bkLeaseMine())
+     try{localStorage.removeItem("devon-bk-clear")}catch(e){}break}}
+  _cacheBkMem="";_cacheBkPersisted=false}));
+ _bkClearInflight=_bkClearInflight.catch(()=>{});
+ const _done=()=>{_bkClearInflight=null};
+ _bkClearInflight.then(_done,_done);return _bkClearInflight}
 async function cacheWrite(cs,exp,w,t,n,f){const gen0=_acctGen;
  try{await cacheBkLoad();
   if(!_storedSidOk(cs))return; // stale tab: newer tab owns cache
@@ -13420,7 +13569,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

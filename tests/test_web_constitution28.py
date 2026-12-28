@@ -15,7 +15,7 @@ global.navigator={}; // no Web Locks: LS lease path
 """
 class Web28(unittest.TestCase):
  def test_seq_rollback_visibility(self):
-  self.assertIn("t:Math.max(_t,_cur?_cur.t:0)",SRC)
+  self.assertIn("t:Math.min(_t+10000000,Math.max(_t,_cur?_cur.t:0))",SRC)
   self.assertIn("seq never regresses within SW window",SRC)
   self.assertIn("_swResync",SRC)
   self.assertIn('document.addEventListener("visibilitychange",()=>{\n  if(!document.hidden)_swResync()})',SRC)
