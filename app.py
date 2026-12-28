@@ -1765,12 +1765,30 @@ def _me_of(home, scope):
     me = home.setdefault("scopes", {}).setdefault(scope, _blank())
     for k, v in _blank().items(): me.setdefault(k, v)
     return me
+def _ensure_artifact_ids(me):
+    seen = set()
+    for a in me.get("artifacts", []):
+        if not isinstance(a, dict): continue
+        if not a.get("id"):
+            a["id"] = "art-" + hashlib.sha256(
+                (str(a.get("title",""))+"\0"+str(a.get("content",""))+"\0"+str(a.get("created",""))).encode()
+            ).hexdigest()[:12]
+        if a["id"] in seen:  # duplicate identity: re-mint, never alias two artifacts
+            a["id"] = secrets.token_urlsafe(9)
+        seen.add(a["id"])
 def _artifact_rows(me):
+    _ensure_artifact_ids(me)
     rows = [a for a in me.get("artifacts", []) if isinstance(a, dict)]
     return sorted(rows, key=lambda a: (not a.get("pinned"), a.get("created","")), reverse=False)[::-1] if False else \
         sorted(rows, key=lambda a: (bool(a.get("pinned")), str(a.get("created",""))), reverse=True)
 def _save_artifact(me, title, content, kind="note", summary=""):
-    art = {"id": secrets.token_urlsafe(9), "title": str(title or "Untitled")[:90],
+    _ensure_artifact_ids(me)
+    digest = hashlib.sha256((str(kind or "note")+"\0"+str(title or "Untitled")[:90]
+                             +"\0"+str(content or "")[:20000]).encode()).hexdigest()
+    for a in me.get("artifacts", []):
+        if isinstance(a, dict) and a.get("digest") == digest:
+            a["updated"] = _stamp(); return a  # same artifact, same identity
+    art = {"digest": digest,"id": secrets.token_urlsafe(9), "title": str(title or "Untitled")[:90],
            "kind": str(kind or "note")[:24], "content": str(content or "")[:20000],
            "summary": str(summary or "")[:400], "pinned": False,
            "created": _stamp(), "updated": _stamp()}
@@ -3568,21 +3586,42 @@ function splitSuggest(text){const lines=String(text||"").split("\n");const items
  const drop=new Set(run.map(x=>x[0]));
  return[lines.filter((_,i)=>!drop.has(i)).join("\n").trim(),
   run.slice(0,4).map(x=>x[1].replace(/\*\*/g,"").replace(/\?$/,"").trim())]}
+function thinkHtml(thinking){return thinking?'<details class="think"><summary>💭 Thinking · tap to see steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":""}
 function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
  const d=document.createElement("div");d.className="msg "+who;
- d.innerHTML=md(text)
- +(thinking?'<details class="think"><summary>💭 Thinking · tap to see steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":"");
+ d.innerHTML=md(text)+thinkHtml(thinking);
  chatEl.appendChild(d);
- if(who==="devon"&&opts.length){const box=document.createElement("div");box.className="suggests";
+ if(who==="devon")appendSuggests(d,opts);
+ maybeScroll(who);return d}
+function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.suggests)return;
+ anchor.dataset.suggests="1";const box=document.createElement("div");box.className="suggests";
   box.setAttribute("role","group");box.setAttribute("aria-label","Suggested next steps");
   opts.forEach(o=>{const b=document.createElement("button");b.type="button";b.className="suggest";
    b.textContent=o;b.onclick=()=>{if(inflight)return;
     box.querySelectorAll(".suggest").forEach(x=>{x.disabled=true});
     b.classList.add("used");send(o)};
    box.appendChild(b)});
-  chatEl.appendChild(box)}
- maybeScroll(who);return d}
+  anchor.after(box)}
+// Thinking seam: one wait row, staged live steps, settled in place exactly once.
+function startThinking(){const row=add("Working it live…","devon","inflight");
+ const steps=["✓ Understood your message","… Gathering evidence","… Planning the reply"];
+ const paint=()=>{if(row.dataset.settled)return;
+  row.innerHTML=md("Working it live…")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">'+esc(steps.join("\n"))+"</div></details>"};
+ paint();
+ const t1=setTimeout(()=>{steps[1]="✓ Gathered evidence";paint()},2500);
+ const t2=setTimeout(()=>{steps[2]="… Writing the reply";paint()},6000);
+ return{row,
+  settle(reply,suggestions,thinking){if(row.dataset.settled)return false;
+   row.dataset.settled="1";clearTimeout(t1);clearTimeout(t2);
+   let opts=suggestions||[],text=reply;
+   if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
+   row.innerHTML=md(text)+thinkHtml(thinking);
+   appendSuggests(row,opts);appendDevonActions(row,text);
+   maybeScroll("devon");return true},
+  fail(message){if(row.dataset.settled)return false;
+   row.dataset.settled="1";clearTimeout(t1);clearTimeout(t2);
+   row.innerHTML=md(message);maybeScroll("devon");return true}}}
 function render(st){if(!st)return;lastState=st;applySettings(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
@@ -3748,15 +3787,15 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send");
  btns.forEach(b=>{b.disabled=true;b.style.opacity=.55});
  add(msg,"you");
- const wait=add("Working it live — gathering evidence, then planning…","devon","inflight");
+ const wait=startThinking();
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
   const r=await fetch("/api/chat",{method:"POST",headers,
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})});
   const d=await r.json();if(d.error)throw new Error(d.error);
-  wait.remove();add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);scrollToChat();return d;
- }catch(e){wait.remove();q.value=msg;qPaint();
-  add("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.","devon","error")}
+  wait.settle(d.reply,d.suggestions,d.thinking);render(d.state);scrollToChat();return d;
+ }catch(e){q.value=msg;qPaint();
+  wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
  finally{inflight=false;btns.forEach(b=>{b.disabled=false;b.style.opacity=""})}}
 async function judgeGo(){const jout=document.getElementById("jout");
  jout.textContent="Sealing, sabotaging, checking…";
@@ -3791,9 +3830,7 @@ function speak(text){return new Promise(done=>{
  if(v)u.voice=v;let settled=false;const fin=()=>{if(!settled){settled=true;done()}};
  u.onend=u.onerror=fin;speechSynthesis.speak(u);
  setTimeout(fin,Math.min(20000,2500+t.length*75))})}
-const _add=add;
-add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,suggestions,thinking);
- if(who==="devon"&&tool!=="inflight"&&tool!=="error"){
+function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.actions="1";
   const row=document.createElement("div");row.className="rowbtns";
   const b=document.createElement("button");b.type="button";b.className="mini";b.textContent="🔊 Hear it";
   b.onclick=()=>{ttsOn=true;paintTts();speak(text)};row.appendChild(b);
@@ -3803,6 +3840,9 @@ add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,sugg
   sv.onclick=async()=>{await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
    sv.textContent="Saved ✓"};row.appendChild(sv);
   d.appendChild(row)}
+const _add=add;
+add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,suggestions,thinking);
+ if(who==="devon"&&tool!=="inflight"&&tool!=="error")appendDevonActions(d,text);
  return d};
 function blobB64(blob){return new Promise((res,rej)=>{const r=new FileReader();
  r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;
@@ -3838,73 +3878,135 @@ async function toggleMic(){if(recorder&&recorder.state==="recording"){recorder.s
  recorder.start();micBtn.classList.add("rec");micBtn.textContent="⏹";
  setTimeout(()=>{if(recorder&&recorder.state==="recording")recorder.stop()},60000)}
 micBtn.onclick=toggleMic;
-// Call: hands-free listen -> think -> speak loop.
-let callOn=false,callMuted=false,recog=null;
+// Call: hands-free listen -> think -> speak loop, explicit state machine.
+// Phases: idle|connecting|greeting|listening|thinking|speaking|muted|error
+let callOn=false,callMuted=false,recog=null,callPhase="idle",callGen=0,
+ recogWatch=null,recogRetries=0,listenPending=false;
 const callEl=document.getElementById("call"),callStatus=document.getElementById("callstatus"),
  callSub=document.getElementById("callsub"),callAva=document.getElementById("callava");
 function callState(st,sub){callStatus.textContent=st;if(sub)callSub.textContent=sub;
  callAva.className="callava"+(st.startsWith("Listening")?" listening":
   st.startsWith("Devon is speaking")?" speaking":"")}
-async function callTurn(text){if(!callOn||!text)return;
- callState("Devon is thinking…",text);
- const d=await send(text);if(!callOn)return;
+function setPhase(ph){callPhase=ph;callEl.dataset.phase=ph}
+function stopRecog(){clearTimeout(recogWatch);recogWatch=null;
+ if(recog){const r=recog;recog=null;r.onresult=r.onerror=r.onend=null;
+  try{r.stop()}catch(_){}}}
+function stopCallRec(){if(callRec&&callRec.state==="recording")try{callRec.stop()}catch(_){}}
+async function callTurn(text){const gen=callGen;
+ if(!callOn||callPhase!=="listening"||!text)return;
+ setPhase("thinking");callState("Devon is thinking…",text);
+ const d=await send(text);if(!callOn||gen!==callGen)return;
+ setPhase("speaking");
  callState("Devon is speaking…",cleanSpoken(d&&d.reply).slice(0,220));
- await speak(d&&d.reply);if(callOn&&!callMuted)listen()}
-function listen(){if(!callOn||callMuted)return;
+ await speak(d&&d.reply);if(!callOn||gen!==callGen)return;
+ if(callMuted){setPhase("muted");callState("Muted","Tap 🎙 to talk again.")}
+ else listen()}
+function listen(){if(!callOn)return;
+ if(callMuted){setPhase("muted");return}
+ if(callPhase==="thinking"||callPhase==="speaking"||callPhase==="greeting"){
+  listenPending=true;return}
+ listenPending=false;setPhase("listening");
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){recordCallTurn();return}
- recog=new SR();recog.lang="en-US";recog.interimResults=true;recog.continuous=false;
+ stopRecog();const gen=callGen;const r=new SR();recog=r;
+ r.lang="en-US";r.interimResults=true;r.continuous=false;
  callState("Listening…","Talk naturally — pause when you're done.");
- recog.onresult=e=>{let fin="",inter="";
-  for(const r of e.results){if(r.isFinal)fin+=r[0].transcript;else inter+=r[0].transcript}
+ const armWatch=()=>{clearTimeout(recogWatch);recogWatch=setTimeout(()=>{
+   if(!callOn||gen!==callGen||callPhase!=="listening"||callMuted)return;
+   stopRecog();recogRetries++;
+   if(recogRetries>3){recordCallTurn()}else listen()},12000)};
+ armWatch();
+ r.onresult=e=>{if(gen!==callGen)return;armWatch();recogRetries=0;
+  let fin="",inter="";
+  for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else inter+=x[0].transcript}
   if(inter)callSub.textContent=inter;
-  if(fin.trim()){try{recog.stop()}catch(_){}callTurn(fin.trim())}};
- recog.onerror=e=>{if(!callOn)return;
-  if(e.error==="not-allowed"||e.error==="service-not-allowed"){recordCallTurn()}
-  else if(!callMuted)setTimeout(listen,700)};
- recog.onend=()=>{};
- try{recog.start()}catch(_){setTimeout(listen,600)}}
-async function recordCallTurn(){if(!callOn||callMuted||!callStream)return;
+  if(fin.trim()){stopRecog();callTurn(fin.trim())}};
+ r.onerror=e=>{if(!callOn||gen!==callGen)return;clearTimeout(recogWatch);
+  if(e.error==="not-allowed"||e.error==="service-not-allowed"){stopRecog();recordCallTurn()}
+  else if(e.error==="aborted"){}
+  else if(!callMuted&&callPhase==="listening")setTimeout(()=>{if(gen===callGen)listen()},700)};
+ r.onend=()=>{if(!callOn||gen!==callGen||callMuted||callPhase!=="listening")return;
+  clearTimeout(recogWatch);
+  setTimeout(()=>{if(gen===callGen&&callPhase==="listening"&&!callMuted)listen()},350)};
+ try{r.start()}catch(_){setTimeout(()=>{if(gen===callGen)listen()},600)}}
+async function recordCallTurn(){const gen=callGen;
+ if(!callOn||callMuted||!callStream)return;
+ setPhase("listening");
  callState("Listening…","Talk, then pause — Devon answers out loud.");
  const chunks=[];let rec;
  try{rec=new MediaRecorder(callStream)}catch(e){
+  setPhase("error");
   callState("Call audio unavailable","This browser can't record — use 🎙 voice notes in chat.");return}
  callRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
- rec.onstop=async()=>{if(!callOn)return;
+ let stopped=false;const stopRec=()=>{if(!stopped&&rec.state==="recording"){
+  stopped=true;try{rec.stop()}catch(_){}}};
+ // Silence-aware chunking: stop after speech + 1.2s quiet, cap 15s, no-speech 8s.
+ let analyser=null;try{const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){const ctx=new AC();const src=ctx.createMediaStreamSource(callStream);
+   analyser=ctx.createAnalyser();analyser.fftSize=512;src.connect(analyser);
+   rec._ctx=ctx}}catch(_){}
+ const t0=Date.now();let heard=false,quietSince=0;
+ const tick=setInterval(()=>{if(gen!==callGen||callMuted||!callOn){clearInterval(tick);return}
+  const el=Date.now()-t0;
+  if(analyser){const buf=new Uint8Array(analyser.frequencyBinCount);
+   analyser.getByteTimeDomainData(buf);
+   let sum=0;for(const v of buf)sum+=(v-128)*(v-128);
+   const rms=Math.sqrt(sum/buf.length);
+   if(rms>6){heard=true;quietSince=0}
+   else if(heard){if(!quietSince)quietSince=Date.now();
+    else if(Date.now()-quietSince>1200){clearInterval(tick);stopRec();return}}}
+  if(el>15000||(!heard&&el>8000)){clearInterval(tick);stopRec()}},250);
+ rec.onstop=async()=>{clearInterval(tick);
+  if(rec._ctx)try{rec._ctx.close()}catch(_){}
+  if(!callOn||gen!==callGen||callMuted)return;
   const blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
-  if(blob.size<1200){setTimeout(recordCallTurn,400);return}
-  callState("Devon is thinking…","");
+  if(blob.size<1200||!heard&&analyser){setTimeout(()=>{if(gen===callGen)recordCallTurn()},400);return}
+  setPhase("thinking");callState("Devon is thinking…","");
   try{const d=await postVoice(blob);
+   if(!callOn||gen!==callGen)return;
    add("🎙 "+d.transcript,"you");add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);
+   setPhase("speaking");
    callState("Devon is speaking…",cleanSpoken(d.reply).slice(0,220));
    await speak(d.spoken||d.reply);
-  }catch(e){callState("Didn't catch that","Talk again — Devon is listening.")}
-  if(callOn&&!callMuted)recordCallTurn()};
- rec.start();setTimeout(()=>{if(rec.state==="recording")rec.stop()},7000)}
+  }catch(e){if(gen===callGen)callState("Didn't catch that","Talk again — Devon is listening.")}
+  if(!callOn||gen!==callGen)return;
+  if(callMuted){setPhase("muted")}else recordCallTurn()};
+ rec.start()}
 let callStream=null,callRec=null;
-async function startCall(){callOn=true;callMuted=false;
- callEl.classList.add("open");
+async function startCall(){if(callOn)return;callGen++;const gen=callGen;
+ callOn=true;callMuted=false;recogRetries=0;listenPending=false;
+ setPhase("connecting");callEl.classList.add("open");
  document.getElementById("callmute").textContent="🎙";
+ document.getElementById("callmute").setAttribute("aria-pressed","false");
  callState("Connecting…","Devon is picking up — allow the microphone.");
  ttsOn=true;paintTts();
  try{callStream=await navigator.mediaDevices.getUserMedia({audio:true})}
- catch(e){callState("Mic blocked","Allow the microphone for this site, then tap 📞 again.");return}
- callState("Listening…","Talk naturally — pause when you're done.");
- speak("Hey, it's Devon. Talk to me.");
- setTimeout(()=>{if(callOn)listen()},900)}
-function endCall(){callOn=false;callEl.classList.remove("open");
- if(recog)try{recog.stop()}catch(_){}
- if(callRec&&callRec.state==="recording")try{callRec.stop()}catch(_){}
+ catch(e){callOn=false;setPhase("error");
+  callState("Mic blocked","Allow the microphone for this site, then tap 📞 again.");
+  setTimeout(()=>{if(gen===callGen&&!callOn)callEl.classList.remove("open")},2600);
+  return}
+ if(!callOn||gen!==callGen)return;
+ setPhase("greeting");callState("Devon is speaking…","Hey, it's Devon. Talk to me.");
+ await speak("Hey, it's Devon. Talk to me.");
+ if(!callOn||gen!==callGen)return;
+ if(callMuted){setPhase("muted");callState("Muted","Tap 🎙 to talk again.")}
+ else listen()}
+function endCall(){if(!callOn&&callPhase==="idle")return;
+ callGen++;callOn=false;callMuted=false;listenPending=false;setPhase("idle");
+ callEl.classList.remove("open");stopRecog();stopCallRec();
  if(callStream){callStream.getTracks().forEach(t=>t.stop());callStream=null}
  if(window.speechSynthesis)speechSynthesis.cancel();
  add("📞 Call ended.","devon","voice.call")}
 document.getElementById("callbtn").onclick=startCall;
 document.getElementById("callend").onclick=endCall;
-document.getElementById("callmute").onclick=e=>{callMuted=!callMuted;
+document.getElementById("callmute").onclick=e=>{if(!callOn)return;
+ callMuted=!callMuted;
  e.target.textContent=callMuted?"🔇":"🎙";
- if(callMuted){if(recog)try{recog.stop()}catch(_){}
-  callState("Muted","Tap 🎙 to talk again.")}
- else listen()};
+ e.target.setAttribute("aria-pressed",String(callMuted));
+ if(callMuted){stopRecog();stopCallRec();
+  if(callPhase==="listening"){setPhase("muted");
+   callState("Muted","Tap 🎙 to talk again.")}}
+ else if(callPhase==="muted"||listenPending){listenPending=false;listen()}};
 q.value=localStorage.getItem("devon-draft")||"";
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
  localStorage.setItem("devon-draft",q.value)}
@@ -3930,10 +4032,13 @@ function applySettings(st){const set=st.settings||{};
  if(typeof set.voice==="boolean"&&localStorage.getItem("devon-tts")==null){ttsOn=set.voice;paintTts()}
  const ob=document.getElementById("onboard");
  if(ob)ob.classList.toggle("open",!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done");}
+const openArtifacts=new Set();
 function renderArtifacts(st){const el=document.getElementById("artifacts");if(!el)return;
+ el.querySelectorAll("details[data-artid]").forEach(d=>{
+  if(d.open)openArtifacts.add(d.dataset.artid);else openArtifacts.delete(d.dataset.artid)});
  const qv=(document.getElementById("artsearch").value||"").toLowerCase();
  const rows=(st.artifacts||[]).filter(a=>!qv||(a.title+" "+a.content).toLowerCase().includes(qv));
- el.innerHTML=rows.length?rows.map(a=>'<details class="item job"><summary><b>'+(a.pinned?"📌 ":"")+esc(a.title)
+ el.innerHTML=rows.length?rows.map(a=>'<details class="item job" data-artid="'+esc(a.id)+'"'+(openArtifacts.has(a.id)?" open":"")+'><summary><b>'+(a.pinned?"📌 ":"")+esc(a.title)
   +'</b><div class="muted">'+esc(a.kind)+' · '+esc(a.created)+'</div></summary>'
   +(a.summary?'<div class="item">'+esc(a.summary)+'</div>':"")
   +'<div class="jobplan">'+esc(a.content)+'</div><div class="rowbtns">'
@@ -3943,6 +4048,8 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   +'<button class="mini" data-artcont="'+a.id+'">Continue</button>'
   +'<button class="mini" data-artdel="'+a.id+'">Delete</button></div></details>').join("")
   :'<div class="item muted">No artifacts yet — finish a door job, or Save artifact on any reply.</div>';
+ el.querySelectorAll("details[data-artid]").forEach(d=>d.addEventListener("toggle",()=>{
+  if(d.open)openArtifacts.add(d.dataset.artid);else openArtifacts.delete(d.dataset.artid)}));
  el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>apiPost("/api/artifacts",{action:"pin",artifact_id:b.dataset.artpin}));
  el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))apiPost("/api/artifacts",{action:"delete",artifact_id:b.dataset.artdel})});
  el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=()=>{const t=prompt("Rename artifact:");if(t)apiPost("/api/artifacts",{action:"rename",artifact_id:b.dataset.artren,title:t})});
@@ -4204,7 +4311,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin-v1",
+                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v1",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
