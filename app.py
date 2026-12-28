@@ -1184,7 +1184,7 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
-            "jobs":[],"artifacts":[],
+            "jobs":[],"artifacts":[],"born_tools":{},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"rules":[]},
             "settings":{"theme":"aurora","style":"balanced","voice":True,
@@ -1387,11 +1387,12 @@ def _chat_meta(me):
              "messages": len(c.get("messages") or [])}
             for c in reversed(_ensure_chats(me))]
     return sorted(rows, key=lambda r: (r["archived"], not r["pinned"]))
-def _issue_session(home, scope, username):
+def _issue_session(home, scope, username, device_id=None):
     token = "auth." + secrets.token_urlsafe(32)
     sess = home.setdefault("auth_sessions", {})
     sess[hashlib.sha256(token.encode()).hexdigest()] = {
         "scope": scope, "username": username, "t": _stamp(),
+        "device_id": device_id,
         "exp": _now().timestamp() + 30 * 86400}
     mine = [k for k, v in sess.items() if v.get("scope") == scope]
     for k in mine[:-5]: sess.pop(k, None)
@@ -1406,7 +1407,7 @@ def _auth_gate(key):
         raise ValueError("too many attempts — wait 15 minutes and try again")
 def _auth_fail(key):
     _auth_fails.setdefault(key, []).append(_now().timestamp())
-def auth_action(action, username="", password="", session="", recovery_code="", new_password=""):
+def auth_action(action, username="", password="", session="", recovery_code="", new_password="", device_pub=None, device_name=""):
     action = str(action or "").lower()
     if action == "logout_all":
         with _home_lock:
@@ -1438,6 +1439,13 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
     with _home_lock:
         home = load_home(); accounts = home.setdefault("accounts", {})
         scopes = home.setdefault("scopes", {})
+        if device_pub and action in ("register", "login"):
+            bound = _device_row(home, _device_fp(device_pub))
+            if bound and bound.get("username", "").lower() != key:
+                raise ValueError("this phone already belongs to account '"
+                                 + str(bound.get("username")) + "' — one "
+                                 "account per phone. Log in as them, or "
+                                 "transfer with their password/recovery.")
         rec0 = accounts.get(key)
         def _verified():
             return bool(rec0) and hmac.compare_digest(
@@ -1481,6 +1489,9 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
             if not _verified():
                 _auth_fail(key); raise ValueError("username or password doesn't match")
             scopes.pop(rec0["scope"], None); accounts.pop(key, None)
+            home["devices"] = {k: v for k, v in
+                (home.get("devices") or {}).items()
+                if v.get("scope") != rec0["scope"]}
             home["auth_sessions"] = {k: v for k, v in
                 (home.get("auth_sessions") or {}).items()
                 if v.get("scope") != rec0["scope"]}
@@ -1511,10 +1522,206 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
             scope, username = rec["scope"], rec["username"]
         else:
             raise ValueError("unknown account action")
-        token = _issue_session(home, scope, username)
+        device_row = _bind_device(home, scope, username, device_pub,
+                                  device_name) if device_pub else None
+        token = _issue_session(home, scope, username,
+                               device_id=device_row["id"] if device_row else None)
         save_home(home)
     return {"ok": True, "username": username, "session": token,
             "state": personal_state(token)}
+
+# --- Device identity: recognition beyond accounts ---------------------
+# The phone holds a non-extractable ECDSA P-256 keypair (WebCrypto,
+# IndexedDB); the server only ever sees the public key. Recognition =
+# sign a single-use server nonce. One account per phone: a device
+# fingerprint binds to exactly one account; registering/binding a second
+# account on a bound phone is refused (log in, or transfer). An account
+# may hold several phones (each phone still one account). Honest limit:
+# a browser cannot prove physical hardware, so this binds the browser
+# profile's key — clearing site data mints a new key, recovered by
+# password/recovery transfer, which can revoke the old phone.
+_P256_P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff
+_P256_B = 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b
+_P256_N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551
+def _b64u_dec(s):
+    s = str(s or "")
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+def _device_pub(pub):
+    if not isinstance(pub, dict) or pub.get("crv") != "P-256":
+        raise ValueError("device key must be an EC P-256 public key")
+    try:
+        x = int.from_bytes(_b64u_dec(pub["x"]), "big")
+        y = int.from_bytes(_b64u_dec(pub["y"]), "big")
+    except Exception:
+        raise ValueError("device key is malformed")
+    if not (0 < x < _P256_P and 0 < y < _P256_P) or \
+            (y * y - (x * x * x - 3 * x + _P256_B)) % _P256_P:
+        raise ValueError("device key is not on the P-256 curve")
+    return x, y
+def _device_fp(pub):
+    x, y = _device_pub(pub)
+    return hashlib.sha256(x.to_bytes(32, "big") +
+                          y.to_bytes(32, "big")).hexdigest()[:32]
+def _p256_add(p, q):
+    if p is None: return q
+    if q is None: return p
+    x1, y1 = p; x2, y2 = q
+    if x1 == x2 and (y1 + y2) % _P256_P == 0: return None
+    lam = ((3 * x1 * x1 - 3) * pow(2 * y1, -1, _P256_P)) % _P256_P \
+        if p == q else ((y2 - y1) * pow(x2 - x1, -1, _P256_P)) % _P256_P
+    x3 = (lam * lam - x1 - x2) % _P256_P
+    return x3, (lam * (x1 - x3) - y1) % _P256_P
+def _p256_mul(k, p):
+    r = None
+    while k:
+        if k & 1: r = _p256_add(r, p)
+        p = _p256_add(p, p); k >>= 1
+    return r
+_P256_G = (0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296,
+           0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5)
+def _device_verify(pub, nonce, sig_b64):
+    try:
+        raw = _b64u_dec(sig_b64)
+        if len(raw) != 64: return False
+        r = int.from_bytes(raw[:32], "big"); s = int.from_bytes(raw[32:], "big")
+    except Exception:
+        return False
+    if not (0 < r < _P256_N and 0 < s < _P256_N): return False
+    z = int.from_bytes(hashlib.sha256(str(nonce).encode()).digest(), "big")
+    w = pow(s, -1, _P256_N)
+    pt = _p256_add(_p256_mul(z * w % _P256_N, _P256_G),
+                   _p256_mul(r * w % _P256_N, _device_pub(pub)))
+    return pt is not None and pt[0] % _P256_N == r
+def _device_row(home, fp):
+    return (home.get("devices") or {}).get(fp)
+def _bind_device(home, scope, username, pub, name=""):
+    fp = _device_fp(pub)
+    devices = home.setdefault("devices", {})
+    row = devices.get(fp)
+    if row and row.get("scope") != scope:
+        raise ValueError("this phone already belongs to account '" +
+                         str(row.get("username")) + "' — one account per "
+                         "phone. Log in as them, or transfer with their "
+                         "password/recovery code.")
+    if not row:
+        row = {"id": secrets.token_urlsafe(9), "fp": fp, "scope": scope,
+               "username": username, "name": str(name or "This phone")[:40],
+               "bound": _stamp(), "last_seen": _stamp()}
+        devices[fp] = row
+    else:
+        row["last_seen"] = _stamp()
+        if name: row["name"] = str(name)[:40]
+    return row
+def _public_device(row):
+    return {"id": row["id"], "name": row.get("name", "Phone"),
+            "bound": row.get("bound", ""), "last_seen": row.get("last_seen", "")}
+def _consume_challenge(home, pub, nonce, sig):
+    fp = _device_fp(pub)
+    challenges = home.setdefault("device_challenges", {})
+    rec = challenges.pop(hashlib.sha256(str(nonce or "").encode())
+                         .hexdigest(), None)
+    if not rec or rec.get("fp") != fp or rec.get("exp", 0) < _now().timestamp():
+        raise ValueError("challenge expired or already used — try again")
+    if not _device_verify(pub, nonce, sig):
+        raise ValueError("device signature doesn't verify — this phone "
+                         "isn't the one that was bound")
+    return fp
+def device_action(action, session="", pub=None, name="", nonce="",
+                  sig="", device_id="", username="", password="",
+                  recovery_code="", revoke_others=False):
+    action = str(action or "").lower()
+    if action == "challenge":
+        fp = _device_fp(pub)
+        nonce = "devon-device:" + secrets.token_urlsafe(24)
+        with _home_lock:
+            home = load_home()
+            ch = home.setdefault("device_challenges", {})
+            now = _now().timestamp()
+            for k in [k for k, v in ch.items() if v.get("exp", 0) < now]:
+                ch.pop(k, None)
+            ch[hashlib.sha256(nonce.encode()).hexdigest()] = \
+                {"fp": fp, "exp": now + 300}
+            save_home(home)
+        return {"ok": True, "nonce": nonce}
+    with _home_lock:
+        home = load_home()
+        if action == "recognize":
+            fp = _consume_challenge(home, pub, nonce, sig)
+            row = _device_row(home, fp)
+            if not row:
+                save_home(home)
+                raise ValueError("this phone isn't bound to an account yet")
+            row["last_seen"] = _stamp()
+            token = _issue_session(home, row["scope"], row["username"],
+                                   device_id=row["id"])
+            save_home(home)
+            return {"ok": True, "username": row["username"],
+                    "session": token, "device": _public_device(row),
+                    "state": personal_state(token)}
+        if action == "transfer":
+            # New phone, proven by password (or recovery code): bind it,
+            # optionally revoke every older phone + their sessions.
+            fp = _consume_challenge(home, pub, nonce, sig)
+            key = str(username or "").strip().lower()
+            _auth_gate(key)
+            rec = (home.get("accounts") or {}).get(key)
+            ok = bool(rec) and password and hmac.compare_digest(
+                _pw_hash(str(password), rec["salt"]), rec["hash"])
+            if not ok and rec and recovery_code and rec.get("recovery_hash"):
+                code = re.sub(r"[^A-Za-z0-9]", "", str(recovery_code)).upper()
+                ok = hmac.compare_digest(
+                    _pw_hash(code, rec["recovery_salt"]), rec["recovery_hash"])
+            if not ok:
+                _auth_fail(key); save_home(home)
+                raise ValueError("username or password doesn't match")
+            row = _bind_device(home, rec["scope"], rec["username"], pub, name)
+            if revoke_others:
+                for fp2, r2 in list((home.get("devices") or {}).items()):
+                    if fp2 != fp and r2.get("scope") == rec["scope"]:
+                        home["devices"].pop(fp2, None)
+                home["auth_sessions"] = {
+                    k: v for k, v in (home.get("auth_sessions") or {}).items()
+                    if v.get("scope") != rec["scope"]}
+            token = _issue_session(home, rec["scope"], rec["username"],
+                                   device_id=row["id"])
+            save_home(home)
+            return {"ok": True, "username": rec["username"],
+                    "session": token, "device": _public_device(row),
+                    "state": personal_state(token)}
+        scope, _owner = scope_of(session, "")
+        username = _username_of(home, scope)
+        if not username:
+            raise ValueError("log in first, then manage this phone")
+        if action == "bind":
+            _consume_challenge(home, pub, nonce, sig)
+            row = _bind_device(home, scope, username, pub, name)
+            save_home(home)
+            return {"ok": True, "bound": True, "device": _public_device(row)}
+        if action == "list":
+            rows = [_public_device(r) for r in
+                    (home.get("devices") or {}).values()
+                    if r.get("scope") == scope]
+            return {"ok": True, "devices": rows}
+        if action == "rename":
+            for r in (home.get("devices") or {}).values():
+                if r.get("id") == device_id and r.get("scope") == scope:
+                    r["name"] = str(name or "Phone")[:40]
+                    save_home(home)
+                    return {"ok": True, "device": _public_device(r)}
+            raise ValueError("that device isn't on your account")
+        if action == "revoke":
+            for fp, r in list((home.get("devices") or {}).items()):
+                if r.get("id") == device_id and r.get("scope") == scope:
+                    home["devices"].pop(fp, None)
+                    home["auth_sessions"] = {
+                        k: v for k, v in
+                        (home.get("auth_sessions") or {}).items()
+                        if v.get("device_id") != device_id}
+                    save_home(home)
+                    return {"ok": True, "revoked": True}
+            raise ValueError("that device isn't on your account")
+        raise ValueError("unknown device action")
+
 def chats_action(action, session="", owner_key="", chat_id="", title=""):
     action = str(action or "").lower()
     scope, is_owner = scope_of(session, owner_key)
@@ -2044,6 +2251,244 @@ def plan_summary(plan):
         due = _pretty_due(nxt[0].get("due"))
         head += f" First move: {first}" + (f" ({due})" if due else "") + "."
     return head + "\nSaved to your home — tap Thinking for the full steps."
+
+# --- General task engine: tasks nobody coded for ----------------------
+# A door is a predicted shape; this is the unpredicted one. The brain
+# decomposes any task into steps over a tool registry (real tools:
+# calc/weather/news/research/github/fetch/memory/tasks/notes/artifact/
+# sandbox), the executor runs them in sequence gathering evidence, a
+# blocked step recovers via a named fallback, and when no tool fits the
+# brain births one — AST-whitelisted, sandbox-tested, saved per-user,
+# reused next time. Every run ends as artifact + receipt + next actions.
+import ast as _ast, ipaddress as _ip, socket as _socket
+_SANDBOX_IMPORTS = {"math", "json", "datetime", "statistics", "re",
+                    "fractions", "decimal", "itertools", "collections"}
+def _sandbox_check(code):
+    try: tree = _ast.parse(str(code or ""))
+    except SyntaxError as e: raise ValueError(f"sandbox code doesn't parse: {e.msg}")
+    for node in _ast.walk(tree):
+        if isinstance(node, (_ast.Import, _ast.ImportFrom)):
+            mods = [a.name.split(".")[0] for a in node.names] \
+                if isinstance(node, _ast.Import) else \
+                [(node.module or "").split(".")[0]]
+            if any(m not in _SANDBOX_IMPORTS for m in mods):
+                raise ValueError("sandbox refuses import: " + ", ".join(mods))
+        if isinstance(node, _ast.Attribute) and node.attr.startswith("_"):
+            raise ValueError("sandbox refuses private attribute access")
+        if isinstance(node, _ast.Name) and node.id in (
+                "open", "eval", "exec", "compile", "__import__", "input",
+                "globals", "locals", "vars", "getattr", "setattr"):
+            raise ValueError(f"sandbox refuses {node.id}")
+    return tree
+_SANDBOX_RUNNER = r'''
+import sys, json, builtins
+payload = json.load(sys.stdin)
+allowed = {"math","json","datetime","statistics","re","fractions",
+           "decimal","itertools","collections"}
+real_import = builtins.__import__
+def guarded(name, *a, **k):
+    if name.split(".")[0] not in allowed:
+        raise ImportError("import refused: " + name)
+    return real_import(name, *a, **k)
+safe = {n: getattr(builtins, n) for n in
+        ("abs","all","any","bool","dict","divmod","enumerate","float",
+         "format","int","len","list","max","min","pow","print","range",
+         "repr","reversed","round","set","sorted","str","sum","tuple",
+         "zip","isinstance","ValueError","TypeError","KeyError",
+         "ZeroDivisionError","Exception")}
+safe["__import__"] = guarded
+env = {"__builtins__": safe}
+exec(payload["code"], env)
+if payload.get("call"):
+    out = env[payload["call"]](payload.get("arg"))
+    print(json.dumps({"result": out}, default=str))
+'''
+def sandbox_python(code, call="", arg=None, timeout=4):
+    """Run untrusted-ish code isolated: AST whitelist first, then a
+    subprocess with no site, restricted builtins/imports, hard timeout.
+    Refusals raise ValueError naming the guard — never silent."""
+    _sandbox_check(code)
+    try:
+        import resource
+        def _limits():
+            resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+            resource.setrlimit(resource.RLIMIT_AS,
+                               (256 * 1024 * 1024, 256 * 1024 * 1024))
+    except Exception:
+        _limits = None
+    try:
+        p = subprocess.run([sys.executable, "-I", "-c", _SANDBOX_RUNNER],
+                           input=json.dumps({"code": str(code),
+                                             "call": call, "arg": arg}),
+                           capture_output=True, text=True, timeout=timeout,
+                           preexec_fn=_limits)
+    except subprocess.TimeoutExpired:
+        raise ValueError("sandbox timed out — code ran too long")
+    if p.returncode != 0:
+        tail = (p.stderr or "").strip().splitlines()
+        raise ValueError("sandbox error: " + (tail[-1][:200] if tail else "?"))
+    return p.stdout.strip()[:4000]
+def tool_fetch_url(url):
+    """Fetch a public page as evidence. SSRF guard: http(s) only, host
+    must resolve to public addresses only (no loopback/private/metadata)."""
+    u = urllib.parse.urlsplit(str(url or ""))
+    if u.scheme not in ("http", "https") or not u.hostname:
+        raise ValueError("fetch needs a public http(s) URL")
+    try:
+        infos = _socket.getaddrinfo(u.hostname, None)
+    except OSError:
+        raise ValueError("that host doesn't resolve")
+    for info in infos:
+        ip = _ip.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or \
+                ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            raise ValueError("fetch refused: non-public address")
+    req = urllib.request.Request(url, headers={"User-Agent": "Devon/1.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        raw = r.read(200_000).decode("utf-8", "replace")
+    text = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text).strip()[:3000]
+def _birth_tool(me, name, purpose, sample):
+    """No tool fits -> birth one: brain writes solve(x), whitelist +
+    sandbox test on the sample, saved per-user for reuse."""
+    name = re.sub(r"[^a-z0-9_]", "_", str(name or "tool").lower())[:32]
+    raw = groq_chat(me, "Write ONE Python function solve(x) that does: "
+                    + str(purpose)[:300] + ". Reply with ONLY the code, "
+                    "no markdown. Imports allowed: math, json, datetime, "
+                    "statistics, re. No file/network access.", max_tokens=600)
+    code = re.sub(r"^```(?:python)?|```$", "", raw.strip(),
+                  flags=re.M).strip()
+    _sandbox_check(code)
+    out = sandbox_python(code, call="solve", arg=sample)
+    result = json.loads(out.splitlines()[-1])["result"]
+    me.setdefault("born_tools", {})[name] = {
+        "code": code, "purpose": str(purpose)[:200],
+        "born": _stamp(), "uses": 1}
+    return f"born tool {name}({sample!r}) = {result} — saved to your home, reusable"
+def _run_born(me, name, arg):
+    row = (me.get("born_tools") or {}).get(str(name))
+    if not row: raise ValueError(f"no born tool named {name}")
+    out = sandbox_python(row["code"], call="solve", arg=arg)
+    row["uses"] = row.get("uses", 0) + 1
+    return f"{name}({arg!r}) = {json.loads(out.splitlines()[-1])['result']}"
+def _tool_registry(me, is_owner):
+    return {
+        "calc": ("arithmetic, args {expr}",
+                 lambda a: str(tool_calc(str(a.get("expr", ""))))),
+        "weather": ("live weather, args {place}",
+                    lambda a: tool_weather(str(a.get("place", "")))),
+        "news": ("live headlines", lambda a: tool_news()),
+        "research": ("HN+Wikipedia live, args {topic}",
+                     lambda a: tool_research(str(a.get("topic", "")))),
+        "github.repos": ("user repos via connector",
+                         lambda a: tool_github("repos", is_owner)),
+        "github.issues": ("open issues via connector",
+                          lambda a: tool_github("issues", is_owner)),
+        "fetch": ("public web page text, args {url}",
+                  lambda a: tool_fetch_url(str(a.get("url", "")))),
+        "memory": ("what Devon knows about this user",
+                   lambda a: _memory_text(me)),
+        "tasks.add": ("add a task, args {text}",
+                      lambda a: (me.setdefault("tasks", []).append(
+                          {"text": str(a.get("text", ""))[:200],
+                           "done": False, "t": _stamp()}),
+                          "task added")[1]),
+        "notes.add": ("save a note, args {text}",
+                      lambda a: (me.setdefault("notes", []).append(
+                          {"text": str(a.get("text", ""))[:500],
+                           "t": _stamp()}), "note saved")[1]),
+        "artifact.save": ("save deliverable, args {title,content}",
+                          lambda a: (_save_artifact(
+                              me, str(a.get("title", "Result"))[:90],
+                              str(a.get("content", ""))[:4000],
+                              kind="general"), "artifact saved")[1]),
+        "sandbox": ("run Python (math/json/datetime/statistics/re), "
+                    "args {code}; print the result",
+                    lambda a: sandbox_python(str(a.get("code", "")))),
+        "birth": ("create a new tool when none fits, args "
+                  "{name,purpose,sample}",
+                  lambda a: _birth_tool(me, a.get("name"),
+                                        a.get("purpose"), a.get("sample"))),
+        "born": ("run a previously born tool, args {name,arg}",
+                 lambda a: _run_born(me, a.get("name"), a.get("arg"))),
+    }
+def general_job(me, msg, is_owner):
+    """Unpredicted task -> decompose -> execute tools -> evidence ->
+    artifact + receipt. Blocked step recovers via research fallback,
+    named honestly; nothing is faked when the brain is down."""
+    loc, tzn = _local_now(me)
+    registry = _tool_registry(me, is_owner)
+    catalog = "\n".join(f"- {k}: {v[0]}" for k, v in registry.items())
+    born = ", ".join(sorted((me.get("born_tools") or {}).keys())) or "none"
+    prompt = (f"TASK from user: {msg}\nNow is "
+              f"{loc.strftime('%A %d %B %Y %H:%M')} {tzn}.\n"
+              "You are Devon's general executor. Decompose this task "
+              "into at most 6 tool steps. Tools:\n" + catalog +
+              f"\nBorn tools already saved: {born} (run via 'born').\n"
+              "If no tool can do a step, use 'birth' to create one. "
+              "Reply ONLY one JSON object: {\"summary\": str, \"steps\": "
+              "[{\"tool\": str, \"args\": {}, \"why\": str}], "
+              "\"next_actions\": [str]}. summary: 1-2 plain sentences.")
+    steps, evidence, brain = [], {}, ""
+    try:
+        raw = groq_chat(me, prompt, max_tokens=1200)
+        blob = raw[raw.find("{"):raw.rfind("}") + 1]
+        plan = json.loads(blob)
+        brain = "groq.brain+general-planner"
+    except Exception as e:
+        brain = "deterministic-fallback:" + type(e).__name__
+        plan = {"summary": "Brain unavailable — I searched live sources "
+                           "and saved what I found.",
+                "steps": [{"tool": "research", "args": {"topic": msg[:120]},
+                           "why": "gather evidence without the brain"}],
+                "next_actions": ["Ask again when the brain is back"]}
+    results = []
+    for i, st in enumerate((plan.get("steps") or [])[:6]):
+        tool = str(st.get("tool", "")); args = st.get("args") or {}
+        name = f"{i + 1}. {tool}"
+        try:
+            if tool not in registry:
+                raise ValueError(f"unknown tool {tool}")
+            out = str(registry[tool][1](args))[:2000]
+            evidence[name] = out; steps.append(f"✓ {name}")
+            results.append(out)
+        except Exception as e:
+            evidence[name] = f"blocked ({e})"
+            steps.append(f"↻ {name} blocked, recovered via research")
+            try:
+                out = str(tool_research(msg[:120]))[:1500]
+                evidence[name + " (recovery)"] = out; results.append(out)
+            except Exception:
+                evidence[name + " (recovery)"] = "unavailable — named, not faked"
+    summary = _clean_text(plan.get("summary") or
+                          "Worked the task through tools.", 300)
+    thinking = ("General task — steps:\n" + "\n".join(steps) +
+                "\n\nEvidence:\n" + "\n".join(
+                    f"• {k}: {str(v)[:300]}" for k, v in evidence.items()))
+    artifact = {"t": _stamp(), "door": "general", "job": msg[:200],
+                "steps": steps, "evidence": sorted(evidence),
+                "evidence_detail": [{"name": k,
+                                     "ok": not str(v).startswith("blocked"),
+                                     "detail": str(v)[:600]}
+                                    for k, v in sorted(evidence.items())],
+                "plan": thinking[:4000],
+                "plan_json": {"goal": msg[:120],
+                              "next_actions": [{"title": str(a)[:120]}
+                                               for a in
+                                               (plan.get("next_actions")
+                                                or [])[:3]]},
+                "brain": brain, "thinking": thinking[:4000],
+                "summary": summary}
+    receipt = hashlib.sha256(json.dumps(
+        artifact, sort_keys=True).encode()).hexdigest()[:16]
+    artifact["receipt"] = receipt
+    me.setdefault("jobs", []).append(artifact); me["jobs"] = me["jobs"][-20:]
+    _save_artifact(me, msg[:90],
+                   summary + "\n\n" + thinking, kind="general",
+                   summary=summary)
+    return summary, "devon.general+" + brain, artifact
+
 def messy_job(me,msg,is_owner):
     """Finish a messy real job through a door: real evidence -> Groq plan -> saved artifact+tasks -> receipt."""
     door=classify_door(msg); spec=DOORS[door]
@@ -2413,6 +2858,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                if (j.get("plan_json") or {}).get("next_actions") else "")
             for j in jobs[-5:]) or "No jobs yet — pick a door or give me a messy one.")
         tool="devon.jobs"
+    elif re.match(r"(general\s+)?task[:\s]", low):
+        reply,tool,job=general_job(me,re.sub(r"(?i)^(general\s+)?task[:\s]*","",msg),is_owner)
     elif re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or \
             re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|memory vault|health & study|research .{8,}|budget|save up",low):
         reply,tool,job=messy_job(me,msg,is_owner)
@@ -2773,7 +3220,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
             "artifacts":_artifact_rows(me)[:30],
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
-            "wallet":me["wallet"]["balance"],"facets":_facet_surface(me),
+            "wallet":me["wallet"]["balance"],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
             "chats":_chat_meta(me),"active_chat":thread["id"],
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
@@ -3057,7 +3504,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section></section>
 <section class="page" id="page-account"><section class="card"><h2>Account</h2>
-<div class="acct" id="acct"></div>
+<div class="acct" id="acct"></div><div id="devices"></div>
 <p class="muted">Guest home, chats, memory and artifacts migrate into your account when you register — nothing is lost.</p>
 </section></section>
 </div>
@@ -3161,7 +3608,7 @@ function render(st){if(!st)return;lastState=st;applySettings(st);
  if(na)na.textContent=account?("👤 "+account):"Guest";
  document.getElementById("accountbtn").textContent=account?("👤 "+account):"👤 Account";
  if(st.active_chat){activeChat=st.active_chat;localStorage.setItem("devon-chat",activeChat)}
- renderAccount();renderThreads(st.chats||[]);
+ renderAccount();renderDevices();renderThreads(st.chats||[]);
  const brainHtml=st.mock?'<span class="pill warn">MOCK MODE</span>'
   :(st.model_key?'<span class="pill">brain live: Groq via secure connector</span>'
    :'<span class="pill warn">honest brain: deterministic routing + real tools — Groq connector not connected yet</span>');
@@ -3172,6 +3619,58 @@ function render(st){if(!st)return;lastState=st;applySettings(st);
   document.getElementById("proof-tasks").textContent=(st.tasks||[]).filter(t=>!t.done).length;
   document.getElementById("proof-facts").textContent=(mem.facts||[]).length}
 }
+// Device identity: non-extractable P-256 keypair in IndexedDB; server
+// sees only the public key. Recognition = sign a single-use nonce.
+let _devKey=null,_devTried=false;
+function _idb(){return new Promise((res,rej)=>{const r=indexedDB.open("devon-device",1);
+ r.onupgradeneeded=()=>r.result.createObjectStore("keys");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function deviceKey(){if(_devKey)return _devKey;const db=await _idb();
+ const got=await new Promise(res=>{const q=db.transaction("keys").objectStore("keys").get("main");
+  q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});
+ if(got){_devKey=got;return got}
+ const kp=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]);
+ await new Promise(res=>{const q=db.transaction("keys","readwrite").objectStore("keys").put(kp,"main");
+  q.onsuccess=res;q.onerror=res});
+ _devKey=kp;return kp}
+const _b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function devicePub(){const kp=await deviceKey();
+ const j=await crypto.subtle.exportKey("jwk",kp.publicKey);
+ return {kty:"EC",crv:"P-256",x:j.x,y:j.y}}
+async function deviceApi(action,extra){const pub=await devicePub();
+ const ch=await (await fetch("/api/device",{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify({action:"challenge",pub})})).json();
+ if(ch.error)throw new Error(ch.error);
+ const kp=await deviceKey();
+ const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},kp.privateKey,
+  new TextEncoder().encode(ch.nonce));
+ const r=await fetch("/api/device",{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify(Object.assign({action,pub,nonce:ch.nonce,sig:_b64u(sig),session:sid},extra||{}))});
+ const d=await r.json();if(d.error)throw new Error(d.error);return d}
+async function recognizeDevice(manual){try{const d=await deviceApi("recognize");
+  sid=d.session;localStorage.setItem("devon-auth",sid);render(d.state);showStateChat(d.state);
+  toast("Welcome back, "+d.username+" — this phone recognized you");renderDevices();
+ }catch(e){if(manual)toast(e.message)}}
+async function renderDevices(){const el=document.getElementById("devices");if(!el)return;
+ if(!account){el.innerHTML='<h3>This phone</h3><p class="muted">One account per phone: bind this phone to your account and Devon recognizes you without a password. New phone? Log in there and transfer — old phone can be revoked.</p>'
+  +'<button class="smallbtn" type="button" id="dev-recognize">Continue as recognized account</button>';
+  document.getElementById("dev-recognize").onclick=()=>recognizeDevice(true);return}
+ try{const r=await fetch("/api/device",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({action:"list",session:sid})});const d=await r.json();
+  const rows=(d.devices||[]).map(v=>'<div class="item">📱 '+esc(v.name)
+   +'<div class="muted">bound '+esc(v.bound)+' · last seen '+esc(v.last_seen)+'</div>'
+   +'<button class="mini" data-revdev="'+esc(v.id)+'">Revoke phone</button></div>').join("");
+  el.innerHTML='<h3>Your phones</h3>'+(rows||'<p class="muted">No phone bound yet.</p>')
+   +'<div class="rowbtns"><input id="dev-name" placeholder="Phone name (e.g. Tecno)" style="flex:1;padding:10px">'
+   +'<button class="smallbtn" type="button" id="dev-bind">Bind this phone</button></div>'
+   +'<p class="muted">One account per phone. Binding a phone already on another account is refused; transfer from the new phone with password/recovery and revoke the old one here.</p>';
+  document.getElementById("dev-bind").onclick=async()=>{try{
+    await deviceApi("bind",{name:document.getElementById("dev-name").value||"This phone"});
+    toast("Phone bound — Devon will recognize you here");renderDevices()}catch(e){toast(e.message)}};
+  el.querySelectorAll("[data-revdev]").forEach(b=>b.onclick=async()=>{
+    const r2=await fetch("/api/device",{method:"POST",headers:{"content-type":"application/json"},
+     body:JSON.stringify({action:"revoke",session:sid,device_id:b.dataset.revdev})});
+    const d2=await r2.json();toast(d2.error||"Phone revoked — its sessions are dead");renderDevices()});
+ }catch(e){el.innerHTML='<p class="muted">Devices unavailable: '+esc(e.message)+'</p>'}}
 function renderAccount(){const el=document.getElementById("acct");
  if(account){el.innerHTML='<span class="who">👤 '+esc(account)+'</span>'
   +'<span class="muted">your chats &amp; memory follow your account</span>'
@@ -3193,6 +3692,7 @@ function showStateChat(st){chatEl.innerHTML="";
 async function authGo(action){const msg=document.getElementById("acctmsg");
  const body={action,session:sid};
  if(action!=="logout"&&action!=="logout_all"){body.username=document.getElementById("au").value.trim();
+  try{body.device_pub=await devicePub();body.device_name="This phone"}catch(e){}
   body.password=document.getElementById("ap").value}
  try{const r=await fetch("/api/auth",{method:"POST",
    headers:{"content-type":"application/json"},body:JSON.stringify(body)});
@@ -3637,6 +4137,7 @@ else document.body.dataset.scene="landing";
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();render(st);
  showStateChat(st);
+ if(!st.account&&!_devTried){_devTried=true;recognizeDevice(false)}
  if(location.hash&&location.hash!=="#/landing")
   showPage(location.hash.replace(/^#\//,""),true);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
@@ -3765,7 +4266,7 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
-                  "/api/auth": (20, 600), "/api/run": (10, 600),
+                  "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
                   "/api/judge": (30, 60)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
@@ -3782,7 +4283,16 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, auth_action(d.get("action", ""),
                            d.get("username", ""), d.get("password", ""),
                            d.get("session", ""), d.get("recovery_code", ""),
-                           d.get("new_password", "")))
+                           d.get("new_password", ""), d.get("device_pub"),
+                           d.get("device_name", "")))
+            elif path == "/api/device":
+                self._json(200, device_action(d.get("action", ""),
+                           d.get("session", ""), d.get("pub"),
+                           d.get("name", ""), d.get("nonce", ""),
+                           d.get("sig", ""), d.get("device_id", ""),
+                           d.get("username", ""), d.get("password", ""),
+                           d.get("recovery_code", ""),
+                           bool(d.get("revoke_others"))))
             elif path == "/api/artifacts":
                 self._json(200, artifacts_action(d.get("action", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
