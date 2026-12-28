@@ -4485,7 +4485,9 @@ def research_job(me, msg, is_owner):
                  + f"\n\nFull report saved to Artifacts "
                  f"({len(sources)} sources, cited). "
                  "What would you like to do next?\n"
-                 + "\n".join("- Research desk: " + q.rstrip("?")
+                 + "\n".join("- Research desk: "
+                             + (q.rstrip("?")[:76].rsplit(" ", 1)[0]
+                                if len(q) > 76 else q.rstrip("?"))
                              for q in follow_qs[:3]))
     elif sources:
         reply = ("Partial — I gathered "
