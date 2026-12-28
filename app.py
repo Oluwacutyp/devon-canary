@@ -1303,7 +1303,8 @@ def _byok_call(me, prov, messages, max_tokens):
     status, d = _byok_http(url, headers, payload)
     if status != 200 or not isinstance(d, dict):
         msg = ""
-        try: msg = str(d.get("error", {}).get("message", ""))[:160]
+        try: msg = re.sub(r"[A-Za-z0-9_\-]{8,}\*{3,}[A-Za-z0-9_\-]*",
+                          "[key]", str(d.get("error", {}).get("message", "")))[:160]
         except Exception: pass
         raise RuntimeError(f"{prov} HTTP {status}" + (": " + msg if msg else ""))
     usage = d.get("usage") or {}
