@@ -28,7 +28,7 @@ import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v13-brain-operator-entry"
+DAY = "today-board-v14-evidence-bundle"
 OPERATOR_VERSION = "operator-runbook-v2-brain-stage"
 STAGES = ("live_walk", "demo_evidence", "rehearse")
 STAGES = ("live_walk", "demo_evidence", "rehearse",
@@ -128,7 +128,8 @@ GATE_FIELDS = {"build_stamp": "configured", "day": DAY,
                "entry": "entry-readiness-v1",
                "brain_fallback": "brain-fallback-measurement-v1",
                "brain_chain": ["gemini", "groq"],
-               "brain_operator": "brain-operator-stage-v1"}
+               "brain_operator": "brain-operator-stage-v1",
+               "evidence_bundle": "evidence-bundle-v1"}
 STAGE_SCHEMAS = {"live_walk": "devon-live-walk/1",
                  "demo_evidence": "devon-demo-evidence/1",
                  "rehearse": "devon-rehearsal/1",
@@ -305,7 +306,9 @@ def _validate_brain(receipt, base, expected, digest,
             or health.get("day") != DAY
             or health.get("brain_chain") != ["gemini", "groq"]
             or health.get("brain_operator")
-            != "brain-operator-stage-v1"):
+            != "brain-operator-stage-v1"
+            or health.get("evidence_bundle")
+            != "evidence-bundle-v1"):
         return None
     if receipt.get("demo_ready") is not (
             verdict == "pass" and not blockers):
@@ -469,7 +472,8 @@ def run_operator(base, expected_build, opener=None, stage_fns=None,
                                     "connector_fresh_at",
                                     "automation_configured",
                                     "brain_fallback", "brain_chain",
-                                    "brain_operator")},
+                                    "brain_operator",
+                                    "evidence_bundle")},
                "stages": stages, "verdict": verdict,
                "stamp_stable_after_stages": stamp_stable,
                "demo_blockers": blockers,

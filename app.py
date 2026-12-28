@@ -1889,6 +1889,7 @@ def proof_api(session="",owner_key=""):
             "brain": _brain_surface(me),
             "submission": _submission_surface(me, is_owner),
             "entry": _entry_surface(me, is_owner),
+            "evidence": _evidence_surface(me, is_owner),
             "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
@@ -2667,6 +2668,64 @@ def _entry_surface(me, is_owner=None):
                        "offline can never pass; no "
                        "deploy/post/submit from this surface")}
 
+def _evidence_surface(me, is_owner=None):
+    """Evidence bundle plan: final compiler + grants hand-step
+    verifier. Plan only — bundle_ready only from
+    tools/evidence_bundle.py compiling operator+submission+entry+
+    brain (guest+owner, both legs) receipts bound to same full-40
+    pinned host, fresh, with every hand step attested/present.
+    Missing hand steps are named, never claimed done. Never
+    deploys/posts/submits; no keys here."""
+    ds = _demo_script(me, is_owner)
+    return {"version": "evidence-bundle-v1",
+            "scope": ds.get("scope", ""),
+            "compile": ("python3 tools/evidence_bundle.py "
+                        "--expected-build <full-40 main head> "
+                        "--operator-receipt operator.json "
+                        "--submission-receipt "
+                        "submission-rehearsal.json "
+                        "--entry-receipt entry-readiness.json "
+                        "--brain-guest-receipt brain-guest.json "
+                        "--brain-owner-receipt brain-owner.json "
+                        "--receipt evidence-bundle.json"),
+            "docs": ["docs/EVIDENCE-BUNDLE.md",
+                     "docs/ENTRY-READINESS.md",
+                     "docs/BRAIN-FALLBACK.md"],
+            "hand_steps": [
+                "grants_caps: Gemini primary + Groq fallback "
+                "Custom API connectors scoped to this Sprite, "
+                "spend/rate caps through Jan 7, keys off-Sprite "
+                "(death hand; attested, brain legs prove calls "
+                "not caps)",
+                "redeploy_stamp: Sprite redeployed to exact "
+                "main full-40, health build_exact true "
+                "(verified from live health gate, not attested)",
+                "automation_cron: DEVON_AUTOMATION + strong key "
+                "+ Sprites cron wake recorded (operator hand)",
+                "entrant_billing: entrant identity/eligibility "
+                "+ billing + keep-alive through Jan 7 "
+                "(death/Anu hand, attested not proof)",
+                "post_url: public post tagging @flydotio, "
+                "strict platform URL (shape checked, existence "
+                "unverified by the bundle)",
+                "submit_confirmation: human submits, saves "
+                "confirmation (attested id only, bundle never "
+                "claims submitted)"],
+            "blockers": ds["blockers"],
+            "blockers_empty": not ds["blockers"],
+            "bundle_ready": False, "demo_ready": False,
+            "submit_allowed": False, "post_allowed": False,
+            "live": False, "ran_in_app": False,
+            "honest": ("plan only until tools/evidence_bundle.py "
+                       "emits bundle_ready against stamp-exact "
+                       "pinned build with all receipts bound "
+                       "same head/host/fresh/both brain legs "
+                       "guest+owner; bundle is a self-reported "
+                       "log, anyone can mint one; missing hand "
+                       "steps named, never claimed done; "
+                       "offline can never pass; no "
+                       "deploy/post/submit from this surface")}
+
 def _reset_demo_home(me, scope):
     """Purge a GUEST home back to a fresh seeded-wallet blank.
     Returns residue list. Caller enforces guest-only + confirm.
@@ -2742,6 +2801,7 @@ def demo_reset_api(session="", owner_key="", confirm=""):
                  "operator": _operator_surface(me, False),
                  "submission": _submission_surface(me, False),
                  "entry": _entry_surface(me, False),
+                 "evidence": _evidence_surface(me, False),
                  "state": state,
                  "honest": ("PARTIAL reset: residue remains "
                             f"({', '.join(residue)}), tool registry "
@@ -3311,6 +3371,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "brain": _brain_surface(me),
             "submission": _submission_surface(me, is_owner),
             "entry": _entry_surface(me, is_owner),
+            "evidence": _evidence_surface(me, is_owner),
                              "seed": _seed_surface(me),
                              "today": _today_board(me),
                              "model_key": MODEL_KEY, "mock": MOCK,
@@ -3326,6 +3387,19 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.fullmatch(r"(evidence bundle|show evidence bundle|"
+                          r"evidence checklist|grants checklist|"
+                          r"hand steps)[.!? ]*", low):
+            ev = _evidence_surface(me, is_owner); m = None
+            lines = [f"Evidence bundle (prep plan, never "
+                     f"deploys/posts/submits; bundle_ready="
+                     f"{ev['bundle_ready']}; submit_allowed="
+                     f"{ev['submit_allowed']}):",
+                     "Compile: " + ev["compile"]]
+            lines += [f"{i}. {s}" for i, s in
+                      enumerate(ev["hand_steps"], 1)]
+            lines.append(ev["honest"])
+            reply, tool = "\n".join(lines), "demo.evidence"
         elif re.fullmatch(r"(entry readiness|show entry readiness|"
                           r"entry checklist|hackmas entry|"
                           r"hack-mas entry)[.!? ]*", low):
@@ -4196,6 +4270,7 @@ def chat(message, session="", owner_key="", op_id=""):
                "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
                "entry":_entry_surface(me, is_owner),
+               "evidence":_evidence_surface(me, is_owner),
                "seed":_seed_surface(me),
                "today":_today_board(me),
                "key_rejected": bool(owner_key) and not is_owner,
@@ -4227,6 +4302,7 @@ def personal_state(session="", owner_key=""):
                "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
                "entry":_entry_surface(me, is_owner),
+               "evidence":_evidence_surface(me, is_owner),
             "seed":_seed_surface(me),
             "today":_today_board(me),
             "key_rejected": bool(owner_key) and not is_owner,
@@ -4521,7 +4597,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v13-brain-operator-entry",
+                             "memory": "provenance-v1", "day": "today-board-v14-evidence-bundle",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
@@ -4533,6 +4609,8 @@ class H(BaseHTTPRequestHandler):
                              "brain_chain": ["gemini", "groq"],
                              "brain_operator":
                                  "brain-operator-stage-v1",
+                             "evidence_bundle":
+                                 "evidence-bundle-v1",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

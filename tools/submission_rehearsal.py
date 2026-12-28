@@ -5,7 +5,7 @@ Composes the operator receipt (tools/operator.py) with the packet
 (docs/SUBMISSION-PACKET.md) and the post/form drafts
 (docs/SUBMISSION-REHEARSAL.md). Gate first: the live health stamp is
 re-fetched and must equal the expected full-40 head at
-today-board-v13-brain-operator-entry, or verdict is blocked_build_stamp and
+today-board-v14-evidence-bundle, or verdict is blocked_build_stamp and
 ZERO packet checks run (exit 3). Unreachable is distinct (exit 1,
 zero checks). --offline runs packet checks but can never pass:
 verdict is capped at blocked_health_unverified (exit 3).
@@ -35,7 +35,7 @@ import urllib.request, urllib.error, urllib.parse
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
 REPO_URL = "https://github.com/Oluwacutyp/devon-canary"
-DAY = "today-board-v13-brain-operator-entry"
+DAY = "today-board-v14-evidence-bundle"
 SUBMISSION_VERSION = "submission-rehearsal-v2-brain-stage"
 OPERATOR_VERSION = "operator-runbook-v2-brain-stage"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"
@@ -66,7 +66,8 @@ CHECKLIST = [
 
 _SECRET_RE = re.compile(
     r"(?i)(ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}"
-    r"|sk-[A-Za-z0-9]{8,}|gsk_[A-Za-z0-9_-]{8,}"
+    r"|sk-[A-Za-z0-9]{8,}|sk_live_[A-Za-z0-9]{8,}"
+    r"|xox[baprs]-[A-Za-z0-9-]{8,}|gsk_[A-Za-z0-9_-]{8,}"
     r"|AIza[A-Za-z0-9_-]{8,}|CANARY-OWNER-ONLY-[A-Za-z0-9]+"
     r"|AKIA[0-9A-Z]{16}|FlyV1\s+\S+|Bearer\s+[A-Za-z0-9._-]{8,}"
     r"|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}"
@@ -75,7 +76,7 @@ _SECRET_RE = re.compile(
     r"\s*[:=]\s*\S+"
     r"|(password|passwd|api[_-]?key|secret|token)\s+is\s+\S+"
     r"|api[_-]?key\s+[A-Za-z0-9._-]{8,}"
-    r"|[?&](auth|access_token|api_key|password|secret|signature)="
+    r"|[?&](auth|access_token|api_key|password|secret|signature|session|sig|token)="
     r"[^\s&]+)")
 _BLOCKER = re.compile(r"[a-z][a-z0-9_]{0,63}")
 _FILL = re.compile(r"(?i)(<\s*fill\b|\{\{|\bTODO\b|\bTBD\b)")
@@ -147,7 +148,7 @@ _HEALTH_KEYS = {"ok", "mock", "build_sha", "build_exact",
                 "brain_live",
                 "connector_fresh_at", "automation_configured",
                 "brain_fallback", "brain_chain",
-                "brain_operator"}
+                "brain_operator", "evidence_bundle"}
 _BEAT_TOTALS = {"live_walk": 15, "demo_evidence": 10,
                 "rehearse": 10, "brain_measure": 6}
 _STAGE_ORDER = ["live_walk", "demo_evidence", "rehearse",
@@ -396,7 +397,11 @@ def _https_ok(url, platform=False):
                  "www.twitter.com", "bsky.app", "linkedin.com",
                  "www.linkedin.com", "reddit.com",
                  "www.reddit.com", "old.reddit.com"}
-        if host not in hosts or parts.path in ("", "/"):
+        # Canonical post URLs need no query or explicit port;
+        # either can smuggle session/signature material that
+        # would be echoed into receipts.
+        if host not in hosts or parts.path in ("", "/") \
+                or parts.query or port is not None:
             return False
     return True
 
@@ -654,7 +659,8 @@ def run_rehearsal(expected_build, operator_receipt, packet_text,
                               "connector_fresh_at",
                               "automation_configured",
                               "brain_fallback", "brain_chain",
-                              "brain_operator")},
+                              "brain_operator",
+                              "evidence_bundle")},
         "checks": checks,
         "checks_run": len(checks),
         "operator_verdict": operator_verdict,

@@ -2,7 +2,7 @@
 """Brain fallback measurement gate (Gemini primary, Groq fallback).
 
 Gate-first: health stamp must equal expected full-40 build with the
-v13 brain-operator-entry union fields, else blocked_build_stamp exit 3 and
+v14 evidence-bundle union fields, else blocked_build_stamp exit 3 and
 zero checks. Then reads own-scope state (fresh guest, or owner via
 --owner-key-env NAME; value never printed/receipted) and validates
 the brain measurement surface: chain order, fresh signed provider
@@ -14,11 +14,11 @@ after gemini. One leg = blocked_fallback_not_proven exit 3; no legs
 (hash = tamper-evidence, not proof alone); live_proven only on the
 pinned Sprite host. Never deploys/posts/submits; no keys handled.
 """
-import argparse, datetime, hashlib, json, os, re, secrets, sys, time
+import argparse, datetime, hashlib, json, os, pathlib, re, secrets, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v13-brain-operator-entry"
+DAY = "today-board-v14-evidence-bundle"
 CHECK_NAMES = ["chain_order_gemini_groq", "legs_structure_fresh",
                "live_consistency", "blocker_consistency",
                "state_surface", "stamp_stable_after_checks"]
@@ -91,7 +91,9 @@ def _gate_ok(health, expected):
             and health.get("demo_script") == "demo-script-v1"
             and health.get("a11y") == "mobile-a11y-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
-            and health.get("proof") == "proof-drawer-v1")
+            and health.get("proof") == "proof-drawer-v1"
+            and health.get("evidence_bundle")
+            == "evidence-bundle-v1")
 
 
 def _leg_ok(prov, leg):
@@ -244,7 +246,7 @@ def measure(base, expected, owner_key="", timeout=30, opener=None):
                                     "build_exact", "build_stamp",
                                     "day", "brain_contract",
                                     "brain_fallback", "brain_chain",
-                                    "brain_operator",
+                                    "brain_operator", "evidence_bundle",
                                     "model_key", "connector")},
                "scope": scope,
                "checks": checks, "legs_present": sorted(
@@ -290,10 +292,22 @@ def main(argv=None):
         print("owner-key-env var is empty/unset; refusing silent "
               "guest downgrade", file=sys.stderr)
         return 2
+    if args.receipt:
+        root = pathlib.Path(__file__).resolve().parent.parent
+        rp = pathlib.Path(args.receipt).resolve()
+        if root.resolve() in rp.parents or rp == root.resolve():
+            print("bad_input:receipt would overwrite repo",
+                  file=sys.stderr)
+            return 2
     receipt = measure(args.base, args.expected_build, owner_key)
     if args.receipt:
-        with open(args.receipt, "w") as f:
-            json.dump(receipt, f, indent=1)
+        try:
+            with open(args.receipt, "w") as f:
+                json.dump(receipt, f, indent=1)
+        except OSError as e:
+            print("bad_input:receipt " + type(e).__name__,
+                  file=sys.stderr)
+            return 2
     print(json.dumps({k: receipt[k] for k in
                       ("verdict", "legs_present", "brain_live",
                        "live_proven", "local_proven")}))

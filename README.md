@@ -62,8 +62,26 @@ cards are the demo surface.
 - Memory surface: "what do you know about me?" lists identity + facts with since/source, "why do you know my city?" answers provenance, "forget my city" / "forget <fact>" / "forget everything about me" purges current + history + chat replay in your scope only. State carries `memory:{identity,facts,history}` beside legacy `facts:[text]`.
 - Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → tool-birth (born on disk with `data: connector_fresh` asserted — fixture data fails the walk, duplicate, run fresh, secret-shaped birth refused, undo deletes, delete, reborn) → proof drawer (chain valid, tamper copy caught, blockers named, no key values) → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
+- **Evidence bundle compiler** (`evidence bundle` chat,
+  `state.evidence`, health `day: today-board-v14-evidence-bundle`,
+  `evidence_bundle: evidence-bundle-v1`,
+  `docs/EVIDENCE-BUNDLE.md`):
+  `python3 tools/evidence_bundle.py --expected-build <full-40>
+  --operator-receipt operator.json --submission-receipt
+  submission-rehearsal.json --entry-receipt entry-readiness.json
+  --brain-guest-receipt brain-guest.json --brain-owner-receipt
+  brain-owner.json` compiles all five receipts into one dated
+  hashed bundle gate-first (blocked stamp = exit 3, zero checks;
+  offline can never pass). `bundle_ready` only when every receipt
+  is valid/fresh, same full-40 head + pinned host, brain both
+  legs guest+owner, one 3600s window ordered, and every hand
+  step (grants caps, redeploy stamp verified from live health,
+  automation cron, entrant/billing/keep-alive, post URL,
+  submit confirmation) attested/present — missing steps named,
+  never claimed done. Bundle self-reported; never
+  deploys/posts/submits.
 - **Entry readiness final gate** (`entry readiness` chat,
-  `state.entry`, health `day: today-board-v13-brain-operator-entry`,
+  `state.entry`, health `day: today-board-v14-evidence-bundle`,
   `entry: entry-readiness-v1`, `docs/ENTRY-READINESS.md`):
   `python3 tools/entry_readiness.py --expected-build <full-40>
   --operator-receipt operator.json --submission-receipt
@@ -78,7 +96,7 @@ cards are the demo surface.
   operator-attested, receipt self-reported; never
   deploys/posts/submits.
 - **Submission rehearsal dry-run** (`submission rehearsal` chat,
-  `state.submission`, health `day: today-board-v13-brain-operator-entry`,
+  `state.submission`, health `day: today-board-v14-evidence-bundle`,
   `submission: submission-rehearsal-v2-brain-stage`,
   `docs/SUBMISSION-REHEARSAL.md` post drafts + form fields):
   `python3 tools/submission_rehearsal.py --expected-build
@@ -101,7 +119,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (243 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (263 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -283,7 +301,7 @@ fixture sample content is labelled `fixture: true`.
 ## Demo polish — onboarding, empty states, unscripted robustness
 
 - **Onboarding** (`start onboarding`, health `day:
-  today-board-v13-brain-operator-entry`, `onboarding: onboarding_v1`): one
+  today-board-v14-evidence-bundle`, `onboarding: onboarding_v1`): one
   question at a time — name/city/timezone/language/pronouns/currency —
   bare answers learned with provenance + receipt, `skip` moves on
   (skipped named, never re-asked as missing), `stop onboarding`
@@ -313,7 +331,7 @@ fixture sample content is labelled `fixture: true`.
 ## Judge first-run, shareable reset, seed honesty
 
 - **Judge first-run** (`judge run`, `state.judge_run`, health
-  `day: today-board-v13-brain-operator-entry`, `judge_run: judge-run-v1`): five
+  `day: today-board-v14-evidence-bundle`, `judge_run: judge-run-v1`): five
   guided beats — teach → task+receipt → correction/rule → morning
   wake → proof — each earned only from real own-scope state
   (sanitized identity/facts, tasks, rules/history, recorded wakes,
@@ -338,7 +356,7 @@ fixture sample content is labelled `fixture: true`.
   run a judge-reset beat.
 
 - **Demo evidence script + mobile/a11y** (`demo script` chat,
-  `state.demo_script`, health `day: today-board-v13-brain-operator-entry`,
+  `state.demo_script`, health `day: today-board-v14-evidence-bundle`,
   `demo_script: demo-script-v1`, `a11y: mobile-a11y-v1`): the
   60-second judge script as data — five timed beats with exact
   say-lines, evidence to show, honest fallback per beat, preflight
@@ -352,7 +370,7 @@ fixture sample content is labelled `fixture: true`.
   v7 + script/a11y versions; demo_evidence runs a demo_script beat.
 
 - **Rehearsal recorder + submission packet** (`rehearsal` chat,
-  `state.rehearsal`, health `day: today-board-v13-brain-operator-entry`,
+  `state.rehearsal`, health `day: today-board-v14-evidence-bundle`,
   `rehearsal: rehearsal-recorder-v1`): canonical say-lines with
   per-beat execution ceilings (12/12/14/12/10s, not video duration) and the gate-first
   recorder command. `python3 tools/rehearse.py --expected-build
@@ -369,7 +387,7 @@ fixture sample content is labelled `fixture: true`.
   prep only, never auto-submits/posts).
 
 - **Operator runbook + one-command gate** (`operator runbook` chat,
-  `state.operator`, health `day: today-board-v13-brain-operator-entry`,
+  `state.operator`, health `day: today-board-v14-evidence-bundle`,
   `operator: operator-runbook-v2-brain-stage`, `docs/OPERATOR-RUNBOOK.md`):
   `python3 tools/operator.py --expected-build <full-40 main head>
   --receipt operator.json` gates once on the exact stamp (blocked

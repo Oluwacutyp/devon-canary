@@ -4,7 +4,7 @@
 Composes the operator receipt + submission-rehearsal receipt +
 packet/post/form docs + explicit operator attestations (entrant,
 billing, keep-alive) + deadline. Gate first: live health stamp
-re-fetched and must equal expected full-40 at today-board-v13-brain-operator-entry
+re-fetched and must equal expected full-40 at today-board-v14-evidence-bundle
 with entry-readiness-v1, or blocked_build_stamp and ZERO checks
 (exit 3). Unreachable distinct (exit 1). --offline checks packet
 only and can never pass (blocked_health_unverified, exit 3).
@@ -25,7 +25,7 @@ import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
-DAY = "today-board-v13-brain-operator-entry"
+DAY = "today-board-v14-evidence-bundle"
 ENTRY_VERSION = "entry-readiness-v1"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"
 DEADLINE_UTC = datetime.datetime(2027, 1, 2, 7, 59,
@@ -63,8 +63,12 @@ _HEALTH_KEYS = {"ok", "mock", "build_sha", "build_exact", "day",
                 "model_key", "brain", "brain_live",
                 "connector_fresh", "connector_fresh_at",
                 "automation_configured", "brain_fallback",
-                "brain_chain", "brain_operator"}
+                "brain_chain", "brain_operator",
+                "evidence_bundle"}
 _CONNECTOR_OK = {"gateway-cached", "gateway-env-configured"}
+# Exact ordered check names tools/submission_rehearsal.py emits;
+# invented/dressed check lists are a minted shape, refused.
+_SUBMISSION_CHECKS = ['operator_receipt_valid', 'no_unfilled_fill', 'packet_head_exact', 'packet_tests_filled', 'canonical_beats', 'deadline_and_hand_steps', 'post_draft_x', 'post_draft_bluesky', 'post_draft_linkedin', 'post_draft_reddit', 'form_title', 'form_description', 'form_code_live', 'form_post_url', 'form_video_url', 'no_secrets', 'tests_count_sane', 'no_overclaim', 'health_recheck_stable']
 
 
 def _fresh_at_ok(value, now):
@@ -166,10 +170,13 @@ def _validate_submission(receipt, expected, now):
               and health.get("brain_chain") == ["gemini", "groq"]
               and health.get("brain_operator")
               == "brain-operator-stage-v1"
+              and health.get("evidence_bundle")
+              == "evidence-bundle-v1"
               and _honesty_ok(health, now)):
         problems.append("submission_health")
     checks = receipt.get("checks")
-    if not isinstance(checks, list) or len(checks) < 18:
+    if not isinstance(checks, list) \
+            or len(checks) != len(_SUBMISSION_CHECKS):
         problems.append("submission_checks")
     else:
         names = []
@@ -182,12 +189,8 @@ def _validate_submission(receipt, expected, now):
                 problems.append("submission_check_shape")
                 break
             names.append(c["check"])
-        if len(names) != len(set(names)):
-            problems.append("submission_check_dupes")
-        for req in ("operator_receipt_valid",
-                    "health_recheck_stable"):
-            if req not in names:
-                problems.append("submission_check_missing_" + req)
+        if names != _SUBMISSION_CHECKS:
+            problems.append("submission_check_names")
         if receipt.get("checks_run") != len(checks):
             problems.append("submission_checks_run")
     if not isinstance(receipt.get("run_nonce"), str) \
@@ -361,7 +364,8 @@ def run_entry(expected_build, operator_receipt, submission_receipt,
                               "connector_fresh_at",
                               "automation_configured",
                               "brain_fallback", "brain_chain",
-                              "brain_operator")},
+                              "brain_operator",
+                              "evidence_bundle")},
         "checks": checks, "checks_run": len(checks),
         "demo_blockers": blockers if checks else None,
         "demo_ready": verdict == "entry_ready",

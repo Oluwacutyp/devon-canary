@@ -100,7 +100,7 @@ def run_rehearsal(base, expected_build, opener=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v13-brain-operator-entry"
+            and health.get("day") == "today-board-v14-evidence-bundle"
             and health.get("demo_script") == "demo-script-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
             and health.get("operator") == "operator-runbook-v2-brain-stage"
@@ -110,6 +110,8 @@ def run_rehearsal(base, expected_build, opener=None):
             and health.get("brain_chain") == ["gemini", "groq"]
             and health.get("brain_operator")
             == "brain-operator-stage-v1"
+            and health.get("evidence_bundle")
+            == "evidence-bundle-v1"
             and health.get("judge_run") == "judge-run-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract")
