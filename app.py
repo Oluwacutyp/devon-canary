@@ -1288,7 +1288,7 @@ def _blank():
     first = _new_chat()
     return {"facts":[],"identity":{},"identity_since":{},
             "fact_history":[],"notes":[],"tasks":[],
-            "reminders":[],"journal":[],"chat":[],"chats":[first],
+            "reminders":[],"journal":[],"chat":[],"chats":[first],"schedules":[],"goals":[],"events":[],"activity":[],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "jobs":[],"artifacts":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
@@ -2215,6 +2215,12 @@ def search_all(session="", owner_key="", query=""):
         for j in me.get("journal", []):
             if q in str(j.get("text", "")).lower():
                 hits.append({"kind": "journal", "title": j.get("text", ""), "snippet": ""})
+        for g in me.get("goals") or []:
+            if q in str(g.get("text","")).lower():
+                hits.append({"kind": "goal", "id": g.get("id"), "title": g.get("text",""), "snippet": ""})
+        for e in me.get("events") or []:
+            if q in str(e.get("text","")).lower():
+                hits.append({"kind": "event", "id": e.get("id"), "title": e.get("text",""), "snippet": e.get("start","")})
         for f in _fact_list(me):
             if q in _fact_text(f).lower():
                 hits.append({"kind": "memory", "title": _fact_text(f), "snippet": ""})
@@ -2227,6 +2233,185 @@ def export_data(session="", owner_key=""):
         return {"exported": _stamp(), "account": _username_of(home, scope),
                 "scope": "owner" if is_owner else "user" if _username_of(home, scope) else "guest",
                 "home": clean}
+
+# --- System organs: recurring schedules, goals, calendar, import ------
+# Devon-grade completeness: a personal agent must run recurring work,
+# track durable goals, hold a calendar, and restore its own export.
+def _activity(me, kind, text):
+    me["activity"] = (me.get("activity") or [])[-199:] + \
+        [{"t": _stamp(), "kind": kind, "text": str(text)[:200]}]
+_CADENCES = ("daily", "weekdays", "weekly")
+def _next_due(cadence, at, loc):
+    hh, mm = int(at[:2]), int(at[3:5])
+    cand = loc.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if cand <= loc: cand += datetime.timedelta(days=1)
+    if cadence == "weekly" and cand.date() == loc.date():
+        cand += datetime.timedelta(days=7)
+    while cadence == "weekdays" and cand.weekday() >= 5:
+        cand += datetime.timedelta(days=1)
+    return cand.strftime("%Y-%m-%d %H:%M")
+def _advance_due(row, loc):
+    cadence, at = row.get("cadence", "daily"), row.get("at", "09:00")
+    nxt = _next_due(cadence, at, loc)
+    if cadence == "weekly":
+        base = datetime.datetime.strptime(row.get("next_due") or nxt, "%Y-%m-%d %H:%M")
+        while base.strftime("%Y-%m-%d %H:%M") <= loc.strftime("%Y-%m-%d %H:%M"):
+            base += datetime.timedelta(days=7)
+        nxt = base.strftime("%Y-%m-%d %H:%M")
+    row["next_due"] = nxt
+def schedules_action(action, session="", owner_key="", schedule_id="",
+                     text="", cadence="daily", at="09:00"):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        rows = me.setdefault("schedules", [])
+        if action == "add":
+            t = str(text or "").strip()[:200]
+            if not t: raise ValueError("schedule needs text")
+            if cadence not in _CADENCES: raise ValueError("cadence must be daily, weekdays or weekly")
+            if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(at or "")):
+                raise ValueError("time must be HH:MM")
+            loc, _tz = _local_now(me)
+            row = {"id": secrets.token_hex(6), "text": t, "cadence": cadence,
+                   "at": at, "active": True, "fires": 0, "t": _stamp(),
+                   "next_due": _next_due(cadence, at, loc)}
+            rows.append(row); me["schedules"] = rows[-50:]
+            _activity(me, "schedule", f"{cadence} {at}: {t}")
+        elif action in ("pause", "resume", "delete"):
+            row = next((r for r in rows if r.get("id") == schedule_id), None)
+            if row is None: raise ValueError("no schedule there")
+            if action == "delete": rows.remove(row)
+            else:
+                row["active"] = action == "resume"
+                if row["active"]:
+                    loc, _tz = _local_now(me); _advance_due(row, loc)
+            _activity(me, "schedule", f"{action}: {row.get('text','')}")
+        else: raise ValueError("unknown schedule action")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+def _goal_row(g):
+    target = float(g.get("target") or 0); prog = float(g.get("progress") or 0)
+    return {**g, "pct": int(min(100, prog * 100 / target)) if target else 0}
+def goals_action(action, session="", owner_key="", goal_id="", text="",
+                 target=0, unit="", amount=0):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        rows = me.setdefault("goals", [])
+        if action == "add":
+            t = str(text or "").strip()[:200]
+            if not t: raise ValueError("goal needs text")
+            try: tgt = float(target or 0)
+            except (TypeError, ValueError): raise ValueError("target must be a number")
+            if tgt <= 0: raise ValueError("goal needs a positive target")
+            rows.append({"id": secrets.token_hex(6), "text": t, "target": tgt,
+                         "unit": str(unit or "")[:30], "progress": 0,
+                         "streak": 0, "last_checkin": "", "checkins": [],
+                         "done": False, "t": _stamp()})
+            me["goals"] = rows[-50:]; _activity(me, "goal", f"new goal: {t}")
+        elif action in ("progress", "checkin", "delete", "complete"):
+            row = next((r for r in rows if r.get("id") == goal_id), None)
+            if row is None: raise ValueError("no goal there")
+            if action == "delete": rows.remove(row)
+            elif action == "progress":
+                row["progress"] = max(0, float(row.get("progress") or 0) + float(amount or 0))
+                if row["progress"] >= float(row.get("target") or 0): row["done"] = True
+                _activity(me, "goal", f"progress {row['progress']}/{row['target']}: {row['text']}")
+            elif action == "complete":
+                row["done"] = True; _activity(me, "goal", f"completed: {row['text']}")
+            else:
+                today = _local_now(me)[0].strftime("%Y-%m-%d")
+                yday = (_local_now(me)[0] - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+                if row.get("last_checkin") != today:
+                    row["streak"] = int(row.get("streak") or 0) + 1 \
+                        if row.get("last_checkin") == yday else 1
+                    row["last_checkin"] = today
+                row["checkins"] = (row.get("checkins") or [])[-49:] + \
+                    [{"t": _stamp(), "text": str(text or "")[:200]}]
+                _activity(me, "goal", f"check-in: {row['text']}")
+        else: raise ValueError("unknown goal action")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+def calendar_action(action, session="", owner_key="", event_id="", text="",
+                    start="", end="", place=""):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        rows = me.setdefault("events", [])
+        if action == "add":
+            t = str(text or "").strip()[:200]
+            if not t: raise ValueError("event needs a title")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", str(start or "")):
+                raise ValueError("start must be YYYY-MM-DD HH:MM")
+            e = str(end or "")
+            if e and (not re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", e) or e <= start):
+                raise ValueError("end must be after start")
+            rows.append({"id": secrets.token_hex(6), "text": t, "start": start,
+                         "end": e, "place": str(place or "")[:120], "t": _stamp()})
+            rows.sort(key=lambda r: r["start"]); me["events"] = rows[-200:]
+            _activity(me, "event", f"{start}: {t}")
+        elif action == "delete":
+            row = next((r for r in rows if r.get("id") == event_id), None)
+            if row is None: raise ValueError("no event there")
+            rows.remove(row); _activity(me, "event", f"deleted: {row['text']}")
+        elif action == "ics":
+            def esc(x): return str(x).replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
+            lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Devon//Canary//EN"]
+            for r in rows:
+                lines += ["BEGIN:VEVENT", f"UID:{r['id']}@devon-canary",
+                          "DTSTART:" + r["start"].replace("-", "").replace(":", "").replace(" ", "T") + "00",
+                          "SUMMARY:" + esc(r["text"])]
+                if r.get("end"):
+                    lines.append("DTEND:" + r["end"].replace("-", "").replace(":", "").replace(" ", "T") + "00")
+                if r.get("place"): lines.append("LOCATION:" + esc(r["place"]))
+                lines.append("END:VEVENT")
+            lines.append("END:VCALENDAR")
+            return {"ics": "\r\n".join(lines) + "\r\n", "events": len(rows)}
+        else: raise ValueError("unknown calendar action")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+_IMPORT_KEYS = ("facts", "identity", "notes", "tasks", "reminders", "journal",
+                "schedules", "goals", "events", "artifacts", "settings")
+def import_data(session="", owner_key="", payload=None, mode="merge"):
+    if payload is None and isinstance(owner_key, (dict, str)) and owner_key:
+        payload, owner_key = owner_key, ""
+    if isinstance(payload, str):
+        try: payload = json.loads(payload)
+        except ValueError: raise ValueError("import payload is not valid JSON")
+    if not isinstance(payload, dict) or not isinstance(payload.get("home"), dict):
+        raise ValueError("import needs a Devon export object with a home")
+    if mode not in ("merge", "replace"): raise ValueError("mode must be merge or replace")
+    scope, is_owner = scope_of(session, owner_key)
+    src = payload["home"]
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        for key in _IMPORT_KEYS:
+            val = src.get(key)
+            if val is None: continue
+            if key == "facts":
+                clean = [f for f in val if not _secret_shaped(_fact_text(f))] \
+                    if isinstance(val, list) else []
+                if mode == "replace": me["facts"] = clean[-100:]
+                else:
+                    have = {_fact_text(f) for f in _fact_list(me)}
+                    me["facts"] = (_fact_list(me) +
+                        [f for f in clean if _fact_text(f) not in have])[-100:]
+            elif key in ("identity", "settings"):
+                if isinstance(val, dict):
+                    clean = {k: v for k, v in val.items()
+                             if not _secret_shaped(f"{k}={v}")}
+                    me[key] = clean if mode == "replace" else {**me.get(key, {}), **clean}
+            elif isinstance(val, list):
+                clean = [x for x in val if not _secret_shaped(json.dumps(x, default=str))]
+                if mode == "replace": me[key] = clean[-200:]
+                else:
+                    have = {json.dumps(x, sort_keys=True, default=str) for x in me.get(key) or []}
+                    me[key] = ((me.get(key) or []) +
+                        [x for x in clean if json.dumps(x, sort_keys=True, default=str) not in have])[-200:]
+        # Never import credentials, push endpoints, browser cookies or sessions.
+        _activity(me, "import", f"{mode} import from export {payload.get('exported','')}")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
 
 def _now(): return datetime.datetime.now(datetime.timezone.utc)
 def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
@@ -5050,6 +5235,43 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         reply = "\n".join(f"{i+1}. {'✔' if t['done'] else '○'} {t['text']}"
                           for i,t in enumerate(me["tasks"])) or "No tasks. Add one: 'add task: …'"
         tool="tasks.read"
+    elif (m := re.match(r"every\s+(day|weekday|week)s?\s+at\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+(?:remind me(?:\s+to)?\s+)?(.+)", msg, re.I)):
+        hh = int(m.group(2)); ap = (m.group(4) or "").lower()
+        if ap == "pm" and hh < 12: hh += 12
+        if ap == "am" and hh == 12: hh = 0
+        cadence = {"day": "daily", "weekday": "weekdays", "week": "weekly"}[m.group(1).lower()]
+        at = f"{hh:02d}:{int(m.group(3) or 0):02d}"; text = m.group(5).strip()
+        loc, _tz = _local_now(me)
+        me.setdefault("schedules", []).append({"id": secrets.token_hex(6), "text": text,
+            "cadence": cadence, "at": at, "active": True, "fires": 0, "t": _stamp(),
+            "next_due": _next_due(cadence, at, loc)})
+        me["schedules"] = me["schedules"][-50:]; _activity(me, "schedule", f"{cadence} {at}: {text}")
+        reply, tool = f"Recurring schedule set — {cadence} at {at}: {text}. Next: {me['schedules'][-1]['next_due']}.", "schedules.write"
+    elif re.match(r"(my )?schedules\b", low):
+        reply = "\n".join(f"• {r['cadence']} {r['at']} — {r['text']} (next {r.get('next_due','')}{'' if r.get('active') else ', paused'})" for r in me.get("schedules") or []) or "No recurring schedules. Try: 'every weekday at 7am remind me to stretch'."
+        tool = "schedules.read"
+    elif (m := re.match(r"(?:add goal|goal)[:\s]+(.+?)(?:\s+target\s+(\d+(?:\.\d+)?)\s*(\w*))?$", msg, re.I)) and "goal" in low[:9]:
+        tgt = float(m.group(2) or 1)
+        me.setdefault("goals", []).append({"id": secrets.token_hex(6), "text": m.group(1).strip(),
+            "target": tgt, "unit": m.group(3) or "", "progress": 0, "streak": 0,
+            "last_checkin": "", "checkins": [], "done": False, "t": _stamp()})
+        _activity(me, "goal", f"new goal: {m.group(1).strip()}")
+        reply, tool = f"Goal set: {m.group(1).strip()} (target {tgt:g} {m.group(3) or ''}). Say 'my goals' anytime.", "goals.write"
+    elif re.match(r"(my )?goals\b", low):
+        reply = "\n".join(f"• {g['text']} — {g.get('progress',0):g}/{g.get('target',0):g} {g.get('unit','')} ({_goal_row(g)['pct']}%, streak {g.get('streak',0)})" for g in me.get("goals") or []) or "No goals yet. Try: 'add goal: read 12 books target 12'."
+        tool = "goals.read"
+    elif (m := re.match(r"(?:add event|event)[:\s]+(.+)", msg, re.I)):
+        text, due = _parse_reminder(m.group(1), me)
+        if not due:
+            reply, tool = "Give the event a time too — e.g. 'add event: Team call tomorrow 3pm'.", "calendar.write"
+        else:
+            me.setdefault("events", []).append({"id": secrets.token_hex(6), "text": text,
+                "start": due, "end": "", "place": "", "t": _stamp()})
+            me["events"].sort(key=lambda r: r["start"]); _activity(me, "event", f"{due}: {text}")
+            reply, tool = f"Event added: {text} — {due}.", "calendar.write"
+    elif re.match(r"(my )?(events|calendar)\b", low):
+        reply = "\n".join(f"• {e['start']} — {e['text']}" for e in me.get("events") or []) or "Calendar is empty. Try: 'add event: Team call tomorrow 3pm'."
+        tool = "calendar.read"
     elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", msg, re.I)):
         text, due = _parse_reminder(m.group(1), me)
         row = {"text": text, "t": _stamp()}
@@ -5400,7 +5622,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "memory":_memory_surface(me),"notes":me["notes"][-20:],"notes_offset":max(0,len(me["notes"])-20),
             "tasks":me["tasks"],"reminders":me["reminders"][-5:],"reminders_offset":max(0,len(me["reminders"])-5),
             "journal":me["journal"][-20:],
-            "counts":{"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
+            "counts":{"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
             "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
@@ -5409,7 +5631,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -5614,6 +5836,13 @@ def background_tick(force_watches=False):
                     r["fired"] = _stamp()
                     plan.append((scope, "⏰ Reminder", r.get("text", ""),
                                  "/#/tasks"))
+            for r in me.get("schedules") or []:
+                if r.get("active") and str(r.get("next_due") or "") and \
+                        r["next_due"] <= loc.strftime("%Y-%m-%d %H:%M"):
+                    r["fires"] = int(r.get("fires") or 0) + 1
+                    r["last_fired"] = _stamp(); _advance_due(r, loc)
+                    _activity(me, "schedule", f"fired: {r.get('text','')}")
+                    plan.append((scope, "🔁 Devon schedule", r.get("text", ""), "/#/tasks"))
             for w in me.get("watches") or []:
                 last = float(w.get("last_check_ts") or 0)
                 if force_watches or now.timestamp() - last >= \
@@ -8052,7 +8281,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13",
-                             "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "system_organs": "schedules+goals+calendar+import+activity-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -8168,6 +8397,25 @@ class H(BaseHTTPRequestHandler):
             elif path == "/api/search":
                 self._json(200, search_all(d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""), d.get("query", "")))
+            elif path == "/api/schedules":
+                self._json(200, schedules_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("schedule_id", ""), d.get("text", ""),
+                           d.get("cadence", "daily"), d.get("at", "09:00")))
+            elif path == "/api/goals":
+                self._json(200, goals_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("goal_id", ""), d.get("text", ""),
+                           d.get("target", 0), d.get("unit", ""), d.get("amount", 0)))
+            elif path == "/api/calendar":
+                self._json(200, calendar_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("event_id", ""), d.get("text", ""),
+                           d.get("start", ""), d.get("end", ""), d.get("place", "")))
+            elif path == "/api/import":
+                self._json(200, import_data(d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("payload"), d.get("mode", "merge")))
             elif path == "/api/export":
                 self._json(200, export_data(d.get("session", ""),
                            self.headers.get("x-devon-owner-key", "")))
