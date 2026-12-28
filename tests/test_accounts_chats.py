@@ -56,6 +56,6 @@ def test_guest_home_migrates_on_register():
     assert "guest fact travels" in str(a["state"])
 
 def test_ui_autoscroll_chatside_account():
-    for needle in ["scrollIntoView","chatside","New chat","Create account",
+    for needle in ["showPage","chatside","New chat","Create account",
                    "Log in","/api/auth","/api/chats","activeChat"]:
         assert needle in app.HTML, needle
