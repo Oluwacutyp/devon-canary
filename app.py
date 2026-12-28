@@ -996,6 +996,8 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"rules":[],
             "receipts":[],"tools":[],"day":{"last_wake":"","wakes":0,"snapshot":{}},
             "wallet":{"balance":2500,"last_daily":"","history":[]},
+            "onboard_pending":"","onboard_pending_at":0,"onboard_skipped":[],
+            "chat_ops":[],
             "born":""}
 _SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
@@ -1113,8 +1115,12 @@ def _sanitize_me(me, scope=""):
     if not isinstance(me, dict): me = _blank()
     for k, v in _blank().items(): me.setdefault(k, v)
     if not isinstance(me.get("identity"), dict): me["identity"] = {}
-    me["identity"] = {k: v for k, v in me["identity"].items()
-                      if isinstance(k, str) and isinstance(v, str)}
+    me["identity"] = {k: v.strip()[:60]
+                      for k, v in me["identity"].items()
+                      if k in ("name", "city", "timezone", "language",
+                               "pronouns", "currency")
+                      and isinstance(v, str) and v.strip()
+                      and not _secret_shaped(v)}
     if not isinstance(me.get("identity_since"), dict):
         me["identity_since"] = {}
     for k in ("notes", "tasks", "reminders", "journal", "chat",
@@ -1204,6 +1210,32 @@ def _sanitize_me(me, scope=""):
         if isinstance(_pruned, list) else []
     if not isinstance(me.get("receipt_pruned_sig"), str):
         me["receipt_pruned_sig"] = ""
+    _op = me.get("onboard_pending")
+    _opa = me.get("onboard_pending_at")
+    me["onboard_pending_at"] = _opa if isinstance(_opa, int) \
+        and not isinstance(_opa, bool) and 0 <= _opa <= 4102444800 \
+        else 0
+    # Pending answers expire after 1h: a bare word tomorrow must
+    # never be hijacked as an onboarding answer.
+    me["onboard_pending"] = _op if _op in (
+        "name", "city", "timezone", "language", "pronouns",
+        "currency") and me["onboard_pending_at"] and \
+        int(time.time()) - me["onboard_pending_at"] <= 3600 else ""
+    _co = me.get("chat_ops")
+    me["chat_ops"] = [{"h": r["h"], "mh": r["mh"],
+                       "reply": _safe_text(str(r.get("reply", "")))[:2000],
+                       "tool": str(r.get("tool", ""))[:60]}
+                      for r in _co if isinstance(r, dict)
+                      and isinstance(r.get("h"), str)
+                      and re.fullmatch(r"[0-9a-f]{64}", r["h"])
+                      and isinstance(r.get("mh"), str)
+                      and re.fullmatch(r"[0-9a-f]{64}", r["mh"])][-64:] \
+        if isinstance(_co, list) else []
+    _os = me.get("onboard_skipped")
+    me["onboard_skipped"] = sorted(
+        {x for x in _os if x in ("name", "city", "timezone",
+         "language", "pronouns", "currency")}) \
+        if isinstance(_os, list) else []
     tools = me.get("tools")
     clean_tools, seen_slugs = [], set()
     if isinstance(tools, list):
@@ -1649,6 +1681,9 @@ def proof_api(session="",owner_key=""):
         me=_sanitize_me(_sc.get(scope) or _blank(),scope)
     return {"scope":"owner" if is_owner else "guest",
             "session":_signed_session(scope),
+            "onboarding": _onboarding_surface(me, is_owner),
+            "empty_state": _empty_state(me),
+            "suggestions": _suggestions(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
 # ---- Born tools on her own disk ---------------------------------------
@@ -1996,6 +2031,81 @@ def _rules_surface(me):
              "source": "taught"} for r in _rows(me, "rules")
             if isinstance(r, dict) and r.get("text")
             and not _secret_shaped(str(r.get("text")))]
+_ONBOARD_FIELDS = (
+    ("name", "What should I call you?", "Adaeze"),
+    ("city", "Which city are you in?", "Lagos"),
+    ("timezone", "What timezone should your day run on?",
+     "Africa/Lagos"),
+    ("language", "Which language do you prefer?", "English"),
+    ("pronouns", "What pronouns should I use for you?", "she/her"),
+    ("currency", "Which currency should I think in?", "NGN"))
+def _onboarding_surface(me, is_owner=None):
+    ident = me.get("identity") if isinstance(
+        me.get("identity"), dict) else {}
+    skipped = [x for x in (me.get("onboard_skipped") or [])
+               if x not in ident]
+    known = [f for f, _, _ in _ONBOARD_FIELDS
+             if isinstance(ident.get(f), str) and ident[f].strip()
+             and _safe_text(ident[f]) != "[redacted]"]
+    missing = [f for f, _, _ in _ONBOARD_FIELDS
+               if f not in known and f not in skipped]
+    pending = me.get("onboard_pending") or ""
+    if pending not in missing: pending = ""
+    nxt = pending or (missing[0] if missing else "")
+    prompt = next((q for f, q, _ in _ONBOARD_FIELDS if f == nxt), "")
+    example = next((e for f, _, e in _ONBOARD_FIELDS if f == nxt), "")
+    return {"version": "onboarding_v1",
+            "scope": ("owner" if is_owner else "guest")
+                     if is_owner is not None else "",
+            "known": known, "missing": missing, "skipped": skipped,
+            "pending": pending, "next_field": nxt,
+            "next_question": prompt, "example": example,
+            "complete": not missing,
+            "progress": f"{len(known)}/{len(_ONBOARD_FIELDS)}",
+            "honest": ("owner home — onboarding writes only here"
+                       if is_owner else
+                       "guest home — separate from the owner; "
+                       "onboarding writes only here")
+                      if is_owner is not None else ""}
+def _empty_state(me):
+    counts = {"identity": len(_onboarding_surface(me)["known"]),
+              "facts": len(_fact_list(me)),
+              "tasks": len(_rows(me, "tasks")),
+              "reminders": len(_rows(me, "reminders")),
+              "notes": len(_rows(me, "notes")),
+              "journal": len(_rows(me, "journal")),
+              "rules": len(_rules_surface(me)),
+              "tools": len(_tools_surface(me)),
+              "receipts": len(_receipt_strip(me))}
+    actions = {"identity": "start onboarding",
+               "facts": "remember that …",
+               "tasks": "add task: …",
+               "reminders": "remind me to …",
+               "notes": "note: …", "journal": "journal: …",
+               "rules": "set a standing rule",
+               "tools": "birth a tool that flags stale repos",
+               "receipts": "add task: … (receipts appear here)"}
+    return {"version": "empty_state_v1", "counts": counts,
+            "is_new_home": (not any(counts.values())
+                            and not me.get("onboard_pending")
+                            and not me.get("onboard_skipped")
+                            and not _rows(me, "chat")),
+            "empty": [k for k, v in counts.items() if not v],
+            "actions": {k: actions[k] for k, v in counts.items()
+                        if not v}}
+def _suggestions(me):
+    ob = _onboarding_surface(me); es = _empty_state(me)
+    out = []
+    if ob["next_field"]: out.append("start onboarding")
+    if "tasks" in es["empty"]: out.append("add task: ship the fix")
+    out += ["run my morning now", "brief me", "my repos"]
+    if "tools" in es["empty"]:
+        out.append("birth a tool that flags stale repos")
+    out += ["show proof", "help"]
+    seen, res = set(), []
+    for x in out:
+        if x not in seen: seen.add(x); res.append(x)
+    return res[:8]
 def _next_move(me):
     open_tasks = [t for t in _rows(me, "tasks")
                   if isinstance(t, dict) and not t.get("done")]
@@ -2274,6 +2384,11 @@ def _learn_identity(me, text):
                        flags=re.I)[0].strip()
         if field == "name" and new.lower() in ("maybe", "later", "you"):
             return None
+        if len(new) > 60 or (field == "currency" and not
+                re.fullmatch(r"[A-Za-z]{3}|[₦$€£]", new)) or \
+                (field == "language" and not
+                 re.fullmatch(r"[A-Za-z][A-Za-z \-]{1,29}", new)):
+            return (field + "-invalid", None, new)
         if field == "timezone":
             try:
                 from zoneinfo import ZoneInfo; ZoneInfo(new)
@@ -2285,6 +2400,8 @@ def _learn_identity(me, text):
                 {"field": field, "was": old, "now": new, "t": _stamp()})
             me["fact_history"] = me["fact_history"][-100:]
         me["identity"][field] = new
+        me["onboard_skipped"] = [x for x in
+            (me.get("onboard_skipped") or []) if x != field]
         me.setdefault("identity_since", {})[field] = _stamp()
         return (field, old, new)
     return None
@@ -2394,6 +2511,45 @@ def tool_calc(expr):
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub): return -ev(n.operand)
         raise ValueError("bad expr")
     return f"{expr} = {ev(tree)}"
+def _learn_identity_multi(me, text):
+    """Compound onboarding in one messy sentence: learn every named
+    field, superseding per field. Returns [(field,old,new)] or None
+    when fewer than two fields are named (single-field path owns it)."""
+    pats = [
+        ("name", r"(?:my name is|call me)\s+([^,;.]+?)(?=\s*(?:,|;|\band\b|$))"),
+        ("city", r"i live in\s+([^,;.]+?)(?=\s*(?:,|;|\band\b|$))"),
+        ("timezone", r"my timezone is\s+([^,;.\s]+)"),
+        ("language", r"my language is\s+([^,;.]+?)(?=\s*(?:,|;|\band\b|$))"),
+        ("pronouns", r"my pronouns are\s+([^,;.]+?)(?=\s*(?:,|;|\band\b|$))"),
+        ("currency", r"my currency is\s+([^,;.]+?)(?=\s*(?:,|;|\band\b|$))")]
+    if "?" in text or re.match(
+            r"(?i)(note|add task|task|todo|journal|remind|remember|"
+            r"send|email|post|comment|pay|book|buy|delete|forget|"
+            r"birth|build|make|create|never|always|don't|rule)\b",
+            text.strip()) or re.search(
+            r"(?i)\b(said|told me|what if|not my|isn't|is not|"
+            r"my sister|my brother|my friend)\b", text):
+        return None
+    found, dupes = [], []
+    for field, pat in pats:
+        if len(re.findall(pat, text, re.I)) > 1:
+            dupes.append(field)
+        m = re.search(pat, text, re.I)
+        if m: found.append((field, m.group(1).strip()))
+    if len(found) < 2: return None
+    out = []
+    for field in dupes:
+        out.append((field + "-duplicate", None, field))
+    for field, val in found:
+        phrase = {"name": f"my name is {val}",
+                  "city": f"i live in {val}",
+                  "timezone": f"my timezone is {val}",
+                  "language": f"my language is {val}",
+                  "pronouns": f"my pronouns are {val}",
+                  "currency": f"my currency is {val}"}[field]
+        ident = _learn_identity(me, phrase)
+        if ident: out.append(ident)
+    return out or None
 HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. Try:\n"
  "• remember that my sister's birthday is in June\n"
  "• what do you know about me? · why do you know my city? · forget my city\n"
@@ -2407,12 +2563,11 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• wallet  ·  daily  ·  slots 500  ·  flip\n"
  "• calc 15% of 240000 → calc 0.15*240000\n"
  "• birth a tool that flags stale repos — born into your home on disk, tested, run now\n"
- "• my tools · run tool repo_health_30d · delete tool repo_health_30d")
-def chat(message, session="", owner_key=""):
+ "• my tools · run tool repo_health_30d · delete tool repo_health_30d\n"
+ "• start onboarding (name/city/timezone/language/pronouns/currency; 'skip' moves on)")
+def chat(message, session="", owner_key="", op_id=""):
     msg = clean_request(message); low = msg.lower().strip()
-    _confirmed = low[8:].strip() if low.startswith("confirm ") else ""
-    if _confirmed:  # explicit one-time rule override, action-bound
-        msg = msg[8:].lstrip(); low = msg.lower().strip()
+    _orig = msg; _confirmed = ""
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
         home = load_home()
@@ -2423,6 +2578,83 @@ def chat(message, session="", owner_key=""):
         if not me.get("born"): me["born"] = _stamp()
         reply, tool = None, "brain"
         def facts_text(): return _memory_text(me)
+        # Unscripted robustness: address/filler prefixes never change
+        # the ask, and never mutate stored content (content branches
+        # keep their trailing words; chat log keeps the original).
+        msg = msg.replace("\u2019", "'").replace("\u201c", '"') \
+                 .replace("\u201d", '"')
+        msg = re.sub(r"\s+", " ", msg).strip()
+        _cmd = (r"(brief|help|add|remember|my|what|run|show|birth|"
+                r"pay|send|comment|please|pls|plz|hi|hello|start|undo|"
+                r"forget|never|always|weather|news|daily|wallet|"
+                r"tasks|notes|remind|note|journal|calc|time|who|"
+                r"why|how|confirm|delete|ship|book|buy|email|post|"
+                r"merge|close|transfer|wipe|erase|reply|order)")
+        msg = re.sub(r"(?i)^(hey|hi|hello|yo|ok|okay|so|well)"
+                     r"(?:[,!.]+\s*|\s+(?=devon\b)|\s+(?=" + _cmd +
+                     r"\b))", "", msg)
+        msg = re.sub(r"(?i)^devon(?:[,!.]+\s*|\s+(?=" + _cmd +
+                     r"\b))", "", msg)
+        msg = re.sub(r"(?i)^(please|pls|plz)[,\s]+", "", msg)
+        if not re.match(r"(?i)(remember|note|save note|add task|"
+                        r"task|todo|remind|journal|my name is|"
+                        r"call me|i live in|my timezone|my language|"
+                        r"my pronouns|my currency|never|always|"
+                        r"don't|do not|ask before|rule|standing rule)"
+                        r"\b", msg):
+            msg = re.sub(r"(?i)\s+(please|pls|plz)[.!?]*$", "", msg)
+        low = msg.lower().strip()
+        for _a, _b in (("breif me", "brief me"),
+                       ("mornin", "morning"),
+                       ("whats next", "what's next"),
+                       ("what next", "what's next")):
+            if low == _a: msg, low = _b, _b
+        if low.startswith("confirm "):
+            _confirmed = low[8:].strip()
+            msg = msg[8:].lstrip(); low = msg.lower().strip()
+        # Stale pending sync: never answer into an already-known field.
+        if me.get("onboard_pending"):
+            _ob0 = _onboarding_surface(me)
+            if me["onboard_pending"] not in _ob0["missing"]:
+                me["onboard_pending"] = _ob0["next_field"]
+                me["onboard_pending_at"] = int(time.time())
+        # Idempotent retry: same op_id + same message replays the
+        # stored reply, never re-executes (timeout-safe retry).
+        _op_h = h({"op": str(op_id)}) if op_id and \
+            re.fullmatch(r"[A-Za-z0-9_\-]{8,80}", str(op_id)) else ""
+        _msg_h = h({"m": _orig})
+        if _op_h:
+            for _r in me.get("chat_ops") or []:
+                if _r.get("h") == _op_h and _r.get("mh") == _msg_h:
+                    state = {"scope": "owner" if is_owner else "guest",
+                             "since": me.get("born", ""),
+                             "session": _signed_session(scope),
+                             "identity": _safe_identity(
+                                 me.get("identity", {})),
+                             "facts": [_safe_text(_fact_text(f))
+                                       for f in _fact_list(me)],
+                             "memory": _memory_surface(me),
+                             "notes": _safe_rows(me["notes"][-5:]),
+                             "tasks": _safe_rows(me["tasks"]),
+                             "reminders": _safe_rows(
+                                 me["reminders"][-5:]),
+                             "journal": _safe_rows(me["journal"][-5:]),
+                             "wallet": me["wallet"]["balance"],
+                             "rules": _rules_surface(me),
+                             "receipts": _receipt_strip(me),
+                             "tools": _tools_surface(me),
+                             "proof": _proof_drawer(me),
+                             "onboarding": _onboarding_surface(
+                                 me, is_owner),
+                             "empty_state": _empty_state(me),
+                             "suggestions": _suggestions(me),
+                             "today": _today_board(me),
+                             "model_key": MODEL_KEY, "mock": MOCK,
+                             "key_rejected": bool(owner_key)
+                             and not is_owner,
+                             "replayed": True}
+                    return {"reply": _r["reply"], "tool": _r["tool"],
+                            "state": state, "replayed": True}
         if _secret_shaped(msg):
             reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                            "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
@@ -2430,6 +2662,60 @@ def chat(message, session="", owner_key=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.match(r"(start onboarding|onboard me|get to know me|"
+                      r"set me up|onboarding)\b", low):
+            ob = _onboarding_surface(me, is_owner); m = None
+            if ob["complete"]:
+                me["onboard_pending"] = ""
+                reply = ("Onboarding complete (" + ob["progress"] +
+                         " known" + (", skipped: " +
+                         ", ".join(ob["skipped"]) if ob["skipped"]
+                         else "") + "). " + ob["honest"] + ".")
+            else:
+                me["onboard_pending"] = ob["missing"][0]
+                me["onboard_pending_at"] = int(time.time())
+                ob = _onboarding_surface(me, is_owner)
+                reply = ((("Owner home recognized. " if is_owner else
+                           "Guest home — separate from the owner. ") +
+                          "Let's get you set up (" + ob["progress"] +
+                          " known). " + ob["next_question"] +
+                          f" (e.g. {ob['example']}) "
+                          "Answer plainly, or say 'skip' / "
+                          "'stop onboarding'."))
+            tool = "onboarding.start"
+        elif re.match(r"(stop|cancel|pause)( onboarding)?[.!]*$|"
+                      r"(no thanks|not now|later)[.!]*$", low) and \
+                me.get("onboard_pending"):
+            me["onboard_pending"] = ""; m = None
+            reply = ("Onboarding paused — nothing half-stored. "
+                     "Say 'start onboarding' to resume.")
+            tool = "onboarding.stop"
+        elif low.rstrip(".!") in ("skip", "skip that", "pass") and \
+                me.get("onboard_pending"):
+            _f = me["onboard_pending"]; m = None
+            me["onboard_skipped"] = sorted(
+                set(me.get("onboard_skipped") or []) | {_f})
+            ob = _onboarding_surface(me, is_owner)
+            me["onboard_pending"] = ob["next_field"]
+            me["onboard_pending_at"] = int(time.time())
+            reply = (f"Skipped {_f}." +
+                     (f" {ob['next_question']} (e.g. {ob['example']})"
+                      if ob["next_field"] else
+                      " Onboarding complete."))
+            tool = "onboarding.skip"
+        elif low.rstrip(".!") in ("thanks", "thank you", "thx",
+                     "thanks a lot", "nice", "great", "cool", "ok",
+                     "okay", "yes", "yep", "sure"):
+            nm = _next_move(me); m = None
+            reply = (f"Anytime. Next move: {nm['text']} "
+                     f"({nm['why']}).")
+            tool = "social.ack"
+        elif re.match(r"(what'?s next|now what|what now|"
+                      r"what should i do)\b", low):
+            nm = _next_move(me); m = None
+            reply = (f"Next move: {nm['text']} ({nm['why']}). "
+                     "Or try: " + " · ".join(_suggestions(me)[:4]))
+            tool = "next_move"
         elif (m := re.match(r"(?:no|correction)[\s,—:-]+(.+?)\s+is\s+"
                             r"(?:the\s+)?(.+?)(?:,?\s+and\s+((?:never|always|don't|ask before)\s+.+))?\.?$",
                             msg, re.I)) and len(m.group(1).split()) <= 4 \
@@ -2445,7 +2731,10 @@ def chat(message, session="", owner_key=""):
             if subject.lower().strip() in _idf:
                 field = _idf[subject.lower().strip()]
                 ident = _learn_identity(me, f"my {field} is {value}")
-                if ident and ident[0] == "timezone-invalid":
+                if ident and ident[0].endswith("-invalid"):
+                    reply = f"'{value}' isn't a {field} I can store — unchanged."
+                    tool = "identity.refused"
+                elif ident and ident[0] == "timezone-invalid":
                     reply = f"'{value}' isn't a timezone I know — unchanged."
                     tool = "identity.refused"
                 else:
@@ -2521,7 +2810,7 @@ def chat(message, session="", owner_key=""):
         elif re.match(r"(run my morning( now)?|wake up|proactive|"
                       r"what changed|today board|my today)\b", low):
             board, changed = _wake(me, "manual")
-            nm = board["name"]
+            nm = _safe_text(board["name"])
             reply = (f"{'Morning, ' + nm if nm else 'Morning'} — "
                      f"{board['date']} {board['time']} {board['timezone']}.\n"
                      f"Next move: {board['next_move']['text']} "
@@ -2536,9 +2825,36 @@ def chat(message, session="", owner_key=""):
                        f"Brain: {board['brain']['mode']}. Connector: "
                        f"{board['connector']['status']} (fresh call not proven).")
             tool, m = "proactive.wake", None
+        elif (_multi := _learn_identity_multi(me, msg)) is not None:
+            m = None; _parts = []
+            for _field, _old, _new in _multi:
+                if _field.endswith("-duplicate"):
+                    _parts.append(f"{_new} named twice — first "
+                                  "kept, duplicate not stored")
+                elif _field.endswith("-invalid"):
+                    _parts.append(f"{_field[:-8]} '{_new}' not "
+                                  "accepted — unchanged")
+                elif _field == "timezone-invalid":
+                    _parts.append(f"timezone '{_new}' not known — "
+                                  "unchanged")
+                else:
+                    _add_receipt(me, "identity.learn",
+                                 f"{_field} is {_new}")
+                    _parts.append(f"{_field}: {_new}" +
+                                  (f" (was {_old})" if _old and
+                                   _old != _new else ""))
+            ob = _onboarding_surface(me, is_owner)
+            reply = ("Locked in — " + " · ".join(_parts) +
+                     f". Onboarding {ob['progress']} known" +
+                     (f"; next: {ob['next_question']}" if
+                      ob["next_field"] else "; complete."))
+            tool = "identity.learn-multi"
         elif (ident := _learn_identity(me, msg)) is not None:
             field, old, new = ident; m = None
-            if field == "timezone-invalid":
+            if field.endswith("-invalid"):
+                reply, tool = (f"'{new}' isn't a {field[:-8]} I can "
+                               "store — unchanged."), "identity.refused"
+            elif field == "timezone-invalid":
                 reply, tool = (f"'{new}' isn't a timezone I know — try e.g. "
                                "'my timezone is Africa/Lagos'."), "identity.refused"
             elif old and old != new:
@@ -2546,7 +2862,8 @@ def chat(message, session="", owner_key=""):
                                f"(was {old} — kept in history, no longer current)."), "identity.supersede"
             else:
                 reply, tool = f"Locked in: your {field} is {new}.", "identity.learn"
-            if field != "timezone-invalid":
+            if not field.endswith("-invalid") and \
+                    field != "timezone-invalid":
                 _add_receipt(me, "identity.learn", f"{field} is {new}")
         elif (m := re.match(r"(?:why|how) do you know (.+?)\??$|"
                             r"since when (?:do you know )?(.+?)\??$|"
@@ -2576,7 +2893,10 @@ def chat(message, session="", owner_key=""):
         elif re.search(r"who am i|what changed", low):
             ident_now = me.get("identity") or {}; hist = me.get("fact_history") or []
             reply = ("You, as I know you:\n" + ("\n".join(
-                f"• {k}: {v}" for k, v in sorted(ident_now.items()))
+                f"• {k}: {_safe_text(str(v))}" for k, v in
+                sorted(ident_now.items())
+                if k in ("name", "city", "timezone", "language",
+                         "pronouns", "currency"))
                 or "• nothing learned yet — tell me your name, city, timezone"))
             if hist:
                 reply += "\nChanged:\n" + "\n".join(
@@ -2658,6 +2978,8 @@ def chat(message, session="", owner_key=""):
                              "forget everything: receipts purged, "
                              "signed tombstone kept")
                 me["day"] = {"last_wake": "", "wakes": 0, "snapshot": {}}
+                me["onboard_pending"] = ""
+                me["onboard_skipped"] = []
                 _slugs, _residue = _purge_born_tools(me, scope)
                 removed += _slugs
             elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
@@ -2893,7 +3215,8 @@ def chat(message, session="", owner_key=""):
                 reply = f"Birth failed honestly: {e}"
                 tool = "tool.birth.failed"
             m = None
-        elif re.match(r"(please |can you |could you |i want you to |"
+        elif re.match(r"(please,? |can you please |could you please |"
+                      r"can you |could you |i want you to |"
                       r"i need you to )?(comment|reply|post|send|email|"
                       r"pay|book|buy|order|transfer|merge|close|ship|"
                       r"delete|wipe|erase)\b", low) and not re.match(
@@ -2933,6 +3256,7 @@ def chat(message, session="", owner_key=""):
             loc, tzn = _local_now(me)
             open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
             nm = (me.get("identity") or {}).get("name")
+            nm = _safe_text(nm) if nm else ""
             reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
                    f"• Wallet ₦{me['wallet']['balance']:,}\n"
                    f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
@@ -2943,12 +3267,19 @@ def chat(message, session="", owner_key=""):
                    "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
             tool="briefing"
         elif re.match(r"(hi|hello|hey|yo)\b", low):
-            name = (me.get("identity") or {}).get("name", "")
+            name = _safe_text((me.get("identity") or {}).get(
+                "name", ""))
+            _es = _empty_state(me)
             reply=(f"Hey{' '+name if name else ''}. I'm Devon, living on this "
                    f"Sprite since {me['born']}. I remember {len(me['facts'])} fact(s) about "
                    "you. Say 'brief me' or 'help'."
-                   + ("" if name else " I don't know you yet — what's your name? "
-                      "('my name is …', 'i live in …', 'my timezone is …')"))
+                   + ((" Owner home recognized." if is_owner else
+                       " Guest home — separate from the owner.")
+                      if _es["is_new_home"] else "")
+                   + ("" if name else " I don't know you yet — say "
+                      "'start onboarding' (what's your name? city? timezone?) and I'll ask one thing at "
+                      "a time (name/city/timezone…), or teach me "
+                      "directly: 'my name is …'."))
             tool="greet"
         elif re.search(r"who are you|what are you|model|brain", low):
             reply=("I'm Devon, a personal agent living on a Fly Sprite. My memory, tasks, "
@@ -2963,19 +3294,76 @@ def chat(message, session="", owner_key=""):
             tool="identity"
         elif re.match(r"help\b|what can you do", low):
             reply,tool = HELP, "help"
+        elif me.get("onboard_pending"):
+            # Bare answer LAST: every known router intent above wins,
+            # so commands/writes/rules/birth are never hijacked.
+            _f = me["onboard_pending"]; m = None
+            _ans = msg.strip().rstrip(".!")
+            if "?" in msg or len(_ans) > 60 or \
+                    len(_ans.split()) > 6 or _ans.lower() in (
+                        "yes", "no", "ok", "okay", "thanks",
+                        "thank you"):
+                reply = (f"Still onboarding — "
+                         f"{_onboarding_surface(me)['next_question']} "
+                         "Answer plainly (short), or 'skip' / "
+                         "'stop onboarding'. Nothing stored.")
+                tool = "onboarding.retry"
+            elif _f == "timezone" and len(_ans.split()) != 1:
+                reply = ("Timezone is one word like Africa/Lagos — "
+                         "or 'skip'. Nothing stored.")
+                tool = "onboarding.retry"
+            else:
+                _phrase = {"name": f"my name is {_ans}",
+                           "city": f"i live in {_ans}",
+                           "timezone": f"my timezone is {_ans}",
+                           "language": f"my language is {_ans}",
+                           "pronouns": f"my pronouns are {_ans}",
+                           "currency": f"my currency is {_ans}"}[_f]
+                ident = _learn_identity(me, _phrase)
+                if ident and (ident[0] == "timezone-invalid" or
+                              ident[0].endswith("-invalid")):
+                    reply = (f"'{_ans}' isn't a {_f} I know — "
+                             "try again or 'skip'. Still "
+                             "onboarding; nothing stored.")
+                    tool = "onboarding.retry"
+                elif ident:
+                    _add_receipt(me, "identity.learn",
+                                 f"{_f} is {ident[2]}")
+                    ob = _onboarding_surface(me, is_owner)
+                    me["onboard_pending"] = ob["next_field"]
+                    me["onboard_pending_at"] = int(time.time())
+                    reply = (f"Locked in: your {_f} is {ident[2]} "
+                             f"({ob['progress']} known)." +
+                             (f" {ob['next_question']} "
+                              f"(e.g. {ob['example']}) — or 'skip'."
+                              if ob["next_field"] else
+                              " Onboarding complete — say "
+                              "'run my morning now'."))
+                    tool = "onboarding.answer"
+                else:
+                    reply = ("I didn't store that. Answer plainly, "
+                             "or say 'skip'.")
+                    tool = "onboarding.retry"
         else:
             words={w for w in re.findall(r"[a-z]{4,}", low)}
             hits=[_fact_text(f) for f in _fact_list(me)
                   if words & set(re.findall(r"[a-z]{4,}", _fact_text(f).lower()))]
             reply=(("From my memory of you:\n"+"\n".join("• "+x for x in hits)) if hits else
                    "I don't have a tool or memory for that yet — and no model wired here to "
-                   "improvise with. Teach me ('remember that …'), give me a task, or say "
-                   "'help' for everything I can actually do.")
+                   "improvise with, so nothing was executed or stored. Try: " +
+                   " · ".join(_suggestions(me)[:5]) + ".")
             tool="fallback"
         shown = ("[secret-shaped message refused, not stored]"
-                 if _secret_shaped(msg) else
+                 if _secret_shaped(_orig) else
                  "[forget request — purged from memory]"
-                 if tool == "memory.forget" and "Forgotten" in reply else msg)
+                 if tool == "memory.forget" and "Forgotten" in reply
+                 else _orig)
+        if _op_h:
+            me["chat_ops"] = ([r for r in me.get("chat_ops") or []
+                               if r.get("h") != _op_h] +
+                              [{"h": _op_h, "mh": _msg_h,
+                                "reply": _safe_text(reply)[:2000],
+                                "tool": tool}])[-64:]
         me["chat"]=(me["chat"]+[{"t":_stamp(),"you":shown,"devon":reply,"tool":tool}])[-100:]
         save_home(home)
         state={"scope":"owner" if is_owner else "guest","since":me["born"],
@@ -2987,7 +3375,11 @@ def chat(message, session="", owner_key=""):
                "journal":_safe_rows(me["journal"][-5:]),"wallet":me["wallet"]["balance"],
                "rules":_rules_surface(me),"receipts":_receipt_strip(me),
                "tools":_tools_surface(me),"proof":_proof_drawer(me),
+               "onboarding":_onboarding_surface(me, is_owner),
+               "empty_state":_empty_state(me),
+               "suggestions":_suggestions(me),
                "today":_today_board(me),
+               "key_rejected": bool(owner_key) and not is_owner,
                "model_key":MODEL_KEY,"mock":MOCK}
         return {"reply":reply,"tool":tool,"state":state}
 def personal_state(session="", owner_key=""):
@@ -3006,7 +3398,11 @@ def personal_state(session="", owner_key=""):
             "wallet":me["wallet"]["balance"],"chat":_safe_chat(me["chat"][-20:]),
             "rules":_rules_surface(me),"receipts":_receipt_strip(me),
             "tools":_tools_surface(me),"proof":_proof_drawer(me),
+            "onboarding":_onboarding_surface(me, is_owner),
+            "empty_state":_empty_state(me),
+            "suggestions":_suggestions(me),
             "today":_today_board(me),
+            "key_rejected": bool(owner_key) and not is_owner,
             "model_key":MODEL_KEY,"mock":MOCK}
 
 
@@ -3072,16 +3468,18 @@ Memory underneath, never the pitch. Honest brain named below.</p>
 <div class="layout">
 <section class="card">
 <h2>Talk to Devon</h2>
-<div id="chat"></div>
+<div id="chat" aria-live="polite"></div>
 <div class="chips" id="chips"></div>
 <div class="bar">
 <input id="q" placeholder="remember that… / brief me / my repos / weather in Ikere-Ekiti" autocomplete="off">
 <input id="k" type="password" placeholder="owner key" autocomplete="off">
 <button id="send">Send →</button>
 </div>
+<p class="muted">Owner key unlocks the owner home; without it you get your own guest home — separate, never the owner's.</p>
 <p class="muted" id="brain"></p>
 </section>
 <aside class="side">
+<section class="card"><h2>Getting set up</h2><div id="onboard"></div></section>
 <section class="card"><h2>Today board</h2><div id="today"></div></section>
 <section class="card"><h2>Receipt strip</h2><div id="receipts"></div></section>
 <section class="card"><h2>Proof drawer</h2><div id="proof"></div><div class="bar" style="margin-top:10px"><button onclick="proofGo()">Re-verify</button><button onclick="proofGo()">Tamper test</button></div><div id="proofout" class="muted" style="margin-top:10px"></div></section>
@@ -3108,7 +3506,7 @@ let sid=localStorage.getItem("devon-sid")||"";
 const chatEl=document.getElementById("chat"),q=document.getElementById("q"),k=document.getElementById("k");
 k.value=sessionStorage.getItem("devon-owner")||"";
 function add(text,who,tool){const d=document.createElement("div");d.className="msg "+who;
- d.innerHTML=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank">$1</a>')
+ d.innerHTML=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')
  +(tool?'<div class="tool">tool: '+esc(tool)+'</div>':"");
  chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight}
 function render(st){if(!st)return;
@@ -3158,19 +3556,39 @@ function render(st){if(!st)return;
   ' · values shown: false</div>'+
   '<div class="item">demo ready: '+esc(pf.demo_ready)+
   ((pf.blockers||[]).length?'<div class="muted">blockers: '+esc(pf.blockers.join(", "))+'</div>':"")+'</div>';
+ const ob=st.onboarding||{};
+ document.getElementById("onboard").innerHTML=
+  '<div class="item">'+(ob.complete?(ob.known&&ob.known.length?"Set up ✓ ":"Onboarding skipped "):"Onboarding ")+esc(ob.progress||"")+
+  (ob.next_question?'<div class="muted">Next: '+esc(ob.next_question)+' (e.g. '+esc(ob.example||"")+')</div>':"")+
+  '<div class="muted">'+esc(ob.honest||"")+'</div></div>'+
+  ((st.empty_state||{}).is_new_home?'<div class="item muted">New home — nothing stored yet. Start onboarding or give me a task; receipts will appear as I execute.</div>':"");
+ if(st.suggestions&&st.suggestions.length)renderChips(st.suggestions);
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  document.getElementById("brain").innerHTML=st.mock?'<span class="pill warn">MOCK MODE</span>'
   :(st.model_key?'<span class="pill">model key configured</span>'
    :'<span class="pill warn">honest brain: deterministic routing + real tools — no model key on this Sprite</span>');
 }
-async function send(text){const msg=(text||q.value).trim();if(!msg)return;q.value="";
- add(msg,"you");sessionStorage.setItem("devon-owner",k.value);
+function renderChips(list){const c=document.getElementById("chips");c.innerHTML="";
+ list.forEach(t=>{const b=document.createElement("button");b.className="chip";
+  const write=/^(add task|birth|no —|remind|note|journal|never)/.test(t);
+  b.textContent=t+(write?" ✎":"");b.title=write?"Fills the box — review, then Send":"One-tap action";
+  b.onclick=()=>{if(sending)return;if(write){q.value=t;q.focus()}else send(t)};
+  c.appendChild(b)})}
+let sending=false,sentOnce=false,pendingOp=null;
+async function send(text){const msg=(text||q.value).trim();if(!msg||sending)return;
+ sending=true;sentOnce=true;const btn=document.getElementById("send");btn.disabled=true;
+ document.querySelectorAll(".chip").forEach(b=>b.disabled=true);
+ if(!pendingOp||pendingOp.msg!==msg)pendingOp={msg:msg,id:"op-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)};
+ q.value="";add(msg,"you");sessionStorage.setItem("devon-owner",k.value);
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
-  const r=await fetch("/api/chat",{method:"POST",headers,body:JSON.stringify({message:msg,session:sid})});
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),45000);
+  const r=await fetch("/api/chat",{method:"POST",headers,signal:ctl.signal,body:JSON.stringify({message:msg,session:sid,op_id:pendingOp.id})});
+  clearTimeout(timer);
   const d=await r.json();if(d.error)throw new Error(d.error);
-  add(d.reply,"devon",d.tool);render(d.state);
- }catch(e){add("I hit a wall: "+e.message,"devon","error")}}
+  pendingOp=null;add(d.reply,"devon",d.tool);render(d.state);
+ }catch(e){if(!q.value)q.value=msg;add("I hit a wall ("+(e.name==="AbortError"?"timed out after 45s — cold Sprite? It may still have landed":""+e.message)+"). Retry uses the same idempotency key, so it won't execute twice.","devon","error")}
+ finally{sending=false;btn.disabled=false;document.querySelectorAll(".chip").forEach(b=>b.disabled=false)}}
 async function proofGo(){const o=document.getElementById("proofout");
  o.textContent="Verifying chain, flipping a copy…";
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
@@ -3193,15 +3611,16 @@ async function judgeGo(){const jout=document.getElementById("jout");
  }catch(e){jout.textContent="Failed: "+e.message}}
 document.getElementById("send").onclick=()=>send();
 q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-["run my morning now","add task: ship the fix","no — rent is the 3rd, and never comment without asking",
- "birth a tool that flags stale repos","my tools","show proof","tamper test","undo","brief me","what do you know about me?","my repos","help"].forEach(c=>{
- const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
- document.getElementById("chips").appendChild(b)});
+renderChips(["start onboarding","run my morning now","add task: ship the fix",
+ "no — rent is the 3rd, and never comment without asking",
+ "birth a tool that flags stale repos","show proof","brief me","help"]);
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid),{headers});
- const st=await r.json();render(st);
+ const st=await r.json();if(sentOnce)return;render(st);
  (st.chat||[]).slice(-8).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
- if(!st.chat||!st.chat.length)add("Hey, I'm Devon — I do your day from this Sprite. Say 'run my morning now', give me a task, or correct me: 'no — rent is the 3rd, and never comment without asking'.","devon","greet");
+ if(!st.chat||!st.chat.length)add(((st.empty_state||{}).is_new_home
+   ?"Hey, I'm Devon — I do your day from this Sprite. New home, nothing stored yet: say 'start onboarding' and I'll learn you one question at a time, or just give me a task."
+   :"Hey, I'm Devon — I do your day from this Sprite. Say 'run my morning now', give me a task, or correct me: 'no — rent is the 3rd, and never comment without asking'."),"devon","greet");
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 </script></body></html>
 """
@@ -3231,7 +3650,8 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v4-automation",
+                             "memory": "provenance-v1", "day": "today-board-v5-demo-polish",
+                             "onboarding": "onboarding_v1",
                              "automation": "automation-wake-v1",
                              "automation_configured": _automation_configured(),
                              "brain_contract": BRAIN_CONTRACT["version"],
@@ -3307,7 +3727,8 @@ class H(BaseHTTPRequestHandler):
             d = self._body()
             if path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), d.get("session", ""),
-                           self.headers.get("x-devon-owner-key", "")))
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("op_id", "")))
             elif path == "/api/run":
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),

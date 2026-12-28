@@ -68,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (114 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (140 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -252,3 +252,33 @@ fixture sample content is labelled `fixture: true`.
   `tests/test_app.py` + `tests/test_personal.py`): every sabotage mode caught, vault-poison refusal,
   external on-disk tamper, op-id dedupe, chain verify, caps, secret
   refusal, API write gate, UI demo markers.
+
+## Demo polish — onboarding, empty states, unscripted robustness
+
+- **Onboarding** (`start onboarding`, health `day:
+  today-board-v5-demo-polish`, `onboarding: onboarding_v1`): one
+  question at a time — name/city/timezone/language/pronouns/currency —
+  bare answers learned with provenance + receipt, `skip` moves on
+  (skipped named, never re-asked as missing), `stop onboarding`
+  pauses with nothing half-stored. Explicit commands are never
+  hijacked as answers; secret-shaped or question replies store
+  nothing; invalid timezone retries in place. Owner vs guest home is
+  named in the flow; onboarding writes only to your own scope.
+  Compound identity in one messy sentence also lands: "my name is
+  Adaeze, i live in Lagos, my timezone is Africa/Lagos" learns all
+  three, superseding per field.
+- **Empty states** (`state.empty_state`, `state.onboarding`,
+  `state.suggestions`, mirrored on the today board): a new home is
+  named as new with counts and the exact phrase that fills each
+  empty section; suggestion chips are dynamic (onboarding first
+  when unknown, task/birth only when empty). Generic examples are
+  placeholders, never dressed as your data.
+- **Unscripted robustness**: address/filler prefixes ("hey devon,
+  brief me please", "yo devon pls help"), curly punctuation, thanks/
+  ok/what's-next get graceful replies with the real next move;
+  fallback names that nothing was executed or stored and offers
+  real next phrases. UI send is single-flight with a 45s abort;
+  on error your message returns to the box for retry (cold Sprite
+  named), chat is `aria-live`.
+- Brain honesty unchanged: deterministic routing named, `demo_ready`
+  stays false until brain live + automation recorded + stamp exact.
