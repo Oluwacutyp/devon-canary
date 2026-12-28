@@ -34,35 +34,35 @@ class Web23(unittest.TestCase):
   i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
   js=SRC[i:j]+"""
 let sid="auth-token-aaa";const store={};
-global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};store["devon-cache-bind"]="bk";
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};_cacheBkMem="bk";
 const e=Date.now()+60000;
-const put=(w,t)=>{store["devon-state-cache"]=JSON.stringify({v:24,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,w,t,[],[]),wallet:w,tasks:t,notes:[],facts:[]})};
+const put=(w,t)=>{store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,w,t,[],[]),wallet:w,tasks:t,notes:[],facts:[]})};
 put(7,[{text:"x"}]);console.assert(cachedState().wallet===7,"v23 ok");
 put(2e9,[]);console.assert(cachedState()===null,"wallet sanity refused");
 put(7,[{text:"y".repeat(501)}]);console.assert(cachedState()===null,"oversize task refused");
 put(7,Array.from({length:51},()=>({text:"x"})));console.assert(cachedState()===null,"count cap refused");
 // failed-write clear: foreign live cache kept, own/corrupt cleared
-store["devon-state-cache"]=JSON.stringify({v:24,exp:e,bind:cacheBind("other"),wallet:1});
+store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind("other"),wallet:1});
 cacheClearOwn(sid);console.assert("devon-state-cache" in store,"foreign kept on clear-own");
 store["devon-state-cache"]="{corrupt";cacheClearOwn(sid);
 console.assert(!("devon-state-cache" in store),"corrupt cleared");
 put(7,[{text:"x",done:"false"}]);console.assert(cachedState()===null,"done type refused");
-store["devon-state-cache"]=JSON.stringify({v:24,exp:String(e),bind:cacheBind(sid),mac:cacheMac(sid,"bk",String(e),7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:25,exp:String(e),bind:cacheBind(sid),mac:cacheMac(sid,"bk",String(e),7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null,"string exp refused");
 store["devon-state-cache"]="{}";cacheClearOwn(sid);
 console.assert(!("devon-state-cache" in store),"never-live cleared");
-store["devon-state-cache"]=JSON.stringify({v:24,exp:Date.now()-1000,bind:cacheBind("other"),wallet:1,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:25,exp:Date.now()-1000,bind:cacheBind("other"),wallet:1,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null&&("devon-state-cache" in store),"expired foreign grace kept");
 console.log("cache-v23 ok")"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-v23 ok",r.stdout)
  def test_switch_intent_and_sw_seq(self):
   self.assertIn('localStorage.getItem("devon-sw-intent")',SRC)
-  self.assertIn("if(_cur&&_cur.t>_t&&_cur.t-_t<=86400000000)return;",SRC)
+  self.assertIn("if(_cur&&_cur.t>_t&&_cur.t-_t<=300000000)return;",SRC)
   self.assertIn("else if(_ls!==null)return;",SRC)
-  self.assertIn("d.seq>Date.now()*1000+86400000000",SRC)
+  self.assertIn("d.seq>_now+300000000",SRC)
   self.assertIn("d.seq<_ls",SRC)
-  self.assertIn("const C='devon-v8';",SRC)
+  self.assertIn("const C='devon-v9';",SRC)
  def test_health_v23(self):
   self.assertIn("sunset-multisidecar+cache-sanity+switch-intent-v23",SRC)
   self.assertIn("cacheClearOwn(_cs)",SRC)

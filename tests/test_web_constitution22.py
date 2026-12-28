@@ -1,4 +1,4 @@
-import json,os,shutil,subprocess,sys,tempfile,time,unittest
+import json,os,secrets,shutil,subprocess,sys,tempfile,time,unittest
 os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app
@@ -9,7 +9,7 @@ class Web22(unittest.TestCase):
   app.HOME_FILE=tempfile.mktemp(suffix=".json")
   try:
    app._LEGACY_SIG_CUTOFF=time.time()-10
-   app.save_home({"scopes":{},"legacy_sig_migrated":{"ab"*32:1.0}})
+   app.save_home({"scopes":{},"home_key":secrets.token_hex(32),"legacy_sig_migrated":{"ab"*32:1.0}})
    self.assertTrue(os.path.exists(app.HOME_FILE+".sunset"))
    # restore a pre-marker HOME (and .bak), clock rollback
    with open(app.HOME_FILE,"w") as f: json.dump({"scopes":{}},f)
@@ -25,16 +25,16 @@ class Web22(unittest.TestCase):
   self.assertIn("ledger={sess:sess,ids:{}}",SRC)
   self.assertIn("if(shown[n.id])continue;",SRC)
   self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
-  self.assertIn("const C='devon-v8';",SRC)
+  self.assertIn("const C='devon-v9';",SRC)
  def test_cache_mac_node(self):
   node=shutil.which("node")
   if not node: self.skipTest("node unavailable")
   i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
   js=SRC[i:j]+"""
 let sid="auth-token-aaa";const store={};
-global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};store["devon-cache-bind"]="bk";
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};_cacheBkMem="bk";
 const e=Date.now()+60000;
-store["devon-state-cache"]=JSON.stringify({v:24,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState().wallet===7,"owner mac ok");
 // tampered wallet (exp/content integrity): refused and own-bind cleared
 const c=JSON.parse(store["devon-state-cache"]);c.wallet=999;store["devon-state-cache"]=JSON.stringify(c);
