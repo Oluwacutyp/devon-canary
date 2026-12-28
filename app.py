@@ -2887,6 +2887,8 @@ def _artifact_title(goal, deliverable="", door=""):
                     r"repo rescue|memory vault|task)\s*:\s*", "", t)
         if t2 == t: break
         t = t2
+    t = re.sub(r"(?i)^\s*(the\s+)?(current\s+)?status\s+of\s+", "", t)
+    t = re.sub(r"(?i)^\s*the\s+", "", t) if len(t.split()) > 3 else t
     t = re.split(r"(?i),\s*(?:cite|highlight|include|with sources|"
                  r"and outline|outline)\b", t)[0]
     t = re.sub(r"(?i)^\s*(?:" + _INSTR_VERBS + r")\s+"
@@ -3759,6 +3761,7 @@ def _research_topic(msg):
                     "", t)
         if t2 == t: break
         t = t2
+    t = re.sub(r"(?i)^\s*(the\s+)?(current\s+)?status\s+of\s+", "", t)
     t = re.split(r"(?i),\s*(?:cite|highlight|include|with sources|"
                  r"and outline|outline)\b", t)[0]
     t = re.sub(r"(?i)\b(cite sources|with citations|highlight "
@@ -3786,8 +3789,12 @@ def _research_queries(topic):
 
 def _http_text(url, timeout=9):
     def _once():
+        ua = ("DevonResearch/2.0 (personal agent research desk; "
+              "https://devon-canary-camdj.sprites.app)"
+              if "wikipedia.org" in url else
+              "Mozilla/5.0 (compatible; DevonResearch/2.0)")
         req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0 (compatible; DevonResearch/2.0)",
+            "User-Agent": ua,
             "Accept": "text/html,application/json,application/rss+xml,*/*"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.read(600_000).decode("utf-8", "replace")
@@ -4291,7 +4298,7 @@ def _research_synthesize(me, topic, sources):
     for attempt in range(2):
         raw = groq_chat(me, _research_prompt(
             topic, sources, reasons if attempt else None),
-            max_tokens=2600)
+            max_tokens=4200)
         report = re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
                         str(raw or "")).strip()
         report = re.sub(r"^```(?:markdown)?\s*|\s*```$", "", report,
