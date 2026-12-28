@@ -3793,7 +3793,11 @@ def _http_text(url, timeout=9):
             return r.read(600_000).decode("utf-8", "replace")
     _t0 = time.time(); _host = urllib.parse.urlsplit(url).netloc
     try:
-        out = _connector_call("research", _once, retries=0)
+        # No shared circuit breaker here: one rate-limited engine
+        # (DDG/Bing 429 from a datacentre IP) must not open the
+        # circuit for Wikipedia/HN/news. Per-engine timeout +
+        # parallel isolation is the resilience for research.
+        out = _once()
     except Exception as e:
         _trace_event("fetch", f"GET {_host}", type(e).__name__,
                      status="blocked", ms=(time.time() - _t0) * 1000)
@@ -3921,18 +3925,18 @@ def _search_wiki(query):
     return rows
 
 def _search_wiki_once(query):
-    d = fetch_json("https://en.wikipedia.org/w/api.php?action=query"
+    d = json.loads(_http_text("https://en.wikipedia.org/w/api.php?action=query"
                    "&list=search&format=json&srlimit=3&srsearch="
-                   + urllib.parse.quote(query))
+                   + urllib.parse.quote(query)))
     rows = (d.get("query") or {}).get("search") or []
     out = []
     for r in rows[:2]:
         title = r.get("title", "")
         try:
-            ex = fetch_json(
+            ex = json.loads(_http_text(
                 "https://en.wikipedia.org/w/api.php?action=query"
                 "&prop=extracts|info&explaintext=1&inprop=url&format=json"
-                "&titles=" + urllib.parse.quote(title))
+                "&titles=" + urllib.parse.quote(title)))
             pages = (ex.get("query") or {}).get("pages") or {}
             page = next(iter(pages.values()), {})
             text = page.get("extract", "")
@@ -3949,8 +3953,8 @@ def _search_wiki_once(query):
     return out
 
 def _search_hn(query):
-    d = fetch_json("https://hn.algolia.com/api/v1/search?hitsPerPage=5"
-                   "&query=" + urllib.parse.quote(query))
+    d = json.loads(_http_text("https://hn.algolia.com/api/v1/search?hitsPerPage=5"
+                   "&query=" + urllib.parse.quote(query)))
     out = []
     for h in (d.get("hits") or [])[:4]:
         if not h.get("title"): continue
@@ -3968,8 +3972,8 @@ def _search_hn(query):
 def _search_scholar(query):
     out = []
     try:
-        d = fetch_json("https://api.crossref.org/works?rows=4&query="
-                       + urllib.parse.quote(query))
+        d = json.loads(_http_text("https://api.crossref.org/works?rows=4&query="
+                       + urllib.parse.quote(query)))
         for it in ((d.get("message") or {}).get("items") or [])[:4]:
             title = (it.get("title") or [""])[0]
             if not title: continue
