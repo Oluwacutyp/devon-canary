@@ -9,7 +9,7 @@ class ThinkingSeam(unittest.TestCase):
         h = app.HTML
         self.assertIn("function startThinking(turnId)", h)
         self.assertIn("row.dataset.settled", h)
-        self.assertIn("wait.settle(d.reply,d.suggestions,d.thinking)", h)
+        self.assertIn("wait.settle(d.reply,d.suggestions,d.thinking,d.job)", h)
         self.assertIn("wait.fail(", h)
         self.assertNotIn("wait.remove()", h)  # no row swap, no duplicate reply
         self.assertIn("appendSuggests(row,opts);appendDevonActions(row,text)", h)

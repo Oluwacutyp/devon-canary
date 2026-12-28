@@ -7,6 +7,7 @@ import app, live_walk
 
 class MemorySurface(unittest.TestCase):
     def setUp(self):
+        app.HOME_FILE = tempfile.mktemp(suffix=".json")  # order-proof
         if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
     def test_provenance_why_forget(self):
         sid = app.chat("my name is Ada")["state"]["session"]
@@ -79,6 +80,7 @@ class FakeSprite:
 
 class LiveWalk(unittest.TestCase):
     def setUp(self):
+        app.HOME_FILE = tempfile.mktemp(suffix=".json")
         if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
     def test_walk_passes_on_exact_build(self):
         # Health claims non-mock, so the in-process app must too, and

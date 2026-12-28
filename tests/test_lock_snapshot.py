@@ -81,7 +81,7 @@ class LockSnapshot(unittest.TestCase):
                       [x["text"] for x in st["tasks"]])
         self.assertIn("I like mango", st["facts"])
         self.assertIn("I like plantain", st["facts"])
-        self.assertEqual(st["wallet"], 5000)  # 2500 start + 2500 daily
+        self.assertEqual(st["wallet"], 2500)  # daily is quest board now: no flat claim
         turns = [c["devon"] for c in st["chat"]]
         self.assertIn("Slow answer done.", turns)
 

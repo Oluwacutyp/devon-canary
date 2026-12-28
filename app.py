@@ -1332,8 +1332,14 @@ def _blank():
             "born":"","judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
+                        r"|gsk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{20,}|dvk_[A-Za-z0-9_-]{16,}"
+                        r"|xox[baprs]-[A-Za-z0-9-]{10,}|\b\d{8,10}:[A-Za-z0-9_-]{30,}\b"
                         r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 def _secret_shaped(text): return bool(_SECRET_RE.search(str(text)))
+def _safe_text(text):
+    """Redact secret-shaped text whole; safe text passes through."""
+    t = str(text)
+    return "[redacted]" if _secret_shaped(t) else t
 _IDENTITY_PATTERNS = [
     ("name", re.compile(r"(?i)^(?:my name is|call me)\s+(.+)$")),
     ("timezone", re.compile(r"(?i)^my timezone is\s+(\S+)$")),
