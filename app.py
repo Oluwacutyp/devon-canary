@@ -9143,12 +9143,39 @@ def _public_job(j):
     pj.pop("repairs", None)
     if pj: out["plan_json"] = pj
     return out
+def _state_rev(me):
+    """Revision of everything the page renders (reactive-v1 live poll).
+    Volatile fields (brain/telegram) excluded so unchanged means unchanged."""
+    core = {
+        "chats": [(c.get("id"), c.get("title"), bool(c.get("pinned")),
+                   bool(c.get("archived")), len(c.get("messages") or []),
+                   c.get("updated")) for c in _ensure_chats(me)],
+        "tasks": me.get("tasks"), "notes": me.get("notes"),
+        "reminders": me.get("reminders"), "journal": (me.get("journal") or [])[-3:],
+        "artifacts": [(a.get("id"), a.get("title"), bool(a.get("pinned")),
+                       a.get("version")) for a in me.get("artifacts") or []],
+        "settings": me.get("settings"), "identity": me.get("identity"),
+        "facts": [_fact_text(f) for f in _fact_list(me)],
+        "wallet": (me.get("wallet") or {}).get("balance"),
+        "files": [(f.get("id"), f.get("name")) for f in me.get("files") or []],
+        "schedules": me.get("schedules"), "goals": me.get("goals"),
+        "events": me.get("events"),
+        "jobs": [j.get("receipt") for j in (me.get("jobs") or [])[-5:]
+                 if isinstance(j, dict)],
+        "activity": (me.get("activity") or [])[-3:],
+        "notifications": len([n for n in me.get("notifications") or []
+                              if not n.get("read")]),
+        "game": {k: (me.get("game") or {}).get(k)
+                 for k in ("xp", "level", "streak", "jackpot")},
+    }
+    return hashlib.sha256(json.dumps(
+        core, sort_keys=True, default=str).encode()).hexdigest()[:24]
 def _state_of(me, scope, is_owner, username=None, chat_id=""):
     thread = _active_chat(me, str(chat_id or ""))
     return {"scope":"owner" if is_owner else "user" if username else "guest",
             "scope_id":hmac.new(_home_key(),("scope-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
             "home_id":hmac.new(_home_key(),("home-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
-            "account":username,"since":me.get("born",""),
+            "account":username,"since":me.get("born",""),"rev":_state_rev(me),
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
             "facts":[_fact_text(f) for f in _fact_list(me)],
@@ -9165,7 +9192,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
             "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
-def personal_state(session="", owner_key="", chat_id=""):
+def personal_state(session="", owner_key="", chat_id="", since=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
     with _home_lock:
@@ -9174,6 +9201,8 @@ def personal_state(session="", owner_key="", chat_id=""):
         for k, v in _blank().items(): me.setdefault(k, v)
         st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id)
         if expired: st["session_expired"] = True
+        if since and since == st["rev"] and not expired:
+            return {"unchanged": True, "rev": st["rev"]}
         return st
 
 
@@ -12001,14 +12030,39 @@ function renderThreads(threads){const el=document.getElementById("chatside");
    const cur=(threads.find(x=>x.id===b.dataset.ren)||{}).title||"";const t=prompt("Rename this chat:",cur);if(t&&t.trim()&&t.trim()!==cur)await chatsGo("rename",b.dataset.ren,t.trim())});
  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
    if(confirm("Delete this chat thread?"))await chatsGo("delete",b.dataset.del,"")})}
-let chatsBusy=false;async function chatsGo(action,chatId,title){if(authBusy){toast("Account action running — wait for it first.");return}if(inflight){toast("Wait for Devon to finish this reply first.");return}if(chatsBusy){toast("Chat action already running — wait a moment.");return}chatsBusy=true;const gen0=_acctGen;try{
-  const st=await fetchJsonTimeout("/api/chats",{method:"POST",
-   headers:{"content-type":"application/json"},
-   body:JSON.stringify({action,session:sid,chat_id:chatId||"",title:title||""})},20000);
-  if(st.error)throw new Error(st.error);
+/* reactive-v1: optimistic UI + rollback + live poll + autoscroll.
+   Actions paint instantly, server confirms, failure rolls back. */
+let _optChain=Promise.resolve();
+function _snapState(){try{return JSON.parse(JSON.stringify(lastState))}catch(e){return null}}
+function optimistic(mutator,fn){const snap=_snapState(),gen0=_acctGen;
+ if(lastState&&mutator){try{mutator(lastState);render(lastState)}catch(e){}}
+ const run=async()=>{try{const d=await fn();
+   if(d&&d.state)renderFresh(d.state);
+   else if(d&&(d.chats||d.tasks||d.artifacts||d.files||d.schedules))renderFresh(d);
+   return d}
+  catch(e){if(snap&&gen0===_acctGen){lastState=snap;render(snap)}
+   toast(e.message+" — change rolled back",gen0);throw e}};
+ const pr=_optChain.then(run,run);_optChain=pr.catch(()=>{});return pr}
+function optimisticChat(action,chatId,title){return st=>{
+ const list=st.chats||[];const t=list.find(x=>x.id===chatId);
+ if(action==="delete")st.chats=list.filter(x=>x.id!==chatId);
+ else if(t&&action==="rename")t.title=title;
+ else if(t&&action==="pin")t.pinned=!t.pinned;
+ else if(t&&action==="archive")t.archived=!t.archived;
+ if(st.counts)st.counts.chats=(st.chats||[]).length}}
+let chatsBusy=false;async function chatsGo(action,chatId,title){
+ const gen0=_acctGen,sid0=sid;
+ const mut=["delete","rename","pin","archive"].includes(action)
+  ?optimisticChat(action,chatId,title):null;
+ try{const st=await optimistic(mut,async()=>{
+   const r=await fetchJsonTimeout("/api/chats",{method:"POST",
+    headers:{"content-type":"application/json"},
+    body:JSON.stringify({action,session:sid0,chat_id:chatId||"",title:title||""})},20000);
+   if(r.error)throw new Error(r.error);return r});
   if(gen0!==_acctGen)return null;
+  if(action==="delete")toast("Chat deleted ✓");
   render(st);showStateChat(st);return st;
- }catch(e){add(e.message,"devon","chats")}finally{chatsBusy=false}}
+ }catch(e){return null}}
 async function selectChat(id){const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
  const st=await chatsGo("select",id,"");if(st)scrollToChat();
@@ -12443,8 +12497,9 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   openArtifacts.delete(b.dataset.artclose);
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
- const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;let name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
-  window._artBusy=true;b.disabled=true;const aw=awayWatch(b);
+ const artGo=async(b,body,focusSel,verify,mutator)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;let name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;
+  const snap=_snapState();if(lastState&&mutator){try{mutator(lastState);renderArtifacts(lastState)}catch(e){}}
+  b.disabled=true;const aw=awayWatch(b);
   const refocus=preferBtn=>{const ae=document.activeElement;
    if(aw.away){const lo=aw.lastOther;if(!lo&&(ae===document.body||!document.contains(ae))){const n=focusSel?el.querySelector(focusSel):null;if(n&&!n.disabled)n.focus({preventScroll:true});else{const as=document.getElementById("artsearch");if(as)as.focus({preventScroll:true})}}
     if(lo&&(ae===document.body||!document.contains(ae))){let done=false;const artRel=lo.id==="artsearch"||(lo.dataset&&(lo.dataset.artid||Object.keys(lo.dataset).some(k=>k.startsWith("art"))))||lo.tagName==="SUMMARY";
@@ -12462,6 +12517,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
    if(acctRel(name0,sid0,home0,scope0,scopeId0)==="changed"){b.disabled=false;toast(!name0&&account?"Account changed — that change landed before the switch; check Artifacts.":"Account changed — that change landed in "+origHome(name0)+".");refocus(true);return false}
    refocus();return true}
   catch(e){b.disabled=false;
+   if(snap&&!ambigErr(e)){lastState=snap;renderArtifacts(snap)}
    if(ambigErr(e)){toast("That may have landed — checking before you retry…");
     const ok=await refreshState();
     const sameAcct=acctRel(name0,sid0,home0,scope0,scopeId0)!=="changed";
@@ -12474,13 +12530,16 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
     refocus()}
    else{toast(e.message);if(aw.away)refocus();else if(document.activeElement===document.body&&document.contains(b))b.focus()}
    return false}
-  finally{aw.stop();window._artBusy=false}};
+  finally{aw.stop()}};
  el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>{
   artGo(b,{action:"pin",artifact_id:b.dataset.artpin},'[data-artpin="'+escSel(b.dataset.artpin)+'"]',
-   ()=>null)});
+   ()=>null,st=>{const a=(st.artifacts||[]).find(x=>String(x.id)===b.dataset.artpin);
+    if(a)a.pinned=!a.pinned})});
  el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))
   artGo(b,{action:"delete",artifact_id:b.dataset.artdel},"",
-   st=>(st.artifacts||[]).some(x=>String(x.id)===b.dataset.artdel)?false:null)});
+   st=>(st.artifacts||[]).some(x=>String(x.id)===b.dataset.artdel)?false:null,
+   st=>{st.artifacts=(st.artifacts||[]).filter(x=>String(x.id)!==b.dataset.artdel);
+    if(st.counts)st.counts.artifacts=st.artifacts.length})});
  el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=async()=>{
   const cur=((lastState.artifacts||[]).find(x=>String(x.id)===b.dataset.artren)||{}).title||"";
   const t=prompt("Rename artifact:",cur);if(t===null)return;
@@ -12490,7 +12549,9 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   const ok=await artGo(b,{action:"rename",artifact_id:b.dataset.artren,title:nt},
    '[data-artren="'+escSel(b.dataset.artren)+'"]',
    st=>{const a=(st.artifacts||[]).find(x=>String(x.id)===b.dataset.artren);
-    return a?a.title===nt:null});
+    return a?a.title===nt:null},
+   st=>{const a=(st.artifacts||[]).find(x=>String(x.id)===b.dataset.artren);
+    if(a)a.title=nt});
   if(ok&&over)toast("Title trimmed to 90 characters.")});
  el.querySelectorAll("[data-artdl]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artdl);
   if(a)download(a.title.replace(/[^\w-]+/g,"-")+".md","# "+a.title+"\n\n"+a.content)});
@@ -12503,24 +12564,39 @@ function renderNotes(st){const el=document.getElementById("notes");if(!el)return
   +' <button class="mini" data-delnote="'+((st.notes_offset||0)+st.notes.length-1-i)+'" aria-label="Delete note">✕</button>'
   +'<div class="muted">'+esc(n.t)+'</div></div>').join("")
   :'<div class="item muted">No notes yet — add one below, or say "note: …" in chat.</div>';
- el.querySelectorAll("[data-delnote]").forEach(b=>b.onclick=()=>mutGo(()=>apiPost("/api/notes",{action:"delete",index:+b.dataset.delnote})));paintMut()}
-let mutBusy=false;function paintMut(){document.querySelectorAll("[data-task],[data-deltask],[data-delrem],[data-delnote],[data-delfact],#cleardone").forEach(x=>x.disabled=mutBusy)}
-async function mutGo(fn){if(mutBusy){toast("One change at a time — wait for the last to land.");return}mutBusy=true;paintMut();const _g0=_acctGen;
- try{await fn()}catch(e){toast(e.message,_g0);await refreshState()}finally{mutBusy=false;paintMut()}}
-function wireTasks(){paintMut();const once=(el,fn)=>()=>mutGo(fn);
- document.querySelectorAll("[data-task]").forEach(c=>c.onchange=once(c,()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task})));
- document.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/tasks",{action:"delete",index:+b.dataset.deltask})));
- document.querySelectorAll("[data-delrem]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/tasks",{action:"delete_reminder",index:+b.dataset.delrem})));
+ el.querySelectorAll("[data-delnote]").forEach(b=>b.onclick=()=>mutGo(()=>apiPost("/api/notes",{action:"delete",index:+b.dataset.delnote}),
+  st=>{const i=+b.dataset.delnote-(st.notes_offset||0);if(st.notes&&st.notes[i])st.notes.splice(i,1)}));paintMut()}
+let mutBusy=false;function paintMut(){}
+async function mutGo(fn,mutator){try{await optimistic(mutator,fn)}
+ catch(e){await refreshState()}}
+function wireTasks(){paintMut();
+ document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>mutGo(
+  ()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}),
+  st=>{const t=(st.tasks||[])[+c.dataset.task];if(t)t.done=!t.done}));
+ document.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=()=>mutGo(
+  ()=>apiPost("/api/tasks",{action:"delete",index:+b.dataset.deltask}),
+  st=>{if(st.tasks)st.tasks.splice(+b.dataset.deltask,1)}));
+ document.querySelectorAll("[data-delrem]").forEach(b=>b.onclick=()=>mutGo(
+  ()=>apiPost("/api/tasks",{action:"delete_reminder",index:+b.dataset.delrem}),
+  st=>{const i=+b.dataset.delrem-(st.reminders_offset||0);
+   if(st.reminders&&st.reminders[i])st.reminders.splice(i,1)}));
  const add=document.getElementById("addtask");
  const addTask=async()=>{const el=document.getElementById("newtask"),v=el.value.trim();
   if(!v||el.dataset.busy)return;el.dataset.busy="1";
-  try{await apiPost("/api/tasks",{action:"add",text:v,due:(document.getElementById("newtaskdue")||{}).value||""});
+  const due=(document.getElementById("newtaskdue")||{}).value||"";
+  try{await optimistic(st=>{(st.tasks=st.tasks||[]).push({text:v,done:false,due})},
+    ()=>apiPost("/api/tasks",{action:"add",text:v,due}));
    const n=document.getElementById("newtask");if(n&&n.value.trim()===v)n.value=""}
   catch(err){toast(err.message)}finally{delete el.dataset.busy}};
  if(add){add.onclick=addTask;
   document.getElementById("newtask").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addTask()})}
- const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>mutGo(()=>apiPost("/api/tasks",{action:"clear_done"}));
- document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact})))}
+ const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>mutGo(
+  ()=>apiPost("/api/tasks",{action:"clear_done"}),
+  st=>{st.tasks=(st.tasks||[]).filter(t=>!t.done)});
+ document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=()=>mutGo(
+  ()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact}),
+  st=>{st.facts=(st.facts||[]).filter(f=>f!==b.dataset.delfact);
+   if(st.memory)st.memory.facts=(st.memory.facts||[]).filter(f=>f.text!==b.dataset.delfact)}))}
 let localeCat=null;
 async function loadLocale(){if(localeCat)return localeCat;
  const d=await apiPost("/api/locale",{action:"catalog"});localeCat=d.catalog;return localeCat}
@@ -12578,7 +12654,19 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
     +'Forgot password? Use your recovery code: <button class="mini" id="resetpw">Reset with code</button></p><p class="muted" id="setmsg"></p>');
   const msg=t=>{const m=document.getElementById("setmsg");if(m)m.textContent=t};
   const setTouched=new Set();
-  el.querySelectorAll("input,select").forEach(x=>{const mark=()=>{el.dataset.dirty="1";if(x.id)setTouched.add(x.id)};x.addEventListener("input",mark);x.addEventListener("change",mark)});
+  el.querySelectorAll("input,select").forEach(x=>{const mark=()=>{el.dataset.dirty="1";if(x.id)setTouched.add(x.id);liveSettings()};x.addEventListener("input",mark);x.addEventListener("change",mark)});
+  let _liveSetT=null;
+  function liveSettings(){ /* preview instantly, autosave debounced */
+   const th=document.getElementById("set-theme");
+   if(th){document.body.classList.toggle("midnight",th.value==="midnight");
+    document.body.classList.toggle("light",th.value!=="midnight")}
+   const mo=document.getElementById("set-motion");
+   if(mo)document.body.classList.toggle("reduced",mo.checked);
+   const vo=document.getElementById("set-voice");
+   if(vo){ttsOn=vo.checked;paintTts()}
+   clearTimeout(_liveSetT);
+   _liveSetT=setTimeout(()=>{const sv=document.getElementById("set-save");
+    if(sv&&el.dataset.dirty==="1")sv.click()},900)}
   if(focusR){const n=document.getElementById(focusR);if(n){n.focus();
    if(selR&&n.setSelectionRange)try{n.setSelectionRange(selR[0],selR[1])}catch(e){}}}
   const fillStates=code=>{const c=cat.countries.find(x=>x.code===code);
@@ -13878,7 +13966,9 @@ window.renderOrgans=function(st){
    +'<button class="mini" data-fdel="'+f.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No files yet — upload one above.</div>';
   fl.querySelectorAll("[data-fattach]").forEach(b=>b.onclick=async()=>{try{renderFresh(await apiPost("/api/files",{action:"attach",file_id:b.dataset.fattach}));toast("Attached — in Artifacts, Devon can read it");showPage("chat")}catch(e){toast(e.message)}});
-  fl.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this file?"))return;try{renderFresh(await apiPost("/api/files",{action:"delete",file_id:b.dataset.fdel}))}catch(e){toast(e.message)}});
+  fl.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this file?"))return;
+   try{await optimistic(st=>{st.files=(st.files||[]).filter(f=>String(f.id)!==b.dataset.fdel)},
+    ()=>apiPost("/api/files",{action:"delete",file_id:b.dataset.fdel}))}catch(e){}});
   fl.querySelectorAll("[data-fdl]").forEach(b=>b.onclick=async()=>{try{const d=await apiPost("/api/files",{action:"download",file_id:b.dataset.fdl});
    const a=document.createElement("a");a.href="data:"+(d.file.mime||"application/octet-stream")+";base64,"+d.data_b64;a.download=d.file.name;a.click()}catch(e){toast(e.message)}})}
  const sl=document.getElementById("scheduleslist");
@@ -13889,8 +13979,11 @@ window.renderOrgans=function(st){
    +'<button class="mini" data-sdel="'+r.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No schedules yet.</div>';
   sl.querySelectorAll("[data-spause]").forEach(b=>b.onclick=async()=>{const r=(lastState.schedules||[]).find(x=>x.id===b.dataset.spause);
-   try{renderFresh(await apiPost("/api/schedules",{action:r&&r.active?"pause":"resume",schedule_id:b.dataset.spause}))}catch(e){toast(e.message)}});
-  sl.querySelectorAll("[data-sdel]").forEach(b=>b.onclick=async()=>{try{renderFresh(await apiPost("/api/schedules",{action:"delete",schedule_id:b.dataset.sdel}))}catch(e){toast(e.message)}})}
+   try{await optimistic(st=>{const x=(st.schedules||[]).find(y=>y.id===b.dataset.spause);if(x)x.active=!x.active},
+    ()=>apiPost("/api/schedules",{action:r&&r.active?"pause":"resume",schedule_id:b.dataset.spause}))}catch(e){}});
+  sl.querySelectorAll("[data-sdel]").forEach(b=>b.onclick=async()=>{
+   try{await optimistic(st=>{st.schedules=(st.schedules||[]).filter(x=>x.id!==b.dataset.sdel)},
+    ()=>apiPost("/api/schedules",{action:"delete",schedule_id:b.dataset.sdel}))}catch(e){}})}
  const gl=document.getElementById("goalslist");
  if(gl){gl.innerHTML=(st.goals||[]).length?st.goals.map(g=>'<div class="item"><b>'+esc2(g.text)+'</b> <span class="muted">'
    +g.progress+"/"+g.target+" "+esc2(g.unit||"")+" · "+(g.pct||0)+"% · streak "+(g.streak||0)+(g.done?" · done ✓":"")+'</span>'
@@ -13899,15 +13992,21 @@ window.renderOrgans=function(st){
    +'<button class="mini" data-gcheck="'+g.id+'" type="button">Check in</button>'
    +'<button class="mini" data-gdel="'+g.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No goals yet.</div>';
-  const wire=(sel,fn)=>gl.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{try{renderFresh(await fn(b))}catch(e){toast(e.message)}});
-  wire("[data-gprog]",b=>apiPost("/api/goals",{action:"progress",goal_id:b.dataset.gprog,amount:1}));
+  const wire=(sel,fn,mut)=>gl.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{
+   try{await optimistic(mut?st=>mut(st,b):null,()=>fn(b))}catch(e){}});
+  wire("[data-gprog]",b=>apiPost("/api/goals",{action:"progress",goal_id:b.dataset.gprog,amount:1}),
+   (st,b)=>{const g=(st.goals||[]).find(x=>x.id===b.dataset.gprog);
+    if(g){g.progress=(g.progress||0)+1;g.pct=g.target?Math.min(100,Math.round(100*g.progress/g.target)):0}});
   wire("[data-gcheck]",b=>apiPost("/api/goals",{action:"checkin",goal_id:b.dataset.gcheck,text:"checked in"}));
-  wire("[data-gdel]",b=>apiPost("/api/goals",{action:"delete",goal_id:b.dataset.gdel}))}
+  wire("[data-gdel]",b=>apiPost("/api/goals",{action:"delete",goal_id:b.dataset.gdel}),
+   (st,b)=>{st.goals=(st.goals||[]).filter(x=>x.id!==b.dataset.gdel)})}
  const cl=document.getElementById("calendarlist");
  if(cl){cl.innerHTML=(st.events||[]).length?st.events.map(e=>'<div class="item"><b>'+esc2(e.text)+'</b> <span class="muted">'
    +esc2(e.start)+(e.place?" · "+esc2(e.place):"")+'</span><div class="rowbtns"><button class="mini" data-edel="'+e.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No events yet.</div>';
-  cl.querySelectorAll("[data-edel]").forEach(b=>b.onclick=async()=>{try{renderFresh(await apiPost("/api/calendar",{action:"delete",event_id:b.dataset.edel}))}catch(e){toast(e.message)}})}
+  cl.querySelectorAll("[data-edel]").forEach(b=>b.onclick=async()=>{
+   try{await optimistic(st=>{st.events=(st.events||[]).filter(x=>x.id!==b.dataset.edel)},
+    ()=>apiPost("/api/calendar",{action:"delete",event_id:b.dataset.edel}))}catch(e){}})}
  const al=document.getElementById("activitylist");
  if(al){al.innerHTML=(st.activity||[]).length?[...st.activity].reverse().map(a=>'<div class="item"><span class="muted">'+esc2(a.t)+'</span> <b>'+esc2(a.kind)+'</b> '+esc2(a.text)+'</div>').join("")
    :'<div class="item muted">Nothing yet — Devon activity lands here.</div>'}
@@ -13921,7 +14020,8 @@ window.renderOrgans=function(st){
    out.textContent="Testing…";try{const d=await apiPost("/api/connectors",{action:"test",name:b.dataset.ctest});
    out.textContent=(d.ok?"✓ ":"✗ ")+"HTTP "+d.status+" — "+d.detail}catch(e){out.textContent="✗ "+e.message}});
   cn.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete connector "+b.dataset.cdel+"? Its key is destroyed."))return;
-   try{renderFresh(await apiPost("/api/connectors",{action:"delete",name:b.dataset.cdel}))}catch(e){toast(e.message)}})}
+   try{await optimistic(st=>{st.connectors=(st.connectors||[]).filter(x=>x.name!==b.dataset.cdel)},
+    ()=>apiPost("/api/connectors",{action:"delete",name:b.dataset.cdel}))}catch(e){}})}
 };
 (function(){
  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
@@ -14387,6 +14487,33 @@ window.renderOffice=function(){
  if(!officeGL)office2d();
 };
 setInterval(()=>{if(curPage==="office")officeStatus()},30000);
+/* reactive-v1 live poll: rev check every 4s while visible; full state
+   only when something actually changed (other tab, background job,
+   Telegram, schedule fire). Never clobbers a reply in flight or a
+   settings edit in progress. */
+let _liveBusy=false;
+async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy)return;
+ if(!lastState||!lastState.rev)return;
+ const gen0=_acctGen;_liveBusy=true;
+ try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
+  const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)
+   +"&chat="+encodeURIComponent(activeChat)+"&since="+encodeURIComponent(lastState.rev),
+   {headers},10000);
+  if(gen0!==_acctGen||st.unchanged||st.error)return;
+  const setEl=document.getElementById("settings");
+  const editing=setEl&&setEl.dataset.dirty==="1";
+  render(st);
+  if(editing&&setEl)setEl.dataset.dirty="1";
+ }catch(e){}finally{_liveBusy=false}}
+setInterval(livePoll,4000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)livePoll()});
+window.addEventListener("focus",livePoll);
+window.addEventListener("online",livePoll);
+/* auto-scroll: any growth in chat (streaming, thinking, images) keeps a
+   pinned view glued to the bottom; unpinned shows the new-message pill */
+new MutationObserver(()=>{if(chatPinned)pinChat();
+ else{const n=document.getElementById("newmsg");if(n)n.hidden=false}})
+ .observe(chatEl,{childList:true,subtree:true,characterData:true});
 
 // --- Chart system: prompt-to-theme per chart (chart-theme-v1) ---
 let chartData=null;
@@ -14568,7 +14695,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -14580,7 +14707,8 @@ class H(BaseHTTPRequestHandler):
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, personal_state((qs.get("session") or [""])[0],
                        self.headers.get("x-devon-owner-key", ""),
-                       (qs.get("chat") or [""])[0]))
+                       (qs.get("chat") or [""])[0],
+                       (qs.get("since") or [""])[0]))
         elif path == "/api/catalog":
             self._json(200, {"catalog": [{k: v for k, v in c.items()
                              if k != "born_from"} for c in CATALOG],
