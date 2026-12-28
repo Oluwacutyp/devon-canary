@@ -104,11 +104,13 @@ def run_demo(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v5-demo-polish"
+            and health.get("day") == "today-board-v6-judge-run"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
-            and health.get("onboarding") == "onboarding_v1")
+            and health.get("onboarding") == "onboarding_v1"
+            and health.get("judge_run") == "judge-run-v1"
+            and health.get("seed") == "seed-honesty-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} "
@@ -235,6 +237,28 @@ def run_demo(base, expected_build, opener=None, nonce=None):
                     and not (st.get("facts") or [])), \
                    "guest home purged, verified empty"
         beat("cleanup_verified", cleanup)
+        def judge_reset():
+            d = chat("judge run")
+            jsid = d["state"]["session"]
+            jr = d["state"].get("judge_run") or {}
+            seed = d["state"].get("seed") or {}
+            chat(f"add task: judge demo {nonce}", jsid)
+            single = chat("reset my demo confirm", jsid)
+            ask = chat("reset my demo", jsid)
+            done = chat("reset my demo confirm", jsid)
+            st = _call(opener, "GET",
+                       base + "/api/state?session=" + jsid)
+            return (d["tool"] == "judge.run"
+                    and jr.get("progress") == "0/5"
+                    and seed.get("data_seeded") is False
+                    and seed.get("wallet_untouched_seed") is True
+                    and single["tool"] == "demo.reset.confirm-required"
+                    and ask["tool"] == "demo.reset.confirm-required"
+                    and done["tool"] == "demo.reset"
+                    and nonce not in json.dumps(st)
+                    and st.get("wallet") == 2500), \
+                   "judge first-run seed honest, guest reset purged"
+        beat("judge_reset", judge_reset)
     verdict = ("blocked_build_stamp" if not gate else
                "pass" if all(b["pass"] for b in beats) else "fail")
     local = _is_local(parts.hostname)

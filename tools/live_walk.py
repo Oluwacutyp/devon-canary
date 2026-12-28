@@ -72,11 +72,13 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v5-demo-polish"
+            and health.get("day") == "today-board-v6-judge-run"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
-            and health.get("onboarding") == "onboarding_v1")
+            and health.get("onboarding") == "onboarding_v1"
+            and health.get("judge_run") == "judge-run-v1"
+            and health.get("seed") == "seed-honesty-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -262,13 +264,43 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             return ("Forgotten" in d["reply"] and "walk marker" not in r["reply"]
                     and "Forgotten" in e["reply"]
                     and nonce not in payload2 and name not in payload2
-                    and "never comment" not in payload2
+                    and not (st2.get("rules") or [])
                     and "repo_health_30d" not in payload2
                     and not (st2.get("tools") or [])
                     and "Forgotten" in d2["reply"] and city2 not in w["reply"]
                     and "walk marker" not in payload and city1 not in payload
                     and city2 not in payload), \
                    "forget fact+city absent from state/chat/history"
+        def judge_reset():
+            d = chat("judge run")
+            sid["j"] = d["state"]["session"]
+            jr = d["state"].get("judge_run") or {}
+            seed = d["state"].get("seed") or {}
+            chat(f"my name is Judge{nonce}", sid["j"])
+            chat(f"add task: judge {nonce}", sid["j"])
+            single = chat("reset my demo confirm", sid["j"])
+            ask = chat("reset my demo", sid["j"])
+            still = _call(opener, "GET",
+                          base + "/api/state?session=" + sid["j"])
+            done = chat("reset my demo confirm", sid["j"])
+            st = _call(opener, "GET",
+                       base + "/api/state?session=" + sid["j"])
+            payload = json.dumps(st)
+            return (d["tool"] == "judge.run"
+                    and jr.get("version") == "judge-run-v1"
+                    and jr.get("progress") == "0/5"
+                    and seed.get("data_seeded") is False
+                    and seed.get("wallet_untouched_seed") is True
+                    and single["tool"] == "demo.reset.confirm-required"
+                    and ask["tool"] == "demo.reset.confirm-required"
+                    and nonce in json.dumps(still)
+                    and done["tool"] == "demo.reset"
+                    and nonce not in payload
+                    and not (st.get("tasks") or [])
+                    and (st.get("judge_run") or {}).get("progress")
+                        == "0/5"
+                    and st.get("wallet") == 2500), \
+                   "judge first-run 0/5 seed honest, reset confirm-gated guest purge"
         for label, fn in [("teach", teach), ("reload", reload_),
                           ("supersede", supersede), ("why", why),
                           ("execution", execution),
@@ -277,7 +309,8 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                           ("toolbirth", toolbirth), ("proof", proof),
                           ("contradict", contradict), ("secret", secret),
                           ("automation_auth", automation_auth),
-                          ("forget", forget)]:
+                          ("forget", forget),
+                          ("judge_reset", judge_reset)]:
             beat(label, fn)
     verdict = ("blocked_build_stamp" if not gate else
                "pass" if all(b["pass"] for b in beats) else "fail")

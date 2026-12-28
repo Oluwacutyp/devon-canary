@@ -68,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (140 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (152 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -256,7 +256,7 @@ fixture sample content is labelled `fixture: true`.
 ## Demo polish — onboarding, empty states, unscripted robustness
 
 - **Onboarding** (`start onboarding`, health `day:
-  today-board-v5-demo-polish`, `onboarding: onboarding_v1`): one
+  today-board-v6-judge-run`, `onboarding: onboarding_v1`): one
   question at a time — name/city/timezone/language/pronouns/currency —
   bare answers learned with provenance + receipt, `skip` moves on
   (skipped named, never re-asked as missing), `stop onboarding`
@@ -282,3 +282,30 @@ fixture sample content is labelled `fixture: true`.
   named), chat is `aria-live`.
 - Brain honesty unchanged: deterministic routing named, `demo_ready`
   stays false until brain live + automation recorded + stamp exact.
+
+## Judge first-run, shareable reset, seed honesty
+
+- **Judge first-run** (`judge run`, `state.judge_run`, health
+  `day: today-board-v6-judge-run`, `judge_run: judge-run-v1`): five
+  guided beats — teach → task+receipt → correction/rule → morning
+  wake → proof — each earned only from real own-scope state
+  (sanitized identity/facts, tasks, rules/history, recorded wakes,
+  HMAC-valid receipt chain). Fresh guest is 0/5; progress is a
+  guide, never `demo_ready` (brain/automation/stamp blockers stay
+  named in the proof drawer).
+- **Seed honesty** (`state.seed`, `seed: seed-honesty-v1`): the only
+  seeded value in any home is the wallet's starting 2,500 play
+  credits — named seed, not earned, not real money. No identity,
+  fact, task, rule, tool or receipt is seeded; onboarding/chip
+  example phrases are placeholders, not stored data.
+- **Shareable demo**: `?demo=1` starts a fresh guest home in the
+  browser (clears the local guest session only; owner key/home
+  untouched, no session in the URL). **Reset**: guest-only
+  `reset my demo` → `reset my demo confirm`, or
+  `POST /api/demo/reset {"session": …, "confirm": "reset-my-demo"}`
+  (GET → 405, no confirm → 400 no mutation, owner → 403 refused by
+  name). Reset purges that guest home only — identity/facts/tasks/
+  rules/tools+files/receipts/chat, wallet back to the named 2,500
+  seed; pre-reset idempotent retries replay a purged notice, never
+  re-execute. Harnesses gate on day-v6 + judge/seed versions and
+  run a judge-reset beat.

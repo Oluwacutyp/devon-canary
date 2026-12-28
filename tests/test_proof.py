@@ -95,7 +95,7 @@ class FakeSprite:
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": True, "build_stamp": "configured",
                     "connector": "gateway", "model_key": False,
-                    "day": "today-board-v5-demo-polish",
+                    "day": "today-board-v6-judge-run", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1",
                     "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1",
                     "brain": "deterministic_fallback_no_model_key"}
         elif url.endswith("/api/proof"):
@@ -144,7 +144,7 @@ class DemoEvidence(unittest.TestCase):
         self.assertEqual(labels[1:], ["beat1_proactive",
                          "beat2_messy_execution", "beat3_correction",
                          "beat4_toolbirth", "beat5_proof",
-                         "unscripted_battery", "cleanup_verified"])
+                         "unscripted_battery", "cleanup_verified", "judge_reset"])
     def test_localhost_is_local_not_live(self):
         old_mock, old_gh = app.MOCK, app.gh
         app.MOCK, app.gh = False, self._fresh_gh()

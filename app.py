@@ -997,8 +997,8 @@ def _blank():
             "receipts":[],"tools":[],"day":{"last_wake":"","wakes":0,"snapshot":{}},
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "onboard_pending":"","onboard_pending_at":0,"onboard_skipped":[],
-            "chat_ops":[],
-            "born":""}
+            "chat_ops":[], "demo_reset_pending_at":0,
+            "demo_last_reset_at":0, "born":""}
 _SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
     r"\s*(?:[:=]|is)\s*\S+"
@@ -1221,6 +1221,10 @@ def _sanitize_me(me, scope=""):
         "name", "city", "timezone", "language", "pronouns",
         "currency") and me["onboard_pending_at"] and \
         int(time.time()) - me["onboard_pending_at"] <= 3600 else ""
+    for _k in ("demo_reset_pending_at", "demo_last_reset_at"):
+        _v = me.get(_k)
+        me[_k] = _v if isinstance(_v, int) and not isinstance(_v, bool) \
+            and 0 <= _v <= 4102444800 else 0
     _co = me.get("chat_ops")
     me["chat_ops"] = [{"h": r["h"], "mh": r["mh"],
                        "reply": _safe_text(str(r.get("reply", "")))[:2000],
@@ -1684,6 +1688,8 @@ def proof_api(session="",owner_key=""):
             "onboarding": _onboarding_surface(me, is_owner),
             "empty_state": _empty_state(me),
             "suggestions": _suggestions(me),
+            "judge_run": _judge_run(me, is_owner),
+            "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
 # ---- Born tools on her own disk ---------------------------------------
@@ -2106,6 +2112,205 @@ def _suggestions(me):
     for x in out:
         if x not in seen: seen.add(x); res.append(x)
     return res[:8]
+def _seed_surface(me):
+    """Seed honesty: the ONLY seeded value in a home is the starting
+    wallet play credits. Identity/facts/tasks/rules/tools/receipts
+    are never seeded; suggestion/example phrases are examples, not
+    stored data. Named everywhere a judge might mistake seed for
+    earned/remembered data."""
+    w = me.get("wallet") if isinstance(me.get("wallet"), dict) else {}
+    _b = w.get("balance")
+    bal = _b if isinstance(_b, (int, float)) \
+        and not isinstance(_b, bool) else 0
+    hist = w.get("history") if isinstance(w.get("history"), list) else []
+    counts = dict(_empty_state(me)["counts"])
+    _signed = [r for r in _rows(me, "receipts")
+               if isinstance(r, dict) and _receipt_hmac_ok(r)]
+    counts["receipts"] = len(_signed)
+    counts["tools"] = sum(1 for t in _rows(me, "tools")
+                          if isinstance(t, dict) and t.get("sig"))
+    _wallet_used = bool(hist or w.get("last_daily") or any(
+        str(r.get("action", "")).startswith(("wallet.", "game."))
+        for r in _signed))
+    return {"version": "seed-honesty-v1",
+            "data_seeded": False,
+            "seeded": [{"field": "wallet.starting_balance",
+                        "amount": 2500, "currency": "NGN play credits",
+                        "earned": False,
+                        "honest": "every new home starts with 2500 "
+                                  "seeded play credits — not earned, "
+                                  "not real money"}],
+            "wallet_balance": bal,
+            "wallet_history_entries": len(hist),
+            "wallet_untouched_seed": bal == 2500 and not _wallet_used,
+            "wallet_last_daily": w.get("last_daily", "")
+                if isinstance(w.get("last_daily"), str) else "",
+            "counts": counts,
+            "examples_are_examples": True,
+            "honest": ("no identity, fact, task, rule, tool or receipt "
+                       "is seeded — anything shown there was taught/"
+                       "executed in this home (counts here are "
+                       "signed receipts/tools only; unsigned planted "
+                       "rows excluded); example phrases in "
+                       "chips/onboarding are placeholders, not stored")}
+def _judge_run(me, is_owner=None):
+    """Guest judge first-run: five beats earned ONLY from real
+    own-scope state (sanitized identity/facts, tasks, rules/history,
+    recorded wakes, HMAC-valid receipt chain). Planted junk that
+    fails sanitize/secret/HMAC checks earns nothing. Progress is a
+    guide, never demo_ready."""
+    ident = _onboarding_surface(me)["known"]
+    facts = [f for f in _fact_list(me) if _fact_text(f)
+             and _safe_text(_fact_text(f)) != "[redacted]"]
+    tasks = _rows(me, "tasks")
+    rules = _rules_surface(me)
+    hist = [x for x in (me.get("fact_history") or [])
+            if isinstance(x, dict)]
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    chain = _receipt_chain_status(me)
+    _acts = {r.get("action") for r in _rows(me, "receipts")
+             if isinstance(r, dict) and _receipt_hmac_ok(r)
+             and (not me.get("scope_id")
+                  or r.get("scope_id") == me.get("scope_id"))}
+    steps = [
+        {"id": "teach", "label": "Teach me who you are",
+         "phrase": "start onboarding",
+         "done": bool((ident or facts) and _acts &
+                     {"identity.learn", "memory.write"}),
+         "evidence": f"{len(ident)} identity field(s), "
+                     f"{len(facts)} fact(s) taught in this home"},
+        {"id": "task", "label": "Give me a task (receipt + undo)",
+         "phrase": "add task: ship the fix",
+         "done": bool(tasks and "task.add" in _acts),
+         "evidence": f"{len(tasks)} task(s) in this home"},
+        {"id": "correct", "label": "Correct me or set a standing rule",
+         "phrase": "no — rent is the 3rd, and never comment "
+                   "without asking",
+         "done": bool((rules or hist) and _acts &
+                     {"rule.set", "memory.correct",
+                      "identity.correct"}),
+         "evidence": f"{len(rules)} rule(s), "
+                     f"{len(hist)} supersession(s)"},
+        {"id": "morning", "label": "Run my morning",
+         "phrase": "run my morning now",
+         "done": "proactive.wake" in _acts,
+         "evidence": f"{day.get('wakes', 0)} wake(s) recorded; "
+                     "automation wake is operator-configured, "
+                     "manual is named manual"},
+        {"id": "proof", "label": "Receipt chain valid (show proof)",
+         "phrase": "show proof",
+         "done": bool(chain["count"] and chain["chain_valid"]),
+         "evidence": f"{chain['count']} receipt(s), "
+                     f"chain_valid={chain['chain_valid']}"}]
+    nxt = next((x for x in steps if not x["done"]), None)
+    return {"version": "judge-run-v1",
+            "scope": ("owner" if is_owner else "guest")
+                     if is_owner is not None else "",
+            "steps": steps,
+            "progress": f"{sum(1 for x in steps if x['done'])}/"
+                        f"{len(steps)}",
+            "complete": nxt is None,
+            "next_step": nxt,
+            "seed": _seed_surface(me),
+            "shareable_demo": "?demo=1",
+            "reset": ("guest only: 'reset my demo' then "
+                      "'reset my demo confirm' — own guest home "
+                      "only, owner home refused"),
+            "honest": (("owner home — judge beats shown for "
+                        "reference; reset is guest-only. "
+                        if is_owner else
+                        "guest home — ?demo=1 starts a fresh guest "
+                        "home and orphans (does not purge) the "
+                        "previous guest home; reset first to purge. ")
+                       + "Nothing seeded but wallet play credits; "
+                       "beats earn only from signed receipts of "
+                       "what you do here; progress is not "
+                       "demo_ready (brain/automation/stamp "
+                       "blockers stay named in the proof drawer)")}
+def _reset_demo_home(me, scope):
+    """Purge a GUEST home back to a fresh seeded-wallet blank.
+    Returns residue list. Caller enforces guest-only + confirm.
+    Chat ops purged too so an idempotent retry cannot resurrect a
+    pre-reset reply; born-tool files purged; receipt seq/prune
+    state cleared with the receipts (fresh chain, named)."""
+    _tools_before = list(me.get("tools") or [])
+    _slugs, residue = _purge_born_tools(me, scope)
+    born = me.get("born", "")
+    _last_daily = (me.get("wallet") or {}).get("last_daily", "") \
+        if isinstance(me.get("wallet"), dict) else ""
+    # Tombstone chat-op hashes (reply purged) so a pre-reset
+    # idempotent retry replays a purged notice, never re-executes
+    # and resurrects purged content.
+    tomb = [{"h": r.get("h"), "mh": r.get("mh"),
+             "reply": "[purged by demo reset — not re-executed]",
+             "tool": "demo.reset.purged"}
+            for r in (me.get("chat_ops") or [])
+            if isinstance(r, dict) and r.get("h")]
+    fresh = _blank()
+    fresh["born"] = born
+    fresh["wallet"]["last_daily"] = _last_daily if isinstance(
+        _last_daily, str) else ""
+    fresh["demo_last_reset_at"] = int(time.time())
+    if residue:
+        fresh["tools"] = _tools_before  # kept so reset can retry
+    fresh["chat_ops"] = tomb[-64:]
+    me.clear(); me.update(fresh)
+    return residue
+def demo_reset_api(session="", owner_key="", confirm=""):
+    """POST-only door (handler enforces). Guest own-scope only;
+    owner refused by name; exact confirm required, else no
+    mutation. Returns (status, payload)."""
+    scope, is_owner = scope_of(session, owner_key)
+    _key_rejected = bool(owner_key) and not is_owner
+    if is_owner:
+        return 403, {"error": "demo_reset_guest_only",
+                     "honest": "owner home is never demo-reset; "
+                               "use a fresh guest home (?demo=1)"}
+    if confirm != "reset-my-demo":
+        return 400, {"error": "demo_reset_confirm_required",
+                     "honest": "nothing reset; send "
+                               "confirm='reset-my-demo' to purge "
+                               "this guest home only"}
+    with _home_lock:
+        home = load_home()
+        if not isinstance(home.get("scopes"), dict):
+            home["scopes"] = {}
+        scopes = home["scopes"]
+        if scope not in scopes:
+            return 400, {"error": "demo_reset_session_required",
+                         "key_rejected": _key_rejected,
+                         "honest": "no existing guest session; "
+                                   "nothing created or reset"}
+        me = _sanitize_me(scopes.get(scope) or _blank(), scope)
+        scopes[scope] = me
+        if int(time.time()) - me.get("demo_last_reset_at", 0) < 5 \
+                and me.get("demo_last_reset_at"):
+            return 429, {"error": "demo_reset_cooldown",
+                         "key_rejected": _key_rejected,
+                         "honest": "reset cooldown; nothing reset"}
+        residue = _reset_demo_home(me, scope)
+        if not me.get("born"): me["born"] = _stamp()
+        save_home(home)
+    state = personal_state(session, owner_key)
+    return 200, {"reset": not residue, "partial": bool(residue),
+                 "scope": "guest", "key_rejected": _key_rejected,
+                 "residue": residue,
+                 "seed": _seed_surface(me),
+                 "judge_run": _judge_run(me, False),
+                 "state": state,
+                 "honest": ("PARTIAL reset: residue remains "
+                            f"({', '.join(residue)}), tool registry "
+                            "kept for retry; not fresh. "
+                            if residue else
+                            "guest home purged; wallet back to "
+                            "2500 seeded play credits (named seed, "
+                            "not earned; daily-claim date preserved "
+                            "so reset cannot farm daily); receipt "
+                            "history erased and seq restarted, "
+                            "chat-op tombstone hashes kept, home "
+                            "born date and same guest session "
+                            "retained (reset is not revoke); "
+                            "owner home untouched")}
 def _next_move(me):
     open_tasks = [t for t in _rows(me, "tasks")
                   if isinstance(t, dict) and not t.get("done")]
@@ -2263,8 +2468,9 @@ def _rule_guard(me, low, confirmed=""):
         ("spend", r"\bslots?\s*\d|\bslot\d|\bspend\b|\bgamble\b",
          ("slots", "slot", "spend", "gamble"),
          ("spend", "slots", "gamble", "money")),
-        ("forget", r"\b(forget|delete)\b|^undo\b",
-         ("forget", "delete", "undo"), ("forget", "delete")),
+        ("forget", r"\b(forget|delete|reset|wipe|erase)\b|^undo\b",
+         ("forget", "delete", "undo", "reset"),
+         ("forget", "delete", "reset", "wipe", "erase")),
         ("birth", birth_pat,
          ("birth", "build", "create", "make", "invent", "generate"),
          ("birth", "build", "create", "make", "invent", "generate")),
@@ -2564,7 +2770,8 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• calc 15% of 240000 → calc 0.15*240000\n"
  "• birth a tool that flags stale repos — born into your home on disk, tested, run now\n"
  "• my tools · run tool repo_health_30d · delete tool repo_health_30d\n"
- "• start onboarding (name/city/timezone/language/pronouns/currency; 'skip' moves on)")
+ "• start onboarding (name/city/timezone/language/pronouns/currency; 'skip' moves on)\n"
+ "• judge run (guided first-run beats, earned from real state) · reset my demo (guest only)")
 def chat(message, session="", owner_key="", op_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     _orig = msg; _confirmed = ""
@@ -2620,10 +2827,14 @@ def chat(message, session="", owner_key="", op_id=""):
                 me["onboard_pending_at"] = int(time.time())
         # Idempotent retry: same op_id + same message replays the
         # stored reply, never re-executes (timeout-safe retry).
+        if me.get("demo_reset_pending_at") and not re.match(
+                r"reset my demo( confirm)?[.!]*$", low):
+            me["demo_reset_pending_at"] = 0
         _op_h = h({"op": str(op_id)}) if op_id and \
             re.fullmatch(r"[A-Za-z0-9_\-]{8,80}", str(op_id)) else ""
         _msg_h = h({"m": _orig})
-        if _op_h:
+        if _op_h and not re.match(
+                r"reset my demo( confirm)?[.!]*$", low):
             for _r in me.get("chat_ops") or []:
                 if _r.get("h") == _op_h and _r.get("mh") == _msg_h:
                     state = {"scope": "owner" if is_owner else "guest",
@@ -2648,6 +2859,8 @@ def chat(message, session="", owner_key="", op_id=""):
                                  me, is_owner),
                              "empty_state": _empty_state(me),
                              "suggestions": _suggestions(me),
+                             "judge_run": _judge_run(me, is_owner),
+                             "seed": _seed_surface(me),
                              "today": _today_board(me),
                              "model_key": MODEL_KEY, "mock": MOCK,
                              "key_rejected": bool(owner_key)
@@ -2662,6 +2875,68 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.match(r"(judge run|judge first[- ]run|first run|"
+                      r"demo run|guided demo)\b", low):
+            jr = _judge_run(me, is_owner); m = None
+            lines = [f"Judge first-run ({jr['progress']} earned in "
+                     f"this {'owner' if is_owner else 'guest'} home; "
+                     "nothing seeded but 2500 wallet play credits):"]
+            for i, stp in enumerate(jr["steps"], 1):
+                lines.append(f"{i}. {'✔' if stp['done'] else '○'} "
+                             f"{stp['label']} — say "
+                             f"'{stp['phrase']}' "
+                             f"({stp['evidence']})")
+            lines.append("Next: " + (jr["next_step"]["phrase"]
+                         if jr["next_step"] else
+                         "all beats earned here — 'show proof'"))
+            lines.append("Shareable fresh guest demo: ?demo=1 · "
+                         "reset this guest home: 'reset my demo'")
+            reply, tool = "\n".join(lines), "judge.run"
+        elif re.match(r"reset my demo( confirm)?[.!]*$", low):
+            m = None
+            if is_owner:
+                reply = ("Demo reset is guest-only — the owner home "
+                         "is never reset. Open ?demo=1 for a fresh "
+                         "guest home.")
+                tool = "demo.reset.refused-owner"
+            elif not low.rstrip(".!").endswith("confirm"):
+                me["demo_reset_pending_at"] = int(time.time())
+                reply = ("Reset this guest home? Everything taught/"
+                         "executed here (identity, facts, tasks, "
+                         "rules, tools, receipts, chat) is purged; "
+                         "wallet returns to 2500 seeded play "
+                         "credits. Owner home untouched. Say "
+                         "'reset my demo confirm' within 5 "
+                         "minutes to do it — nothing reset yet.")
+                tool = "demo.reset.confirm-required"
+            elif not me.get("demo_reset_pending_at") or \
+                    int(time.time()) - me["demo_reset_pending_at"] > 300:
+                me["demo_reset_pending_at"] = 0
+                reply = ("Reset not confirmed — say 'reset my demo' "
+                         "first, then 'reset my demo confirm' "
+                         "within 5 minutes. Nothing reset.")
+                tool = "demo.reset.confirm-required"
+            elif me.get("demo_last_reset_at") and \
+                    int(time.time()) - me["demo_last_reset_at"] < 5:
+                reply = "Reset cooldown — nothing reset. Try again shortly."
+                tool = "demo.reset.cooldown"
+            else:
+                me["demo_reset_pending_at"] = 0
+                _residue = _reset_demo_home(me, scope)
+                if not me.get("born"): me["born"] = _stamp()
+                reply = ("Guest demo reset — nothing seeded but "
+                         "2500 wallet play credits (seed, not "
+                         "earned; daily-claim date preserved). "
+                         "Receipt history erased/seq restarted, "
+                         "chat-op tombstone hashes kept, born "
+                         "date + same guest session retained "
+                         "(reset is not revoke). This chat row "
+                         "is post-reset. Say 'judge run'.")
+                if _residue:
+                    reply = (f"PARTIAL reset — residue remains "
+                             f"({', '.join(_residue)}), tool "
+                             "registry kept for retry; not fresh.")
+                tool = "demo.reset"
         elif re.match(r"(start onboarding|onboard me|get to know me|"
                       r"set me up|onboarding)\b", low):
             ob = _onboarding_surface(me, is_owner); m = None
@@ -3357,8 +3632,11 @@ def chat(message, session="", owner_key="", op_id=""):
                  if _secret_shaped(_orig) else
                  "[forget request — purged from memory]"
                  if tool == "memory.forget" and "Forgotten" in reply
+                 else "[demo reset — guest home purged]"
+                 if tool == "demo.reset"
                  else _orig)
-        if _op_h:
+        if _op_h and tool not in ("demo.reset",
+                                  "demo.reset.confirm-required"):
             me["chat_ops"] = ([r for r in me.get("chat_ops") or []
                                if r.get("h") != _op_h] +
                               [{"h": _op_h, "mh": _msg_h,
@@ -3378,6 +3656,8 @@ def chat(message, session="", owner_key="", op_id=""):
                "onboarding":_onboarding_surface(me, is_owner),
                "empty_state":_empty_state(me),
                "suggestions":_suggestions(me),
+               "judge_run":_judge_run(me, is_owner),
+               "seed":_seed_surface(me),
                "today":_today_board(me),
                "key_rejected": bool(owner_key) and not is_owner,
                "model_key":MODEL_KEY,"mock":MOCK}
@@ -3401,6 +3681,8 @@ def personal_state(session="", owner_key=""):
             "onboarding":_onboarding_surface(me, is_owner),
             "empty_state":_empty_state(me),
             "suggestions":_suggestions(me),
+            "judge_run":_judge_run(me, is_owner),
+            "seed":_seed_surface(me),
             "today":_today_board(me),
             "key_rejected": bool(owner_key) and not is_owner,
             "model_key":MODEL_KEY,"mock":MOCK}
@@ -3479,6 +3761,9 @@ Memory underneath, never the pitch. Honest brain named below.</p>
 <p class="muted" id="brain"></p>
 </section>
 <aside class="side">
+<section class="card"><h2>Judge first-run</h2><div id="demobanner"></div><div id="judge"></div>
+<div class="bar" style="margin-top:10px"><button onclick="freshDemo()">Fresh guest demo (?demo=1)</button><button onclick="resetDemo()">Reset my demo</button><button onclick="exitDemo()">Exit demo</button></div>
+<div id="judgeout" class="muted" style="margin-top:10px"></div></section>
 <section class="card"><h2>Getting set up</h2><div id="onboard"></div></section>
 <section class="card"><h2>Today board</h2><div id="today"></div></section>
 <section class="card"><h2>Receipt strip</h2><div id="receipts"></div></section>
@@ -3487,7 +3772,7 @@ Memory underneath, never the pitch. Honest brain named below.</p>
 <section class="card"><h2>What Devon remembers</h2><div id="facts"></div></section>
 <section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">₦—</div>
-<p class="muted">Say <b>daily</b> to claim ₦2,500 · <b>slots 500</b> to play</p></section>
+<p class="muted">Starts at ₦2,500 seeded play credits (seed, not earned, not real money). Say <b>daily</b> to claim ₦2,500 · <b>slots 500</b> to play</p></section>
 <section class="card"><h2>Journal</h2><div id="journal"></div></section>
 <section class="card"><h2>Judge sabotage</h2>
 <p class="muted">One of my tools: I seal an artifact, you sabotage it
@@ -3503,8 +3788,21 @@ Memory underneath, never the pitch. Honest brain named below.</p>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let sid=localStorage.getItem("devon-sid")||"";
+const demoMode=sessionStorage.getItem("devon-demo")==="1"||new URLSearchParams(location.search).get("demo")==="1";
+if(new URLSearchParams(location.search).get("demo")==="1"){sid="";localStorage.removeItem("devon-sid");sessionStorage.setItem("devon-demo","1");history.replaceState(null,"",location.pathname)}
+function freshDemo(){localStorage.removeItem("devon-sid");sessionStorage.setItem("devon-demo","1");location.href=location.pathname+"?demo=1"}
+function exitDemo(){sessionStorage.removeItem("devon-demo");location.href=location.pathname}
+async function resetDemo(){const o=document.getElementById("judgeout");
+ if(!confirm("Reset this guest demo home? Owner home is untouched."))return;
+ o.textContent="Resetting guest home…";
+ try{const headers={"content-type":"application/json"};if(k.value&&!demoMode)headers["x-devon-owner-key"]=k.value;
+  const r=await fetch("/api/demo/reset",{method:"POST",headers,body:JSON.stringify({session:sid,confirm:"reset-my-demo"})});
+  const d=await r.json();if(d.error)throw new Error(d.error+" — "+(d.honest||""));
+  chatEl.innerHTML="";render(d.state);o.textContent=d.honest+((d.residue||[]).length?" Residue: "+d.residue.join(", "):"");
+  add("Guest demo reset — fresh home, nothing seeded but 2500 wallet play credits. Say 'judge run'.","devon","demo.reset");
+ }catch(e){o.textContent="Reset refused: "+e.message}}
 const chatEl=document.getElementById("chat"),q=document.getElementById("q"),k=document.getElementById("k");
-k.value=sessionStorage.getItem("devon-owner")||"";
+k.value=demoMode?"":(sessionStorage.getItem("devon-owner")||"");if(demoMode)k.disabled=true;
 function add(text,who,tool){const d=document.createElement("div");d.className="msg "+who;
  d.innerHTML=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')
  +(tool?'<div class="tool">tool: '+esc(tool)+'</div>':"");
@@ -3562,6 +3860,13 @@ function render(st){if(!st)return;
   (ob.next_question?'<div class="muted">Next: '+esc(ob.next_question)+' (e.g. '+esc(ob.example||"")+')</div>':"")+
   '<div class="muted">'+esc(ob.honest||"")+'</div></div>'+
   ((st.empty_state||{}).is_new_home?'<div class="item muted">New home — nothing stored yet. Start onboarding or give me a task; receipts will appear as I execute.</div>':"");
+ const jr=st.judge_run||{};
+ document.getElementById("demobanner").innerHTML=demoMode?'<div class="item muted">Demo mode: fresh guest home; owner key ignored (not deleted) until Exit demo. Previous guest home is orphaned, not purged — reset first to purge it.</div>':"";
+ document.getElementById("judge").innerHTML=
+  '<div class="item">Progress '+esc(jr.progress||"0/5")+' earned in this '+esc(jr.scope||"guest")+' home'+
+  (jr.next_step?'<div class="muted">Next: say "'+esc(jr.next_step.phrase)+'"</div>':'<div class="muted">All beats earned here — show proof</div>')+'</div>'+
+  ((jr.steps||[]).map((x,i)=>'<div class="item">'+(x.done?"✔":"○")+' '+(i+1)+'. '+esc(x.label)+'<div class="muted">'+esc(x.evidence)+'</div></div>').join(""))+
+  '<div class="item muted">Seed honesty: no identity/fact/task/rule/tool/receipt seeded; wallet starts 2500 seeded play credits. Examples are examples.</div>';
  if(st.suggestions&&st.suggestions.length)renderChips(st.suggestions);
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
@@ -3580,8 +3885,8 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||sending)retu
  sending=true;sentOnce=true;const btn=document.getElementById("send");btn.disabled=true;
  document.querySelectorAll(".chip").forEach(b=>b.disabled=true);
  if(!pendingOp||pendingOp.msg!==msg)pendingOp={msg:msg,id:"op-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)};
- q.value="";add(msg,"you");sessionStorage.setItem("devon-owner",k.value);
- try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
+ q.value="";add(msg,"you");if(!demoMode)sessionStorage.setItem("devon-owner",k.value);
+ try{const headers={"content-type":"application/json"};if(k.value&&!demoMode)headers["x-devon-owner-key"]=k.value;
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),45000);
   const r=await fetch("/api/chat",{method:"POST",headers,signal:ctl.signal,body:JSON.stringify({message:msg,session:sid,op_id:pendingOp.id})});
   clearTimeout(timer);
@@ -3591,7 +3896,7 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||sending)retu
  finally{sending=false;btn.disabled=false;document.querySelectorAll(".chip").forEach(b=>b.disabled=false)}}
 async function proofGo(){const o=document.getElementById("proofout");
  o.textContent="Verifying chain, flipping a copy…";
- try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
+ try{const headers={"content-type":"application/json"};if(k.value&&!demoMode)headers["x-devon-owner-key"]=k.value;
   const r=await fetch("/api/proof",{method:"POST",headers,body:JSON.stringify({session:sid})});
   const d=await r.json();
   o.textContent="chain_valid="+d.proof.receipts.chain_valid+
@@ -3614,12 +3919,12 @@ q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 renderChips(["start onboarding","run my morning now","add task: ship the fix",
  "no — rent is the 3rd, and never comment without asking",
  "birth a tool that flags stale repos","show proof","brief me","help"]);
-(async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
+(async()=>{try{const headers={};if(k.value&&!demoMode)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid),{headers});
  const st=await r.json();if(sentOnce)return;render(st);
  (st.chat||[]).slice(-8).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
  if(!st.chat||!st.chat.length)add(((st.empty_state||{}).is_new_home
-   ?"Hey, I'm Devon — I do your day from this Sprite. New home, nothing stored yet: say 'start onboarding' and I'll learn you one question at a time, or just give me a task."
+   ?"Hey, I'm Devon — I do your day from this Sprite. Fresh guest home, nothing seeded but 2500 wallet play credits: say 'judge run' for the guided beats, 'start onboarding', or just give me a task."
    :"Hey, I'm Devon — I do your day from this Sprite. Say 'run my morning now', give me a task, or correct me: 'no — rent is the 3rd, and never comment without asking'."),"devon","greet");
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 </script></body></html>
@@ -3650,7 +3955,9 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v5-demo-polish",
+                             "memory": "provenance-v1", "day": "today-board-v6-judge-run",
+                             "judge_run": "judge-run-v1",
+                             "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",
                              "automation": "automation-wake-v1",
                              "automation_configured": _automation_configured(),
@@ -3674,6 +3981,8 @@ class H(BaseHTTPRequestHandler):
                        self.headers.get("x-devon-owner-key", "")))
         elif path == "/api/automation/wake":
             self._json(405, {"error": "automation_post_only"})
+        elif path == "/api/demo/reset":
+            self._json(405, {"error": "demo_reset_post_only"})
         elif path == "/api/catalog":
             self._json(200, {"catalog": [],
                              "registry": sorted(REGISTRY),
@@ -3748,6 +4057,12 @@ class H(BaseHTTPRequestHandler):
                     (urllib.parse.parse_qs(
                         urllib.parse.urlsplit(self.path).query)
                      .get("session") or [None])[0])
+                self._json(_code, _payload)
+            elif path == "/api/demo/reset":
+                _code, _payload = demo_reset_api(
+                    d.get("session", ""),
+                    self.headers.get("x-devon-owner-key", ""),
+                    d.get("confirm", ""))
                 self._json(_code, _payload)
             elif path == "/api/verify":
                 ok, reason = verify_bundle(d)
