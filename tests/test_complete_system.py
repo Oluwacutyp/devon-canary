@@ -85,3 +85,19 @@ class NavThinkingCall(unittest.TestCase):
     def test_sidebar_and_call_fallback(self):
         for n in ("sidebar", "nav-new", "recordCallTurn", "getUserMedia"):
             self.assertIn(n, app.HTML)
+
+class Hardening(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(); app.HOME_FILE = os.path.join(self.tmp, "h.json")
+        app.brain_gateway = lambda: ""
+    def tearDown(self): app.brain_gateway = _ORIG_GW
+    def test_guest_birth_gated_and_catalog_clean(self):
+        r = app.chat("birth a tool that flags stale repos", "")
+        self.assertEqual(r["tool"], "devon.birth-gated")
+        self.assertNotIn("born_from", app.HTML)
+    def test_home_backup_and_rate(self):
+        app.save_home({"scopes": {"a": {}}}); app.save_home({"scopes": {"b": {}}})
+        self.assertTrue(os.path.exists(app.HOME_FILE + ".bak"))
+        self.assertEqual(oct(os.stat(app.HOME_FILE).st_mode)[-3:], "600")
+        self.assertTrue(app._rate_ok("t1", 2, 60)); self.assertTrue(app._rate_ok("t1", 2, 60))
+        self.assertFalse(app._rate_ok("t1", 2, 60))

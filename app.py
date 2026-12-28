@@ -908,11 +908,14 @@ def judge_api(d, write=True):
             if not isinstance(d[k], str): raise ValueError(f"{k} must be a string")
             kw[k] = d[k]
     unknown = set(d) - {"action", "name", "content", "content_b64",
-                        "mode", "op_id", "budget_ms"}
+                        "mode", "op_id", "budget_ms", "session"}
     if unknown:
         raise ValueError("unknown field(s): "
                          + ", ".join(sorted(unknown)))
     if "budget_ms" in d: kw["budget_ms"] = d["budget_ms"]
+    if kw.get("name"):
+        scope, _o = scope_of(str(d.get("session") or ""), "") if d.get("session") else ("anon", False)
+        kw["name"] = hashlib.sha256(scope.encode()).hexdigest()[:12] + "-" + kw["name"][:60]
     return judge_sabotage(action, **kw)
 
 # ---- PERSONAL DEVON: she lives here --------------------------------------
@@ -1218,19 +1221,25 @@ def _local_now(me):
         except Exception: pass
     return _now(), "UTC (teach me: 'my timezone is Africa/Lagos')"
 def load_home():
-    try:
-        with open(HOME_FILE, encoding="utf-8") as f: d = json.load(f)
-        if isinstance(d, dict): return d
-    except ValueError:
-        try: os.replace(HOME_FILE, HOME_FILE + ".corrupt-" +
-                        _now().strftime("%Y%m%d%H%M%S"))
-        except OSError: pass
-    except OSError: pass
+    for path in (HOME_FILE, HOME_FILE + ".bak"):
+        try:
+            with open(path, encoding="utf-8") as f: d = json.load(f)
+            if isinstance(d, dict): return d
+        except (ValueError, OSError): continue
     return {"scopes":{}}
 def save_home(d):
     tmp = HOME_FILE + ".tmp"
-    with open(tmp,"w",encoding="utf-8") as f: json.dump(d,f,ensure_ascii=False)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
+    try:
+        if os.path.exists(HOME_FILE): os.replace(HOME_FILE, HOME_FILE + ".bak")
+    except OSError: pass
     os.replace(tmp, HOME_FILE)
+    try:
+        dfd = os.open(os.path.dirname(HOME_FILE) or ".", os.O_RDONLY)
+        os.fsync(dfd); os.close(dfd)
+    except OSError: pass
 def _session_sig(token):
     return hmac.new(_RECEIPT_KEY, ("guest-session:"+token).encode(),
                     hashlib.sha256).hexdigest()[:32]
@@ -1321,6 +1330,8 @@ def _issue_session(home, scope, username):
     sess[hashlib.sha256(token.encode()).hexdigest()] = {
         "scope": scope, "username": username, "t": _stamp(),
         "exp": _now().timestamp() + 30 * 86400}
+    mine = [k for k, v in sess.items() if v.get("scope") == scope]
+    for k in mine[:-5]: sess.pop(k, None)
     while len(sess) > 500: sess.pop(next(iter(sess)))
     return token
 _auth_fails = {}
@@ -1356,8 +1367,8 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
     username = str(username or "").strip(); password = str(password or "")
     if not _USERNAME_RE.match(username):
         raise ValueError("username must be 3-32 letters, numbers, _ . -")
-    if action != "reset_password" and len(password) < 8:
-        raise ValueError("password must be at least 8 characters")
+    if action != "reset_password" and not (8 <= len(password) <= 128):
+        raise ValueError("password must be 8-128 characters")
     key = username.lower()
     if action in ("login", "reset_password", "delete_account", "change_password"):
         _auth_gate(key)
@@ -1427,6 +1438,8 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
                              "created": _stamp()}
         elif action == "login":
             rec = accounts.get(key)
+            if not rec:
+                _pw_hash(password, "00" * 16)  # timing parity, no enumeration
             if not rec or not hmac.compare_digest(
                     _pw_hash(password, rec["salt"]), rec["hash"]):
                 _auth_fail(key)
@@ -2312,6 +2325,11 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             try: reply=tool_news()
             except Exception: reply="News feed unreachable right now."
             tool="news"
+        elif _BIRTH_RE.search(msg) and not (is_owner or username):
+            reply = ("Tool-birth ships real code to GitHub, so it needs an "
+                     "account — create one above (20 seconds) and ask again. "
+                     "Everything else works as guest.")
+            tool = "devon.birth-gated"
         elif re.search(r"pull requests|\bprs?\b", low):
             try: reply=tool_github("prs", is_owner)
             except Exception: reply="GitHub connector unreachable right now."
@@ -2850,7 +2868,7 @@ async function judgeGo(){const jout=document.getElementById("jout");
  jout.textContent="Sealing, sabotaging, checking…";
  try{const r=await fetch("/api/judge",{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({action:"judge",mode:document.getElementById("jmode").value,
-  content:document.getElementById("jcontent").value,name:"judge-demo",op_id:"ui-"+Date.now()})});
+  content:document.getElementById("jcontent").value,name:"judge-demo",session:sid,op_id:"ui-"+Date.now()})});
   const d=await r.json();
   jout.textContent=(d.caught?"Caught ✓":"NOT caught ✗")+" · "+d.mode+" · findings: "
    +((d.findings||[]).join(", ")||"none")+" · "+(d.repaired?"repaired from vault":"repair refused")
@@ -3171,13 +3189,24 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 </body></html>
 """
 
+_rate = {}
+def _rate_ok(key, limit, window):
+    now = _time.time()
+    hits = [t for t in _rate.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        _rate[key] = hits; return False
+    hits.append(now); _rate[key] = hits
+    if len(_rate) > 5000: _rate.clear()
+    return True
 class H(BaseHTTPRequestHandler):
+    timeout = 30
     def _send(self, code, body, ctype="application/json; charset=utf-8"):
         b = body if isinstance(body, bytes) else body.encode("utf-8")
         self.send_response(code)
         self.send_header("content-type", ctype)
         self.send_header("content-length", str(len(b)))
         self.send_header("x-content-type-options", "nosniff")
+        self.send_header("x-frame-options", "DENY")
         self.send_header("referrer-policy", "no-referrer")
         self.send_header("permissions-policy", "microphone=(self)")
         self.send_header("cache-control", "no-store")
@@ -3190,6 +3219,9 @@ class H(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         self._send(code, json.dumps(obj, ensure_ascii=False))
     def do_GET(self):
+        try: self._get()
+        except Exception: self._json(500, {"error": "something broke — try again"})
+    def _get(self):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/": self._send(200, HTML, "text/html; charset=utf-8")
         elif path == "/manifest.webmanifest":
@@ -3229,7 +3261,9 @@ class H(BaseHTTPRequestHandler):
                        self.headers.get("x-devon-owner-key", ""),
                        (qs.get("chat") or [""])[0]))
         elif path == "/api/catalog":
-            self._json(200, {"catalog": CATALOG, "registry": sorted(REGISTRY)})
+            self._json(200, {"catalog": [{k: v for k, v in c.items()
+                             if k != "born_from"} for c in CATALOG],
+                             "registry": sorted(REGISTRY)})
         elif path == "/api/preflight":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             try: self._json(200, video_preflight(
@@ -3274,6 +3308,14 @@ class H(BaseHTTPRequestHandler):
         return d
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
+        limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
+                  "/api/auth": (20, 600), "/api/run": (10, 600),
+                  "/api/judge": (30, 60)}
+        if path in limits and not _rate_ok(ip + path, *limits[path]):
+            return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
+        if "application/json" not in (self.headers.get("content-type") or ""):
+            return self._json(400, {"error": "content-type must be application/json"})
         try:
             d = self._body(4_500_000 if path == "/api/voice" else MAX_BODY)
             if path == "/api/voice":
