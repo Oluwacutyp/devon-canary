@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v11-research-money-health-life")
+                         "doors-v12-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v25-doors11"', src)
-        self.assertIn('"doors-v11-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v26-doors12"', src)
+        self.assertIn('"doors-v12-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -2057,3 +2057,280 @@ class Doors11Breaker(unittest.TestCase):
         mm = self.say("my money")["state"]["doors"]["money"]
         self.assertLess(mm["wishlist_affordable"],
                         len(mm["wishlist"]))
+
+class Doors12(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_installment_lifecycle(self):
+        r = self.say("installment phone 60000 6 months")
+        self.assertEqual(r["tool"], "money.installment")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["installment_monthly_total"], 10000)
+        self.assertEqual(mm["installment_remaining_total"], 60000)
+        self.assertEqual(mm["current"], 100000)
+        self.assertEqual(self.say("installment phone 60000 6 months")
+                         ["tool"], "money.dedupe")
+        r = self.say("paid installment phone")
+        self.assertEqual(r["tool"], "money.installment_paid")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 90000)
+        self.assertEqual(mm["installments"][0]["remaining"], 50000)
+        self.assertEqual(mm["installments"][0]["payments_left"], 5)
+        self.assertEqual(self.say("paid installment phone 999999")
+                         ["tool"], "money.refused")
+        self.say("undo paid installment phone")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000)
+        self.assertEqual(mm["installments"][0]["remaining"], 60000)
+        self.say("paid installment phone 60000")
+        self.assertEqual(self.say("paid installment phone")
+                         ["tool"], "money.dedupe")
+        self.say("forget paid installment phone")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["installments"], [])
+        self.assertEqual(mm["current"], 100000)
+    def test_installment_conflict_next_move(self):
+        self.say("bill rent 95000 due 3rd")
+        self.say("installment phone 60000 6 months")
+        d = self.say("my money")["state"]["doors"]
+        self.assertTrue(any("installments exceed headroom" in c
+                            for c in d["life"]["conflicts"]))
+        self.assertTrue(any("pay installment phone" in m["move"]
+                            for m in d["life"]["next_moves"]))
+    def test_research_format(self):
+        self.say("research solar")
+        r = self.say("research solar format table")
+        self.assertEqual(r["tool"], "research.format")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_formats"], {"table": 1})
+        self.assertEqual(res["pending_queue"][0]["format"], "table")
+        self.assertEqual(res["ready_queue"][0]["format"], "table")
+        self.assertEqual(self.say("research solar format table")
+                         ["tool"], "research.dedupe")
+        self.say("research solar format brief")
+        self.say("undo format solar")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_formats"], {"table": 1})
+        self.say("forget format table")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_formats"], {})
+        self.say("undo format solar")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_formats"], {})
+    def test_body_fat(self):
+        r = self.say("body fat 18.5")
+        self.assertEqual(r["tool"], "health.body_fat")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["body_fat_latest"], 18.5)
+        self.assertIn("body fat 18.5%", self.say("my health")["reply"])
+        self.assertEqual(self.say("body fat 18.5")["tool"],
+                         "health.dedupe")
+        self.assertEqual(self.say("body fat 99")["tool"],
+                         "health.refused")
+        self.say("undo body fat")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["body_fat_latest"])
+        self.say("body fat 20")
+        self.say("forget body fat 20")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["body_fat_latest"])
+    def test_task_waiting(self):
+        self.say("add task alpha")
+        self.say("add task beta")
+        r = self.say("task alpha waiting on ada")
+        self.assertEqual(r["tool"], "life.task_waiting")
+        self.say("task beta waiting on ada")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["waiting_counts"], {"ada": 2})
+        self.assertTrue(any("follow up ada" in m["move"]
+                            for m in life["next_moves"]))
+        self.assertEqual(self.say("task alpha waiting on ada")
+                         ["tool"], "life.dedupe")
+        self.say("task alpha not waiting")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["waiting_counts"], {"ada": 1})
+        self.say("undo task waiting alpha")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["waiting_counts"], {"ada": 2})
+        self.say("forget waiting ada")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["waiting_counts"], {})
+    def test_rule_guards_doors12(self):
+        self.say("never installment")
+        self.assertEqual(
+            self.say("installment phone 60000 6 months")["tool"],
+            "rules.blocked")
+        self.assertEqual(
+            self.say("confirm installment installment phone "
+                     "60000 6 months")["tool"], "money.installment")
+        self.say("never pay")
+        self.assertEqual(self.say("paid installment phone")["tool"],
+                         "rules.blocked")
+        self.assertEqual(
+            self.say("confirm pay paid installment phone")["tool"],
+            "money.installment_paid")
+        self.say("research solar")
+        self.say("never format")
+        self.assertEqual(
+            self.say("research solar format table")["tool"],
+            "rules.blocked")
+        self.assertEqual(
+            self.say("confirm format research solar format table")
+            ["tool"], "research.format")
+        self.say("never log body fat")
+        self.assertEqual(self.say("body fat 18")["tool"],
+                         "rules.blocked")
+        self.assertEqual(
+            self.say("confirm body fat body fat 18")["tool"],
+            "health.body_fat")
+        self.say("add task alpha")
+        self.say("never waiting")
+        self.assertEqual(
+            self.say("task alpha waiting on ada")["tool"],
+            "rules.blocked")
+        self.assertEqual(
+            self.say("confirm waiting task alpha waiting on ada")
+            ["tool"], "life.task_waiting")
+    def test_sanitize_doors12_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "body_fat", "text": "body fat 18%",
+                        "value": 19, "id": "abcd1234"},
+                       {"kind": "body_fat", "text": "body fat 18%",
+                        "value": 18, "id": "abcd5678"}],
+            "money": [{"kind": "installment", "label": "phone",
+                       "amount": 60000, "months": 6,
+                       "paid_amount": 999999, "id": "abcd9012"},
+                      {"kind": "installment", "label": "bad",
+                       "amount": 100, "months": 1,
+                       "id": "abcd3456"}],
+            "research": [{"query": "solar",
+                          "status":
+                          "research_unavailable_no_source_door",
+                          "format": "essay", "sources": []}],
+            "tasks": [{"text": "alpha",
+                       "waiting_on": "secret token"},
+                      {"text": "beta", "waiting_on": "ada"}]},
+            "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me)
+        self.assertEqual(len(mm["installments"]), 1)
+        self.assertEqual(mm["installments"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["format"], "")
+        self.assertEqual(me["tasks"][0]["waiting_on"], "")
+        self.assertEqual(me["tasks"][1]["waiting_on"], "ada")
+    def test_compound_doors12_refused(self):
+        self.say("research solar")
+        self.say("add task alpha")
+        for ask in ("installment phone 60000 6 months and "
+                    "expense x 5",
+                    "installment phone 60000",
+                    "research solar format essay",
+                    "research solar format table and cancel it",
+                    "body fat 18 and slept 5 hours",
+                    "task alpha waiting on ada tomorrow",
+                    "task alpha waiting",
+                    "paid installment phone tomorrow"):
+            self.assertEqual(self.say(ask)["tool"],
+                             "doors.refused-compound", ask)
+
+class Doors12Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_clear_format_and_drop_guard(self):
+        self.say("research solar")
+        self.say("research solar format table")
+        r = self.say("research solar clear format")
+        self.assertEqual(r["tool"], "research.format")
+        self.assertEqual(
+            r["state"]["doors"]["research"]["research_formats"], {})
+        self.say("installment phone 60000 6 months")
+        self.say("never installment")
+        self.assertEqual(self.say("drop installment phone")["tool"],
+                         "rules.blocked")
+        self.assertEqual(
+            self.say("confirm installment drop installment phone")
+            ["tool"], "money.installment_drop")
+    def test_waiting_future_negation_refused(self):
+        self.say("add task alpha")
+        for ask in ("task alpha waiting on ada next week",
+                    "task alpha waiting on ada on friday",
+                    "task alpha waiting on ada later",
+                    "task alpha waiting on not ada",
+                    "task alpha waiting on no one"):
+            self.assertEqual(self.say(ask)["tool"],
+                             "doors.refused-compound", ask)
+    def test_forget_waiting_person_no_resurrect(self):
+        self.say("add task alpha")
+        self.say("task alpha waiting on ada")
+        self.say("task alpha waiting on bob")
+        self.say("forget waiting bob")
+        r = self.say("undo task waiting alpha")
+        life = r["state"]["doors"]["life"]
+        self.assertEqual(life["waiting_counts"], {})
+    def test_forget_installment_exact_expense(self):
+        self.say("installment phone 60000 6 months")
+        self.say("paid installment phone 10000")
+        self.say("expense phone 10000")
+        r = self.say("forget paid installment phone")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual(mm["installments"], [])
+        self.assertEqual(mm["current"], 90000)
+        self.say("installment phone 60000 6 months")
+        self.say("paid installment phone 10000")
+        r = self.say("forget installment")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual(mm["installments"], [])
+        self.assertEqual(mm["current"], 90000)
+    def test_dedupe_partial_and_renewal_active(self):
+        self.say("installment phone 60000 6 months")
+        self.say("paid installment phone 10000")
+        self.assertEqual(
+            self.say("installment phone 60000 6 months")["tool"],
+            "money.dedupe")
+        self.say("paid installment phone 50000")
+        self.assertEqual(
+            self.say("installment phone 60000 6 months")["tool"],
+            "money.installment")
+        self.assertEqual(self.say("paid installment phone")["tool"],
+                         "money.installment_paid")
+        self.assertEqual(self.say("drop installment phone")["tool"],
+                         "money.installment_drop")
+    def test_undo_format_dead_receipt_named(self):
+        self.say("research solar"); self.say("research lunar")
+        self.say("research lunar format brief")
+        self.say("research solar format table")
+        self.say("cancel research solar")
+        r = self.say("undo format")
+        self.assertIn("Undo blocked", r["reply"])
+        self.assertEqual(
+            r["state"]["doors"]["research"]["research_formats"],
+            {"brief": 1})
+    def test_sanitize_breaker_junk(self):
+        me = app._sanitize_me({
+            "money": [
+                {"kind": "installment", "label": "api key",
+                 "amount": 60000, "months": 6, "id": "abcd1111"},
+                {"kind": "installment", "label": "phone",
+                 "amount": 60000, "months": 6,
+                 "paid_amount": 10000, "id": "abcd2222"},
+                {"kind": "installment", "label": "phone",
+                 "amount": 60000, "months": 6,
+                 "paid_amount": 10000, "id": "abcd3333"}],
+            "health": [
+                {"kind": "body_fat", "text": "body fat 18%",
+                 "value": 18, "id": "abcd4444",
+                 "t": "2026-12-28T00:00:00Z"},
+                {"kind": "body_fat", "text": "body fat 18%",
+                 "value": 18, "id": "abcd5555",
+                 "t": "2026-12-28T01:00:00Z"}],
+            "tasks": [{"text": "a", "waiting_on": " Ada "},
+                      {"text": "b", "waiting_on": "ada"}]},
+            "guest:x")
+        self.assertEqual(len(me["money"]), 1)
+        self.assertEqual(len(me["health"]), 1)
+        self.assertEqual([t["waiting_on"] for t in me["tasks"]],
+                         ["ada", "ada"])

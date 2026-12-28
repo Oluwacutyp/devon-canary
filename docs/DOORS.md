@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v25 doors11)
+# Doors — research / money / health / life-day (v26 doors12)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v25-doors11`,
-`doors: doors-v11-research-money-health-life`. State: `state.doors`,
+`day: today-board-v26-doors12`,
+`doors: doors-v12-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -281,3 +281,28 @@ ready batch next move (blocked/deferred excluded), undo/forget
 precise. Rule guard splits wishlist vs bought and tag vs
 research; compound/question/negation/subject/future guards
 extended for all four.
+
+## Doors12 additions
+
+Money: `installment phone 60000 6 months` /
+`paid installment phone [10000]` / `drop installment phone`
+installment lifecycle — monthly = ceil(amount/months),
+remaining/payments-left surfaced, not spent until paid logs the
+expense once (default one month), overpay and fully-paid
+refused/deduped named, installment-monthly-exceeds-headroom
+conflict, pay next move, undo paid restores remaining + removes
+expense, undo create blocked while payments exist, forget
+installment/paid precise; seed excluded. Research: `research X
+format table|brief|list|timeline|comparison` / `clear format`
+(exact-or-ambiguous pending, format in pending/ready queues +
+`research_formats` counts, sourced row inherits format,
+undo/forget precise), still
+`research_unavailable_no_source_door`, never faked. Health:
+`body fat 18.5` (3-60%, latest + 48h average, same-day exact
+dedupe, tracking not diagnosis, no threshold verdict,
+text/value mismatch dropped on sanitize). Life: `task alpha
+waiting on ada` / `task alpha not waiting`, `waiting_tasks` +
+`waiting_counts` surface, follow-up next move,
+waiting-plus-deadline conflict, undo/forget precise. Rule guard
+splits installment vs paid and format vs research; compound/
+question/negation/subject/future guards extended for all four.
