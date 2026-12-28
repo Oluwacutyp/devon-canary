@@ -5194,6 +5194,88 @@ def start_background():
         _bg_thread = threading.Thread(target=_background_loop, daemon=True)
         _bg_thread.start()
     return _bg_thread
+# --- Automation wake (Sprites cron) -------------------------------------
+# POST /api/automation/wake wakes a sleeping Sprite on schedule and runs
+# one background pass (due reminders, watches, proactive daily check).
+# Fail-closed: DEVON_AUTOMATION=1 + strong DEVON_AUTOMATION_KEY (>=32,
+# mixed) in Sprite env only; header X-Devon-Automation-Key, JSON nonce
+# unique per run. Receipt is HMAC-signed (receipt key); planted/unsigned
+# home fields earn nothing in automation_status(). Replay of a nonce
+# returns the same receipt; at most one new wake/minute. Key never
+# stored or echoed. Cron install/deploy are operator hand steps.
+_auto_failures = []
+def _automation_key_ok(k):
+    return isinstance(k, str) and len(k) >= 32 and len(set(k)) >= 8 and \
+        sum(bool(re.search(c, k)) for c in (r"[a-z]", r"[A-Z0-9]", r"[^A-Za-z0-9]")) >= 2
+def _automation_configured():
+    return os.environ.get("DEVON_AUTOMATION") == "1" and \
+        _automation_key_ok(os.environ.get("DEVON_AUTOMATION_KEY", ""))
+def _automation_receipt_ok(r):
+    if not isinstance(r, dict): return False
+    core = {k: r.get(k) for k in ("action", "source", "wake_at", "nonce_hash", "seq", "fired")}
+    return r.get("action") == "proactive.wake" and \
+        isinstance(r.get("wake_at"), (int, float)) and \
+        hmac.compare_digest(str(r.get("sig") or ""), sign(core))
+def automation_status():
+    last = None
+    try:
+        r = (load_home().get("automation") or {}).get("last_receipt")
+        if _automation_receipt_ok(r): last = r
+    except Exception: pass
+    fresh = bool(last) and (_now().timestamp() - float(last["wake_at"])) <= 36 * 3600
+    return {"configured": _automation_configured(),
+            "endpoint": "/api/automation/wake",
+            "recorded_signed_receipt": bool(last),
+            "fresh_within_36h": fresh,
+            "last_wake_at": last["wake_at"] if last else None,
+            "seq": last["seq"] if last else 0,
+            "blocker": None if fresh else
+                ("proactive_automation_not_recorded" if _automation_configured()
+                 else "proactive_automation_not_configured")}
+def automation_wake_api(key, nonce, session=None):
+    if not _automation_configured():
+        return 503, {"ok": False, "error": "automation_not_configured",
+                     "automation": automation_status()}
+    if session not in (None, ""):
+        return 403, {"ok": False, "error": "automation_owner_only"}
+    now = _now().timestamp()
+    _auto_failures[:] = [t for t in _auto_failures if now - t < 600]
+    want = os.environ["DEVON_AUTOMATION_KEY"].encode()
+    if not isinstance(key, str) or not hmac.compare_digest(key.encode(), want):
+        _auto_failures.append(now)
+        if len(_auto_failures) >= 10:
+            return 429, {"ok": False, "error": "automation_rate_limited"}
+        return 401, {"ok": False, "error": "automation_unauthorized"}
+    if not isinstance(nonce, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", nonce):
+        return 400, {"ok": False, "error": "automation_nonce_required"}
+    nh = h(nonce)
+    with _home_lock:
+        home = load_home(); auto = home.setdefault("automation", {})
+        nonces = [n for n in auto.get("nonces") or [] if isinstance(n, dict)]
+        last = auto.get("last_receipt")
+        if any(n.get("h") == nh for n in nonces) and _automation_receipt_ok(last) \
+                and last.get("nonce_hash") == nh:
+            return 200, {"ok": True, "replayed": True,
+                         "wake_receipt": last, "wake_receipt_seq": last["seq"],
+                         "automation": automation_status()}
+        if _automation_receipt_ok(last) and now - float(last["wake_at"]) < 60:
+            return 429, {"ok": False, "error": "automation_rate_limited",
+                         "automation": automation_status()}
+    fired = background_tick()
+    with _home_lock:
+        home = load_home(); auto = home.setdefault("automation", {})
+        seq = int(auto.get("seq") or 0) + 1
+        core = {"action": "proactive.wake", "source": "sprites-cron",
+                "wake_at": int(now), "nonce_hash": nh, "seq": seq,
+                "fired": fired}
+        receipt = {**core, "sig": sign(core)}
+        auto.update(seq=seq, last_receipt=receipt,
+                    nonces=([n for n in auto.get("nonces") or []
+                             if isinstance(n, dict)][-99:] + [{"h": nh, "seq": seq}]))
+        save_home(home)
+    return 200, {"ok": True, "replayed": False, "wake_receipt": receipt,
+                 "wake_receipt_seq": seq, "fired": fired,
+                 "automation": automation_status()}
 def watch_action(action, session="", owner_key="", url="", label="",
                  watch_id="", interval_min=60):
     scope, _o = scope_of(session, owner_key)
@@ -7328,7 +7410,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth-v8",
-                             "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -7391,7 +7473,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/receipt": (30, 60)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -7470,6 +7552,11 @@ class H(BaseHTTPRequestHandler):
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("url", ""), d.get("label", ""),
                            d.get("watch_id", ""), d.get("interval_min", 60)))
+            elif path == "/api/automation/wake":
+                code, out = automation_wake_api(
+                    self.headers.get("x-devon-automation-key", ""),
+                    d.get("nonce", ""), d.get("session"))
+                self._json(code, out)
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
