@@ -17,9 +17,9 @@ global.navigator={}; // no Web Locks: bakery path
 class Web32(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32",SRC)
-  self.assertIn("const C='devon-v15';",SRC)
+  self.assertIn("const C='devon-v16';",SRC)
   self.assertIn("_intentSeen",SRC)  # frozen/demoted intent priority
-  self.assertIn("_ls>=_now+2000000&&d.seq<_ls",SRC)  # poison recovery
+  self.assertIn("_ls>=_now+1500000&&d.seq<_ls",SRC)  # poison recovery
   self.assertIn("switch-ack",SRC)
  def test_root_common_twins(self):
   # Common prefix '/' is an ancestor of home: independent, not 1.

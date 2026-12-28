@@ -52,7 +52,7 @@ console.log("cache-bind ok")"""
   self.assertIn("function flushOutbox(){return kvLock(_flushOutbox)}",SRC)
   self.assertIn("e.waitUntil(kvLock(async()=>{",SRC)
   self.assertIn("setTimeout(()=>_ac.abort(),30000)",SRC)
-  self.assertIn("const C='devon-v15';",SRC)
+  self.assertIn("const C='devon-v16';",SRC)
  def test_toast_switch_clear(self):
   self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();",SRC)
   self.assertIn('el.textContent=String(t==null?"":t).slice(0,300)',SRC)
@@ -62,8 +62,8 @@ console.log("cache-bind ok")"""
   # web21: legacy session post only inside swSwitch, after outbox
   self.assertEqual(SRC.count('postMessage({type:"session",session:session,seq:_seq})'),1)
   # web21: one legacy empty-outbox clear for old SWs, inside swSwitch
-  self.assertEqual(SRC.count('postMessage({type:"outbox",session:session,outbox:outbox||[],seq:_seq}'),1)
-  self.assertEqual(SRC.count('postMessage({type:"switch"'),1)  # web21: only swSwitch posts switch
+  self.assertEqual(SRC.count('postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq}'),1)
+  self.assertEqual(SRC.count('const _swm={type:"switch"'),1)  # web34: only swSwitch posts switch (outbox omitted when corrupt)
   self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
   # B2: abort covers body parse; idb always settles; notification raced
   self.assertIn("d=await r.json()}finally{if(_at)clearTimeout(_at)}",SRC)

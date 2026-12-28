@@ -16,10 +16,10 @@ global.navigator={}; // no Web Locks: bakery path
 class Web33(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-waitcap+sw-floor2s+retry-intent-v33",SRC)
-  self.assertIn("const C='devon-v15';",SRC)
+  self.assertIn("const C='devon-v16';",SRC)
   self.assertIn("_now-_seen.seen>45000",SRC)  # waiting presence cap
-  self.assertIn("_ls>=_now+2000000&&d.seq<_ls",SRC)  # floor exactly +2s
-  self.assertIn("d.seq<_now-1000000",SRC)  # recovery <=1s fresh
+  self.assertIn("_ls>=_now+1500000&&d.seq<_ls",SRC)  # floor exactly +2s
+  self.assertIn("d.seq<_now-500000",SRC)  # recovery <=1s fresh
   self.assertIn("malformed legacy: no honour",SRC)
  def test_held_old_t_and_malformed_legacy(self):
   node=shutil.which("node")

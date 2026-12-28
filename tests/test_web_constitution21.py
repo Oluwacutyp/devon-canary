@@ -35,7 +35,7 @@ class Web21(unittest.TestCase):
  def test_pending_lock_and_recheck(self):
   self.assertIn("No kvLock across the fetch",SRC);self.assertIn("setTimeout(()=>_ac2.abort(),15000)",SRC)
   self.assertIn("if((await kvGet('session'))!==sess)return;",SRC)
-  self.assertIn("const C='devon-v15';",SRC)
+  self.assertIn("const C='devon-v16';",SRC)
  def test_cache_stale_tab_and_expiry_render(self):
   self.assertIn("const _ce=Date.now()+259200000",SRC)
   self.assertIn("const _mine=c&&sid&&c.bind===cacheBind(sid)",SRC)
@@ -60,7 +60,7 @@ console.log("stale-tab ok")"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("stale-tab ok",r.stdout)
  def test_oldsw_clear_and_toast_gen(self):
-  self.assertIn('w.postMessage({type:"outbox",session:session,outbox:outbox||[],seq:_seq})',SRC)
+  self.assertIn('w.postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq})',SRC)
   self.assertIn('w.postMessage({type:"session",session:session,seq:_seq})',SRC)
   self.assertIn("_expiredSid=sid;_acctGen++;",SRC)
   self.assertIn('toast("Connector vaulted 🔌",gen0)',SRC)
