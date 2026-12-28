@@ -7679,7 +7679,11 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         else:
             reply,tool=(f"I don't have your {m.group(1)} stored yet — teach me: 'remember my {m.group(1)} is …'"),"memory.recall"
         m=None
-    elif (facet := _facet_chat(me, msg, low)) is not None:
+    elif not re.search(r"research desk|money desk|life ops|"
+                       r"repo rescue|create studio|memory vault|"
+                       r"health & study|do my day|research .{8,}",
+                       low) and \
+            (facet := _facet_chat(me, msg, low)) is not None:
         reply, tool = facet; m = None
     elif (m := re.match(r"never\s+(.+?)[.!]?$", low)):
         rule = m.group(1).strip(); m = None

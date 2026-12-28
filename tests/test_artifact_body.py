@@ -118,6 +118,17 @@ class ArtifactBody(unittest.TestCase):
         # idempotent
         again = app._artifact_rows(me)[0]
         self.assertEqual(again["content"], art["content"])
+    def test_research_door_not_hijacked_by_facet(self):
+        # "cite sources" must not trigger the citation facet refusal
+        with mock.patch.object(app, "tool_research",
+                               return_value=EVIDENCE), \
+             mock.patch.object(app, "groq_chat",
+                               side_effect=RuntimeError("down")):
+            d = app.chat(KILLERS)
+        self.assertNotIn("refused-compound", d["tool"], d["reply"])
+        self.assertTrue(d["state"]["artifacts"], d["reply"])
+        self.assertIn("Mark Stoermer",
+                      d["state"]["artifacts"][0]["content"])
     def test_ui_renders_plan_folded_separate_from_body(self):
         self.assertIn("Plan & thinking", app.HTML)
         self.assertIn("a.plan", app.HTML)
