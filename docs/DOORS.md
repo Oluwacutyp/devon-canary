@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v18 doors4)
+# Doors — research / money / health / life-day (v19 doors5)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v18-doors4`,
-`doors: doors-v4-research-money-health-life`. State: `state.doors`,
+`day: today-board-v19-doors5`,
+`doors: doors-v5-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -128,3 +128,23 @@ recurrence (calendar-clamped) and `move reminder X to tomorrow`
 with undo. `weekly review` is a deterministic cross-door summary;
 research still named unavailable, money local seed-excluded,
 health tracking not diagnosis.
+
+## Doors5 additions
+
+Money: `subscription netflix 4500 monthly due 5th` tracked as a
+monthly subscription counted in bills due / after-bills /
+projection (seed excluded), deduped by label, `cancel
+subscription netflix` exact-or-ambiguous with undo restoring the
+row; subscriptions + monthly total in `state.doors.money`.
+Research: `snooze research X until tomorrow/friday/next week`
+moves the queue deadline (exact-or-ambiguous, future only,
+snoozes counted, undo restores due/snoozes) — still
+`research_unavailable_no_source_door`, never faked. Health:
+`blood pressure 120/80` and `resting heart rate 58` logged with
+question/negation guards, latest in surface/read/weekly;
+tracking, not diagnosis, no threshold verdict. Life: `defer
+task X to tomorrow` (exact-or-ambiguous, future only, plan moves
+deferred last even vs urgent/lighten, back-in-plan named when
+window ends, undo restores) and `focus block 90 minutes
+tomorrow` held reminder (5–480 min, fires only on wake
+surfacing, held ≠ fired).

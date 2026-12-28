@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v4-research-money-health-life")
+                         "doors-v5-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v18-doors4"', src)
-        self.assertIn('"doors-v4-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v19-doors5"', src)
+        self.assertIn('"doors-v5-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -329,7 +329,7 @@ class Doors2Breaker(unittest.TestCase):
         app.chat("remind me to pay rent tomorrow", sid)
         r = app.chat("done reminder a", sid)
         self.assertEqual(r["tool"], "life.refused")
-        self.assertEqual(len(r["state"]["reminders"]), 2)
+        self.assertEqual(len(r["state"]["today"]["reminders"]), 2)
         home = app.load_home()
         scope = [k for k in home["scopes"] if k.startswith("guest:")][0]
         for r in home["scopes"][scope]["reminders"]:
@@ -347,7 +347,7 @@ class Doors2Breaker(unittest.TestCase):
         sid = app.chat("remind me to take medication every day at 8am")["state"]["session"]
         r = app.chat("done reminder medication", sid)
         self.assertIn("series kept", r["reply"])
-        self.assertEqual(len(r["state"]["reminders"]), 1)
+        self.assertEqual(len(r["state"]["today"]["reminders"]), 1)
         sid2 = app.chat("remind me to call mum in 7 days")["state"]["session"]
         s = app.chat("snooze mum 1 hour", sid2)
         self.assertEqual(s["tool"], "life.refused")
@@ -721,3 +721,138 @@ class Doors4Breaker(unittest.TestCase):
         r = self.say("remind me to file annual report tomorrow")
         self.assertNotIn("recurring yearly", r["reply"])
         self.assertIn("annual report", r["reply"])
+class Doors5(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_subscription_counts_cancel_undo(self):
+        r = self.say("subscription netflix 4500 monthly due 5th")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual(mm["subscriptions_monthly_total"], 4500)
+        self.assertEqual(mm["bills_due_total"], 4500)
+        self.assertEqual(self.say(
+            "subscription netflix 4500 monthly")["tool"],
+            "money.dedupe")
+        self.say("subscription gym app 2000 monthly")
+        r = self.say("cancel subscription netflix")
+        self.assertEqual(r["state"]["doors"]["money"]
+                         ["subscriptions_monthly_total"], 2000)
+        self.say("undo money")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["subscriptions_monthly_total"], 6500)
+    def test_research_snooze_undo(self):
+        self.say("research solar panels by friday")
+        r = self.say("snooze research solar panels until tomorrow")
+        q = r["state"]["doors"]["research"]["pending_queue"][0]
+        self.assertEqual(q["snoozes"], 1)
+        self.assertFalse(q["overdue"])
+        self.say("undo research")
+        q = self.say("my research")["state"]["doors"]["research"][
+            "pending_queue"][0]
+        self.assertEqual(q["snoozes"], 0)
+    def test_bp_hr_tracking_guards(self):
+        r = self.say("blood pressure 120/80, resting heart rate 58")
+        h = r["state"]["doors"]["health"]
+        self.assertEqual(h["bp_latest"], "120/80")
+        self.assertEqual(h["heart_rate_latest"], 58)
+        self.say("what is blood pressure 200/120?")
+        self.say("no blood pressure 200/120 today")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["bp_latest"], "120/80")
+    def test_defer_and_focus(self):
+        self.say("add task alpha"); self.say("add task beta")
+        r = self.say("defer task alpha to tomorrow")
+        self.assertEqual(len(r["state"]["doors"]["life"]
+                             ["deferred_tasks"]), 1)
+        r = self.say("plan my day")
+        texts = [t["text"] for t in r["state"]["tasks"]]
+        self.assertEqual(texts[-1], "alpha")
+        self.say("undo plan"); self.say("undo task")
+        r = self.say("my money")
+        self.assertEqual(r["state"]["doors"]["life"]
+                         ["deferred_tasks"], [])
+        r = self.say("focus block 90 minutes tomorrow")
+        self.assertEqual(r["tool"], "life.focus_block")
+        self.assertIn("held is not fired", r["reply"])
+        self.assertEqual(self.say("focus block 2 minutes")["tool"],
+                         "life.refused")
+class Doors5Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_sub_amount_yearly_compound(self):
+        r = self.say("subscription netflix 4500 monthly due 5")
+        self.assertEqual(r["state"]["doors"]["money"]
+                         ["subscriptions_monthly_total"], 4500)
+        self.assertEqual(self.say("subscription spotify due 5")
+                         ["tool"], "money.refused")
+        self.assertEqual(self.say("subscription gym 54000 yearly")
+                         ["tool"], "money.refused")
+        self.assertEqual(self.say(
+            "subscription hulu 4500 and blood pressure 120/80")
+            ["tool"], "money.refused-compound")
+        self.assertEqual(self.say(
+            "subscription gym 2000 monthly, don't track it")
+            ["tool"], "money.refused-compound")
+    def test_undo_vocab_specific(self):
+        self.say("subscription netflix 4500 monthly")
+        self.say("bill rent 80000 due 3rd")
+        self.say("undo subscription")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["subscriptions_monthly_total"], 0)
+        self.assertEqual(mm["bills_due_total"], 80000)
+        self.say("research solar panels")
+        self.say("snooze research solar panels until tomorrow")
+        self.assertIn("research.snooze",
+                      self.say("undo snooze research")["reply"])
+        self.say("add task alpha")
+        self.say("defer task alpha to tomorrow")
+        self.assertIn("life.task_defer",
+                      self.say("undo defer task")["reply"])
+        self.say("subscription netflix 4500 monthly")
+        self.say("cancel subscription netflix")
+        self.say("undo cancel subscription")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["subscriptions_monthly_total"], 4500)
+    def test_focus_garbage_past_compound(self):
+        for t in ("focus block 90 minutes yesterday",
+                  "focus block 90 minutes banana",
+                  "focus block 90 minutes 2020-01-01",
+                  "focus block 30 minutes tomorrow, don't"):
+            self.assertIn(self.say(t)["tool"],
+                          ("life.refused", "life.refused-compound"), t)
+    def test_bp_subject_future_forget(self):
+        self.say("mum's blood pressure 120/80")
+        self.say("her heart rate 58")
+        self.say("blood pressure 130/85 tomorrow")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["bp_latest"])
+        self.assertIsNone(h["heart_rate_latest"])
+        self.say("blood pressure 120/80 and remind me to call mum tomorrow")
+        r = self.say("my health")
+        self.assertEqual(r["state"]["doors"]["health"]["bp_latest"],
+                         "120/80")
+        self.assertTrue(any("call mum" in x for x in
+                            r["state"]["today"]["reminders"]))
+        self.say("forget blood pressure")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["bp_latest"])
+        self.say("subscription netflix 4500 monthly")
+        self.say("forget subscription netflix")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["subscriptions_monthly_total"], 0)
+    def test_prioritize_clears_defer_snooze_nextmove(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.say("defer task alpha to tomorrow")
+        self.say("prioritize task alpha")
+        r = self.say("plan my day")
+        self.assertEqual(r["state"]["today"]["open_tasks"][0],
+                         "alpha")
+        self.say("research solar panels")
+        self.say("make research solar panels urgent")
+        self.say("snooze research solar panels until tomorrow")
+        moves = self.say("plan my day")["state"]["doors"]["life"][
+            "next_moves"]
+        self.assertFalse(any("solar" in m["move"] for m in moves))
