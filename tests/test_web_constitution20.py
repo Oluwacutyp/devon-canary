@@ -5,9 +5,9 @@ import app
 SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
 class Web20(unittest.TestCase):
  def test_cache_expiry_bind_caps(self):
-  self.assertIn("{v:25,exp:exp,bind:cacheBind(cs),",SRC)
+  self.assertIn("{v:26,exp:exp,bind:cacheBind(cs),",SRC)
   self.assertIn("_ct=(st.tasks||[]).slice(-50).map",SRC)
-  self.assertIn("if(!c||c.v!==25||!sid||!_bk||typeof c.exp!==\"number\"",SRC)
+  self.assertIn("if(!c||c.v!==26||!sid||!_bk||typeof c.exp!==\"number\"",SRC)
   self.assertIn("compare-and-delete",SRC)
  def test_cache_bind_executed_in_node(self):
   node=shutil.which("node")
@@ -21,13 +21,13 @@ global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeI
 store["devon-state-cache"]=JSON.stringify({wallet:5,tasks:[],notes:[],facts:["x"]});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"legacy");
 // bound + unexpired accepted
-const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:25,exp:_e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:26,exp:_e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState().wallet===7,"bound ok");
 // other account sid: refused + cleared (shared device)
 sid="auth-token-bbb";console.assert(cachedState()===null&&("devon-state-cache" in store),"cross-acct refused, kept for owner (web21)");
 // expired refused + cleared
 sid="guest-token-aaa";
-store["devon-state-cache"]=JSON.stringify({v:25,exp:Date.now()-1,bind:cacheBind(sid),mac:"x",wallet:7});
+store["devon-state-cache"]=JSON.stringify({v:26,exp:Date.now()-1,bind:cacheBind(sid),mac:"x",wallet:7});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"expired");
 // bind is not the sid and differs per sid
 console.assert(cacheBind("a")!==cacheBind("b")&&!cacheBind(sid).includes(sid),"bind tag");
@@ -51,7 +51,7 @@ console.log("cache-bind ok")"""
   self.assertIn("function flushOutbox(){return kvLock(_flushOutbox)}",SRC)
   self.assertIn("e.waitUntil(kvLock(async()=>{",SRC)
   self.assertIn("setTimeout(()=>_ac.abort(),30000)",SRC)
-  self.assertIn("const C='devon-v9';",SRC)
+  self.assertIn("const C='devon-v10';",SRC)
  def test_toast_switch_clear(self):
   self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();",SRC)
   self.assertIn('el.textContent=String(t==null?"":t).slice(0,300)',SRC)

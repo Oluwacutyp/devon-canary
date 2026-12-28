@@ -65,22 +65,22 @@ class Web24(unittest.TestCase):
 let sid="auth-token-aaa";const store={};_cacheBkMem="bk-scope-home";
 global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
 const e=Date.now()+60000;
-const put=(bk,v)=>{store["devon-state-cache"]=JSON.stringify({v:v||25,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,bk,e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]})};
-put("bk-scope-home");console.assert(cachedState().wallet===7,"v25 bk ok");
+const put=(bk,v)=>{store["devon-state-cache"]=JSON.stringify({v:v||26,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,bk,e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]})};
+put("bk-scope-home");console.assert(cachedState().wallet===7,"v26 bk ok");
 // sid-knowing writer without the scope/home bind cannot forge
 put("");console.assert(cachedState()===null,"sid-only forge refused");
 put("bk-other-scope");console.assert(cachedState()===null,"wrong scope refused");
 put("bk-scope-home",24);console.assert(cachedState()===null,"v24 refused");
 _cacheBkMem="";put("bk-scope-home");
 console.assert(cachedState()===null,"missing bk refused");
-console.log("cache-v25 ok")"""
+console.log("cache-v26 ok")"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
-  self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-v25 ok",r.stdout)
+  self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-v26 ok",r.stdout)
  def test_swseq_sessionlock_health(self):
   self.assertIn("kvGetE('switchsession')",SRC)
   self.assertIn("else if(_lss!==null&&_ds!==_lss)return;",SRC)
   self.assertIn("kvGetE('switchsession')",SRC)
   self.assertIn('w.postMessage({type:"outbox",session:session,outbox:outbox||[],seq:_seq})',SRC)
-  self.assertIn("const C='devon-v9';",SRC)
+  self.assertIn("const C='devon-v10';",SRC)
   self.assertIn("sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24",SRC)
 if __name__=="__main__":unittest.main()

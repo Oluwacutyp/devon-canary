@@ -1455,6 +1455,20 @@ def _sunset_key(home_key=None):
     if not home_key: return None
     return hashlib.sha256(("legacy-sunset:" + home_key)
                           .encode()).hexdigest()[:16]
+def _sunset_anchor(home=None):
+    anchor = os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
+    if anchor is None:
+        home = home or os.path.realpath(HOME_FILE)
+        tmp = os.path.realpath(tempfile.gettempdir())
+        if home == tmp or home.startswith(tmp + os.sep): return None
+        anchor = os.path.expanduser("~")
+    if not anchor: return None
+    anchor = os.path.expanduser(anchor)
+    if not os.path.isabs(anchor):  # relative: vs user home, never cwd
+        anchor = os.path.join(os.path.expanduser("~"), anchor)
+    anchor = os.path.realpath(anchor)
+    if os.path.exists(anchor) and not os.path.isdir(anchor): return None
+    return anchor
 def _sunset_paths(home_key=None):
     # Marker lives outside HOME_FILE in several places: restoring a
     # pre-marker HOME/.bak (or one sidecar path being unwritable)
@@ -1471,18 +1485,15 @@ def _sunset_paths(home_key=None):
         paths.append(os.path.join(d, ".devon-legacy-sunset-" + k))
         parent = os.path.dirname(os.path.realpath(d)) or "."
         paths.append(os.path.join(parent, ".devon-legacy-sunset-" + k))
-        # Grandparent + user-home anchor: restoring the home under a
-        # different parent (same machine/user) must not re-arm legacy
-        # sigs. Anchor dir overridable; skipped for tmp homes so test
-        # homes never write into the real user home.
-        paths.append(os.path.join(
-            os.path.dirname(os.path.realpath(parent)) or ".",
-            ".devon-legacy-sunset-" + k))
-        anchor = os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
-        if anchor is None:
-            tmp = os.path.realpath(tempfile.gettempdir())
-            if not (home == tmp or home.startswith(tmp + os.sep)):
-                anchor = os.path.expanduser("~")
+        # Ancestors + user-home anchor: restoring the home deeper or
+        # under a different parent (same machine/user) must not
+        # re-arm legacy sigs. Anchor overridable; skipped for tmp
+        # homes so test homes never write into the real user home.
+        anc = parent
+        for _ in range(16):
+            anc = os.path.dirname(os.path.realpath(anc)) or "."
+            paths.append(os.path.join(anc, ".devon-legacy-sunset-" + k))
+        anchor = _sunset_anchor(home)
         if anchor:
             paths.append(os.path.join(anchor,
                                       ".devon-legacy-sunset-" + k))
@@ -1502,6 +1513,10 @@ def _record_sunset(home_key=None):
     ok = 0; keyed_ok = 0; outside_ok = 0; seen_real = set()
     home_dir = os.path.dirname(os.path.realpath(HOME_FILE)) or "."
     paths = _sunset_paths(home_key)
+    _anchor = _sunset_anchor()
+    if _anchor:
+        try: os.makedirs(_anchor, exist_ok=True)
+        except OSError: pass
     for path in paths:
         try:
             fd = os.open(path, os.O_WRONLY | os.O_CREAT
@@ -1549,12 +1564,27 @@ def load_home():
     d = {"scopes":{}}
     if _sunset_sidecar(): d["legacy_sig_sunset"] = 1
     return d
+def _ensure_sunset_key(d):
+    # True only when a fresh key was minted into this snapshot:
+    # prune must wait until that key is durable on disk, or a
+    # failed write orphans the keyed marker and tombstones are gone.
+    if isinstance(d.get("home_key"), str) and re.fullmatch(
+            r"[0-9a-f]{64}", d["home_key"]): return False
+    cache = globals().get("_HOME_KEY_CACHE")
+    if isinstance(cache, bytes):
+        try:
+            k = cache.decode()
+            if re.fullmatch(r"[0-9a-f]{64}", k):
+                d["home_key"] = k; return False
+        except Exception: pass
+    d["home_key"] = secrets.token_hex(32); return True
 def save_home(d):
     # Stale whole-home snapshot from a peer process must not erase the
     # identity key or legacy-sig tombstones minted since it loaded.
     try:
         disk = load_home()
-        if disk.get("home_key") and not d.get("home_key"):
+        if disk.get("home_key") and not (isinstance(d.get("home_key"), str)
+                and re.fullmatch(r"[0-9a-f]{64}", d["home_key"])):
             d["home_key"] = disk["home_key"]
         if time.time() > _LEGACY_SIG_CUTOFF or disk.get("legacy_sig_sunset") \
                 or d.get("legacy_sig_sunset") or _sunset_sidecar(d.get("home_key")):
@@ -1564,8 +1594,9 @@ def save_home(d):
             # forever and unioned from disk, so a clock rollback or
             # stale peer snapshot cannot re-arm legacy sigs after
             # the tombstones are gone. Never union tombstones back.
-            d["legacy_sig_sunset"] = 1
-            if _record_sunset(d.get("home_key")) >= 2:  # prune only on sidecar quorum
+            d["legacy_sig_sunset"] = 1; _minted = _ensure_sunset_key(d)
+            _rec = _record_sunset(d.get("home_key"))
+            if not _minted and _rec >= 2:  # prune only on quorum + durable key
                 d.pop("legacy_sig_migrated", None)
                 disk.pop("legacy_sig_migrated", None)
             # else: sidecar unwritable — keep tombstones (fail closed,
@@ -1606,8 +1637,9 @@ def save_home(d):
         try:
             if time.time() > _LEGACY_SIG_CUTOFF or _sunset_sidecar() \
                     or d.get("legacy_sig_sunset"):
-                d["legacy_sig_sunset"] = 1
-                if _record_sunset(d.get("home_key")) >= 2: d.pop("legacy_sig_migrated", None)
+                d["legacy_sig_sunset"] = 1; _minted = _ensure_sunset_key(d)
+                _rec = _record_sunset(d.get("home_key"))
+                if not _minted and _rec >= 2: d.pop("legacy_sig_migrated", None)
             _m = d.get("legacy_sig_migrated")
             if "legacy_sig_migrated" in d and not isinstance(_m, dict):
                 d.pop("legacy_sig_migrated", None)
@@ -9108,7 +9140,7 @@ def manifest():
                 {"name": "Devon browser", "url": "/#/browser",
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]}]}
 SW_JS = r"""
-const C='devon-v9';
+const C='devon-v10';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -9242,12 +9274,12 @@ self.addEventListener('message',e=>{const d=e.data||{};
     if(!await kvSet('switchsession',_lss))return}
    if(typeof d.seq==='number'&&isFinite(d.seq)){
     const _now=Date.now()*1000;
-    if(d.seq>_now+300000000)return; // poisoned future seq (>5m skew)
-    if(_ls!==null&&_ls>_now+300000000){
+    if(d.seq>_now+60000000)return; // poisoned future seq (>60s skew)
+    if(_ls!==null&&_ls>_now+60000000){
      // Floor itself poisoned (pre-v9 far-future seq): a fresh,
      // in-window switch recovers instead of being locked out until
      // wall-clock catches up; a stale replay does not.
-     if(d.seq<_now-300000000)return;
+     if(d.seq<_now-5000000)return; // recovery: fresh only, no stale replay
      if(typeof d.session!=='string')return; // no sessionless claim
      if(!await kvSet('switchseq',d.seq))return;
      const _ds0=(typeof d.session==='string')?d.session:null;
@@ -10587,9 +10619,10 @@ function swSwitch(w,session,outbox){if(!w)return;
  // Web Locks serialize the 3-message sequence across tabs so another
  // tab's switch cannot interleave between legacy clear and session.
  const _g0=_acctGen;let _posted=false;
- const _t=Date.now()*1000;let _seq=_t;
+ let _t=Date.now()*1000;let _seq=_t;
  const _post=()=>{if(_posted)return;_posted=true;
   if(_g0!==_acctGen&&session!==sid)return; // stale queued switch
+  _t=Date.now()*1000;_seq=_t; // re-stamp: lock delay must not regress intent
   // Cross-tab intent order: a switch queued behind the lock in a
   // stale tab must not overwrite a newer tab's switch intent, and
   // intent never regresses (same-bind stale switches drop too).
@@ -10598,14 +10631,14 @@ function swSwitch(w,session,outbox){if(!w)return;
   catch(e){try{localStorage.removeItem("devon-sw-intent")}catch(_){}return}
   if(_cur&&!(typeof _cur.t==="number"&&isFinite(_cur.t)
       &&typeof _cur.seq==="number"&&isFinite(_cur.seq)
-      &&_cur.seq<=_t+300000000)){
+      &&_cur.seq<=_t+60000000&&_cur.t<=_t+60000000)){
    // Shape-invalid intent: a far-future seq is poison (proceed and
    // overwrite); anything else drops this switch and repairs, so a
    // stale tab cannot ride a corrupt intent past the guard.
-   if(!(typeof _cur.seq==="number"&&_cur.seq>_t+300000000)){
+   if(!(typeof _cur.seq==="number"&&typeof _cur.t==="number"&&(_cur.seq>_t+60000000||_cur.t>_t+60000000))){
     try{localStorage.removeItem("devon-sw-intent")}catch(_){}return}
    _cur=null}
-  if(_cur&&_cur.t>_t&&_cur.t-_t<=300000000)return; // newer intent wins
+  if(_cur&&_cur.t>_t&&_cur.t-_t<=60000000)return; // newer intent wins
   _seq=Math.max(_t,(_cur&&_cur.t<=_t?_cur.seq:0)+1);
   try{localStorage.setItem("devon-sw-intent",
    JSON.stringify({t:_t,seq:_seq,bind:cacheBind(session)}))}catch(e){}
@@ -11376,11 +11409,36 @@ document.getElementById("clearbtn").onclick=()=>{if(!q.value){toast("Composer al
 // --- Offline agent: deterministic local brain + queued sync ---
 function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
 function cacheBind(s){s=String(s||"");let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0")}
+
+function _sha256Bytes(msg){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+ const bytes=Array.from(msg);const bitLen=bytes.length*8;
+ bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+ for(let i=7;i>=0;i--)bytes.push(Math.floor(bitLen/Math.pow(2,i*8))%256);
+ const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let off=0;off<bytes.length;off+=64){const w=new Array(64);
+  for(let i=0;i<16;i++)w[i]=(bytes[off+i*4]<<24)|(bytes[off+i*4+1]<<16)|(bytes[off+i*4+2]<<8)|bytes[off+i*4+3];
+  for(let i=16;i<64;i++){const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3);
+   const s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);
+   w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+  let[a,b,c,d,e,f,g,h]=H;
+  for(let i=0;i<64;i++){const S1=rr(e,6)^rr(e,11)^rr(e,25);
+   const ch=(e&f)^(~e&g);const t1=(h+S1+ch+K[i]+w[i])|0;
+   const S0=rr(a,2)^rr(a,13)^rr(a,22);const mj=(a&b)^(a&c)^(b&c);
+   const t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+  H=[(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0]}
+ const out=[];H.forEach(x=>{for(let i=3;i>=0;i--)out.push((x>>>(i*8))&255)});return out}
+function _hmacSha256Hex(key,msg){const enc=new TextEncoder();
+ let k=Array.from(enc.encode(String(key||"")));
+ if(k.length>64)k=_sha256Bytes(k);while(k.length<64)k.push(0);
+ const ipad=k.map(x=>x^0x36),opad=k.map(x=>x^0x5c);
+ const inner=_sha256Bytes(ipad.concat(Array.from(enc.encode(msg))));
+ return _sha256Bytes(opad.concat(inner)).map(x=>x.toString(16).padStart(2,"0")).join("")}
 function cacheMac(s,bk,exp,w,t,n,f){const _j=JSON.stringify([w,t,n,f]);
  // bk is a random device secret kept in IndexedDB + memory only,
  // never localStorage and never derived from sid/scope pseudonyms:
  // a localStorage dump (sid + cache record) cannot forge a record.
- return cacheBind(String(s||"")+"|"+bk+"|"+exp+"|"+_j)+cacheBind(_j+"|"+exp+"|"+bk+"|"+String(s||""))}
+ return _hmacSha256Hex(bk,String(s||"")+"|"+exp+"|"+_j)}
 let _cacheBkMem="";let _cacheBkChain=Promise.resolve();let _cacheBkGen=0;let _cacheBkPersisted=false;
 function _cacheIdb(mode,fn){return new Promise(res=>{
  const _to=setTimeout(()=>res(null),3000);
@@ -11399,10 +11457,11 @@ function _cacheBkMint(){const b=new Uint8Array(32);
 function _cacheBkOp(fn){const run=_cacheBkChain.then(fn,fn);
  _cacheBkChain=run.catch(()=>{});return run}
 function cacheBkLoad(){const g=_cacheBkGen;return _cacheBkOp(async()=>{
- if(_cacheBkMem)return _cacheBkMem;
  const v=await _cacheIdb('readonly',st=>st.get('cachebk'));
  // A clear during load wins: never resurrect the cleared bk.
- if(g===_cacheBkGen&&_cacheBkValid(v)){_cacheBkMem=v;_cacheBkPersisted=true}
+ if(g!==_cacheBkGen)return _cacheBkMem;
+ if(_cacheBkValid(v)){_cacheBkMem=v;_cacheBkPersisted=true}
+ else{_cacheBkMem="";_cacheBkPersisted=false}
  return _cacheBkMem})}
 function cacheBkEnsure(){const g=_cacheBkGen;return _cacheBkOp(async()=>{
  if(_cacheBkMem&&_cacheBkPersisted)return _cacheBkMem;
@@ -11415,7 +11474,13 @@ function cacheBkEnsure(){const g=_cacheBkGen;return _cacheBkOp(async()=>{
  const bk=_cacheBkMint();
  const put=await _cacheIdb('readwrite',st=>st.put(bk,'cachebk'));
  if(g!==_cacheBkGen)return _cacheBkMem;
- _cacheBkMem=bk;_cacheBkPersisted=put!==null;
+ if(put===null)return ""; // unverified mint: never write cache under it
+ const back=await _cacheIdb('readonly',st=>st.get('cachebk'));
+ if(g!==_cacheBkGen)return _cacheBkMem;
+ if(back!==bk){ // peer mint won / clear landed: adopt truth
+  if(_cacheBkValid(back)){_cacheBkMem=back;_cacheBkPersisted=true;return back}
+  return ""}
+ _cacheBkMem=bk;_cacheBkPersisted=true;
  return bk})}
 function cacheBkClear(){_cacheBkGen++;_cacheBkMem="";_cacheBkPersisted=false;
  try{localStorage.removeItem("devon-cache-bind")}catch(e){}
@@ -11426,10 +11491,13 @@ function cacheBkClear(){_cacheBkGen++;_cacheBkMem="";_cacheBkPersisted=false;
    await _cacheIdb('readwrite',st=>st.put(_cacheBkMint(),'cachebk'))}
   _cacheBkMem="";_cacheBkPersisted=false})}
 async function cacheWrite(cs,exp,w,t,n,f){const gen0=_acctGen;
- try{const bk=await cacheBkEnsure();
+ try{await cacheBkLoad();
+  const _stored=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
+  if(_stored&&_stored!==cs)return; // stale tab: newer tab owns cache
+  const bk=await cacheBkEnsure();
   if(!bk||gen0!==_acctGen||cs!==sid)return;
   localStorage.setItem("devon-state-cache",JSON.stringify(
-   {v:25,exp:exp,bind:cacheBind(cs),
+   {v:26,exp:exp,bind:cacheBind(cs),
     mac:cacheMac(cs,bk,exp,w,t,n,f),wallet:w,tasks:t,notes:n,facts:f}));
   try{localStorage.removeItem("devon-cache-bind")}catch(e){}
  }catch(e){cacheClearOwn(cs)}}
@@ -11447,11 +11515,11 @@ function cacheClearOwn(cs){let _raw=null;try{_raw=localStorage.getItem("devon-st
   const _neverLive=!c||typeof c.bind!=="string"
    ||!(typeof c.exp==="number"&&isFinite(c.exp));
   const _ownStale=c&&c.bind===cacheBind(cs)
-   &&!(c.v===25&&c.exp>Date.now());
+   &&!(c.v===26&&c.exp>Date.now());
   if(_neverLive||_ownStale)cacheDeleteIf(_raw)}catch(e){}}
 function cachedState(){let _raw=null;try{_raw=localStorage.getItem("devon-state-cache");const c=JSON.parse(_raw||"null");
  const _bk=_cacheBkMem;
- if(!c||c.v!==25||!sid||!_bk||typeof c.exp!=="number"||!isFinite(c.exp)
+ if(!c||c.v!==26||!sid||!_bk||typeof c.exp!=="number"||!isFinite(c.exp)
   ||!(c.exp>Date.now())||c.exp>Date.now()+259260000||(_raw&&_raw.length>200000)
   ||c.bind!==cacheBind(sid)
   ||c.mac!==cacheMac(sid,_bk,c.exp,c.wallet,c.tasks,c.notes,c.facts)
@@ -11472,6 +11540,9 @@ function cachedState(){let _raw=null;try{_raw=localStorage.getItem("devon-state-
   return null}
  return c}catch(e){cacheDeleteIf(_raw);return null}}
 cacheBkLoad();
+try{window.addEventListener("focus",()=>cacheBkLoad());
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)cacheBkLoad()})}catch(e){}
 async function queueOp(op){const gen0=_acctGen;op.op_id=op.op_id||("op-"+Date.now()+"-"+Math.random().toString(36).slice(2,8));
  const box=outboxOps();box.push(op);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-50)));
  paintOffline();
@@ -11488,7 +11559,7 @@ async function flushOutboxPage(){const box=outboxOps();if(!box.length||!navigato
   if(done.length){toast("Back online — "+done.length+" offline item(s) synced ✓",gen0);
    done.forEach(r=>{if(r.reply)add(r.reply,"devon")});
    if(typeof refreshState==="function")refreshState()}}catch(e){}}
-async function offlineBrain(msg){const low=msg.toLowerCase().trim();if(!_cacheBkMem)await cacheBkLoad();const st=cachedState()||{};
+async function offlineBrain(msg){const low=msg.toLowerCase().trim();await cacheBkLoad();const st=cachedState()||{};
  const m=low.match(/^(?:calc|calculate)\s+([\d\s+\-*/().%]+)$/);
  if(m){try{const v=Function('"use strict";return('+m[1]+')')();
    return "Offline calc: "+m[1].trim()+" = "+v+" (local brain, no network needed)"}catch(e){return "Offline calc couldn't parse that — try calc 12*8"}}
@@ -12309,7 +12380,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

@@ -19,13 +19,19 @@ class Web23(unittest.TestCase):
    self.assertEqual(app.load_home().get("legacy_sig_sunset"),1)
    # all sidecars blocked: tombstones kept (prune only on durable sidecar)
    d2=tempfile.mkdtemp();app.HOME_FILE=os.path.join(d2,"home.json")
-   for pth in app._sunset_paths(): os.mkdir(pth)
+   k2="ab"*32
+   for pth in app._sunset_paths(k2):
+    try: os.mkdir(pth)
+    except OSError: pass
    app._LEGACY_SIG_CUTOFF=time.time()-10
-   app.save_home({"scopes":{},"legacy_sig_migrated":{"cd"*32:1.0}})
+   app.save_home({"scopes":{},"home_key":k2,"legacy_sig_migrated":{"cd"*32:1.0}})
    self.assertIn("legacy_sig_migrated",app.load_home())
    d3=tempfile.mkdtemp();app.HOME_FILE=os.path.join(d3,"home.json")
-   for pth in app._sunset_paths()[1:]: os.mkdir(pth)
-   app.save_home({"scopes":{},"legacy_sig_migrated":{"ef"*32:1.0}})
+   k3="cd"*32
+   for pth in app._sunset_paths(k3)[1:]:
+    try: os.mkdir(pth)
+    except OSError: pass
+   app.save_home({"scopes":{},"home_key":k3,"legacy_sig_migrated":{"ef"*32:1.0}})
    self.assertIn("legacy_sig_migrated",app.load_home())
   finally:app._LEGACY_SIG_CUTOFF=old
  def test_cache_v23_node(self):
@@ -36,33 +42,33 @@ class Web23(unittest.TestCase):
 let sid="auth-token-aaa";const store={};
 global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};_cacheBkMem="bk";
 const e=Date.now()+60000;
-const put=(w,t)=>{store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,w,t,[],[]),wallet:w,tasks:t,notes:[],facts:[]})};
+const put=(w,t)=>{store["devon-state-cache"]=JSON.stringify({v:26,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,w,t,[],[]),wallet:w,tasks:t,notes:[],facts:[]})};
 put(7,[{text:"x"}]);console.assert(cachedState().wallet===7,"v23 ok");
 put(2e9,[]);console.assert(cachedState()===null,"wallet sanity refused");
 put(7,[{text:"y".repeat(501)}]);console.assert(cachedState()===null,"oversize task refused");
 put(7,Array.from({length:51},()=>({text:"x"})));console.assert(cachedState()===null,"count cap refused");
 // failed-write clear: foreign live cache kept, own/corrupt cleared
-store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind("other"),wallet:1});
+store["devon-state-cache"]=JSON.stringify({v:26,exp:e,bind:cacheBind("other"),wallet:1});
 cacheClearOwn(sid);console.assert("devon-state-cache" in store,"foreign kept on clear-own");
 store["devon-state-cache"]="{corrupt";cacheClearOwn(sid);
 console.assert(!("devon-state-cache" in store),"corrupt cleared");
 put(7,[{text:"x",done:"false"}]);console.assert(cachedState()===null,"done type refused");
-store["devon-state-cache"]=JSON.stringify({v:25,exp:String(e),bind:cacheBind(sid),mac:cacheMac(sid,"bk",String(e),7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:26,exp:String(e),bind:cacheBind(sid),mac:cacheMac(sid,"bk",String(e),7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null,"string exp refused");
 store["devon-state-cache"]="{}";cacheClearOwn(sid);
 console.assert(!("devon-state-cache" in store),"never-live cleared");
-store["devon-state-cache"]=JSON.stringify({v:25,exp:Date.now()-1000,bind:cacheBind("other"),wallet:1,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:26,exp:Date.now()-1000,bind:cacheBind("other"),wallet:1,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null&&("devon-state-cache" in store),"expired foreign grace kept");
 console.log("cache-v23 ok")"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-v23 ok",r.stdout)
  def test_switch_intent_and_sw_seq(self):
   self.assertIn('localStorage.getItem("devon-sw-intent")',SRC)
-  self.assertIn("if(_cur&&_cur.t>_t&&_cur.t-_t<=300000000)return;",SRC)
+  self.assertIn("if(_cur&&_cur.t>_t&&_cur.t-_t<=60000000)return;",SRC)
   self.assertIn("else if(_ls!==null)return;",SRC)
-  self.assertIn("d.seq>_now+300000000",SRC)
+  self.assertIn("d.seq>_now+60000000",SRC)
   self.assertIn("d.seq<_ls",SRC)
-  self.assertIn("const C='devon-v9';",SRC)
+  self.assertIn("const C='devon-v10';",SRC)
  def test_health_v23(self):
   self.assertIn("sunset-multisidecar+cache-sanity+switch-intent-v23",SRC)
   self.assertIn("cacheClearOwn(_cs)",SRC)

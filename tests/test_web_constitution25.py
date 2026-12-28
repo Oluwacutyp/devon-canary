@@ -53,15 +53,15 @@ global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeI
  const e=Date.now()+60000;
  await cacheWrite(sid,e,7,[],[],[]);
  const c=JSON.parse(store["devon-state-cache"]);
- console.assert(c.v===25&&!("devon-cache-bind" in store),"v25, no LS bind");
+ console.assert(c.v===26&&!("devon-cache-bind" in store),"v26, no LS bind");
  console.assert(cachedState().wallet===7,"owner ok");
  console.assert(_cacheBkMem.length>=32&&!JSON.stringify(store).includes(_cacheBkMem),"bk never in LS");
  // LS-dump forge: sid + scope/home pseudonyms known, bk unknown
  const bkGuess=cacheBind("scopepseudo|homepseudo");
- store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind(sid),
+ store["devon-state-cache"]=JSON.stringify({v:26,exp:e,bind:cacheBind(sid),
   mac:cacheMac(sid,bkGuess,e,999,[],[],[]),wallet:999,tasks:[],notes:[],facts:[]});
  console.assert(cachedState()===null,"pseudonym forge refused");
- store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind(sid),
+ store["devon-state-cache"]=JSON.stringify({v:26,exp:e,bind:cacheBind(sid),
   mac:cacheMac(sid,"",e,999,[],[],[]),wallet:999,tasks:[],notes:[],facts:[]});
  console.assert(cachedState()===null,"sid-only forge refused");
  // tamper signed record
@@ -125,9 +125,9 @@ global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("sw-applied ok",r.stdout)
  def test_health_v25(self):
   self.assertIn("cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25",SRC)
-  self.assertIn("const C='devon-v9';",SRC)
+  self.assertIn("const C='devon-v10';",SRC)
   self.assertIn("await offlineBrain(msg)",SRC)
-  self.assertIn("_cur.seq<=_t+300000000",SRC)  # intent seq poison
+  self.assertIn("_cur.seq<=_t+60000000",SRC)  # intent seq poison
   self.assertIn("if(typeof d.session!=='string')return;",SRC)
   self.assertIn("corrupt/deleted applied at floor: fail closed",SRC)
   self.assertIn("if not keyed_ok or not outside_ok: return 0",SRC)

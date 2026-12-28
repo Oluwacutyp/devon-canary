@@ -17,6 +17,8 @@ class Web22(unittest.TestCase):
    app._LEGACY_SIG_CUTOFF=time.time()+999999
    self.assertEqual(app.load_home().get("legacy_sig_sunset"),1)
    app.save_home({"scopes":{},"legacy_sig_migrated":{"cd"*32:time.time()}})
+   # keyless mint: prune deferred until minted key durable, next save prunes
+   app.save_home(app.load_home())
    h=app.load_home()
    self.assertNotIn("legacy_sig_migrated",h);self.assertEqual(h.get("legacy_sig_sunset"),1)
   finally:app._LEGACY_SIG_CUTOFF=old
@@ -25,7 +27,7 @@ class Web22(unittest.TestCase):
   self.assertIn("ledger={sess:sess,ids:{}}",SRC)
   self.assertIn("if(shown[n.id])continue;",SRC)
   self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
-  self.assertIn("const C='devon-v9';",SRC)
+  self.assertIn("const C='devon-v10';",SRC)
  def test_cache_mac_node(self):
   node=shutil.which("node")
   if not node: self.skipTest("node unavailable")
@@ -34,7 +36,7 @@ class Web22(unittest.TestCase):
 let sid="auth-token-aaa";const store={};
 global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};_cacheBkMem="bk";
 const e=Date.now()+60000;
-store["devon-state-cache"]=JSON.stringify({v:25,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:26,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState().wallet===7,"owner mac ok");
 // tampered wallet (exp/content integrity): refused and own-bind cleared
 const c=JSON.parse(store["devon-state-cache"]);c.wallet=999;store["devon-state-cache"]=JSON.stringify(c);
