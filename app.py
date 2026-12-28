@@ -1303,7 +1303,7 @@ def _blank():
                       "bicep":[],"interval":None,"inheritances":[],"cosmology":None,
                       "tricep":[],"stride":None,"gratuities":[],"linguistics":None,
                       "neck":[],"momentum":None,"rules":[]},
-            "settings":{"theme":"auto","style":"balanced","voice":True,
+            "settings":{"theme":"aurora","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
             "born":"","judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
@@ -6907,7 +6907,7 @@ def manifest():
             "id": "/", "start_url": "/", "scope": "/",
             "display": "standalone",
             "display_override": ["window-controls-overlay", "standalone"],
-            "background_color": "#0a0618", "theme_color": "#8b5cf6",
+            "background_color": "#f5f3ff", "theme_color": "#8b5cf6",
             "categories": ["productivity", "utilities"],
             "description": "Give Devon a messy job. She finishes it, "
                            "remembers you, and can notify this phone.",
@@ -7229,8 +7229,8 @@ HTML = r"""<!doctype html>
 <title>Devon — your personal agent, living on a Sprite</title>
 <style>
 *{box-sizing:border-box}:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24;--surface:rgba(255,255,255,.07);--surface2:rgba(255,255,255,.11);--line:rgba(255,255,255,.16);--radius:18px;--shadow:0 18px 50px rgba(0,0,0,.42);--ink:#f5f3ff;--mut:#b8aede;--side:272px;--rail:76px}
-body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#0a0618;height:100dvh;overflow:hidden}
-.aurora{position:fixed;inset:-20%;z-index:-2;background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#0a0618;animation:drift 18s ease-in-out infinite alternate}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#f5f3ff;height:100dvh;overflow:hidden}
+.aurora{position:fixed;inset:-20%;z-index:-2;background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#f5f3ff;animation:drift 18s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(3%,-2%) scale(1.06) rotate(2deg)}}
 .gridbg{position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}
 .wrap{height:100dvh;display:flex;flex-direction:column;padding:0}
@@ -7357,7 +7357,7 @@ a{color:#67e8f9}
 body.light{color:#1e1b4b;background:#f5f3ff}body.light .aurora{background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.35),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.28),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.25),transparent 60%),#f5f3ff}body.light .herojob{background:rgba(255,255,255,.88)}body.light .arc button{background:rgba(255,255,255,.85);color:#1e1b4b;border-color:rgba(91,33,182,.35)}body.light .arc button.done{color:#3f6212;border-color:#65a30d}body.light .arc button.next{color:#92400e;border-color:#d97706}body.light .eyebrow{color:#5b21b6;background:rgba(255,255,255,.8)}body.light .card,body.light nav{background:rgba(255,255,255,.85)}
 body.light .sub,body.light .muted{color:#5b21b6}body.light .devon{background:#fff;color:#1e1b4b}
 body.light input,body.light select,body.light textarea{background:#fff;color:#1e1b4b}
-body.midnight{background:#000}body.midnight .aurora{opacity:.35}
+body.midnight{background:#241243}body.midnight .aurora{opacity:.35}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body.reduced *{animation:none!important;transition:none!important}
 textarea{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff;resize:vertical}
@@ -7568,7 +7568,31 @@ pre.code{background:rgba(10,6,24,.65);border:1px solid rgba(255,255,255,.16);bor
 body.light pre.code{background:#1e1b4b;color:#ede9fe}
 .swatch{display:inline-block;width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.35);vertical-align:middle;margin-right:8px}
 [dir="rtl"] .navbtn{text-align:right}[dir="rtl"] .you{align-self:flex-start}[dir="rtl"] .devon{align-self:flex-end}
-html[data-boot="files"] #page-files,html[data-boot="schedules"] #page-schedules,html[data-boot="goals"] #page-goals,html[data-boot="calendar"] #page-calendar,html[data-boot="activity"] #page-activity,html[data-boot="connectors"] #page-connectors{display:block}</style></head><body>
+html[data-boot="files"] #page-files,html[data-boot="schedules"] #page-schedules,html[data-boot="goals"] #page-goals,html[data-boot="calendar"] #page-calendar,html[data-boot="activity"] #page-activity,html[data-boot="connectors"] #page-connectors{display:block}/* light-aurora-v1: owner hates black backgrounds. Default light aurora,
+   dark = deep violet ink never pure black, purple identity kept.
+   Suggestion chips proper pills, never ovals. */
+body{background:#f5f3ff;color:#1e1b4b}
+body .aurora{background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.38),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.30),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.28),transparent 60%),radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.22),transparent 60%),#f5f3ff}
+body.midnight{background:#241243;color:#f5f3ff}
+body.midnight .aurora{background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.42),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.32),transparent 60%),#241243}
+body.light #sidebar{background:rgba(255,255,255,.94);border-right-color:rgba(91,33,182,.18)}
+body.midnight #sidebar{background:rgba(36,18,67,.94)}
+body.light nav,body.light .card{background:rgba(255,255,255,.88);border-color:rgba(91,33,182,.18);color:#1e1b4b}
+body.light .bar{background:rgba(255,255,255,.92);border-color:#a78bfa}
+body.light #q{background:transparent;color:#1e1b4b}
+body.light .herojob textarea,body.light input,body.light select,body.light textarea{background:#fff;color:#1e1b4b;border-color:rgba(91,33,182,.3)}
+body.light .devon{background:#fff;color:#1e1b4b;border-color:rgba(91,33,182,.16)}
+body.light .door,body.light .proof button,body.light .arc button{background:rgba(255,255,255,.88);color:#1e1b4b;border-color:rgba(91,33,182,.22)}
+body.light .door span{color:#312e81}body.light .door em,body.light .card h2{color:#6d28d9}
+body.light h1,body.light .logo,body.light .chathead h2{color:#1e1b4b}
+body.light .sub,body.light .muted,body.light .navhead{color:#5b21b6}
+body.light #tabbar{background:rgba(255,255,255,.94)}
+body.light #talk.fullscreen,body.light #talk:fullscreen{background:#f5f3ff}
+body.midnight #talk.fullscreen,body.midnight #talk:fullscreen{background:#241243}
+body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
+.suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
+.suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
+</style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
@@ -7908,7 +7932,7 @@ function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.sugg
  anchor.dataset.suggests="1";const box=document.createElement("div");box.className="suggests";
   box.setAttribute("role","group");box.setAttribute("aria-label","Suggested next steps");
   opts.forEach(o=>{const b=document.createElement("button");b.type="button";b.className="suggest";
-   b.textContent=o;b.onclick=()=>{if(inflight||authBusy||chatsBusy){send(o);return}
+   b.innerHTML="<span class=\"suggest-text\"></span>";b.firstChild.textContent=o;b.title=o;b.onclick=()=>{if(inflight||authBusy||chatsBusy){send(o);return}
     box.querySelectorAll(".suggest").forEach(x=>{x.disabled=true});
     b.classList.add("used");send(o)};
    box.appendChild(b)});
@@ -8523,10 +8547,11 @@ function download(name,text,type){const a=document.createElement("a");
 function applySettings(st){const set=st.settings||{},idn=st.identity||{};
  if(idn.language){document.documentElement.lang=idn.language;
   document.documentElement.dir=["ar","he","fa","ur"].includes(idn.language)?"rtl":"ltr"}
- const osLight=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches;
  const osReduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
- document.body.classList.toggle("light",set.theme&&set.theme!=="auto"?set.theme==="light":osLight);
+ /* light-aurora-v1: default aurora/auto/light = light aurora (never black,
+    OS dark does not force it); saved midnight respected as deep violet. */
  document.body.classList.toggle("midnight",set.theme==="midnight");
+ document.body.classList.toggle("light",set.theme!=="midnight");
   document.body.classList.toggle("reduced",set.reduced_motion!=null?!!set.reduced_motion:osReduced);
  if(typeof set.voice==="boolean"&&set.voice!==window._srvVoice){window._srvVoice=set.voice;ttsOn=set.voice;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts()}
  const ob=document.getElementById("onboard");
@@ -8673,7 +8698,7 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
    +cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")",id.language||"")).join("")+'</select></label>'
   +'<label>Currency<select id="set-currency">'+opt("","Choose currency…",id.currency||"")
    +cat.currencies.map(c=>opt(c,c,id.currency||"")).join("")+'</select></label>'
-  +'<label>Theme<select id="set-theme">'+["auto","aurora","light","midnight"].map(t=>opt(t,t==="auto"?"auto (follow phone)":t,set.theme)).join("")+'</select></label>'
+  +'<label>Theme<select id="set-theme">'+["auto","aurora","light","midnight"].map(t=>opt(t,t==="auto"?"aurora light (default)":t==="aurora"?"aurora light":t==="midnight"?"midnight violet":t,set.theme)).join("")+'</select></label>'
   +'<label>Reply style<select id="set-style">'+["concise","balanced","detailed"].map(t=>opt(t,t,set.style)).join("")+'</select></label>'
   +'<label>Units<select id="set-units">'+opt("metric","Metric (km, °C, kg)",set.units)+opt("imperial","Imperial (mi, °F, lb)",set.units)+'</select></label>'
   +'<label>Date format<select id="set-datefmt">'+opt("dmy","31/12/2026",set.date_format)+opt("mdy","12/31/2026",set.date_format)+opt("ymd","2026-12-31",set.date_format)+'</select></label>'
@@ -9699,7 +9724,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14",
-                             "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "theme": "light-aurora-v1+midnight-violet+pill-suggests", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
