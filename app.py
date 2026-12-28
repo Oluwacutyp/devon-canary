@@ -1207,6 +1207,7 @@ def _sanitize_me(me, scope=""):
         _t["setting"] = _t.get("setting") if _t.get("setting") in ("indoor","outdoor","online") else ""
         _t["pace"] = _t.get("pace") if _t.get("pace") in ("slow","steady","fast") else ""
         _t["focus"] = _t.get("focus") if _t.get("focus") in ("deep","shallow","admin") else ""
+        _t["risk"] = _t.get("risk") if _t.get("risk") in ("low","medium","high") else ""
         _wo = _t.get("waiting_on")
         if isinstance(_wo, str):
             _wo = " ".join(_wo.strip().lower().split())
@@ -1456,6 +1457,7 @@ def _sanitize_me(me, scope=""):
                      "horizon": r.get("horizon") if r.get("horizon") in ("short","medium","long") else "",
                      "stance": r.get("stance") if r.get("stance") in ("support","oppose","neutral") else "",
                      "recency": r.get("recency") if r.get("recency") in ("recent","classic","any") else "",
+                     "length": r.get("length") if r.get("length") in ("brief","standard","detailed") else "",
                      "format": r.get("format")
                          if r.get("format") in (
                              "table", "brief", "list",
@@ -1495,14 +1497,14 @@ def _sanitize_me(me, scope=""):
                         "goal", "allocation", "subscription",
                         "budget", "debt", "debt_payment", "receivable",
                         "receivable_payment",
-                        "expected_income", "wishlist", "installment", "refund", "cashback", "reimbursement", "deposit", "advance", "grant", "stipend", "dividend", "royalty", "commission"): continue
+                        "expected_income", "wishlist", "installment", "refund", "cashback", "reimbursement", "deposit", "advance", "grant", "stipend", "dividend", "royalty", "commission", "retainer"): continue
         if not isinstance(label, str) or not label.strip() \
                 or _secret_shaped(label): continue
-        if kind in ("installment","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission") and set(
+        if kind in ("installment","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer") and set(
                 re.split(r"[^a-z]+", label.lower())) & {
                 "secret", "password", "token", "key", "api",
                 "apikey", "not", "never", "received", "drop",
-                "cancel", "remove", "refund", "cashback", "reimbursement", "deposit", "advance", "grant", "stipend", "dividend", "royalty", "commission"}:
+                "cancel", "remove", "refund", "cashback", "reimbursement", "deposit", "advance", "grant", "stipend", "dividend", "royalty", "commission", "retainer"}:
             continue
         if not isinstance(amt, int) or isinstance(amt, bool) \
                 or amt < 0 or amt > 10**12 \
@@ -1530,7 +1532,7 @@ def _sanitize_me(me, scope=""):
                          if kind == "installment" else 0,
                      "paid_amount": min(
                          amt, _door_int(r.get("paid_amount")))
-                         if kind in ("installment","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission") else 0,
+                         if kind in ("installment","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer") else 0,
                      "t": r.get("t") if isinstance(r.get("t"), str)
                           else ""})
     _mon = [r for r in _mon if r["kind"] != "installment"
@@ -1550,7 +1552,7 @@ def _sanitize_me(me, scope=""):
             _k = (r["label"].lower(), r["amount"])
             if _k in _seen_wish: continue
             _seen_wish.add(_k)
-        if r.get("kind") in ("cashback","refund","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission") and (r.get("paid_amount") or 0) < r["amount"]:
+        if r.get("kind") in ("cashback","refund","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer") and (r.get("paid_amount") or 0) < r["amount"]:
             _k = (r["kind"], r["label"].lower(), r["amount"], r.get("paid_amount") or 0, r.get("id") or "")
             if _k in _seen_wish: continue
             _seen_wish.add(_k)
@@ -1581,7 +1583,7 @@ def _sanitize_me(me, scope=""):
                         "temperature", "medication_taken",
                         "medication_missed", "caffeine",
                         "blood_sugar", "spo2", "respiratory_rate",
-                        "hrv", "vo2_max", "body_fat", "muscle_mass", "waist", "hip", "chest", "neck", "calf", "forearm", "thigh", "ankle", "wrist"): continue
+                        "hrv", "vo2_max", "body_fat", "muscle_mass", "waist", "hip", "chest", "neck", "calf", "forearm", "thigh", "ankle", "wrist", "bicep"): continue
         if not isinstance(text, str) or not text.strip() \
                 or _secret_shaped(text): continue
         if re.search(r"(?i)\b(diagnosis|diagnosed|prescri|"
@@ -1656,6 +1658,12 @@ def _sanitize_me(me, scope=""):
                 and not isinstance(r.get("value"), bool) \
                 else kind == "wrist":
             continue
+        if kind == "bicep" and text.strip().lower() != \
+                f"bicep {float(r.get('value')):g}cm" \
+                if isinstance(r.get("value"), (int, float)) \
+                and not isinstance(r.get("value"), bool) \
+                else kind == "bicep":
+            continue
         if kind == "body_fat" and text.strip().lower() != \
                 f"body fat {float(r.get('value')):g}%" \
                 if isinstance(r.get("value"), (int, float)) \
@@ -1668,7 +1676,7 @@ def _sanitize_me(me, scope=""):
                     "heart_rate","temperature",
                     "medication_taken","medication_missed",
                     "caffeine","blood_sugar","spo2","respiratory_rate",
-                    "hrv","vo2_max","body_fat","muscle_mass","waist","hip","chest","neck","calf","forearm","thigh","ankle","wrist") and (
+                    "hrv","vo2_max","body_fat","muscle_mass","waist","hip","chest","neck","calf","forearm","thigh","ankle","wrist","bicep") and (
                 not isinstance(val, (int, float))
                 or isinstance(val, bool)
                 or (not val and kind != "pain") or val < 0
@@ -1709,6 +1717,8 @@ def _sanitize_me(me, scope=""):
                     val < 15 or round(float(val), 1) != float(val)))
                 or (kind == "wrist" and (
                     val < 12 or round(float(val), 1) != float(val)))
+                or (kind == "bicep" and (
+                    val < 20 or round(float(val), 1) != float(val)))
                 or val > (24 if kind == "sleep" else 20
                           if kind == "water" else 10
                           if kind in ("mood","energy","pain")
@@ -1735,6 +1745,7 @@ def _sanitize_me(me, scope=""):
                           else 90 if kind == "thigh"
                           else 40 if kind == "ankle"
                           else 25 if kind == "wrist"
+                          else 60 if kind == "bicep"
                           else 80 if kind == "vo2_max"
                           else 200000)):
             continue
@@ -1769,6 +1780,7 @@ def _sanitize_me(me, scope=""):
                           else 90 if kind == "thigh"
                           else 40 if kind == "ankle"
                           else 25 if kind == "wrist"
+                          else 60 if kind == "bicep"
                                           else 200000)
                          and (kind != "steps"
                               or float(val).is_integer()) else 0,
@@ -1794,7 +1806,7 @@ def _sanitize_me(me, scope=""):
             r["date"]=""
     _bf_seen = set(); _hea_dedup = []
     for r in _hea:
-        if r.get("kind") in ("body_fat","muscle_mass","waist","hip","chest","neck","calf","forearm","thigh","ankle","wrist"):
+        if r.get("kind") in ("body_fat","muscle_mass","waist","hip","chest","neck","calf","forearm","thigh","ankle","wrist","bicep"):
             _k = (r.get("kind"), str(r.get("t", ""))[:10], r.get("value"))
             if _k in _bf_seen:
                 continue
@@ -3233,7 +3245,7 @@ def _purge_born_tools(me, scope):
 # local own-scope deterministic records; play seed never counts as
 # real money; health is tracking, never diagnosis. Reminders fire
 # only when a wake actually surfaces them (surfaced_at), held != fired.
-DOORS_VERSION = "doors-v22-coding-design-research-money-health-life"
+DOORS_VERSION = "doors-v23-coding-design-research-money-health-life"
 def _door_id(prefix, text):
     return h({"door": prefix, "text": text, "t": _stamp(),
               "n": secrets.token_hex(4)})[:16]
@@ -3493,6 +3505,7 @@ def _money_math(me):
     _dividends=[{"label":r["label"],"amount":r["amount"],"received_amount":r.get("paid_amount") or 0,"remaining":max(0,r["amount"]-(r.get("paid_amount") or 0))} for r in sorted([r for r in rows if r.get("kind")=="dividend"],key=lambda r:(r["label"].lower(),r["amount"]))]
     _royalties=[{"label":r["label"],"amount":r["amount"],"received_amount":r.get("paid_amount") or 0,"remaining":max(0,r["amount"]-(r.get("paid_amount") or 0))} for r in sorted([r for r in rows if r.get("kind")=="royalty"],key=lambda r:(r["label"].lower(),r["amount"]))]
     _commissions=[{"label":r["label"],"amount":r["amount"],"received_amount":r.get("paid_amount") or 0,"remaining":max(0,r["amount"]-(r.get("paid_amount") or 0))} for r in sorted([r for r in rows if r.get("kind")=="commission"],key=lambda r:(r["label"].lower(),r["amount"]))]
+    _retainers=[{"label":r["label"],"amount":r["amount"],"received_amount":r.get("paid_amount") or 0,"remaining":max(0,r["amount"]-(r.get("paid_amount") or 0))} for r in sorted([r for r in rows if r.get("kind")=="retainer"],key=lambda r:(r["label"].lower(),r["amount"]))]
     _wish_rows = sorted(
         [r for r in rows if r.get("kind") == "wishlist"],
         key=lambda r: (r["amount"], r["label"].lower()))
@@ -3610,6 +3623,8 @@ def _money_math(me):
             "royalty_remaining_total": sum(x["remaining"] for x in _royalties),
             "commissions": _commissions,
             "commission_remaining_total": sum(x["remaining"] for x in _commissions),
+            "retainers": _retainers,
+            "retainer_remaining_total": sum(x["remaining"] for x in _retainers),
             "wishlist": _wish,
             "wishlist_total": sum(r["amount"]
                                   for r in _wish_rows),
@@ -3798,6 +3813,8 @@ def _health_adjustment(me):
             "ankle_avg_recent_cm": (lambda v: round(sum(v)/len(v),1) if v else None)([r["value"] for r in rows if r.get("kind")=="ankle" and r.get("value") and _recent(r)][-7:]),
             "wrist_latest_cm": next((r["value"] for r in reversed(rows) if r.get("kind")=="wrist" and r.get("value")),None),
             "wrist_avg_recent_cm": (lambda v: round(sum(v)/len(v),1) if v else None)([r["value"] for r in rows if r.get("kind")=="wrist" and r.get("value") and _recent(r)][-7:]),
+            "bicep_latest_cm": next((r["value"] for r in reversed(rows) if r.get("kind")=="bicep" and r.get("value")),None),
+            "bicep_avg_recent_cm": (lambda v: round(sum(v)/len(v),1) if v else None)([r["value"] for r in rows if r.get("kind")=="bicep" and r.get("value") and _recent(r)][-7:]),
             "bp_latest": next((f"{int(r['value'])}/"
                                f"{r.get('diastolic') or '?'}"
                                for r in reversed(rows)
@@ -4010,6 +4027,9 @@ def _life_conflicts(me):
     _rb21=[x for x in mm.get("commissions") or [] if x["remaining"]>0]
     if _rb21 and mm.get("after_bills") is not None and mm["after_bills"] < _money_floor(me):
         out.append(f"commission pending while under floor: {_rb21[0]['label']} remaining {_rb21[0]['remaining']:,} (not cash until received)")
+    _rb22=[x for x in mm.get("retainers") or [] if x["remaining"]>0]
+    if _rb22 and mm.get("after_bills") is not None and mm["after_bills"] < _money_floor(me):
+        out.append(f"retainer pending while under floor: {_rb22[0]['label']} remaining {_rb22[0]['remaining']:,} (not cash until received)")
     if mm.get("installment_monthly_total") and \
             mm.get("headroom_above_floor") is not None and \
             mm["installment_monthly_total"] > max(
@@ -4297,6 +4317,12 @@ def _next_moves(me):
     _high21=next((t for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("focus")=="deep" and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")}),None)
     if _high21:
         out.append({"move":f"deep focus first: {str(_high21.get('text',''))[:60]}","why":"focus deep and ready"})
+    _rb22=next((x for x in _mm8.get("retainers") or [] if x["remaining"]>0),None)
+    if _rb22:
+        out.append({"move":f"chase retainer {_rb22['label']}: {_rb22['remaining']:,} left","why":"retainer not cash until received; say 'received retainer "+_rb22['label']+"'"})
+    _high22=next((t for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("risk")=="low" and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")}),None)
+    if _high22:
+        out.append({"move":f"low risk first: {str(_high22.get('text',''))[:60]}","why":"risk low and ready"})
     adj = _health_adjustment(me)
     if adj["lighten_today"]:
         _low10 = next((t for t in _rows(me, "tasks")
@@ -4457,7 +4483,7 @@ def _doors_surface(me):
                                      "min_sources":
                                          r.get("min_sources") or 0,
                                      "tags": r.get("tags") or [],
-                                     "format": r.get("format") or "", "audience": r.get("audience") or "", "language": r.get("language") or "", "depth": r.get("depth") or "", "tone": r.get("tone") or "", "scope": r.get("scope") or "", "method": r.get("method") or "", "cadence": r.get("cadence") or "", "horizon": r.get("horizon") or "", "stance": r.get("stance") or "", "recency": r.get("recency") or "",
+                                     "format": r.get("format") or "", "audience": r.get("audience") or "", "language": r.get("language") or "", "depth": r.get("depth") or "", "tone": r.get("tone") or "", "scope": r.get("scope") or "", "method": r.get("method") or "", "cadence": r.get("cadence") or "", "horizon": r.get("horizon") or "", "stance": r.get("stance") or "", "recency": r.get("recency") or "", "length": r.get("length") or "",
                                      "depends_on":
                                          r.get("depends_on") or "",
                                      "blocked_depth":
@@ -4487,7 +4513,7 @@ def _doors_surface(me):
                               "min_sources":
                                   r.get("min_sources") or 0,
                               "tags": r.get("tags") or [],
-                              "format": r.get("format") or "", "audience": r.get("audience") or "", "language": r.get("language") or "", "depth": r.get("depth") or "", "tone": r.get("tone") or "", "scope": r.get("scope") or "", "method": r.get("method") or "", "cadence": r.get("cadence") or "", "horizon": r.get("horizon") or "", "stance": r.get("stance") or "", "recency": r.get("recency") or "",
+                              "format": r.get("format") or "", "audience": r.get("audience") or "", "language": r.get("language") or "", "depth": r.get("depth") or "", "tone": r.get("tone") or "", "scope": r.get("scope") or "", "method": r.get("method") or "", "cadence": r.get("cadence") or "", "horizon": r.get("horizon") or "", "stance": r.get("stance") or "", "recency": r.get("recency") or "", "length": r.get("length") or "",
                               "due_label": r.get("due_label", "")}
                              for r in sorted(
                                  [x for x in res
@@ -4574,6 +4600,7 @@ def _doors_surface(me):
                          "research_horizons": {a:sum(1 for r in res if r.get("horizon")==a) for a in sorted({r.get("horizon") for r in res if r.get("horizon")})},
                          "research_stances": {a:sum(1 for r in res if r.get("stance")==a) for a in sorted({r.get("stance") for r in res if r.get("stance")})},
                          "research_recencies": {a:sum(1 for r in res if r.get("recency")==a) for a in sorted({r.get("recency") for r in res if r.get("recency")})},
+                         "research_lengths": {a:sum(1 for r in res if r.get("length")==a) for a in sorted({r.get("length") for r in res if r.get("length")})},
                          "min_sources_total": sum(
                              r.get("min_sources") or 0
                              for r in res
@@ -4677,6 +4704,8 @@ def _doors_surface(me):
                       "royalty_remaining_total": mm.get("royalty_remaining_total"),
                       "commissions": mm.get("commissions"),
                       "commission_remaining_total": mm.get("commission_remaining_total"),
+                      "retainers": mm.get("retainers"),
+                      "retainer_remaining_total": mm.get("retainer_remaining_total"),
                       "future_expense_excluded":
                           mm.get("future_expense_excluded"),
                       "future_expense_count":
@@ -4883,6 +4912,8 @@ def _doors_surface(me):
                      "pace_counts":{z:sum(1 for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("pace")==z and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")}) for z in sorted({t.get("pace") for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("pace")}) if sum(1 for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("pace")==z and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")})},
                      "task_focuses":[{"text":_safe_text(str(t.get("text",""))),"focus":t.get("focus")} for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("focus")],
                      "focus_counts":{z:sum(1 for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("focus")==z and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")}) for z in sorted({t.get("focus") for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("focus")}) if sum(1 for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("focus")==z and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")})},
+                     "task_risks":[{"text":_safe_text(str(t.get("text",""))),"risk":t.get("risk")} for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("risk")],
+                     "risk_counts":{z:sum(1 for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("risk")==z and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")}) for z in sorted({t.get("risk") for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("risk")}) if sum(1 for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done") and t.get("risk")==z and not t.get("waiting_on") and (t.get("deferred_until") or 0)<=int(time.time()) and (t.get("depends_on") or "").lower() not in {str(x.get("text","")).lower() for x in _rows(me,"tasks") if isinstance(x,dict) and not x.get("done")})},
                      "deferred_tasks": [
                          {"text": _safe_text(str(t.get("text",""))),
                           "deferred_until": t.get("deferred_until") or 0,
@@ -4955,6 +4986,7 @@ def record_research_result(me, query, sources, conclusion):
            "horizon": (_pend10 or {}).get("horizon") or "",
            "stance": (_pend10 or {}).get("stance") or "",
            "recency": (_pend10 or {}).get("recency") or "",
+           "length": (_pend10 or {}).get("length") or "",
            "conclusion": str(conclusion)[:500], "t": _stamp()}
     me["research"] = ([r for r in _rows(me, "research")
                        if _norm10(r.get("query", ""))
@@ -6077,7 +6109,7 @@ _RULE_VERBS = ("paid", "money", "body", "table", "comment", "reply", "spend", "s
                "expected", "received", "hrv", "sources",
                "income", "energy", "wishlist", "tag",
                "vo2", "location", "bought", "installment",
-               "format", "waiting", "fat", "refund", "audience", "muscle", "size", "drop", "remove", "clear", "cancel", "cashback", "language", "waist", "impact", "reimbursement", "depth", "hip", "difficulty", "deposit", "tone", "chest", "context", "advance", "scope", "neck", "urgency", "grant", "method", "calf", "window", "stipend", "cadence", "forearm", "mode", "dividend", "horizon", "thigh", "setting", "royalty", "stance", "ankle", "pace", "commission", "recency", "wrist", "focus",
+               "format", "waiting", "fat", "refund", "audience", "muscle", "size", "drop", "remove", "clear", "cancel", "cashback", "language", "waist", "impact", "reimbursement", "depth", "hip", "difficulty", "deposit", "tone", "chest", "context", "advance", "scope", "neck", "urgency", "grant", "method", "calf", "window", "stipend", "cadence", "forearm", "mode", "dividend", "horizon", "thigh", "setting", "royalty", "stance", "ankle", "pace", "commission", "recency", "wrist", "focus", "retainer", "length", "bicep", "risk",
                "research", "health", "change", "set", "coding", "code",
                "design", "dark", "light", "gradient", "gradients",
                "font", "color", "colour", "brand")
@@ -6281,6 +6313,12 @@ def _rule_guard(me, low, confirmed=""):
         ("resrecency", r"^research\b[^.]*\b(?:recency|clear recency)\b", ("recency","research","clear"), ("recency",)),
         ("wrist", r"^(?:log\s+|record\s+)?(?:my\s+)?wrist(?: circumference)?\b", ("wrist","log","health"), ("wrist","health","log")),
         ("taskfocus", r"^task\s+.+\b(?:focus|clear focus)\b", ("focus","task","clear"), ("focus",)),
+        ("retainer", r"^retainer\b", ("retainer","money"), ("retainer","money")),
+        ("recvretainer", r"^received retainer\b", ("received","retainer","money"), ("received","retainer","money")),
+        ("dropretainer", r"^(?:drop|cancel|remove)\s+retainer\b", ("retainer","drop","cancel","remove","money"), ("retainer","drop","cancel","remove","money")),
+        ("reslength", r"^research\b[^.]*\b(?:length|clear length)\b", ("length","research","clear"), ("length",)),
+        ("bicep", r"^(?:log\s+|record\s+)?(?:my\s+)?bicep(?: circumference)?\b", ("bicep","log","health"), ("bicep","health","log")),
+        ("taskrisk", r"^task\s+.+\b(?:risk|clear risk)\b", ("risk","task","clear"), ("risk",)),
         ("taskadd", r"^(?:add task|task)\b",
          ("task",), ("task",)),
         ("taskwait", r"^task\s+.+\b(?:waiting on|not waiting|"
@@ -6343,7 +6381,7 @@ def _rule_guard(me, low, confirmed=""):
                                       "bought", "restag", "vo2",
                                       "taskloc", "installment",
                                       "paidinst", "resformat",
-                                      "bodyfat", "taskwait", "dropinst", "taskadd", "refund","recvrefund","droprefund","resaudience","muscle","tasksize","cashback","recvcashback","dropcashback","reslanguage","waist","taskimpact","reimbursement","recvreimbursement","dropreimbursement","resdepth","hip","taskdifficulty","deposit","recvdeposit","dropdeposit","restone","chest","taskcontext","advance","recvadvance","dropadvance","resscope","neck","taskurgency","grant","recvgrant","dropgrant","resmethod","calf","taskwindow","stipend","recvstipend","dropstipend","rescadence","forearm","taskmode","dividend","recvdividend","dropdividend","reshorizon","thigh","tasksetting","royalty","recvroyalty","droproyalty","resstance","ankle","taskpace","commission","recvcommission","dropcommission","resrecency","wrist","taskfocus","coding","design"):
+                                      "bodyfat", "taskwait", "dropinst", "taskadd", "refund","recvrefund","droprefund","resaudience","muscle","tasksize","cashback","recvcashback","dropcashback","reslanguage","waist","taskimpact","reimbursement","recvreimbursement","dropreimbursement","resdepth","hip","taskdifficulty","deposit","recvdeposit","dropdeposit","restone","chest","taskcontext","advance","recvadvance","dropadvance","resscope","neck","taskurgency","grant","recvgrant","dropgrant","resmethod","calf","taskwindow","stipend","recvstipend","dropstipend","rescadence","forearm","taskmode","dividend","recvdividend","dropdividend","reshorizon","thigh","tasksetting","royalty","recvroyalty","droproyalty","resstance","ankle","taskpace","commission","recvcommission","dropcommission","resrecency","wrist","taskfocus","retainer","recvretainer","dropretainer","reslength","bicep","taskrisk","coding","design"):
                 continue
             relevant = any(re.search(r"\b" + re.escape(w) + r"\b", rule)
                            for w in rule_words)
@@ -6492,7 +6530,7 @@ def _rule_guard(me, low, confirmed=""):
             if cat == "taskadd" and confirm_word in ("setting",) and confirm_word in low: relevant=False
             if cat in ("royalty","recvroyalty","droproyalty"):
                 _verbs=set(re.findall(r"\b(received|drop|cancel|remove)\b",rule))
-                if any(w in rule for w in ("refund","cashback","reimbursement","deposit","grant","stipend","dividend","royalty","commission","installment","wishlist","expected")) and "royalty" not in rule: _verbs=set(); relevant=False
+                if any(w in rule for w in ("refund","cashback","reimbursement","deposit","grant","stipend","dividend","royalty","commission","retainer","installment","wishlist","expected")) and "royalty" not in rule: _verbs=set(); relevant=False
                 if _verbs and not ((cat=="recvroyalty" and "received" in _verbs) or (cat=="droproyalty" and _verbs & {"drop","cancel","remove"})):
                     relevant=False
                 if cat=="recvroyalty" and "received" in _verbs: relevant=True
@@ -6504,7 +6542,7 @@ def _rule_guard(me, low, confirmed=""):
             if cat == "taskadd" and confirm_word in ("pace",) and confirm_word in low: relevant=False
             if cat in ("commission","recvcommission","dropcommission"):
                 _verbs=set(re.findall(r"\b(received|drop|cancel|remove)\b",rule))
-                if any(w in rule for w in ("refund","cashback","reimbursement","deposit","grant","stipend","dividend","royalty","commission","installment","wishlist","expected")) and "commission" not in rule: _verbs=set(); relevant=False
+                if any(w in rule for w in ("refund","cashback","reimbursement","deposit","grant","stipend","dividend","royalty","commission","retainer","installment","wishlist","expected")) and "commission" not in rule: _verbs=set(); relevant=False
                 if _verbs and not ((cat=="recvcommission" and "received" in _verbs) or (cat=="dropcommission" and _verbs & {"drop","cancel","remove"})):
                     relevant=False
                 if cat=="recvcommission" and "received" in _verbs: relevant=True
@@ -6514,6 +6552,19 @@ def _rule_guard(me, low, confirmed=""):
             if cat == "taskfocus" and "task" in rule and "focus" not in rule: relevant=False
             if cat == "taskadd" and re.search(r"\bfocus\b",rule) and not re.search(r"^never task\s*$",rule): relevant=False
             if cat == "taskadd" and confirm_word in ("focus",) and confirm_word in low: relevant=False
+            if cat in ("retainer","recvretainer","dropretainer"):
+                _verbs=set(re.findall(r"\b(received|drop|cancel|remove)\b",rule))
+                if any(w in rule for w in ("refund","cashback","reimbursement","deposit","grant","stipend","dividend","royalty","commission","retainer","installment","wishlist","expected")) and "retainer" not in rule: _verbs=set(); relevant=False
+                if _verbs and not ((cat=="recvretainer" and "received" in _verbs) or (cat=="dropretainer" and _verbs & {"drop","cancel","remove"})):
+                    relevant=False
+                if cat=="recvretainer" and "received" in _verbs: relevant=True
+                if cat=="dropretainer" and _verbs & {"drop","cancel","remove"}: relevant=True
+            if cat == "reslength" and "research" in rule and "length" not in rule: relevant=False
+            if cat in ("reslength","taskrisk") and "clear" in rule and "clear" not in low: relevant=False
+            if cat == "taskrisk" and "task" in rule and "risk" not in rule: relevant=False
+            if cat == "taskadd" and re.search(r"\brisk\b",rule) and not re.search(r"^never task\s*$",rule): relevant=False
+            if cat == "taskadd" and confirm_word in ("risk",) and confirm_word in low: relevant=False
+            if cat in ("reslength","taskrisk") and re.search(r"\bclear\b",rule) and "clear" in low and not any(w in rule for w in ("length","risk")): relevant=True
             if cat in ("resrecency","taskfocus") and re.search(r"\bclear\b",rule) and "clear" in low and not any(w in rule for w in ("recency","focus")): relevant=True
             if cat in ("resstance","taskpace") and re.search(r"\bclear\b",rule) and "clear" in low and not any(w in rule for w in ("stance","pace")): relevant=True
             if cat in ("reshorizon","tasksetting") and re.search(r"\bclear\b",rule) and "clear" in low and not any(w in rule for w in ("horizon","setting")): relevant=True
@@ -6534,7 +6585,7 @@ def _rule_guard(me, low, confirmed=""):
             if cat in ("resaudience","tasksize","reslanguage","taskimpact","resdepth","taskdifficulty","restone","taskcontext","resscope","taskurgency","resmethod","taskwindow","rescadence","taskmode","reshorizon","tasksetting","resstance","taskpace","resrecency","taskfocus") and "clear" in rule and "clear" not in low: relevant=False
             if cat == "tasksize" and "task" in rule and "size" not in rule: relevant=False
             if cat == "taskadd" and re.search(r"\bsize\b",rule) and not re.search(r"^never task\s*$",rule): relevant=False
-            if cat == "research" and confirm_word in ("format","audience","language","depth","tone","scope","method","cadence","horizon","stance","recency","clear") \
+            if cat == "research" and confirm_word in ("format","audience","language","depth","tone","scope","method","cadence","horizon","stance","recency","length","clear") \
                     and re.search(r"\b"+confirm_word+r"\b", low):
                 relevant = False
             if cat == "bodyfat" and re.search(
@@ -6695,10 +6746,18 @@ def _undo_last(me, target="", scope=""):
                   "wrist": "health_wrist",
                   "task focus": "task_focus",
                   "focus": "task_focus",
+                  "retainer": "money_retainer",
+                  "research length": "research_length",
+                  "length": "research_length",
+                  "bicep": "health_bicep",
+                  "task risk": "task_risk",
+                  "risk": "task_risk",
                   "coding": "coding", "code": "coding",
                   "design": "design"}
     want_kind, explicit = "", target
-    if "commission" in target:
+    if "retainer" in target:
+        want_kind="money_retainer"; explicit=re.sub(r"\b(received|drop|cancel|remove|retainer)\b","",explicit).strip()
+    elif "commission" in target:
         want_kind="money_commission"; explicit=re.sub(r"\b(received|drop|cancel|remove|commission)\b","",explicit).strip()
     elif "royalty" in target:
         want_kind="money_royalty"; explicit=re.sub(r"\b(received|drop|cancel|remove|royalty)\b","",explicit).strip()
@@ -6788,7 +6847,9 @@ def _undo_last(me, target="", scope=""):
                      "research_stance", "health_ankle",
                      "task_pace", "money_commission",
                      "research_recency", "health_wrist",
-                     "task_focus"):
+                     "task_focus", "money_retainer",
+                     "research_length", "health_bicep",
+                     "task_risk"):
         explicit = re.sub(
             r"\b(health|life|money|today|blood|sugar|task)\b", "",
             explicit).strip()
@@ -6806,10 +6867,11 @@ def _undo_last(me, target="", scope=""):
                      "task_urgency", "money_dividend", "research_horizon",
                      "task_setting", "money_royalty", "research_stance",
                      "task_pace", "money_commission", "research_recency",
-                     "task_focus"):
+                     "task_focus", "money_retainer", "research_length",
+                     "task_risk"):
         explicit = re.sub(
             r"\b(wishlist|bought|drop|research|untag|"
-            r"installment|paid|pay|format|waiting|refund|received|drop|cancel|remove|audience|size|cashback|language|impact|reimbursement|depth|difficulty|deposit|tone|context|advance|scope|urgency|grant|method|window|stipend|cadence|mode|dividend|horizon|setting|royalty|stance|pace|commission|recency|focus)\b", "",
+            r"installment|paid|pay|format|waiting|refund|received|drop|cancel|remove|audience|size|cashback|language|impact|reimbursement|depth|difficulty|deposit|tone|context|advance|scope|urgency|grant|method|window|stipend|cadence|mode|dividend|horizon|setting|royalty|stance|pace|commission|recency|focus|retainer|length|risk)\b", "",
             explicit).strip()
         explicit = re.sub(r"\s+", " ", explicit).strip()
     for i in range(len(rows) - 1, -1, -1):
@@ -6882,6 +6944,8 @@ def _undo_last(me, target="", scope=""):
         if want_kind == "money_royalty" and target.split() and target.split()[0] in ("received","drop","cancel","remove") and rec.get("action") != "money.royalty_" + ("received" if target.split()[0]=="received" else "drop"): continue
         if want_kind == "health_wrist" and rec.get("action") != "health.wrist": continue
         if want_kind == "money_commission" and target.split() and target.split()[0] in ("received","drop","cancel","remove") and rec.get("action") != "money.commission_" + ("received" if target.split()[0]=="received" else "drop"): continue
+        if want_kind == "health_bicep" and rec.get("action") != "health.bicep": continue
+        if want_kind == "money_retainer" and target.split() and target.split()[0] in ("received","drop","cancel","remove") and rec.get("action") != "money.retainer_" + ("received" if target.split()[0]=="received" else "drop"): continue
         if want_kind == "money_installment" and \
                 target.split() and target.split()[0] in (
                     "paid", "pay") and \
@@ -6964,6 +7028,10 @@ def _undo_last(me, target="", scope=""):
                 want_kind == "money" and kind == "money_reimbursement") and not (
                 want_kind == "research" and kind == "research_depth") and not (
                 want_kind == "task" and kind == "task_difficulty") and not (
+                want_kind == "money" and kind == "money_retainer") and not (
+                want_kind == "research" and kind == "research_length") and not (
+                want_kind == "task" and kind == "task_risk") and not (
+                want_kind == "health_bicep" and kind == "health") and not (
                 want_kind == "money" and kind == "money_commission") and not (
                 want_kind == "research" and kind == "research_recency") and not (
                 want_kind == "task" and kind == "task_focus") and not (
@@ -7185,6 +7253,16 @@ def _undo_last(me, target="", scope=""):
             _e21=explicit.replace("cm","").strip()
             if _e21.replace(".","",1).isdigit() and str(rec.get("detail","")).lower() != f"wrist {float(_e21):g}cm": continue
         if explicit and want_kind == "task_focus" and explicit != str(rec.get("detail","")).lower() and explicit != str(undo.get("value","")).lower() and explicit != (str(rec.get("detail","")).lower()+" "+str(undo.get("value","")).lower()).strip(): continue
+        if explicit and want_kind == "money_retainer":
+            _det22=str(rec.get("detail","")).lower(); _lab22=re.sub(r"\s+\d+$","",_det22)
+            if explicit not in (_lab22,_det22): continue
+        if explicit and want_kind == "research_length":
+            _det22=str(rec.get("detail","")).lower(); _q22=re.sub(r"\s+length \S+$","",_det22)
+            if explicit not in (_q22,_det22,str(undo.get("query","")).lower(),str(undo.get("value","")).lower()): continue
+        if explicit and want_kind == "health_bicep":
+            _e22=explicit.replace("cm","").strip()
+            if _e22.replace(".","",1).isdigit() and str(rec.get("detail","")).lower() != f"bicep {float(_e22):g}cm": continue
+        if explicit and want_kind == "task_risk" and explicit != str(rec.get("detail","")).lower() and explicit != str(undo.get("value","")).lower() and explicit != (str(rec.get("detail","")).lower()+" "+str(undo.get("value","")).lower()).strip(): continue
         if explicit and want_kind == "tool" and explicit != text.lower():
             continue  # slug target is exact, never nearest-tool
         if kind in ("money", "health", "research", "money_bill_paid",
@@ -7208,7 +7286,9 @@ def _undo_last(me, target="", scope=""):
                     "research_method", "task_window", "money_stipend",
                     "research_cadence", "task_mode", "money_dividend",
                     "research_horizon", "task_setting", "money_royalty",
-                    "research_stance", "task_pace") and not text:
+                    "research_stance", "task_pace", "money_commission",
+                    "research_recency", "task_focus", "money_retainer",
+                    "research_length", "task_risk") and not text:
             return ("Undo blocked: that receipt has no row id — "
                     "nothing changed, no nearest-row guess.")
         if kind in ("money_debt", "money_receivable") and \
@@ -7273,6 +7353,10 @@ def _undo_last(me, target="", scope=""):
             _row21 = next((r for r in _rows(me, "money") if r.get("id") == text), None)
             if _row21 and (_row21.get("paid_amount") or 0):
                 return ("Undo blocked: commission income exists on that commission — undo the received commission first, nothing changed, no orphan income row.")
+        if kind == "money_retainer" and rec.get("action") == "money.retainer":
+            _row22 = next((r for r in _rows(me, "money") if r.get("id") == text), None)
+            if _row22 and (_row22.get("paid_amount") or 0):
+                return ("Undo blocked: retainer income exists on that retainer — undo the received retainer first, nothing changed, no orphan income row.")
         if kind == "task_priority":
             _ord0 = undo.get("prev_order") or []
             _cur0 = [str(t.get("text", "")) for t in _rows(me, "tasks")
@@ -7995,6 +8079,44 @@ def _undo_last(me, target="", scope=""):
                     t["focus"]=undo.get("prev") or ""; done=True; break
             if not done:
                 return ("Undo blocked: that task is gone \u2014 its focus receipt is dead, older focuss untouched.")
+        elif kind == "money_retainer":
+            if rec.get("action") == "money.retainer_received":
+                if not any(r.get("id")==text for r in _rows(me,"money")):
+                    return ("Undo blocked: that retainer is dropped or gone \u2014 undo the drop first, then undo received; nothing changed, no orphan paid amount.")
+                _lst=[r for r in _rows(me,"money") if r.get("id") != undo.get("income_id")]
+                _found=False
+                for r in _lst:
+                    if r.get("id")==text:
+                        r["paid_amount"]=max(0,(r.get("paid_amount") or 0)-next((x.get("amount") or 0 for x in _rows(me,"money") if x.get("id")==undo.get("income_id")),0)); _found=True; break
+                if _found or len(_lst)<len(_rows(me,"money")):
+                    me["money"]=_lst; done=True
+            elif rec.get("action") == "money.retainer_drop":
+                _row18=undo.get("row")
+                if isinstance(_row18,dict) and any(r.get("kind")=="retainer" and r.get("label","").lower()==str(_row18.get("label","")).lower() and (r.get("paid_amount") or 0)<(r.get("amount") or 0) for r in _rows(me,"money")):
+                    return ("Undo blocked: an active retainer with that label exists — drop or finish it first, nothing changed.")
+                if isinstance(_row18,dict) and _row18.get("id") and not any(r.get("id")==_row18["id"] for r in _rows(me,"money")):
+                    if len(_rows(me,"money"))>=200:
+                        return ("Undo blocked: money ledger cap (200) — forget first, drop-restore not half-done, older receipts untouched.")
+                    me["money"]=_rows(me,"money")+[dict(_row18)]; done=True
+            else:
+                _lst=_rows(me,"money"); _keep=[r for r in _lst if r.get("id")!=text]
+                if len(_keep)<len(_lst): me["money"]=_keep; done=True
+        elif kind == "research_length":
+            for r in _rows(me,"research"):
+                if r.get("id")==text:
+                    if (r.get("length") or "") != (undo.get("value") or ""):
+                        return ("Undo blocked: a newer length is set on that research \u2014 undo the latest length first, nothing changed.")
+                    r["length"]=undo.get("prev") or ""; done=True; break
+            if not done:
+                return ("Undo blocked: that research row is gone \u2014 its length receipt is dead, older lengths untouched.")
+        elif kind == "task_risk":
+            for t in _rows(me,"tasks"):
+                if isinstance(t,dict) and str(t.get("text",""))==text:
+                    if (t.get("risk") or "") != (undo.get("value") or ""):
+                        return ("Undo blocked: a newer risk is set on that task \u2014 undo the latest risk first, nothing changed.")
+                    t["risk"]=undo.get("prev") or ""; done=True; break
+            if not done:
+                return ("Undo blocked: that task is gone \u2014 its risk receipt is dead, older risks untouched.")
         elif kind == "money_floor":
             me["money_floor"] = undo.get("prev") or 0; done = True
         elif kind == "money_check":
@@ -8219,7 +8341,7 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• my tools · run tool repo_health_30d · delete tool repo_health_30d\n"
  "• start onboarding (name/city/timezone/language/pronouns/currency; 'skip' moves on)\n"
  "• judge run (guided first-run beats, earned from real state) · reset my demo (guest only)\n"
- "• doors: code task: build a python cli that … · show coding artifact · design brief: landing page, dark, no gradients · show design spec · research … (named unavailable until source door granted) · money balance 120000 · bill rent 80000 due 3rd · can I afford keyboard 45000 · slept 5 hours · my money/health/research · plan my day · save 200000 for laptop · snooze reminder 1 hour · remind me to take medication every day at 8am · allocate 30000 to laptop · energy 3/10 · weekly review · cancel research X · move reminder call mum to tomorrow · deallocate 10000 from laptop · mark bill rent paid · research X by friday · research brief for X add only primary sources · weight 70kg · knee pain 7/10 · remind me passport renewal every year · prioritize task ship fix · subscription netflix 4500 monthly due 5th · cancel subscription netflix · snooze research X until tomorrow · defer task ship fix to tomorrow · focus block 90 minutes tomorrow · blood pressure 120/80 · resting heart rate 58 · budget food 20000 monthly · pause subscription netflix · research X effort 90 minutes · temperature 37.5 · took my medication · task ship fix takes 45 minutes · capacity today 4 hours · task ship fix took 30 minutes · caffeine 200mg · blood sugar 95 · research X depends on Y · debt card 50000 · repay debt card 10000 · spo2 98 · task ship fix due tomorrow · research X clear dependency · lent ada 20000 · collect ada 5000 · respiratory rate 16 · task alpha depends on beta · research X blocks Y · expected income bonus 50000 on friday · received expected bonus · research solar needs 3 sources · hrv 65 · task alpha energy low · wishlist keyboard 45000 · bought wishlist keyboard · research solar tag finance · vo2 max 42 · task alpha at errands · installment phone 60000 6 months · paid installment phone · research solar format table · body fat 18 · task alpha waiting on ada · refund keyboard 45000 · received refund keyboard · research solar audience investors · muscle mass 32kg · task alpha size small · cashback groceries 5000 · received cashback groceries · research solar language es · waist 84cm · task alpha impact high · reimbursement travel 20000 · received reimbursement travel · research solar depth deep · hip 95cm · task alpha difficulty easy · deposit travel 20000 · received deposit travel · research solar tone technical · chest 95cm · task alpha context home · advance travel 20000 · received advance travel · research solar scope global · neck 38cm · task alpha urgency high · grant travel 20000 · received grant travel · research solar method experiment · calf 38cm · task alpha window morning · stipend travel 20000 · received stipend travel · research solar cadence weekly · forearm 28cm · task alpha mode solo · dividend travel 20000 · received dividend travel · research solar horizon medium · thigh 55cm · task alpha setting indoor · royalty travel 20000 · received royalty travel · research solar stance neutral · ankle 25cm · task alpha pace slow · commission travel 20000 · received commission travel · research solar recency recent · wrist 18cm · task alpha focus deep · undo coding/design · forget my coding/design")
+ "• doors: code task: build a python cli that … · show coding artifact · design brief: landing page, dark, no gradients · show design spec · research … (named unavailable until source door granted) · money balance 120000 · bill rent 80000 due 3rd · can I afford keyboard 45000 · slept 5 hours · my money/health/research · plan my day · save 200000 for laptop · snooze reminder 1 hour · remind me to take medication every day at 8am · allocate 30000 to laptop · energy 3/10 · weekly review · cancel research X · move reminder call mum to tomorrow · deallocate 10000 from laptop · mark bill rent paid · research X by friday · research brief for X add only primary sources · weight 70kg · knee pain 7/10 · remind me passport renewal every year · prioritize task ship fix · subscription netflix 4500 monthly due 5th · cancel subscription netflix · snooze research X until tomorrow · defer task ship fix to tomorrow · focus block 90 minutes tomorrow · blood pressure 120/80 · resting heart rate 58 · budget food 20000 monthly · pause subscription netflix · research X effort 90 minutes · temperature 37.5 · took my medication · task ship fix takes 45 minutes · capacity today 4 hours · task ship fix took 30 minutes · caffeine 200mg · blood sugar 95 · research X depends on Y · debt card 50000 · repay debt card 10000 · spo2 98 · task ship fix due tomorrow · research X clear dependency · lent ada 20000 · collect ada 5000 · respiratory rate 16 · task alpha depends on beta · research X blocks Y · expected income bonus 50000 on friday · received expected bonus · research solar needs 3 sources · hrv 65 · task alpha energy low · wishlist keyboard 45000 · bought wishlist keyboard · research solar tag finance · vo2 max 42 · task alpha at errands · installment phone 60000 6 months · paid installment phone · research solar format table · body fat 18 · task alpha waiting on ada · refund keyboard 45000 · received refund keyboard · research solar audience investors · muscle mass 32kg · task alpha size small · cashback groceries 5000 · received cashback groceries · research solar language es · waist 84cm · task alpha impact high · reimbursement travel 20000 · received reimbursement travel · research solar depth deep · hip 95cm · task alpha difficulty easy · deposit travel 20000 · received deposit travel · research solar tone technical · chest 95cm · task alpha context home · advance travel 20000 · received advance travel · research solar scope global · neck 38cm · task alpha urgency high · grant travel 20000 · received grant travel · research solar method experiment · calf 38cm · task alpha window morning · stipend travel 20000 · received stipend travel · research solar cadence weekly · forearm 28cm · task alpha mode solo · dividend travel 20000 · received dividend travel · research solar horizon medium · thigh 55cm · task alpha setting indoor · royalty travel 20000 · received royalty travel · research solar stance neutral · ankle 25cm · task alpha pace slow · commission travel 20000 · received commission travel · research solar recency recent · wrist 18cm · task alpha focus deep · retainer travel 20000 · received retainer travel · research solar length brief · bicep 32cm · task alpha risk low · undo coding/design · forget my coding/design")
 def chat(message, session="", owner_key="", op_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     _orig = msg; _confirmed = ""
@@ -8331,10 +8453,10 @@ def chat(message, session="", owner_key="", op_id=""):
             if re.match(r"body\s+fat\s+body\s?fat\b", low):
                 msg = re.sub(r"(?i)^body\s+fat\s+", "", msg)
                 low = msg.lower()
-            elif re.match(r"(?:sources|tag|format|audience|language|depth|tone|scope|method|cadence|horizon|stance|recency)\s+research\b|"
+            elif re.match(r"(?:sources|tag|format|audience|language|depth|tone|scope|method|cadence|horizon|stance|recency|length)\s+research\b|"
                         r"energy\s+task\b|"
                         r"location\s+task\b|"
-                        r"waiting\s+task\b|size\s+task\b|impact\s+task\b|difficulty\s+task\b|context\s+task\b|urgency\s+task\b|window\s+task\b|mode\s+task\b|setting\s+task\b|pace\s+task\b|focus\s+task\b|drop\s+drop\b|clear\s+(?:research|task)\b|muscle\s+muscle\b|waist\s+waist\b|hip\s+hip\b|chest\s+chest\b|neck\s+neck\b|calf\s+calf\b|forearm\s+forearm\b|thigh\s+thigh\b|ankle\s+ankle\b|wrist\s+wrist\b|task\s+task\b|research\s+research\b|money\s+(?:refund|cashback|reimbursement|deposit|advance|grant|stipend|dividend|royalty|commission|received|drop)\b|refund\s+refund\b|cashback\s+cashback\b|reimbursement\s+reimbursement\b|deposit\s+deposit\b|advance\s+advance\b|grant\s+grant\b|stipend\s+stipend\b|dividend\s+dividend\b|royalty\s+royalty\b|commission\s+commission\b|grant\s+(?:received|drop|cancel|remove)\b|stipend\s+(?:received|drop|cancel|remove)\b|dividend\s+(?:received|drop|cancel|remove)\b|royalty\s+(?:received|drop|cancel|remove)\b|commission\s+(?:received|drop|cancel|remove)\b|refund\s+(?:drop|cancel|remove)\s+refund\b|cashback\s+(?:drop|cancel|remove)\s+cashback\b|reimbursement\s+(?:drop|cancel|remove)\s+reimbursement\b|deposit\s+(?:drop|cancel|remove)\s+deposit\b|advance\s+(?:drop|cancel|remove)\s+advance\b|grant\s+(?:drop|cancel|remove)\s+grant\b|stipend\s+(?:drop|cancel|remove)\s+stipend\b|dividend\s+(?:drop|cancel|remove)\s+dividend\b|royalty\s+(?:drop|cancel|remove)\s+royalty\b|commission\s+(?:drop|cancel|remove)\s+commission\b|(?:received)\s+received\b|"
+                        r"waiting\s+task\b|size\s+task\b|impact\s+task\b|difficulty\s+task\b|context\s+task\b|urgency\s+task\b|window\s+task\b|mode\s+task\b|setting\s+task\b|pace\s+task\b|focus\s+task\b|risk\s+task\b|drop\s+drop\b|clear\s+(?:research|task)\b|muscle\s+muscle\b|waist\s+waist\b|hip\s+hip\b|chest\s+chest\b|neck\s+neck\b|calf\s+calf\b|forearm\s+forearm\b|thigh\s+thigh\b|ankle\s+ankle\b|wrist\s+wrist\b|bicep\s+bicep\b|task\s+task\b|research\s+research\b|money\s+(?:refund|cashback|reimbursement|deposit|advance|grant|stipend|dividend|royalty|commission|retainer|received|drop)\b|refund\s+refund\b|cashback\s+cashback\b|reimbursement\s+reimbursement\b|deposit\s+deposit\b|advance\s+advance\b|grant\s+grant\b|stipend\s+stipend\b|dividend\s+dividend\b|royalty\s+royalty\b|commission\s+commission\b|retainer\s+retainer\b|grant\s+(?:received|drop|cancel|remove)\b|stipend\s+(?:received|drop|cancel|remove)\b|dividend\s+(?:received|drop|cancel|remove)\b|royalty\s+(?:received|drop|cancel|remove)\b|commission\s+(?:received|drop|cancel|remove)\b|retainer\s+(?:received|drop|cancel|remove)\b|refund\s+(?:drop|cancel|remove)\s+refund\b|cashback\s+(?:drop|cancel|remove)\s+cashback\b|reimbursement\s+(?:drop|cancel|remove)\s+reimbursement\b|deposit\s+(?:drop|cancel|remove)\s+deposit\b|advance\s+(?:drop|cancel|remove)\s+advance\b|grant\s+(?:drop|cancel|remove)\s+grant\b|stipend\s+(?:drop|cancel|remove)\s+stipend\b|dividend\s+(?:drop|cancel|remove)\s+dividend\b|royalty\s+(?:drop|cancel|remove)\s+royalty\b|commission\s+(?:drop|cancel|remove)\s+commission\b|retainer\s+(?:drop|cancel|remove)\s+retainer\b|(?:received)\s+received\b|"
                         r"waiting\s+task\b|size\s+task\b|impact\s+task\b|difficulty\s+task\b|context\s+task\b|urgency\s+task\b|drop\s+drop\b|clear\s+(?:research|task)\b|muscle\s+muscle\b|waist\s+waist\b|hip\s+hip\b|chest\s+chest\b|neck\s+neck\b|task\s+task\b|research\s+research\b|coding\s+(?:code|coding)\b|design\s+design\b|code\s+code\b|money\s+(?:refund|cashback|reimbursement|deposit|advance|received|drop)\b|refund\s+refund\b|cashback\s+cashback\b|reimbursement\s+reimbursement\b|deposit\s+deposit\b|advance\s+advance\b|refund\s+(?:drop|cancel|remove)\s+refund\b|cashback\s+(?:drop|cancel|remove)\s+cashback\b|reimbursement\s+(?:drop|cancel|remove)\s+reimbursement\b|deposit\s+(?:drop|cancel|remove)\s+deposit\b|advance\s+(?:drop|cancel|remove)\s+advance\b|(?:received)\s+received\b|"
                         r"bought\s+bought\b|"
                         r"wishlist\s+wishlist\b|"
@@ -8342,7 +8464,7 @@ def chat(message, session="", owner_key="", op_id=""):
                         r"installment\s+(?:drop|cancel|remove)"
                         r"\s+installment\b|"
                         r"(?:pay|paid)\s+(?:paid|pay)\b|"
-                        r"(?:health|log)\s+(?:vo2|body|muscle|waist|hip|chest|neck|calf|forearm|thigh|ankle|wrist)\b", low):
+                        r"(?:health|log)\s+(?:vo2|body|muscle|waist|hip|chest|neck|calf|forearm|thigh|ankle|wrist|bicep)\b", low):
                 msg = msg.split(None, 1)[1]; low = msg.lower()
         # Stale pending sync: never answer into an already-known field.
         if me.get("onboard_pending"):
@@ -9488,7 +9610,7 @@ def chat(message, session="", owner_key="", op_id=""):
                 re.match(r"(?:she|he|they|mum|mom|dad)\b[^.]*\bhip\b",low) or \
                 re.match(r"task\s+.+\b(?:difficulty|clear difficulty)\b[^.]*(?:\?|;|,|\band\b|\btomorrow\b|\byesterday\b)",low) or \
                 re.match(r"task\s+.+\bdifficulty\b",low) and not re.match(r"task\s+.+\s+(?:difficulty\s+(?:easy|medium|hard)|clear difficulty|difficulty clear)[.! ]*$",low) or \
-                re.match(r"(?:log\s+|record\s+)?(?:my\s+)?(?:hip|waist|chest|neck|calf|forearm|thigh|ankle|wrist)(?:\s+circumference)?(?:\s+is)?[:\s]+\d{1,3}\.\d{2,}\s*(?:cm)?[.! ]*$",low) or \
+                re.match(r"(?:log\s+|record\s+)?(?:my\s+)?(?:hip|waist|chest|neck|calf|forearm|thigh|ankle|wrist|bicep)(?:\s+circumference)?(?:\s+is)?[:\s]+\d{1,3}\.\d{2,}\s*(?:cm)?[.! ]*$",low) or \
                 re.match(r"(?:deposit|received deposit|drop deposit|cancel deposit|remove deposit)\b[^.]*"
                          r"(?:\?|;|,(?!\d)|(?<!\d),|\band\b|\btomorrow\b|\byesterday\b)",low) or \
                 re.match(r"deposit\s+\S+",low) and not re.match(r"deposit\s+[a-z][a-z' \-]{0,40}?\s+\d[\d,]*(?:\.\d+)?\s*[km]?[.! ]*$",low) or \
@@ -9573,6 +9695,18 @@ def chat(message, session="", owner_key="", op_id=""):
                 re.match(r"(?:she|he|they|mum|mom|dad)\b[^.]*\bwrist\b",low) or \
                 re.match(r"task\s+.+\b(?:focus|clear focus)\b[^.]*(?:\?|;|,|\band\b|\btomorrow\b|\byesterday\b)",low) or \
                 re.match(r"task\s+.+\bfocus\b",low) and not re.match(r"task\s+.+\s+(?:focus\s+(?:deep|shallow|admin)|clear focus|focus clear)[.! ]*$",low) or \
+                re.match(r"(?:retainer|received retainer|drop retainer|cancel retainer|remove retainer)\b[^.]*"
+                         r"(?:\?|;|,(?!\d)|(?<!\d),|\band\b|\btomorrow\b|\byesterday\b)",low) or \
+                re.match(r"retainer\s+\S+",low) and not re.match(r"retainer\s+[a-z][a-z' \-]{0,40}?\s+\d[\d,]*(?:\.\d+)?\s*[km]?[.! ]*$",low) or \
+                re.match(r"research\s+.+\b(?:length|clear length)\b[^.]*(?:\?|;|,|\band\b|\btomorrow\b|\byesterday\b)",low) or \
+                re.match(r"research\s+.+\blength\b",low) and not re.match(r"research\s+.+\s+(?:length\s+(?:brief|standard|detailed)|clear length|length clear)[.! ]*$",low) or \
+                re.search(r"\bbicep(?: circumference)?\b(?:[^.]|\.(?=\d))*(?:\band\b|\bthen\b|[,;?]|(?<!\d)\.|\.(?!\d))",low) or \
+                re.match(r"research\s+.+\b(?:not|never)\s+length\b",low) or \
+                re.match(r"task\s+.+\b(?:not|never)\s+risk\b",low) or \
+                re.search(r"\bbicep(?: circumference)?\b(?:[^.]|\.(?=\d))*\b(?:tomorrow|yesterday)\b",low) or \
+                re.match(r"(?:she|he|they|mum|mom|dad)\b[^.]*\bbicep\b",low) or \
+                re.match(r"task\s+.+\b(?:risk|clear risk)\b[^.]*(?:\?|;|,|\band\b|\btomorrow\b|\byesterday\b)",low) or \
+                re.match(r"task\s+.+\brisk\b",low) and not re.match(r"task\s+.+\s+(?:risk\s+(?:low|medium|high)|clear risk|risk clear)[.! ]*$",low) or \
                 re.match(r"(?:don'?t|do not|never)\s+"
                          r"(?:expect|log|record)\b", low):
             m = None
@@ -11257,7 +11391,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Refund whole units, e.g. 'refund keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Refund label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -11358,7 +11492,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Cashback whole units, e.g. 'cashback keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Cashback label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -11459,7 +11593,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Reimbursement whole units, e.g. 'reimbursement keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Reimbursement label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -11560,7 +11694,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Deposit whole units, e.g. 'deposit keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Deposit label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -11661,7 +11795,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Advance whole units, e.g. 'advance keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Advance label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -11762,7 +11896,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Grant whole units, e.g. 'grant keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Grant label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -11863,7 +11997,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Stipend whole units, e.g. 'stipend keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Stipend label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -11964,7 +12098,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Dividend whole units, e.g. 'dividend keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Dividend label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -12065,7 +12199,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Royalty whole units, e.g. 'royalty keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Royalty label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -12166,7 +12300,7 @@ def chat(message, session="", owner_key="", op_id=""):
             _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
             if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
                 reply,tool=("Commission whole units, e.g. 'commission keyboard 45000'. Nothing changed."),"money.refused"
-            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission"} or _secret_shaped(_lab):
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
                 reply,tool=("Commission label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
             elif len(_rows(me,"money"))>=200:
                 reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
@@ -12263,6 +12397,107 @@ def chat(message, session="", owner_key="", op_id=""):
                 _life=_doors_surface(me)["life"]
                 reply=(f"Task focus {_urg17 or 'cleared'}: {_row['text']} (ready focus counts {_life.get('focus_counts')}; next moves deep focus ready first; 'undo task focus' restores).")
                 tool="life.task_focus"
+        elif (m := re.match(r"retainer\s+([a-z][a-z' \-]{0,40}?)\s+(\d[\d,]*(?:\.\d+)?\s*[km]?)[.! ]*$", low)):
+            _lab,_raw=m.group(1).strip(),m.group(2); m=None; _amt=_amount(_raw)
+            if not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip())):
+                reply,tool=("Retainer whole units, e.g. 'retainer keyboard 45000'. Nothing changed."),"money.refused"
+            elif set(re.split(r"[^a-z]+",_lab)) & {"secret","password","token","key","api","apikey","not","never","received","drop","cancel","remove","refund","cashback","reimbursement","deposit","advance","grant","stipend","dividend","royalty","commission","retainer"} or _secret_shaped(_lab):
+                reply,tool=("Retainer label refused (secret/reserved/negation labels never stored). Nothing changed."),"money.refused"
+            elif len(_rows(me,"money"))>=200:
+                reply,tool=("Money ledger cap (200) — forget first."),"money.refused"
+            elif any(r.get("kind")=="retainer" and r.get("label","").lower()==_lab and r.get("amount")==_amt and (r.get("paid_amount") or 0)<_amt for r in _rows(me,"money")):
+                reply,tool=("Retainer already logged exactly — deduped, nothing double-counted."),"money.dedupe"
+            else:
+                row={"id":_door_id("money","retainer"+_lab),"kind":"retainer","label":_lab[:80],"amount":_amt,"paid_amount":0,"due_day":0,"due_label":"","due_at":0,"paid":False,"future":False,"t":_stamp()}
+                me["money"]=(_rows(me,"money")+[row])[-200:]
+                _add_receipt(me,"money.retainer",f"{_lab} {_amt}",{"kind":"money_retainer","text":row["id"],"row_amount":_amt})
+                mm=_money_math(me)
+                reply=(f"Retainer logged: {_lab} {_amt:,} expected — remaining {_amt:,}, retainer total {mm['retainer_remaining_total']:,} (not cash until received, current {mm['current']} unchanged, seed excluded; 'received retainer {_lab}' logs income once, 'undo retainer' reverses).")
+                tool="money.retainer"
+        elif (m := re.match(r"received retainer\s+([a-z][a-z' \-]{0,40}?)(?:\s+(\d[\d,]*(?:\.\d+)?\s*[km]?))?[.! ]*$", low)) or (m := re.match(r"(?:drop|cancel|remove) retainer\s+([a-z][a-z' \-]{0,40}?)[.! ]*$", low)):
+            _drop22=low.split()[0] in ("drop","cancel","remove"); _lab=m.group(1).strip(); _raw=None if _drop22 else m.group(2); m=None; _amt=_amount(_raw) if _raw else None
+            _rows22=[r for r in _rows(me,"money") if r.get("kind")=="retainer"]
+            _exact=[r for r in _rows22 if r.get("label","").lower()==_lab]
+            _hits=_exact or [r for r in _rows22 if len(_lab)>=3 and re.search(r"(?<![a-z])"+re.escape(_lab)+r"(?![a-z])",r.get("label","").lower())]
+            _active=[r for r in _hits if (r.get("paid_amount") or 0)<(r.get("amount") or 0)]
+            if _active and (_exact or len(_hits)==1): _hits=_active
+            if _raw and (not _amt or ("." in _raw and not re.search(r"[km]$",_raw.strip()))):
+                reply,tool=("Retainer received whole units, e.g. 'received retainer keyboard 45000'. Nothing changed."),"money.refused"
+            elif len(_hits)>1:
+                reply,tool=("Ambiguous retainer — name it exactly: "+"; ".join(r["label"] for r in _hits[:5])+". Nothing changed."),"money.refused-ambiguous"
+            elif not _hits:
+                reply,tool=("No retainer matching that (name it). Nothing changed."),"money.refused"
+            else:
+                _row=_hits[-1]; _lab=_row["label"]; _prev_row=dict(_row)
+                if _drop22:
+                    me["money"]=[r for r in _rows(me,"money") if r is not _row]
+                    _add_receipt(me,"money.retainer_drop",f"{_lab} {_row['amount']}",{"kind":"money_retainer","text":_prev_row["id"],"row":_prev_row,"row_amount":_row["amount"]})
+                    mm=_money_math(me)
+                    reply=(f"Retainer dropped: {_lab} remaining {_row['amount']-(_row.get('paid_amount') or 0):,} — income already logged stays, current {mm['current']} ('undo retainer' restores).")
+                    tool="money.retainer_drop"
+                else:
+                    _remain=_row["amount"]-(_row.get("paid_amount") or 0); _amt=_amt if _amt is not None else _remain
+                    if _remain<=0:
+                        reply,tool=("Retainer already fully received — deduped, nothing double-counted."),"money.dedupe"
+                    elif _amt>_remain:
+                        reply,tool=(f"Retainer {_amt:,} exceeds remaining {_remain:,} — refused named, nothing changed."),"money.refused"
+                    elif len(_rows(me,"money"))>=200:
+                        reply,tool=("Money ledger cap (200) — forget first, retainer not half-logged."),"money.refused"
+                    else:
+                        _row["paid_amount"]=(_row.get("paid_amount") or 0)+_amt
+                        _inc={"id":_door_id("money","retainerin"+_lab),"kind":"income","label":("retainer "+_lab)[:80],"amount":_amt,"due_day":0,"due_label":"","due_at":0,"paid":False,"future":False,"t":_stamp()}
+                        me["money"]=(_rows(me,"money")+[_inc])[-200:]
+                        _add_receipt(me,"money.retainer_received",f"{_lab} {_amt}",{"kind":"money_retainer","text":_prev_row["id"],"income_id":_inc["id"],"prev_paid":_prev_row.get("paid_amount") or 0,"row_amount":_prev_row["amount"]})
+                        mm=_money_math(me); _left=_row["amount"]-_row["paid_amount"]
+                        reply=(f"Retainer received: {_lab} {_amt:,} — income logged once, remaining {_left:,}, current {mm['current']} (seed excluded; 'undo received retainer' restores remaining and removes income).")
+                        tool="money.retainer_received"
+        elif (m := re.match(r"research\s+(.+?)\s+(?:length\s+(brief|standard|detailed)|clear length|length clear)[.! ]*$", low)):
+            _q=m.group(1).strip(" ?.!"); _scp17=m.group(2) or ""; m=None
+            _all=_rows(me,"research"); _exact=[r for r in _all if r.get("query","").lower()==_q and r.get("status")!="sourced"] or [r for r in _all if r.get("query","").lower()==_q]
+            _hits=_exact or [r for r in _all if len(_q)>=3 and _q in r.get("query","").lower()]
+            if len(_hits)>1:
+                reply,tool=("Ambiguous research — name it exactly. Nothing changed."),"research.refused-ambiguous"
+            elif not _hits:
+                reply,tool=("No research matching that (queue it first). Nothing changed."),"research.refused"
+            elif (_hits[-1].get("length") or "")==_scp17:
+                reply,tool=("Research length already that — deduped, nothing changed."),"research.dedupe"
+            else:
+                _row=_hits[-1]; _prev=_row.get("length") or ""; _row["length"]=_scp17
+                _add_receipt(me,"research.length",f"{_row['query'][:60]} length {_scp17 or 'cleared'}",{"kind":"research_length","text":_row.get("id",""),"query":_row.get("query",""),"prev":_prev,"value":_scp17})
+                reply=(f"Research length {_scp17 or 'cleared'}: {_row['query']} (still research_unavailable_no_source_door unless sourced, never faked; 'undo length' restores).")
+                tool="research.length"
+        elif (m := re.match(r"(?:log\s+|record\s+)?(?:my\s+)?bicep(?:\s+circumference)?(?:\s+is)?[:\s]+(\d{1,3}(?:\.\d)?)\s*(?:cm)?[.! ]*$", low)):
+            _v=float(m.group(1)); m=None; _vs=f"{_v:g}"
+            if len(_rows(me,"health"))>=200:
+                reply,tool=("Health log cap (200) — forget first, nothing evicted silently."),"health.refused"
+            elif not 20<=_v<=60:
+                reply,tool=("Bicep 20-60cm, e.g. 'bicep 32cm'. Nothing logged."),"health.refused"
+            elif any(r.get("kind")=="bicep" and r.get("value")==_v and str(r.get("t",""))[:10]==_stamp()[:10] for r in _rows(me,"health")):
+                reply,tool=("Bicep already logged exactly today — deduped, nothing double-counted."),"health.dedupe"
+            else:
+                row={"id":_door_id("health",f"bicep{_vs}"),"kind":"bicep","text":f"bicep {_vs}cm","value":_v,"unit":"cm","date":"","t":_stamp()}
+                me["health"]=(_rows(me,"health")+[row])[-200:]
+                _add_receipt(me,"health.bicep",row["text"],{"kind":"health","text":row["id"]})
+                adj=_health_adjustment(me)
+                reply=(f"Health logged: bicep {_vs}cm (recent avg {adj.get('bicep_avg_recent_cm')}cm). Tracking not diagnosis, no threshold verdict; 'undo bicep' reverses.")
+                tool="health.bicep"
+        elif (m := re.match(r"task\s+(.+?)\s+(?:risk\s+(low|medium|high)|clear risk|risk clear)[.! ]*$", low)):
+            _name=m.group(1).strip(" ."); _urg17=m.group(2) or ""; m=None
+            _open=[t for t in _rows(me,"tasks") if isinstance(t,dict) and not t.get("done")]
+            _exact=[t for t in _open if str(t.get("text","")).lower()==_name]
+            _hits=_exact or [t for t in _open if len(_name)>=3 and re.search(r"(?<![a-z])"+re.escape(_name)+r"(?![a-z])",str(t.get("text","")).lower())]
+            if len(_hits)>1:
+                reply,tool=("Ambiguous task — name it exactly: "+"; ".join(str(t["text"]) for t in _hits[:5])+". Nothing changed."),"life.refused-ambiguous"
+            elif not _hits:
+                reply,tool=("No open task matching that (name it). Nothing changed."),"life.refused"
+            elif (_hits[-1].get("risk") or "")==_urg17:
+                reply,tool=("Task risk already that — deduped, nothing changed."),"life.dedupe"
+            else:
+                _row=_hits[-1]; _prev=_row.get("risk") or ""; _row["risk"]=_urg17
+                _add_receipt(me,"life.task_risk",str(_row["text"]),{"kind":"task_risk","text":str(_row["text"]),"prev":_prev,"value":_urg17})
+                _life=_doors_surface(me)["life"]
+                reply=(f"Task risk {_urg17 or 'cleared'}: {_row['text']} (ready risk counts {_life.get('risk_counts')}; next moves low risk ready first; 'undo task risk' restores).")
+                tool="life.task_risk"
         elif (m := re.match(r"(?:my\s+)?capacity(?:\s+today)?"
                             r"(?:\s+is)?\s+(\d{1,4})\s*"
                             r"(minutes?|mins?|hours?|hrs?|h)"
@@ -13030,7 +13265,9 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"{mm.get('royalties') or 'none'} remaining "
                      f"{mm.get('royalty_remaining_total')} (not cash until received); commissions "
                      f"{mm.get('commissions') or 'none'} remaining "
-                     f"{mm.get('commission_remaining_total')} (not cash until received). "
+                     f"{mm.get('commission_remaining_total')} (not cash until received); retainers "
+                     f"{mm.get('retainers') or 'none'} remaining "
+                     f"{mm.get('retainer_remaining_total')} (not cash until received). "
                      f"Health tracking not diagnosis (48h window): sleep avg "
                      f"{adj.get('sleep_avg_recent')} trend "
                      f"{adj.get('sleep_trend')}, steps avg "
@@ -13079,6 +13316,8 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"avg {adj.get('ankle_avg_recent_cm')}cm, "
                      f"wrist {adj.get('wrist_latest_cm')}cm "
                      f"avg {adj.get('wrist_avg_recent_cm')}cm, "
+                     f"bicep {adj.get('bicep_latest_cm')}cm "
+                     f"avg {adj.get('bicep_avg_recent_cm')}cm, "
                      f"taken {adj.get('medication_taken_recent')} "
                      f"missed {adj.get('medication_missed_recent')} "
                      f"(48h); "
@@ -13743,7 +13982,9 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"{mm.get('royalties') or 'none'} remaining "
                      f"{mm.get('royalty_remaining_total')} (not cash until received); commissions "
                      f"{mm.get('commissions') or 'none'} remaining "
-                     f"{mm.get('commission_remaining_total')} (not cash until received). "
+                     f"{mm.get('commission_remaining_total')} (not cash until received); retainers "
+                     f"{mm.get('retainers') or 'none'} remaining "
+                     f"{mm.get('retainer_remaining_total')} (not cash until received). "
                      f"Teach: 'money balance "
                      "120000', 'bill rent 80000 due 3rd'.")
             tool = "money.read"
@@ -14084,6 +14325,8 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"avg {adj.get('ankle_avg_recent_cm')}cm, "
                      f"wrist {adj.get('wrist_latest_cm')}cm "
                      f"avg {adj.get('wrist_avg_recent_cm')}cm, "
+                     f"bicep {adj.get('bicep_latest_cm')}cm "
+                     f"avg {adj.get('bicep_avg_recent_cm')}cm, "
                      f"taken {adj.get('medication_taken_recent')} "
                      f"missed {adj.get('medication_missed_recent')} "
                      f"(48h), sleep range "
@@ -14693,7 +14936,7 @@ def chat(message, session="", owner_key="", op_id=""):
                                   "received") or re.fullmatch(
                     r"(?:expected income|expected|received)"
                     r"\s+(.+)", _forget_norm)) and not _forget_norm.startswith(
-                    ("received cashback", "received refund", "received reimbursement", "received deposit", "received advance", "received grant", "received stipend", "received dividend", "received royalty", "received commission")):
+                    ("received cashback", "received refund", "received reimbursement", "received deposit", "received advance", "received grant", "received stipend", "received dividend", "received royalty", "received commission", "received retainer")):
                 _fm10 = re.fullmatch(
                     r"(?:expected income|expected|received)"
                     r"(?:\s+(.+))?", _forget_norm)
@@ -15712,6 +15955,61 @@ def chat(message, session="", owner_key="", op_id=""):
                 if len(_keep)<len(_recs):
                     _authorize_prune(me,[r.get("seq") for r in _recs if r not in _keep]); me["receipts"]=_keep; removed.append("receipts")
                 _purge_chat("focus"); me["chat_ops"]=[]
+            elif _forget_norm in ("retainer","received retainer") or re.fullmatch(r"(?:received )?retainer\s+(.+)",_forget_norm):
+                _fm22=re.fullmatch(r"(received )?retainer(?:\s+(.+))?",_forget_norm); _lab18=_fm22.group(2) if _fm22 else None; _amt22=None
+                if _lab18:
+                    _am22=re.fullmatch(r"(.+?)\s+(\d[\d,]*)",_lab18)
+                    if _am22 and (any(r.get("kind")=="retainer" and r.get("label","").lower()==_am22.group(1) for r in _rows(me,"money")) or any(r.get("action") in ("money.retainer","money.retainer_drop","money.retainer_received") and str(r.get("detail","")).lower()==_lab18 for r in _rows(me,"receipts"))):
+                        _lab18=_am22.group(1); _amt22=int(_am22.group(2).replace(",",""))
+                _labels22={str(r.get("label","")).lower() for r in _rows(me,"money") if r.get("kind")=="retainer"}
+                _amb17=bool(_lab18 and _lab18 not in _labels22 and sum(1 for x in _labels22 if x.startswith(_lab18+" "))>1)
+                if _amb17:
+                    me["chat_ops"]=[]
+                else:
+                    _before=len(_rows(me,"money"))
+                    me["money"]=[r for r in _rows(me,"money") if not (r.get("kind")=="retainer" and (not _lab18 or r.get("label","").lower()==_lab18) and (_amt22 is None or r.get("amount")==_amt22))]
+                    if len(me["money"])<_before: removed.append("retainer")
+                    _recs=_rows(me,"receipts")
+                    _surv22=any(r.get("kind")=="retainer" and r.get("label","").lower()==_lab18 for r in me["money"]) if _lab18 else False
+                    _inc19_ids={(r.get("undo") or {}).get("income_id") for r in _recs if r.get("action")=="money.retainer_received" and (not _lab18 or (re.sub(r"\s+\d+$","",str(r.get("detail","")).lower())==_lab18 and (_amt22 is None or (r.get("undo") or {}).get("row_amount")==_amt22 or ((r.get("undo") or {}).get("row_amount") is None and not _surv22))))}
+                    _before_i=len(me["money"]); me["money"]=[r for r in me["money"] if not (r.get("kind")=="income" and r.get("id") in _inc19_ids)]
+                    if len(me["money"])<_before_i: removed.append("retainer income")
+                    _keep=[r for r in _recs if not (r.get("action") in ("money.retainer","money.retainer_drop","money.retainer_received") and (not _lab18 or (re.sub(r"\s+\d+$","",str(r.get("detail","")).lower())==_lab18 and (_amt22 is None or (r.get("undo") or {}).get("row_amount")==_amt22 or (r.get("action")!="money.retainer_received" and str(r.get("detail","")).lower()==f"{_lab18} {_amt22}") or ((r.get("undo") or {}).get("row_amount") is None and not _surv22)))))]
+                    if len(_keep)<len(_recs):
+                        _authorize_prune(me,[r.get("seq") for r in _recs if r not in _keep]); me["receipts"]=_keep; removed.append("receipts")
+                    if removed: _purge_chat("retainer")
+                    me["chat_ops"]=[]
+            elif _forget_norm in ("length","research length") or re.fullmatch(r"(?:research length|length)\s+(.+)",_forget_norm):
+                _tm17=re.fullmatch(r"(?:research length|length)(?:\s+(.+))?",_forget_norm); _q18=_tm17.group(1) if _tm17 else None; _n22=0; _aff18=set()
+                _name22=any(str(r.get("query","")).lower()==_q18 for r in _rows(me,"research")) if _q18 else False
+                for r in _rows(me,"research"):
+                    if r.get("length") and (not _q18 or str(r.get("query","")).lower()==_q18 or (not _name22 and _q18==r.get("length"))):
+                        _aff18.add(str(r.get("query","")).lower()); r["length"]=""; _n22+=1
+                if _n22: removed.append("research length")
+                _recs=_rows(me,"receipts"); _keep=[r for r in _recs if not (r.get("action")=="research.length" and (not _q18 or str((r.get("undo") or {}).get("query","")).lower()==_q18 or str((r.get("undo") or {}).get("query","")).lower() in _aff18 or (not _name22 and (str(r.get("detail","")).lower().endswith(" length "+str(_q18)) or str((r.get("undo") or {}).get("prev") or "").lower()==_q18))))]
+                if len(_keep)<len(_recs):
+                    _authorize_prune(me,[r.get("seq") for r in _recs if r not in _keep]); me["receipts"]=_keep; removed.append("receipts")
+                _purge_chat("length"); me["chat_ops"]=[]
+            elif _forget_norm in ("bicep","bicep") or re.fullmatch(r"(?:my\s+)?bicep(?: circumference)?\s+(\d{1,3}(?:\.\d)?)(?:cm)?",target):
+                _bm22=re.fullmatch(r"(?:my\s+)?bicep(?: circumference)?\s+(\d{1,3}(?:\.\d)?)(?:cm)?",target); _bv22=float(_bm22.group(1)) if _bm22 else None
+                _before=len(_rows(me,"health")); me["health"]=[r for r in _rows(me,"health") if not (r.get("kind")=="bicep" and (_bv22 is None or r.get("value")==_bv22))]
+                if len(me["health"])<_before: removed.append("bicep")
+                _recs=_rows(me,"receipts"); _keep=[r for r in _recs if not (r.get("action")=="health.bicep" and (_bv22 is None or str(r.get("detail","")).lower()==f"bicep {_bv22:g}cm"))]
+                if len(_keep)<len(_recs):
+                    _authorize_prune(me,[r.get("seq") for r in _recs if r not in _keep]); me["receipts"]=_keep; removed.append("receipts")
+                _purge_chat("bicep"); me["chat_ops"]=[]
+            elif _forget_norm in ("task risk","risk") or re.fullmatch(r"(?:task risk|risk)\s+(.+)",_forget_norm):
+                _wm22=re.fullmatch(r"(?:task risk|risk)(?:\s+(.+))?",_forget_norm); _t22=_wm22.group(1) if _wm22 else None; _n22=0; _aff18=set()
+                _name22=any(isinstance(t,dict) and str(t.get("text","")).lower()==_t22 for t in _rows(me,"tasks")) if _t22 else False
+                for t in _rows(me,"tasks"):
+                    if isinstance(t,dict) and (not _t22 or str(t.get("text","")).lower()==_t22 or (not _name22 and str(t.get("risk","")).lower()==_t22)):
+                        _aff18.add(str(t.get("text","")).lower())
+                        if t.get("risk"): t["risk"]=""; _n22+=1
+                if _n22: removed.append("task risk")
+                _recs=_rows(me,"receipts"); _keep=[r for r in _recs if not (r.get("action")=="life.task_risk" and (not _t22 or str(r.get("detail","")).lower() in _aff18 or (not _name22 and str((r.get("undo") or {}).get("prev") or "").lower()==_t22)))]
+                if len(_keep)<len(_recs):
+                    _authorize_prune(me,[r.get("seq") for r in _recs if r not in _keep]); me["receipts"]=_keep; removed.append("receipts")
+                _purge_chat("risk"); me["chat_ops"]=[]
             elif re.fullmatch(r"(?:my\s+)?budget(?:\s+(.+))?",
                               target):
                 _bl = re.fullmatch(
@@ -16753,7 +17051,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v37-doors22",
+                             "memory": "provenance-v1", "day": "today-board-v38-doors23",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
@@ -16768,7 +17066,7 @@ class H(BaseHTTPRequestHandler):
                              "evidence_bundle":
                                  "evidence-bundle-v1",
                              "doors":
-                                 "doors-v22-coding-design-research-money-health-life",
+                                 "doors-v23-coding-design-research-money-health-life",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

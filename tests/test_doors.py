@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v22-coding-design-research-money-health-life")
+                         "doors-v23-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v37-doors22"', src)
-        self.assertIn('"doors-v22-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v38-doors23"', src)
+        self.assertIn('"doors-v23-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -4640,3 +4640,156 @@ class Doors22Breaker(unittest.TestCase):
     def test_confirm_health_wrist(self):
         self.say("never health")
         self.assertEqual(self.say("confirm health wrist 18cm")["tool"], "health.wrist")
+
+
+class Doors23(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_retainer_lifecycle(self):
+        self.assertEqual(self.say("retainer travel 20000")["tool"], "money.retainer")
+        self.assertEqual(self.say("retainer travel 20000")["tool"], "money.dedupe")
+        r = self.say("received retainer travel 2000")
+        self.assertEqual(r["tool"], "money.retainer_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received retainer travel 19000")["tool"], "money.refused")
+        self.say("received retainer travel")
+        self.assertEqual(self.say("received retainer travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("retainer travel 20000")["tool"], "money.retainer")
+        self.say("undo retainer travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["retainer_remaining_total"], 0)
+        self.say("forget retainer travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["retainers"], []); self.assertEqual(mm["current"], 100000)
+    def test_retainer_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("retainer travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase retainer travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("retainer pending while under floor" in c for c in life["conflicts"]))
+    def test_research_length(self):
+        self.say("research solar")
+        r = self.say("research solar length detailed")
+        self.assertEqual(r["tool"], "research.length")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_lengths"], {"detailed": 1})
+        self.assertEqual(self.say("research solar length detailed")["tool"], "research.dedupe")
+        self.say("research solar clear length")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_lengths"], {})
+        self.say("undo length")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_lengths"], {"detailed": 1})
+        self.say("research solar length clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_lengths"], {})
+        self.say("undo length detailed")
+        self.say("forget length detailed")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_lengths"], {})
+    def test_length_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "length": "standard", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["length"], "standard")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["length"], "standard")
+    def test_bicep(self):
+        self.assertEqual(self.say("bicep 32cm")["tool"], "health.bicep")
+        self.assertEqual(self.say("bicep 32cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("bicep 32.5cm")["tool"], "health.bicep")
+        self.assertEqual(self.say("bicep 10cm")["tool"], "health.refused")
+        self.assertEqual(self.say("bicep 70cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["bicep_latest_cm"], 32.5); self.assertEqual(h["bicep_avg_recent_cm"], 32.2)
+        self.say("undo bicep 32.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["bicep_latest_cm"], 32.0)
+        self.say("forget bicep")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["bicep_latest_cm"])
+    def test_task_risk(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha risk low")["tool"], "life.task_risk")
+        self.say("task beta risk high")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["risk_counts"], {"low": 1, "high": 1})
+        self.assertTrue(any("low risk first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear risk")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["risk_counts"], {"high": 1})
+        self.say("undo task risk alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["risk_counts"], {"low": 1, "high": 1})
+        self.say("forget risk low")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["risk_counts"], {"high": 1})
+    def test_rule_guards_doors23(self):
+        self.say("never retainer")
+        self.assertEqual(self.say("retainer travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm retainer retainer travel 20000")["tool"], "money.retainer")
+        self.say("never received")
+        self.assertEqual(self.say("received retainer travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received retainer travel")["tool"], "money.retainer_received")
+        self.say("research solar"); self.say("never length")
+        self.assertEqual(self.say("research solar length detailed")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm length research solar length detailed")["tool"], "research.length")
+        self.say("never bicep")
+        self.assertEqual(self.say("bicep 32cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm bicep bicep 32cm")["tool"], "health.bicep")
+        self.say("add task alpha"); self.say("never risk")
+        self.assertEqual(self.say("task alpha risk low")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm risk task alpha risk low")["tool"], "life.task_risk")
+    def test_sanitize_doors23_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "bicep", "text": "bicep 32cm", "value": 33, "id": "abcd1234"},
+                       {"kind": "bicep", "text": "bicep 32cm", "value": 32, "id": "abcd5678"},
+                       {"kind": "bicep", "text": "bicep 32cm", "value": 32, "id": "abcd9012"},
+                       {"kind": "bicep", "text": "bicep 10cm", "value": 10, "id": "abcd3456"}],
+            "money": [{"kind": "retainer", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "retainer", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "length": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "risk": "huge"}, {"text": "beta", "risk": "low"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["retainers"]), 1)
+        self.assertEqual(mm["retainers"][0]["label"], "travel")
+        self.assertEqual(mm["retainers"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["length"], "")
+        self.assertEqual(me["tasks"][0]["risk"], ""); self.assertEqual(me["tasks"][1]["risk"], "low")
+    def test_compound_doors23_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("retainer travel 20000 and expense x 5", "retainer travel",
+                    "research solar length huge", "research solar length detailed and cancel it",
+                    "bicep 32cm and slept 5 hours", "task alpha risk huge",
+                    "task alpha risk low tomorrow", "received retainer travel tomorrow",
+                    "bicep 32.55cm", "bicep 32.5cm tomorrow", "she bicep 32cm",
+                    "research solar not length detailed", "task alpha not risk low",
+                    "retainer travel 20000?", "research solar length detailed?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_retainer_guard(self):
+        self.say("retainer travel 20000"); self.say("never retainer")
+        self.assertEqual(self.say("drop retainer travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm retainer drop retainer travel")["tool"], "money.retainer_drop")
+        self.say("undo retainer")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["retainer_remaining_total"], 20000)
+
+
+
+
+
+
+class Doors23Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_retainer_commission_label_refused_not_vanish(self):
+        self.assertEqual(self.say("retainer commission 5000")["tool"], "money.refused")
+        self.assertEqual(self.say("retainer travel commission 5000")["tool"], "money.refused")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["retainers"], [])
+    def test_forget_received_retainer(self):
+        self.say("retainer travel 20000"); self.say("received retainer travel 2000")
+        self.say("forget received retainer travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["retainers"], [])
+    def test_confirm_clear_only_authorizes_clear_doors23(self):
+        # Symmetric generic/specific confirm is intended (Doors21Breaker3/6);
+        # confirm clear must not authorize a set action under never length/risk.
+        self.say("research solar"); self.say("never length")
+        self.assertEqual(self.say("confirm clear research solar length brief")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm length research solar length brief")["tool"], "research.length")
+        self.say("task alpha"); self.say("never risk")
+        self.assertEqual(self.say("confirm clear task alpha risk low")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm risk task alpha risk low")["tool"], "life.task_risk")
