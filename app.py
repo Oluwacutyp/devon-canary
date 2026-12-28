@@ -1044,7 +1044,7 @@ def spoken_text(text):
     if len(t) > 650:
         t = t[:650].rsplit(". ", 1)[0] + "."
     return t
-def voice_chat(audio_b64, mime="audio/webm", session="", owner_key="", idem=""):
+def voice_chat(audio_b64, mime="audio/webm", session="", owner_key="", idem="", chat_id=""):
     mime = str(mime or "audio/webm").split(";")[0].strip().lower()
     if not mime.startswith("audio/"):
         raise ValueError("voice note must be audio")
@@ -1059,7 +1059,7 @@ def voice_chat(audio_b64, mime="audio/webm", session="", owner_key="", idem=""):
     transcript = transcribe(audio, mime)
     if not transcript:
         raise ValueError("I couldn't hear that — try again closer to the mic")
-    out = chat(transcript, session, owner_key, idem)
+    out = chat(transcript, session, owner_key, idem, chat_id)
     out["transcript"] = transcript
     out["spoken"] = spoken_text(out.get("reply", ""))
     out["voice"] = {"stt": "groq-" + STT_MODEL, "tts": "browser-speech",
@@ -1073,9 +1073,11 @@ _home_lock = threading.Lock()
 _inflight = set()
 _inflight_lock = threading.Lock()
 def _blank():
+    first = _new_chat()
     return {"facts":[],"identity":{},"identity_since":{},
             "fact_history":[],"notes":[],"tasks":[],
-            "reminders":[],"journal":[],"chat":[],
+            "reminders":[],"journal":[],"chat":[],"chats":[first],
+            "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "born":""}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
@@ -1202,11 +1204,150 @@ def scope_of(session, owner_key):
     # home, so only our HMAC-signed token is honoured; anything else
     # gets a fresh unguessable home, returned in state.session.
     raw = str(session or "")
+    if raw.startswith("auth."):
+        rec = (load_home().get("auth_sessions") or {}).get(
+            hashlib.sha256(raw.encode()).hexdigest())
+        if isinstance(rec, dict) and str(rec.get("scope","")).startswith("user:"):
+            return rec["scope"], False
+        return "guest:"+secrets.token_urlsafe(18), False
     token, dot, sig = raw.rpartition(".")
     if dot and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token) and \
             hmac.compare_digest(sig, _session_sig(token)):
         return "guest:"+token, False
     return "guest:"+secrets.token_urlsafe(18), False
+
+# --- Accounts + per-account multi-chat ---
+# Passwords: PBKDF2-HMAC-SHA256, per-account salt, never stored/logged raw.
+# Sessions: random bearer token; only its SHA-256 is stored server-side,
+# so logout truly revokes. Each account owns one home scope (user:<id>)
+# with its own memory/tasks/wallet and its own chat threads.
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
+def _pw_hash(password, salt_hex):
+    return hashlib.pbkdf2_hmac("sha256", password.encode(),
+                               bytes.fromhex(salt_hex), 200_000).hex()
+def _username_of(home, scope):
+    for rec in (home.get("accounts") or {}).values():
+        if isinstance(rec, dict) and rec.get("scope") == scope:
+            return rec.get("username")
+    return None
+def _new_chat(title="New chat"):
+    return {"id": secrets.token_urlsafe(9), "title": title,
+            "created": _stamp(), "updated": _stamp(), "messages": []}
+def _ensure_chats(me):
+    chats = me.get("chats")
+    legacy0 = me.get("chat") if isinstance(me.get("chat"), list) else []
+    if (isinstance(chats, list) and len(chats) == 1 and legacy0
+            and not (chats[0].get("messages") if isinstance(chats[0], dict) else None)):
+        chats = []  # blank-seeded thread; migrate legacy below
+    if not isinstance(chats, list) or not chats:
+        legacy = me.get("chat") if isinstance(me.get("chat"), list) else []
+        first = _new_chat()
+        first["messages"] = [c for c in legacy if isinstance(c, dict)][-100:]
+        if first["messages"]:
+            first["title"] = str(first["messages"][0].get("you",""))[:48] or "Chat"
+            first["updated"] = str(first["messages"][-1].get("t") or first["updated"])
+        me["chats"] = [first]; me["active_chat"] = first["id"]
+    chats = [c for c in me["chats"] if isinstance(c, dict) and c.get("id")]
+    if not chats: chats = [_new_chat()]
+    for c in chats:
+        c.setdefault("title","New chat"); c.setdefault("messages",[])
+        c.setdefault("created",_stamp()); c.setdefault("updated",c["created"])
+    me["chats"] = chats[-50:]
+    if me.get("active_chat") not in {c["id"] for c in me["chats"]}:
+        me["active_chat"] = me["chats"][-1]["id"]
+    return me["chats"]
+def _active_chat(me, chat_id=""):
+    chats = _ensure_chats(me)
+    for c in chats:
+        if chat_id and c["id"] == chat_id:
+            me["active_chat"] = c["id"]; return c
+    return next(c for c in chats if c["id"] == me["active_chat"])
+def _chat_meta(me):
+    return [{"id": c["id"], "title": c.get("title","New chat"),
+             "created": c.get("created",""), "updated": c.get("updated",""),
+             "messages": len(c.get("messages") or [])}
+            for c in reversed(_ensure_chats(me))]
+def _issue_session(home, scope, username):
+    token = "auth." + secrets.token_urlsafe(32)
+    sess = home.setdefault("auth_sessions", {})
+    sess[hashlib.sha256(token.encode()).hexdigest()] = {
+        "scope": scope, "username": username, "t": _stamp()}
+    while len(sess) > 500: sess.pop(next(iter(sess)))
+    return token
+def auth_action(action, username="", password="", session=""):
+    action = str(action or "").lower()
+    if action == "logout":
+        with _home_lock:
+            home = load_home()
+            (home.get("auth_sessions") or {}).pop(
+                hashlib.sha256(str(session or "").encode()).hexdigest(), None)
+            save_home(home)
+        return {"ok": True, "username": None, "session": "",
+                "state": personal_state("")}
+    username = str(username or "").strip(); password = str(password or "")
+    if not _USERNAME_RE.match(username):
+        raise ValueError("username must be 3-32 letters, numbers, _ . -")
+    if len(password) < 8:
+        raise ValueError("password must be at least 8 characters")
+    key = username.lower()
+    with _home_lock:
+        home = load_home(); accounts = home.setdefault("accounts", {})
+        scopes = home.setdefault("scopes", {})
+        if action == "register":
+            if key in accounts: raise ValueError("that username is taken — log in instead")
+            scope = "user:" + secrets.token_urlsafe(12)
+            guest_scope, _ = scope_of(session, "")
+            if guest_scope.startswith("guest:") and guest_scope in scopes:
+                scopes[scope] = scopes.pop(guest_scope)  # guest home travels
+            else:
+                scopes[scope] = _blank()
+            salt = secrets.token_hex(16)
+            accounts[key] = {"username": username, "scope": scope,
+                             "salt": salt, "hash": _pw_hash(password, salt),
+                             "created": _stamp()}
+        elif action == "login":
+            rec = accounts.get(key)
+            if not rec or not hmac.compare_digest(
+                    _pw_hash(password, rec["salt"]), rec["hash"]):
+                raise ValueError("username or password doesn't match")
+            scope, username = rec["scope"], rec["username"]
+        else:
+            raise ValueError("unknown account action")
+        token = _issue_session(home, scope, username)
+        save_home(home)
+    return {"ok": True, "username": username, "session": token,
+            "state": personal_state(token)}
+def chats_action(action, session="", owner_key="", chat_id="", title=""):
+    action = str(action or "").lower()
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); scopes = home.setdefault("scopes", {})
+        me = scopes.setdefault(scope, _blank())
+        for k, v in _blank().items(): me.setdefault(k, v)
+        chats = _ensure_chats(me)
+        if action == "new":
+            c = _new_chat(); chats.append(c); me["chats"] = chats[-50:]
+            me["active_chat"] = c["id"]
+        elif action in ("rename", "delete", "select"):
+            target = next((c for c in chats if c["id"] == chat_id), None)
+            if target is None: raise ValueError("that chat isn't in your account")
+            if action == "rename":
+                t = re.sub(r"\s+", " ", str(title or "")).strip()[:60]
+                if not t: raise ValueError("give the chat a name")
+                target["title"] = t; target["updated"] = _stamp()
+            elif action == "select":
+                me["active_chat"] = target["id"]
+            else:
+                me["chats"] = [c for c in chats if c["id"] != chat_id]
+                if not me["chats"]: me["chats"] = [_new_chat()]
+                if me.get("active_chat") == chat_id:
+                    me["active_chat"] = me["chats"][-1]["id"]
+        else:
+            raise ValueError("unknown chat action")
+        active = _active_chat(me)
+        me["chat"] = list(active.get("messages") or [])[-100:]
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
 def _now(): return datetime.datetime.now(datetime.timezone.utc)
 def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
 def fetch_json(url, timeout=10):
@@ -1585,11 +1726,11 @@ def extract_suggestions(reply):
     display="\n".join(dedup).strip()
     return display,opts
 
-def chat(message, session="", owner_key="", idem=""):
+def chat(message, session="", owner_key="", idem="", chat_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     scope, is_owner = scope_of(session, owner_key)
     idem = re.sub(r"[^A-Za-z0-9_-]", "", str(idem or ""))[:64]
-    flight = (scope, idem or hashlib.sha256(
+    flight = (scope, str(chat_id or ""), idem or hashlib.sha256(
         msg.lower().encode()).hexdigest()[:16])
     with _inflight_lock:
         if flight in _inflight:
@@ -1598,10 +1739,10 @@ def chat(message, session="", owner_key="", idem=""):
                     "tool": "devon.busy", "state": None, "busy": True}
         _inflight.add(flight)
     try:
-        return _chat_locked(msg, low, scope, is_owner, idem, owner_key)
+        return _chat_locked(msg, low, scope, is_owner, idem, owner_key, chat_id)
     finally:
         with _inflight_lock: _inflight.discard(flight)
-def _chat_locked(msg, low, scope, is_owner, idem="", owner_key=""):
+def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     job = None
     with _home_lock:
         home = load_home(); scopes = home.setdefault("scopes",{})
@@ -1610,13 +1751,17 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key=""):
         me = scopes.setdefault(scope, _blank())
         for k, v in _blank().items(): me.setdefault(k, v)
         if not me.get("born"): me["born"] = _stamp()
+        thread = _active_chat(me, str(chat_id or ""))
+        me["chat"] = list(thread.get("messages") or [])[-100:]
+        username = _username_of(home, scope)
         if idem and isinstance(me.get("idem"), dict) and idem in me["idem"]:
             prev = me["idem"][idem]
-            state = _state_of(me, scope, is_owner)
+            state = _state_of(me, scope, is_owner, username)
             disp,opts=extract_suggestions(prev["reply"])
             return {"reply": disp, "suggestions": opts,
                     "tool": prev["tool"] + "+idempotent-replay",
-                    "state": state, "job": prev.get("job")}
+                    "state": state, "job": prev.get("job"),
+                    "chat_id": thread["id"]}
         reply, tool = None, "brain"
         def facts_text(): return _memory_text(me)
         if _secret_shaped(msg):
@@ -1703,9 +1848,11 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key=""):
             target = m.group(1).strip(); m = None; removed = []
             def _purge_chat(needle):
                 if not needle: return
-                me["chat"] = [c for c in me.get("chat", [])
-                              if needle.lower() not in
-                              (str(c.get("you",""))+" "+str(c.get("devon",""))).lower()]
+                keep = lambda c: needle.lower() not in \
+                    (str(c.get("you",""))+" "+str(c.get("devon",""))).lower()
+                me["chat"] = [c for c in me.get("chat", []) if keep(c)]
+                for th in _ensure_chats(me):
+                    th["messages"] = [c for c in th.get("messages", []) if keep(c)]
             if target in ("everything about me", "everything", "all memory",
                           "all about me"):
                 removed = ([r["field"] for r in _memory_surface(me)["identity"]] +
@@ -1713,6 +1860,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key=""):
                 me["facts"], me["identity"] = [], {}
                 me["identity_since"], me["fact_history"] = {}, []
                 me["chat"] = []
+                fresh = _new_chat(); me["chats"] = [fresh]
+                me["active_chat"] = fresh["id"]; thread = fresh
                 for k in ("notes", "journal", "tasks", "reminders"):
                     me[k] = []  # wallet/born/scope retained, named in reply
             elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
@@ -1897,7 +2046,12 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key=""):
                  if _secret_shaped(msg) else
                  "[forget request — purged from memory]"
                  if tool == "memory.forget" and "Forgotten" in reply else msg)
-        me["chat"]=(me["chat"]+[{"t":_stamp(),"you":shown,"devon":reply,"tool":tool}])[-100:]
+        turn = {"t":_stamp(),"you":shown,"devon":reply,"tool":tool}
+        thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
+        thread["updated"] = turn["t"]
+        if thread.get("title") in ("", "New chat") and shown and not shown.startswith("["):
+            thread["title"] = shown[:48]
+        me["chat"] = list(thread["messages"])
         save_home(home)
         if idem and job:
             rec = me.setdefault("idem", {})
@@ -1907,9 +2061,12 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key=""):
             save_home(home)
         disp,opts=extract_suggestions(reply)
         return {"reply":disp,"suggestions":opts,"tool":tool,
-                "state":_state_of(me, scope, is_owner), "job":job}
-def _state_of(me, scope, is_owner):
-    return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
+                "state":_state_of(me, scope, is_owner, username),
+                "job":job, "chat_id":thread["id"]}
+def _state_of(me, scope, is_owner, username=None, chat_id=""):
+    thread = _active_chat(me, str(chat_id or ""))
+    return {"scope":"owner" if is_owner else "user" if username else "guest",
+            "account":username,"since":me.get("born",""),
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
             "facts":[_fact_text(f) for f in _fact_list(me)],
@@ -1917,23 +2074,16 @@ def _state_of(me, scope, is_owner):
             "tasks":me["tasks"],"reminders":me["reminders"][-5:],
             "journal":me["journal"][-5:],"jobs":me.get("jobs",[])[-5:],
             "wallet":me["wallet"]["balance"],
+            "chats":_chat_meta(me),"active_chat":thread["id"],
+            "chat":list(thread.get("messages") or [])[-30:],
             "model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
-def personal_state(session="", owner_key=""):
+def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
     with _home_lock:
-        me=load_home().get("scopes",{}).get(scope) or _blank()
+        home=load_home()
+        me=home.get("scopes",{}).get(scope) or _blank()
         for k, v in _blank().items(): me.setdefault(k, v)
-    return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
-            "session":_signed_session(scope),
-            "identity":me.get("identity",{}),
-            "facts":[_fact_text(f) for f in _fact_list(me)],
-            "memory":_memory_surface(me),
-            "tasks":me["tasks"],"notes":me["notes"][-5:],
-            "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
-            "wallet":me["wallet"]["balance"],"chat":me["chat"][-20:],
-            "jobs":me.get("jobs",[])[-5:],
-            "model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
-
+        return _state_of(me, scope, is_owner, _username_of(home, scope), chat_id)
 
 
 HTML = r"""<!doctype html>
@@ -2011,6 +2161,24 @@ details.job summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(163,230,53,.18);color:#bef264}
 .pill.warn{background:rgba(251,191,36,.18);color:#fcd34d}
 a{color:#67e8f9}
+.chathead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.chathead h2{margin:0;flex:1}
+.smallbtn{padding:9px 14px;min-height:44px;font-size:14px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.25);box-shadow:none}
+.chatwrap{position:relative;display:flex;gap:14px}
+.chatmain{flex:1;min-width:0}
+#chatside{display:none;width:248px;flex:0 0 248px;border-right:1px solid rgba(255,255,255,.14);padding-right:12px;max-height:560px;overflow-y:auto}
+#chatside.open{display:block}
+@media(max-width:760px){#chatside{position:absolute;z-index:20;left:-6px;top:-6px;bottom:-6px;width:min(82vw,300px);background:rgba(16,10,36,.97);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,.55)}}
+.thread{display:flex;align-items:center;gap:6px;padding:10px;border-radius:14px;cursor:pointer;border:1px solid transparent}
+.thread:hover{background:rgba(255,255,255,.07)}
+.thread.active{background:rgba(139,92,246,.22);border-color:rgba(196,181,253,.55)}
+.thread .tt{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread .tm{font-size:11px;color:#b8aede;font-weight:400}
+.iconbtn{padding:6px 8px;min-height:36px;font-size:14px;background:transparent;box-shadow:none;border-radius:10px}
+.acct{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.acct input{flex:1 1 130px;padding:11px 13px;font-size:15px}
+.acct .who{font-weight:800;color:#bef264}
+#acctmsg{width:100%}
 </style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <div class="wrap">
@@ -2033,8 +2201,13 @@ plans with a live brain, saves the artifact and tasks, and hands you a receipt.<
 </div>
 </header>
 <div class="layout">
-<section class="card">
-<h2>Talk to Devon</h2>
+<section class="card" id="talk">
+<div class="chathead"><button id="chatsbtn" class="smallbtn" type="button" aria-label="Open your chats">☰ Chats</button>
+<h2>Talk to Devon</h2><button id="newchat" class="smallbtn" type="button">+ New chat</button></div>
+<div class="acct" id="acct"></div>
+<div class="chatwrap">
+<aside id="chatside" aria-label="Your chats"></aside>
+<div class="chatmain">
 <div id="chat"></div>
 <div class="chips" id="chips"></div>
 <div class="bar">
@@ -2046,6 +2219,7 @@ plans with a live brain, saves the artifact and tasks, and hands you a receipt.<
 <button id="send">Send →</button>
 </div>
 <p class="muted" id="brain"></p>
+</div></div>
 </section>
 <aside class="side">
 <section class="card"><h2>What Devon remembers</h2><div id="facts"></div></section>
@@ -2067,7 +2241,11 @@ plans with a live brain, saves the artifact and tasks, and hands you a receipt.<
 </div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let sid=localStorage.getItem("devon-sid")||"";
+let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
+let activeChat=localStorage.getItem("devon-chat")||"",account=null;
+function scrollToChat(){const t=document.getElementById("talk");
+ t.scrollIntoView({behavior:"smooth",block:"start"});
+ setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight},60)}
 const chatEl=document.getElementById("chat"),q=document.getElementById("q"),k=document.getElementById("k");
 k.value=sessionStorage.getItem("devon-owner")||"";
 function md(t){return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
@@ -2116,12 +2294,76 @@ function render(st){if(!st)return;
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
  document.getElementById("jobs").innerHTML=(st.jobs&&st.jobs.length?st.jobs.slice().reverse().map(j=>'<details class="item job"><summary><b>'+esc(j.door||"job")+'</b> · '+esc(j.job)+'<div class="muted">receipt #'+esc(j.receipt||"?")+' · '+esc(j.t)+' · tap to reopen plan</div></summary>'+(j.steps&&j.steps.length?'<div class="muted jobsteps">'+j.steps.map(esc).join("<br>")+'</div>':"")+'<div class="jobplan">'+esc(j.plan||"Plan not stored for this job.")+'</div></details>').join(""):'<div class="item muted">No finished jobs yet — pick a door above.</div>');
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
+ account=st.account||null;
+ if(st.active_chat){activeChat=st.active_chat;localStorage.setItem("devon-chat",activeChat)}
+ renderAccount();renderThreads(st.chats||[]);
  document.getElementById("brain").innerHTML=st.mock?'<span class="pill warn">MOCK MODE</span>'
   :(st.model_key?'<span class="pill">brain live: Groq via secure connector</span>'
    :'<span class="pill warn">honest brain: deterministic routing + real tools — Groq connector not connected yet</span>');
 }
+function renderAccount(){const el=document.getElementById("acct");
+ if(account){el.innerHTML='<span class="who">👤 '+esc(account)+'</span>'
+  +'<span class="muted">your chats &amp; memory follow your account</span>'
+  +'<button class="smallbtn" type="button" id="logout">Log out</button>';
+  document.getElementById("logout").onclick=()=>authGo("logout");return}
+ el.innerHTML='<input id="au" placeholder="username" autocomplete="username">'
+  +'<input id="ap" type="password" placeholder="password (8+)" autocomplete="current-password">'
+  +'<button class="smallbtn" type="button" id="login">Log in</button>'
+  +'<button class="smallbtn" type="button" id="register">Create account</button>'
+  +'<span class="muted" id="acctmsg">Guest now — create an account and this home + chats become yours everywhere.</span>';
+ document.getElementById("login").onclick=()=>authGo("login");
+ document.getElementById("register").onclick=()=>authGo("register");
+ document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter")authGo("login")})}
+function showStateChat(st){chatEl.innerHTML="";
+ (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
+ if(!st.chat||!st.chat.length)add("Hey, I'm Devon — pick a door above or give me a messy job. I gather real evidence, plan, save it, and receipt it.","devon","greet");
+ chatEl.scrollTop=chatEl.scrollHeight}
+async function authGo(action){const msg=document.getElementById("acctmsg");
+ const body={action,session:sid};
+ if(action!=="logout"){body.username=document.getElementById("au").value.trim();
+  body.password=document.getElementById("ap").value}
+ try{const r=await fetch("/api/auth",{method:"POST",
+   headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();if(d.error)throw new Error(d.error);
+  if(action==="logout"){localStorage.removeItem("devon-auth");
+   sid=d.state.session||"";localStorage.setItem("devon-sid",sid)}
+  else{sid=d.session;localStorage.setItem("devon-auth",sid)}
+  render(d.state);showStateChat(d.state);scrollToChat();
+  add(action==="logout"?"Logged out — you're a guest again. Your account chats are safe."
+   :"Welcome"+(action==="register"?" aboard":" back")+", "+d.username+" — your chats and memory are yours now.",
+   "devon","account");
+ }catch(e){if(msg)msg.textContent=e.message;else add(e.message,"devon","account")}}
+function renderThreads(threads){const el=document.getElementById("chatside");
+ el.innerHTML='<div class="muted" style="margin:2px 4px 8px">'
+  +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
+  +threads.map(t=>'<div class="thread'+(t.id===activeChat?" active":"")
+   +'" data-id="'+esc(t.id)+'"><div class="tt">'+esc(t.title)
+   +'<div class="tm">'+t.messages+' messages · '+esc(t.updated)+'</div></div>'
+   +'<button class="iconbtn" type="button" title="Rename" data-ren="'+esc(t.id)+'">✎</button>'
+   +'<button class="iconbtn" type="button" title="Delete" data-del="'+esc(t.id)+'">🗑</button></div>').join("");
+ el.querySelectorAll(".thread").forEach(th=>{th.onclick=e=>{
+   if(e.target.dataset.ren||e.target.dataset.del)return;selectChat(th.dataset.id)}});
+ el.querySelectorAll("[data-ren]").forEach(b=>b.onclick=async()=>{
+   const t=prompt("Rename this chat:");if(t)await chatsGo("rename",b.dataset.ren,t)});
+ el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+   if(confirm("Delete this chat thread?"))await chatsGo("delete",b.dataset.del,"")})}
+async function chatsGo(action,chatId,title){try{
+  const r=await fetch("/api/chats",{method:"POST",
+   headers:{"content-type":"application/json"},
+   body:JSON.stringify({action,session:sid,chat_id:chatId||"",title:title||""})});
+  const st=await r.json();if(st.error)throw new Error(st.error);
+  render(st);showStateChat(st);return st;
+ }catch(e){add(e.message,"devon","chats")}}
+async function selectChat(id){activeChat=id;localStorage.setItem("devon-chat",id);
+ document.getElementById("chatside").classList.remove("open");scrollToChat();
+ const st=await chatsGo("select",id,"");if(st)scrollToChat()}
+document.getElementById("chatsbtn").onclick=()=>{
+ document.getElementById("chatside").classList.toggle("open");scrollToChat()};
+document.getElementById("newchat").onclick=async()=>{
+ document.getElementById("chatside").classList.add("open");
+ await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;
-async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)return;q.value="";
+async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)return;q.value="";scrollToChat();
  inflight=true;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send");
  btns.forEach(b=>{b.disabled=true;b.style.opacity=.55});
@@ -2130,9 +2372,9 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
   const r=await fetch("/api/chat",{method:"POST",headers,
-   body:JSON.stringify({message:msg,session:sid,idempotency_key:idem})});
+   body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})});
   const d=await r.json();if(d.error)throw new Error(d.error);
-  wait.remove();add(d.reply,"devon",d.tool,d.suggestions);render(d.state);return d;
+  wait.remove();add(d.reply,"devon",d.tool,d.suggestions);render(d.state);scrollToChat();return d;
  }catch(e){wait.remove();add("I hit a wall: "+e.message,"devon","error")}
  finally{inflight=false;btns.forEach(b=>{b.disabled=false;b.style.opacity=""})}}
 async function judgeGo(){const jout=document.getElementById("jout");
@@ -2177,7 +2419,7 @@ function blobB64(blob){return new Promise((res,rej)=>{const r=new FileReader();
 async function postVoice(blob){const headers={"content-type":"application/json"};
  if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/voice",{method:"POST",headers,body:JSON.stringify({
-  audio_b64:await blobB64(blob),mime:blob.type||"audio/webm",session:sid,
+  audio_b64:await blobB64(blob),mime:blob.type||"audio/webm",session:sid,chat_id:activeChat,
   idempotency_key:(crypto.randomUUID?crypto.randomUUID():"v-"+Date.now())})});
  const d=await r.json();if(d.error)throw new Error(d.error);return d}
 let recorder=null,recChunks=[];
@@ -2255,10 +2497,9 @@ q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
- const r=await fetch("/api/state?session="+encodeURIComponent(sid),{headers});
+ const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();render(st);
- (st.chat||[]).slice(-8).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
- if(!st.chat||!st.chat.length)add("Hey, I'm Devon — I live on this Sprite. Eight doors above: your day, life, research, money, health, creating, code, memory. Pick one; I gather real evidence, plan, save it, and receipt it.","devon","greet");
+ showStateChat(st);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 </script>
 <div id="call" role="dialog" aria-label="Voice call with Devon"><div class="callcard">
@@ -2299,7 +2540,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
-                             "memory": "provenance-v1", "voice": voice_status(),
+                             "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -2309,7 +2550,8 @@ class H(BaseHTTPRequestHandler):
         elif path == "/api/state":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, personal_state((qs.get("session") or [""])[0],
-                       self.headers.get("x-devon-owner-key", "")))
+                       self.headers.get("x-devon-owner-key", ""),
+                       (qs.get("chat") or [""])[0]))
         elif path == "/api/catalog":
             self._json(200, {"catalog": CATALOG, "registry": sorted(REGISTRY)})
         elif path == "/api/preflight":
@@ -2362,11 +2604,20 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, voice_chat(d.get("audio_b64", ""), d.get("mime", "audio/webm"),
                            d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
-                           d.get("idempotency_key", "")))
+                           d.get("idempotency_key", ""), d.get("chat_id", "")))
+            elif path == "/api/auth":
+                self._json(200, auth_action(d.get("action", ""),
+                           d.get("username", ""), d.get("password", ""),
+                           d.get("session", "")))
+            elif path == "/api/chats":
+                self._json(200, chats_action(d.get("action", ""),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("chat_id", ""), d.get("title", "")))
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
-                           d.get("idempotency_key", "")))
+                           d.get("idempotency_key", ""), d.get("chat_id", "")))
             elif path == "/api/run":
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),
