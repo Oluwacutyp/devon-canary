@@ -28,7 +28,7 @@ console.log("helpers-ok");"""
   self.assertEqual(app.HTML.count("!e.isComposing"),0)
   self.assertGreaterEqual(app.HTML.count("!imeKey(e)"),8)
  def test_save_refocus(self):
-  self.assertIn("if(document.activeElement===document.body)sv.focus()",app.HTML)
+  self.assertIn("!aw.away&&document.activeElement===document.body)sv.focus()",app.HTML)
   self.assertIn('sv.dataset.saved="1";sv.disabled=false',app.HTML)
  def test_artgo_timeout_reconcile(self):
   self.assertIn("may have landed — checking",app.HTML)

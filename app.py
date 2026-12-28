@@ -6154,7 +6154,11 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 </div></div></div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const imeKey=e=>!!(e&&(e.isComposing||e.keyCode===229));
+let _compEndAt=0,_compEndTarget=null;
+const imeKey=(e,now)=>!!(e&&(e.isComposing||e.keyCode===229||((e.key==="Enter"||e.key==="Escape")&&_compEndTarget&&e.target===_compEndTarget&&(now??Date.now())-_compEndAt>=0&&(now??Date.now())-_compEndAt<=50)));
+const ambigErr=e=>!!e&&(/took too long/.test(e.message||"")||e.name==="TypeError"||e.name==="AbortError"||e.name==="SyntaxError"||/failed to fetch|network|load failed/i.test(e.message||""));
+const awayWatch=btn=>{let away=false;const h=e=>{if(e.target!==btn)away=true};document.addEventListener("pointerdown",h,true);document.addEventListener("focusin",h,true);return{get away(){return away},stop:()=>{document.removeEventListener("pointerdown",h,true);document.removeEventListener("focusin",h,true)}}};
+document.addEventListener("compositionend",e=>{_compEndAt=Date.now();_compEndTarget=e.target},true);
 const normTitle=t=>[...String(t||"").trim().replace(/\s+/g," ")].slice(0,90).join("");
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
 let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null;
@@ -6621,9 +6625,15 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
-  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;
+  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);
    try{await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
-    sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";if(document.activeElement===document.body)sv.focus()}catch(e){sv.disabled=false;toast("Save failed: "+e.message);if(document.activeElement===document.body)sv.focus()}};row.appendChild(sv);
+    sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";if(!aw.away&&document.activeElement===document.body)sv.focus()}
+   catch(e){
+    if(ambigErr(e)){toast("Save may have landed — checking before you retry…");const ok=await refreshState();sv.disabled=false;
+     toast(ok?"Refreshed — check Artifacts before saving again.":"Refresh failed — check your connection before saving again.")}
+    else{sv.disabled=false;toast("Save failed: "+e.message)}
+    if(!aw.away&&document.activeElement===document.body)sv.focus()}
+   finally{aw.stop()}};row.appendChild(sv);
   d.appendChild(row)}
 const _add=add;
 add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,suggestions,thinking);
@@ -6802,7 +6812,7 @@ q.value=localStorage.getItem("devon-draft")||"";
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
  localStorage.setItem("devon-draft",q.value)}
 q.addEventListener("input",qPaint);qPaint();
-q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!imeKey(e)){e.preventDefault();send()}});
+q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e)){e.preventDefault();return}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 ["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","daily","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
@@ -6859,20 +6869,20 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
  const artGo=async(b,body,focusSel)=>{if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
-  window._artBusy=true;b.disabled=true;
-  const refocus=()=>{const ae=document.activeElement;
+  window._artBusy=true;b.disabled=true;const aw=awayWatch(b);
+  const refocus=()=>{if(aw.away)return;const ae=document.activeElement;
    if(ae===document.body||ae===b||!document.contains(ae)){
     const n=focusSel?el.querySelector(focusSel):null;
     if(n)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}};
   try{await apiPost("/api/artifacts",body);refocus();return true}
   catch(e){b.disabled=false;
-   if(/took too long/.test(e.message)){toast("That may have landed — checking before you retry…");
+   if(ambigErr(e)){toast("That may have landed — checking before you retry…");
     const ok=await refreshState();
     toast(ok?"Refreshed — check the artifact before retrying.":"Refresh failed — check your connection before retrying.");
     refocus()}
-   else{toast(e.message);if(document.activeElement===document.body&&document.contains(b))b.focus()}
+   else{toast(e.message);if(!aw.away&&document.activeElement===document.body&&document.contains(b))b.focus()}
    return false}
-  finally{window._artBusy=false}};
+  finally{aw.stop();window._artBusy=false}};
  el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>artGo(b,
   {action:"pin",artifact_id:b.dataset.artpin},'[data-artpin="'+escSel(b.dataset.artpin)+'"]'));
  el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))
@@ -7271,8 +7281,10 @@ document.getElementById("accountbtn").onclick=()=>showPage("account");
 document.getElementById("heroform").addEventListener("submit",async e=>{e.preventDefault();
  const v=document.getElementById("herojob").value.trim();if(!v||inflight)return;
  const fb=document.getElementById("finishit");fb.disabled=true;fb.textContent="Working…";
- try{await send(v)}finally{fb.disabled=false;fb.textContent="Finish it →"}});
-window.heroExample=b=>{const hj=document.getElementById("herojob");const hv=hj.value.trim();const ex=[...document.querySelectorAll("[data-hero]")].map(x=>x.dataset.hero);if(!hv||ex.includes(hv)||hv===(hj.defaultValue||"").trim())hj.value=b.dataset.hero;send(b.dataset.hero)};
+ try{await send(v);const hj=document.getElementById("herojob");if(hj.value.trim()===v)delete hj.dataset.touched}finally{fb.disabled=false;fb.textContent="Finish it →"}});
+document.getElementById("herojob").addEventListener("input",e=>{e.target.dataset.touched="1"});
+document.getElementById("herojob").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e))e.preventDefault()});
+window.heroExample=b=>{const hj=document.getElementById("herojob");const hv=hj.value.trim();const ex=[...document.querySelectorAll("[data-hero]")].map(x=>x.dataset.hero);const refused=authBusy||chatsBusy||(inflight&&sendQueue.length>=3);if(!refused&&(!hv||(!hj.dataset.touched&&(ex.includes(hv)||hv===(hj.defaultValue||"").trim()))))hj.value=b.dataset.hero;send(b.dataset.hero)};
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
 document.getElementById("startcall").onclick=startCall;
 document.getElementById("startaccount").onclick=()=>showPage("account");
@@ -7583,7 +7595,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10",
                              "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":

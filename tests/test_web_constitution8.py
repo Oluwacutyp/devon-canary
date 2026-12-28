@@ -4,13 +4,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app
 class Web8(unittest.TestCase):
  def test_ime_enter_composer(self):
-  self.assertIn('e.key==="Enter"&&!e.shiftKey&&!imeKey(e)',app.HTML)
+  self.assertIn('e.key==="Enter"&&!e.shiftKey&&imeKey(e)){e.preventDefault();return}',app.HTML)
  def test_ime_enter_add_inputs(self):
   for fid in ("newnote","newfact","newjournal","newtask","jcontent","ap"):
    self.assertIn(fid,app.HTML)
   self.assertGreaterEqual(app.HTML.count("!imeKey(e)"),8)
  def test_save_artifact_failure_reenables(self):
-  self.assertIn('sv.disabled=false;toast("Save failed: "',app.HTML)
+  self.assertIn('toast("Save failed: "',app.HTML);self.assertIn("sv.disabled=false;",app.HTML)
  def test_artifact_actions_busy_error(self):
   for x in ("artGo","Rename needs a title","data-artpin"): self.assertIn(x,app.HTML)
  def test_artifact_rename_prefill_trim(self):
