@@ -15,6 +15,10 @@ def test_state_rev_changes_on_mutation_and_since_short_circuits():
     assert st2["rev"] != st1["rev"]
     same = app.personal_state(sess, since=st2["rev"])
     assert same.get("unchanged") is True and same["rev"] == st2["rev"]
+    # fresh empty guest: rev stable across reads (no poll churn)
+    g1 = app.personal_state("")
+    g2 = app.personal_state(g1["session"], since=g1["rev"])
+    assert g2.get("unchanged") is True
 
 
 def test_chat_delete_optimistic_not_blocked_by_inflight():

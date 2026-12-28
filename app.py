@@ -9877,9 +9877,11 @@ def _state_rev(me):
     """Revision of everything the page renders (reactive-v1 live poll).
     Volatile fields (brain/telegram) excluded so unchanged means unchanged."""
     core = {
-        "chats": [(c.get("id"), c.get("title"), bool(c.get("pinned")),
-                   bool(c.get("archived")), len(c.get("messages") or []),
-                   c.get("updated")) for c in _ensure_chats(me)],
+        # no chat id/updated: an unpersisted empty guest home mints a
+        # fresh empty thread per read; that churn is not a change
+        "chats": [(c.get("title"), bool(c.get("pinned")),
+                   bool(c.get("archived")), len(c.get("messages") or []))
+                  for c in _ensure_chats(me)],
         "tasks": me.get("tasks"), "notes": me.get("notes"),
         "reminders": me.get("reminders"), "journal": (me.get("journal") or [])[-3:],
         "artifacts": [(a.get("id"), a.get("title"), bool(a.get("pinned")),
