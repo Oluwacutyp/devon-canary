@@ -5981,6 +5981,49 @@ body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b
  #tabbar{left:8px;right:8px;padding:4px;border-radius:18px}
  .tabbtn{min-height:50px;font-size:10.5px}.tabbtn .ti{font-size:18px}
 }
+/* compact-chat-v1: owner 08:49 — chat still crowdy, grid taking way more
+   space, button text invisible. Inline wrap chips (not full-width bars),
+   one scroll row of quick chips, single-row composer, explicit contrast
+   both themes. Tap targets stay >=40px, visuals shrink. */
+#page-chat{padding:6px 8px 92px}
+.card#talk{padding:10px;border-radius:18px}
+#talk.fullscreen{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.chathead{flex-wrap:nowrap;gap:6px;margin-bottom:6px}
+.chathead h2{font-size:12px;letter-spacing:.14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ede9fe;min-width:0}
+.smallbtn{color:#f5f3ff;background:rgba(139,92,246,.34);border:1px solid rgba(196,181,253,.8);min-height:40px;padding:6px 11px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
+#chat{gap:8px;padding:4px 2px}
+.msg{padding:10px 12px}
+.suggests{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;width:auto;max-width:94%;align-self:flex-start;margin:0 0 2px}
+.suggest{width:auto;max-width:100%;text-align:left;font-size:13px;font-weight:700;padding:8px 12px;min-height:40px;border-radius:99px;color:#f5f3ff;background:rgba(139,92,246,.40);border:1.5px dashed rgba(221,214,254,.95)}
+.suggest.used{color:#ecfccb;background:rgba(101,163,13,.45);border-color:#bef264}
+.chips{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:6px 0;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:40px;padding:7px 11px;font-size:12.5px;color:#f5f3ff;background:rgba(139,92,246,.32);border:1px solid rgba(196,181,253,.75);white-space:nowrap}
+.bar{flex-wrap:nowrap;align-items:flex-end;gap:6px}
+#q{flex:1 1 auto;min-width:64px;min-height:40px;height:40px;max-height:120px;padding:9px 11px;font-size:15px;border-radius:14px;resize:none}
+.vbtn{min-width:40px;min-height:40px;width:40px;height:40px;padding:0;font-size:17px;border-radius:13px;flex:0 0 auto;color:#f5f3ff}
+#send{min-height:40px;height:40px;padding:8px 13px;font-size:14px;border-radius:14px;flex:0 0 auto}
+.mini{min-height:40px;padding:5px 10px;font-size:12.5px;color:#f5f3ff;background:rgba(139,92,246,.36);border:1px solid rgba(196,181,253,.8)}
+details.think{margin-top:8px;padding-top:6px}
+details.think summary{min-height:40px;padding:6px 11px;font-size:12.5px;color:#f5f3ff;background:rgba(91,33,182,.6);border:1.5px solid rgba(221,214,254,.9)}
+.rowbtns{gap:6px;margin-top:6px}
+#talk p.muted{margin:4px 2px 0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.light .vbtn{color:#312e81;background:#e0e7ff;border-color:#818cf8}
+.iconbtn,.hitbtn,.arc button,.proof button,.door,.navbtn{color:#f5f3ff}
+.tabbtn{color:#ddd6fe}
+body.light .smallbtn,body.light .mini,body.light .chip{color:#312e81;background:#e0e7ff;border-color:#818cf8}
+body.light .suggest{color:#312e81;background:#ede9fe;border-color:#7c3aed}
+body.light .suggest.used{color:#365314;background:#ecfccb;border-color:#65a30d}
+body.light details.think summary{color:#312e81;background:#ede9fe;border-color:#7c3aed}
+body.light .chathead h2{color:#5b21b6}
+body.light .navbtn,body.light .door,body.light .arc button,body.light .proof button,body.light .hitbtn,body.light .iconbtn{color:#1e1b4b}
+body.light .tabbtn{color:#4338ca}
+@media(max-width:600px){
+ .chathead .smallbtn{font-size:11.5px;padding:6px 8px}
+ .chathead h2{display:none}
+ .msg{max-width:94%}
+ #send{padding:8px 10px}
+}
 </style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -6079,7 +6122,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button id="newmsg" class="smallbtn" type="button" hidden>↓ New messages</button>
 <div class="chips" id="chips"></div>
 <div class="bar">
-<textarea id="q" rows="2" maxlength="2000" placeholder="Give me a messy job to finish… (Enter sends, Shift+Enter new line)" aria-label="Message Devon"></textarea>
+<textarea id="q" rows="1" maxlength="2000" placeholder="Message…" aria-label="Message Devon"></textarea>
 <input id="attach" type="file" accept=".txt,.md,.csv,.json,text/plain" hidden>
 <button id="attachbtn" class="vbtn" type="button" title="Attach a text file" aria-label="Attach a text file">📎</button>
 <button id="mic" class="vbtn" type="button" title="Voice note" aria-label="Record a voice note">🎙</button>
@@ -6823,6 +6866,7 @@ document.getElementById("callmute").onclick=e=>{if(!callOn)return;
  else if(callPhase==="muted"||listenPending){listenPending=false;listen()}};
 q.value=localStorage.getItem("devon-draft")||"";
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
+ q.style.height="40px";q.style.height=Math.min(120,Math.max(40,q.scrollHeight))+"px";
  localStorage.setItem("devon-draft",q.value)}
 q.addEventListener("input",qPaint);qPaint();
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e)){e.preventDefault();return}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
@@ -7616,7 +7660,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11",
                              "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
