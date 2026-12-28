@@ -1244,6 +1244,8 @@ def _memory_surface(me):
                         for x in hist if isinstance(x, dict)][-20:]}
 def _memory_text(me):
     surf = _memory_surface(me); lines = []
+    _set=me.get("settings"); _style=_set.get("style") if isinstance(_set,dict) else None
+    if _style in ("concise","detailed"): lines.append(f"• reply style: {_style} — " + ("short, direct answers" if _style=="concise" else "thorough answers with detail"))
     for r in surf["identity"]:
         lines.append(f"• {r['field']}: {r['value']}" +
                      (f" (since {r['since']}, you taught me)" if r["since"]
@@ -3927,6 +3929,7 @@ body.rail #railbtn{align-self:center}
 }
 body.light .navbtn,body.light .door,body.light .proof button,body.light .chip,body.light .suggest{color:#1e1b4b}
 body.light .navhead,body.light .threadgroup{color:#5b21b6}
+body.light .smallbtn,body.light .mini,body.light .iconbtn,body.light .hitbtn{color:#1e1b4b}body.light .thread,body.light .item{color:#1e1b4b}body.light .thread.active{background:rgba(139,92,246,.16)}body.light .thread .tm{color:#5b21b6}body.light .smallbtn,body.light .hitbtn{border-color:rgba(91,33,182,.4)}body.light .item a{color:#0369a1}
 body.rail .logo{font-size:0}body.rail .logo i{margin:0}
 @media(max-width:900px){#sidebar{visibility:hidden}#sidebar.open{visibility:visible}}
 #paletteclose{float:right}
@@ -4314,11 +4317,12 @@ function showStateChat(st){chatEl.innerHTML="";
  (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",null,null,c.thinking)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — give me a messy job, or tap a door in the menu. I gather real evidence, plan it, and save it to your home.","devon");
  chatEl.scrollTop=chatEl.scrollHeight}
-async function authGo(action){if(inflight){toast("Wait for Devon to finish this reply first.");return}const msg=document.getElementById("acctmsg");
+let authBusy=false;async function authGo(action){if(authBusy)return;authBusy=true;try{return await authGoInner(action)}finally{authBusy=false}}
+async function authGoInner(action){if(inflight){toast("Wait for Devon to finish this reply first.");return}const msg=document.getElementById("acctmsg");
  const body={action,session:sid};
  if(action!=="logout"&&action!=="logout_all"){body.username=document.getElementById("au").value.trim();
-  try{body.device_pub=await devicePub();body.device_name="This phone"}catch(e){}
-  body.password=document.getElementById("ap").value}
+  body.password=document.getElementById("ap").value;
+  try{body.device_pub=await devicePub();body.device_name="This phone"}catch(e){}}
  try{const r=await fetch("/api/auth",{method:"POST",
    headers:{"content-type":"application/json"},body:JSON.stringify(body)});
   const d=await r.json();if(d.error)throw new Error(d.error);
@@ -4331,10 +4335,10 @@ async function authGo(action){if(inflight){toast("Wait for Devon to finish this 
    "devon","account");
  }catch(e){if(msg)msg.textContent=e.message;else add(e.message,"devon","account")}}
 function threadRow(t){return '<div class="thread'+(t.id===activeChat?" active":"")
-   +'" data-id="'+esc(t.id)+'"><div class="tt">'+esc(t.title)
+   +'" data-id="'+esc(t.id)+'" tabindex="0" role="button" aria-label="Open chat '+esc(t.title)+'"><div class="tt">'+esc(t.title)+(t.archived?' <span class="muted">[archived]</span>':"")
    +'<div class="tm">'+t.messages+' messages · '+esc(t.updated)+'</div></div>'
    +'<button class="iconbtn" type="button" title="Pin" aria-label="Pin chat" data-pin="'+esc(t.id)+'">'+(t.pinned?"📌":"📍")+'</button>'
-   +'<button class="iconbtn" type="button" title="Archive" aria-label="Archive chat" data-arch="'+esc(t.id)+'">🗄</button>'
+   +'<button class="iconbtn" type="button" title="'+(t.archived?"Unarchive":"Archive")+'" aria-label="'+(t.archived?"Unarchive":"Archive")+' chat" data-arch="'+esc(t.id)+'">🗄</button>'
    +'<button class="iconbtn" type="button" title="Rename" aria-label="Rename chat" data-ren="'+esc(t.id)+'">✎</button>'
    +'<button class="iconbtn" type="button" title="Delete" aria-label="Delete chat" data-del="'+esc(t.id)+'">🗑</button></div>'}
 function renderThreads(threads){const el=document.getElementById("chatside");
@@ -4342,19 +4346,21 @@ function renderThreads(threads){const el=document.getElementById("chatside");
   +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
   +'<input id="threadsearch" class="searchbox" placeholder="Filter chats…" aria-label="Filter chats" value="'+esc(threadFilter)+'">'
   +(threads.some(t=>t.pinned)?'<div class="threadgroup">Pinned</div>':"")
-  +threads.filter(t=>t.pinned).map(threadRow).join("")
+  +threads.filter(t=>t.pinned&&!t.archived).map(threadRow).join("")
   +'<div class="threadgroup">Recent</div>'
-  +threads.filter(t=>!t.pinned).map(threadRow).join("");
+  +threads.filter(t=>!t.pinned&&!t.archived).map(threadRow).join("")
+  +(threads.some(t=>t.archived)?'<div class="threadgroup">Archived</div>'+threads.filter(t=>t.archived).map(threadRow).join(""):"");
  const ts=document.getElementById("threadsearch");
  if(ts)ts.oninput=()=>{threadFilter=ts.value;renderThreads(threads);
   const n=document.getElementById("threadsearch");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
  el.querySelectorAll(".thread").forEach(th=>{
   if(threadFilter&&!th.textContent.toLowerCase().includes(threadFilter.toLowerCase()))th.style.display="none";
-  th.onclick=e=>{if(e.target.dataset.ren||e.target.dataset.del||e.target.dataset.pin||e.target.dataset.arch)return;selectChat(th.dataset.id)}});
+  th.onclick=e=>{if(e.target.dataset.ren||e.target.dataset.del||e.target.dataset.pin||e.target.dataset.arch)return;selectChat(th.dataset.id)};
+  th.onkeydown=e=>{if(e.target!==th||e.repeat)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectChat(th.dataset.id)}}});
  el.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>chatsGo("pin",b.dataset.pin,""));
  el.querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>chatsGo("archive",b.dataset.arch,""));
  el.querySelectorAll("[data-ren]").forEach(b=>b.onclick=async()=>{
-   const t=prompt("Rename this chat:");if(t)await chatsGo("rename",b.dataset.ren,t)});
+   const cur=(threads.find(x=>x.id===b.dataset.ren)||{}).title||"";const t=prompt("Rename this chat:",cur);if(t&&t.trim()&&t.trim()!==cur)await chatsGo("rename",b.dataset.ren,t.trim())});
  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
    if(confirm("Delete this chat thread?"))await chatsGo("delete",b.dataset.del,"")})}
 async function chatsGo(action,chatId,title){if(inflight){toast("Wait for Devon to finish this reply first.");return}try{
@@ -4388,16 +4394,16 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
  }catch(e){q.value=msg;qPaint();
   wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
  finally{inflight=false;btns.forEach(b=>{if(!b.classList.contains("used")){b.disabled=false;b.style.opacity=""}})}}
-async function judgeGo(){const jout=document.getElementById("jout");
+let judgeBusy=false;async function judgeGo(){if(judgeBusy)return;judgeBusy=true;const jb=document.getElementById("judgebtn");jb.disabled=true;const jout=document.getElementById("jout");
  jout.textContent="Sealing, sabotaging, checking…";
  try{const r=await fetch("/api/judge",{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({action:"judge",mode:document.getElementById("jmode").value,
-  content:document.getElementById("jcontent").value,name:"judge-demo",session:sid,op_id:"ui-"+Date.now()})});
-  const d=await r.json();
+  content:document.getElementById("jcontent").value,name:"judge-demo",session:sid,op_id:"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2)})});
+  const d=await r.json();if(d.error)throw new Error(d.error);
   jout.textContent=(d.caught?"Caught ✓":"NOT caught ✗")+" · "+d.mode+" · findings: "
    +((d.findings||[]).join(", ")||"none")+" · "+(d.repaired?"repaired from vault":"repair refused")
    +" · reexecute identical: "+d.identical+" · "+d.total_latency_ms+"ms";
- }catch(e){jout.textContent="Failed: "+e.message}}
+ }catch(e){jout.textContent="Failed: "+e.message}finally{judgeBusy=false;jb.disabled=false}}
 document.getElementById("send").onclick=()=>send();
 document.getElementById("judgebtn").onclick=judgeGo;
 document.getElementById("jcontent").addEventListener("keydown",e=>{if(e.key==="Enter")judgeGo()});
@@ -4637,7 +4643,7 @@ function applySettings(st){const set=st.settings||{},idn=st.identity||{};
  document.body.classList.toggle("light",set.theme==="light");
  document.body.classList.toggle("midnight",set.theme==="midnight");
  document.body.classList.toggle("reduced",!!set.reduced_motion);
- if(typeof set.voice==="boolean"&&localStorage.getItem("devon-tts")==null){ttsOn=set.voice;paintTts()}
+ if(typeof set.voice==="boolean"&&set.voice!==window._srvVoice){window._srvVoice=set.voice;ttsOn=set.voice;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts()}
  const ob=document.getElementById("onboard");
  if(ob)ob.classList.toggle("open",!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done");}
 const openArtifacts=new Set();
@@ -4789,7 +4795,7 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
       timezone:document.getElementById("set-tz").value,
       language:document.getElementById("set-lang").value,
       currency:document.getElementById("set-currency").value}});
-    ttsOn=document.getElementById("set-voice").checked;paintTts();msg("Settings saved ✓");
+    ttsOn=document.getElementById("set-voice").checked;window._srvVoice=ttsOn;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts();msg("Settings saved ✓");
    }catch(e){msg(e.message)}};
   document.getElementById("exportdata").onclick=async e=>{const b=e.target;
    if(b.disabled)return;b.disabled=true;
@@ -4838,9 +4844,9 @@ document.getElementById("paletteq").addEventListener("input",e=>{
    if(h.kind==="chat"&&h.id)selectChat(h.id);
    else if(h.kind==="artifact"){showPage("artifacts");
     const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState)}
-   else if(h.kind==="task")showPage("tasks");
-   else if(h.kind==="note")showPage("notes");
-   else showPage("memory")})},250)});
+   else{showPage(h.kind==="task"?"tasks":h.kind==="note"?"notes":"memory");locateHit(h.title)}})},250)});
+function locateHit(title){setTimeout(()=>{const needle=(title||"").toLowerCase().slice(0,40);if(!needle)return;
+ for(const el of document.querySelectorAll(".page.active .item,.page.active .job,.page.active .taskrow")){if(el.textContent.toLowerCase().includes(needle)){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--cyan)";setTimeout(()=>el.style.outline="",2500);break}}},60)}
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
  e.preventDefault();openPalette()}
  if(e.key==="Escape"){const t=document.getElementById("talk");
@@ -4904,7 +4910,7 @@ document.getElementById("ob-save").onclick=async()=>{try{
  localStorage.setItem("devon-onboard","done");document.getElementById("onboard").classList.remove("open");
  toast("Locked in — briefs, weather and plans now use your city and timezone.");scrollToChat();
  add("Locked in — briefs, weather and plans now use your city and timezone.","devon");
- }catch(e){add(e.message,"devon","error")}};
+ }catch(e){toast(e.message);const ob=document.getElementById("onboard");if(ob&&!ob.querySelector(".oberr")){const d=document.createElement("p");d.className="muted oberr";(ob.querySelector(".modalcard")||ob).appendChild(d)}const oe=ob&&ob.querySelector(".oberr");if(oe){oe.setAttribute("role","alert");oe.textContent=e.message}}};
 document.getElementById("attachbtn").onclick=()=>document.getElementById("attach").click();
 document.getElementById("attach").addEventListener("change",async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
@@ -4915,6 +4921,8 @@ document.getElementById("attach").addEventListener("change",async e=>{
  catch(err){add("Attach failed: "+err.message,"devon","error")}});
 document.getElementById("exportchat").onclick=()=>{
  const rows=(lastState&&lastState.chat)||[];
+ if(!rows.length){toast("Nothing to export yet — this chat is empty.");return}
+ toast("Exporting "+rows.length+" turns (Devon keeps the last 30 per chat).");
  download("devon-chat.md",rows.map(c=>"**You:** "+c.you+"\n\n**Devon:** "+c.devon).join("\n\n---\n\n"))};
 document.getElementById("clearbtn").onclick=()=>{q.value="";qPaint();q.focus()};
 function paintOffline(){document.getElementById("offline").style.display=navigator.onLine?"none":"block"}
@@ -5085,7 +5093,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races-v3",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth-v4",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
