@@ -1690,6 +1690,12 @@ def search_all(session="", owner_key="", query=""):
         for t in me.get("tasks", []):
             if q in str(t.get("text","")).lower():
                 hits.append({"kind": "task", "title": t.get("text",""), "snippet": ""})
+        for n in me.get("notes", []):
+            if q in str(n.get("text", "")).lower():
+                hits.append({"kind": "note", "title": n.get("text", ""), "snippet": ""})
+        for j in me.get("journal", []):
+            if q in str(j.get("text", "")).lower():
+                hits.append({"kind": "journal", "title": j.get("text", ""), "snippet": ""})
         for f in _fact_list(me):
             if q in _fact_text(f).lower():
                 hits.append({"kind": "memory", "title": _fact_text(f), "snippet": ""})
@@ -3321,6 +3327,7 @@ document.getElementById("globalsearch").addEventListener("input",e=>{
    else if(h.kind==="artifact"){showPage("artifacts");
     const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState)}
    else if(h.kind==="task")showPage("tasks");
+   else if(h.kind==="note")showPage("notes");
    else showPage("memory")})},250)});
 document.getElementById("ob-skip").onclick=()=>{localStorage.setItem("devon-onboard","done");
  document.getElementById("onboard").classList.remove("open");toast("Skipped — Devon is yours as a guest. Start chat when ready.")};
