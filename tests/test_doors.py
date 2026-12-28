@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v31-coding-design-research-money-health-life")
+                         "doors-v32-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v46-doors31"', src)
-        self.assertIn('"doors-v31-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v47-doors32"', src)
+        self.assertIn('"doors-v32-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -6051,3 +6051,162 @@ class Doors31Breaker(unittest.TestCase):
         self.assertEqual(self.say("confirm clear research alpha clear agreement contested")["tool"],"rules.blocked")
         self.say("add task alpha clear"); self.say("never channel")
         self.assertEqual(self.say("confirm clear task alpha clear channel chat")["tool"],"rules.blocked")
+class Doors32(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_award_lifecycle(self):
+        self.assertEqual(self.say("award travel 20000")["tool"], "money.award")
+        self.assertEqual(self.say("award travel 20000")["tool"], "money.dedupe")
+        r = self.say("received award travel 2000")
+        self.assertEqual(r["tool"], "money.award_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received award travel 19000")["tool"], "money.refused")
+        self.say("received award travel")
+        self.assertEqual(self.say("received award travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("award travel 20000")["tool"], "money.award")
+        self.say("undo award travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["award_remaining_total"], 0)
+        self.say("forget award travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["awards"], []); self.assertEqual(mm["current"], 100000)
+    def test_award_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("award travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase award travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("award pending while under floor" in c for c in life["conflicts"]))
+    def test_research_transparency(self):
+        self.say("research solar")
+        r = self.say("research solar transparency opaque")
+        self.assertEqual(r["tool"], "research.transparency")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_transparencies"], {"opaque": 1})
+        self.assertEqual(self.say("research solar transparency opaque")["tool"], "research.dedupe")
+        self.say("research solar clear transparency")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_transparencies"], {})
+        self.say("undo transparency")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_transparencies"], {"opaque": 1})
+        self.say("research solar transparency clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_transparencies"], {})
+        self.say("undo transparency opaque")
+        self.say("forget transparency opaque")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_transparencies"], {})
+    def test_transparency_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "transparency": "partial", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["transparency"], "partial")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["transparency"], "partial")
+    def test_toe(self):
+        self.assertEqual(self.say("toe 5cm")["tool"], "health.toe")
+        self.assertEqual(self.say("toe 5cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("toe 5.5cm")["tool"], "health.toe")
+        self.assertEqual(self.say("toe 2cm")["tool"], "health.refused")
+        self.assertEqual(self.say("toe 10cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["toe_latest_cm"], 5.5); self.assertEqual(h["toe_avg_recent_cm"], 5.2)
+        self.say("undo toe 5.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["toe_latest_cm"], 5.0)
+        self.say("forget toe")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["toe_latest_cm"])
+    def test_task_device(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha device phone")["tool"], "life.task_device")
+        self.say("task beta device desktop")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["device_counts"], {"phone": 1, "desktop": 1})
+        self.assertTrue(any("phone device first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear device")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["device_counts"], {"desktop": 1})
+        self.say("undo task device alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["device_counts"], {"phone": 1, "desktop": 1})
+        self.say("forget device phone")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["device_counts"], {"desktop": 1})
+    def test_rule_guards_doors32(self):
+        self.say("never award")
+        self.assertEqual(self.say("award travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm award award travel 20000")["tool"], "money.award")
+        self.say("never received")
+        self.assertEqual(self.say("received award travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received award travel")["tool"], "money.award_received")
+        self.say("research solar"); self.say("never transparency")
+        self.assertEqual(self.say("research solar transparency opaque")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm transparency research solar transparency opaque")["tool"], "research.transparency")
+        self.say("never toe")
+        self.assertEqual(self.say("toe 5cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm toe toe 5cm")["tool"], "health.toe")
+        self.say("add task alpha"); self.say("never device")
+        self.assertEqual(self.say("task alpha device phone")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm device task alpha device phone")["tool"], "life.task_device")
+    def test_sanitize_doors32_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "toe", "text": "toe 5cm", "value": 5, "id": "abcd1234"},
+                       {"kind": "toe", "text": "toe 5cm", "value": 5, "id": "abcd5678"},
+                       {"kind": "toe", "text": "toe 5cm", "value": 5, "id": "abcd9012"},
+                       {"kind": "toe", "text": "toe 2cm", "value": 2, "id": "abcd3456"}],
+            "money": [{"kind": "award", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "award", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "transparency": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "device": "huge"}, {"text": "beta", "device": "phone"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["awards"]), 1)
+        self.assertEqual(mm["awards"][0]["label"], "travel")
+        self.assertEqual(mm["awards"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["transparency"], "")
+        self.assertEqual(me["tasks"][0]["device"], ""); self.assertEqual(me["tasks"][1]["device"], "phone")
+    def test_compound_doors32_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("award travel 20000 and expense x 5", "award travel",
+                    "research solar transparency huge", "research solar transparency opaque and cancel it",
+                    "toe 5cm and slept 5 hours", "task alpha device huge",
+                    "task alpha device phone tomorrow", "received award travel tomorrow",
+                    "toe 5.55cm", "toe 5.5cm tomorrow", "she toe 5cm",
+                    "research solar not transparency opaque", "task alpha not device phone",
+                    "award travel 20000?", "research solar transparency opaque?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_award_guard(self):
+        self.say("award travel 20000"); self.say("never award")
+        self.assertEqual(self.say("drop award travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm award drop award travel")["tool"], "money.award_drop")
+        self.say("undo award")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["award_remaining_total"], 20000)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class Doors32Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_reserved_award_labels(self):
+        for ask in ("prize award 5000","coupon award 5000","voucher travel award 5000","award coupon 5000","award prize 5000","pension award 5000"):
+            self.assertNotIn(self.say(ask)["tool"], ("money.award","money.prize","money.coupon","money.voucher","money.pension"), ask)
+        me = app._sanitize_me({"money":[{"kind":"award","label":"award","amount":100,"id":"abcd1234"},{"kind":"prize","label":"award","amount":100,"id":"abcd5678"},{"kind":"award","label":"coupon","amount":100,"id":"abcd9012"}]},"guest:x")
+        self.assertEqual(app._money_math(me)["awards"], []); self.assertEqual(app._money_math(me)["prizes"], [])
+    def test_forget_received_award(self):
+        self.say("expected income award travel 20000"); self.say("received expected award travel")
+        self.say("award travel 20000"); self.say("received award travel 2000")
+        self.say("forget received award travel")
+        mm=self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["awards"],[]); self.assertEqual(mm["current"],120000)
+    def test_confirm_clear_set_blocked(self):
+        self.say("research solar"); self.say("research solar transparency opaque"); self.say("never transparency")
+        self.assertEqual(self.say("confirm clear research solar clear transparency")["tool"],"rules.blocked")
+        self.assertEqual(self.say("confirm clear research solar transparency clear")["tool"],"rules.blocked")
+        self.say("add task alpha"); self.say("task alpha device phone"); self.say("never device")
+        self.assertEqual(self.say("confirm clear task alpha clear device")["tool"],"rules.blocked")
+        self.assertEqual(self.say("confirm clear task alpha device clear")["tool"],"rules.blocked")

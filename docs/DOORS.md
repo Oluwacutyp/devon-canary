@@ -5,13 +5,13 @@ Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v46-doors31`,
-`doors: doors-v31-coding-design-research-money-health-life`. State: `state.doors`,
+`day: today-board-v47-doors32`,
+`doors: doors-v32-coding-design-research-money-health-life`. State: `state.doors`,
 # Doors — coding / design / research / money / health / life-day (v45 doors30)
 Research + money + health measurement/receipts and life/day are
 Anu's part; coding/design doors and the brain are Merlin's parts
 (doors30). Health:
-`doors: doors-v31-coding-design-research-money-health-life`. State: `state.doors`,
+`doors: doors-v32-coding-design-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
