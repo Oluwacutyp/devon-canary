@@ -33,6 +33,10 @@ non-placing; do not demo that shape.
 
 ## Canonical 60s script (judge beats)
 
+Extended six-doors + brain walk, exact say-lines and gated
+submission copy: `docs/JUDGE-DEMO.md` (do not paste its draft
+until live proof).
+
 Beats: teach/task/correction_rule/morning/proof.
 
 Also served as data (`demo script` / `state.demo_script`, plan not
@@ -95,8 +99,8 @@ brain: Gemini primary, Groq fallback, both legs required by the operator gate; n
 named on screen instead of faked. Python stdlib only, built during
 Hack-mas.
 
-Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v15-doors-evidence) after operator + submission rehearsal; prep only, never deploys/posts/submits.
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (doors18) after operator + submission rehearsal; prep only, never deploys/posts/submits.
 
-Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v15-doors-evidence) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (doors18) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
 
-Doors (v15): `docs/DOORS.md` — research named-unavailable until source door granted, money/health local deterministic, reminders fire only on wake; doors waive no gate.
+Doors (v18): `docs/DOORS.md` — research named-unavailable until source door granted, money/health local deterministic, reminders fire only on wake; doors waive no gate.
