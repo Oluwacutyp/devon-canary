@@ -5352,6 +5352,39 @@ body.rail .logo{font-size:0}body.rail .logo i{margin:0}
 @media(max-width:900px){#sidebar{visibility:hidden}#sidebar.open{visibility:visible}}
 #paletteclose{float:right}
 body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b21b6}body.light .tabbtn.active{color:#fff}
+/* mobile-density-v1: owner — displays so big screen crowded. Compact
+   type/spacing/hierarchy on phones; tap targets stay >=40px. */
+@media(max-width:600px){
+ .page{padding:8px 12px 104px}
+ nav{margin:6px 8px 0;padding:6px 8px;border-radius:18px}
+ .smallbtn{min-height:40px;padding:7px 12px;font-size:13px}
+ .hero{padding:12px 0 4px;text-align:left}
+ .eyebrow{font-size:11px;padding:4px 10px}
+ h1{font-size:28px;line-height:1.08;margin:10px 0 6px;letter-spacing:-.03em}
+ .sub{font-size:14.5px;line-height:1.45;margin:0}
+ .herojob{margin-top:14px;padding:12px;border-radius:18px}
+ .herojob label{font-size:10.5px;letter-spacing:.08em}
+ .herojob textarea{font-size:15px;line-height:1.4;padding:10px 12px;height:78px;border-radius:12px}
+ .herojob #finishit{min-height:48px;padding:10px 20px;font-size:15px}
+ .mini{min-height:40px;padding:6px 12px;font-size:12.5px}
+ .arc{gap:6px;margin-top:10px;justify-content:flex-start}
+ .arc button{min-height:40px;padding:7px 11px;font-size:12px}
+ .herojob .muted{font-size:12px}
+ .ctarow{gap:8px;margin-top:14px;justify-content:flex-start}
+ .ctarow button{min-height:48px;padding:10px 18px;font-size:15px}
+ .proof{gap:8px;margin-top:14px}
+ .proof button{flex:1 1 42%;padding:10px}
+ .proof b{font-size:18px}.proof span{font-size:10.5px}
+ .doors{grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+ .door{padding:12px;border-radius:16px}
+ .door b{font-size:14.5px;margin-bottom:3px}
+ .door span{font-size:12.5px;line-height:1.35}
+ .door em{font-size:10px;margin-top:6px}
+ .card{padding:14px;border-radius:18px}
+ .msg{max-width:92%;padding:10px 12px;font-size:14.5px}
+ #tabbar{left:8px;right:8px;padding:4px;border-radius:18px}
+ .tabbtn{min-height:50px;font-size:10.5px}.tabbtn .ti{font-size:18px}
+}
 </style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -5402,7 +5435,7 @@ body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b
 <p class="sub">Give her a messy job. She gathers real evidence first — weather, news,
 GitHub, your memory and tasks — plans with a live brain, saves the plan to your
 home, and hands you tappable next steps. Talk, type, or call.</p>
-<form class="herojob" id="heroform"><label for="herojob">Judge first-run · give her a messy job — finished in one run</label>
+<form class="herojob" id="heroform"><label for="herojob">Give her a messy job — finished in one run</label>
 <textarea id="herojob" rows="3" maxlength="2000">Do my day: plan my tomorrow around deep work, errands and rest — use what you know about me, check the weather and news, save the plan and give me my first moves</textarea>
 <div class="rowbtns"><button id="finishit" type="submit">Finish it →</button>
 <button class="mini" type="button" onclick="heroExample(this)" data-hero="Research desk: brief me on one live topic with sources and unknowns named, save it">Research brief</button>
@@ -6917,7 +6950,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth-v7",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth-v7",
                              "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
