@@ -8106,6 +8106,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             "No receipt yet — tap Finish it on the landing job, "
             "then proof is saved here with its artifact.")
         tool = "proof.show"; m = None
+    elif (chart_out := _chart_command(me, msg, low)) is not None:
+        reply, tool = chart_out; m = None
     elif (media_out := _media_command(me, msg, low)) is not None:
         reply, tool = media_out; m = None
     elif (game_out := _game_command(me, msg, low)) is not None:
@@ -9977,6 +9979,266 @@ def manifest():
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]},
                 {"name": "Devon browser", "url": "/#/browser",
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]}]}
+# --- Chart system: prompt-to-theme per chart (owner 2026-12-28 11:59) ---
+# Plain flat chart backgrounds rejected. User prompts a theme; a local
+# parser (brain-independent, works offline) turns words into design
+# tokens: gradient stops, pattern, series palette, font, radius, glow.
+# Presets sourced from real design systems (aurora glass, sunset lagos,
+# ocean, savanna gold, cyberpunk neon, forest, rose, mono ink).
+# Themes save per user AND per chart; datasets are real home data
+# (insights/money/game/artifacts); export SVG server-side, PNG client.
+def chart_status():
+    return "chart-theme-v1-prompt-gradient-pattern-font-export"
+def _ct(name, stops, pattern, series, font, angle=135, radius=18, glow=.35):
+    return {"name": name, "prompt": name,
+            "background": stops[0],
+            "gradient": {"angle": angle, "stops": list(stops)},
+            "pattern": pattern, "series": list(series), "font": font,
+            "radius": radius, "glow": glow, "grid": "rgba(91,33,182,.14)",
+            "ink": "#241243"}
+CHART_PRESETS = {
+ "aurora": _ct("aurora glass", ["#f5f3ff", "#e0e7ff", "#fae8ff"], "aurora",
+   ["#7c3aed", "#ec4899", "#06b6d4", "#f59e0b", "#22c55e"],
+   "Inter, system-ui, sans-serif"),
+ "sunset-lagos": _ct("sunset lagos", ["#fff7ed", "#ffedd5", "#fce7f3"], "waves",
+   ["#ea580c", "#db2777", "#7c3aed", "#0891b2", "#65a30d"],
+   "Georgia, 'Times New Roman', serif", angle=120),
+ "ocean": _ct("deep ocean", ["#ecfeff", "#e0f2fe", "#eef2ff"], "waves",
+   ["#0284c7", "#06b6d4", "#6366f1", "#14b8a6", "#f59e0b"],
+   "Inter, system-ui, sans-serif", angle=160),
+ "savanna-gold": _ct("savanna gold", ["#fefce8", "#fef3c7", "#ffedd5"], "dots",
+   ["#d97706", "#b45309", "#65a30d", "#0f766e", "#be185d"],
+   "Georgia, serif", angle=110),
+ "cyberpunk": _ct("cyberpunk neon", ["#2e1065", "#4c1d95", "#831843"], "stars",
+   ["#22d3ee", "#f472b6", "#a3e635", "#facc15", "#c084fc"],
+   "'Courier New', monospace", angle=140, glow=.8),
+ "forest": _ct("rainforest", ["#f0fdf4", "#dcfce7", "#ecfccb"], "diagonal",
+   ["#16a34a", "#65a30d", "#0d9488", "#ca8a04", "#9333ea"],
+   "Inter, system-ui, sans-serif"),
+ "rose": _ct("rose quartz", ["#fff1f2", "#ffe4e6", "#fae8ff"], "dots",
+   ["#e11d48", "#db2777", "#9333ea", "#f97316", "#0891b2"],
+   "Georgia, serif"),
+ "mono-ink": _ct("mono ink", ["#fafaf9", "#f5f5f4", "#e7e5e4"], "grid",
+   ["#44403c", "#78716c", "#a8a29e", "#57534e", "#292524"],
+   "'Courier New', monospace", glow=.08),
+}
+CHART_PRESETS["cyberpunk"]["ink"] = "#f5f3ff"
+_CHART_MOODS = [
+ (("sunset", "lagos", "dusk", "orange"), "sunset-lagos"),
+ (("ocean", "sea", "water", "blue", "wave"), "ocean"),
+ (("gold", "savanna", "desert", "amber", "yellow"), "savanna-gold"),
+ (("cyberpunk", "neon", "retro", "arcade", "synth"), "cyberpunk"),
+ (("forest", "green", "jungle", "leaf", "nature"), "forest"),
+ (("rose", "pink", "blush"), "rose"),
+ (("mono", "ink", "minimal", "paper", "grey", "gray"), "mono-ink"),
+ (("aurora", "purple", "violet", "glass", "dream"), "aurora"),
+]
+_CHART_COLORS = {"red": "#dc2626", "orange": "#ea580c", "gold": "#d97706",
+ "yellow": "#ca8a04", "green": "#16a34a", "teal": "#0d9488",
+ "cyan": "#0891b2", "blue": "#2563eb", "purple": "#7c3aed",
+ "violet": "#8b5cf6", "pink": "#db2777", "brown": "#92400e"}
+def chart_theme_from_prompt(prompt):
+    """Words -> theme tokens. Deterministic local parser; hex codes and
+    named colors in the prompt override the mood palette."""
+    text = str(prompt or "").strip()[:200]
+    low = text.lower()
+    base = None
+    for keys, preset in _CHART_MOODS:
+        if any(k in low for k in keys):
+            base = copy.deepcopy(CHART_PRESETS[preset]); break
+    if base is None:
+        # unseen mood: derive a palette from the words themselves so any
+        # prompt still yields a rich, stable, non-plain theme
+        h = int(hashlib.sha256(low.encode()).hexdigest()[:6], 16)
+        hue = h % 360
+        def hsl(hh, s, l):
+            import colorsys
+            r, g, b = colorsys.hls_to_rgb((hh % 360) / 360, l / 100, s / 100)
+            return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+        base = _ct(text or "aurora glass",
+                   [hsl(hue, 85, 96), hsl(hue + 40, 80, 90), hsl(hue + 90, 75, 93)],
+                   "aurora",
+                   [hsl(hue + i * 55, 75, 52) for i in range(5)],
+                   "Inter, system-ui, sans-serif", angle=100 + h % 80)
+    hexes = re.findall(r"#[0-9a-fA-F]{6}", text)
+    named = [_CHART_COLORS[w] for w in re.findall(r"[a-z]+", low)
+             if w in _CHART_COLORS]
+    picks = hexes + [c for c in named if c not in hexes]
+    if picks:
+        base["series"] = (picks + base["series"])[:6]
+        if len(picks) >= 2:
+            base["gradient"]["stops"] = [picks[0] + "", base["gradient"]["stops"][1],
+                                         picks[1]]
+            # keep background light unless user asked dark/neon
+            if not any(k in low for k in ("dark", "neon", "cyberpunk", "night")):
+                base["gradient"]["stops"][0] = base["gradient"]["stops"][1]
+                base["gradient"]["stops"][2] = base["gradient"]["stops"][1]
+    for pat in ("grid", "dots", "waves", "stars", "diagonal", "aurora"):
+        if pat in low or (pat == "dots" and "dot" in low) or \
+           (pat == "stars" and "star" in low):
+            base["pattern"] = pat; break
+    if "serif" in low: base["font"] = "Georgia, 'Times New Roman', serif"
+    elif "mono" in low or "typewriter" in low or "code" in low:
+        base["font"] = "'Courier New', monospace"
+    elif "rounded" in low or "soft" in low:
+        base["font"] = "'Trebuchet MS', Verdana, sans-serif"; base["radius"] = 26
+    elif "sharp" in low or "square" in low: base["radius"] = 4
+    if "glow" in low or "neon" in low: base["glow"] = .85
+    if "flat" in low: base["glow"] = 0
+    base["name"] = text[:60] or base["name"]
+    base["prompt"] = text
+    base["background"] = base["gradient"]["stops"][0]
+    return base
+def _chart_theme_for(me, chart_id):
+    saved = (me.get("chart_themes") or {}).get(chart_id)
+    if isinstance(saved, dict) and saved.get("gradient"):
+        return saved
+    return copy.deepcopy(CHART_PRESETS["aurora"])
+def _chart_datasets(me):
+    ins = _dev_insights(me)
+    usage, tasks = ins["usage"], ins["tasks"]
+    hist = (me.get("wallet") or {}).get("history") or []
+    deltas = []
+    for h in hist[-8:]:
+        m = re.match(r"([+-]?\d+)", str(h))
+        deltas.append(int(m.group(1)) if m else 0)
+    if not deltas: deltas = [0]
+    g = _game(me)
+    kinds = {}
+    for a in me.get("artifacts") or []:
+        if isinstance(a, dict):
+            kinds[str(a.get("kind") or "note")] = kinds.get(str(a.get("kind") or "note"), 0) + 1
+    if not kinds: kinds = {"none yet": 0}
+    return [
+      {"id": "insights", "title": "Insights — your Devon usage",
+       "labels": ["chats", "messages", "jobs", "artifacts", "facts",
+                  "tasks open", "tasks done"],
+       "values": [usage["chats"], usage["messages"], usage["jobs"],
+                  usage["artifacts"], ins["memory"]["facts"],
+                  tasks["open"], tasks["done"]]},
+      {"id": "money", "title": "Money — wallet coin moves (play credits)",
+       "labels": ["move %d" % (i + 1) for i in range(len(deltas))],
+       "values": deltas,
+       "note": "balance 🪙%s · in-app play credits, not money" %
+               (me.get("wallet") or {}).get("balance", 0)},
+      {"id": "game", "title": "Game — progression",
+       "labels": ["level", "XP", "streak days", "jackpot", "bet cap"],
+       "values": [_level(g), g["xp"], g["streak"], g["jackpot"], _bet_cap(g)]},
+      {"id": "artifacts", "title": "Artifacts by kind",
+       "labels": list(kinds)[:8], "values": list(kinds.values())[:8]},
+    ]
+def _chart_svg(me, chart_id, theme):
+    ds = next((d for d in _chart_datasets(me) if d["id"] == chart_id),
+              _chart_datasets(me)[0])
+    vals, labels = ds["values"], ds["labels"]
+    peak = max([abs(v) for v in vals] + [1])
+    stops = theme["gradient"]["stops"]
+    stop_xml = "".join(
+        '<stop offset="%d%%" stop-color="%s"/>' % (round(i * 100 / max(1, len(stops) - 1)), c)
+        for i, c in enumerate(stops))
+    pat = theme["pattern"]
+    pat_xml = {
+      "grid": '<path d="M24 0H0V24" fill="none" stroke="%s" stroke-width="1"/>' % theme["grid"],
+      "dots": '<circle cx="6" cy="6" r="2.4" fill="%s"/>' % theme["series"][0],
+      "waves": '<path d="M0 12 Q12 2 24 12 T48 12" fill="none" stroke="%s" stroke-width="1.6"/>' % theme["series"][1],
+      "stars": '<path d="M12 2l2.4 6.2L21 9l-5 4.4L17.4 20 12 16.6 6.6 20 8 13.4 3 9l6.6-.8z" fill="%s" opacity=".5"/>' % theme["series"][3],
+      "diagonal": '<path d="M-6 30L30-6" stroke="%s" stroke-width="5"/>' % theme["grid"],
+      "aurora": '<ellipse cx="12" cy="12" rx="16" ry="7" fill="%s" opacity=".28"/>' % theme["series"][1],
+    }[pat]
+    bars = []
+    bw = 640 / max(1, len(vals))
+    for i, (v, lab) in enumerate(zip(vals, labels)):
+        h = max(4, abs(v) / peak * 240)
+        x, y = 60 + i * bw + 8, 320 - h
+        col = theme["series"][i % len(theme["series"])]
+        bars.append(
+          '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%d" fill="%s"/>'
+          '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="15" fill="%s">%s</text>'
+          '<text x="%.1f" y="344" text-anchor="middle" font-size="12" fill="%s">%s</text>'
+          % (x, y, bw - 16, h, min(theme["radius"], 14), col,
+             x + (bw - 16) / 2, y - 8, theme["ink"], v,
+             x + (bw - 16) / 2, theme["ink"],
+             str(lab).replace("&", "&amp;").replace("<", "&lt;")[:18]))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" '
+      'viewBox="0 0 760 400" font-family="%s">'
+      '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">%s</linearGradient>'
+      '<pattern id="pat" width="24" height="24" patternUnits="userSpaceOnUse">%s</pattern></defs>'
+      '<rect width="760" height="400" rx="%d" fill="url(#bg)"/>'
+      '<rect width="760" height="400" rx="%d" fill="url(#pat)" opacity=".55"/>'
+      '<text x="36" y="44" font-size="22" font-weight="700" fill="%s">%s</text>'
+      '<text x="36" y="68" font-size="13" fill="%s">theme: %s · %s pattern</text>'
+      '%s</svg>'
+      % (theme["font"], stop_xml, pat_xml, theme["radius"], theme["radius"],
+         theme["ink"], ds["title"].replace("&", "&amp;"),
+         theme["ink"], str(theme.get("prompt") or theme["name"])[:60]
+         .replace("&", "&amp;").replace("<", "&lt;"), pat, "".join(bars)))
+def chart_action(action, session="", owner_key="", chart_id="insights",
+                 prompt="", preset=""):
+    scope, _is_owner = scope_of(session, owner_key)
+    chart_id = str(chart_id or "insights")[:40]
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        me.setdefault("chart_themes", {})
+        if action == "theme":
+            theme = (copy.deepcopy(CHART_PRESETS[preset])
+                     if preset in CHART_PRESETS
+                     else chart_theme_from_prompt(prompt))
+            if preset in CHART_PRESETS:
+                theme["prompt"] = preset
+            me["chart_themes"][chart_id] = theme
+            save_home(home)
+            return {"ok": True, "chart_id": chart_id, "theme": theme}
+        if action == "get":
+            return {"ok": True, "chart_id": chart_id,
+                    "theme": _chart_theme_for(me, chart_id)}
+        if action == "reset":
+            me["chart_themes"].pop(chart_id, None); save_home(home)
+            return {"ok": True, "chart_id": chart_id,
+                    "theme": _chart_theme_for(me, chart_id)}
+        if action == "export_svg":
+            if prompt or preset:
+                theme = (copy.deepcopy(CHART_PRESETS[preset])
+                         if preset in CHART_PRESETS
+                         else chart_theme_from_prompt(prompt))
+                me["chart_themes"][chart_id] = theme; save_home(home)
+            else:
+                theme = _chart_theme_for(me, chart_id)
+            return {"ok": True, "chart_id": chart_id, "theme": theme,
+                    "svg": _chart_svg(me, chart_id, theme)}
+        if action == "overview":
+            datasets = []
+            for d in _chart_datasets(me):
+                datasets.append({**d, "theme": _chart_theme_for(me, d["id"])})
+            return {"ok": True, "datasets": datasets,
+                    "presets": [{"id": k, "name": v["name"], "theme": v}
+                                for k, v in CHART_PRESETS.items()]}
+        raise ValueError("unknown chart action " + str(action))
+def _chart_command(me, msg, low):
+    m = re.match(r"chart theme(?: for (\w+))?\s*[:\-]?\s*(.+)$", low)
+    if m:
+        chart_id = (m.group(1) or "insights").lower()
+        if chart_id not in ("insights", "money", "game", "artifacts"):
+            chart_id = "insights"
+        theme = chart_theme_from_prompt(m.group(2))
+        me.setdefault("chart_themes", {})[chart_id] = theme
+        return ("🎨 %s chart themed: “%s” — gradient %s, %s pattern, %s. "
+                "Open Charts to see it, prompt another theme, or export PNG/SVG."
+                % (chart_id, theme["prompt"],
+                   " → ".join(theme["gradient"]["stops"]), theme["pattern"],
+                   theme["font"].split(",")[0])
+                + _next(["chart theme for game: cyberpunk neon stars",
+                         "chart theme for artifacts: savanna gold dots serif"]),
+                "chart.theme")
+    if re.fullmatch(r"charts?|my charts|show charts[.!]?", low):
+        return ("📊 Charts page: insights, money, game and artifacts charts "
+                "from your real home data. Prompt a theme per chart — "
+                "“chart theme for money: sunset lagos waves serif” — "
+                "or pick a preset, then export PNG/SVG."
+                + _next(["chart theme for money: sunset lagos waves serif",
+                         "chart theme for game: cyberpunk neon stars"]),
+                "chart.hub")
+    return None
+
 SW_JS = r"""
 const C='devon-v11';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
@@ -10773,7 +11035,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 .suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
 .suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
 .genimg{max-width:100%;border-radius:14px;display:block;margin:8px 0}
-#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(62vh,560px);min-height:340px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#office-desks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(62vh,560px);min-height:340px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#office-desks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -10807,6 +11069,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 <button class="navbtn" data-page="connectors" type="button">🔌 <span class="nl">Connectors</span></button>
 <button class="navbtn" data-page="media" type="button">🎬 <span class="nl">Media studio</span></button>
 <button class="navbtn" data-page="office" type="button">🏢 <span class="nl">3D office</span></button>
+<button class="navbtn" data-page="charts" type="button">📊 <span class="nl">Charts</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
 <button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
@@ -10978,6 +11241,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div id="media-out"></div>
 <h3>Gallery</h3><div id="medialist"></div></section></section>
 <section class="page" id="page-office"><section class="card"><h2>🏢 3D agent office</h2><p class="muted" id="office-status">Loading live status…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="3D office: desks for Devon, Vrede, Anu, Merlin and striker"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk (WASD / joystick)</button></div><p class="muted" id="office-note">Orbit: drag to look around, scroll to zoom, tap a desk to open it. Screens show real jobs, tasks and activity from your home.</p><div id="office-desks"></div></section></section>
+<section class="page" id="page-charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label>Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div><div class="rowbtns"><button class="mini" id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"></div></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔑 Your API keys (BYOK)</h2><div id="byok"><p class="muted">Loading…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
 <section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
@@ -11053,7 +11317,7 @@ const acctRel=(name0,sid0,home0,scope0,scopeId0)=>scopeId0&&scopeId0!==_scopeId?
 const origHome=name0=>name0?"the original account":"your original guest home";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
- tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors",media:"Media studio",office:"3D office"};
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors",media:"Media studio",office:"3D office",charts:"Charts"};
 let lastFocus=null;
 function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
  document.getElementById("sidebar").classList.remove("open");
@@ -13010,7 +13274,7 @@ window.addEventListener("unhandledrejection",e=>{
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1};
+ notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1,charts:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -13037,7 +13301,7 @@ const _showPage=showPage;
 showPage=function(name,fromHash){
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();if(name==="charts"&&window.renderCharts)renderCharts();
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
@@ -13644,6 +13908,76 @@ window.renderOffice=function(){
 };
 setInterval(()=>{if(curPage==="office")officeStatus()},30000);
 
+// --- Chart system: prompt-to-theme per chart (chart-theme-v1) ---
+let chartData=null;
+function chartSvg(d){
+ const t=d.theme,vals=d.values,peak=Math.max(1,...vals.map(v=>Math.abs(v)));
+ const stops=t.gradient.stops.map((c,i)=>'<stop offset="'+Math.round(i*100/Math.max(1,t.gradient.stops.length-1))+'%" stop-color="'+c+'"/>').join("");
+ const pat={grid:'<path d="M24 0H0V24" fill="none" stroke="'+t.grid+'"/>',
+  dots:'<circle cx="6" cy="6" r="2.4" fill="'+t.series[0]+'"/>',
+  waves:'<path d="M0 12 Q12 2 24 12 T48 12" fill="none" stroke="'+t.series[1]+'" stroke-width="1.6"/>',
+  stars:'<path d="M12 2l2.4 6.2L21 9l-5 4.4L17.4 20 12 16.6 6.6 20 8 13.4 3 9l6.6-.8z" fill="'+t.series[3]+'" opacity=".5"/>',
+  diagonal:'<path d="M-6 30L30-6" stroke="'+t.grid+'" stroke-width="5"/>',
+  aurora:'<ellipse cx="12" cy="12" rx="16" ry="7" fill="'+t.series[1]+'" opacity=".28"/>'}[t.pattern]||"";
+ const bw=640/Math.max(1,vals.length);let bars="";
+ vals.forEach((v,i)=>{const h=Math.max(4,Math.abs(v)/peak*240),x=60+i*bw+8,y=320-h;
+  bars+='<rect x="'+x+'" y="'+y+'" width="'+(bw-16)+'" height="'+h+'" rx="'+Math.min(t.radius,14)+'" fill="'+t.series[i%t.series.length]+'"/>'
+   +'<text x="'+(x+(bw-16)/2)+'" y="'+(y-8)+'" text-anchor="middle" font-size="15" fill="'+t.ink+'">'+v+'</text>'
+   +'<text x="'+(x+(bw-16)/2)+'" y="344" text-anchor="middle" font-size="12" fill="'+t.ink+'">'+esc(String(d.labels[i]).slice(0,18))+'</text>'});
+ return '<svg viewBox="0 0 760 400" role="img" aria-label="'+esc(d.title)+'" font-family="'+esc(t.font)+'">'
+  +'<defs><linearGradient id="bg-'+d.id+'" x1="0" y1="0" x2="1" y2="1">'+stops+'</linearGradient>'
+  +'<pattern id="pat-'+d.id+'" width="24" height="24" patternUnits="userSpaceOnUse">'+pat+'</pattern></defs>'
+  +'<rect width="760" height="400" rx="'+t.radius+'" fill="url(#bg-'+d.id+')"/>'
+  +'<rect width="760" height="400" rx="'+t.radius+'" fill="url(#pat-'+d.id+')" opacity=".55"/>'
+  +'<text x="36" y="44" font-size="22" font-weight="700" fill="'+t.ink+'">'+esc(d.title)+'</text>'
+  +'<text x="36" y="68" font-size="13" fill="'+t.ink+'">theme: '+esc(t.prompt||t.name)+' · '+esc(t.pattern)+' pattern</text>'
+  +bars+'</svg>'}
+async function renderCharts(){
+ const grid=document.getElementById("chart-grid");if(!grid)return;
+ try{chartData=await apiPost("/api/charts",{action:"overview",session:sid})}catch(e){
+  document.getElementById("chart-msg").textContent=e.message;return}
+ const pr=document.getElementById("chart-presets");
+ pr.innerHTML=chartData.presets.map(p=>'<button class="presetbtn" type="button" data-preset="'+p.id+'" style="background:linear-gradient(135deg,'+p.theme.gradient.stops.join(",")+');color:'+p.theme.ink+'">'+esc(p.name)+'</button>').join("");
+ pr.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>chartApply({preset:b.dataset.preset}));
+ grid.innerHTML=chartData.datasets.map(d=>'<div class="chartcard" style="border-radius:'+d.theme.radius+'px;font-family:'+esc(d.theme.font)+'">'
+  +chartSvg(d)+(d.note?'<p class="muted">'+esc(d.note)+'</p>':"")
+  +'<div class="rowbtns"><button class="mini" type="button" data-chart-png="'+d.id+'">Export PNG</button>'
+  +'<button class="mini" type="button" data-chart-svg="'+d.id+'">Export SVG</button>'
+  +'<button class="mini" type="button" data-chart-theme="'+d.id+'">Theme this chart</button></div></div>').join("");
+ grid.querySelectorAll("[data-chart-svg]").forEach(b=>b.onclick=()=>chartExportSvg(b.dataset.chartSvg));
+ grid.querySelectorAll("[data-chart-png]").forEach(b=>b.onclick=()=>chartExportPng(b.dataset.chartPng));
+ grid.querySelectorAll("[data-chart-theme]").forEach(b=>b.onclick=()=>{
+  document.getElementById("chart-id").value=b.dataset.chartTheme;
+  document.getElementById("chart-prompt").focus()})}
+async function chartApply(extra){
+ const chart_id=document.getElementById("chart-id").value;
+ const prompt=document.getElementById("chart-prompt").value.trim();
+ if(!extra.preset&&!prompt){toast("Describe a theme first — e.g. sunset lagos waves serif");return}
+ try{const d=await apiPost("/api/charts",{action:"theme",session:sid,chart_id,prompt,...extra});
+  document.getElementById("chart-msg").textContent="🎨 "+chart_id+" themed: "+(d.theme.prompt||d.theme.name)
+   +" — gradient "+d.theme.gradient.stops.join(" → ")+", "+d.theme.pattern+" pattern.";
+  toast("Chart themed 🎨");renderCharts()}catch(e){toast(e.message)}}
+async function chartExportSvg(id){
+ try{const d=await apiPost("/api/charts",{action:"export_svg",session:sid,chart_id:id});
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([d.svg],{type:"image/svg+xml"}));
+  a.download="devon-chart-"+id+".svg";a.click();toast("SVG exported")}catch(e){toast(e.message)}}
+function chartExportPng(id){
+ const d=(chartData.datasets||[]).find(x=>x.id===id);if(!d)return;
+ const img=new Image();
+ img.onload=()=>{const c=document.createElement("canvas");c.width=1520;c.height=800;
+  c.getContext("2d").drawImage(img,0,0,1520,800);
+  const a=document.createElement("a");a.href=c.toDataURL("image/png");
+  a.download="devon-chart-"+id+".png";a.click();toast("PNG exported")};
+ img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(chartSvg(d))}
+window.renderCharts=renderCharts;
+document.getElementById("chart-apply").onclick=()=>chartApply({});
+document.getElementById("chart-prompt").addEventListener("keydown",e=>{
+ if(e.key==="Enter")chartApply({})});
+document.getElementById("chart-reset").onclick=async()=>{
+ const chart_id=document.getElementById("chart-id").value;
+ try{await apiPost("/api/charts",{action:"reset",session:sid,chart_id});
+  toast("Theme reset to aurora glass");renderCharts()}catch(e){toast(e.message)}};
+
 </script>
 </body></html>
 """
@@ -13755,7 +14089,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29",
-                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -13958,6 +14292,12 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, telegram_webhook(
                     path.rsplit("/", 1)[-1],
                     self.headers.get("x-telegram-bot-api-secret-token", ""), d))
+            elif path == "/api/charts":
+                self._json(200, chart_action(d.get("action", "overview"),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("chart_id", "insights"),
+                           d.get("prompt", ""), d.get("preset", "")))
             elif path == "/api/dev":
                 self._json(200, dev_action(d.get("action", ""),
                            d.get("session", ""),
