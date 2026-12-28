@@ -1862,10 +1862,17 @@ def _sunset_tmp_anchors():
     # written only with explicit anchor, counted only owner-ok.
     if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return []
     out = []
-    for base in (tempfile.gettempdir(), "/tmp", "/private/tmp"):
+    bases = [tempfile.gettempdir(), "/tmp"]
+    if sys.platform == "darwin" or os.path.isdir("/private/tmp"):
+        bases.append("/private/tmp")  # never create it on Linux
+    for base in bases:
         base = os.path.realpath(base)
         for name in ("devon-sunset-anchor",
-                     "devon-sunset-anchor-%d" % os.getuid()):
+                     "devon-sunset-anchor-%d" % os.getuid(),
+                     "devon-sunset-anchor-%d-%s" % (
+                         os.getuid(),
+                         hashlib.sha256(os.path.expanduser("~")
+                                        .encode()).hexdigest()[:8])):
             d = os.path.join(base, name)
             if d not in out: out.append(d)
     return out
@@ -1896,8 +1903,13 @@ def _sunset_independent_twins(dirs, home=None):
             try:
                 st = os.stat(cur); out.add((st.st_dev, st.st_ino))
             except OSError: pass
-            if not cur.startswith(home + os.sep): break
             cur = os.path.dirname(cur)
+            # Stop at home, an ancestor of home, or root: those
+            # are shared by construction. Ancestors between the
+            # twin and there (incl. outside-home XDG parents)
+            # bind-alias to one failure domain if inodes match.
+            if cur == home or cur == os.sep \
+                    or home.startswith(cur + os.sep): break
         return out
     chosen = []; chosen_inos = []
     for d in dirs:
@@ -1906,7 +1918,7 @@ def _sunset_independent_twins(dirs, home=None):
         inos = _inos(d); ok = True
         for c, ci in zip(chosen, chosen_inos):
             common = os.path.commonpath([d, c])
-            if not (common == home
+            if not (common == home or common == os.sep
                     or home.startswith(common + os.sep)):
                 ok = False; break
             if inos & ci: ok = False; break  # bind alias
@@ -1986,10 +1998,24 @@ def _sunset_paths(home_key=None, for_read=False):
     return list(dict.fromkeys(paths))
 def _sunset_sidecar(home_key=None):
     import stat as _stat
+    _tmp_bases = tuple(os.path.realpath(b) + os.sep for b in
+                       (tempfile.gettempdir(), "/tmp", "/private/tmp"))
+    # Lexical candidate prefix too: a candidate dir symlinked out
+    # of tmp makes the marker realpath escape the tmp bases.
+    _tmp_cands = tuple(c + os.sep for c in _sunset_tmp_anchors())
     for path in _sunset_paths(home_key, for_read=True):
         try:
             st = os.lstat(path)
-            if _stat.S_ISREG(st.st_mode): return True
+            if not _stat.S_ISREG(st.st_mode): continue
+            # Tmp candidates are world-writable: a planted marker
+            # (name needs only the home_key hash) must not fake
+            # sunset. Require our uid + the exact recorded content.
+            if path.startswith(_tmp_cands) \
+                    or os.path.realpath(path).startswith(_tmp_bases):
+                if st.st_uid != os.getuid(): continue
+                with open(path, encoding="ascii") as f:
+                    if f.read(8) != "1\n": continue
+            return True
         except OSError: pass
     return False
 def _record_sunset(home_key=None):
@@ -11313,7 +11339,7 @@ def _chart_command(me, msg, low):
     return None
 
 SW_JS = r"""
-const C='devon-v13';
+const C='devon-v14';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -11449,10 +11475,13 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
     const _now=_recv;
     if(d.seq>_now+10000000)return; // poisoned future seq (>10s skew)
     if(d.seq<=_now-30000000)return; // captured replay >=30s: legit switches re-stamp fresh at post
-    if(_ls!==null&&_ls>_now+10000000){
-     // Floor itself poisoned (pre-v9 far-future seq): a fresh,
-     // in-window switch recovers instead of being locked out until
-     // wall-clock catches up; a stale replay does not.
+    if(_ls!==null&&_ls>_now+2000000&&d.seq<_ls){
+     // Floor itself poisoned (crafted future seq up to the 10s
+     // skew allowance): a fresh, in-window switch below the
+     // poisoned floor recovers instead of being locked out ~9s;
+     // a stale replay does not, and the equal-seq family of a
+     // legit future-seq switch (d.seq===_ls) takes the normal
+     // path so applied-once is never reset by recovery.
      if(d.seq<_now-5000000)return; // recovery: fresh only, no stale replay
      if(typeof d.session!=='string')return; // no sessionless claim
      if(!await kvSet('switchseq',d.seq))return;
@@ -11505,7 +11534,12 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
     if((await kvGet('session'))!==d.session)await kvDel('shown');
     await kvSet('session',d.session)}
    else if(d.type==='session')await kvSet('session',d.session);
-   else await kvSet('outbox',d.outbox||[])}))});
+   else await kvSet('outbox',d.outbox||[]);
+   // Ack applied switches: a switch delivered after SW
+   // suspension (>=30s seq) is dropped above with no ack, and
+   // the page re-posts fresh once instead of losing it silently.
+   if(d.type==='switch')try{e.source&&e.source.postMessage(
+    {type:'switch-ack',seq:d.seq})}catch(_e){}}))});
 """
 
 # --- Per-user Telegram bot connector (owner 2026-12-28) -----------------
@@ -12816,7 +12850,11 @@ document.getElementById("chatsbtn").onclick=()=>{
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;const sendQueue=[];
-function swSwitch(w,session,outbox){if(!w)return;
+let _swAckSeq=0;
+try{if(navigator.serviceWorker)navigator.serviceWorker
+ .addEventListener("message",e=>{const d=e.data||{};
+  if(d.type==="switch-ack"&&typeof d.seq==="number")_swAckSeq=d.seq})}catch(e){}
+function swSwitch(w,session,outbox,_retry){if(!w)return;
  // Old SW ignores "switch": legacy outbox first (empty-clear removes
  // ops before the session swap can flush them; non-empty posts are
  // same-account queueing), then legacy session, then atomic switch.
@@ -12870,7 +12908,15 @@ function swSwitch(w,session,outbox){if(!w)return;
     bind:cacheBind(session)}))}catch(e){}
   try{w.postMessage({type:"outbox",session:session,outbox:outbox||[],seq:_seq});
    w.postMessage({type:"session",session:session,seq:_seq})}catch(e){}
-  try{w.postMessage({type:"switch",session:session,outbox:outbox||[],seq:_seq})}catch(e){}};
+  try{w.postMessage({type:"switch",session:session,outbox:outbox||[],seq:_seq})}catch(e){}
+  if(!_retry)try{setTimeout(()=>{try{
+   // No ack in 4s (SW suspended past the 30s seq window, or the
+   // message was dropped): re-post fresh once, only if this
+   // switch is still the current intent for the current session.
+   if(_swAckSeq===_seq||session!==sid)return;
+   const _cur2=JSON.parse(localStorage.getItem("devon-sw-intent")||"null");
+   if(!_cur2||_cur2.seq!==_seq)return;
+   swSwitch(w,session,outbox,1)}catch(e){}},4000)}catch(e){}};
  try{if(navigator.locks&&navigator.locks.request){
    navigator.locks.request("devon-sw-switch",_post).catch(()=>{if(!_posted)_post()});return}}catch(e){}
  _post()}
@@ -13777,7 +13823,10 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
   const _ikey="devon-bk-intent-"+_id;let _t0=Date.now();
   const _deadline=_t0+140000;let _held=false;let _legacySince=0;
   let _legacyBudget=0,_legacyLast=0; // cumulative legacy honouring cap
+  let _blockedSince=0; // first blocked scan: common blocker budget
   const _heldSeen=Object.create(null); // held intent id -> first seen (hborn is self-reported)
+  const _intentSeen=Object.create(null); // id -> {t,seen,first}: t frozen at first sight
+  let _scanned=false;
   const _cleanup=()=>{try{localStorage.removeItem(_ikey)}catch(e){}
    try{const _c=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
     if(_c&&_c.id===_id)localStorage.removeItem("devon-bk-lock")}catch(e){}};
@@ -13787,7 +13836,7 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
   while(Date.now()<_deadline){
    try{
     const _scan=()=>{const _now=Date.now();
-     let _winner=_id,_wt=_t0,_legacy=false;
+     let _winner=_id,_wt=_t0,_legacy=false;const _present=Object.create(null);
      const _keys=[];for(let i=0;i<localStorage.length;i++)
       _keys.push(localStorage.key(i)); // snapshot vs index-shift
      for(const k of _keys){
@@ -13798,6 +13847,22 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
         ||typeof v.t!=="number"||!isFinite(v.t)
         ||v.t>_now+15000||v.t<_now-90000)continue; // planted/stale
      const _born=(typeof v.born==="number"&&isFinite(v.born))?v.born:v.t;
+     _present[String(v.id)]=1;
+     // t/born are self-reported: freeze priority at first sight.
+     // A sliding-backdate plant refreshing t=born=now-89.5s stays
+     // ahead of a waiter for 89.5s; frozen t goes stale at the
+     // 90s floor instead. An intent first seen mid-wait claiming
+     // an old t was absent from the first scan: demote it to its
+     // first-seen time, behind everyone already waiting (honest
+     // mid-wait intents have t~=first-seen anyway). Id rotation
+     // and remove/re-add both land in the demoted class.
+     if(String(v.id)!==_id&&!_intentSeen[v.id])
+      _intentSeen[v.id]={t:v.t,seen:_now,first:!_scanned};
+     const _seen=_intentSeen[v.id];
+     const _et=String(v.id)===_id?v.t:(_seen.first?_seen.t
+      :Math.max(_seen.t,_seen.seen));
+     if(String(v.id)!==_id&&_seen.first&&!v.held
+        &&_now-_seen.t>90000)continue; // frozen waiting t stale
      // Held intent caps at 30s; waiting intent keeps priority up
      // to 90s (rotating successors have newer t and lose). Renewing
      // planted held dies at cap; updating born/t loses priority.
@@ -13813,8 +13878,12 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
       if(_hb<_now-30000)continue} // hold cap from acquire
      if(!v.held&&_born<_now-90000)continue; // waiting priority cap
      if(_born>_now+15000||Math.abs(v.t-_born)>250)continue;
-     if(v.t<_wt||(v.t===_wt&&String(v.id)<_winner)){
-      _winner=String(v.id);_wt=v.t}}
+     if(_et<_wt||(_et===_wt&&String(v.id)<_winner)){
+      _winner=String(v.id);_wt=_et}}
+     // Prune seen-maps to live ids: fast id rotation must not grow
+     // them unbounded during a long wait (re-added ids demote).
+     for(const _k in _intentSeen)if(!_present[_k])delete _intentSeen[_k];
+     for(const _k in _heldSeen)if(!_present[_k])delete _heldSeen[_k];
      const _lc=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
      if(_lc&&_lc.id!==_id&&typeof _lc.exp==="number"
         &&isFinite(_lc.exp)&&_lc.exp>_now&&_lc.exp<=_now+15000){
@@ -13828,11 +13897,20 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
       // plant after the slide cannot push past the 140s deadline.
       if(_legacyLast)_legacyBudget+=_now-_legacyLast;
       _legacyLast=_now;
+      // Common budget: a waiting->held flip plant blocks ~123s
+      // (89.6 waiting + 35 heldSeen from flip); a legacy lock
+      // timed after it must not get a fresh budget past the
+      // 140s deadline. Legacy honoured only within 100s of the
+      // first blocked scan (legacy-only holders unaffected:
+      // their blockedSince is the legacy start, cap 35s).
       if(!(isFinite(_lb)&&_lb<_now-30000)
-         &&_now-_legacySince<35000&&_legacyBudget<40000)_legacy=true}
+         &&_now-_legacySince<35000&&_legacyBudget<40000
+         &&(!_blockedSince||_now-_blockedSince<100000))_legacy=true}
      else{_legacySince=0;_legacyLast=0}
      return{winner:_winner,legacy:_legacy}};
-    let _st=_scan();
+    let _st=_scan();_scanned=true;
+    if((_st.winner!==_id||_st.legacy)&&!_blockedSince)
+     _blockedSince=Date.now();
     if(_st.winner===_id&&!_st.legacy){
      // settle + rescan until stable: tie/legacy/index-shift
      // arrivals during settle must not double-hold.
@@ -13953,8 +14031,13 @@ function cacheBkClear(){if(_bkClearInflight){
 async function cacheWrite(cs,exp,w,t,n,f){const gen0=_acctGen;
  try{await cacheBkLoad();
   if(!_storedSidOk(cs))return; // stale tab: newer tab owns cache
+  const _bg0=_bkGenLS();
   const bk=await cacheBkEnsure();
   if(!bk||gen0!==_acctGen||cs!==sid)return;
+  // Cross-tab clear/rotation landing between ensure and the LS
+  // write must not resurrect a cache under the cleared bk: the
+  // lease is already released here, so recheck pending+gen.
+  if(_bkClearPending()||_bkGenLS()!==_bg0||!_storedSidOk(cs))return;
   localStorage.setItem("devon-state-cache",JSON.stringify(
    {v:26,exp:exp,bind:cacheBind(cs),
     mac:cacheMac(cs,bk,exp,w,t,n,f),wallet:w,tasks:t,notes:n,facts:f}));
@@ -15438,7 +15521,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
