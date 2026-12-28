@@ -27,5 +27,13 @@ class Office3D(unittest.TestCase):
         self.assertNotIn("#000", seg)
         self.assertNotIn("background:black", seg)
 
+    def test_v2_lighting_shadows_glass(self):
+        for tok in ("office3d-v2","attribute vec3 n","officeShadow","officeGlass","uniform float alpha","specular","fog"):
+            self.assertIn(tok, app.HTML)
+        self.assertIn("office3d-v2", app.office_status())
+    def test_v2_avatar_props_animation(self):
+        for tok in ("officeAvatar","typing","officePlant","pendant","keyboard","mug","bookshelf","wallArt","citySky"):
+            self.assertIn(tok, app.HTML)
+
 if __name__ == "__main__":
     unittest.main()

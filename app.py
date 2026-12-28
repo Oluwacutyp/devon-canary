@@ -4977,7 +4977,7 @@ _TTS_LANGS = {"english": "en", "spanish": "es", "french": "fr", "german": "de",
               "korean": "ko", "chinese": "zh-CN", "russian": "ru", "dutch": "nl",
               "turkish": "tr", "swahili": "sw", "pidgin": "en-NG", "nigerian": "en-NG"}
 def office_status():
-    return "office3d-v1-webgl-walk-orbit-joystick-2d-fallback"
+    return "office3d-v2-lit-shadows-glass-avatars-props-walk-orbit-joystick-2d-fallback"
 def media_status():
     return {"ladder": "media: image=pollinations-nokey+svg, voice=google-tts-nokey, "
             "music=local-synthesis, video=pollinations-key-required+animated-svg-fallback, "
@@ -11091,7 +11091,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 .suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
 .suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
 .genimg{max-width:100%;border-radius:14px;display:block;margin:8px 0}
-#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(62vh,560px);min-height:340px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#office-desks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
+#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(54vh,560px);min-height:320px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#office-desks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -13706,7 +13706,7 @@ window.renderOrgans=function(st){
   showPage(location.hash.replace(/^#\//,"").split("/")[0],true);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 
-// --- 3D agent office (office3d-v1) ---
+// --- 3D agent office (office3d-v2) ---
 // Streamer agent-office pattern: glass rooms, desks with live screens,
 // first-person walk + orbit. Own WebGL engine (no CDN: CSP/offline safe),
 // honest 2D top-down fallback when WebGL unavailable. Daylight aurora.
@@ -13717,7 +13717,7 @@ const OFFICE_DESKS=[
  {id:"merlin",name:"Merlin",role:"runtime · live path",x:3.7,z:-1.2,ry:-.5,color:[.95,.55,.15],page:"activity",emoji:"🥷🏼"},
  {id:"striker",name:"striker",role:"breaker · live proof",x:3.7,z:2.6,ry:-.5,color:[.92,.3,.55],page:"support",emoji:"🥷🏼"}];
 let officeHealth=null,officeMode="orbit",officeRAF=0,officeGL=null,officeKeys={},officeJoy={x:0,y:0};
-let officeCam={yaw:0,pitch:.3,dist:12.5,px:0,py:1.7,pz:7.5,wyaw:Math.PI,wpitch:-.05};
+let officeCam={yaw:0,pitch:.26,dist:10.6,px:0,py:1.7,pz:7.5,wyaw:Math.PI,wpitch:-.05};
 function officeLines(d){
  const st=lastState||{},jobs=st.jobs||[],tasks=(st.tasks||[]).filter(t=>!t.done),
   act=st.activity||[],arts=st.artifacts||[];
@@ -13748,69 +13748,172 @@ function officeDeskList(){
   const d=OFFICE_DESKS.find(x=>x.id===b.dataset.officeDesk);if(d)officePick(d)});
 }
 function officePick(d){toast(d.name+" — "+d.role);showPage(d.page)}
-// geometry: boxes with vertex colour, optional Y rotation
+// geometry: boxes with vertex colour + normals (lit), optional Y rotation
 function officeBox(V,cx,cy,cz,w,h,d,col,ry){
- ry=ry||0;const c=Math.cos(ry),s=Math.sin(ry),hw=w/2,hh=h/2,hd=d/2;
+ ry=ry||0;const c=Math.cos(ry),sn=Math.sin(ry),hw=w/2,hh=h/2,hd=d/2;
  const P=[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,hh,-hd],[-hw,hh,-hd],
-          [-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]].map(p=>
-  [cx+p[0]*c+p[2]*s,cy+p[1],cz-p[0]*s+p[2]*c]);
- const F=[[0,1,2,3,.82],[5,4,7,6,1],[4,0,3,7,.9],[1,5,6,2,.9],[3,2,6,7,1.08],[4,5,1,0,.7]];
+          [-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]].map(q=>
+  [cx+q[0]*c+q[2]*sn,cy+q[1],cz-q[0]*sn+q[2]*c]);
+ const F=[[0,1,2,3,[0,0,-1]],[5,4,7,6,[0,0,1]],[4,0,3,7,[-1,0,0]],
+          [1,5,6,2,[1,0,0]],[3,2,6,7,[0,1,0]],[4,5,1,0,[0,-1,0]]];
  for(const f of F){const idx=[f[0],f[1],f[2],f[0],f[2],f[3]];
-  for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],
-   Math.min(1,col[0]*f[4]),Math.min(1,col[1]*f[4]),Math.min(1,col[2]*f[4]),0,0)}
+  const n=f[4],nr=[n[0]*c+n[2]*sn,n[1],-n[0]*sn+n[2]*c];
+  for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],col[0],col[1],col[2],0,0,nr[0],nr[1],nr[2])}
 }
 function officeQuad(V,cx,cy,cz,w,h,ry){
- const c=Math.cos(ry),s=Math.sin(ry),hw=w/2,hh=h/2;
- const P=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(p=>[cx+p[0]*c,cy+p[1],cz-p[0]*s]);
+ const c=Math.cos(ry),sn=Math.sin(ry),hw=w/2,hh=h/2;
+ const P=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(q=>[cx+q[0]*c,cy+q[1],cz-q[0]*sn]);
  const UV=[[0,0],[1,0],[1,1],[0,1]],idx=[0,1,2,0,2,3];
- for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],1,1,1,UV[i][0],UV[i][1]);
+ for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],1,1,1,UV[i][0],UV[i][1],sn,0,c);
+}
+function officeShadow(V,cx,cz,w,d){ // soft blob shadow quad on floor
+ const hw=w/2,hd=d/2,P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]],
+  UV=[[0,0],[1,0],[1,1],[0,1]],idx=[0,1,2,0,2,3];
+ for(const i of idx)V.push(cx+P[i][0],.015,cz+P[i][1],1,1,1,UV[i][0],UV[i][1],0,1,0);
+}
+function officePlant(V,x,z,t,scale){
+ const sc=scale||1,sway=Math.sin(t/900+x)*.04;
+ officeBox(V,x,.32*sc,z,.62*sc,.64*sc,.62*sc,[.88,.62,.46]);
+ officeBox(V,x,.66*sc,z,.5*sc,.1*sc,.5*sc,[.55,.42,.3]);
+ officeBox(V,x,.95*sc,z,.09*sc,.6*sc,.09*sc,[.35,.55,.35]);
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2+sway,tilt=.55+(i%3)*.18;
+  officeBox(V,x+Math.cos(a)*.3*sc,(1.35+(i%3)*.22)*sc,z+Math.sin(a)*.3*sc,
+   .16*sc,.75*sc,.05*sc,i%2?[.22,.68,.4]:[.3,.78,.46],-a+sway)}
+ officeBox(V,x,(1.95)*sc,z,.34*sc,.5*sc,.34*sc,[.36,.82,.5],sway);
+}
+function officeAvatar(V,d,ax,az,t,bob){
+ const ry=d.ry,c=Math.cos(ry),sn=Math.sin(ry);
+ const L=(lx,ly,lz)=>[ax+lx*c+lz*sn,ly,az-lx*sn+lz*c];
+ const typing=Math.sin(t/140+d.x*3)*.05,typing2=Math.sin(t/140+2+d.x*3)*.05;
+ const nod=Math.sin(t/1100+d.z)*.02;
+ // chair: seat, back, stem, 5-star base
+ officeBox(V,ax,.52,az,.7,.12,.7,[.42,.36,.72],ry);
+ officeBox(V,...L(0,.86,.36),.7,.72,.12,[.42,.36,.72],ry);
+ officeBox(V,ax,.28,az,.1,.42,.1,[.6,.58,.75],ry);
+ for(let i=0;i<5;i++){const a=i/5*Math.PI*2;
+  officeBox(V,ax+Math.cos(a)*.3,.06,az+Math.sin(a)*.3,.34,.07,.1,[.6,.58,.75],-a)}
+ // legs + shoes, torso hoodie with pocket stripe
+ officeBox(V,...L(-.16,.42,-.18),.2,.5,.55,[.3,.28,.55],ry);
+ officeBox(V,...L(.16,.42,-.18),.2,.5,.55,[.3,.28,.55],ry);
+ officeBox(V,...L(-.16,.08,-.42),.22,.12,.34,[.95,.95,1],ry);
+ officeBox(V,...L(.16,.08,-.42),.22,.12,.34,[.95,.95,1],ry);
+ officeBox(V,ax,1.0+bob,az,.6,.78,.42,d.color,ry);
+ officeBox(V,...L(0,.82+bob,-.23),.4,.22,.04,[1,1,1],ry);
+ // arms reaching keyboard, typing bounce; hands
+ officeBox(V,...L(-.38,1.02+bob+typing,-.28),.17,.2,.62,d.color,ry);
+ officeBox(V,...L(.38,1.02+bob+typing2,-.28),.17,.2,.62,d.color,ry);
+ officeBox(V,...L(-.3,.88+typing,-.58),.18,.1,.22,[.98,.85,.72],ry);
+ officeBox(V,...L(.3,.88+typing2,-.58),.18,.1,.22,[.98,.85,.72],ry);
+ // head: face, eyes, ninja mask band + tails, hood
+ officeBox(V,ax,1.66+bob+nod,az,.48,.5,.48,[.98,.85,.72],ry);
+ officeBox(V,...L(0,1.56+bob+nod,-.25),.5,.2,.03,d.color,ry);
+ officeBox(V,...L(-.12,1.72+bob+nod,-.25),.09,.07,.03,[.2,.16,.4],ry);
+ officeBox(V,...L(.12,1.72+bob+nod,-.25),.09,.07,.03,[.2,.16,.4],ry);
+ officeBox(V,ax,1.9+bob+nod,az,.54,.16,.54,[.3,.24,.6],ry);
+ const tail=Math.sin(t/500+d.x)*.08;
+ officeBox(V,...L(.3,1.78+bob,-.1),.3,.08,.08,[.3,.24,.6],ry+tail);
+ officeBox(V,...L(.34,1.66+bob,-.05),.26,.07,.07,[.92,.3,.55],ry-tail);
 }
 function officeScene(t){
- const V=[],Q={}; // Q: deskId -> quad verts for screens
- // floor checker + rug
- for(let i=-4;i<4;i++)for(let j=-4;j<4;j++)
-  officeBox(V,i*1.8+.9,-.06,j*1.8+.9,1.8,.12,1.8,(i+j)%2?[.93,.91,.99]:[.86,.83,.97]);
- officeBox(V,0,.02,.4,7,.05,6,[.78,.7,.98]);
- // back glass wall + side walls (daylight aurora, no black)
- officeBox(V,0,2.2,-6.4,14.4,4.4,.18,[.82,.88,1]);
- for(let i=-3;i<=3;i++)officeBox(V,i*2,2.2,-6.28,.12,4.4,.06,[.62,.55,.95]);
- officeBox(V,0,4.35,-6.3,14.4,.18,.2,[.62,.55,.95]);
- officeBox(V,-7.2,2.2,0,.18,4.4,12.8,[.9,.87,1]);
- officeBox(V,7.2,2.2,0,.18,4.4,12.8,[.9,.87,1]);
-  for(let i=-2;i<=2;i++)officeBox(V,i*2.6,4.38,0,.5,.06,9,[1,.98,.85]); // light strips
- // plants + sofa + roundtable
- for(const px of[-6.4,6.4]){officeBox(V,px,.35,-5.6,.7,.7,.7,[.85,.6,.45]);
-  officeBox(V,px,1.15,-5.6,.55,1,.55,[.25,.72,.45]);officeBox(V,px,1.8,-5.6,.38,.5,.38,[.35,.82,.52])}
- officeBox(V,0,.45,4.9,3.4,.5,1.1,[.65,.5,.98]);officeBox(V,0,.85,5.35,3.4,.7,.25,[.58,.42,.94]);
- officeBox(V,0,.78,.4,2.6,.12,2.6,[.98,.96,1]);officeBox(V,0,.38,.4,.35,.76,.35,[.7,.62,.95]);
- for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;
-  officeBox(V,Math.cos(a)*1.9,.45,.4+Math.sin(a)*1.9,.62,.9,.62,[.8,.72,1],-a)}
+ const V=[],G=[],S=[],Q={}; // G glass, S shadows, Q screens
+ // wood-plank floor with warm daylight tones
+ for(let i=-4;i<4;i++)for(let j=0;j<14;j++)
+  officeBox(V,i*1.8+.9,-.06,-6.3+j*.92,1.78,.12,.9,
+   (i+j)%3?[.88,.76,.6]:[.82,.69,.52]);
+ // patterned rug: border + inner + medallion
+ officeBox(V,0,.02,.4,7.4,.05,6.4,[.62,.48,.95]);
+ officeBox(V,0,.045,.4,6.9,.05,5.9,[.72,.6,.98]);
+ officeBox(V,0,.06,.4,2.4,.04,2.4,[.95,.6,.85],Math.PI/4);
+ // citySky backdrop beyond glass: sky gradient bands + skyline
+ officeBox(V,0,3.4,-8.6,22,3.4,.1,[.72,.85,1]);
+ officeBox(V,0,1.4,-8.6,22,1.6,.1,[.92,.9,1]);
+ for(let i=0;i<16;i++){const bh=1+((i*37)%10)/4;
+  officeBox(V,-10+i*1.35,bh/2,-8.2,1.05,bh,.3,i%3?[.78,.8,.98]:[.68,.72,.95])}
+ officeBox(V,5.8,4.6,-8.4,.9,.9,.1,[1,.92,.6]); // sun
+ // glass back wall (transparent) + mullions + side walls + wallArt
+ officeBox(G,0,2.2,-6.4,14.4,4.4,.06,[.8,.9,1]);
+ for(let i=-3;i<=3;i++)officeBox(V,i*2,2.2,-6.34,.12,4.4,.1,[.55,.48,.9]);
+ officeBox(V,0,4.35,-6.34,14.4,.18,.14,[.55,.48,.9]);
+ officeBox(V,0,.12,-6.34,14.4,.24,.14,[.55,.48,.9]);
+ officeBox(V,-7.2,2.2,0,.18,4.4,12.8,[.96,.93,1]);
+ officeBox(V,7.2,2.2,0,.18,4.4,12.8,[.96,.93,1]);
+ for(const sx of[-7.08,7.08])for(let i=0;i<3;i++){
+  officeBox(V,sx,2.7,-3.4+i*3.2,.06,1.5,2.1,[.55,.48,.9]);
+  officeBox(V,sx+(sx<0?.05:-.05),2.7,-3.4+i*3.2,.05,1.3,1.9,
+   [[.98,.75,.85],[.7,.9,.95],[.85,.95,.75]][i])}
+ // ceiling beams + pendant lamps with warm glow discs
+ for(let i=-2;i<=2;i++)officeBox(V,i*2.8,4.5,0,.14,.1,12.6,[.88,.84,1]);
+ for(const px of[-3.7,0,3.7])for(const pz of[-2.6,1.6]){
+  officeBox(V,px,4.05,pz,.04,.7,.04,[.6,.55,.85]);
+  officeBox(V,px,3.62,pz,.55,.3,.55,[1,.85,.55]);
+  officeBox(V,px,3.44,pz,.42,.07,.42,[1,.95,.75])}
+ // bookshelf left wall: frame + colourful books
+ officeBox(V,-6.85,1.5,4.6,.5,3,2.6,[.85,.7,.55]);
+ for(let sh=0;sh<4;sh++){officeBox(V,-6.82,.45+sh*.72,4.6,.44,.07,2.5,[.95,.88,.78]);
+  for(let b=0;b<9;b++)officeBox(V,-6.8,.72+sh*.72,3.55+b*.24,.3,.5,.16,
+   [[.92,.45,.6],[.4,.7,.95],[.45,.85,.6],[.98,.75,.4],[.65,.5,.98]][(b+sh)%5])}
+ // plants, sofa with cushions, roundtable with laptops+mugs+chairs
+ officePlant(V,-6.4,-5.6,t,1.15);officePlant(V,6.4,-5.6,t,1.15);
+ officePlant(V,-6.5,5.9,t,.85);officePlant(V,6.5,5.9,t,.85);
+ officeShadow(S,4.9,5.2,3.4,1.6);
+ officeBox(V,4.9,.42,5.2,3.2,.5,1.05,[.66,.52,.98]);
+ officeBox(V,4.9,.88,5.62,3.2,.75,.26,[.58,.44,.94]);
+ officeBox(V,3.2,.68,5.2,.34,.62,1.05,[.58,.44,.94]);
+ officeBox(V,6.6,.68,5.2,.34,.62,1.05,[.58,.44,.94]);
+ for(const cx of[3.9,4.9,5.9])officeBox(V,cx,.7,5.12,.92,.16,.8,[.78,.68,1]);
+ officeBox(V,4.4,.95,5.4,.55,.55,.16,[.98,.75,.85],.3);
+ officeBox(V,5.5,.95,5.4,.55,.55,.16,[.7,.9,.95],-.25);
+ officeShadow(S,0,.4,3.6,3.6);
+ officeBox(V,0,.8,.4,2.7,.13,2.7,[.99,.97,1]);
+ officeBox(V,0,.84,.4,2.3,.05,2.3,[.9,.85,1]);
+ officeBox(V,0,.4,.4,.4,.8,.4,[.72,.64,.96]);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+.78,cx=Math.cos(a)*1.95,cz=.4+Math.sin(a)*1.95;
+  officeBox(V,cx,.48,cz,.64,.1,.64,[.8,.72,1],-a);
+  officeBox(V,cx+Math.cos(a)*.3,.92,cz+Math.sin(a)*.3,.64,.9,.1,[.8,.72,1],-a);
+  const lx=Math.cos(a)*.95,lz=.4+Math.sin(a)*.95;
+  officeBox(V,lx,.9,lz,.62,.04,.44,[.5,.46,.8],-a+Math.PI/2);
+  officeBox(V,lx+Math.cos(a)*.22,1.08,lz+Math.sin(a)*.22,.62,.42,.04,[.85,.9,1],-a+Math.PI/2);
+  officeBox(V,Math.cos(a+.5)*.7,.93,.4+Math.sin(a+.5)*.7,.14,.16,.14,
+   [[.95,.5,.65],[.4,.8,.7],[.98,.8,.45],[.55,.65,.98]][i])}
  for(const d of OFFICE_DESKS){
-  const bob=Math.sin(t/600+d.x)*0.03,big=d.id==="devon"?1.25:1;
-  // desk + legs + monitor frame
-  officeBox(V,d.x,.78*big,d.z,2.2*big,.1,1,[.97,.95,1],d.ry);
-  officeBox(V,d.x-.95*Math.cos(d.ry),.39,d.z+.95*Math.sin(d.ry),.1,.78,.9,d.color,d.ry);
-  officeBox(V,d.x+.95*Math.cos(d.ry),.39,d.z-.95*Math.sin(d.ry),.1,.78,.9,d.color,d.ry);
-  const mx=d.x-Math.sin(d.ry)*.25,mz=d.z-Math.cos(d.ry)*.25;
-  officeBox(V,mx,1.35*big,mz,1.5*big,.95*big,.08,[.32,.28,.55],d.ry);
-  officeBox(V,mx,.95,mz,.14,.3,.14,[.32,.28,.55],d.ry);
-  const q=[];officeQuad(q,mx+Math.sin(d.ry)*.06,1.35*big,mz+Math.cos(d.ry)*.06,1.36*big,.82*big,d.ry);
+  const bob=Math.sin(t/650+d.x)*0.03,big=d.id==="devon"?1.25:1;
+  const c=Math.cos(d.ry),sn=Math.sin(d.ry);
+  const L=(lx,ly,lz)=>[d.x+lx*c+lz*sn,ly,d.z-lx*sn+lz*c];
+  officeShadow(S,d.x,d.z+.5,3.2*big,2.6);
+  // desk: wood top, modesty panel, legs; props keyboard/mouse/mug/books/lamp
+  officeBox(V,d.x,.78*big,d.z,2.3*big,.1,1.05,[.96,.88,.76],d.ry);
+  officeBox(V,...L(0,.45,-.42),2.1*big,.66,.07,d.color,d.ry);
+  officeBox(V,...L(-1.02,.39,0),.1,.78,.92,[.7,.62,.92],d.ry);
+  officeBox(V,...L(1.02,.39,0),.1,.78,.92,[.7,.62,.92],d.ry);
+  officeBox(V,...L(0,.86,.28),1.15,.05,.4,[.98,.97,1],d.ry); // keyboard
+  for(let k=0;k<6;k++)officeBox(V,...L(-.45+k*.18,.9,.28),.13,.03,.3,[.8,.76,.98],d.ry);
+  officeBox(V,...L(.78,.87,.3),.16,.06,.26,d.color,d.ry); // mouse
+  officeBox(V,...L(-.88,.93,.25),.17,.2,.17,[.98,.6,.75],d.ry); // mug
+  officeBox(V,...L(-.88,1.04,.25),.15,.03,.15,[.55,.38,.28],d.ry);
+  officeBox(V,...L(.92,.88,-.28),.42,.07,.55,[.45,.75,.95],d.ry); // books
+  officeBox(V,...L(.92,.95,-.28),.38,.07,.5,[.98,.78,.45],d.ry+.15);
+  officeBox(V,...L(-1.0,1.12,-.3),.07,.6,.07,[.6,.55,.85],d.ry); // lamp
+  officeBox(V,...L(-.88,1.44,-.22),.3,.2,.3,[1,.88,.6],d.ry);
+  // dual monitor: main live screen + side code screen, bezel glow
+  const mx=d.x-Math.sin(d.ry)*.28,mz=d.z-Math.cos(d.ry)*.28;
+  officeBox(V,mx,1.38*big,mz,1.56*big,1.0*big,.08,[.34,.3,.58],d.ry);
+  officeBox(V,mx,.98,mz,.14,.32,.14,[.34,.3,.58],d.ry);
+  officeBox(V,mx,.84,mz,.55,.05,.34,[.34,.3,.58],d.ry);
+  const q=[];officeQuad(q,mx+Math.sin(d.ry)*.06,1.38*big,mz+Math.cos(d.ry)*.06,1.42*big,.87*big,d.ry);
   Q[d.id]=q;
-  // chair + avatar (ninja: body, head, band, status light)
-  const ax=d.x+Math.sin(d.ry)*1.05,az=d.z+Math.cos(d.ry)*1.05;
-  officeBox(V,ax,.5,az,.66,.1,.66,[.45,.4,.7],d.ry);
-  officeBox(V,ax+Math.sin(d.ry)*.32,.95,az+Math.cos(d.ry)*.32,.66,.95,.1,[.45,.4,.7],d.ry);
-  officeBox(V,ax,.95+bob,az,.58,.75,.4,d.color,d.ry);
-  officeBox(V,ax,1.62+bob,az,.46,.46,.46,[.98,.85,.72],d.ry);
-  officeBox(V,ax,1.74+bob,az,.5,.14,.5,[.25,.2,.5],d.ry);
+  const sx2=L(1.05,1.3,-.28),sq=[];
+  officeBox(V,sx2[0],1.3,sx2[2],.72,.95,.07,[.34,.3,.58],d.ry-.5);
+  officeQuad(sq,sx2[0]+Math.sin(d.ry-.5)*.055,1.3,sx2[2]+Math.cos(d.ry-.5)*.055,.62,.85,d.ry-.5);
+  Q[d.id+"-side"]=sq;
+  const ax=d.x+Math.sin(d.ry)*1.08,az=d.z+Math.cos(d.ry)*1.08;
+  officeAvatar(V,d,ax,az,t,bob);
   const live=!officeHealth||officeHealth.brain_live;
-  officeBox(V,d.x+Math.cos(d.ry)*1.05,1.02,d.z-Math.sin(d.ry)*1.05,.16,.16,.16,
-   live?[.2,.85,.45]:[.98,.7,.2]);
-  // name plate
-  const nq=[];officeQuad(nq,d.x+Math.sin(d.ry)*.56,.62,d.z+Math.cos(d.ry)*.56,1.3,.3,d.ry);
+  const pulse=.13+Math.sin(t/350+d.x)*.025;
+  officeBox(V,...L(1.08,1.02,.42),pulse,pulse,pulse,live?[.2,.88,.45]:[.98,.7,.2]);
+  const nq=[];officeQuad(nq,d.x+Math.sin(d.ry)*.58,.6,d.z+Math.cos(d.ry)*.58,1.35,.32,d.ry);
   Q[d.id+"-name"]=nq;
  }
- return{V,Q};
+ return{V,G,S,Q};
 }
 function officeTex(gl,draw){
  const cv=document.createElement("canvas");cv.width=512;cv.height=320;
@@ -13825,6 +13928,10 @@ function officeTex(gl,draw){
 let officeTexCache={};
 function officeScreens(){
  if(!officeGL)return;const gl=officeGL;
+ if(!officeTexCache._shadow)officeTexCache._shadow=officeTex(gl,(g,w,h)=>{
+  const gr=g.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);
+  gr.addColorStop(0,"rgba(76,45,140,.42)");gr.addColorStop(.65,"rgba(76,45,140,.18)");
+  gr.addColorStop(1,"rgba(76,45,140,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)});
  for(const d of OFFICE_DESKS){
   const lines=officeLines(d);
   if(officeTexCache[d.id])gl.deleteTexture(officeTexCache[d.id]);
@@ -13836,6 +13943,15 @@ function officeScreens(){
    lines.forEach((ln,i)=>{let s=String(ln);while(g.measureText(s).width>w-44&&s.length>4)s=s.slice(0,-2);
     g.fillText(s,22,118+i*52)});
    g.fillStyle="#7c6bb8";g.font="21px system-ui";g.fillText(d.role,22,h-24)});
+  if(officeTexCache[d.id+"-side"])gl.deleteTexture(officeTexCache[d.id+"-side"]);
+  officeTexCache[d.id+"-side"]=officeTex(gl,(g,w,h)=>{
+   g.fillStyle="#2e2a5e";g.fillRect(0,0,w,h);
+   const cols=["#f9a8d4","#93c5fd","#6ee7b7","#fcd34d","#c4b5fd"];
+   for(let r=0;r<11;r++){let x=26+(r%3)*34;
+    for(let seg=0;seg<3;seg++){const len=50+((r*53+seg*97)%150);
+     g.fillStyle=cols[(r+seg)%5];g.beginPath();
+     g.roundRect(x,34+r*26,Math.min(len,w-x-20),13,6);g.fill();x+=len+18;
+     if(x>w-70)break}}});
   if(officeTexCache[d.id+"-name"])gl.deleteTexture(officeTexCache[d.id+"-name"]);
   officeTexCache[d.id+"-name"]=officeTex(gl,(g,w,h)=>{
    g.fillStyle="#ede9fe";g.fillRect(0,0,w,h);g.fillStyle="#4c1d95";
@@ -13846,11 +13962,11 @@ function officeMat(){
  const {yaw,pitch,dist,px,py,pz,wyaw,wpitch}=officeCam;
  let eye,cy,cp;
  if(officeMode==="walk"){eye=[px,py,pz];cy=wyaw;cp=wpitch}
- else{eye=[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+1.2,
+ else{eye=[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+.55,
    Math.cos(yaw)*Math.cos(pitch)*dist];cy=yaw+Math.PI;cp=-pitch}
  const f=[Math.sin(cy)*Math.cos(cp),Math.sin(cp),Math.cos(cy)*Math.cos(cp)];
  const r=[-Math.cos(cy),0,Math.sin(cy)],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
- const asp=officeGL.canvas.width/Math.max(1,officeGL.canvas.height),t=1/Math.tan(.55),n=.1,fa=60;
+ const asp=officeGL.canvas.width/Math.max(1,officeGL.canvas.height),t=asp<1?1.12:1/Math.tan(.55),n=.1,fa=60;
  const P=[t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0];
  const Vw=[r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0,
   -(r[0]*eye[0]+r[1]*eye[1]+r[2]*eye[2]),-(u[0]*eye[0]+u[1]*eye[1]+u[2]*eye[2]),
@@ -13865,23 +13981,31 @@ function officeDraw(t){
  const cv=gl.canvas,dpr=Math.min(1.5,devicePixelRatio||1);
  const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
- gl.viewport(0,0,w,h);gl.clearColor(.93,.91,1,1);
+ gl.viewport(0,0,w,h);gl.clearColor(.86,.89,1,1);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
  const{M}=officeMat();gl.uniformMatrix4fv(gl._m,false,M);
- const{V,Q}=officeScene(t);
- const draw=(verts,tex)=>{
+ const{V,G,S,Q}=officeScene(t);
+ const draw=(verts,tex,alpha)=>{
+  if(!verts.length)return;
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
-  const S=32;
-  gl.enableVertexAttribArray(gl._p);gl.vertexAttribPointer(gl._p,3,gl.FLOAT,false,S,0);
-  gl.enableVertexAttribArray(gl._c);gl.vertexAttribPointer(gl._c,3,gl.FLOAT,false,S,12);
-  gl.enableVertexAttribArray(gl._u);gl.vertexAttribPointer(gl._u,2,gl.FLOAT,false,S,24);
-  gl.uniform1f(gl._ton,tex?1:0);
+  const ST=44;
+  gl.enableVertexAttribArray(gl._p);gl.vertexAttribPointer(gl._p,3,gl.FLOAT,false,ST,0);
+  gl.enableVertexAttribArray(gl._c);gl.vertexAttribPointer(gl._c,3,gl.FLOAT,false,ST,12);
+  gl.enableVertexAttribArray(gl._u);gl.vertexAttribPointer(gl._u,2,gl.FLOAT,false,ST,24);
+  gl.enableVertexAttribArray(gl._n);gl.vertexAttribPointer(gl._n,3,gl.FLOAT,false,ST,32);
+  gl.uniform1f(gl._ton,tex?1:0);gl.uniform1f(gl._alpha,alpha==null?1:alpha);
   if(tex){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
    gl.uniform1i(gl._tex,0)}
-  gl.drawArrays(gl.TRIANGLES,0,verts.length/8);gl.deleteBuffer(buf)};
+  gl.drawArrays(gl.TRIANGLES,0,verts.length/11);gl.deleteBuffer(buf)};
  draw(V,null);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ gl.depthMask(false);
+ draw(S,officeTexCache._shadow,1);
+ draw(G,null,.32); // officeGlass
+ gl.depthMask(true);gl.disable(gl.BLEND);
  for(const d of OFFICE_DESKS){draw(Q[d.id],officeTexCache[d.id]);
+  draw(Q[d.id+"-side"],officeTexCache[d.id+"-side"]);
   draw(Q[d.id+"-name"],officeTexCache[d.id+"-name"])}
 }
 function officeStep(dt){
@@ -13921,11 +14045,23 @@ function officeInit(){
    "WebGL unavailable — honest 2D top-down office below; desks still open their pages.";
   office2d();return}
  officeGL=gl;
- const vs="attribute vec3 p;attribute vec3 c;attribute vec2 u;uniform mat4 m;"+
-  "varying vec3 vc;varying vec2 vu;void main(){vc=c;vu=u;gl_Position=m*vec4(p,1.);}";
- const fs="precision mediump float;varying vec3 vc;varying vec2 vu;"+
-  "uniform sampler2D tex;uniform float ton;void main(){"+
-  "gl_FragColor=ton>.5?texture2D(tex,vec2(vu.x,1.-vu.y)):vec4(vc,1.);}";
+ const vs="attribute vec3 p;attribute vec3 c;attribute vec2 u;attribute vec3 n;"+
+  "uniform mat4 m;varying vec3 vc;varying vec2 vu;varying vec3 vn;varying vec3 vp;"+
+  "void main(){vc=c;vu=u;vn=n;vp=p;gl_Position=m*vec4(p,1.);}";
+ const fs="precision mediump float;varying vec3 vc;varying vec2 vu;varying vec3 vn;varying vec3 vp;"+
+  "uniform sampler2D tex;uniform float ton;uniform float alpha;"+
+  "void main(){vec3 N=normalize(vn);"+
+  "vec3 L=normalize(vec3(-.45,.85,-.35));"+
+  "float diff=max(dot(N,L),0.);"+
+  "vec3 hemi=mix(vec3(.82,.78,.95),vec3(1.05,1.02,.98),N.y*.5+.5);"+
+  "vec3 Vv=normalize(vec3(0.,2.2,9.)-vp);"+
+  "float specular=pow(max(dot(reflect(-L,N),Vv),0.),42.)*.35;"+
+  "vec3 warm=vec3(1.,.9,.72)*max(0.,1.-length(vp.xz-vec2(0.,.4))/9.)*.12;"+
+  "vec3 lit=vc*(hemi*.55+diff*.62)+specular+warm;"+
+  "float fog=smoothstep(16.,34.,length(vp-vec3(0.,2.,9.)));"+
+  "lit=mix(lit,vec3(.88,.9,1.),fog*.55);"+
+  "vec4 tx=texture2D(tex,vec2(vu.x,1.-vu.y));"+
+  "gl_FragColor=ton>.5?vec4(tx.rgb,tx.a*alpha):vec4(lit,alpha);}";
  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);
   gl.compileShader(s);return s};
  const pr=gl.createProgram();
@@ -13934,6 +14070,7 @@ function officeInit(){
  gl._p=gl.getAttribLocation(pr,"p");gl._c=gl.getAttribLocation(pr,"c");
  gl._u=gl.getAttribLocation(pr,"u");gl._m=gl.getUniformLocation(pr,"m");
  gl._tex=gl.getUniformLocation(pr,"tex");gl._ton=gl.getUniformLocation(pr,"ton");
+ gl._n=gl.getAttribLocation(pr,"n");gl._alpha=gl.getUniformLocation(pr,"alpha");
  officeScreens();
  // drag look / orbit, wheel zoom, tap desk pick
  let drag=null,moved=0;
