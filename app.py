@@ -5839,18 +5839,34 @@ function threadRow(t){return '<div class="thread'+(t.id===activeChat?" active":"
    +'<button class="iconbtn" type="button" title="'+(t.archived?"Unarchive":"Archive")+'" aria-label="'+(t.archived?"Unarchive":"Archive")+' chat" data-arch="'+esc(t.id)+'">🗄</button>'
    +'<button class="iconbtn" type="button" title="Rename" aria-label="Rename chat" data-ren="'+esc(t.id)+'">✎</button>'
    +'<button class="iconbtn" type="button" title="Delete" aria-label="Delete chat" data-del="'+esc(t.id)+'">🗑</button></div>'}
+let lastThreads=[],lastThreadAccount=null;
 const escSel=x=>(window.CSS&&CSS.escape)?CSS.escape(String(x)):String(x).replace(/["\\]/g,"\\$&");
 function renderThreads(threads){const el=document.getElementById("chatside");
  const aeT=document.activeElement,focusSearch=!!(aeT&&aeT.id==="threadsearch");
  const selS=focusSearch?aeT.selectionStart:null,selE=focusSearch?aeT.selectionEnd:null;
- const inThreads=!!(aeT&&el.contains(aeT)&&aeT!==el);
+ const inThreads=!!(aeT&&el.contains(aeT)&&aeT!==el&&aeT.id!=="threadsearch");
  const focusKind=inThreads&&aeT.dataset?(aeT.dataset.pin?"pin":aeT.dataset.arch?"arch"
   :aeT.dataset.ren?"ren":aeT.dataset.del?"del":aeT.dataset.id?"thread":""):"";
  const focusId=focusKind?(aeT.dataset[focusKind==="thread"?"id":focusKind]||""):"";
- el.innerHTML='<div class="muted" style="margin:2px 4px 8px">'
-  +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
+ let listEl=document.getElementById("threadlist");
+ if(!listEl||!document.getElementById("threadsearch")){
+  el.innerHTML='<div class="muted" id="threadhead" style="margin:2px 4px 8px"></div>'
   +'<input id="threadsearch" class="searchbox" placeholder="Filter chats…" aria-label="Filter chats" value="'+esc(threadFilter)+'">'
-  +(()=>{const f=threadFilter.trim().toLowerCase();const vis=t=>{if(!f)return true;
+  +'<div id="threadlist"></div>';
+  const ts0=document.getElementById("threadsearch");let composing=false;
+  ts0.addEventListener("compositionstart",()=>composing=true);
+  ts0.addEventListener("compositionend",()=>{composing=false;threadFilter=ts0.value;renderThreads(lastThreads)});
+  ts0.oninput=()=>{if(composing)return;threadFilter=ts0.value;renderThreads(lastThreads)};
+  listEl=document.getElementById("threadlist")}
+ lastThreads=threads;
+ if(lastThreadAccount!==null&&lastThreadAccount!==(account||"")){threadFilter="";
+  const tsA=document.getElementById("threadsearch");if(tsA)tsA.value=""}
+ lastThreadAccount=account||"";
+ const th=document.getElementById("threadhead");
+ if(th)th.textContent=account?account+"'s chats":"Guest chats — log in to keep them";
+ const tsKeep=document.getElementById("threadsearch");
+ if(tsKeep&&!focusSearch&&tsKeep.value!==threadFilter)tsKeep.value=threadFilter;
+ listEl.innerHTML=(()=>{const f=threadFilter.trim().toLowerCase();const vis=t=>{if(!f)return true;
    const hay=(String(t.title||"")+" "+String(t.updated||"")).toLowerCase();
    return f.split(/\s+/).every(w=>w==="archived"?!!t.archived
     :w==="pinned"?!!t.pinned
@@ -5862,16 +5878,11 @@ function renderThreads(threads){const el=document.getElementById("chatside");
    +(rec.length?'<div class="threadgroup">Recent</div>'+rec.map(threadRow).join(""):"")
    +(arc.length?'<div class="threadgroup">Archived ('+arc.length+') — tap 🗄 to restore</div>'+arc.map(threadRow).join(""):"")
    +(!pin.length&&!rec.length&&!arc.length?'<div class="item muted">'+(f?"No chats match that filter.":"No chats yet — start one and it lands here.")+'</div>':"")})();
- const ts=document.getElementById("threadsearch");
- if(ts){let composing=false;ts.addEventListener("compositionstart",()=>composing=true);
-  ts.addEventListener("compositionend",()=>{composing=false;threadFilter=ts.value;renderThreads(threads)});
-  ts.oninput=()=>{if(composing)return;threadFilter=ts.value;renderThreads(threads)}}
- if(focusSearch&&ts){ts.focus();const a=Math.min(selS??ts.value.length,ts.value.length),
-  b=Math.min(selE??ts.value.length,ts.value.length);try{ts.setSelectionRange(a,b)}catch(e){}}
- else if(focusKind&&focusId){const sel=focusKind==="thread"
+ if(focusKind&&focusId){const sel=focusKind==="thread"
    ?'.thread[data-id="'+escSel(focusId)+'"]'
    :'[data-'+focusKind+'="'+escSel(focusId)+'"]';
-  const n=el.querySelector(sel)||el.querySelector('.thread[data-id="'+escSel(focusId)+'"]');if(n)n.focus()}
+  const n=el.querySelector(sel)||el.querySelector('.thread[data-id="'+escSel(focusId)+'"]');
+  if(n)n.focus();else{const tsF=document.getElementById("threadsearch");if(tsF)tsF.focus()}}
  el.querySelectorAll(".thread").forEach(th=>{
   th.onclick=e=>{if(e.target.dataset.ren||e.target.dataset.del||e.target.dataset.pin||e.target.dataset.arch)return;selectChat(th.dataset.id)};
   th.onkeydown=e=>{if(e.target!==th||e.repeat)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectChat(th.dataset.id)}}});
@@ -5906,7 +5917,6 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
   sendQueue.push(msg);if(!text){q.value="";localStorage.removeItem("devon-draft");qPaint()}
   toast("Queued — Devon will run it next ("+sendQueue.length+" waiting).");scrollToChat();return}
  q.value="";localStorage.removeItem("devon-draft");qPaint();scrollToChat();
->>>>>>> Stashed changes
  inflight=true;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
@@ -6255,6 +6265,9 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
  if(!document.getElementById("set-save"))el.innerHTML='<p class="muted">Loading locale lists…</p>';
  loadLocale().then(cat=>{
   if(seq!==_setSeq||el.dataset.dirty==="1")return;
+  const aeR=document.activeElement;
+  const focusR=aeR&&el.contains(aeR)&&aeR.id?aeR.id:focusS;
+  const selR=focusR&&aeR&&aeR.id===focusR?[aeR.selectionStart,aeR.selectionEnd]:null;
   const country=cat.countries.find(c=>c.code===id.country);
   const states=country?country.states:[];
   el.innerHTML='<div class="rowbtns"><button class="mini" id="detect-locale" type="button">📍 Detect from my connection</button>'
@@ -6293,43 +6306,56 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
    :'<p class="muted">Create an account on the Account page for recovery code, logout-everywhere and account deletion. '
     +'Forgot password? Use your recovery code: <button class="mini" id="resetpw">Reset with code</button></p><p class="muted" id="setmsg"></p>');
   const msg=t=>{const m=document.getElementById("setmsg");if(m)m.textContent=t};
-  el.querySelectorAll("input,select").forEach(x=>x.addEventListener("input",()=>{el.dataset.dirty="1"}));
-  if(focusS){const n=document.getElementById(focusS);if(n)n.focus()}
+  const setTouched=new Set();
+  el.querySelectorAll("input,select").forEach(x=>{const mark=()=>{el.dataset.dirty="1";if(x.id)setTouched.add(x.id)};x.addEventListener("input",mark);x.addEventListener("change",mark)});
+  if(focusR){const n=document.getElementById(focusR);if(n){n.focus();
+   if(selR&&n.setSelectionRange)try{n.setSelectionRange(selR[0],selR[1])}catch(e){}}}
   const fillStates=code=>{const c=cat.countries.find(x=>x.code===code);
    const sel=document.getElementById("set-state");
    sel.innerHTML=opt("","Choose state…","")+(c?c.states.map(x=>opt(x,x,"")).join(""):"");
    document.getElementById("citylist").innerHTML=c?c.states.map(x=>'<option value="'+esc(x)+'">').join(""):"";
    return c};
   document.getElementById("set-country").onchange=e=>{const c=fillStates(e.target.value);
-   if(c){document.getElementById("set-tz").value=c.timezone;
-    document.getElementById("set-currency").value=c.currency;
-    if(c.languages[0])document.getElementById("set-lang").value=c.languages[0]}};
-  document.getElementById("detect-locale").onclick=async()=>{
+   if(c){if(!setTouched.has("set-tz"))document.getElementById("set-tz").value=c.timezone;
+    if(!setTouched.has("set-currency"))document.getElementById("set-currency").value=c.currency;
+    if(c.languages[0]&&!setTouched.has("set-lang"))document.getElementById("set-lang").value=c.languages[0]}};
+  let detectSeq=0;
+  document.getElementById("detect-locale").onclick=async e=>{
+   const btn=e.target;if(btn.disabled)return;btn.disabled=true;const dseq=++detectSeq;
    const dm=document.getElementById("detectmsg");dm.textContent="Detecting…";
    try{const d=await apiPost("/api/locale",{action:"detect",browser:{
      timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"",
      language:navigator.language||""}});
+    if(dseq!==detectSeq)return;
     const x=d.detected||{};
-    if(x.country){document.getElementById("set-country").value=x.country;fillStates(x.country)}
-    if(x.state){const sel=document.getElementById("set-state");
+    const curCountry=document.getElementById("set-country").value;
+    const countryClash=!!(x.country&&curCountry&&curCountry!==x.country&&setTouched.has("set-country"));
+    const setFree=id=>!setTouched.has(id)&&!countryClash;
+    if(x.country&&setFree("set-country")){document.getElementById("set-country").value=x.country;
+     const keepState=document.getElementById("set-state").value;fillStates(x.country);
+     if(keepState){const sel0=document.getElementById("set-state");
+      if(![...sel0.options].some(o=>o.value===keepState))sel0.add(new Option(keepState,keepState));
+      sel0.value=keepState}}
+    if(x.state&&setFree("set-state")){const sel=document.getElementById("set-state");
      if(![...sel.options].some(o=>o.value===x.state))sel.add(new Option(x.state,x.state));
      sel.value=x.state}
-    if(x.city)document.getElementById("set-city").value=x.city;
-    if(x.timezone)document.getElementById("set-tz").value=x.timezone;
-    if(x.currency)document.getElementById("set-currency").value=x.currency;
-    if(x.language&&cat.languages.some(l=>l.code===x.language))
+    if(x.city&&setFree("set-city"))document.getElementById("set-city").value=x.city;
+    if(x.timezone&&setFree("set-tz"))document.getElementById("set-tz").value=x.timezone;
+    if(x.currency&&setFree("set-currency"))document.getElementById("set-currency").value=x.currency;
+    if(x.language&&setFree("set-lang")&&cat.languages.some(l=>l.code===x.language))
      document.getElementById("set-lang").value=x.language;
-    dm.textContent=x.source==="ip"?("Detected: "+[x.city,x.state,x.country_name].filter(Boolean).join(", ")+" — check, then Save ✓")
+    el.dataset.dirty="1";
+    dm.textContent=countryClash?"Detected place differs from the country you picked — kept yours, check then Save ✓"
+     :setTouched.size?"Detect kept the fields you already edited — check, then Save ✓"
+     :x.source==="ip"?("Detected: "+[x.city,x.state,x.country_name].filter(Boolean).join(", ")+" — check, then Save ✓")
      :x.source==="browser"?"Connection location hidden — filled from your phone timezone/language. Check, then Save ✓"
      :"Could not detect — pick from the lists.";
-   }catch(e){dm.textContent=e.message}};
+   }catch(e){if(dseq===detectSeq)dm.textContent=e.message}
+   finally{if(dseq===detectSeq)btn.disabled=false}};
   document.getElementById("set-save").onclick=async()=>{try{
     const notify=document.getElementById("set-notify").checked,
      voice=document.getElementById("set-voice").checked;
-    delete el.dataset.dirty;
-    if(notify&&"Notification" in window&&Notification.permission==="default")
-     await Notification.requestPermission();
-    await apiPost("/api/settings",{action:"update",
+    const saveBody={action:"update",
      settings:{theme:document.getElementById("set-theme").value,
       style:document.getElementById("set-style").value,
       voice:document.getElementById("set-voice").checked,
@@ -6347,7 +6373,12 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
       city:document.getElementById("set-city").value,
       timezone:document.getElementById("set-tz").value,
       language:document.getElementById("set-lang").value,
-      currency:document.getElementById("set-currency").value}});
+      currency:document.getElementById("set-currency").value}};
+    if(notify&&"Notification" in window&&Notification.permission==="default")
+     await Notification.requestPermission();
+    saveBody.settings.notifications=notify&&("Notification" in window)&&Notification.permission==="granted";
+    await apiPost("/api/settings",saveBody);
+    delete el.dataset.dirty;
     ttsOn=voice;window._srvVoice=ttsOn;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts();msg("Settings saved ✓");toast("Settings saved ✓");
    }catch(e){el.dataset.dirty="1";msg(e.message);toast(e.message)}};
   document.getElementById("exportdata").onclick=async e=>{const b=e.target;
@@ -6372,6 +6403,21 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
    try{await apiPost("/api/auth",{action:"reset_password",username:u,password:pw,recovery_code:code});
     msg("Password reset ✓ — log in on the Account page.")}catch(e){msg(e.message)}}
  }).catch(e=>{el.innerHTML='<p class="muted">Locale lists failed to load: '+esc(e.message)+'</p>'})}
+function paintHits(boxId,attr,hits,inputId){const box=document.getElementById(boxId);
+ const ae=document.activeElement,hadFocus=!!(ae&&box.contains(ae));
+ const keepKey=hadFocus&&ae.dataset?ae.dataset.hkey:null;
+ const hkey=h=>h.kind+"|"+(h.id||"")+"|"+h.title;
+ box.innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-'+attr+'="'+i+'" data-hkey="'+esc(hkey(h))+'"><b>'
+  +esc(h.kind)+'</b> \u00b7 '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
+  :'<div class="item muted">No hits \u2014 try fewer words, or ask Devon in chat.</div>';
+ if(hadFocus){const n=keepKey?[...box.querySelectorAll(".hitbtn")].find(b=>b.dataset.hkey===keepKey):null;
+  if(n)n.focus();else if(inputId)document.getElementById(inputId).focus()}}
+function hitKeys(e,boxId,inputId){if(e.isComposing)return;const box=document.getElementById(boxId);
+ const btns=[...box.querySelectorAll(".hitbtn")];if(!btns.length)return;
+ const i=btns.indexOf(document.activeElement);
+ if(e.key==="ArrowDown"){e.preventDefault();(btns[i+1]||btns[0]).focus()}
+ else if(e.key==="ArrowUp"&&i>=0){e.preventDefault();
+  if(i===0)document.getElementById(inputId).focus();else btns[i-1].focus()}}
 function openPalette(){lastFocus=document.activeElement;paletteSeq++;clearTimeout(paletteTimer);
  document.getElementById("palettehits").innerHTML='<div class="item muted">Type at least 2 characters — tap a hit to open it. Esc closes.</div>';
  document.getElementById("palette").classList.add("open");
@@ -6383,6 +6429,7 @@ document.getElementById("paletteclose").onclick=closePalette;
 document.getElementById("palette").addEventListener("click",e=>{
  if(e.target.id==="palette")closePalette()});
 let paletteTimer=null,paletteSeq=0;
+document.getElementById("palette").addEventListener("keydown",e=>hitKeys(e,"palettehits","paletteq"));
 document.getElementById("paletteq").addEventListener("input",e=>{
  clearTimeout(paletteTimer);const seq=++paletteSeq;const query=e.target.value.trim();
  if(query.length<2){document.getElementById("palettehits").innerHTML=
@@ -6391,16 +6438,16 @@ document.getElementById("paletteq").addEventListener("input",e=>{
   let d;try{d=await apiPost("/api/search",{query})}catch(err){if(seq===paletteSeq)document.getElementById("palettehits").innerHTML='<div class="item muted">Search failed: '+esc(err.message)+'</div>';return}
   if(seq!==paletteSeq)return;
   const hits=d.hits||[];
-  document.getElementById("palettehits").innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-phit="'+i+'"><b>'
-   +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
-   :'<div class="item muted">No hits — try fewer words, or ask Devon in chat.</div>';
+  paintHits("palettehits","phit",hits,"paletteq");
   document.querySelectorAll("[data-phit]").forEach(b=>b.onclick=()=>{const h=hits[+b.dataset.phit];
    closePalette();
    if(h.kind==="chat"&&h.id)selectChat(h.id);
    else if(h.kind==="artifact"){showPage("artifacts");
-    const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState)}
+    const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState);locateHit(h.title)}
    else{showPage(h.kind==="task"?"tasks":h.kind==="note"?"notes":"memory");locateHit(h.title)}})},250)});
-let locateSeq=0,locateEl=null;function locateHit(title){const seq=++locateSeq;if(locateEl){locateEl.style.outline="";locateEl=null}setTimeout(()=>{if(seq!==locateSeq)return;
+let locateSeq=0,locateEl=null;function locateHit(title){const seq=++locateSeq;if(locateEl){locateEl.style.outline="";locateEl=null}
+ const startScene=document.body.dataset.scene,startFocus=document.activeElement;
+ setTimeout(()=>{if(seq!==locateSeq||document.body.dataset.scene!==startScene)return;
  const norm=x=>String(x||"").toLowerCase().replace(/\s+/g," ").trim();
  const full=norm(title),needle=full.slice(0,120);
  if(!needle){toast("Found it in search, but it has no title to locate here — ask Devon in chat to recall it.");return}
@@ -6414,6 +6461,9 @@ let locateSeq=0,locateEl=null;function locateHit(title){const seq=++locateSeq;if
   else if(full.length<=120&&rx.test(txt))sc=80;
   if(sc>bestScore||(sc===bestScore&&sc>0&&txt.length<bestLen)){best=el;bestScore=sc;bestLen=txt.length}}
  if(best){best.scrollIntoView({block:"center"});locateEl=best;best.style.outline="2px solid var(--cyan)";
+  const foc=best.querySelector("summary")||best;if(foc===best&&!best.hasAttribute("tabindex"))best.setAttribute("tabindex","-1");
+  const aeNow=document.activeElement;
+  if(aeNow===startFocus||aeNow===document.body)try{foc.focus({preventScroll:true})}catch(e){}
   setTimeout(()=>{if(seq===locateSeq){best.style.outline="";locateEl=null}},2500);return}
  toast("Found it in search, but it is not in the items shown here — ask Devon in chat to recall it.")},60)}
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
@@ -6427,6 +6477,8 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
    localStorage.setItem("devon-onboard","done");
    document.getElementById("onboard").classList.remove("open")}}}); // Esc never ends a call
 let searchTimer=null,searchSeq=0;
+document.getElementById("globalsearch").addEventListener("keydown",e=>hitKeys(e,"searchhits","globalsearch"));
+document.getElementById("searchhits").addEventListener("keydown",e=>hitKeys(e,"searchhits","globalsearch"));
 document.getElementById("globalsearch").addEventListener("input",e=>{
  const query=e.target.value.trim(),seq=++searchSeq;
  clearTimeout(searchTimer);
@@ -6437,37 +6489,57 @@ document.getElementById("globalsearch").addEventListener("input",e=>{
     '<div class="item muted">Search failed: '+esc(err.message)+'</div>';return}
   if(seq!==searchSeq)return;
   const hits=d.hits||[];
-  document.getElementById("searchhits").innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-hit="'+i+'"><b>'
-   +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
-   :'<div class="item muted">No hits — try fewer words, or ask Devon in chat.</div>';
+  paintHits("searchhits","hit",hits,"globalsearch");
   document.querySelectorAll("[data-hit]").forEach(b=>b.onclick=()=>{const h=hits[+b.dataset.hit];
    if(h.kind==="chat"&&h.id)selectChat(h.id);
    else if(h.kind==="artifact"){showPage("artifacts");
-    const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState)}
+    const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState);locateHit(h.title)}
    else{showPage(h.kind==="task"?"tasks":h.kind==="note"?"notes":"memory");locateHit(h.title)}})},250)});
-loadLocale().then(async cat=>{
+const obTouched=new Set();
+["ob-name","ob-country","ob-state","ob-city","ob-tz","ob-lang"].forEach(id=>{
+ const n=document.getElementById(id);if(!n)return;
+ n.addEventListener("input",()=>obTouched.add(id));
+ n.addEventListener("change",()=>obTouched.add(id))});
+window._obDetect=loadLocale().then(async cat=>{
  const oc=document.getElementById("ob-country"),os=document.getElementById("ob-state");
- oc.innerHTML=opt("","Choose country…","")+cat.countries.map(c=>opt(c.code,c.name,"")).join("");
- document.getElementById("ob-tz").innerHTML=opt("","Choose timezone…","")+cat.timezones.map(t=>opt(t,t,"")).join("");
- document.getElementById("ob-lang").innerHTML=opt("","Choose language…","")+cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")","")).join("");
+ const keepOb={};["ob-country","ob-state","ob-city","ob-tz","ob-lang"].forEach(id=>{
+  const n=document.getElementById(id);keepOb[id]=n?n.value:""});
+ oc.innerHTML=opt("","Choose country…",keepOb["ob-country"])+cat.countries.map(c=>opt(c.code,c.name,keepOb["ob-country"])).join("");
+ document.getElementById("ob-tz").innerHTML=opt("","Choose timezone…",keepOb["ob-tz"])+cat.timezones.map(t=>opt(t,t,keepOb["ob-tz"])).join("");
+ document.getElementById("ob-lang").innerHTML=opt("","Choose language…",keepOb["ob-lang"])+cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")",keepOb["ob-lang"])).join("");
+ if(keepOb["ob-country"]){oc.value=keepOb["ob-country"];
+  const c0=cat.countries.find(x=>x.code===oc.value);
+  os.innerHTML=opt("","Choose state…",keepOb["ob-state"])+(c0?c0.states.map(x=>opt(x,x,keepOb["ob-state"])).join(""):"");
+  if(keepOb["ob-state"]&&![...os.options].some(o=>o.value===keepOb["ob-state"]))
+   os.add(new Option(keepOb["ob-state"],keepOb["ob-state"]));
+  os.value=keepOb["ob-state"]}
  oc.onchange=()=>{const c=cat.countries.find(x=>x.code===oc.value);
   os.innerHTML=opt("","Choose state…","")+(c?c.states.map(x=>opt(x,x,"")).join(""):"");
-  if(c){document.getElementById("ob-tz").value=c.timezone;
-   if(c.languages[0])document.getElementById("ob-lang").value=c.languages[0]}};
+  if(c){if(!obTouched.has("ob-tz"))document.getElementById("ob-tz").value=c.timezone;
+   if(c.languages[0]&&!obTouched.has("ob-lang"))document.getElementById("ob-lang").value=c.languages[0]}};
  try{const d=await apiPost("/api/locale",{action:"detect",browser:{
    timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"",language:navigator.language||""}});
   const x=d.detected||{};
-  if(x.country){oc.value=x.country;oc.onchange()}
-  if(x.state){if(![...os.options].some(o=>o.value===x.state))os.add(new Option(x.state,x.state));os.value=x.state}
-  if(x.city)document.getElementById("ob-city").value=x.city;
-  if(x.timezone)document.getElementById("ob-tz").value=x.timezone;
-  if(x.language&&cat.languages.some(l=>l.code===x.language))document.getElementById("ob-lang").value=x.language;
+  const obClash=!!(x.country&&oc.value&&oc.value!==x.country&&obTouched.has("ob-country"));
+  const obFree=id=>!obClash&&!obTouched.has(id)&&!(document.getElementById(id)||{}).value;
+  if(x.country&&obFree("ob-country")){oc.value=x.country;
+   const c1=cat.countries.find(y=>y.code===oc.value);
+   os.innerHTML=opt("","Choose state…","")+(c1?c1.states.map(y=>opt(y,y,"")).join(""):"");
+   if(c1){if(obFree("ob-tz"))document.getElementById("ob-tz").value=c1.timezone;
+    if(c1.languages[0]&&obFree("ob-lang"))document.getElementById("ob-lang").value=c1.languages[0]}}
+  if(x.state&&obFree("ob-state")){if(![...os.options].some(o=>o.value===x.state))os.add(new Option(x.state,x.state));os.value=x.state}
+  if(x.city&&obFree("ob-city"))document.getElementById("ob-city").value=x.city;
+  if(x.timezone&&obFree("ob-tz"))document.getElementById("ob-tz").value=x.timezone;
+  if(x.language&&obFree("ob-lang")&&cat.languages.some(l=>l.code===x.language))document.getElementById("ob-lang").value=x.language;
   document.getElementById("ob-detectmsg").textContent=x.source==="ip"
    ?"Detected: "+[x.city,x.state,x.country_name].filter(Boolean).join(", ")+" — change anything that is wrong."
    :"Filled from your phone timezone/language — pick your country, state and city.";
  }catch(e){document.getElementById("ob-detectmsg").textContent="Pick your country, state, city, timezone and language."}
 }).catch(()=>{});
-document.getElementById("ob-skip").onclick=async()=>{if(obBusy){toast("Saving — wait a moment.");return}localStorage.setItem("devon-onboard","done");
+document.getElementById("ob-skip").onclick=async()=>{if(obBusy){toast("Saving — wait a moment.");return}
+ obBusy=true;try{await Promise.race([window._obDetect||Promise.resolve(),
+  new Promise(r=>setTimeout(r,3000))])}catch(e){}obBusy=false;
+ localStorage.setItem("devon-onboard","done");
  document.getElementById("onboard").classList.remove("open");
  const gv=id=>(document.getElementById(id)||{}).value||"";
  try{await apiPost("/api/settings",{action:"update",profile:{
@@ -6845,7 +6917,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth-v6",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth-v7",
                              "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
