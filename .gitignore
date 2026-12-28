@@ -1,2 +1,12 @@
 __pycache__/
 *.pyc
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*owner-key*
+.tgkey
+*.tgkey
+home.json
+home.json.*

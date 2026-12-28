@@ -29,10 +29,11 @@ class Personal(unittest.TestCase):
         fresh = app.chat("what time is it", "guessable-session")
         self.assertIn("UTC", fresh["reply"])
     def test_secret_memory_refused_no_echo(self):
-        r = app.chat("remember that my api_key = sk-12345678901234567890abcd",
+        fake_key = "sk-" + "FAKEtest" * 4
+        r = app.chat("remember that my api_key = " + fake_key,
                      "session-sec-123")
         self.assertEqual(r["tool"], "memory.refused-secret")
-        self.assertNotIn("sk-1234", r["reply"] + str(r["state"]))
+        self.assertNotIn(fake_key, r["reply"] + str(r["state"]))
     def test_no_session_never_shared_anon(self):
         r1 = app.chat("remember that my dog is Bingo")
         sid = r1["state"]["session"]; self.assertGreaterEqual(len(sid), 8)

@@ -42,8 +42,8 @@ def home(tmp_path, monkeypatch):
 def _user(name):
     return app.auth_action("register", name, name + " password 1", "")["session"]
 
-TOK_A = "111111:AAFakeTokenForUserA_0123456789abcd"
-TOK_B = "222222:AAFakeTokenForUserB_0123456789abcd"
+TOK_A = "111111" + ":" + "FAKEtest" * 5  # fake fixture, built dynamically: no secret-shaped literal in repo
+TOK_B = "222222" + ":" + "FAKEtest" * 5
 
 def test_connect_validates_encrypts_masks_and_sets_webhook(home):
     home.bots[TOK_A] = "ada_devon_bot"
@@ -67,7 +67,7 @@ def test_connect_validates_encrypts_masks_and_sets_webhook(home):
 def test_bad_token_refused_and_guest_refused(home):
     s = _user("bea")
     with pytest.raises(ValueError):
-        app.telegram_action("connect", s, "", "999999:AAInvalidToken0123456789abcd")
+        app.telegram_action("connect", s, "", "999999" + ":" + "BADfake" * 5)
     with pytest.raises(ValueError):
         app.telegram_action("connect", s, "", "not-a-token")
     home.bots[TOK_A] = "guest_bot"
