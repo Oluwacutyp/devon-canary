@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v30 doors16)
+# Doors — research / money / health / life-day (v31 doors17)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v30-doors16`,
-`doors: doors-v16-research-money-health-life`. State: `state.doors`,
+`day: today-board-v31-doors17`,
+`doors: doors-v17-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -367,3 +367,45 @@ next move. Rule splits reimbursement/received/drop, depth/
 research, hip/health, difficulty/task; compound/question/
 negation/subject/future/malformed guards; help/weekly/my-money/
 my-health readbacks updated.
+
+## Doors16 increments
+
+Money deposit lifecycle: `deposit travel 20000`,
+`received deposit travel [amt]` (partial, income once,
+over-receive refused, renewal after full), `drop/cancel/remove
+deposit`; not cash until received, chase-deposit next move,
+pending-under-floor conflict, undo/forget income-precise.
+Research tone: `research X tone formal|casual|technical`,
+`clear tone`, pending+sourced inherited, `research_tones`
+counts, still `research_unavailable_no_source_door`, never
+faked. Health chest: `chest 95cm`, 50-200cm, latest + 48h avg,
+tracking not diagnosis. Life task context: `task alpha context
+home|work|errand`, `clear context`, ready-only context counts,
+home-first next move. Rule splits, never-clear, generic
+confirm + value-qualified undo, compound guards, readbacks.
+
+## Doors17 increments
+
+Money advance lifecycle: `advance travel 20000`,
+`received advance travel [amt]` (partial, income once,
+over-receive refused, renewal after full), `drop/cancel/remove
+advance`; not cash until received, chase-advance next move,
+pending-under-floor conflict, undo subtracts income amount,
+distinct ids distinct rows, sanitize label strip, undo/forget
+income-precise incl. amount-qualified. Research scope:
+`research X scope narrow|broad|global`, `clear scope` /
+`scope clear`, pending+sourced inherited (research-row `scope`
+field only; owner `scope_id` untouched), `research_scopes`
+counts incl. sourced, still
+`research_unavailable_no_source_door`, never faked. Health
+neck: `neck 38cm` / `neck 38.5cm`, 20-80cm, latest + 48h avg,
+same-day dedupe, tracking not diagnosis, sanitize enforced.
+Life task urgency: `task alpha urgency low|normal|high`,
+`clear urgency`, ready-only `urgency_counts` (no zero
+entries), high-urgency-ready-first next move, stale undo
+blocked named. Rule splits advance/received/drop (cross-door
+verb bleed vs refund/cashback/reimbursement/deposit fixed),
+scope/research, neck/health, urgency/task; `never clear`
+blocks clears; generic confirm + value-qualified undo;
+compound/question/negation/subject/future/malformed guards;
+help/weekly/my-money/my-health readbacks updated.

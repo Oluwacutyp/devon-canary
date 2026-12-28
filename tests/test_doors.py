@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v16-research-money-health-life")
+                         "doors-v17-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v30-doors16"', src)
-        self.assertIn('"doors-v16-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v31-doors17"', src)
+        self.assertIn('"doors-v17-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -3015,3 +3015,255 @@ class Doors16Breaker2(unittest.TestCase):
         self.say("task alpha context work")
         r = self.say("undo context home")
         self.assertIn("newer context", r["reply"])
+
+
+class Doors17(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_advance_lifecycle(self):
+        self.assertEqual(self.say("advance travel 20000")["tool"], "money.advance")
+        self.assertEqual(self.say("advance travel 20000")["tool"], "money.dedupe")
+        r = self.say("received advance travel 2000")
+        self.assertEqual(r["tool"], "money.advance_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received advance travel 19000")["tool"], "money.refused")
+        self.say("received advance travel")
+        self.assertEqual(self.say("received advance travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("advance travel 20000")["tool"], "money.advance")
+        self.say("undo advance travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["advance_remaining_total"], 0)
+        self.say("forget advance travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["advances"], []); self.assertEqual(mm["current"], 100000)
+    def test_advance_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("advance travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase advance travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("advance pending while under floor" in c for c in life["conflicts"]))
+    def test_research_scope(self):
+        self.say("research solar")
+        r = self.say("research solar scope global")
+        self.assertEqual(r["tool"], "research.scope")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_scopes"], {"global": 1})
+        self.assertEqual(self.say("research solar scope global")["tool"], "research.dedupe")
+        self.say("research solar clear scope")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_scopes"], {})
+        self.say("undo scope")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_scopes"], {"global": 1})
+        self.say("research solar scope clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_scopes"], {})
+        self.say("undo scope global")
+        self.say("forget scope global")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_scopes"], {})
+    def test_scope_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "scope": "broad", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["scope"], "broad")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["scope"], "broad")
+    def test_neck(self):
+        self.assertEqual(self.say("neck 38cm")["tool"], "health.neck")
+        self.assertEqual(self.say("neck 38cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("neck 38.5cm")["tool"], "health.neck")
+        self.assertEqual(self.say("neck 10cm")["tool"], "health.refused")
+        self.assertEqual(self.say("neck 90cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["neck_latest_cm"], 38.5); self.assertEqual(h["neck_avg_recent_cm"], 38.2)
+        self.say("undo neck 38.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["neck_latest_cm"], 38.0)
+        self.say("forget neck")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["neck_latest_cm"])
+    def test_task_urgency(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha urgency high")["tool"], "life.task_urgency")
+        self.say("task beta urgency low")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["urgency_counts"], {"high": 1, "low": 1})
+        self.assertTrue(any("high urgency first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear urgency")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["urgency_counts"], {"low": 1})
+        self.say("undo task urgency alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["urgency_counts"], {"high": 1, "low": 1})
+        self.say("forget urgency high")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["urgency_counts"], {"low": 1})
+    def test_rule_guards_doors17(self):
+        self.say("never advance")
+        self.assertEqual(self.say("advance travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm advance advance travel 20000")["tool"], "money.advance")
+        self.say("never received")
+        self.assertEqual(self.say("received advance travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received advance travel")["tool"], "money.advance_received")
+        self.say("research solar"); self.say("never scope")
+        self.assertEqual(self.say("research solar scope global")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm scope research solar scope global")["tool"], "research.scope")
+        self.say("never neck")
+        self.assertEqual(self.say("neck 38cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm neck neck 38cm")["tool"], "health.neck")
+        self.say("add task alpha"); self.say("never urgency")
+        self.assertEqual(self.say("task alpha urgency high")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm urgency task alpha urgency high")["tool"], "life.task_urgency")
+    def test_sanitize_doors17_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "neck", "text": "neck 38cm", "value": 39, "id": "abcd1234"},
+                       {"kind": "neck", "text": "neck 38cm", "value": 38, "id": "abcd5678"},
+                       {"kind": "neck", "text": "neck 38cm", "value": 38, "id": "abcd9012"},
+                       {"kind": "neck", "text": "neck 10cm", "value": 10, "id": "abcd3456"}],
+            "money": [{"kind": "advance", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "advance", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "scope": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "urgency": "huge"}, {"text": "beta", "urgency": "high"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["advances"]), 1)
+        self.assertEqual(mm["advances"][0]["label"], "travel")
+        self.assertEqual(mm["advances"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["scope"], "")
+        self.assertEqual(me["tasks"][0]["urgency"], ""); self.assertEqual(me["tasks"][1]["urgency"], "high")
+    def test_compound_doors17_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("advance travel 20000 and expense x 5", "advance travel",
+                    "research solar scope huge", "research solar scope global and cancel it",
+                    "neck 38cm and slept 5 hours", "task alpha urgency huge",
+                    "task alpha urgency high tomorrow", "received advance travel tomorrow",
+                    "neck 38.55cm", "neck 38.5cm tomorrow", "she neck 38cm",
+                    "research solar not scope global", "task alpha not urgency high",
+                    "advance travel 20000?", "research solar scope global?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_advance_guard(self):
+        self.say("advance travel 20000"); self.say("never advance")
+        self.assertEqual(self.say("drop advance travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm advance drop advance travel")["tool"], "money.advance_drop")
+        self.say("undo advance")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["advance_remaining_total"], 20000)
+
+
+class Doors17Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_amount_qualified_no_overreach(self):
+        self.say("advance travel 20000"); self.say("received advance travel")
+        self.say("advance travel 12000"); self.say("received advance travel 1000")
+        self.say("forget advance travel 20000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 101000)
+        self.assertEqual(mm["advances"][0]["remaining"], 11000)
+        self.say("undo received advance travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 100000)
+    def test_forget_after_drop_and_received_form(self):
+        self.say("advance travel 20000"); self.say("received advance travel 2000")
+        self.say("drop advance travel"); self.say("forget advance travel 20000")
+        self.say("undo advance travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["advances"], []); self.assertEqual(mm["current"], 100000)
+        self.say("advance market 12000"); self.say("received advance market 1000")
+        self.say("forget received advance market")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["advances"], []); self.assertEqual(mm["current"], 100000)
+    def test_never_clear_and_cross_door_verbs(self):
+        self.say("research solar"); self.say("research solar scope global")
+        self.say("add task alpha"); self.say("task alpha urgency high")
+        self.say("never clear")
+        self.assertEqual(self.say("research solar clear scope")["tool"], "rules.blocked")
+        self.assertEqual(self.say("task alpha clear urgency")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm scope research solar clear scope")["tool"], "research.scope")
+        self.assertEqual(self.say("research solar scope narrow")["tool"], "research.scope")
+    def test_cross_door_money_bleed(self):
+        self.say("never advance")
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "money.deposit")
+        self.assertEqual(self.say("refund keyboard 5000")["tool"], "money.refund")
+        self.say("never deposit")
+        self.assertEqual(self.say("advance market 5000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm advance advance market 5000")["tool"], "money.advance")
+        self.say("never received advance")
+        self.assertEqual(self.say("received refund keyboard")["tool"], "money.refund_received")
+        self.assertEqual(self.say("received advance market")["tool"], "rules.blocked")
+    def test_confirm_deadlock_and_value_undo(self):
+        self.say("add task alpha"); self.say("never task"); self.say("never urgency")
+        self.assertEqual(self.say("confirm urgency task alpha urgency high")["tool"], "life.task_urgency")
+        self.say("research solar"); self.say("research solar scope global")
+        self.say("undo scope global")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_scopes"], {})
+        self.say("undo urgency high")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["urgency_counts"], {})
+    def test_sanitize_dup_active_and_reserved(self):
+        me = app._sanitize_me({"money": [
+            {"kind": "advance", "label": "travel", "amount": 5000, "id": "abcd1234"},
+            {"kind": "advance", "label": "travel", "amount": 5000, "id": "abcd5678"},
+            {"kind": "advance", "label": "apikey", "amount": 100, "id": "abcd9012"},
+            {"kind": "advance", "label": "received", "amount": 100, "id": "abcd3456"}],
+            "health": [{"kind": "neck", "text": "neck 38cm", "value": 38, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
+                       {"kind": "neck", "text": "neck 39cm", "value": 39, "id": "abcd1234"}]}, "guest:x")
+        self.assertEqual(len(me["money"]), 2)
+        self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"][0]["date"], "")
+        self.assertEqual(self.say("advance apikey 100")["tool"], "money.refused")
+    def test_reserved_cross_door_labels_and_ambiguous(self):
+        for ask in ("advance refund 5000", "advance deposit 5000", "advance cashback 5000",
+                    "advance reimbursement 5000", "advance never 5000",
+                    "refund advance 5000", "deposit advance 5000"):
+            self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
+        self.say("advance travel hotel 20000"); self.say("advance travel flight 12000")
+        self.assertEqual(self.say("received advance travel")["tool"], "money.refused-ambiguous")
+        self.assertEqual(self.say("received advance travel hotel 1000")["tool"], "money.advance_received")
+    def test_undo_received_after_drop_blocked(self):
+        self.say("advance travel 20000"); self.say("received advance travel 2000")
+        r = self.say("undo advance travel 20000")
+        self.assertIn("advance income exists", r["reply"])
+        self.say("drop advance travel")
+        r = self.say("undo received advance travel")
+        self.assertIn("Undo blocked", r["reply"])
+        self.say("undo advance travel"); self.say("undo received advance travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["advances"][0]["remaining"], 20000)
+    def test_generic_confirm_and_undo(self):
+        self.say("never money"); self.say("advance travel 20000")
+        self.say("research solar"); self.say("never research")
+        self.assertEqual(self.say("confirm research research solar scope global")["tool"], "research.scope")
+        self.say("never health")
+        self.assertEqual(self.say("confirm health neck 38cm")["tool"], "health.neck")
+        self.say("add task alpha"); self.say("never task")
+        self.assertEqual(self.say("confirm task task alpha urgency high")["tool"], "life.task_urgency")
+        self.say("undo money")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["advances"], [])
+
+
+class Doors17Breaker2(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, text): return app.chat(text, self.sid)
+    def test_undo_received_out_of_order_subtracts(self):
+        self.say("advance travel 20000"); self.say("received advance travel 2000")
+        self.say("received advance travel 3000")
+        self.say("undo received advance travel 2000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["advances"][0]["remaining"], 17000)
+        self.say("undo received advance travel 3000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["advances"][0]["remaining"], 20000)
+        self.assertEqual(mm["current"], 100000)
+    def test_renewal_undo_twice_no_silent_collapse(self):
+        self.say("advance travel 20000"); self.say("received advance travel")
+        self.say("advance travel 20000"); self.say("received advance travel")
+        self.say("undo received advance travel"); self.say("undo received advance travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(len(mm["advances"]), 2)
+        self.assertEqual(mm["advance_remaining_total"], 40000)
+    def test_stale_scope_urgency_undo_blocked(self):
+        self.say("research solar"); self.say("research solar scope narrow")
+        self.say("research solar scope global")
+        r = self.say("undo scope narrow")
+        self.assertIn("newer scope", r["reply"])
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_scopes"], {"global": 1})
+        self.say("add task alpha"); self.say("task alpha urgency low")
+        self.say("task alpha urgency high")
+        r = self.say("undo urgency low")
+        self.assertIn("newer urgency", r["reply"])
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["urgency_counts"], {"high": 1})
