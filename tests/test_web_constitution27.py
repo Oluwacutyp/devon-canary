@@ -18,9 +18,9 @@ global.navigator={locks:{request:(name,fn)=>{_lockNames.push(name);
 class Web27(unittest.TestCase):
  def test_seq_window10_replay_floor(self):
   self.assertIn("d.seq>_now+10000000",SRC)
-  self.assertIn("d.seq<_now-120000000",SRC)
+  self.assertIn("d.seq<_now-30000000",SRC)
   self.assertIn("_cur.t-_t<=10000000",SRC)
-  self.assertIn("const C='devon-v11';",SRC)
+  self.assertIn("const C='devon-v12';",SRC)
   self.assertNotIn("60000000",SRC)
   self.assertIn("devon-bk-clear",SRC)
   self.assertIn("stale tab never re-claims SW",SRC)
