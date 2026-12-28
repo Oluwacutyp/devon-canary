@@ -1187,7 +1187,8 @@ def _blank():
             "jobs":[],"artifacts":[],"born_tools":{},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"honoraria":[],"methodology":None,
-                      "instep":[],"tempo":None,"rules":[]},
+                      "instep":[],"tempo":None,"retainers":[],"paradigm":None,
+                      "ankle":[],"cadence":None,"rules":[]},
             "settings":{"theme":"aurora","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False},
             "born":""}
@@ -2641,19 +2642,23 @@ _FACET_RESERVED = {"prize","voucher","coupon","award","rebate","grant",
                    "methodologies","tempos","prizes","vouchers","coupons",
                    "awards","rebates","grants","salaries","incomes",
                    "lineages","heels","postures","instep","stipends",
-                   "fellowships","royalties"}
+                   "fellowships","royalties","retainer","retainers","paradigm",
+                   "paradigms","ankle","ankles","cadence","cadences","honorariums",
+                   "insteps"}
 def _facet_secret(text):
     t = str(text).lower().replace("-", " ")
     return bool(_secret_shaped(text) or _secret_shaped(t) or re.search(
         r"\b(api keys?|private keys?|tokens?|passwords?|secrets?) is\b", t)
-        or re.search(r"\b(ghp|sk)[ _][a-z0-9]{12,}", t))
+        or re.search(r"\b(ghp|sk)[ _][a-z0-9]{6,}", t)
+        or re.search(r"\b(api keys?|private keys?|tokens?|passwords?|secrets?) [a-z0-9]{4,}\b", t))
 def _facets(me):
     f = me.get("facets")
     if not isinstance(f, dict): f = {}
     out = {"bursaries": [], "lineage": None, "heel": [],
            "posture": None, "honoraria": [], "methodology": None,
-           "instep": [], "tempo": None, "rules": []}
-    for _kind in ("bursaries", "honoraria"):
+           "instep": [], "tempo": None, "retainers": [],
+           "paradigm": None, "ankle": [], "cadence": None, "rules": []}
+    for _kind in ("bursaries", "honoraria", "retainers"):
      for row in (f.get(_kind) if isinstance(f.get(_kind), list) else []):
         if not isinstance(row, dict): continue
         if not isinstance(row.get("label"), str): continue
@@ -2672,7 +2677,7 @@ def _facets(me):
             continue
         got = min(got, amt)  # concurrent receipts clamp, row never vanishes
         if any(r["label"] == label for r in out[_kind]): continue
-        out[_kind].append({"id": _kind[:-3] + "y-" + label.replace(" ", "-") if _kind=="bursaries" else "honorarium-" + label.replace(" ", "-"),
+        out[_kind].append({"id": {"bursaries":"bursary-","honoraria":"honorarium-","retainers":"retainer-"}[_kind] + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": got,
             "status": "received" if got == amt else
                       "partial" if got else "expected",
@@ -2680,6 +2685,7 @@ def _facets(me):
                  and not _facet_secret(row["t"]) else ""})
     out["bursaries"] = out["bursaries"][:50]
     out["honoraria"] = out["honoraria"][:50]
+    out["retainers"] = out["retainers"][:50]
     if f.get("lineage") in ("documented", "traced", "unknown"):
         out["lineage"] = f["lineage"]
     for row in (f.get("heel") if isinstance(f.get("heel"), list) else []):
@@ -2700,31 +2706,49 @@ def _facets(me):
     out["instep"] = out["instep"][-50:]
     if f.get("tempo") in ("steady", "brisk", "gentle"):
         out["tempo"] = f["tempo"]
+    if f.get("paradigm") in ("positivist", "interpretivist", "pragmatic"):
+        out["paradigm"] = f["paradigm"]
+    for row in (f.get("ankle") if isinstance(f.get("ankle"), list) else []):
+        v = row.get("cm") if isinstance(row, dict) else None
+        if isinstance(v, (int, float)) and not isinstance(v, bool) \
+                and v == v and 12 <= v <= 45 and round(v, 2) == v:
+            out["ankle"].append({"cm": v, "t": row["t"][:32] if isinstance(row.get("t"), str) and not _facet_secret(row["t"]) else ""})
+    out["ankle"] = out["ankle"][-50:]
+    if f.get("cadence") in ("daily", "weekly", "monthly"):
+        out["cadence"] = f["cadence"]
     _rules = f.get("rules") if isinstance(f.get("rules"), list) else []
     out["rules"] = list(dict.fromkeys(
         r for r in _rules if r in ("never-received", "never-clear-lineage",
                                    "never-clear-posture",
                                    "never-received-honorarium",
                                    "never-clear-methodology",
-                                   "never-clear-tempo")))
+                                   "never-clear-tempo", "never-received-retainer",
+                                   "never-clear-paradigm",
+                                   "never-clear-cadence")))
     me["facets"] = out
     return out
 def _facet_surface(me):
     f = _facets(me)
     exp = sum(r["amount"] - r["received"] for r in f["bursaries"])
     hexp = sum(r["amount"] - r["received"] for r in f["honoraria"])
+    rexp = sum(r["amount"] - r["received"] for r in f["retainers"])
     nxt = ("chase the expected honorarium — it is not cash until received"
            if hexp else
            "chase the expected bursary — it is not cash until received"
-           if exp else "seated-first: start the task seated, then stand"
+           if exp else "chase the expected retainer — it is not cash until received"
+           if rexp else "seated-first: start the task seated, then stand"
            if f["posture"] else "steady-first: one steady block, then review"
-           if f["tempo"] else None)
+           if f["tempo"] else "daily-first: one small daily block, then review"
+           if f["cadence"] else None)
     return {**f, "bursary_expected_total": exp,
-            "honorarium_expected_total": hexp, "next_move": nxt,
+            "honorarium_expected_total": hexp, "retainer_expected_total": rexp,
+            "next_move": nxt,
             "heel_tracking_not_diagnosis": True,
             "instep_tracking_not_diagnosis": True,
             "lineage_declared_not_verified": True,
-            "methodology_declared_not_verified": True}
+            "methodology_declared_not_verified": True,
+            "ankle_tracking_not_diagnosis": True,
+            "paradigm_declared_not_verified": True}
 def _facet_chat(me, msg, low):
     """Returns (reply, tool) or None. Guards mirror doors33 breaker:
     reserved labels refused (never accepted-then-vanished), forget
@@ -2739,7 +2763,7 @@ def _facet_chat(me, msg, low):
         if "never-received" not in f["rules"]: f["rules"].append("never-received")
         return ("Rule locked: bursary receipts are blocked unless you say "
                 "'confirm received bursary …'."), "doors34.rule"
-    m = re.fullmatch(r"never clear (lineage|posture|methodology|tempo)", t)
+    m = re.fullmatch(r"never clear (lineage|posture|methodology|tempo|paradigm|cadence)", t)
     if m:
         r = "never-clear-" + m.group(1)
         if r not in f["rules"]: f["rules"].append(r)
@@ -2785,6 +2809,8 @@ def _facet_chat(me, msg, low):
                     "coupon/award."), "doors34.refused-reserved"
         if find(label):
             return f"Bursary {label} is already logged.", "doors34.bursary-dupe"
+        if len(f["bursaries"]) >= 50:
+            return "Refused: 50 stored already — forget one first.", "doors34.refused-cap"
         f["bursaries"].append({"id": "bursary-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -2808,13 +2834,15 @@ def _facet_chat(me, msg, low):
             if needle in str(th.get("title", "")).lower():
                 th["title"] = "New chat"
         return "Forgotten: bursary (chat purged too).", "doors34.forget"
-    m = re.fullmatch(r"forget (posture|lineage|heel|methodology|tempo|instep)", t)
+    m = re.fullmatch(r"forget (posture|lineage|heel|methodology|tempo|instep|paradigm|cadence|ankle)", t)
     if m:
         kind = m.group(1)
         if f"never-clear-{kind}" in f["rules"]:
             return (f"Blocked by your never-clear-{kind} rule — say "
                     f"'confirm clear {kind}'."), "doors35.refused-rule"
-        if kind in ("heel", "instep"): f[kind] = []
+        if not f[kind]:
+            return f"No {kind} stored — nothing to forget.", "doors36.forget-miss"
+        if kind in ("heel", "instep", "ankle"): f[kind] = []
         else: f[kind] = None
         me["chat"] = [c for c in me.get("chat", [])
                       if kind not in str(c).lower()]
@@ -2831,7 +2859,7 @@ def _facet_chat(me, msg, low):
                 "declaration, not a verified source; research still "
                 "cites live sources or names them unavailable."), \
                "doors34.lineage"
-    m = re.fullmatch(r"(confirm )?clear (lineage|posture|methodology|tempo)", t)
+    m = re.fullmatch(r"(confirm )?clear (lineage|posture|methodology|tempo|paradigm|cadence)", t)
     if m:
         kind = m.group(2)
         if f"never-clear-{kind}" in f["rules"] and not m.group(1):
@@ -2907,6 +2935,8 @@ def _facet_chat(me, msg, low):
                     "voucher/coupon/award."), "doors35.refused-reserved"
         if hfind(label):
             return f"Honorarium {label} is already logged.", "doors35.honorarium-dupe"
+        if len(f["honoraria"]) >= 50:
+            return "Refused: 50 stored already — forget one first.", "doors35.refused-cap"
         f["honoraria"].append({"id": "honorarium-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -2954,15 +2984,121 @@ def _facet_chat(me, msg, low):
         f["tempo"] = m.group(1)
         return (f"Task tempo: {m.group(1)}. Next move steady-first: "
                 "one steady block, then review."), "doors35.tempo"
-    if re.match(r"(?:please )?(?:bursary|lineage|heel|posture|honorarium|methodology|instep|tempo)\b", t) or \
-            (re.search(r"\bbursary\b|\blineage\b|\bheel\b|\bposture\b|\bhonorarium\b|\bmethodology\b|\binstep\b|\btempo\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research)\b", t)):
+    # ---- Doors36 facets: retainer/paradigm/ankle/cadence ----
+    m = re.fullmatch(r"never received retainer", t)
+    if m:
+        if "never-received-retainer" not in f["rules"]:
+            f["rules"].append("never-received-retainer")
+        return ("Rule locked: retainer receipts are blocked unless you "
+                "say 'confirm received retainer …'."), "doors36.rule"
+    def rfind(label):
+        return next((r for r in f["retainers"] if r["label"] == label), None)
+    m = re.fullmatch(r"(confirm )?received retainer ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    if m and (m.group(2).strip().endswith("-") or " - " in t):
+        return "Refused: amount must be positive, no minus sign.", "doors36.refused-amount"
+    if m:
+        label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
+        amt = int(m.group(3).replace(",", ""))
+        if amt <= 0:
+            return "Refused: received amount must be positive.", "doors36.refused-amount"
+        if "never-received-retainer" in f["rules"] and not m.group(1):
+            return ("Blocked by your never-received-retainer rule — say "
+                    "'confirm received retainer …' to override that rule "
+                    "only."), "doors36.refused-rule"
+        row = rfind(label)
+        if not row:
+            return (f"No expected retainer '{label}' logged — log it "
+                    f"first: 'retainer {label} {amt}'."), "doors36.refused-unknown"
+        if row["received"] + amt > row["amount"]:
+            return (f"Refused: that over-receives retainer {label} "
+                    f"({row['received']:,} of {row['amount']:,} already in)."), \
+                   "doors36.refused-over"
+        row["received"] += amt
+        row["status"] = "received" if row["received"] == row["amount"] else "partial"
+        return (f"Retainer {label}: {row['received']:,} of "
+                f"{row['amount']:,} received ({row['status']}). "
+                + ("Fully in — counted once." if row["status"] == "received"
+                   else "Remainder still expected, not cash yet.")), \
+               "doors36.retainer-received"
+    m = re.fullmatch(r"retainer ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    if m and (m.group(1).strip().endswith("-") or " - " in t):
+        return "Refused: amount must be positive, no minus sign.", "doors36.refused-amount"
+    if m:
+        label = re.sub(r"\s+", " ", m.group(1)).replace("-", " ").strip()
+        amt = int(m.group(2).replace(",", ""))
+        if amt <= 0 or amt > 10**12:
+            return "Refused: retainer amount out of range.", "doors36.refused-amount"
+        if (not label or len(label) > 40
+                or any(w in _FACET_RESERVED for w in re.split(r"[^a-z]+", label))
+                or _facet_secret(label)):
+            shown = "[redacted]" if _facet_secret(label) else label
+            return (f"Refused: '{shown}' is a reserved/other-kind label — "
+                    "a retainer needs its own name, not bursary/honorarium/"
+                    "prize/voucher/coupon/award."), "doors36.refused-reserved"
+        if rfind(label):
+            return f"Retainer {label} is already logged.", "doors36.retainer-dupe"
+        if len(f["retainers"]) >= 50:
+            return "Refused: 50 stored already — forget one first.", "doors36.refused-cap"
+        f["retainers"].append({"id": "retainer-" + label.replace(" ", "-"),
+            "label": label, "amount": amt, "received": 0,
+            "status": "expected", "t": _stamp()})
+        return (f"Retainer {label} logged: {amt:,} expected — not cash "
+                "until received. Next move: chase it."), "doors36.retainer"
+    m = re.fullmatch(r"(?:drop|forget) (received )?retainer ([a-z0-9 -]+)", t)
+    if m:
+        row = rfind(re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip())
+        if not row:
+            return "No such retainer stored.", "doors36.forget-miss"
+        if m.group(1) and not row["received"]:
+            return (f"Retainer {row['label']} exists but nothing received "
+                    "yet — 'forget retainer …' removes it."), "doors36.forget-miss"
+        f["retainers"].remove(row)
+        _pat = re.compile(r"retainer " + re.escape(row["label"]).replace(r"\ ", r"[ -]")
+                          + r"(?![a-z0-9])")
+        me["chat"] = [c for c in me.get("chat", [])
+                      if not _pat.search(str(c).lower())]
+        for th in _ensure_chats(me):
+            th["messages"] = [c for c in th.get("messages", [])
+                              if not _pat.search(str(c).lower())]
+            if _pat.search(str(th.get("title", "")).lower()):
+                th["title"] = "New chat"
+        return "Forgotten: retainer (chat purged too).", "doors36.forget"
+    m = re.fullmatch(r"(?:research )?paradigm (positivist|interpretivist|pragmatic)", t)
+    if m:
+        f["paradigm"] = m.group(1)
+        return (f"Research paradigm declared: {m.group(1)} — your "
+                "declaration, not a verified source; research still "
+                "cites live sources or names them unavailable."), \
+               "doors36.paradigm"
+    m = re.fullmatch(r"ankle(?: circumference)? (\d+(?:\.\d{1,2})?)\s*cm", t)
+    if m:
+        v = float(m.group(1))
+        if not 12 <= v <= 45:
+            return ("Refused: ankle circumference tracking range is "
+                    "12–45cm — check the measurement."), "doors36.refused-range"
+        f["ankle"].append({"cm": v, "t": _stamp()}); f["ankle"] = f["ankle"][-50:]
+        return (f"Ankle {v:g}cm logged — tracking only, not a diagnosis."), \
+               "doors36.ankle"
+    if re.fullmatch(r"ankle(?: circumference)? [\d.]+\s*cm", t):
+        return ("Refused: ankle needs at most two decimals, 12–45cm."), \
+               "doors36.refused-range"
+    m = re.fullmatch(r"(?:task )?cadence (daily|weekly|monthly)", t)
+    if m:
+        f["cadence"] = m.group(1)
+        return (f"Task cadence: {m.group(1)}. Next move daily-first: "
+                "one small daily block, then review."), "doors36.cadence"
+    if re.match(r"(?:please )?(?:bursary|bursaries|lineage|lineages|heel|heels|posture|postures|honorarium|honoraria|honorariums|methodology|methodologies|instep|insteps|tempo|tempos|retainer|retainers|paradigm|paradigms|ankle|ankles|cadence|cadences)\b", t) or \
+            re.match(r"(?:my (?:paradigm|cadence|methodology|tempo|posture|lineage) is|(?:delete|remove|erase) (?:retainer|paradigm|ankle|cadence|honorarium|bursary|methodology|tempo|posture|lineage|heel|instep))\b", t) or \
+            (re.search(r"\b(?:bursary|bursaries|lineage|lineages|heel|heels|posture|postures|honorarium|honoraria|honorariums|methodology|methodologies|instep|insteps|tempo|tempos|retainer|retainers|paradigm|paradigms|ankle|ankles|cadence|cadences)\b", t) and
+             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'bursary "
                 "<name> <amount>', 'received bursary <name> <amount>', "
                 "'lineage documented|traced|unknown', 'heel 30cm', "
                 "'posture seated|standing|walking', 'honorarium <name> "
                 "<amount>', 'methodology qualitative|quantitative|mixed', "
-                "'instep 25cm', 'tempo steady|brisk|gentle'."), \
+                "'instep 25cm', 'tempo steady|brisk|gentle', 'retainer "
+                "<name> <amount>', 'paradigm positivist|interpretivist|"
+                "pragmatic', 'ankle 22cm', 'cadence daily|weekly|monthly'."), \
                "doors34.refused-compound"
     return None
 
@@ -3098,8 +3234,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                    r"(?:your )?memory|recall|my facts", low):
         reply, tool = ("Here's what I know about you:\n"+facts_text()+
                        "\nAsk 'why do you know …?' or 'forget …'."), "memory.recall"
-    elif (m := re.match(r"forget\s+(.+?)\.?$", low)):
-        target = re.sub(r"\s+please[.!]?$", "", m.group(1).strip())
+    elif (m := re.match(r"(?:please\s+)?forget\s+(.+?)[.!?]*$", low)):
+        target = re.sub(r"\s+please[.!]?$", "", m.group(1).strip().rstrip(".!?"))
         m = None; removed = []
         def _purge_chat(needle):
             if not needle: return
@@ -3119,6 +3255,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                        ([_ff["posture"]] if _ff["posture"] else []) +
                        ([_ff["methodology"]] if _ff["methodology"] else []) +
                        ([_ff["tempo"]] if _ff["tempo"] else []) +
+                       [r["label"] for r in _ff["retainers"]] +
+                       ([_ff["paradigm"]] if _ff["paradigm"] else []) +
+                       ([_ff["cadence"]] if _ff["cadence"] else []) +
+                       (["ankle"] if _ff["ankle"] else []) +
                        (["heel"] if _ff["heel"] else []) +
                        (["instep"] if _ff["instep"] else []))
             me["facts"], me["identity"] = [], {}
@@ -3129,7 +3269,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             me["facets"] = {"bursaries":[],"lineage":None,"heel":[],
                             "posture":None,"honoraria":[],
                             "methodology":None,"instep":[],"tempo":None,
-                            "rules":[]}
+                            "retainers":[],"paradigm":None,"ankle":[],
+                            "cadence":None,"rules":[]}
             for k in ("notes", "journal", "tasks", "reminders",
                       "jobs", "artifacts"):
                 me[k] = []  # wallet/born/scope retained, named in reply
@@ -3331,7 +3472,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     shown = ("[secret-shaped message refused, not stored]"
              if _secret_shaped(msg) or _facet_secret(msg) else
              "[forget request — purged from memory]"
-             if tool in ("memory.forget", "doors34.forget", "doors35.forget") and "Forgotten" in reply else msg)
+             if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget") and "Forgotten" in reply else msg)
     turn = {"t":_stamp(),"you":shown,"devon":reply,"tool":tool}
     if thinking: turn["thinking"] = thinking
     thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
