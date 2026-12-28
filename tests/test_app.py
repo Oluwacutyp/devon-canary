@@ -269,7 +269,7 @@ class SubmissionPacketTests(unittest.TestCase):
               "description": "Memory, secret refusal, judge sabotage, connector last.",
               "repo": "Oluwacutyp/devon-canary",
               "video_url": "https://example.com/devon-demo",
-              "beats": ["teach", "task", "correction_rule", "morning", "proof"]}
+              "beats": ["memory", "secret_refusal", "judge_sabotage", "connector_last"]}
     def _ready_env(self):
         old_mock, old_gw = app.MOCK, app._gateway
         old = {k: os.environ.get(k) for k in ("DEVON_BUILD_SHA", "GITHUB_GATEWAY")}

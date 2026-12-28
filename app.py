@@ -813,11 +813,18 @@ def verify_bundle(bundle):
 
 def run(request, audience="public", owner_key=""):
     request = clean_request(request)
+    if _secret_shaped(request):
+        raise ValueError("request contains a secret-shaped value — refused, not stored or shipped")
     if audience not in ("public", "owner"):
         raise ValueError("audience must be 'public' or 'owner'")
     authorized = _key_authorized(owner_key)
     effective = "owner" if (audience == "owner" and authorized) else "public"
-    plan = compose(request); receipts = []; prev = "GENESIS"; results = {}
+    plan = compose(request)
+    ship_refused = ""
+    if not authorized and "github.ship" in plan:
+        plan = [t for t in plan if t != "github.ship"]
+        ship_refused = "ship is owner-only — born organ kept local, no PR opened"
+    receipts = []; prev = "GENESIS"; results = {}
     ctx = {}
     for i, tool in enumerate(plan):
         t0 = time.time()
@@ -862,6 +869,7 @@ def run(request, audience="public", owner_key=""):
             out = {k: born[k] for k in ("slug", "kind", "desc", "code",
                    "test_code", "code_sha256", "test_result", "test_ms",
                    "output", "catalog")}
+            if ship_refused: out["ship_refused"] = ship_refused
         elif tool == "github.ship":
             out = ship_organ(ctx["born"], request)
         else:
@@ -1191,7 +1199,7 @@ def _blank():
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
                       "ankle":[],"cadence":None,"dividends":[],"epistemology":None,
                       "calf":[],"rhythm":None,"rules":[]},
-            "settings":{"theme":"aurora","style":"balanced","voice":True,
+            "settings":{"theme":"auto","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
             "born":""}
@@ -1469,8 +1477,8 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
                     "note": "Save this now — Devon only keeps its hash."}
         if action == "reset_password":
             code = re.sub(r"[^A-Za-z0-9]", "", str(recovery_code or "")).upper()
-            if len(password) < 8:
-                raise ValueError("new password must be at least 8 characters")
+            if not (8 <= len(password) <= 128):
+                raise ValueError("new password must be 8-128 characters")
             if not rec0 or not rec0.get("recovery_hash") or not hmac.compare_digest(
                     _pw_hash(code, rec0["recovery_salt"]), rec0["recovery_hash"]):
                 _auth_fail(key); raise ValueError("recovery code doesn't match")
@@ -1486,8 +1494,8 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
         if action == "change_password":
             if not _verified():
                 _auth_fail(key); raise ValueError("username or password doesn't match")
-            if len(str(new_password or "")) < 8:
-                raise ValueError("new password must be at least 8 characters")
+            if not (8 <= len(str(new_password or "")) <= 128):
+                raise ValueError("new password must be 8-128 characters")
             salt = secrets.token_hex(16)
             rec0["salt"], rec0["hash"] = salt, _pw_hash(str(new_password), salt)
             save_home(home)
@@ -1984,7 +1992,7 @@ def settings_action(action, session="", owner_key="", settings=None, profile=Non
         home = load_home(); me = _me_of(home, scope)
         cur = dict(_blank()["settings"]); cur.update(me.get("settings") or {})
         for k, v in (settings or {}).items():
-            if k == "theme" and v in ("aurora", "light", "midnight"): cur[k] = v
+            if k == "theme" and v in ("auto", "aurora", "light", "midnight"): cur[k] = v
             elif k == "style" and v in ("concise", "balanced", "detailed"): cur[k] = v
             elif k in ("voice", "suggestions", "reduced_motion", "notifications"): cur[k] = bool(v)
             elif k == "units" and v in ("metric", "imperial"): cur[k] = v
@@ -2021,7 +2029,7 @@ def settings_action(action, session="", owner_key="", settings=None, profile=Non
                     (me.get("identity") or {}).pop(field, None)
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope))
-def tasks_action(action, session="", owner_key="", index=-1, text=""):
+def tasks_action(action, session="", owner_key="", index=-1, text="", due=""):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
@@ -2029,7 +2037,9 @@ def tasks_action(action, session="", owner_key="", index=-1, text=""):
         if action == "add":
             t = str(text or "").strip()[:200]
             if not t: raise ValueError("task needs text")
-            tasks.append({"text": t, "done": False, "t": _stamp()}); me["tasks"] = tasks[-100:]
+            d = str(due or "").strip()[:16]
+            if d and not re.fullmatch(r"\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2})?", d): raise ValueError("due date must be YYYY-MM-DD")
+            tasks.append({"text": t, "done": False, "t": _stamp(), **({"due": d} if d else {})}); me["tasks"] = tasks[-100:]
         elif action in ("toggle", "delete"):
             if not (0 <= int(index) < len(tasks)): raise ValueError("no task there")
             if action == "toggle": tasks[int(index)]["done"] = not tasks[int(index)].get("done")
@@ -2129,8 +2139,13 @@ def tool_weather(place):
                    f"&latitude={r0['latitude']}&longitude={r0['longitude']}")
     c = w["current"]
     codes={0:"clear sky",1:"mostly clear",2:"partly cloudy",3:"overcast",
-           45:"fog",51:"light drizzle",61:"rain",63:"rain",65:"heavy rain",
-           80:"rain showers",95:"thunderstorm"}
+           45:"fog",48:"rime fog",51:"light drizzle",53:"drizzle",55:"dense drizzle",
+           56:"freezing drizzle",57:"freezing drizzle",61:"light rain",63:"rain",
+           65:"heavy rain",66:"freezing rain",67:"freezing rain",71:"light snow",
+           73:"snow",75:"heavy snow",77:"snow grains",80:"light rain showers",
+           81:"rain showers",82:"violent rain showers",85:"snow showers",
+           86:"snow showers",95:"thunderstorm",96:"thunderstorm with hail",
+           99:"thunderstorm with hail"}
     return (f"{r0['name']}, {r0.get('country','')}: {c['temperature_2m']}°C, "
             f"{codes.get(c['weather_code'],'code '+str(c['weather_code']))}, "
             f"humidity {c['relative_humidity_2m']}%, wind {c['wind_speed_10m']} km/h. "
@@ -2223,13 +2238,13 @@ def tool_research(topic):
     return "\n".join(out)
 def tool_money(me,msg):
     w=me["wallet"]; amounts=[int(a.replace(",","")) for a in re.findall(r"(?:₦|NGN\s*)?([\d,]{4,})",msg)]
-    lines=[f"Devon wallet (in-app coins): ₦{w['balance']:,}; daily claim {'already claimed today' if w.get('last_daily')==_now().strftime('%Y-%m-%d') else 'available (+₦2,500)'}",
+    lines=[f"Devon wallet (in-app coins): 🪙{w['balance']:,}; daily claim {'already claimed today' if w.get('last_daily')==_now().strftime('%Y-%m-%d') else 'available (+2,500 coins)'}",
            "Recent wallet history: "+(", ".join(w.get("history",[])[-5:]) or "none")]
     if amounts:
         goal=max(amounts); gap=max(0,goal-w["balance"])
-        lines.append(f"Arithmetic (calc tool): goal ₦{goal:,} − wallet ₦{w['balance']:,} = gap ₦{gap:,}; "
-                     f"that is ₦{gap/30:,.0f}/day over 30 days or ₦{gap/7:,.0f}/day over 7 days; "
-                     f"daily claims alone (+₦2,500) close it in {gap/2500:.1f} days.")
+        lines.append(f"Arithmetic (calc tool): goal {goal:,} coins − wallet {w['balance']:,} = gap {gap:,}; "
+                     f"that is {gap/30:,.0f} coins/day over 30 days or {gap/7:,.0f} coins/day over 7 days; "
+                     f"daily claims alone (+2,500 coins) close it in {gap/2500:.1f} days.")
     return "\n".join(lines)
 # ---- Planner-JSON + validator ------------------------------------------
 # The brain must return ONE JSON object; anything else is repaired
@@ -3430,6 +3445,33 @@ def _facet_chat(me, msg, low):
                "doors34.refused-compound"
     return None
 
+def _parse_reminder(raw, me):
+    text = str(raw or "").strip()
+    loc, _tz = _local_now(me)
+    due = None
+    day = None
+    m = re.search(r"\b(today|tomorrow)\b", text, re.I)
+    if m:
+        day = loc.date() + datetime.timedelta(days=1 if m.group(1).lower() == "tomorrow" else 0)
+        text = (text[:m.start()] + text[m.end():]).strip(" ,")
+    t = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", text, re.I) or \
+        re.search(r"\b([01]\d|2[0-3]):([0-5]\d)\b", text)
+    hh = mm = None
+    if t:
+        hh = int(t.group(1)); mm = int(t.group(2) or 0)
+        ap = (t.group(3) or "").lower() if t.lastindex and t.lastindex >= 3 else ""
+        if ap == "pm" and hh < 12: hh += 12
+        if ap == "am" and hh == 12: hh = 0
+        text = (text[:t.start()] + text[t.end():]).strip(" ,")
+    text = re.sub(r"^to\s+", "", re.sub(r"\s+", " ", text)).strip()
+    if day is not None or hh is not None:
+        d = day or loc.date()
+        when = datetime.datetime(d.year, d.month, d.day, hh if hh is not None else 9, mm or 0)
+        if day is None and when <= loc.replace(tzinfo=None):
+            when += datetime.timedelta(days=1)
+        due = when.strftime("%Y-%m-%d %H:%M")
+    return text or str(raw or "").strip(), due
+
 def chat(message, session="", owner_key="", idem="", chat_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     scope, is_owner = scope_of(session, owner_key)
@@ -3653,13 +3695,13 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                  "and chat purged too; wallet and home kept)."
                  if removed else "I don't have that stored.")
         tool = "memory.forget"
-    elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", low)):
+    elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", msg, re.I)):
         me["notes"]=(me["notes"]+[{"t":_stamp(),"text":m.group(1)}])[-100:]
         reply,tool = f"Noted: {m.group(1)}", "notes.write"
     elif re.match(r"(my )?notes\b", low):
         reply = "\n".join(f"• {n['text']} ({n['t']})" for n in me["notes"]) or "No notes yet."
         tool="notes.read"
-    elif (m := re.match(r"(?:add task|task|todo)[:\s]+(.+)", low)):
+    elif (m := re.match(r"(?:add task|task|todo)[:\s]+(.+)", msg, re.I)):
         me["tasks"]=(me["tasks"]+[{"text":m.group(1),"done":False,"t":_stamp()}])[-100:]
         reply,tool = f"Task added: {m.group(1)}", "tasks.write"
     elif (m := re.match(r"(?:done|complete|finish)\s+(\d+)", low)):
@@ -3673,44 +3715,54 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         reply = "\n".join(f"{i+1}. {'✔' if t['done'] else '○'} {t['text']}"
                           for i,t in enumerate(me["tasks"])) or "No tasks. Add one: 'add task: …'"
         tool="tasks.read"
-    elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", low)):
-        me["reminders"]=(me["reminders"]+[{"text":m.group(1),"t":_stamp()}])[-100:]
-        reply,tool = f"I'll hold that for you: {m.group(1)}", "reminders.write"
+    elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", msg, re.I)):
+        text, due = _parse_reminder(m.group(1), me)
+        row = {"text": text, "t": _stamp()}
+        if due: row["due"] = due
+        me["reminders"]=(me["reminders"]+[row])[-100:]
+        reply,tool = (f"Reminder set for {due}: {text}" if due else
+                      f"I'll hold that for you (no time parsed — say 'tomorrow 9am' for a timed reminder): {text}"), "reminders.write"
     elif re.match(r"(my )?reminders\b", low):
-        reply = "\n".join("• "+r["text"] for r in me["reminders"]) or "No reminders held."
+        reply = "\n".join("• "+r["text"]+(f" (due {r['due']})" if r.get("due") else "") for r in me["reminders"]) or "No reminders held."
         tool="reminders.read"
-    elif (m := re.match(r"journal[:\s]+(.+)", low)):
+    elif (m := re.match(r"journal[:\s]+(.+)", msg, re.I)):
         me["journal"]=(me["journal"]+[{"t":_stamp(),"text":m.group(1)}])[-200:]
         reply,tool = "Journaled. Future-you will thank present-you.", "journal.write"
     elif re.match(r"(my )?journal\b", low):
         reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
         tool="journal.read"
     elif re.search(r"\b(wallet|balance)\b", low):
-        w=me["wallet"]; reply,tool = f"Wallet: ₦{w['balance']:,}. Say 'daily' to claim, 'slots 500' to play.", "wallet"
+        w=me["wallet"]; reply,tool = f"Wallet: 🪙 {w['balance']:,} coins. Say 'daily' to claim, 'slots 500' to play.", "wallet"
     elif re.match(r"daily\b|claim\b", low):
-        w=me["wallet"]; today=_now().strftime("%Y-%m-%d")
+        w=me["wallet"]; today=_local_now(me)[0].strftime("%Y-%m-%d")
         if w["last_daily"]==today: reply="Daily already claimed today. Come back tomorrow."
         else:
             w["last_daily"]=today; w["balance"]+=2500
             w["history"]=(w["history"]+[f"+2500 daily {today}"])[-50:]
-            reply=f"Daily claimed: +₦2,500 → ₦{w['balance']:,}"
+            reply=f"Daily claimed: +2,500 coins → 🪙 {w['balance']:,}"
         tool="wallet.daily"
     elif (m := re.match(r"slots?\s*(\d+)?", low)):
-        w=me["wallet"]; bet=min(int(m.group(1) or 100), w["balance"])
-        if bet<=0: reply="Wallet empty — claim your daily first."
+        w=me["wallet"]; bet=int(m.group(1) or 100)
+        if bet>w["balance"]:
+            reply=f"That bet ({bet:,} coins) is more than your balance ({w['balance']:,} coins) — I won't silently go all-in. Bet {w['balance']:,} or less."
+        elif bet<=0: reply="Wallet empty — claim your daily first."
         else:
             reels=[random.choice("🍒🍋🔔💎7️⃣") for _ in range(3)]
             mult=10 if len(set(reels))==1 else 2 if len(set(reels))==2 else 0
             delta=bet*mult-bet; w["balance"]+=delta
-            reply=f"{' '.join(reels)} — {'WIN ₦'+format(bet*mult,',') if mult else 'no match'} · wallet ₦{w['balance']:,}"
+            reply=f"{' '.join(reels)} — {'WIN 🪙 '+format(bet*mult,',')+' coins' if mult else 'no match'} · wallet 🪙 {w['balance']:,}"
         tool="game.slots"
     elif re.match(r"flip\b|coin", low):
         reply,tool = random.choice(["Heads 🪙","Tails 🪙"]), "game.flip"
     elif re.match(r"(what.*)?(time|date|day is it)", low):
         loc, tzn = _local_now(me)
         reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
-    elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
-        try: reply=tool_weather(m.group(1).strip(" ?"))
+    elif (m := re.search(r"weather(?:\s+in)?\s*(.*)", low)):
+        place = re.sub(r"\b(where i live|today|tomorrow|now|please)\b", "",
+                       m.group(1)).strip(" ?")
+        place = place or str((me.get("identity") or {}).get("city") or "")
+        try: reply=(tool_weather(place) if place else
+                    "Which city? Teach me once: 'i live in …' and weather just works.")
         except Exception: reply="Weather feed unreachable right now — I won't invent a forecast."
         tool="weather"
     elif re.search(r"\bnews\b|headlines", low):
@@ -3751,7 +3803,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
         nm = (me.get("identity") or {}).get("name")
         reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
-               f"• Wallet ₦{me['wallet']['balance']:,}\n"
+               f"• Wallet 🪙 {me['wallet']['balance']:,} coins\n"
                f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
                f"• Reminders held: {len(me['reminders'])}\n"
                f"• I remember {len(me['facts'])} fact(s) about you.\n"
@@ -3795,15 +3847,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             tool="fallback"
     reply = clean_reply(reply)
     thinking = (job or {}).get("thinking", "") if job else ""
-    if not thinking:
-        route = {"groq.brain": "Read your message with your memory and open tasks in context, then answered with the live brain.",
-                 "memory.write": "Checked for a duplicate, then stored it with provenance.",
-                 "memory.recall": "Read only your stored memory for this account.",
-                 "tasks.write": "Added it to your task list.",
-                 "briefing": "Gathered your tasks, reminders, wallet and memory."}.get(
-                     tool, "Understood the request, checked your home (memory, tasks, chats), and answered from the matching tool.")
-        thinking = ("Steps:\n✓ Understood your message\n✓ " + route +
-                    "\n✓ Saved this turn to your chat")
+    if not thinking and tool not in ("fallback",):
+        thinking = "Route: " + str(tool) + " — real tool result above, saved to your chat."
     shown = ("[secret-shaped message refused, not stored]"
              if _secret_shaped(msg) or _facet_secret(msg) else
              "[forget request — purged from memory]"
@@ -3882,11 +3927,14 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
+    expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
     with _home_lock:
         home=load_home()
         me=home.get("scopes",{}).get(scope) or _blank()
         for k, v in _blank().items(): me.setdefault(k, v)
-        return _state_of(me, scope, is_owner, _username_of(home, scope), chat_id)
+        st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id)
+        if expired: st["session_expired"] = True
+        return st
 
 
 HTML = r"""<!doctype html>
@@ -4110,7 +4158,7 @@ body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b
 <div class="navhead">Doors — tap to run</div>
 <button class="navbtn" data-door="Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me" type="button">🌅 <span class="nl">Do my day</span></button>
 <button class="navbtn" data-door="Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan" type="button">🧩 <span class="nl">Life ops</span></button>
-<button class="navbtn" data-door="Research desk: personal AI agents living on a server — what does the evidence say, and what should I build next?" type="button">🔎 <span class="nl">Research desk</span></button>
+<button class="navbtn" data-door="Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named" type="button">🔎 <span class="nl">Research desk</span></button>
 <button class="navbtn" data-door="Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves" type="button">💰 <span class="nl">Money desk</span></button>
 <button class="navbtn" data-door="Health &amp; study: build me a study day with breaks, movement that fits the weather, and a wind-down" type="button">🌿 <span class="nl">Health &amp; study</span></button>
 <button class="navbtn" data-door="Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft" type="button">🎨 <span class="nl">Create studio</span></button>
@@ -4157,11 +4205,11 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="doors">
 <button class="door d-day" onclick="send('Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me')"><b>🌅 Do my day</b><span>Timed sequence for today &amp; tomorrow</span><em>memory · tasks · weather · news</em></button>
 <button class="door d-life" onclick="send('Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan')"><b>🧩 Life ops</b><span>Errands, brief, weather — nothing dangling</span><em>weather · news · reminders</em></button>
-<button class="door d-research" onclick="send('Research desk: personal AI agents living on a server — what does the evidence say, and what should I build next?')"><b>🔎 Research desk</b><span>Sourced mini-brief, unknowns named</span><em>Hacker News · Wikipedia · live</em></button>
+<button class="door d-research" onclick="send('Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named')"><b>🔎 Research desk</b><span>Sourced mini-brief, unknowns named</span><em>Hacker News · Wikipedia · live</em></button>
 <button class="door d-money" onclick="send('Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves')"><b>💰 Money desk</b><span>Goal → gap → per-day plan, math shown</span><em>wallet · calc · daily claim</em></button>
 <button class="door d-health" onclick="send('Health & study: build me a study day with breaks, movement that fits the weather, and a wind-down')"><b>🌿 Health &amp; study</b><span>Study blocks, movement, sleep — realistic</span><em>weather · journal · tasks</em></button>
 <button class="door d-create" onclick="send('Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft')"><b>🎨 Create studio</b><span>Hooks, outline, caption, checklist</span><em>notes · journal · news</em></button>
-<button class="door d-repo" onclick="send('Repo rescue: check my repos and open issues, plan my next ship before Jan 1, and save the plan')"><b>🛠 Repo rescue</b><span>GitHub evidence → sequenced ship plan</span><em>GitHub connector · issues</em></button>
+<button class="door d-repo" onclick="send('Repo rescue: check my repos and open issues, plan my next ship, and save the plan')"><b>🛠 Repo rescue</b><span>GitHub evidence → sequenced ship plan</span><em>GitHub connector · issues</em></button>
 <button class="door d-memory" onclick="send('Memory vault: audit what you know about me, what changed, and what I should teach you next')"><b>🧠 Memory vault</b><span>What she knows, changed, and lacks</span><em>provenance memory · on disk</em></button>
 </div>
 <p class="muted" style="margin-top:18px">Every door runs live and saves its plan.
@@ -4205,8 +4253,8 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <input class="searchbox" id="artsearch" placeholder="Search artifacts…" aria-label="Search artifacts">
 <div id="artifacts"></div><div id="jobs"></div></section></section>
 <section class="page" id="page-tasks"><section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
-<section class="card"><h2>Wallet</h2><div class="big" id="wallet">₦—</div>
-<div class="rowbtns"><button class="mini" id="dailybtn" type="button">Claim daily ₦2,500</button>
+<section class="card"><h2>Wallet</h2><div class="big" id="wallet">🪙 — coins</div>
+<div class="rowbtns"><button class="mini" id="dailybtn" type="button">Claim daily 2,500 coins</button>
 <button class="mini" id="slotsbtn" type="button">Play slots · 500</button></div></section></section>
 <section class="page" id="page-memory"><section class="card"><h2>What Devon remembers</h2><div id="facts"></div>
 <div class="rowbtns"><input id="newfact" placeholder="Teach Devon a fact…" style="flex:1;padding:10px" aria-label="Teach Devon a fact">
@@ -4344,22 +4392,22 @@ function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.sugg
 function startThinking(turnId){const row=add("Working it live…","devon","inflight");
  row.dataset.turn=turnId||("ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
  row.dataset.thinkstate="thinking";
- const steps=["✓ Understood your message","… Gathering evidence","… Planning the reply"];
+ const t0=Date.now();
  const paint=()=>{if(row.dataset.settled)return;
-  row.innerHTML=md("Working it live…")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">'+esc(steps.join("\n"))+"</div></details>"};
+  const secs=Math.round((Date.now()-t0)/1000);
+  row.innerHTML=md("Working it live… ("+secs+"s)")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">Real steps appear here when the job finishes — no fake progress.</div></details>"};
  paint();
- const t1=setTimeout(()=>{steps[1]="✓ Gathered evidence";paint()},2500);
- const t2=setTimeout(()=>{steps[2]="… Writing the reply";paint()},6000);
+ const t1=setInterval(paint,1000);const t2=t1;
  return{row,
   settle(reply,suggestions,thinking){if(row.dataset.settled)return false;
-   row.dataset.settled="1";row.dataset.thinkstate="settled";clearTimeout(t1);clearTimeout(t2);
+   row.dataset.settled="1";row.dataset.thinkstate="settled";clearInterval(t1);
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
    row.innerHTML=md(text)+thinkHtml(thinking);
    appendSuggests(row,opts);appendDevonActions(row,text);
    maybeScroll("devon");return true},
   fail(message){if(row.dataset.settled)return false;
-   row.dataset.settled="1";row.dataset.thinkstate="settled";clearTimeout(t1);clearTimeout(t2);
+   row.dataset.settled="1";row.dataset.thinkstate="settled";clearInterval(t1);
    row.innerHTML=md(message);maybeScroll("devon");return true}}}
 function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn="'+CSS.escape(String(turnId))+'"]');
  if(!row||row.dataset.thinkstate!=="thinking"||row.dataset.settled)return false;
@@ -4380,9 +4428,10 @@ function render(st){if(!st)return;lastState=st;applySettings(st);
  const rem=(st.reminders||[]).map((r,i)=>'<div class="item">⏰ '+esc(r.text)+' <button class="mini" data-delrem="'+((st.reminders_offset||0)+i)+'">✕</button></div>').join("");
  document.getElementById("tasks").innerHTML=(open+rem||'<div class="item muted">No tasks yet.</div>')
   +'<div class="rowbtns"><input id="newtask" placeholder="Add a task…" style="flex:1;padding:10px" aria-label="Add a task">'
+  +'<input id="newtaskdue" type="date" style="padding:10px" aria-label="Due date (optional)">'
   +'<button class="mini" id="addtask">Add</button><button class="mini" id="cleardone">Clear done</button></div>';
  wireTasks();
- document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
+ document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  account=st.account||null;
  renderArtifacts(st); renderNotes(st); renderSettings(st);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
@@ -4449,7 +4498,7 @@ async function renderDevices(force){const el=document.getElementById("devices");
    +'<div class="muted">bound '+esc(v.bound)+' · last seen '+esc(v.last_seen)+'</div>'
    +'<button class="mini" data-revdev="'+esc(v.id)+'">Revoke phone</button></div>').join("");
   el.innerHTML='<h3>Your phones</h3>'+(rows||'<p class="muted">No phone bound yet.</p>')
-   +'<div class="rowbtns"><input id="dev-name" placeholder="Phone name (e.g. Tecno)" style="flex:1;padding:10px">'
+   +'<div class="rowbtns"><input id="dev-name" placeholder="Phone name (e.g. My phone)" style="flex:1;padding:10px">'
    +'<button class="smallbtn" type="button" id="dev-bind">Bind this phone</button></div>'
    +'<p class="muted">One account per phone. Binding a phone already on another account is refused; transfer from the new phone with password/recovery and revoke the old one here.</p>';
   if(keepName)document.getElementById("dev-name").value=keepName;
@@ -4489,8 +4538,10 @@ async function authGoInner(action){if(inflight){toast("Wait for Devon to finish 
    headers:{"content-type":"application/json"},body:JSON.stringify(body)});
   const d=await r.json();if(d.error)throw new Error(d.error);
   if(action==="logout"||action==="logout_all"){localStorage.removeItem("devon-auth");
+   localStorage.setItem("devon-recognize","off");
    sid=d.state.session||"";localStorage.setItem("devon-sid",sid)}
-  else{sid=d.session;localStorage.setItem("devon-auth",sid)}
+  else{sid=d.session;localStorage.setItem("devon-auth",sid);
+   localStorage.removeItem("devon-recognize")}
   render(d.state);showStateChat(d.state);scrollToChat(true);
   add((action==="logout"||action==="logout_all")?"Logged out — you're a guest again. Your account chats are safe."
    :"Welcome"+(action==="register"?" aboard":" back")+", "+d.username+" — your chats and memory are yours now.",
@@ -4507,11 +4558,13 @@ function renderThreads(threads){const el=document.getElementById("chatside");
  el.innerHTML='<div class="muted" style="margin:2px 4px 8px">'
   +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
   +'<input id="threadsearch" class="searchbox" placeholder="Filter chats…" aria-label="Filter chats" value="'+esc(threadFilter)+'">'
-  +(threads.some(t=>t.pinned)?'<div class="threadgroup">Pinned</div>':"")
+  +(threads.length?"":'<div class="item muted">No chats yet — start one and it lands here.</div>')
+  +(threads.some(t=>t.pinned&&!t.archived)?'<div class="threadgroup">Pinned</div>':"")
   +threads.filter(t=>t.pinned&&!t.archived).map(threadRow).join("")
-  +'<div class="threadgroup">Recent</div>'
+  +(threads.some(t=>!t.pinned&&!t.archived)?'<div class="threadgroup">Recent</div>':"")
   +threads.filter(t=>!t.pinned&&!t.archived).map(threadRow).join("")
-  +(threads.some(t=>t.archived)?'<div class="threadgroup">Archived</div>'+threads.filter(t=>t.archived).map(threadRow).join(""):"");
+  +(threads.some(t=>t.archived)?'<div class="threadgroup">Archived ('+threads.filter(t=>t.archived).length+') — tap 🗄 to restore</div>':"")
+  +threads.filter(t=>t.archived).map(threadRow).join("");
  const ts=document.getElementById("threadsearch");
  if(ts)ts.oninput=()=>{threadFilter=ts.value;renderThreads(threads);
   const n=document.getElementById("threadsearch");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
@@ -4802,9 +4855,11 @@ function download(name,text,type){const a=document.createElement("a");
 function applySettings(st){const set=st.settings||{},idn=st.identity||{};
  if(idn.language){document.documentElement.lang=idn.language;
   document.documentElement.dir=["ar","he","fa","ur"].includes(idn.language)?"rtl":"ltr"}
- document.body.classList.toggle("light",set.theme==="light");
+ const osLight=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches;
+ const osReduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ document.body.classList.toggle("light",set.theme&&set.theme!=="auto"?set.theme==="light":osLight);
  document.body.classList.toggle("midnight",set.theme==="midnight");
- document.body.classList.toggle("reduced",!!set.reduced_motion);
+  document.body.classList.toggle("reduced",set.reduced_motion!=null?!!set.reduced_motion:osReduced);
  if(typeof set.voice==="boolean"&&set.voice!==window._srvVoice){window._srvVoice=set.voice;ttsOn=set.voice;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts()}
  const ob=document.getElementById("onboard");
  if(ob)ob.classList.toggle("open",!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done");}
@@ -4826,7 +4881,8 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   +'<button class="mini" data-artcont="'+esc(a.id)+'">Continue</button>'
   +'<button class="mini" data-artdel="'+esc(a.id)+'">Delete</button>'
   +'<button class="mini" data-artclose="'+esc(a.id)+'">Close</button></div></details>').join("")
-  :'<div class="item muted">No artifacts yet — finish a door job, or Save artifact on any reply.</div>';
+  :(qv?'<div class="item muted">No artifacts match “'+esc(qv)+'” — clear the search to see all.</div>'
+   :'<div class="item muted">No artifacts yet — finish a door job, or Save artifact on any reply.</div>');
  el.querySelectorAll("details[data-artid]").forEach(d=>d.addEventListener("toggle",()=>{
   if(d.open)openArtifacts.add(d.dataset.artid);else openArtifacts.delete(d.dataset.artid)}));
  el.querySelectorAll("[data-artclose]").forEach(b=>b.onclick=()=>{
@@ -4853,7 +4909,7 @@ function wireTasks(){document.querySelectorAll("[data-task]").forEach(c=>c.oncha
  const add=document.getElementById("addtask");
  const addTask=async()=>{const el=document.getElementById("newtask"),v=el.value.trim();
   if(!v||el.dataset.busy)return;el.dataset.busy="1";
-  try{await apiPost("/api/tasks",{action:"add",text:v});
+  try{await apiPost("/api/tasks",{action:"add",text:v,due:(document.getElementById("newtaskdue")||{}).value||""});
    const n=document.getElementById("newtask");if(n&&n.value.trim()===v)n.value=""}
   catch(err){toast(err.message)}finally{delete el.dataset.busy}};
  if(add){add.onclick=addTask;
@@ -4887,7 +4943,7 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
    +cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")",id.language||"")).join("")+'</select></label>'
   +'<label>Currency<select id="set-currency">'+opt("","Choose currency…",id.currency||"")
    +cat.currencies.map(c=>opt(c,c,id.currency||"")).join("")+'</select></label>'
-  +'<label>Theme<select id="set-theme">'+["aurora","light","midnight"].map(t=>opt(t,t,set.theme)).join("")+'</select></label>'
+  +'<label>Theme<select id="set-theme">'+["auto","aurora","light","midnight"].map(t=>opt(t,t==="auto"?"auto (follow phone)":t,set.theme)).join("")+'</select></label>'
   +'<label>Reply style<select id="set-style">'+["concise","balanced","detailed"].map(t=>opt(t,t,set.style)).join("")+'</select></label>'
   +'<label>Units<select id="set-units">'+opt("metric","Metric (km, °C, kg)",set.units)+opt("imperial","Imperial (mi, °F, lb)",set.units)+'</select></label>'
   +'<label>Date format<select id="set-datefmt">'+opt("dmy","31/12/2026",set.date_format)+opt("mdy","12/31/2026",set.date_format)+opt("ymd","2026-12-31",set.date_format)+'</select></label>'
@@ -5000,7 +5056,7 @@ document.getElementById("paletteq").addEventListener("input",e=>{
   const hits=d.hits||[];
   document.getElementById("palettehits").innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-phit="'+i+'"><b>'
    +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
-   :'<div class="item muted">No hits.</div>';
+   :'<div class="item muted">No hits — try fewer words, or ask Devon in chat.</div>';
   document.querySelectorAll("[data-phit]").forEach(b=>b.onclick=()=>{const h=hits[+b.dataset.phit];
    closePalette();
    if(h.kind==="chat"&&h.id)selectChat(h.id);
@@ -5032,7 +5088,7 @@ document.getElementById("globalsearch").addEventListener("input",e=>{
   const hits=d.hits||[];
   document.getElementById("searchhits").innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-hit="'+i+'"><b>'
    +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
-   :'<div class="item muted">No hits.</div>';
+   :'<div class="item muted">No hits — try fewer words, or ask Devon in chat.</div>';
   document.querySelectorAll("[data-hit]").forEach(b=>b.onclick=()=>{const h=hits[+b.dataset.hit];
    if(h.kind==="chat"&&h.id)selectChat(h.id);
    else if(h.kind==="artifact"){showPage("artifacts");
@@ -5062,8 +5118,13 @@ loadLocale().then(async cat=>{
    :"Filled from your phone timezone/language — pick your country, state and city.";
  }catch(e){document.getElementById("ob-detectmsg").textContent="Pick your country, state, city, timezone and language."}
 }).catch(()=>{});
-document.getElementById("ob-skip").onclick=()=>{localStorage.setItem("devon-onboard","done");
- document.getElementById("onboard").classList.remove("open");toast("Skipped — Devon is yours as a guest. Start chat when ready.")};
+document.getElementById("ob-skip").onclick=async()=>{localStorage.setItem("devon-onboard","done");
+ document.getElementById("onboard").classList.remove("open");
+ const gv=id=>(document.getElementById(id)||{}).value||"";
+ try{await apiPost("/api/settings",{action:"update",profile:{
+  country:gv("ob-country"),state:gv("ob-state"),city:gv("ob-city"),
+  timezone:gv("ob-tz"),language:gv("ob-lang")}})}catch(e){}
+ toast("Skipped — Devon kept your detected place, timezone and language.")};
 document.getElementById("ob-save").onclick=async()=>{try{
  await apiPost("/api/settings",{action:"update",profile:{
   name:document.getElementById("ob-name").value,country:document.getElementById("ob-country").value,
@@ -5186,9 +5247,11 @@ else document.body.dataset.scene="landing";
 
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
- const st=await r.json();render(st);
- showStateChat(st);
- if(!st.account&&!_devTried){_devTried=true;recognizeDevice(false)}
+ const st=await r.json();
+ if(st.session_expired){localStorage.removeItem("devon-auth");
+  toast("Session expired — log in again, your account home is safe.")}
+ render(st);showStateChat(st);
+ if(!st.account&&!_devTried&&localStorage.getItem("devon-recognize")!=="off"){_devTried=true;recognizeDevice(false)}
  if(location.hash&&location.hash!=="#/landing")
   showPage(location.hash.replace(/^#\//,""),true);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
@@ -5360,7 +5423,7 @@ class H(BaseHTTPRequestHandler):
             elif path == "/api/tasks":
                 self._json(200, tasks_action(d.get("action", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
-                           d.get("index", -1), d.get("text", "")))
+                           d.get("index", -1), d.get("text", ""), d.get("due", "")))
             elif path == "/api/notes":
                 self._json(200, notes_action(d.get("action", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
