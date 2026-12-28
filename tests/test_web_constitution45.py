@@ -1,0 +1,119 @@
+import os,re,shutil,subprocess,tempfile,unittest
+os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
+IDB_FAKE="""
+const _idbStore={};
+function _req(v){const q={result:v};queueMicrotask(()=>q.onsuccess&&q.onsuccess());return q}
+global.indexedDB={open:(name,v)=>{const r={result:{createObjectStore:()=>{},
+ transaction:(s,mode)=>({objectStore:()=>({get:k=>_req(_idbStore[k]),
+  put:(val,k)=>{if(global._failPut===k){global._failPut=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(_idbStore[k]=val)},delete:k=>_req(delete _idbStore[k])})})}};
+ queueMicrotask(()=>{r.onupgradeneeded&&r.onupgradeneeded();r.onsuccess&&r.onsuccess()});return r}};
+const _handlers={};
+global.self={addEventListener:(t,f)=>_handlers[t]=f,registration:{showNotification:async()=>{}},
+ clients:{matchAll:async()=>[]},skipWaiting:()=>{}};
+global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),keys:async()=>[],
+ delete:async()=>true,match:async()=>null};
+let _posts=[];
+global.fetch=async(u,opt)=>{_posts.push(JSON.parse(opt.body));
+ return{ok:true,json:async()=>({results:JSON.parse(opt.body).ops.map(()=>({status:"done"}))})}};
+"""
+class Web45(unittest.TestCase):
+ def test_strings(self):
+  self.assertIn("staleempty+exoticname+flushowner+tombowner+appendveto-v45",SRC)
+  self.assertIn("preserveguard+preflip+staleowner+exoticid-v44",SRC)
+  self.assertIn("staleempty+tombowner flush-to-empty",SRC)
+  self.assertIn("staleempty+tombowner quar-only disposal",SRC)
+  self.assertIn("staleempty reguard proven-empty",SRC)
+  self.assertIn("exoticname identity-only",SRC)
+  self.assertIn("flushowner+tombowner: unguarded tag!=session",SRC)
+  self.assertIn("const C='devon-v27';",SRC)
+ def test_parse(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
+  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
+   with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
+    f.write(js);path=f.name
+   r=subprocess.run([node,"--check",path],capture_output=True,text=True,timeout=30)
+   self.assertEqual(r.returncode,0,name+": "+r.stderr[:500])
+ def test_execution(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  js=IDB_FAKE+sw+"""
+(async()=>{
+ const assert=(c,m)=>{if(!c)throw new Error(m)};
+ const msg=async d=>{let w;_handlers.message({data:d,source:{postMessage:()=>{}},waitUntil:p=>w=p});await w};
+ let seq=Date.now()*1000;const nx=()=>seq+=10000;
+ const reset=()=>{delete _idbStore.switchseq;delete _idbStore.switchsession;
+  delete _idbStore.switchapplied;delete _idbStore.outboxblocked;
+  delete _idbStore.outboxblocked2;delete _idbStore.outboxblocked3;_posts=[]};
+ const ids=()=>_idbStore.outbox.map(m=>m.op_id);
+ // staleempty+tombowner flush-to-empty: tag nulled, crafted guarded box dropped
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await flushOutbox();
+ assert(_posts.length===1&&_idbStore.outbox.length===0,"flush empty");
+ _idbStore.outbox=[{op_id:"x"}];_idbStore.outboxblocked="1";
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["y"]',"flush-empty stale tag "+ids());
+ // staleempty quar-only write-fail: tag nulled unconditional
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.outbox=[{op_id:1n}];global._failPut="outbox";
+ await flushOutbox();
+ _idbStore.outbox=[{op_id:"x"}];_idbStore.outboxblocked="1";
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["y"]',"quar stale tag "+ids());
+ // exoticname: throwing-name + revoked-proxy distinct, dup deduped
+ reset();_idbStore.session="B";_idbStore.outbox=[];
+ const mk=()=>{const f=()=>1;Object.defineProperty(f,"name",
+  {get(){throw new Error("name")}});return f};
+ const f1=mk(),f2=mk();
+ const r1=Proxy.revocable(()=>1,{});r1.revoke();
+ const r2=Proxy.revocable(()=>2,{});r2.revoke();
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:f1},{op_id:f1},
+  {op_id:f2},{op_id:r1.proxy},{op_id:r2.proxy}],seq:nx()});
+ assert(_idbStore.outbox.length===2,"exoticname ids "+_idbStore.outbox.length); // revoked ser-quarantined, throwing-name distinct
+ // flushowner: crafted session divergence clears, never POSTs
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.session="C";
+ let threw=false;try{await flushOutbox()}catch(e){threw=true}
+ assert(threw&&_posts.length===0&&_idbStore.outbox.length===0,
+  "flushowner clear no POST");
+ // legit same-owner flush still POSTs
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="B","legit flush");
+ // appendveto: known-cross append drops base, no relabel cross POST
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"A",outbox:[{op_id:"a1"}],seq:nx()});
+ _idbStore.session="B";
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"b2"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["b2"]',"appendveto "+ids());
+ // tombowner flush-to-empty write-fail: crafted session never re-POSTs
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ global._failPut="outbox";await flushOutbox();
+ assert(_posts.length===1&&_idbStore.outbox.length===1,"tomb setup");
+ _idbStore.session="C";let t2=false;
+ try{await flushOutbox()}catch(e){t2=true}
+ assert(t2&&_posts.length===1&&_idbStore.outbox.length===0,"tomb flush clear");
+ // non-array crafted box: flush quar disposal, no wedge
+ reset();_idbStore.session="B";_idbStore.outbox="crafted";
+ await flushOutbox();
+ assert(Array.isArray(_idbStore.outbox)&&_idbStore.outbox.length===0,"non-array quar");
+ console.log("web45 execution ok");
+})().catch(e=>{console.error(e);process.exit(1)});
+"""
+  with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
+   f.write(js);path=f.name
+  r=subprocess.run([node,path],capture_output=True,text=True,timeout=30)
+  self.assertEqual(r.returncode,0,r.stderr[:1000]+r.stdout[:500])
+  self.assertIn("web45 execution ok",r.stdout)
+if __name__=="__main__":unittest.main()
