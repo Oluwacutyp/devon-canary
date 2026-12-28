@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v6-research-money-health-life")
+                         "doors-v7-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v20-doors6"', src)
-        self.assertIn('"doors-v6-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v21-doors7"', src)
+        self.assertIn('"doors-v7-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -1040,3 +1040,190 @@ class Doors6Breaker(unittest.TestCase):
         self.say("pause subscription netflix")
         self.assertEqual(self.say("undo resume")["tool"],
                          "undo")
+
+class Doors7(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_budget_warning_future_expense_excluded(self):
+        self.say("expense food 17000")
+        r = self.say("budget food 20000 monthly")
+        b = r["state"]["doors"]["money"]["budgets"][0]
+        self.assertEqual((b["pct_used"], b["status"], b["over"]),
+                         (85, "warning", False))
+        self.assertTrue(any("budget warning" in str(c) for c in
+                            r["state"]["doors"]["life"]["conflicts"]))
+        me = app._sanitize_me({"money": [
+            {"kind": "expense", "label": "food", "amount": 9000,
+             "id": "abcd1234", "t": "2999-01-01 00:00 UTC"},
+            {"kind": "budget", "label": "food", "amount": 20000,
+             "id": "abcd5678"}]}, "guest:x")
+        mm = app._money_math(me)
+        self.assertEqual(mm["spent_30d"], 0)
+        self.assertEqual(mm["future_expense_excluded"], 9000)
+        self.assertEqual(mm["budgets"][0]["spent_30d"], 0)
+    def test_research_dependency_active_effort(self):
+        self.say("research solar panels")
+        self.say("research battery costs")
+        self.say("research solar panels effort 90 minutes")
+        self.say("research battery costs effort 60 minutes")
+        r = self.say("research solar panels depends on battery costs")
+        q = r["state"]["doors"]["research"]
+        self.assertEqual(q["queue_effort_minutes"], 150)
+        self.assertEqual(q["active_effort_minutes"], 60)
+        self.assertEqual(q["blocked_effort_minutes"], 90)
+        self.assertTrue(any(x["blocked_by_dependency"]
+                            for x in q["pending_queue"]))
+        self.assertEqual(self.say(
+            "research battery costs depends on solar panels")
+            ["tool"], "research.refused")
+        self.say("undo dependency")
+        q = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(q["active_effort_minutes"], 150)
+    def test_caffeine_blood_sugar(self):
+        r = self.say("caffeine 200mg")
+        self.assertEqual(r["state"]["doors"]["health"]
+                         ["caffeine_recent_mg"], 200)
+        r = self.say("blood sugar 5.5 mmol/l")
+        self.assertEqual(r["state"]["doors"]["health"]
+                         ["blood_sugar_latest_mg_dl"], 99)
+        self.assertEqual(self.say("blood sugar 10")["tool"],
+                         "health.refused")
+        self.say("undo caffeine")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["caffeine_recent_mg"], 0)
+        self.assertEqual(h["blood_sugar_latest_mg_dl"], 99)
+    def test_capacity_actual_variance(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.say("task alpha takes 45 minutes")
+        self.say("task beta takes 2 hours")
+        r = self.say("capacity today 2 hours")
+        life = r["state"]["doors"]["life"]
+        self.assertEqual(life["capacity_minutes"], 120)
+        self.assertEqual(life["capacity_remaining_minutes"], -45)
+        self.assertTrue(life["over_capacity"])
+        self.assertTrue(any("over capacity" in str(c) for c in
+                            life["conflicts"]))
+        r = self.say("task alpha took 60 minutes")
+        self.assertIn("variance +15", r["reply"])
+        self.assertEqual(r["state"]["doors"]["life"]
+                         ["task_actuals"][0]["variance_minutes"], 15)
+        self.say("undo actual"); self.say("undo capacity")
+        life = self.say("plan my day")["state"]["doors"]["life"]
+        self.assertEqual(life["task_actuals"], [])
+        self.assertEqual(life["capacity_minutes"], 0)
+    def test_doors7_guards(self):
+        self.say("add task alpha")
+        self.say("research solar panels")
+        for t in ("task alpha took 30 minutes tomorrow",
+                  "caffeine 200mg and slept 5 hours",
+                  "capacity today 4 hours and add task beta",
+                  "research solar panels depends on solar panels",
+                  "what is my caffeine 200mg?",
+                  "she had 200mg caffeine"):
+            self.say(t)
+        st = self.say("my money")["state"]
+        self.assertEqual(st["doors"]["life"]["task_actuals"], [])
+        self.assertEqual(st["doors"]["health"]["entries"], 0)
+        self.assertEqual(st["doors"]["life"]["capacity_minutes"], 0)
+        self.assertEqual(len(st["tasks"]), 1)
+
+class Doors7Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_cycle3_and_effort_partition(self):
+        for q in ("alpha topic", "beta topic", "gamma topic"):
+            self.say("research " + q)
+            self.say(f"research {q} effort 30 minutes")
+        self.say("research alpha topic depends on beta topic")
+        self.say("research beta topic depends on gamma topic")
+        self.assertEqual(self.say(
+            "research gamma topic depends on alpha topic")["tool"],
+            "research.refused")
+        self.say("snooze research alpha topic until tomorrow")
+        q = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(q["active_effort_minutes"]
+                         + q["snoozed_effort_minutes"]
+                         + q["blocked_effort_minutes"],
+                         q["queue_effort_minutes"])
+        self.assertEqual(self.say(
+            "research alpha topic depends on beta topic?")["tool"]
+            != "research.dependency", True)
+        self.say("research alpha topic does not depend on beta topic")
+        self.assertEqual(self.say("my research")["state"]["doors"]
+                         ["research"]["logged"], 3)
+    def test_future_expense_and_nested_budget(self):
+        r = self.say("expense food 9000 tomorrow")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["current"], mm["spent_30d"],
+                          mm["future_expense_excluded"]),
+                         (100000, 0, 9000))
+        self.say("expense food court 17000")
+        self.say("budget food 20000 monthly")
+        r = self.say("budget food court 20000 monthly")
+        budgets = {b["label"]: b for b in
+                   r["state"]["doors"]["money"]["budgets"]}
+        self.assertEqual(budgets["food"]["spent_30d"], 0)
+        self.assertEqual(budgets["food court"]["spent_30d"], 17000)
+        self.assertEqual(self.say("budget secret 20000 monthly")
+                         ["tool"], "money.refused")
+    def test_rule_guard_new_doors(self):
+        self.say("ask before logging caffeine")
+        self.assertEqual(self.say("caffeine 200mg")["tool"],
+                         "rules.blocked")
+        self.say("never log task actual")
+        self.say("add task alpha")
+        self.assertEqual(self.say("task alpha took 30 minutes")
+                         ["tool"], "rules.blocked")
+        self.say("never schedule capacity")
+        self.assertEqual(self.say("capacity today 4 hours")["tool"],
+                         "rules.blocked")
+        self.say("never spend on food")
+        self.assertEqual(self.say("budget food 20000 monthly")
+                         ["tool"], "rules.blocked")
+    def test_malformed_actual_no_junk_task(self):
+        self.say("add task alpha")
+        for t in ("task alpha took 1.5 hours",
+                  "task alpha took -30 minutes",
+                  "task alpha took 30 minutes?"):
+            self.say(t)
+        st = self.say("my money")["state"]
+        self.assertEqual(len(st["tasks"]), 1)
+        self.assertEqual(st["doors"]["life"]["task_actuals"], [])
+    def test_undo_qualified_forget_my_receipts(self):
+        self.say("caffeine 200mg"); self.say("blood sugar 95")
+        self.say("undo health caffeine")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["caffeine_recent_mg"], 0)
+        self.assertEqual(h["blood_sugar_latest_mg_dl"], 95)
+        self.say("capacity today 4 hours")
+        self.say("undo capacity today")
+        self.assertEqual(self.say("my money")["state"]["doors"]
+                         ["life"]["capacity_minutes"], 0)
+        self.say("caffeine 100mg")
+        r = self.say("forget my caffeine")
+        self.assertFalse(any(x["action"] == "health.caffeine"
+                             for x in r["state"]["receipts"]))
+        self.say("budget food 20000 monthly")
+        r = self.say("forget budget food")
+        self.assertFalse(any(x["action"] == "money.budget"
+                             for x in r["state"]["receipts"]))
+    def test_sanitize_pct_decimal(self):
+        self.say("expense food 15999")
+        b = self.say("budget food 20000 monthly")["state"]["doors"] \
+            ["money"]["budgets"][0]
+        self.assertEqual((b["pct_used"], b["status"]), (79, "ok"))
+        self.assertEqual(self.say("blood sugar 95.5")["tool"],
+                         "health.refused")
+        me = app._sanitize_me({
+            "health": [{"kind": "blood_sugar", "text": "bs",
+                        "value": 95.5, "id": "abcd1234"}],
+            "research": [{"query": "q",
+                          "status": "research_unavailable_no_source_door",
+                          "depends_on": "q", "id": "abcd5678"}]},
+            "guest:x")
+        self.assertEqual(me["health"], [])
+        self.assertEqual(me["research"][0]["depends_on"], "")

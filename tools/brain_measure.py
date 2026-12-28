@@ -18,7 +18,7 @@ import argparse, datetime, hashlib, json, os, pathlib, re, secrets, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v20-doors6"
+DAY = "today-board-v21-doors7"
 CHECK_NAMES = ["chain_order_gemini_groq", "legs_structure_fresh",
                "live_consistency", "blocker_consistency",
                "state_surface", "stamp_stable_after_checks"]
@@ -109,7 +109,7 @@ def _gate_ok(health, expected):
             and health.get("brain_operator")
             == "brain-operator-stage-v1"
             and health.get("doors")
-            == "doors-v6-research-money-health-life"
+            == "doors-v7-research-money-health-life"
             and health.get("submission") == "submission-rehearsal-v2-brain-stage"
             and health.get("operator") == "operator-runbook-v2-brain-stage"
             and health.get("automation") == "automation-wake-v1"

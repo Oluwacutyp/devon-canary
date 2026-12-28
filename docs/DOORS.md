@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v20 doors6)
+# Doors — research / money / health / life-day (v21 doors7)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v20-doors6`,
-`doors: doors-v6-research-money-health-life`. State: `state.doors`,
+`day: today-board-v21-doors7`,
+`doors: doors-v7-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -165,3 +165,20 @@ verdict) and `took my medication` / `missed my medication`
 48h counts; tracking not diagnosis. Life:
 `task ship fix takes 45 minutes` estimate, open non-deferred
 total in surface/plan, undo restores.
+
+## Doors7 additions
+
+Money: budgets carry `pct_used` + `status` ok/warning (>=80% of
+cap)/over, warning named in conflicts/next-moves; future-dated
+expenses are excluded from spent-30d/budget/runway and named in
+`future_expense_excluded` (undated still counted recent, named).
+Research: `research X depends on Y` exact-or-ambiguous, self/cycle
+refused, blocked rows named `blocked_by_dependency` and skipped
+in next moves; queue effort splits active vs snoozed vs blocked
+(total kept), still named unavailable, never faked. Health:
+`caffeine 200mg` (1-2000mg, 48h total) and `blood sugar 95` /
+`blood sugar 5.5 mmol/l` (converted mg/dL, 20-600, no threshold
+verdict); tracking not diagnosis. Life: `capacity today 4 hours`
+vs open non-deferred estimates (remaining/over-capacity named in
+surface/conflicts/next-moves/plan) and `task alpha took 60
+minutes` actual vs estimate variance; undo/forget precise.
