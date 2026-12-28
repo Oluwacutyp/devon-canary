@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v26-coding-design-research-money-health-life")
+                         "doors-v27-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v41-doors26"', src)
-        self.assertIn('"doors-v26-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v42-doors27"', src)
+        self.assertIn('"doors-v27-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -5268,3 +5268,156 @@ class Doors26Breaker(unittest.TestCase):
         self.assertEqual(self.say("confirm clear task clear alpha stage active")["tool"], "rules.blocked")
         self.setUp(); self.say("research solar"); self.say("research solar freshness fresh"); self.say("never freshness")
         self.assertEqual(self.say("confirm clear research solar clear freshness")["tool"], "research.freshness")
+class Doors27(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_interest_lifecycle(self):
+        self.assertEqual(self.say("interest travel 20000")["tool"], "money.interest")
+        self.assertEqual(self.say("interest travel 20000")["tool"], "money.dedupe")
+        r = self.say("received interest travel 2000")
+        self.assertEqual(r["tool"], "money.interest_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received interest travel 19000")["tool"], "money.refused")
+        self.say("received interest travel")
+        self.assertEqual(self.say("received interest travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("interest travel 20000")["tool"], "money.interest")
+        self.say("undo interest travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["interest_remaining_total"], 0)
+        self.say("forget interest travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["interests"], []); self.assertEqual(mm["current"], 100000)
+    def test_interest_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("interest travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase interest travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("interest pending while under floor" in c for c in life["conflicts"]))
+    def test_research_reliability(self):
+        self.say("research solar")
+        r = self.say("research solar reliability dubious")
+        self.assertEqual(r["tool"], "research.reliability")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_reliabilities"], {"dubious": 1})
+        self.assertEqual(self.say("research solar reliability dubious")["tool"], "research.dedupe")
+        self.say("research solar clear reliability")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_reliabilities"], {})
+        self.say("undo reliability")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_reliabilities"], {"dubious": 1})
+        self.say("research solar reliability clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_reliabilities"], {})
+        self.say("undo reliability dubious")
+        self.say("forget reliability dubious")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_reliabilities"], {})
+    def test_reliability_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "reliability": "plausible", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["reliability"], "plausible")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["reliability"], "plausible")
+    def test_palm(self):
+        self.assertEqual(self.say("palm 20cm")["tool"], "health.palm")
+        self.assertEqual(self.say("palm 20cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("palm 20.5cm")["tool"], "health.palm")
+        self.assertEqual(self.say("palm 10cm")["tool"], "health.refused")
+        self.assertEqual(self.say("palm 30cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["palm_latest_cm"], 20.5); self.assertEqual(h["palm_avg_recent_cm"], 20.2)
+        self.say("undo palm 20.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["palm_latest_cm"], 20.0)
+        self.say("forget palm")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["palm_latest_cm"])
+    def test_task_assignee(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha assignee self")["tool"], "life.task_assignee")
+        self.say("task beta assignee other")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["assignee_counts"], {"self": 1, "other": 1})
+        self.assertTrue(any("self assignee first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear assignee")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["assignee_counts"], {"other": 1})
+        self.say("undo task assignee alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["assignee_counts"], {"self": 1, "other": 1})
+        self.say("forget assignee self")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["assignee_counts"], {"other": 1})
+    def test_rule_guards_doors27(self):
+        self.say("never interest")
+        self.assertEqual(self.say("interest travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm interest interest travel 20000")["tool"], "money.interest")
+        self.say("never received")
+        self.assertEqual(self.say("received interest travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received interest travel")["tool"], "money.interest_received")
+        self.say("research solar"); self.say("never reliability")
+        self.assertEqual(self.say("research solar reliability dubious")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm reliability research solar reliability dubious")["tool"], "research.reliability")
+        self.say("never palm")
+        self.assertEqual(self.say("palm 20cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm palm palm 20cm")["tool"], "health.palm")
+        self.say("add task alpha"); self.say("never assignee")
+        self.assertEqual(self.say("task alpha assignee self")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm assignee task alpha assignee self")["tool"], "life.task_assignee")
+    def test_sanitize_doors27_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "palm", "text": "palm 20cm", "value": 21, "id": "abcd1234"},
+                       {"kind": "palm", "text": "palm 20cm", "value": 20, "id": "abcd5678"},
+                       {"kind": "palm", "text": "palm 20cm", "value": 20, "id": "abcd9012"},
+                       {"kind": "palm", "text": "palm 10cm", "value": 10, "id": "abcd3456"}],
+            "money": [{"kind": "interest", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "interest", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "reliability": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "assignee": "huge"}, {"text": "beta", "assignee": "self"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["interests"]), 1)
+        self.assertEqual(mm["interests"][0]["label"], "travel")
+        self.assertEqual(mm["interests"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["reliability"], "")
+        self.assertEqual(me["tasks"][0]["assignee"], ""); self.assertEqual(me["tasks"][1]["assignee"], "self")
+    def test_compound_doors27_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("interest travel 20000 and expense x 5", "interest travel",
+                    "research solar reliability huge", "research solar reliability dubious and cancel it",
+                    "palm 20cm and slept 5 hours", "task alpha assignee huge",
+                    "task alpha assignee self tomorrow", "received interest travel tomorrow",
+                    "palm 20.55cm", "palm 20.5cm tomorrow", "she palm 20cm",
+                    "research solar not reliability dubious", "task alpha not assignee self",
+                    "interest travel 20000?", "research solar reliability dubious?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_interest_guard(self):
+        self.say("interest travel 20000"); self.say("never interest")
+        self.assertEqual(self.say("drop interest travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm interest drop interest travel")["tool"], "money.interest_drop")
+        self.say("undo interest")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["interest_remaining_total"], 20000)
+
+
+
+
+
+
+
+
+
+
+
+class Doors27Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_reserved_interest_labels(self):
+        for ask in ("interest pension 20000","interest pension travel 20000","pension interest travel 20000","bonus interest 20000","allowance interest travel 20000"):
+            self.assertNotIn(self.say(ask)["tool"], ("money.interest","money.pension","money.bonus","money.allowance"), ask)
+        me = app._sanitize_me({"money":[{"kind":"interest","label":"pension","amount":100,"id":"abcd1234"},{"kind":"pension","label":"interest","amount":100,"id":"abcd5678"}]},"guest:x")
+        self.assertEqual(app._money_math(me)["interests"], [])
+    def test_forget_received_interest(self):
+        self.say("interest travel 20000"); self.say("received interest travel 2000")
+        self.say("forget received interest travel")
+        mm=self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["interests"],[]); self.assertEqual(mm["current"],100000)
+    def test_confirm_clear_set_blocked(self):
+        self.say("research clear solar"); self.say("never reliability")
+        self.assertEqual(self.say("confirm clear research clear solar reliability dubious")["tool"],"rules.blocked")
+        self.say("add task clear alpha"); self.say("never assignee")
+        self.assertEqual(self.say("confirm clear task clear alpha assignee self")["tool"],"rules.blocked")

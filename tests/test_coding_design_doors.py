@@ -23,7 +23,7 @@ class CodingDesignDoors(unittest.TestCase):
         self.assertTrue(any(f.endswith(".py")
                             for f in d["latest"][0]["files"]))
         self.assertEqual(r["state"]["doors"]["version"],
-                         "doors-v26-coding-design-research-"
+                         "doors-v27-coding-design-research-"
                          "money-health-life")
         # deterministic: same inputs, same hash; dedupe, no twin
         r2 = app.chat("code task: build a python cli that renames "
