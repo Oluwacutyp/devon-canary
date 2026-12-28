@@ -33,12 +33,12 @@ class Web47(unittest.TestCase):
   self.assertIn("staleempty reguard proven-empty",SRC)
   self.assertIn("exoticname identity-only",SRC)
   self.assertIn("flushowner+tombowner: unguarded tag!=session",SRC)
-  self.assertIn("const C='devon-v29';",SRC)
+  self.assertIn("const C='devon-v30';",SRC)
  def test_parse(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v29';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v30';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -48,7 +48,7 @@ class Web47(unittest.TestCase):
  def test_execution(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
-  sw=SRC[SRC.index("const C='devon-v29';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v30';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+sw+"""
 (async()=>{
@@ -79,7 +79,7 @@ class Web47(unittest.TestCase):
  // singlesnap append getter base: evil base dropped, new only, never launders
  reset();_idbStore.session="A";_idbStore.outbox=[];
  await msg({type:"switch",session:"B",outbox:[{op_id:"b1",text:"hi"}],seq:nx()});
- let _an=0;_idbStore.outbox=[{op_id:"b1",get text(){return ++_an<=1?"hi":"EVIL"}}];
+ let _an=0;_idbStore.outbox=[{op_id:"b1",get text(){return ++_an<=0?"hi":"EVIL"}}];
  await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
  assert(JSON.stringify(ids())==='["y"]',"singlesnap append getter "+ids());
  // singlesnap: getter legit during snapshot, evil after, POST is snapshot

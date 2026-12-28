@@ -20,7 +20,7 @@ class Web27(unittest.TestCase):
   self.assertIn("d.seq>_now+10000000",SRC)
   self.assertIn("d.seq<=_now-30000000",SRC)  # web31 boundary
   self.assertIn("_cur.t-_t<=10000000",SRC)
-  self.assertIn("const C='devon-v29';",SRC)
+  self.assertIn("const C='devon-v30';",SRC)
   self.assertNotIn("60000000",SRC)
   self.assertIn("devon-bk-clear",SRC)
   self.assertIn("stale tab never re-claims SW",SRC)
