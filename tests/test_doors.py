@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v14-research-money-health-life")
+                         "doors-v15-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v28-doors14"', src)
-        self.assertIn('"doors-v14-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v29-doors15"', src)
+        self.assertIn('"doors-v15-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -2623,3 +2623,181 @@ class Doors14Breaker(unittest.TestCase):
         self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
         self.assertEqual(me["health"][0]["date"], "")
         self.assertEqual(self.say("cashback apikey 100")["tool"], "money.refused")
+
+class Doors15(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_reimbursement_lifecycle(self):
+        self.assertEqual(self.say("reimbursement travel 20000")["tool"], "money.reimbursement")
+        self.assertEqual(self.say("reimbursement travel 20000")["tool"], "money.dedupe")
+        r = self.say("received reimbursement travel 2000")
+        self.assertEqual(r["tool"], "money.reimbursement_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received reimbursement travel 19000")["tool"], "money.refused")
+        self.say("received reimbursement travel")
+        self.assertEqual(self.say("reimbursement travel 20000")["tool"], "money.reimbursement")
+        self.say("undo reimbursement travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["reimbursement_remaining_total"], 0)
+        self.say("forget reimbursement travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["reimbursements"], []); self.assertEqual(mm["current"], 100000)
+    def test_research_depth(self):
+        self.say("research solar")
+        r = self.say("research solar depth deep")
+        self.assertEqual(r["tool"], "research.depth")
+        self.assertEqual(r["state"]["doors"]["research"]["research_depths"], {"deep": 1})
+        self.assertEqual(self.say("research solar depth deep")["tool"], "research.dedupe")
+        self.say("research solar clear depth")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_depths"], {})
+        self.say("undo depth")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_depths"], {"deep": 1})
+        self.say("forget depth deep")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_depths"], {})
+    def test_hip(self):
+        self.assertEqual(self.say("hip 95cm")["tool"], "health.hip")
+        self.assertEqual(self.say("hip 95cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("hip 30cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["hip_latest_cm"], 95.0)
+        self.say("undo hip")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["hip_latest_cm"])
+    def test_task_difficulty(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha difficulty easy")["tool"], "life.task_difficulty")
+        self.say("task beta difficulty easy")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["difficulty_counts"], {"easy": 2})
+        self.assertTrue(any("easy difficulty first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear difficulty")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["difficulty_counts"], {"easy": 1})
+        self.say("undo task difficulty alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["difficulty_counts"], {"easy": 2})
+        self.say("forget difficulty easy")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["difficulty_counts"], {})
+    def test_rule_guards_doors15(self):
+        self.say("never reimbursement")
+        self.assertEqual(self.say("reimbursement travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm reimbursement reimbursement travel 20000")["tool"], "money.reimbursement")
+        self.say("never received")
+        self.assertEqual(self.say("received reimbursement travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received reimbursement travel")["tool"], "money.reimbursement_received")
+        self.say("research solar"); self.say("never depth")
+        self.assertEqual(self.say("research solar depth deep")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm depth research solar depth deep")["tool"], "research.depth")
+        self.say("never hip")
+        self.assertEqual(self.say("hip 95cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm hip hip 95cm")["tool"], "health.hip")
+        self.say("add task alpha"); self.say("never difficulty")
+        self.assertEqual(self.say("task alpha difficulty easy")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm difficulty task alpha difficulty easy")["tool"], "life.task_difficulty")
+    def test_sanitize_doors15_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "hip", "text": "hip 95cm", "value": 96, "id": "abcd1234"},
+                       {"kind": "hip", "text": "hip 95cm", "value": 95, "id": "abcd5678"},
+                       {"kind": "hip", "text": "hip 95cm", "value": 95, "id": "abcd9012"}],
+            "money": [{"kind": "reimbursement", "label": "travel", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "reimbursement", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "depth": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "difficulty": "huge"}, {"text": "beta", "difficulty": "easy"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["reimbursements"]), 1)
+        self.assertEqual(mm["reimbursements"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["depth"], "")
+        self.assertEqual(me["tasks"][0]["difficulty"], ""); self.assertEqual(me["tasks"][1]["difficulty"], "easy")
+    def test_compound_doors15_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("reimbursement travel 20000 and expense x 5", "reimbursement travel",
+                    "research solar depth huge", "research solar depth deep and cancel it",
+                    "hip 95cm and slept 5 hours", "task alpha difficulty huge",
+                    "task alpha difficulty easy tomorrow", "received reimbursement travel tomorrow"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_reimbursement_guard(self):
+        self.say("reimbursement travel 20000"); self.say("never reimbursement")
+        self.assertEqual(self.say("drop reimbursement travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm reimbursement drop reimbursement travel")["tool"], "money.reimbursement_drop")
+        self.say("undo reimbursement")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["reimbursement_remaining_total"], 20000)
+
+class Doors15Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_amount_qualified_no_overreach(self):
+        self.say("reimbursement travel 20000"); self.say("received reimbursement travel")
+        self.say("reimbursement travel 12000"); self.say("received reimbursement travel 1000")
+        self.say("forget reimbursement travel 20000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 101000)
+        self.assertEqual(mm["reimbursements"][0]["remaining"], 11000)
+        self.say("undo received reimbursement travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 100000)
+    def test_forget_after_drop_and_received_form(self):
+        self.say("reimbursement travel 20000"); self.say("received reimbursement travel 2000")
+        self.say("drop reimbursement travel"); self.say("forget reimbursement travel 20000")
+        self.say("undo reimbursement travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["reimbursements"], []); self.assertEqual(mm["current"], 100000)
+        self.say("reimbursement market 12000"); self.say("received reimbursement market 1000")
+        self.say("forget received reimbursement market")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["reimbursements"], []); self.assertEqual(mm["current"], 100000)
+    def test_decimal_hip_and_muscle(self):
+        self.assertEqual(self.say("hip 95.5cm")["tool"], "health.hip")
+        self.assertEqual(self.say("muscle mass 32.5kg")["tool"], "health.muscle_mass")
+        self.assertEqual(self.say("hip 96.5cm and waist 84cm")["tool"], "doors.refused-compound")
+        self.assertEqual(self.say("waist 84.5cm and slept 5 hours")["tool"], "doors.refused-compound")
+        self.say("forget hip 95.5")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["hip_latest_cm"])
+    def test_never_clear_and_cross_door_verbs(self):
+        self.say("research solar"); self.say("research solar depth deep")
+        self.say("add task alpha"); self.say("task alpha difficulty easy")
+        self.say("never clear")
+        self.assertEqual(self.say("research solar clear depth")["tool"], "rules.blocked")
+        self.assertEqual(self.say("task alpha clear difficulty")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm depth research solar clear depth")["tool"], "research.depth")
+    def test_confirm_deadlock_and_value_undo(self):
+        self.say("add task alpha"); self.say("never task"); self.say("never difficulty")
+        self.assertEqual(self.say("confirm difficulty task alpha difficulty easy")["tool"], "life.task_difficulty")
+        self.say("research solar"); self.say("research solar depth deep")
+        self.say("undo depth deep")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_depths"], {})
+        self.say("undo difficulty easy")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["difficulty_counts"], {})
+    def test_sanitize_dup_active_and_reserved(self):
+        me = app._sanitize_me({"money": [
+            {"kind": "reimbursement", "label": "travel", "amount": 5000, "id": "abcd1234"},
+            {"kind": "reimbursement", "label": "travel", "amount": 5000, "id": "abcd5678"},
+            {"kind": "reimbursement", "label": "apikey", "amount": 100, "id": "abcd9012"},
+            {"kind": "reimbursement", "label": "received", "amount": 100, "id": "abcd3456"}],
+            "health": [{"kind": "hip", "text": "hip 95cm", "value": 95, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
+                       {"kind": "hip", "text": "hip 96cm", "value": 96, "id": "abcd1234"}]}, "guest:x")
+        self.assertEqual(len(me["money"]), 1)
+        self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"][0]["date"], "")
+        self.assertEqual(self.say("reimbursement apikey 100")["tool"], "money.refused")
+    def test_breaker15_forget_received_amount_no_orphan(self):
+        self.say("reimbursement travel 20000"); self.say("received reimbursement travel 2000")
+        self.say("forget reimbursement travel 2000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 102000); self.assertEqual(mm["reimbursements"][0]["remaining"], 18000)
+        self.say("undo received reimbursement travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["reimbursements"][0]["remaining"], 20000)
+    def test_breaker15_undo_received_after_drop_blocked(self):
+        self.say("reimbursement travel 20000"); self.say("received reimbursement travel 2000")
+        self.say("drop reimbursement travel")
+        r = self.say("undo received reimbursement travel")
+        self.assertIn("Undo blocked", r["reply"])
+        self.say("undo reimbursement travel"); self.say("undo received reimbursement travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["reimbursements"][0]["remaining"], 20000)
+    def test_breaker15_reserved_cross_door_labels(self):
+        for ask in ("reimbursement refund 5000", "reimbursement cashback 5000",
+                    "refund reimbursement 5000", "cashback reimbursement 5000"):
+            self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
+        self.assertEqual(self.say("hip 95.55cm")["tool"], "doors.refused-compound")
+        self.assertEqual(self.say("hip 95.5cm tomorrow")["tool"], "doors.refused-compound")

@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v28 doors14)
+# Doors — research / money / health / life-day (v29 doors15)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v28-doors14`,
-`doors: doors-v14-research-money-health-life`. State: `state.doors`,
+`day: today-board-v29-doors15`,
+`doors: doors-v15-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -346,3 +346,24 @@ impact counts, high-ready-first next move. Rule splits
 cashback/received/drop, language/research, waist/health,
 impact/task; compound/question/negation/subject/future/malformed
 guards; help/weekly/my-money/my-health readbacks updated.
+
+## Doors15 increments
+
+Money reimbursement lifecycle: `reimbursement travel 20000`,
+`received reimbursement travel [amt]` (partial allowed, income
+logged once, over-receive refused, fully-received dedupe, renewal
+after full receipt), `drop/cancel/remove reimbursement`; not cash
+until received, seed excluded, chase-reimbursement next move,
+pending-under-floor conflict, undo/forget purge income by exact
+income_id, amount-qualified forget amount-aware. Research depth:
+`research X depth quick|standard|deep`, `clear depth`, pending+
+sourced (inherited by sourced row), `research_depths` counts,
+still `research_unavailable_no_source_door` unless sourced, never
+faked. Health hip: `hip 95cm`, 50-220cm, latest + 48h avg,
+same-day exact dedupe, tracking not diagnosis. Life task
+difficulty: `task alpha difficulty easy|medium|hard`,
+`clear difficulty`, ready-only difficulty counts, easy-ready-first
+next move. Rule splits reimbursement/received/drop, depth/
+research, hip/health, difficulty/task; compound/question/
+negation/subject/future/malformed guards; help/weekly/my-money/
+my-health readbacks updated.

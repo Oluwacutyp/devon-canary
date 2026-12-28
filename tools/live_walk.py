@@ -92,7 +92,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v28-doors14"
+            and health.get("day") == "today-board-v29-doors15"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
@@ -112,7 +112,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("evidence_bundle")
             == "evidence-bundle-v1"
             and health.get("doors")
-            == "doors-v14-research-money-health-life")
+            == "doors-v15-research-money-health-life")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",

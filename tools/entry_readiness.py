@@ -4,7 +4,7 @@
 Composes the operator receipt + submission-rehearsal receipt +
 packet/post/form docs + explicit operator attestations (entrant,
 billing, keep-alive) + deadline. Gate first: live health stamp
-re-fetched and must equal expected full-40 at today-board-v28-doors14
+re-fetched and must equal expected full-40 at today-board-v29-doors15
 with entry-readiness-v1, or blocked_build_stamp and ZERO checks
 (exit 3). Unreachable distinct (exit 1). --offline checks packet
 only and can never pass (blocked_health_unverified, exit 3).
@@ -25,7 +25,7 @@ import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
-DAY = "today-board-v28-doors14"
+DAY = "today-board-v29-doors15"
 ENTRY_VERSION = "entry-readiness-v1"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"
 DEADLINE_UTC = datetime.datetime(2027, 1, 2, 7, 59,
@@ -173,7 +173,7 @@ def _validate_submission(receipt, expected, now):
               and health.get("evidence_bundle")
               == "evidence-bundle-v1"
               and health.get("doors")
-              == "doors-v14-research-money-health-life"
+              == "doors-v15-research-money-health-life"
               and _honesty_ok(health, now)):
         problems.append("submission_health")
     checks = receipt.get("checks")
