@@ -1547,7 +1547,9 @@ def auth_action(action, username="", password="", session="", recovery_code="", 
             save_home(home)
         return {"ok": True, "username": None, "session": "",
                 "state": personal_state("")}
-    username = str(username or "").strip(); password = str(password or "")
+    if not isinstance(username, str) or not isinstance(password, str):
+        raise ValueError("username and password must be text")
+    username = username.strip()
     if not _USERNAME_RE.match(username):
         raise ValueError("username must be 3-32 letters, numbers, _ . -")
     if action != "reset_password" and not (8 <= len(password) <= 128):
@@ -5470,6 +5472,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             w["history"]=(w["history"]+[f"+2500 daily {today}"])[-50:]
             reply=f"Daily claimed: +2,500 coins → 🪙 {w['balance']:,}"
         tool="wallet.daily"
+    elif re.match(r"slots?\s*-", low):
+        reply, tool = "Negative bets aren't a thing — bet a positive number of coins, like 'slots 100'.", "game.slots"
     elif (m := re.match(r"slots?\s*(\d+)?", low)):
         w=me["wallet"]; bet=int(m.group(1) or 100)
         if bet>w["balance"]:
@@ -5959,11 +5963,14 @@ def offline_sync(session="", owner_key="", ops=None):
     """Execute queued offline ops idempotently; AI/chat ops run for real
     on reconnect and leave a notification. Replays are duplicates."""
     scope, is_owner = scope_of(session, owner_key)
-    ops = ops if isinstance(ops, list) else []
+    if not isinstance(ops, list):
+        raise ValueError("offline ops must be a list of queued operations")
     if len(ops) > 50: raise ValueError("too many queued ops")
     results = []
     for op in ops:
-        if not isinstance(op, dict): continue
+        if not isinstance(op, dict):
+            results.append({"op_id": "", "status": "failed",
+                            "error": "queued op is not an object"}); continue
         op_id = str(op.get("op_id") or "")[:64]
         kind = str(op.get("kind") or "chat")
         text = str(op.get("text") or "")[:2000]
@@ -6420,12 +6427,13 @@ def _browser_guard(url):
         raise ValueError("browser needs a public http(s) URL")
     if u.username or u.password:
         raise ValueError("browser refuses URLs with embedded credentials")
+    if u.port and u.port not in (80, 443):
+        raise ValueError("browser refused: non-standard port")
     try:
         _lit = _ip.ip_address(u.hostname)
         if not _lit.is_global: raise ValueError("fetch refused: non-public address")
     except ValueError as e:
         if "non-public" in str(e): raise
-    if not resolve: return str(url)
     try:
         infos = _socket.getaddrinfo(u.hostname, None)
     except OSError:
