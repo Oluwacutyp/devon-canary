@@ -1289,9 +1289,8 @@ def _repair_due(due, now, repairs):
         orig = cand
         while cand < now:
             cand += datetime.timedelta(days=1)
-        repairs.append("due %s was in the past -> %s" % (
-            orig.strftime("%Y-%m-%d %H:%M"),
-            cand.strftime("%Y-%m-%d %H:%M")))
+        repairs.append(f"due {orig:%Y-%m-%d %H:%M} was in the past "
+                       f"-> {cand:%Y-%m-%d %H:%M}")
     return cand.strftime("%Y-%m-%d %H:%M")
 def _plan_items(rows, now, repairs, cap, with_detail=False):
     out, seen = [], set()
@@ -1354,7 +1353,7 @@ def parse_planner(raw, now):
     """(plan, how): 'planner-json' | 'planner-repaired'."""
     text = str(raw or "").strip()
     cand = re.sub(r"^```(?:json)?\s*|\s*```$", "", text,
-                  flags=re.I | re.M).strip()
+                  flags=re.IGNORECASE | re.MULTILINE).strip()
     for blob in (cand, cand[cand.find("{"):cand.rfind("}") + 1]
                  if "{" in cand and "}" in cand else ""):
         if not blob: continue
@@ -1490,10 +1489,10 @@ def chat(message, session="", owner_key="", idem=""):
                     "tool": "devon.busy", "state": None, "busy": True}
         _inflight.add(flight)
     try:
-        return _chat_locked(msg, low, scope, is_owner, idem)
+        return _chat_locked(msg, low, scope, is_owner, idem, owner_key)
     finally:
         with _inflight_lock: _inflight.discard(flight)
-def _chat_locked(msg, low, scope, is_owner, idem=""):
+def _chat_locked(msg, low, scope, is_owner, idem="", owner_key=""):
     job = None
     with _home_lock:
         home = load_home(); scopes = home.setdefault("scopes",{})

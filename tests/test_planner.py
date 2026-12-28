@@ -1,10 +1,17 @@
-import datetime, json, os, sys, tempfile, threading, unittest
+import datetime
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["DEVON_HOME"] = tempfile.mktemp(suffix=".json")
 import app
 
 NOW = datetime.datetime(2026, 12, 28, 13, 0,
-                        tzinfo=datetime.timezone.utc)
+                        tzinfo=datetime.UTC)
 
 class PlannerValidator(unittest.TestCase):
     def test_valid_json_plan(self):
@@ -25,7 +32,7 @@ class PlannerValidator(unittest.TestCase):
             "steps": [{"title": "Early", "due": "2026-12-28 08:00"}],
             "next_actions": [{"title": "Act now", "due": "2026-12-20"}],
             "risks": []})
-        plan, how = app.parse_planner(raw, NOW)
+        plan, _how = app.parse_planner(raw, NOW)
         due = datetime.datetime.strptime(plan["steps"][0]["due"],
                                          "%Y-%m-%d %H:%M")
         self.assertGreaterEqual(due.replace(tzinfo=NOW.tzinfo), NOW)
@@ -37,7 +44,7 @@ class PlannerValidator(unittest.TestCase):
         raw = "Here:\n```json\n" + json.dumps(
             {"goal": "G", "steps": [{"title": "S"}],
              "next_actions": ["do x now"], "risks": []}) + "\n```"
-        plan, how = app.parse_planner(raw, NOW)
+        plan, _how = app.parse_planner(raw, NOW)
         self.assertEqual(plan["next_actions"][0]["title"], "do x now")
 
     def test_markdown_fallback_no_raw_markup(self):
