@@ -27,7 +27,7 @@ class Web41(unittest.TestCase):
   self.assertIn("bksettle: throttled settle sleeps eat deadline",SRC)
   self.assertIn("opquar: unserializable crafted ops",SRC)
   self.assertIn("objid: object op_id canon-keyed",SRC)
-  self.assertIn("const C='devon-v27';",SRC)
+  self.assertIn("const C='devon-v28';",SRC)
   self.assertIn("itercanon",SRC)
   self.assertIn("bksettle tight: no timer await",SRC)
   self.assertIn("opquar+noidleft write-back",SRC)
@@ -36,7 +36,7 @@ class Web41(unittest.TestCase):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v28';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -50,7 +50,7 @@ class Web41(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v28';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -93,23 +93,24 @@ async function swReady(){return{active:_w}}
  assert(_idbStore.session==="A"&&_idbStore.outbox.length===0,"reguard clear fallback "+JSON.stringify(_idbStore.outbox));
  // opquar SW: circular+BigInt quarantined, legit POSTs+retained on missing result
  reset();const circ={op_id:"circ"};circ.self=circ;
- _idbStore.session="B";_idbStore.outbox=[circ,{op_id:"big",v:10n},{op_id:"legit"}];
+ await msg({type:"switch",session:"B",outbox:[circ,{op_id:"big",v:10n},{op_id:"legit"}],seq:Date.now()*1000}); // contentauth legit-establish
  let body=null;global.fetch=async(u,opt)=>{body=JSON.parse(opt.body);return{ok:true,json:async()=>({results:[]})}};
  try{await flushOutbox()}catch(e){}
  assert(body&&body.ops.length===1&&body.ops[0].op_id==="legit","opquar legit only POST "+JSON.stringify(body));
  assert(_idbStore.outbox.length===1&&_idbStore.outbox[0].op_id==="legit","opquar dropped, legit retained");
  // opquar all: no POST, box cleared
- _idbStore.outbox=[circ];let p2=0;global.fetch=async()=>{p2++;return{ok:true,json:async()=>({results:[]})}};
+ reset();await msg({type:"switch",session:"B",outbox:[circ],seq:Date.now()*1000});let p2=0;global.fetch=async()=>{p2++;return{ok:true,json:async()=>({results:[]})}};
  await flushOutbox();
  assert(p2===0&&_idbStore.outbox.length===0,"opquar all-quarantined clears no POST");
  // objid SW retention: {x:1} vs {y:2} distinct, dup {x:1} collapses
- _idbStore.outbox=[{op_id:{x:1}},{op_id:{y:2}},{op_id:{x:1}}];_idbStore.session="B";
+ reset();await msg({type:"switch",session:"B",outbox:[{op_id:{x:1}},{op_id:{y:2}},{op_id:{x:1}}],seq:Date.now()*1000});
  global.fetch=async()=>({ok:true,json:async()=>({results:[]})});
  try{await flushOutbox()}catch(e){}
  assert(_idbStore.outbox.length===2,"objid sw retention "+JSON.stringify(_idbStore.outbox));
  // objid append merge: base {x:1}, append {y:2}+{x:1} -> 2
- reset();_idbStore.session="B";_idbStore.outbox=[{op_id:{x:1}}];
- await msg({type:"switch",session:"B",outboxAppend:[{op_id:{y:2}},{op_id:{x:1}}],seq:Date.now()*1000+20});
+ reset();const _s41=Date.now()*1000+20;
+ await msg({type:"switch",session:"B",outbox:[{op_id:{x:1}}],seq:_s41-10});
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:{y:2}},{op_id:{x:1}}],seq:_s41});
  assert(_idbStore.outbox.length===2,"objid append merge "+JSON.stringify(_idbStore.outbox));
  // page objid + opquar deep LS: legit POSTs, deep dropped on write-back
  let deepStr='{"n":'.repeat(20000)+'1'+'}'.repeat(20000);
@@ -120,7 +121,7 @@ async function swReady(){return{active:_w}}
  assert(JSON.parse(store["devon-outbox"]).length===2,"page objid retained deep dropped "+store["devon-outbox"].slice(0,120));
  // objid deep-3500 distinct object op_ids retained both (itercanon)
  const deepId=v=>{let o={v};for(let i=0;i<3500;i++)o={n:o};return o};
- _idbStore.outbox=[{op_id:deepId(1)},{op_id:deepId(2)}];_idbStore.session="B";
+ reset();await msg({type:"switch",session:"B",outbox:[{op_id:deepId(1)},{op_id:deepId(2)}],seq:Date.now()*1000});
  global.fetch=async()=>({ok:true,json:async()=>({results:[]})});
  try{await flushOutbox()}catch(e){}
  assert(_idbStore.outbox.length===2,"objid deep distinct "+_idbStore.outbox.length);

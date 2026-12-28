@@ -22,7 +22,7 @@ global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
 class Web37(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-heldaccum+str-multiset+sw-blocked-v37",SRC)
-  self.assertIn("const C='devon-v27';",SRC)
+  self.assertIn("const C='devon-v28';",SRC)
   self.assertIn("_heldAccum>=(_now>_deadline-40000?10000:100000)",SRC)  # cumulative rotating-held cap
   self.assertIn("Math.min(_now-_heldLast,30000)",SRC)  # gap>5s accumulates
   self.assertIn("invisible held must not refresh cap",SRC)
@@ -37,7 +37,7 @@ class Web37(unittest.TestCase):
   if not node:self.skipTest("node unavailable")
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v28';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -51,7 +51,7 @@ class Web37(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v28';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -96,7 +96,8 @@ async function swReady(){return{active:_w}}
  assert(Array.isArray(_idbStore.outbox)&&_idbStore.outbox.length===0,"blocked flush cleared");
  assert(!_idbStore.outboxblocked,"sentinel spent after clear");
  // SW retention dedupe: dup op_id missing results retained once
- _idbStore.outbox=[{op_id:"y"},{op_id:"y"}];_idbStore.session="B";
+ delete _idbStore.switchseq;delete _idbStore.switchsession;delete _idbStore.switchapplied;
+ {let _wp2;_handlers.message({data:{type:"switch",session:"B",outbox:[{op_id:"y"},{op_id:"y"}],seq:Date.now()*1000},source:{postMessage:()=>{}},waitUntil:p=>_wp2=p});await _wp2} // contentauth legit-establish dup box
  global.fetch=async()=>({ok:true,json:async()=>({results:[]})});
  try{await flushOutbox()}catch(e){}
  assert(_idbStore.outbox.length===1,"sw dup retained once "+JSON.stringify(_idbStore.outbox));

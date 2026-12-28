@@ -13026,19 +13026,24 @@ def _chart_command(me, msg, low):
     return None
 
 SW_JS = r"""
-const C='devon-v27';
+const C='devon-v28';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
 async function kvGet(k){try{const db=await idb();return await new Promise(res=>{
  const tx=db.transaction('kv');const q=tx.objectStore('kv').get(k);
  q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);tx.onabort=()=>res(null)})}catch(e){return null}}
+let _boxMac=null;let _macHold=0; // contentauth: in-memory fingerprint of ser-filtered box as last authoritatively written this SW lifetime; crafted replacement under live owner tag never POSTs/appends/preserves
+const _macOf=b=>{if(!Array.isArray(b))return null;try{return JSON.stringify(b.filter(m=>{try{JSON.stringify(m);return true}catch(e){return false}}))}catch(e){return null}}; // contentauth mac over exactly POSTable (ser) ops; unser quar ops ignored
+const _macOk=b=>_boxMac===null||_macOf(b)===_boxMac; // contentauth restart-unknown (mac null) trusts stored pair, bounded residual
 async function kvSet(k,v){try{const db=await idb();return await new Promise(res=>{
  const tx=db.transaction('kv','readwrite');const q=tx.objectStore('kv').put(v,k);
- q.onsuccess=()=>res(1);q.onerror=()=>res(0);tx.onabort=()=>res(0)})}catch(e){return 0}}
+ const _done=()=>{if(k==='outbox'&&!_macHold)_boxMac=_macOf(v);res(1)}; // contentauth mac advances only on tx commit, abort-after-success never mismatch-clears legit
+ if(tx.addEventListener){tx.oncomplete=_done;tx.onabort=()=>res(0);tx.onerror=()=>res(0)}else{q.onsuccess=_done;q.onerror=()=>res(0);tx.onabort=()=>res(0)}})}catch(e){return 0}} // contentauth authoritative write re-macs; rollback/preserve hold
 async function kvDel(k){try{const db=await idb();return await new Promise(res=>{
  const tx=db.transaction('kv','readwrite');const q=tx.objectStore('kv').delete(k);
- q.onsuccess=()=>res(1);q.onerror=()=>res(0);tx.onabort=()=>res(0)})}catch(e){return 0}}
+ const _done=()=>{if(k==='outbox'&&!_macHold)_boxMac='[]';res(1)}; // contentauth delete mac on tx commit
+ if(tx.addEventListener){tx.oncomplete=_done;tx.onabort=()=>res(0);tx.onerror=()=>res(0)}else{q.onsuccess=_done;q.onerror=()=>res(0);tx.onabort=()=>res(0)}})}catch(e){return 0}} // contentauth delete proven-empty mac
 async function kvGetE(k){try{const db=await idb();return await new Promise(res=>{
  const tx=db.transaction('kv');const q=tx.objectStore('kv').get(k);
  q.onsuccess=()=>res([0,q.result]);q.onerror=()=>res([1,null]);
@@ -13132,12 +13137,16 @@ async function _flushOutbox(){
   throw new Error('outbox blocked')}
  const _rawBox=(await kvGet('outbox'))||[];const sess=await kvGet('session');
  if(!Array.isArray(_rawBox)){_boxOwner=await kvSet('outbox',[])?null:_TOMB;return} // tombowner non-array crafted box quar disposal, never wedges flush
- if(!_rawBox.length){_boxOwner=null;return} // staleowner: empty box, tag cleared
+ if(!_rawBox.length){_boxOwner=null;_boxMac='[]';return} // contentauth proven-empty mac // staleowner: empty box, tag cleared
  const box=_rawBox.filter(_serG); // opquar: unserializable crafted ops (deep/circular/BigInt) quarantined+dropped, legit never wedges at stringify
  if(!box.length){_boxOwner=await kvSet('outbox',[])?null:_TOMB;return} // staleempty+tombowner quar-only disposal: proven-empty null, write-fail tombstone distrust
+ if((typeof _boxOwner==='string'||(_boxOwner===null&&_boxMac!==null))&&!_macOk(_rawBox)){_boxOwner=_TOMB; // contentauth crafted replacement under live tag clears, never POSTs (snapshot recovers legit)
+  if(await kvSet('outbox',[])||await kvDel('outbox'))_boxOwner=null;else{_memBlocked=true;if(!await kvSet('outboxblocked','1')&&!await kvSet('outboxblocked2','1'))await kvSet('outboxblocked3','1')}
+  throw new Error('outbox content mismatch')}
  if(_boxOwner!==null&&_boxOwner!==sess){_boxOwner=_TOMB; // flushowner+tombowner: unguarded tag!=session crafted divergence clears, never POSTs cross ops (preflip leg is guarded, no legit loss)
   if(await kvSet('outbox',[])||await kvDel('outbox'))_boxOwner=null;else{_memBlocked=true;if(!await kvSet('outboxblocked','1')&&!await kvSet('outboxblocked2','1'))await kvSet('outboxblocked3','1')}
   throw new Error('outbox owner mismatch')}
+ if(_boxMac===null)_boxMac=_macOf(_rawBox); // contentauth TOFU pin first trusted flush read, later crafted replacement distrusted
  const ops=box.map((m,i)=>typeof m==='string'?{op_id:'sw-'+i+'-'+m.length+'-'+[...m].reduce((h,c)=>((h*31+c.charCodeAt(0))>>>0),7).toString(36),kind:'chat',text:m}:m); // distinct strings, distinct ids
  const _ac=('AbortController' in self)?new AbortController():null;
  const _at=_ac?setTimeout(()=>_ac.abort(),30000):0;
@@ -13241,20 +13250,21 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
     // account's ops queued under the new session; retry stays open
     // by un-recording this type from applied on failure.
     const _prevOb=await kvGet('outbox');
-    const _prevSess=await kvGet('session');const _prevOwner=_boxOwner;
+    const _prevSess=await kvGet('session');const _prevOwner=_boxOwner;if(_boxMac===null&&Array.isArray(_prevOb))_boxMac=_macOf(_prevOb);const _prevMac=_boxMac; // contentauth TOFU pin first trusted switch read (preserve/append/rollback), no trust widened // contentauth rollback mac restore
     const _gb1=await kvGetE('outboxblocked'),_gb2=await kvGetE('outboxblocked2'),_gb3=await kvGetE('outboxblocked3');
     const _guarded=_memBlocked||_gb1[0]||_gb2[0]||_gb3[0]||_gb1[1]||_gb2[1]||_gb3[1]; // memguard append: guarded box may hold cross ops, never merge/preserve it
     let _newOb=d.outbox;let _preserveKeep=false;
     if(_newOb===undefined&&Array.isArray(d.outboxAppend)){
      // Merge by op_id into surviving copy; changed session starts
      // empty (old account ops never ride under new session).
-     const _base=((_boxOwner===d.session||(_boxOwner===null&&!_guarded&&_prevSess===d.session))&&Array.isArray(_prevOb))?_prevOb:[]; // appendveto known-cross/tombstone base dropped, restart-unknown kept // preflip append: owner-tagged base kept even before session flip (outbox-leg B, session still A), cross/unknown base-empty; ownertag append: guarded base kept only when tagged same-owner
+     const _base=(((_boxOwner===d.session&&_macOk(_prevOb))||(_boxOwner===null&&!_guarded&&_prevSess===d.session&&_macOk(_prevOb)))&&Array.isArray(_prevOb))?_prevOb:[]; // contentauth append crafted base dropped, new ops only // appendveto known-cross/tombstone base dropped, restart-unknown kept // preflip append: owner-tagged base kept even before session flip (outbox-leg B, session still A), cross/unknown base-empty; ownertag append: guarded base kept only when tagged same-owner
      const _idk=_idkG;const _ids=new Set(_base.filter(m=>_hasIdG(m)&&_serG(m)).map(_idk)); // idtype+objid+appendquar merge: quar base id never blocks legit append
      _newOb=_base.filter(_serG).concat(d.outboxAppend.filter(_serG).filter(m=>{ // opquar append: circular/BigInt append quarantined, no null-key collision
       if(_hasIdG(m)){if(_ids.has(_idk(m)))return false;_ids.add(_idk(m))}
       return true}))}
-    else if(_newOb===undefined){if((_boxOwner!==null&&_boxOwner!==d.session)||(_guarded&&_boxOwner!==d.session)||/*appendveto preserve known-cross wiped*/(_prevSess!==d.session&&_boxOwner!==d.session)||(_fam.includes('session')&&!_fam.includes('outbox')&&_boxOwner!==d.session))_newOb=[];else{_preserveKeep=true;_newOb=Array.isArray(_prevOb)?_prevOb:[]}} // preserveguard: preserve-keep writes box back checked so guard/memguard spent, preserve-only flush never wipes same-owner ops; preflip preserve owner-tagged pre-flip box kept; ownertag cross/unknown wiped
-    if(_newOb!==undefined&&!await kvSet('outbox',_newOb)){
+    else if(_newOb===undefined){if(((_boxOwner===d.session||_boxOwner===null)&&!_macOk(_prevOb)&&Array.isArray(_prevOb)&&_prevOb.length)||/*contentauth preserve crafted wiped*/(_boxOwner!==null&&_boxOwner!==d.session)||(_guarded&&_boxOwner!==d.session)||/*appendveto preserve known-cross wiped*/(_prevSess!==d.session&&_boxOwner!==d.session)||(_fam.includes('session')&&!_fam.includes('outbox')&&_boxOwner!==d.session))_newOb=[];else{_preserveKeep=true;_newOb=Array.isArray(_prevOb)?_prevOb:[]}} // preserveguard: preserve-keep writes box back checked so guard/memguard spent, preserve-only flush never wipes same-owner ops; preflip preserve owner-tagged pre-flip box kept; ownertag cross/unknown wiped
+    if(_preserveKeep)_macHold++;const _obOk=_newOb===undefined||await kvSet('outbox',_newOb);if(_preserveKeep)_macHold--; // contentauth preserve write-back never launders crafted box into mac
+    if(_newOb!==undefined&&!_obOk){
      const _ea2=await kvGetE('switchapplied');
      try{const _ap2=JSON.parse(_ea2[1]||'null');
       if(_ap2&&_ap2.seq===d.seq){_ap2.types=_ap2.types.filter(t=>t!=='switch');
@@ -13265,7 +13275,7 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
     if(_newOb!==undefined&&!(await kvDel('outboxblocked')&&await kvDel('outboxblocked2')&&await kvDel('outboxblocked3'))){
      // Successful snapshot must spend stale sentinel or next flush
      // wipes legit ops; del-fail: rollback, un-record, no ack (retry).
-     if(await kvSet('outbox',Array.isArray(_prevOb)?_prevOb:[]))_boxOwner=(Array.isArray(_prevOb)&&_prevOb.length)?_prevOwner:null; // tombowner rollback proven-empty tag nulled, never resurrects stale tag // ownertag rollback restores owner with box
+     _macHold++;const _rb1=await kvSet('outbox',Array.isArray(_prevOb)?_prevOb:[]);_macHold--;if(_rb1){_boxOwner=(Array.isArray(_prevOb)&&_prevOb.length)?_prevOwner:null;_boxMac=(Array.isArray(_prevOb)&&_prevOb.length)?_prevMac:'[]'} // contentauth rollback restores prev mac, crafted prevOb still mismatches // contentauth rollback never launders crafted prevOb // tombowner rollback proven-empty tag nulled, never resurrects stale tag // ownertag rollback restores owner with box
       else{_boxOwner=_TOMB;if(!await kvSet('outbox',[])&&!await kvDel('outbox'))
        _memBlocked=true}if(!await kvSet('outboxblocked','1')&&!await kvSet('outboxblocked2','1'))await kvSet('outboxblocked3','1'); // memguard+sentinel3 fallback: both puts fail still guarded
      if(_hadBlocked&&!await kvSet('outboxblocked','1')&&!await kvSet('outboxblocked2','1'))await kvSet('outboxblocked3','1'); // rollback restores possibly-cross ops: sentinel back on
@@ -13276,7 +13286,7 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
      return}
     if((await kvGet('session'))!==d.session)await kvDel('shown');
     if(!await kvSet('session',d.session)){
-     if(_newOb!==undefined&&!(await kvSet('outbox',Array.isArray(_prevOb)?_prevOb:[])?(_boxOwner=(Array.isArray(_prevOb)&&_prevOb.length)?_prevOwner:null,true):false)) // ownertag rollback owner+box; omitted-preserve: nothing to roll back, never wipe
+     _macHold++;const _rb2=_newOb===undefined||await kvSet('outbox',Array.isArray(_prevOb)?_prevOb:[]);_macHold--;if(_newOb!==undefined&&!(_rb2?(_boxOwner=(Array.isArray(_prevOb)&&_prevOb.length)?_prevOwner:null,_boxMac=(Array.isArray(_prevOb)&&_prevOb.length)?_prevMac:'[]',true):false)) // contentauth rollback hold // ownertag rollback owner+box; omitted-preserve: nothing to roll back, never wipe
       {_boxOwner=_TOMB;if(!await kvSet('outbox',[])&&!await kvDel('outbox'))
        _memBlocked=true}if(!await kvSet('outboxblocked','1')&&!await kvSet('outboxblocked2','1'))await kvSet('outboxblocked3','1'); // memguard+sentinel3 fallback: both puts fail still guarded // total fail: flush clears before any POST
      if(_newOb!==undefined&&_hadBlocked&&!await kvSet('outboxblocked','1')&&!await kvSet('outboxblocked2','1'))await kvSet('outboxblocked3','1'); // spent sentinel restored with rolled-back ops
@@ -17599,7 +17609,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

@@ -25,12 +25,12 @@ class Web44(unittest.TestCase):
   self.assertIn("preflip append: owner-tagged base kept",SRC)
   self.assertIn("staleowner session-flip clear",SRC)
   self.assertIn("exoticid: symbol/function op_id identity-keyed",SRC)
-  self.assertIn("const C='devon-v27';",SRC)
+  self.assertIn("const C='devon-v28';",SRC)
  def test_parse(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v28';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -40,7 +40,7 @@ class Web44(unittest.TestCase):
  def test_execution(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
-  sw=SRC[SRC.index("const C='devon-v27';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v28';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+sw+"""
 (async()=>{
