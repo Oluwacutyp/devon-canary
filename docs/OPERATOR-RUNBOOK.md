@@ -16,7 +16,7 @@ python3 tools/operator.py --checklist   # print checklist, run nothing
 ```
 
 Gate first, once: health `build_sha` == expected full-40,
-`build_exact: true`, `mock: false`, `day: today-board-v16-doors2`,
+`build_exact: true`, `mock: false`, `day: today-board-v17-doors3`,
 `operator: operator-runbook-v2-brain-stage`,
 `submission: submission-rehearsal-v2-brain-stage`. Blocked stamp → verdict
 `blocked_build_stamp`, exit 3, **zero stages run**. Unreachable →

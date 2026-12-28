@@ -5,7 +5,7 @@ Composes the operator receipt (tools/operator.py) with the packet
 (docs/SUBMISSION-PACKET.md) and the post/form drafts
 (docs/SUBMISSION-REHEARSAL.md). Gate first: the live health stamp is
 re-fetched and must equal the expected full-40 head at
-today-board-v16-doors2, or verdict is blocked_build_stamp and
+today-board-v17-doors3, or verdict is blocked_build_stamp and
 ZERO packet checks run (exit 3). Unreachable is distinct (exit 1,
 zero checks). --offline runs packet checks but can never pass:
 verdict is capped at blocked_health_unverified (exit 3).
@@ -35,7 +35,7 @@ import urllib.request, urllib.error, urllib.parse
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
 REPO_URL = "https://github.com/Oluwacutyp/devon-canary"
-DAY = "today-board-v16-doors2"
+DAY = "today-board-v17-doors3"
 SUBMISSION_VERSION = "submission-rehearsal-v2-brain-stage"
 OPERATOR_VERSION = "operator-runbook-v2-brain-stage"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"

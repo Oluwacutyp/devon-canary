@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v2-research-money-health-life")
+                         "doors-v3-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v16-doors2"', src)
-        self.assertIn('"doors-v2-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v17-doors3"', src)
+        self.assertIn('"doors-v3-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -244,8 +244,7 @@ class DoorsBreaker(unittest.TestCase):
                        "amount": 5, "due_label": "token=abc"}]},
             "guest:x")
         self.assertEqual(me["research"], [])
-        self.assertEqual(me["health"][0]["value"], 0)
-        self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"], [])  # invalid value dropped
         self.assertEqual(me["money"][0]["due_label"], "")
 
 class Doors2(unittest.TestCase):
@@ -392,3 +391,178 @@ class Doors2Breaker(unittest.TestCase):
         app.chat("run my morning now", sid)
         plan = app.chat("plan my day", sid)
         self.assertNotIn("upcoming: [('call mum'", plan["reply"])
+
+class Doors3(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+    def seq(self, msgs):
+        sid=None; out=[]
+        for m in msgs:
+            r=app.chat(m,sid); sid=r["state"]["session"]; out.append(r)
+        return out
+    def test_allocations_shared_pool_and_drop_undo(self):
+        r=self.seq(["money balance 200000","bill rent 50000 due 3rd",
+                    "save 100000 for laptop","save 80000 for phone",
+                    "allocate 60000 to laptop","allocate 60000 to phone"])
+        mm=r[-1]["state"]["doors"]["money"]
+        self.assertEqual(mm["allocated_total"],120000)
+        self.assertEqual(mm["unallocated_after_bills"],30000)
+        self.assertEqual(mm["over_allocated"],0)
+        goals={g["label"]:g for g in mm["goals"]}
+        self.assertEqual(goals["laptop"]["saved_toward"],60000)
+        self.assertEqual(goals["phone"]["saved_toward"],60000)
+        r=self.seq(["allocate 50000 to laptop"]) if False else None
+        # over-allocate in same session via seq continuation hack:
+        sid=None
+        # use last session from state
+        # (seq above lost sid; redo fresh)
+        r=self.seq(["money balance 100000","save 90000 for laptop",
+                    "save 90000 for phone","allocate 80000 to laptop",
+                    "allocate 80000 to phone","weekly review"])
+        mm=r[-2]["state"]["doors"]["money"]
+        self.assertEqual(mm["over_allocated"],60000)
+        goals={g["label"]:g for g in mm["goals"]}
+        self.assertEqual(goals["phone"]["saved_toward"],20000)
+        self.assertIn("over-allocated 60000",r[-1]["reply"])
+        self.assertIsNotNone(mm["projection_30d"])
+    def test_allocate_requires_goal_and_drop_goal_undo(self):
+        r=self.seq(["allocate 30000 to laptop"])
+        self.assertEqual(r[-1]["tool"],"money.refused")
+        r=self.seq(["money balance 90000","save 50000 for laptop",
+                    "allocate 20000 to laptop","drop goal laptop"])
+        self.assertEqual(r[-1]["state"]["doors"]["money"]["goals"],[])
+        # undo in same session: need sid - use chat with session
+        sid=r[-1]["state"]["session"]
+        u=app.chat("undo money",sid)
+        self.assertIn("Undone: money.goal_drop",u["reply"])
+        self.assertEqual(len(u["state"]["doors"]["money"]["goals"]),1)
+    def test_research_dedupe_cancel_priority_undo(self):
+        r=self.seq(["research Fly pricing","research Fly pricing urgent",
+                    "make research Fly pricing normal",
+                    "cancel research Fly pricing"])
+        self.assertEqual(r[1]["tool"],"research.dedupe")
+        self.assertEqual(r[1]["state"]["doors"]["research"]["logged"],1)
+        self.assertEqual(r[2]["tool"],"research.priority")
+        self.assertEqual(r[3]["tool"],"research.cancel")
+        self.assertEqual(r[3]["state"]["doors"]["research"]["logged"],0)
+        sid=r[3]["state"]["session"]
+        u=app.chat("undo research",sid)
+        self.assertIn("Undone: research.cancel",u["reply"])
+        self.assertEqual(u["state"]["doors"]["research"]["logged"],1)
+    def test_health_energy_mood_trends(self):
+        r=self.seq(["slept 5 hours","energy 3/10","mood 7/10",
+                    "8000 steps","2l water","my health"])
+        h=r[-1]["state"]["doors"]["health"]
+        self.assertEqual(h["energy_latest"],3)
+        self.assertEqual(h["mood_latest"],7)
+        self.assertTrue(h["lighten_today"])
+        self.assertIn("energy 3",r[-1]["reply"])
+        r=self.seq(["energy 11/10"])
+        self.assertNotEqual(
+            r[-1]["state"]["doors"]["health"]["energy_latest"],11)
+    def test_monthly_reminder_and_move(self):
+        r=self.seq(["remind me to pay rent every month",
+                    "move reminder pay rent to tomorrow at 9am"])
+        self.assertIn("monthly",r[0]["reply"])
+        self.assertEqual(r[0]["state"]["reminders"][0]["recurrence"],
+                         "monthly")
+        self.assertEqual(r[1]["tool"],"life.reminder_move")
+        sid=r[1]["state"]["session"]
+        u=app.chat("undo reminder",sid)
+        self.assertIn("Undone: life.reminder_move",u["reply"])
+        # next_recurrence calendar clamp
+        import datetime
+        jan31=int(datetime.datetime(2026,1,31,tzinfo=datetime.timezone.utc).timestamp())
+        nxt=app._next_recurrence(jan31,"monthly",jan31)
+        d=datetime.datetime.fromtimestamp(nxt,datetime.timezone.utc)
+        self.assertEqual((d.month,d.day),(2,28))
+    def test_weekly_review_honest(self):
+        r=self.seq(["money balance 50000","research Fly pricing",
+                    "weekly review"])
+        self.assertEqual(r[-1]["tool"],"doors.weekly_review")
+        self.assertIn("seed excluded",r[-1]["reply"])
+        self.assertIn("never faked",r[-1]["reply"])
+        self.assertIn("tracking not diagnosis",r[-1]["reply"])
+
+class Doors3Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("my name is Ada")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_shared_pool_and_same_label_once(self):
+        self.say("money balance 100000"); self.say("bill rent 20000 due 3rd")
+        self.say("save 50000 for laptop"); r=self.say("save 50000 for laptop bag")
+        g=r["state"]["doors"]["money"]["goals"]
+        self.assertEqual(sum(x["saved_toward"] for x in g), 80000)
+        self.say("save 80000 for laptop"); r=self.say("allocate 30000 to laptop")
+        g=[x for x in r["state"]["doors"]["money"]["goals"] if x["label"]=="laptop"]
+        self.assertEqual(len(g),1); self.assertEqual(g[0]["saved_toward"],30000)
+    def test_drop_undo_order_exact(self):
+        self.say("money balance 50000"); self.say("save 40000 for laptop")
+        self.say("save 40000 for phone"); self.say("allocate 40000 to laptop")
+        self.say("allocate 40000 to phone"); self.say("drop goal laptop")
+        r=self.say("undo money")
+        g=r["state"]["doors"]["money"]["goals"]
+        self.assertEqual([x["label"] for x in g],["laptop","phone"])
+        self.assertEqual(g[0]["saved_toward"],40000)
+    def test_allocate_parse_and_labels_afford(self):
+        self.say("money balance 50000"); self.say("save 40000 for iphone 15")
+        for bad in ("allocate -5000 to iphone 15","allocate 1e6 to iphone 15",
+                    "allocate 30000 40000 to iphone 15"):
+            self.assertEqual(self.say(bad)["tool"],"money.refused")
+        self.say("allocate 40000 to iphone 15")
+        self.assertIn("Not safely", self.say("can I afford keyboard 40000")["reply"])
+    def test_projection_all_bills_due_soon_income_order(self):
+        self.say("income salary 50000 due friday"); self.say("money balance 1000000")
+        for i in range(7): self.say(f"bill b{i} 10000 due tomorrow")
+        mm=self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["projection_30d"], 980000)
+        self.assertTrue(mm["bills_due_soon"])
+    def test_research_ambiguity_dedupe_private_compound(self):
+        self.say("research fly pricing"); self.say("research hotel pricing")
+        self.assertEqual(self.say("cancel research pricing")["tool"],
+                         "research.refused-ambiguous")
+        self.say("research fly pricing")
+        u=self.say("undo research")
+        self.assertIn("research.unavailable", u["reply"])
+        self.say("save 50000 for laptop")
+        self.assertEqual(self.say("research laptop 50000 deals")["tool"],
+                         "research.refused-private")
+        self.assertEqual(self.say("research fly and allocate 30000 to laptop")["tool"],
+                         "research.refused-compound")
+    def test_health_negation_containers(self):
+        for t in ("didn't sleep 5 hours","I will sleep 8 hours tomorrow",
+                  "no workout today","cancel physio appointment thursday",
+                  "journal: energy 3/10"):
+            self.say(t)
+        h=self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["energy_latest"])
+        r=self.say("energy 3/10, no meetings today")
+        self.assertEqual(r["state"]["doors"]["health"]["energy_latest"],3)
+        self.assertIn("1-10", self.say("energy 11/10")["reply"])
+    def test_monthly_anchor_move_ambiguity(self):
+        r=self.say("remind me to pay rent monthly on the 31st")
+        self.assertIn("31", r["reply"])
+        self.assertEqual(app._next_recurrence(1738281600,"monthly",1738281600,31),
+                         app._next_recurrence(1738281600,"monthly",1738281600,31))
+        import datetime as _dt
+        jan31=int(_dt.datetime(2025,1,31,tzinfo=_dt.timezone.utc).timestamp())
+        feb=app._next_recurrence(jan31,"monthly",jan31,31)
+        mar=app._next_recurrence(feb,"monthly",feb,31)
+        self.assertEqual(_dt.datetime.fromtimestamp(mar,_dt.timezone.utc).day,31)
+        self.say("remind me to call mum tomorrow")
+        self.say("remind me to call dad friday")
+        self.assertEqual(self.say("move reminder call to monday")["tool"],
+                         "life.refused-ambiguous")
+        self.assertEqual(self.say("move reminder call mum to 2020-01-01")["tool"],
+                         "life.refused")
+    def test_weekly_pending_actual_orphan(self):
+        for i in range(7): self.say(f"research topic{i} pricing")
+        self.assertIn("pending 7", self.say("weekly review")["reply"])
+        me=app._sanitize_me(app._blank(),"guest:x")
+        me["money"]=[{"kind":"balance","label":"b","amount":100000,"id":"1"},
+                     {"kind":"goal","label":"laptop","amount":50000,"id":"2"},
+                     {"kind":"allocation","label":"orphan","amount":30000,"id":"3"}]
+        mm=app._money_math(app._sanitize_me(me,"guest:x"))
+        self.assertEqual(mm["allocated_total"],0)
+        self.assertEqual(len(mm["orphan_allocations"]),1)

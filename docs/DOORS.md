@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v16 doors2)
+# Doors — research / money / health / life-day (v17 doors3)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v16-doors2`,
-`doors: doors-v2-research-money-health-life`. State: `state.doors`,
+`day: today-board-v17-doors3`,
+`doors: doors-v3-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -92,3 +92,22 @@ entry. Research rows carry priority (urgent) + brief (answer,
 citation shape, official-source filter, provenance supersession)
 and a pending queue surface. `state.doors.life.next_moves` ranks
 cross-door moves with reasons; plan/wake name them.
+
+## Doors3 additions
+
+Goal allocations solve the shared-pool residual: `allocate 30000
+to laptop` earmarks after-bills money per goal; effective progress
+is capped in goal order when allocations exceed the pool, with
+`over_allocated`/`unallocated_after_bills` named, never hidden.
+`drop goal laptop` removes goal+allocations with undo restoring
+rows. `projection_30d` = current - bills due within 30d - undated
+bills (assumed due, named) + upcoming income. Research pending
+dedupes repeat queries (urgent upgrades priority), `cancel
+research X` / `make research X urgent|normal` are receipted with
+real undo, pending rows carry age_days. Health adds energy/mood
+1-10 logging (low recent energy lightens today), steps/water
+recent averages, workout count, sleep trend. Life adds monthly
+recurrence (calendar-clamped) and `move reminder X to tomorrow`
+with undo. `weekly review` is a deterministic cross-door summary;
+research still named unavailable, money local seed-excluded,
+health tracking not diagnosis.
