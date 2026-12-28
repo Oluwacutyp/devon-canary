@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v19-coding-design-research-money-health-life")
+                         "doors-v20-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v34-doors19"', src)
-        self.assertIn('"doors-v19-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v35-doors20"', src)
+        self.assertIn('"doors-v20-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -3850,3 +3850,315 @@ class Doors19Breaker4(unittest.TestCase):
         self.say("never task")
         self.assertEqual(self.say("confirm clear task alpha clear mode")["tool"], "life.task_mode")
         self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {})
+
+
+class Doors20(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_dividend_lifecycle(self):
+        self.assertEqual(self.say("dividend travel 20000")["tool"], "money.dividend")
+        self.assertEqual(self.say("dividend travel 20000")["tool"], "money.dedupe")
+        r = self.say("received dividend travel 2000")
+        self.assertEqual(r["tool"], "money.dividend_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received dividend travel 19000")["tool"], "money.refused")
+        self.say("received dividend travel")
+        self.assertEqual(self.say("received dividend travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("dividend travel 20000")["tool"], "money.dividend")
+        self.say("undo dividend travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["dividend_remaining_total"], 0)
+        self.say("forget dividend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["dividends"], []); self.assertEqual(mm["current"], 100000)
+    def test_dividend_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("dividend travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase dividend travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("dividend pending while under floor" in c for c in life["conflicts"]))
+    def test_research_horizon(self):
+        self.say("research solar")
+        r = self.say("research solar horizon medium")
+        self.assertEqual(r["tool"], "research.horizon")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_horizons"], {"medium": 1})
+        self.assertEqual(self.say("research solar horizon medium")["tool"], "research.dedupe")
+        self.say("research solar clear horizon")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_horizons"], {})
+        self.say("undo horizon")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_horizons"], {"medium": 1})
+        self.say("research solar horizon clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_horizons"], {})
+        self.say("undo horizon medium")
+        self.say("forget horizon medium")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_horizons"], {})
+    def test_horizon_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "horizon": "short", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["horizon"], "short")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["horizon"], "short")
+    def test_thigh(self):
+        self.assertEqual(self.say("thigh 55cm")["tool"], "health.thigh")
+        self.assertEqual(self.say("thigh 55cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("thigh 55.5cm")["tool"], "health.thigh")
+        self.assertEqual(self.say("thigh 20cm")["tool"], "health.refused")
+        self.assertEqual(self.say("thigh 95cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["thigh_latest_cm"], 55.5); self.assertEqual(h["thigh_avg_recent_cm"], 55.2)
+        self.say("undo thigh 55.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["thigh_latest_cm"], 55.0)
+        self.say("forget thigh")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["thigh_latest_cm"])
+    def test_task_setting(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha setting indoor")["tool"], "life.task_setting")
+        self.say("task beta setting online")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["setting_counts"], {"indoor": 1, "online": 1})
+        self.assertTrue(any("indoor setting first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear setting")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["setting_counts"], {"online": 1})
+        self.say("undo task setting alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["setting_counts"], {"indoor": 1, "online": 1})
+        self.say("forget setting indoor")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["setting_counts"], {"online": 1})
+    def test_rule_guards_doors20(self):
+        self.say("never dividend")
+        self.assertEqual(self.say("dividend travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm dividend dividend travel 20000")["tool"], "money.dividend")
+        self.say("never received")
+        self.assertEqual(self.say("received dividend travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received dividend travel")["tool"], "money.dividend_received")
+        self.say("research solar"); self.say("never horizon")
+        self.assertEqual(self.say("research solar horizon medium")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm horizon research solar horizon medium")["tool"], "research.horizon")
+        self.say("never thigh")
+        self.assertEqual(self.say("thigh 55cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm thigh thigh 55cm")["tool"], "health.thigh")
+        self.say("add task alpha"); self.say("never setting")
+        self.assertEqual(self.say("task alpha setting indoor")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm setting task alpha setting indoor")["tool"], "life.task_setting")
+    def test_sanitize_doors20_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "thigh", "text": "thigh 55cm", "value": 56, "id": "abcd1234"},
+                       {"kind": "thigh", "text": "thigh 55cm", "value": 55, "id": "abcd5678"},
+                       {"kind": "thigh", "text": "thigh 55cm", "value": 55, "id": "abcd9012"},
+                       {"kind": "thigh", "text": "thigh 20cm", "value": 20, "id": "abcd3456"}],
+            "money": [{"kind": "dividend", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "dividend", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "horizon": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "setting": "huge"}, {"text": "beta", "setting": "indoor"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["dividends"]), 1)
+        self.assertEqual(mm["dividends"][0]["label"], "travel")
+        self.assertEqual(mm["dividends"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["horizon"], "")
+        self.assertEqual(me["tasks"][0]["setting"], ""); self.assertEqual(me["tasks"][1]["setting"], "indoor")
+    def test_compound_doors20_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("dividend travel 20000 and expense x 5", "dividend travel",
+                    "research solar horizon huge", "research solar horizon medium and cancel it",
+                    "thigh 55cm and slept 5 hours", "task alpha setting huge",
+                    "task alpha setting indoor tomorrow", "received dividend travel tomorrow",
+                    "thigh 55.55cm", "thigh 55.5cm tomorrow", "she thigh 55cm",
+                    "research solar not horizon medium", "task alpha not setting indoor",
+                    "dividend travel 20000?", "research solar horizon medium?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_dividend_guard(self):
+        self.say("dividend travel 20000"); self.say("never dividend")
+        self.assertEqual(self.say("drop dividend travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm dividend drop dividend travel")["tool"], "money.dividend_drop")
+        self.say("undo dividend")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["dividend_remaining_total"], 20000)
+
+
+class Doors20Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_amount_qualified_no_overreach(self):
+        self.say("dividend travel 20000"); self.say("received dividend travel")
+        self.say("dividend travel 12000"); self.say("received dividend travel 1000")
+        self.say("forget dividend travel 20000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 101000)
+        self.assertEqual(mm["dividends"][0]["remaining"], 11000)
+        self.say("undo received dividend travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 100000)
+    def test_forget_after_drop_and_received_form(self):
+        self.say("dividend travel 20000"); self.say("received dividend travel 2000")
+        self.say("drop dividend travel"); self.say("forget dividend travel 20000")
+        self.say("undo dividend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["dividends"], []); self.assertEqual(mm["current"], 100000)
+        self.say("dividend market 12000"); self.say("received dividend market 1000")
+        self.say("forget received dividend market")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["dividends"], []); self.assertEqual(mm["current"], 100000)
+    def test_never_clear_and_cross_door_verbs(self):
+        self.say("research solar"); self.say("research solar horizon medium")
+        self.say("add task alpha"); self.say("task alpha setting indoor")
+        self.say("never clear")
+        self.assertEqual(self.say("research solar clear horizon")["tool"], "rules.blocked")
+        self.assertEqual(self.say("task alpha clear setting")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm horizon research solar clear horizon")["tool"], "research.horizon")
+        self.assertEqual(self.say("research solar horizon long")["tool"], "research.horizon")
+    def test_cross_door_money_bleed(self):
+        self.say("never dividend")
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "money.deposit")
+        self.assertEqual(self.say("refund keyboard 5000")["tool"], "money.refund")
+        self.say("never deposit")
+        self.assertEqual(self.say("dividend market 5000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm dividend dividend market 5000")["tool"], "money.dividend")
+        self.say("never received dividend")
+        self.assertEqual(self.say("received refund keyboard")["tool"], "money.refund_received")
+        self.assertEqual(self.say("received dividend market")["tool"], "rules.blocked")
+    def test_confirm_deadlock_and_value_undo(self):
+        self.say("add task alpha"); self.say("never task"); self.say("never setting")
+        self.assertEqual(self.say("confirm setting task alpha setting indoor")["tool"], "life.task_setting")
+        self.say("research solar"); self.say("research solar horizon medium")
+        self.say("undo horizon medium")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_horizons"], {})
+        self.say("undo setting indoor")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["setting_counts"], {})
+    def test_sanitize_dup_active_and_reserved(self):
+        me = app._sanitize_me({"money": [
+            {"kind": "dividend", "label": "travel", "amount": 5000, "id": "abcd1234"},
+            {"kind": "dividend", "label": "travel", "amount": 5000, "id": "abcd5678"},
+            {"kind": "dividend", "label": "apikey", "amount": 100, "id": "abcd9012"},
+            {"kind": "dividend", "label": "received", "amount": 100, "id": "abcd3456"}],
+            "health": [{"kind": "thigh", "text": "thigh 55cm", "value": 55, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
+                       {"kind": "thigh", "text": "thigh 56cm", "value": 56, "id": "abcd1234"}]}, "guest:x")
+        self.assertEqual(len(me["money"]), 2)
+        self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"][0]["date"], "")
+        self.assertEqual(self.say("dividend apikey 100")["tool"], "money.refused")
+    def test_reserved_cross_door_labels_and_ambiguous(self):
+        for ask in ("dividend refund 5000", "dividend deposit 5000", "dividend cashback 5000",
+                    "dividend reimbursement 5000", "dividend advance 5000", "dividend grant 5000", "dividend never 5000",
+                    "refund dividend 5000", "deposit dividend 5000"):
+            self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
+        self.say("dividend travel hotel 20000"); self.say("dividend travel flight 12000")
+        self.assertEqual(self.say("received dividend travel")["tool"], "money.refused-ambiguous")
+        self.assertEqual(self.say("received dividend travel hotel 1000")["tool"], "money.dividend_received")
+    def test_undo_received_after_drop_blocked(self):
+        self.say("dividend travel 20000"); self.say("received dividend travel 2000")
+        r = self.say("undo dividend travel 20000")
+        self.assertIn("dividend income exists", r["reply"])
+        self.say("drop dividend travel")
+        r = self.say("undo received dividend travel")
+        self.assertIn("Undo blocked", r["reply"])
+        self.say("undo dividend travel"); self.say("undo received dividend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["dividends"][0]["remaining"], 20000)
+    def test_generic_confirm_and_undo(self):
+        self.say("never money"); self.say("dividend travel 20000")
+        self.say("research solar"); self.say("never research")
+        self.assertEqual(self.say("confirm research research solar horizon medium")["tool"], "research.horizon")
+        self.say("never health")
+        self.assertEqual(self.say("confirm health thigh 55cm")["tool"], "health.thigh")
+        self.say("add task alpha"); self.say("never task")
+        self.assertEqual(self.say("confirm task task alpha setting indoor")["tool"], "life.task_setting")
+        self.say("undo money")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["dividends"], [])
+
+
+class Doors20Breaker2(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, text): return app.chat(text, self.sid)
+    def test_undo_received_out_of_order_subtracts(self):
+        self.say("dividend travel 20000"); self.say("received dividend travel 2000")
+        self.say("received dividend travel 3000")
+        self.say("undo received dividend travel 2000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["dividends"][0]["remaining"], 17000)
+        self.say("undo received dividend travel 3000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["dividends"][0]["remaining"], 20000)
+        self.assertEqual(mm["current"], 100000)
+    def test_renewal_undo_twice_no_silent_collapse(self):
+        self.say("dividend travel 20000"); self.say("received dividend travel")
+        self.say("dividend travel 20000"); self.say("received dividend travel")
+        self.say("undo received dividend travel"); self.say("undo received dividend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(len(mm["dividends"]), 2)
+        self.assertEqual(mm["dividend_remaining_total"], 40000)
+    def test_stale_horizon_setting_undo_blocked(self):
+        self.say("research solar"); self.say("research solar horizon long")
+        self.say("research solar horizon medium")
+        r = self.say("undo horizon long")
+        self.assertIn("newer horizon", r["reply"])
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_horizons"], {"medium": 1})
+        self.say("add task alpha"); self.say("task alpha setting online")
+        self.say("task alpha setting indoor")
+        r = self.say("undo setting online")
+        self.assertIn("newer setting", r["reply"])
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["setting_counts"], {"indoor": 1})
+
+
+class Doors20Breaker3(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_value_no_undo_resurrection(self):
+        self.say("research solar"); self.say("research solar horizon medium")
+        self.say("research solar horizon long"); self.say("forget horizon medium")
+        self.say("undo horizon long")
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_horizons"], {"long": 1})
+        self.say("add task alpha"); self.say("task alpha setting indoor")
+        self.say("task alpha setting online"); self.say("add task beta")
+        self.say("task beta setting indoor"); self.say("forget setting indoor")
+        self.say("undo setting online")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["setting_counts"], {"online": 1})
+    def test_confirm_generic_specific_symmetric(self):
+        self.say("research solar"); self.say("never research")
+        self.assertEqual(self.say("confirm horizon research solar horizon long")["tool"], "research.horizon")
+        self.setUp(); self.say("add task alpha"); self.say("never setting")
+        self.assertEqual(self.say("confirm task task alpha setting indoor")["tool"], "life.task_setting")
+        self.setUp(); self.say("research solar"); self.say("research solar horizon long")
+        self.say("add task alpha"); self.say("task alpha setting indoor"); self.say("never clear")
+        self.assertEqual(self.say("confirm clear research solar clear horizon")["tool"], "research.horizon")
+        self.assertEqual(self.say("confirm clear task alpha clear setting")["tool"], "life.task_setting")
+        self.setUp(); self.say("dividend travel 20000"); self.say("never received")
+        self.assertEqual(self.say("confirm dividend received dividend travel 1000")["tool"], "money.dividend_received")
+    def test_thigh_range_reply_exact(self):
+        r = self.say("thigh 95cm")
+        self.assertEqual(r["tool"], "health.refused"); self.assertIn("Thigh 30-90cm", r["reply"])
+        self.assertEqual(self.say("thigh 90cm")["tool"], "health.thigh")
+
+
+class Doors20Breaker4(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_confirm_clear_overrides_generic_door_rule(self):
+        self.say("research solar"); self.say("research solar horizon medium")
+        self.say("never research")
+        self.assertEqual(self.say("confirm clear research solar clear horizon")["tool"], "research.horizon")
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_horizons"], {})
+        self.say("add task alpha"); self.say("task alpha setting indoor")
+        self.say("never task")
+        self.assertEqual(self.say("confirm clear task alpha clear setting")["tool"], "life.task_setting")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["setting_counts"], {})
+
+
+class Doors20Breaker5(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_dividend_stipend_label_reserved_no_vanish(self):
+        for ask in ("dividend stipend 5000", "dividend travel stipend 5000",
+                    "dividend stipend travel 5000", "dividend travel-stipend 5000"):
+            self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["dividends"], [])
