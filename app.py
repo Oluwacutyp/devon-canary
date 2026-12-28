@@ -1088,6 +1088,67 @@ def brain_status():
     return {"provider": "groq", "model": BRAIN_MODEL,
             "via": "sprites-secure-connector" if brain_live() else None,
             "live": brain_live()}
+# --- Thinking truth: a real trace of what actually ran. -------------
+# Every command/tool/model call that executes records itself here
+# (thread-local, per request). Thinking is rendered ONLY from this
+# trace + the planner's own stated summary/decisions. No trace event
+# = no command claimed. Nothing is invented to fill the fold.
+_trace_local = threading.local()
+def _trace_begin():
+    _trace_local.events = []
+    _trace_local.started = time.time()
+    return _trace_local.events
+def _trace_event(kind, name, detail="", status="ok", ms=None):
+    ev = getattr(_trace_local, "events", None)
+    if ev is None:
+        return
+    ev.append({"kind": kind, "name": str(name)[:80],
+               "detail": _redact_trace(str(detail or ""))[:300],
+               "status": status,
+               "ms": int(ms) if ms is not None else None})
+def _redact_trace(s):
+    s = re.sub(r"(?i)(token|key|secret|password|authorization)"
+               r"['\"]?\s*[:=]\s*['\"]?[^\s,'\"}]+", r"\1=[redacted]", s)
+    s = re.sub(r"\b(gsk_|sk-|ghp_|github_pat_|AIza|dvk_)[A-Za-z0-9_\-]{8,}",
+               "[redacted]", s)
+    s = re.sub(r"\b\d{6,}:[A-Za-z0-9_\-]{20,}\b", "[redacted]", s)
+    return s
+def _trace_events():
+    return list(getattr(_trace_local, "events", []) or [])
+def _thinking_render(plan_lines, decisions, model_summary,
+                     extra_depth="", since=0):
+    """Structured Thinking fold from real trace only."""
+    ev = _trace_events()[since:]
+    cmds = [e for e in ev if e["kind"] in ("tool", "model", "fetch")]
+    lines = []
+    if plan_lines:
+        lines.append("Plan — steps:")
+        lines += ["• " + str(p)[:240] for p in plan_lines if p]
+    if decisions:
+        lines.append("\nDecisions")
+        lines += ["• " + str(d)[:300] for d in decisions if d]
+    lines.append("\nCommands actually run")
+    if cmds:
+        for e in cmds:
+            mark = "✓" if e["status"] == "ok" else "✗"
+            ms = f" ({e['ms']}ms)" if e["ms"] is not None else ""
+            det = f" — {e['detail']}" if e["detail"] else ""
+            lines.append(f"{mark} {e['name']}{ms}{det}")
+    else:
+        lines.append("No tools or commands ran for this reply.")
+    brain_calls = sum(1 for e in cmds if e["kind"] == "model")
+    total_ms = sum(e["ms"] or 0 for e in cmds)
+    depth = (f"{len(cmds)} real step(s), {brain_calls} model call(s), "
+             f"{total_ms}ms in tools/model")
+    if extra_depth:
+        depth += "; " + extra_depth
+    lines.append("\nDepth\n• " + depth)
+    lines.append("\nModel thought summary")
+    lines.append("• " + (str(model_summary)[:600] if model_summary
+                         else "No model reasoning was exposed for this "
+                              "reply — only the real steps above ran."))
+    return "\n".join(lines)[:6000]
+
 def groq_chat(me, msg, max_tokens=800):
     gw = brain_gateway()
     facts = [_fact_text(f) for f in _fact_list(me)][:20]
@@ -1109,11 +1170,17 @@ def groq_chat(me, msg, max_tokens=800):
                             ("assistant", turn.get("devon", ""))) if c]
     messages = ([{"role": "system", "content": system}] + history
                 + [{"role": "user", "content": msg}])
+    _effort = "medium" if max_tokens >= 1200 else "low"
+    _t0 = time.time()
     byok_reply = _byok_chat(me, messages, max_tokens)
-    if byok_reply: return byok_reply
+    if byok_reply:
+        _trace_event("model", "byok user-key ladder",
+                     f"max_tokens={max_tokens}",
+                     ms=(time.time() - _t0) * 1000)
+        return byok_reply
     if not gw: raise RuntimeError("groq connector not connected")
     payload = {"model": BRAIN_MODEL, "max_tokens": max_tokens,
-               "reasoning_effort": "low", "messages": messages}
+               "reasoning_effort": _effort, "messages": messages}
     req = urllib.request.Request(
         gw + "/openai/v1/chat/completions",
         data=json.dumps(payload).encode(), method="POST",
@@ -1129,7 +1196,22 @@ def groq_chat(me, msg, max_tokens=800):
         except urllib.error.HTTPError as e:
             if e.code != 429 or attempt: raise
             _time.sleep(14)  # Groq free-tier TPM: one honest retry, then fallback names it
-    reply = (d["choices"][0]["message"]["content"] or "").strip()
+    _msg = d["choices"][0]["message"]
+    reply = (_msg.get("content") or "").strip()
+    _usage = d.get("usage") or {}
+    _reason = str(_msg.get("reasoning") or
+                  _msg.get("reasoning_content") or "").strip()
+    _trace_local.last_model = {
+        "model": BRAIN_MODEL, "effort": _effort,
+        "usage": {k: _usage.get(k) for k in
+                  ("prompt_tokens", "completion_tokens", "total_tokens")
+                  if _usage.get(k) is not None},
+        "reasoning_summary": _reason[:600]}
+    _trace_event("model", f"groq {BRAIN_MODEL}",
+                 f"reasoning_effort={_effort}, max_tokens={max_tokens}"
+                 + (f", tokens={_usage.get('total_tokens')}"
+                    if _usage.get("total_tokens") else ""),
+                 ms=(time.time() - _t0) * 1000)
     if not reply: raise RuntimeError("empty brain reply")
     return reply
 
@@ -3416,7 +3498,17 @@ def fetch_json(url, timeout=10, connector="research"):
         req = urllib.request.Request(url, headers={"User-Agent":"devon-personal"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read(500_000).decode("utf-8"))
-    return _connector_call(connector, _once, retries=1)
+    _t0 = time.time()
+    _host = urllib.parse.urlsplit(url).netloc
+    try:
+        out = _connector_call(connector, _once, retries=1)
+    except Exception as e:
+        _trace_event("fetch", f"GET {_host}", type(e).__name__,
+                     status="blocked", ms=(time.time() - _t0) * 1000)
+        raise
+    _trace_event("fetch", f"GET {_host}", "live response received",
+                 ms=(time.time() - _t0) * 1000)
+    return out
 def tool_weather(place):
     g = fetch_json("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
                    + urllib.parse.quote(place), connector="weather")
@@ -4050,6 +4142,7 @@ def general_job(me, msg, is_owner):
               "[{\"tool\": str, \"args\": {}, \"why\": str}], "
               "\"next_actions\": [str]}. summary: 1-2 plain sentences.")
     steps, evidence, brain = [], {}, ""
+    _trace_since = len(_trace_events())
     started = _stamp(); job_id = secrets.token_hex(8)
     try:
         raw = groq_chat(me, prompt, max_tokens=1200)
@@ -4088,11 +4181,19 @@ def general_job(me, msg, is_owner):
                     outputs.append(evidence[name]); continue
             out = str(registry[tool][1](args))[:2000]
             if kind == "write": seen_writes.add(sig)
+            _why = str(st.get("why") or "")[:120] if isinstance(st, dict) else ""
+            _trace_event("tool", tool,
+                         f"args={json.dumps(args, default=str)[:160]}"
+                         + (f" why={_why}" if _why else "")
+                         + f" -> {out[:140]}",
+                         ms=(time.time() - t0) * 1000)
             evidence[name] = out; steps.append(f"✓ {name}")
             outputs.append(out); ok_count += 1
             ledger.append({"step": i + 1, "tool": tool, "status": "ok",
                            "ms": round((time.time() - t0) * 1000)})
         except Exception as e:
+            _trace_event("tool", tool, f"blocked: {e}",
+                         status="blocked", ms=(time.time() - t0) * 1000)
             evidence[name] = f"blocked ({e})"
             steps.append(f"✗ {name} blocked: {e}")
             outputs.append("")
@@ -4126,9 +4227,21 @@ def general_job(me, msg, is_owner):
     else:
         summary = ("Blocked — no step could run; the exact guard is "
                    "named in Thinking, nothing was faked.")
-    thinking = ("General task (" + status + ") — steps:\n"
-                + "\n".join(steps) + "\n\nEvidence:\n" + "\n".join(
-                    f"• {k}: {str(v)[:300]}" for k, v in evidence.items()))
+    _lm = getattr(_trace_local, "last_model", {}) or {}
+    thinking = _thinking_render(
+        [f"{i + 1}. {s.get('tool', '?')}"
+         + (f" — {str(s.get('why'))[:120]}" if isinstance(s, dict)
+            and s.get("why") else "")
+         for i, s in enumerate((plan.get("steps") or [])[:6])],
+        [f"Planner: {brain}",
+         f"Status {status}: {ok_count}/{total} steps actually ran; "
+         "complete is claimed only when every step ran",
+         "Duplicate write steps execute once; blocked writes are "
+         "never 'recovered' by searching about them"],
+        _lm.get("reasoning_summary") or planned,
+        extra_depth=f"ledger={len(ledger)} step(s)", since=_trace_since)
+    thinking += "\n\nEvidence\n" + "\n".join(
+        f"• {k}: {str(v)[:300]}" for k, v in evidence.items())
     artifact = {"id": job_id, "t": started, "started_at": started,
                 "finished_at": _stamp(), "status": status,
                 "ledger": ledger, "door": "general", "job": msg[:200],
@@ -4163,10 +4276,20 @@ def general_job(me, msg, is_owner):
 def messy_job(me,msg,is_owner):
     """Finish a messy real job through a door: real evidence -> Groq plan -> saved artifact+tasks -> receipt."""
     door=classify_door(msg); spec=DOORS[door]
-    loc,tzn=_local_now(me); steps=[]; evidence={}
+    loc,tzn=_local_now(me); steps=[]; evidence={}; blocked=[]
+    _trace_since=len(_trace_events())
     def step(name,fn):
-        try: evidence[name]=fn(); steps.append(f"✓ {name}")
-        except Exception as e: evidence[name]=f"unavailable ({type(e).__name__}) — continued without it"; steps.append(f"↻ {name} blocked, recovered")
+        _t0=time.time()
+        try:
+            evidence[name]=fn(); steps.append(f"✓ {name}")
+            _trace_event("tool",name,str(evidence[name])[:160],
+                         ms=(time.time()-_t0)*1000)
+        except Exception as e:
+            evidence[name]=f"unavailable ({type(e).__name__}: {e})"
+            steps.append(f"✗ {name} blocked: {type(e).__name__}")
+            blocked.append(name)
+            _trace_event("tool",name,f"blocked: {type(e).__name__}: {e}",
+                         status="blocked",ms=(time.time()-_t0)*1000)
     step("memory+tasks",lambda:_memory_text(me)+" | open: "+(", ".join(t["text"] for t in me["tasks"] if not t["done"]) or "none")
          +" | reminders: "+(", ".join(r["text"] for r in me["reminders"][-5:]) or "none"))
     city=(me.get("identity") or {}).get("city")
@@ -4229,9 +4352,40 @@ def messy_job(me,msg,is_owner):
                       "evidence still real")],
             "done_already":steps},loc)
     plan=render_plan(plan_obj)
-    thinking=("Evidence gathered:\n"+"\n".join(steps)
-              +"\n\n"+plan)
+    # Truth gate: a job is complete only if its evidence actually ran.
+    # Research that did not run is partial/blocked, named everywhere.
+    _core_blocked=[b for b in blocked if b in
+                   ("research.sources","github.repos","wallet+calc")]
+    status=("blocked" if _core_blocked and len(blocked)>=len(evidence)
+            else "partial" if blocked else "complete")
+    _lm=getattr(_trace_local,"last_model",{}) or {}
+    decisions=[f"Door classified as {spec['label']} from your wording",
+               f"Evidence gathered first ({len(evidence)} source(s)), "
+               "then the plan was written from that evidence only",
+               ("Brain planned it: "+brain) if brain.startswith("groq")
+               else ("Brain unavailable ("+brain+"); deterministic "
+                     "plan from real evidence, named as such")]
+    if blocked:
+        decisions.append("Blocked evidence named, not dressed as "
+                         "recovered: "+", ".join(blocked))
+    if plan_obj.get("risks"):
+        decisions.append("Risks the planner named: "
+                         +"; ".join(str(r)[:120]
+                                    for r in plan_obj["risks"][:3]))
+    thinking=_thinking_render(
+        [str(s.get("title") or s)[:160] if isinstance(s,dict) else str(s)
+         for s in (plan_obj.get("steps") or [])[:8]] or steps,
+        decisions,
+        _lm.get("reasoning_summary") or
+        (plan_obj.get("summary") or "") +
+        ((" Goal: "+str(plan_obj.get("goal"))) if plan_obj.get("goal")
+         else ""),
+        extra_depth=f"door={door}, evidence={len(evidence)}, "
+                    f"blocked={len(blocked)}, status={status}",
+                    since=_trace_since)
+    thinking+="\n\nPlan detail\n"+plan[:2500]
     artifact={"t":_stamp(),"door":door,"job":msg[:200],"steps":steps,
+              "status":status,"blocked":blocked,
               "evidence":sorted(evidence),
               "evidence_detail":[{"name":k,
                   "ok":not str(v).startswith("unavailable"),
@@ -4243,6 +4397,12 @@ def messy_job(me,msg,is_owner):
     deliverable = plan_obj.get("deliverable") or \
         _deliverable_from_evidence(door, msg, evidence,
                                    plan_summary(plan_obj))
+    if "research.sources" in blocked:
+        deliverable=("# Research did not run\n\nThe research sources "
+                     "were blocked ("+str(evidence.get(
+                         "research.sources",""))[:200]+"), so no "
+                     "findings are claimed here. Re-run the job when "
+                     "sources are reachable.\n\n"+deliverable)
     saved=_save_artifact(me, _artifact_title(
                        plan_obj.get("goal") or msg, deliverable, door),
                    deliverable, kind=door,
@@ -4254,6 +4414,9 @@ def messy_job(me,msg,is_owner):
     me.setdefault("jobs",[]).append(artifact); me["jobs"]=me["jobs"][-20:]
     _add_job_tasks(me,plan_obj,receipt)
     reply=plan_summary(plan_obj)
+    if blocked:
+        reply=(f"Partial — {', '.join(blocked)} did not run, so this "
+               "is not complete. " + reply)
     return reply,f"devon.door.{door}+"+brain,artifact
 
 def extract_suggestions(reply):
@@ -5504,6 +5667,13 @@ def _facet_chat(me, msg, low):
     received bursary not shadowed, confirm only overrides its own rule."""
     t = re.sub(r"\s+please[.!]?$", "", low.strip().rstrip(".!"))
     t = re.sub(r"^please\s+", "", t)
+    # Explicit door/job requests win over facet keywords inside them
+    # ("Research desk: … cite sources" is research, not a citation
+    # facet refusal).
+    if re.match(r"(research desk|money desk|life ops|repo rescue|"
+                r"create studio|memory vault|health & study|do my day|"
+                r"research|task|general task|job|goal)[:\s]", t):
+        return None
     f = _facets(me)
     def find(label):
         return next((r for r in f["bursaries"] if r["label"] == label), None)
@@ -7830,6 +8000,7 @@ def chat(message, session="", owner_key="", idem="", chat_id="", op_id=""):
                     "moment, no need to send it twice.",
                     "tool": "devon.busy", "state": None, "busy": True}
         _inflight.add(flight)
+    _trace_begin()
     try:
         return _chat_locked(msg, low, scope, is_owner, idem, owner_key, chat_id)
     finally:
@@ -8446,8 +8617,21 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             tool="fallback"
     reply = clean_reply(reply)
     thinking = (job or {}).get("thinking", "") if job else ""
-    if not thinking and tool not in ("fallback",):
-        thinking = "Route: " + str(tool) + " — real tool result above, saved to your chat."
+    if not thinking:
+        # Plain routes: Thinking from the real trace only. A route
+        # that ran no tool says so; a tool route names itself as the
+        # one command that ran, with its actual result preview.
+        _ev = _trace_events()
+        if not _ev and tool not in ("greet", "identity", "help",
+                                    "fallback"):
+            _trace_event("tool", tool, str(reply)[:160])
+        _lm = getattr(_trace_local, "last_model", {}) or {}
+        thinking = _thinking_render(
+            [f"Answer via route: {tool}"],
+            [f"Deterministic routing matched '{tool}'"
+             if tool != "groq.brain" else
+             "No deterministic route matched; the brain answered"],
+            _lm.get("reasoning_summary") or "")
     shown = ("[secret-shaped message refused, not stored]"
              if _secret_shaped(msg) or _facet_secret(msg) else
              "[forget request — purged from memory]"
@@ -13569,7 +13753,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
