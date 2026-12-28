@@ -1327,7 +1327,8 @@ def _blank():
                       "elbow":[],"velocity":None,"commissions":[],"heuristics":None,
                       "waist":[],"trajectory":None,"wages":[],"sampling":None,
                       "hip":[],"orientation":None,"severances":[],"citation":None,
-                      "chest":[],"stance":None,"rules":[]},
+                      "chest":[],"stance":None,"refunds":[],"taxonomy":None,
+                      "ribcage":[],"compass":None,"rules":[]},
             "settings":{"theme":"aurora","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
@@ -4445,7 +4446,11 @@ _FACET_RESERVED = {"prize","voucher","coupon","award","rebate","grant",
                    "narrowing","stabilizing","severance","severances",
                    "citation","citations","cite","cites","cited","chest","chests","stance","stances",
                    "apa","mla","chicago","advancing","pausing","retreating",
-                   "citing","citings","stancing","chesting","chested","severancing","severanced","orienting"}
+                   "citing","citings","stancing","chesting","chested","severancing","severanced","orienting",
+                   "refund","refunds","refunded","refunding","taxonomy","taxonomies","taxonomic",
+                   "ribcage","ribcages","ribcaging","ribcaged","rib","ribs","compass","compasses","compassing",
+                   "hierarchical","faceted","folksonomy","inward","outward","onward",
+                   "folksonomies","inwards","outwards","onwards","taxonomist","taxonomists","taxonomical","folksonomic","hierarchic","hierarchies","hierarchically","faceting","facets","inwardly","outwardly","onwardly","compassed","refundable","refunder","ribcagey"}
 def _facet_secret(text):
     t = str(text).lower().replace("-", " ")
     return bool(_secret_shaped(text) or _secret_shaped(t) or re.search(
@@ -4477,8 +4482,9 @@ def _facets(me):
            "rhetoric": None, "elbow": [], "velocity": None, "commissions": [],
            "heuristics": None, "waist": [], "trajectory": None, "wages": [],
            "sampling": None, "hip": [], "orientation": None, "severances": [],
-           "citation": None, "chest": [], "stance": None, "rules": []}
-    for _kind in ("bursaries", "honoraria", "retainers", "dividends", "pensions", "annuities", "endowments", "bequests", "inheritances", "gratuities", "subsidies", "allowances", "commissions", "wages", "severances"):
+           "citation": None, "chest": [], "stance": None, "refunds": [],
+           "taxonomy": None, "ribcage": [], "compass": None, "rules": []}
+    for _kind in ("bursaries", "honoraria", "retainers", "dividends", "pensions", "annuities", "endowments", "bequests", "inheritances", "gratuities", "subsidies", "allowances", "commissions", "wages", "severances", "refunds"):
      for row in (f.get(_kind) if isinstance(f.get(_kind), list) else []):
         if not isinstance(row, dict): continue
         if not isinstance(row.get("label"), str): continue
@@ -4498,7 +4504,7 @@ def _facets(me):
             continue
         got = min(got, amt)  # concurrent receipts clamp, row never vanishes
         if any(r["label"] == label for r in out[_kind]): continue
-        out[_kind].append({"id": {"bursaries":"bursary-","honoraria":"honorarium-","retainers":"retainer-","dividends":"dividend-","pensions":"pension-","annuities":"annuity-","endowments":"endowment-","bequests":"bequest-","inheritances":"inheritance-","gratuities":"gratuity-","subsidies":"subsidy-","allowances":"allowance-","commissions":"commission-","wages":"wage-","severances":"severance-"}[_kind] + label.replace(" ", "-"),
+        out[_kind].append({"id": {"bursaries":"bursary-","honoraria":"honorarium-","retainers":"retainer-","dividends":"dividend-","pensions":"pension-","annuities":"annuity-","endowments":"endowment-","bequests":"bequest-","inheritances":"inheritance-","gratuities":"gratuity-","subsidies":"subsidy-","allowances":"allowance-","commissions":"commission-","wages":"wage-","severances":"severance-","refunds":"refund-"}[_kind] + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": got,
             "status": "received" if got == amt else
                       "partial" if got else "expected",
@@ -4519,6 +4525,7 @@ def _facets(me):
     out["commissions"] = out["commissions"][:50]
     out["wages"] = out["wages"][:50]
     out["severances"] = out["severances"][:50]
+    out["refunds"] = out["refunds"][:50]
     if f.get("lineage") in ("documented", "traced", "unknown"):
         out["lineage"] = f["lineage"]
     for row in (f.get("heel") if isinstance(f.get("heel"), list) else []):
@@ -4669,6 +4676,16 @@ def _facets(me):
     out["chest"] = out["chest"][-50:]
     if f.get("stance") in ("advancing", "pausing", "retreating"):
         out["stance"] = f["stance"]
+    if f.get("taxonomy") in ("hierarchical", "faceted", "folksonomy"):
+        out["taxonomy"] = f["taxonomy"]
+    for row in (f.get("ribcage") if isinstance(f.get("ribcage"), list) else []):
+        v = row.get("cm") if isinstance(row, dict) else None
+        if isinstance(v, (int, float)) and not isinstance(v, bool) \
+                and v == v and 60 <= v <= 140 and round(v, 2) == v:
+            out["ribcage"].append({"cm": v, "t": row["t"][:32] if isinstance(row.get("t"), str) and not _facet_secret(row["t"]) else ""})
+    out["ribcage"] = out["ribcage"][-50:]
+    if f.get("compass") in ("inward", "outward", "onward"):
+        out["compass"] = f["compass"]
     _rules = f.get("rules") if isinstance(f.get("rules"), list) else []
     out["rules"] = list(dict.fromkeys(
         r for r in _rules if r in ("never-received", "never-clear-lineage",
@@ -4708,7 +4725,10 @@ def _facets(me):
                                    "never-clear-orientation",
                                    "never-received-severance",
                                    "never-clear-citation",
-                                   "never-clear-stance")))
+                                   "never-clear-stance",
+                                   "never-received-refund",
+                                   "never-clear-taxonomy",
+                                   "never-clear-compass")))
     me["facets"] = out
     return out
 def _facet_surface(me):
@@ -4728,6 +4748,7 @@ def _facet_surface(me):
     comexp = sum(r["amount"] - r["received"] for r in f["commissions"])
     wageexp = sum(r["amount"] - r["received"] for r in f["wages"])
     sevexp = sum(r["amount"] - r["received"] for r in f["severances"])
+    refexp = sum(r["amount"] - r["received"] for r in f["refunds"])
     nxt = ("chase the expected honorarium — it is not cash until received"
            if hexp else
            "chase the expected bursary — it is not cash until received"
@@ -4741,7 +4762,8 @@ def _facet_surface(me):
            if iexp else "chase the expected gratuity — it is not cash until received"
            if gexp else "chase the expected subsidy — it is not cash until received"
            if sexp else "chase the expected allowance — it is not cash until received"
-           if alexp else "chase the expected severance — it is not cash until received"
+           if alexp else "chase the expected refund — it is not cash until received"
+           if refexp else "chase the expected severance — it is not cash until received"
            if sevexp else "chase the expected wage — it is not cash until received"
            if wageexp else "chase the expected commission — it is not cash until received"
            if comexp else "seated-first: start the task seated, then stand"
@@ -4783,11 +4805,14 @@ def _facet_surface(me):
            if f["orientation"] else {"advancing": "advancing-first: one advancing block, then review",
                "pausing": "pausing-first: one pausing block, then review",
                "retreating": "retreating-first: one retreating block, then review"}[f["stance"]]
-           if f["stance"] else None)
+           if f["stance"] else {"inward": "inward-first: one inward block, then review",
+               "outward": "outward-first: one outward block, then review",
+               "onward": "onward-first: one onward block, then review"}[f["compass"]]
+           if f["compass"] else None)
     return {**f, "bursary_expected_total": exp,
             "honorarium_expected_total": hexp, "retainer_expected_total": rexp,
             "dividend_expected_total": dexp, "pension_expected_total": pexp,
-            "annuity_expected_total": aexp, "endowment_expected_total": eexp, "bequest_expected_total": bexp, "inheritance_expected_total": iexp, "gratuity_expected_total": gexp, "subsidy_expected_total": sexp, "allowance_expected_total": alexp, "commission_expected_total": comexp, "wage_expected_total": wageexp, "severance_expected_total": sevexp,
+            "annuity_expected_total": aexp, "endowment_expected_total": eexp, "bequest_expected_total": bexp, "inheritance_expected_total": iexp, "gratuity_expected_total": gexp, "subsidy_expected_total": sexp, "allowance_expected_total": alexp, "commission_expected_total": comexp, "wage_expected_total": wageexp, "severance_expected_total": sevexp, "refund_expected_total": refexp,
             "next_move": nxt,
             "heel_tracking_not_diagnosis": True,
             "instep_tracking_not_diagnosis": True,
@@ -4818,7 +4843,9 @@ def _facet_surface(me):
             "hip_tracking_not_diagnosis": True,
             "sampling_declared_not_verified": True,
             "chest_tracking_not_diagnosis": True,
-            "citation_declared_not_verified": True}
+            "citation_declared_not_verified": True,
+            "ribcage_tracking_not_diagnosis": True,
+            "taxonomy_declared_not_verified": True}
 def _facet_chat(me, msg, low):
     """Returns (reply, tool) or None. Guards mirror doors33 breaker:
     reserved labels refused (never accepted-then-vanished), forget
@@ -4833,7 +4860,7 @@ def _facet_chat(me, msg, low):
         if "never-received" not in f["rules"]: f["rules"].append("never-received")
         return ("Rule locked: bursary receipts are blocked unless you say "
                 "'confirm received bursary …'."), "doors34.rule"
-    m = re.fullmatch(r"never clear (lineage|posture|methodology|tempo|paradigm|cadence|epistemology|rhythm|ontology|horizon|hermeneutics|season|axiology|chapter|teleology|interval|cosmology|stride|linguistics|momentum|semiotics|pace|rhetoric|velocity|heuristics|trajectory|sampling|orientation|citation|stance)", t)
+    m = re.fullmatch(r"never clear (lineage|posture|methodology|tempo|paradigm|cadence|epistemology|rhythm|ontology|horizon|hermeneutics|season|axiology|chapter|teleology|interval|cosmology|stride|linguistics|momentum|semiotics|pace|rhetoric|velocity|heuristics|trajectory|sampling|orientation|citation|stance|taxonomy|compass)", t)
     if m:
         r = "never-clear-" + m.group(1)
         if r not in f["rules"]: f["rules"].append(r)
@@ -4904,18 +4931,18 @@ def _facet_chat(me, msg, low):
             if needle in str(th.get("title", "")).lower():
                 th["title"] = "New chat"
         return "Forgotten: bursary (chat purged too).", "doors34.forget"
-    m = re.fullmatch(r"forget (posture|lineage|heel|methodology|tempo|instep|paradigm|cadence|ankle|epistemology|rhythm|calf|ontology|horizon|thigh|hermeneutics|season|wrist|axiology|chapter|forearm|teleology|interval|bicep|cosmology|stride|tricep|linguistics|momentum|neck|semiotics|pace|shoulder|rhetoric|velocity|elbow|heuristics|trajectory|waist|sampling|orientation|hip|citation|stance|chest)", t)
+    m = re.fullmatch(r"forget (posture|lineage|heel|methodology|tempo|instep|paradigm|cadence|ankle|epistemology|rhythm|calf|ontology|horizon|thigh|hermeneutics|season|wrist|axiology|chapter|forearm|teleology|interval|bicep|cosmology|stride|tricep|linguistics|momentum|neck|semiotics|pace|shoulder|rhetoric|velocity|elbow|heuristics|trajectory|waist|sampling|orientation|hip|citation|stance|chest|taxonomy|compass|ribcage)", t)
     if m:
         kind = m.group(1)
         if f"never-clear-{kind}" in f["rules"]:
             return (f"Blocked by your never-clear-{kind} rule — say "
                     f"'confirm clear {kind}'."), "doors35.refused-rule"
         if not f[kind]:
-            _ns = "doors48" if kind in ("citation", "stance", "chest") else "doors47" if kind in ("sampling", "orientation", "hip") else "doors46" if kind in ("heuristics", "trajectory", "waist") else "doors45" if kind in ("rhetoric", "velocity", "elbow") else "doors44" if kind in ("semiotics", "pace", "shoulder") else "doors43" if kind in ("linguistics", "momentum", "neck") else "doors42" if kind in ("cosmology", "stride", "tricep") else "doors41" if kind in ("teleology", "interval", "bicep") else "doors40" if kind in ("axiology", "chapter", "forearm") else "doors39" if kind in ("hermeneutics", "season", "wrist") else "doors38" if kind in ("ontology", "horizon", "thigh") else "doors37" if kind in ("epistemology", "rhythm", "calf") else "doors36"
+            _ns = "doors49" if kind in ("taxonomy", "compass", "ribcage") else "doors48" if kind in ("citation", "stance", "chest") else "doors47" if kind in ("sampling", "orientation", "hip") else "doors46" if kind in ("heuristics", "trajectory", "waist") else "doors45" if kind in ("rhetoric", "velocity", "elbow") else "doors44" if kind in ("semiotics", "pace", "shoulder") else "doors43" if kind in ("linguistics", "momentum", "neck") else "doors42" if kind in ("cosmology", "stride", "tricep") else "doors41" if kind in ("teleology", "interval", "bicep") else "doors40" if kind in ("axiology", "chapter", "forearm") else "doors39" if kind in ("hermeneutics", "season", "wrist") else "doors38" if kind in ("ontology", "horizon", "thigh") else "doors37" if kind in ("epistemology", "rhythm", "calf") else "doors36"
             return f"No {kind} stored — nothing to forget.", f"{_ns}.forget-miss"
-        if kind in ("heel", "instep", "ankle", "calf", "thigh", "wrist", "forearm", "bicep", "tricep", "neck", "shoulder", "elbow", "waist", "hip", "chest"): f[kind] = []
+        if kind in ("heel", "instep", "ankle", "calf", "thigh", "wrist", "forearm", "bicep", "tricep", "neck", "shoulder", "elbow", "waist", "hip", "chest", "ribcage"): f[kind] = []
         else: f[kind] = None
-        _hit = (lambda txt: bool(re.search(r"\b" + kind + r"\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest") else (lambda txt: kind in txt)
+        _hit = (lambda txt: bool(re.search(r"\b" + kind + r"\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest", "compass", "taxonomy", "ribcage") else (lambda txt: kind in txt)
         me["chat"] = [c for c in me.get("chat", [])
                       if not _hit(str(c).lower())]
         for th in _ensure_chats(me):
@@ -4923,7 +4950,7 @@ def _facet_chat(me, msg, low):
                               if not _hit(str(c).lower())]
             if _hit(str(th.get("title", "")).lower()):
                 th["title"] = "New chat"
-        return f"Forgotten: {kind}.", ("doors48.forget" if kind in ("citation", "stance", "chest") else "doors47.forget" if kind in ("sampling", "orientation", "hip") else "doors46.forget" if kind in ("heuristics", "trajectory", "waist") else "doors45.forget" if kind in ("rhetoric", "velocity", "elbow") else "doors44.forget" if kind in ("semiotics", "pace", "shoulder") else "doors43.forget" if kind in ("linguistics", "momentum", "neck") else "doors42.forget" if kind in ("cosmology", "stride", "tricep") else "doors41.forget" if kind in ("teleology", "interval", "bicep") else "doors40.forget" if kind in ("axiology", "chapter", "forearm") else "doors39.forget" if kind in ("hermeneutics", "season", "wrist") else "doors38.forget" if kind in ("ontology", "horizon", "thigh") else "doors35.forget")
+        return f"Forgotten: {kind}.", ("doors49.forget" if kind in ("taxonomy", "compass", "ribcage") else "doors48.forget" if kind in ("citation", "stance", "chest") else "doors47.forget" if kind in ("sampling", "orientation", "hip") else "doors46.forget" if kind in ("heuristics", "trajectory", "waist") else "doors45.forget" if kind in ("rhetoric", "velocity", "elbow") else "doors44.forget" if kind in ("semiotics", "pace", "shoulder") else "doors43.forget" if kind in ("linguistics", "momentum", "neck") else "doors42.forget" if kind in ("cosmology", "stride", "tricep") else "doors41.forget" if kind in ("teleology", "interval", "bicep") else "doors40.forget" if kind in ("axiology", "chapter", "forearm") else "doors39.forget" if kind in ("hermeneutics", "season", "wrist") else "doors38.forget" if kind in ("ontology", "horizon", "thigh") else "doors35.forget")
     m = re.fullmatch(r"(?:research )?lineage (documented|traced|unknown)", t)
     if m:
         f["lineage"] = m.group(1)
@@ -4931,15 +4958,15 @@ def _facet_chat(me, msg, low):
                 "declaration, not a verified source; research still "
                 "cites live sources or names them unavailable."), \
                "doors34.lineage"
-    m = re.fullmatch(r"(confirm )?clear (lineage|posture|methodology|tempo|paradigm|cadence|epistemology|rhythm|ontology|horizon|hermeneutics|season|axiology|chapter|teleology|interval|cosmology|stride|linguistics|momentum|semiotics|pace|rhetoric|velocity|heuristics|trajectory|sampling|orientation|citation|stance)", t)
+    m = re.fullmatch(r"(confirm )?clear (lineage|posture|methodology|tempo|paradigm|cadence|epistemology|rhythm|ontology|horizon|hermeneutics|season|axiology|chapter|teleology|interval|cosmology|stride|linguistics|momentum|semiotics|pace|rhetoric|velocity|heuristics|trajectory|sampling|orientation|citation|stance|taxonomy|compass)", t)
     if m:
         kind = m.group(2)
         if f"never-clear-{kind}" in f["rules"] and not m.group(1):
             return (f"Blocked by your never-clear-{kind} rule — say "
                     f"'confirm clear {kind}'."), "doors34.refused-rule"
         was = f[kind]; f[kind] = None
-        if was and kind in ("epistemology", "rhythm", "ontology", "horizon", "hermeneutics", "season", "axiology", "chapter", "teleology", "interval", "cosmology", "stride", "linguistics", "momentum", "semiotics", "pace", "rhetoric", "velocity", "heuristics", "trajectory", "sampling", "orientation", "citation", "stance"):
-            _hit = (lambda txt: bool(re.search(r"\b(?:" + kind + "|" + was + r")\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest") else (lambda txt: kind in txt or was in txt)
+        if was and kind in ("epistemology", "rhythm", "ontology", "horizon", "hermeneutics", "season", "axiology", "chapter", "teleology", "interval", "cosmology", "stride", "linguistics", "momentum", "semiotics", "pace", "rhetoric", "velocity", "heuristics", "trajectory", "sampling", "orientation", "citation", "stance", "taxonomy", "compass"):
+            _hit = (lambda txt: bool(re.search(r"\b(?:" + kind + "|" + was + r")\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest", "compass", "taxonomy", "ribcage") else (lambda txt: kind in txt or was in txt)
             me["chat"] = [c for c in me.get("chat", [])
                           if not _hit(str(c).lower())]
             for th in _ensure_chats(me):
@@ -5643,6 +5670,136 @@ def _facet_chat(me, msg, low):
                 "<name> <amount>', 'axiology intrinsic|instrumental|relational', "
                 "'forearm 28cm', 'chapter opening|middle|closing'."), \
                "doors40.refused-compound"
+    # ---- Doors49 facets: refund/taxonomy/ribcage/compass ----
+    m = re.fullmatch(r"never received refund", t)
+    if m:
+        if "never-received-refund" not in f["rules"]:
+            f["rules"].append("never-received-refund")
+        return ("Rule locked: refund receipts are blocked unless you "
+                "say 'confirm received refund …'."), "doors49.rule"
+    def efind(label):
+        return next((r for r in f["refunds"] if r["label"] == label), None)
+    m = re.fullmatch(r"(confirm )?received refund ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    if m and (m.group(2).strip().endswith("-") or " - " in t):
+        return "Refused: amount must be positive, no minus sign.", "doors49.refused-amount"
+    if m:
+        label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
+        amt = int(m.group(3).replace(",", ""))
+        if amt <= 0 or m.group(2).strip().startswith("-"):
+            return "Refused: received amount must be positive.", "doors49.refused-amount"
+        if "never-received-refund" in f["rules"] and not m.group(1):
+            return ("Blocked by your never-received-refund rule — say "
+                    "'confirm received refund …' to override that rule "
+                    "only."), "doors49.refused-rule"
+        row = efind(label)
+        if not row:
+            _sh = "[redacted]" if _facet_secret(label) else label
+            return (f"No expected refund '{_sh}' logged — log it "
+                    f"first: 'refund {_sh} {amt}'."), "doors49.refused-unknown"
+        if row["received"] + amt > row["amount"]:
+            return (f"Refused: that over-receives refund {label} "
+                    f"({row['received']:,} of {row['amount']:,} already in)."), \
+                   "doors49.refused-over"
+        row["received"] += amt
+        row["status"] = "received" if row["received"] == row["amount"] else "partial"
+        return (f"Refund {label}: {row['received']:,} of "
+                f"{row['amount']:,} received ({row['status']}). "
+                + ("Fully in — counted once." if row["status"] == "received"
+                   else "Remainder still expected, not cash yet.")), \
+               "doors49.refund-received"
+    m = re.fullmatch(r"refund ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    if m and (m.group(1).strip().endswith("-") or " - " in t):
+        return "Refused: amount must be positive, no minus sign.", "doors49.refused-amount"
+    if m:
+        label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
+        amt = int(m.group(2).replace(",", ""))
+        if amt <= 0 or amt > 10**12 or m.group(1).strip().startswith("-"):
+            return "Refused: refund amount out of range.", "doors49.refused-amount"
+        if (not label or len(label) > 40
+                or any(w in _FACET_RESERVED for w in re.split(r"[^a-z]+", label))
+                or label.replace(" ", "") in _FACET_RESERVED
+                or _facet_secret(label)):
+            shown = "[redacted]" if _facet_secret(label) else label
+            return (f"Refused: '{shown}' is a reserved/other-kind label — "
+                    "a refund needs its own name, not endowment/annuity/pension/"
+                    "dividend/retainer/bursary/honorarium/prize/voucher/"
+                    "coupon/award."), "doors49.refused-reserved"
+        if efind(label):
+            return f"Refund {label} is already logged.", "doors49.refund-dupe"
+        if len(f["refunds"]) >= 50:
+            return "Refused: 50 stored already — forget one first.", "doors49.refused-cap"
+        f["refunds"].append({"id": "refund-" + label.replace(" ", "-"),
+            "label": label, "amount": amt, "received": 0,
+            "status": "expected", "t": _stamp()})
+        return (f"Refund {label} logged: {amt:,} expected — not cash "
+                "until received. Next move: chase it."), "doors49.refund"
+    m = re.fullmatch(r"(?:drop|forget) (received )?refund ([a-z0-9 -]+)", t)
+    if m:
+        row = efind(re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip())
+        if not row:
+            return "No such refund stored.", "doors49.forget-miss"
+        if m.group(1) and not row["received"]:
+            return (f"Refund {row['label']} exists but nothing received "
+                    "yet — 'forget refund …' removes it."), "doors49.forget-miss"
+        f["refunds"].remove(row)
+        _pat = re.compile(r"refund " + re.escape(row["label"]).replace(r"\ ", r"[ -]")
+                          + r"(?![a-z0-9-])")
+        me["chat"] = [c for c in me.get("chat", [])
+                      if not _pat.search(str(c).lower())]
+        for th in _ensure_chats(me):
+            th["messages"] = [c for c in th.get("messages", [])
+                              if not _pat.search(str(c).lower())]
+            _ti = re.sub(r"^please ", "", str(th.get("title", "")).lower())
+            if _pat.search(_ti) or ("refund " + row["label"]).startswith(_ti) and len(_ti) >= 40:
+                th["title"] = "New chat"
+        return "Forgotten: refund (chat purged too).", "doors49.forget"
+    m = re.fullmatch(r"(?:research )?taxonomy (hierarchical|faceted|folksonomy)", t)
+    if m:
+        if "never-clear-taxonomy" in f["rules"] and f["taxonomy"] != m.group(1):
+            return ("Blocked by your never-clear-taxonomy rule — say "
+                    "'confirm clear taxonomy' first."), "doors49.refused-rule"
+        f["taxonomy"] = m.group(1)
+        return (f"Research taxonomy declared: {m.group(1)} — your "
+                "declaration, not a verified source; research still "
+                "taxonomies live sources or names them unavailable."), \
+               "doors49.taxonomy"
+    m = re.fullmatch(r"ribcage(?: circumference)? (\d+(?:\.\d{1,2})?)\s*cm", t)
+    if m:
+        v = float(m.group(1))
+        if not 60 <= v <= 140:
+            return ("Refused: ribcage circumference tracking range is "
+                    "60–140cm — check the measurement."), "doors49.refused-range"
+        if len(f["ribcage"]) >= 50:
+            return "Refused: 50 stored already — forget ribcage first.", "doors49.refused-cap"
+        f["ribcage"].append({"cm": v, "t": _stamp()}); f["ribcage"] = f["ribcage"][-50:]
+        return (f"Ribcage {v:g}cm logged — tracking only, not a diagnosis."), \
+               "doors49.ribcage"
+    if re.fullmatch(r"ribcage(?: circumference)? [\d.]+\s*cm", t):
+        return ("Refused: ribcage needs at most two decimals, 60–140cm."), \
+               "doors49.refused-range"
+    m = re.fullmatch(r"(?:task )?compass (inward|outward|onward)", t)
+    if m:
+        if "never-clear-compass" in f["rules"] and f["compass"] != m.group(1):
+            return ("Blocked by your never-clear-compass rule — say "
+                    "'confirm clear compass' first."), "doors49.refused-rule"
+        f["compass"] = m.group(1)
+        _mv = {"inward": "inward-first: one inward block, then review",
+               "outward": "outward-first: one outward block, then review",
+               "onward": "onward-first: one onward block, then review"}[m.group(1)]
+        return f"Task compass: {m.group(1)}. Next move {_mv}.", "doors49.compass"
+    if re.match(r"(?:please )?(?:refund|refunds|refunding|refunded|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|ribcages|ribcaging|ribcaged|rib|ribs|compass|compasses|compassing|compasses|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) or \
+            re.match(r"(?:my (?:taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|compass|compasses|compassing|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey) is|(?:delete|remove|erase) (?:refund|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|compass|compasses|compassing|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey))\b", t) or \
+            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:refund|refunds|refunding|refunded|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|ribcages|ribcaging|ribcaged|rib|ribs|compass|compasses|compassing|compasses|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) or \
+            re.match(r"my (?:refund|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|compass|compasses|compassing|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey) is\b", t) or \
+            re.fullmatch(r"refund [a-z0-9 -]+? -\d+", t) or \
+            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:refund|refunds|refunding|refunded|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|ribcages|ribcaging|ribcaged|rib|ribs|compass|compasses|compassing|compasses|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) or \
+            re.search(r"\b(?:refund|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|compass|compasses|compassing|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) and re.match(r"(?:remember|note)\b", t) or \
+            (re.search(r"\b(?:refund|refunds|refunding|refunded|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|ribcages|ribcaging|ribcaged|rib|ribs|compass|compasses|compassing|compasses|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) and
+             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+        return ("Refused compound/unknown facet form — try 'refund "
+                "<name> <amount>', 'taxonomy hierarchical|faceted|folksonomy', "
+                "'ribcage 92cm', 'compass inward|outward|onward'."), \
+               "doors49.refused-compound"
     # ---- Doors48 facets: severance/citation/chest/stance ----
     m = re.fullmatch(r"never received severance", t)
     if m:
@@ -7106,7 +7263,11 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                        [r["label"] for r in _ff["severances"]] +
                        ([_ff["citation"]] if _ff["citation"] else []) +
                        ([_ff["stance"]] if _ff["stance"] else []) +
-                       (["chest"] if _ff["chest"] else []))
+                       (["chest"] if _ff["chest"] else []) +
+                       [r["label"] for r in _ff["refunds"]] +
+                       ([_ff["taxonomy"]] if _ff["taxonomy"] else []) +
+                       ([_ff["compass"]] if _ff["compass"] else []) +
+                       (["ribcage"] if _ff["ribcage"] else []))
             me["facts"], me["identity"] = [], {}
             me["identity_since"], me["fact_history"] = {}, []
             me["chat"] = []
@@ -7136,7 +7297,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                             "wages":[],"sampling":None,
                             "hip":[],"orientation":None,
                             "severances":[],"citation":None,
-                            "chest":[],"stance":None,"rules":[]}
+                            "chest":[],"stance":None,
+                            "refunds":[],"taxonomy":None,
+                            "ribcage":[],"compass":None,"rules":[]}
             for k in ("notes", "journal", "tasks", "reminders",
                       "jobs", "artifacts"):
                 me[k] = []  # wallet/born/scope retained, named in reply
@@ -7360,7 +7523,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     shown = ("[secret-shaped message refused, not stored]"
              if _secret_shaped(msg) or _facet_secret(msg) else
              "[forget request — purged from memory]"
-             if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget", "doors37.forget", "doors38.forget", "doors39.forget", "doors40.forget", "doors41.forget", "doors42.forget", "doors43.forget", "doors44.forget", "doors45.forget", "doors46.forget", "doors47.forget", "doors48.forget") and "Forgotten" in reply else msg)
+             if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget", "doors37.forget", "doors38.forget", "doors39.forget", "doors40.forget", "doors41.forget", "doors42.forget", "doors43.forget", "doors44.forget", "doors45.forget", "doors46.forget", "doors47.forget", "doors48.forget", "doors49.forget") and "Forgotten" in reply else msg)
     turn = {"t":_stamp(),"you":shown,"devon":re.sub(r"data:(?:image|audio|video)/[^\s)]+","[media saved to gallery]",reply),"tool":tool}
     if thinking: turn["thinking"] = thinking
     thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
