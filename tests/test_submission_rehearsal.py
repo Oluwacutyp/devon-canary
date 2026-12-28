@@ -19,11 +19,11 @@ REHEARSAL = (ROOT / "docs/SUBMISSION-REHEARSAL.md").read_text()
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v12-entry",
-         "operator": "operator-runbook-v1",
-         "submission": "submission-rehearsal-v1", "entry": "entry-readiness-v1",
-         "day": "today-board-v12-entry",
-         "submission": "submission-rehearsal-v1", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"],
+         "day": "today-board-v13-brain-operator-entry",
+         "operator": "operator-runbook-v2-brain-stage",
+         "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1",
+         "submission": "submission-rehearsal-v2-brain-stage", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"],
+         "submission": "submission-rehearsal-v2-brain-stage", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"], "brain_operator": "brain-operator-stage-v1",
          "proof": "proof-drawer-v1",
          "automation": "automation-wake-v1",
          "brain_contract": "brain-seam-contract-v1",
@@ -68,8 +68,8 @@ def opener_for(h):
 def operator(blockers=None, verdict="pass", base=BASE, at=None):
     blockers = blockers or []
     stages = []
-    totals = {"live_walk": 15, "demo_evidence": 10, "rehearse": 10}
-    for name in ("live_walk", "demo_evidence", "rehearse"):
+    totals = {"live_walk": 15, "demo_evidence": 10, "rehearse": 10, "brain_measure": 6}
+    for name in ("live_walk", "demo_evidence", "rehearse", "brain_measure"):
         stages.append({
             "stage": name, "verdict": verdict,
             "beats_pass": totals[name] if verdict == "pass" else 0,
@@ -77,7 +77,13 @@ def operator(blockers=None, verdict="pass", base=BASE, at=None):
             "demo_blockers": list(blockers),
             "demo_ready": verdict == "pass" and not blockers,
             "judge_progress": "5/5" if name == "rehearse" else None,
-            "receipt_sha256": "b" * 64})
+            "receipt_sha256": "b" * 64,
+            "brain_legs": ["gemini", "groq"]
+            if name == "brain_measure" else None,
+            "brain_scope": "guest"
+            if name == "brain_measure" else None,
+            "brain_leg_max_age_s": 5
+            if name == "brain_measure" else None})
     local = "127.0.0.1" in base
     r = {"schema": "devon-operator/1",
          "at": at or datetime.datetime.now(
@@ -253,12 +259,14 @@ class SubmissionRehearsal(unittest.TestCase):
              if k != "receipt_sha256"},
             sort_keys=True).encode()).hexdigest()
         self.assertEqual(run(op=op)["verdict"], "fail")
-        # No model key in live health + no brain blocker: fail.
+        # Env model_key earns nothing either way: brain both
+        # legs via brain_measure stage is the gate, so no env
+        # key + both legs still passes.
         p, r = filled()
         out = sr.run_rehearsal(
             HEAD, operator(), p, r,
             opener=opener_for(health(model_key=False)))
-        self.assertEqual(out["verdict"], "fail")
+        self.assertEqual(out["verdict"], "rehearsal_pass")
 
     def test_packet_bypasses_fail(self):
         p, r = filled()
@@ -281,7 +289,7 @@ class SubmissionRehearsal(unittest.TestCase):
 
     def test_surface_and_chat_no_mutation(self):
         s = app._submission_surface(app._blank(), False)
-        self.assertEqual(s["version"], "submission-rehearsal-v1")
+        self.assertEqual(s["version"], "submission-rehearsal-v2-brain-stage")
         self.assertFalse(s["ran_in_app"])
         self.assertFalse(s["submit_allowed"])
         self.assertFalse(s["post_allowed"])
@@ -290,7 +298,7 @@ class SubmissionRehearsal(unittest.TestCase):
         self.assertEqual(d["tool"], "demo.submission")
         self.assertEqual(
             d["state"]["submission"]["version"],
-            "submission-rehearsal-v1")
+            "submission-rehearsal-v2-brain-stage")
         self.assertIn("brain_not_live",
                       d["state"]["submission"]["blockers"])
         self.assertFalse(d["state"]["submission"]["rehearsal_ready"])

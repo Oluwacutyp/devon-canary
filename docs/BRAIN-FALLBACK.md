@@ -7,7 +7,7 @@ measurement/redaction/contract. No keys in this repo, chat, env
 values in receipts, or on the Sprite.
 
 ## Chain (health `brain_chain: ["gemini", "groq"]`, day
-`today-board-v12-entry`)
+`today-board-v13-brain-operator-entry`)
 
 1. Gemini (primary) — Custom API connector `gemini`, base
    `https://generativelanguage.googleapis.com/v1beta/openai/`,
@@ -58,9 +58,16 @@ scope; no legs = `blocked_brain_not_live`, one leg =
 `live_proven` only on the pinned Sprite host. Chat: `brain status`.
 State: `state.brain` (chain + measurement legs + contract).
 
+Operator stage: `brain_measure` is stage 4 of
+`tools/operator.py` (health `brain_operator:
+brain-operator-stage-v1`); aggregate verdict propagates
+`blocked_brain_not_live` / `blocked_fallback_not_proven`
+(exit 3), and submission rehearsal requires the brain stage
+pass with both legs — env `model_key` earns nothing either
+way. Proof drawer: one leg clears `brain_not_live` but adds
+`brain_fallback_not_proven` until Groq leg is fresh.
+
 Residuals: HMAC verified server-side (external tool rechecks
-structure/freshness/consistency only); submission-rehearsal
-brain-blocker cross-check still assumes env-key era and must be
-updated when Merlin's connector brain lands; demo beat still
-requires `brain_not_live` in a fresh guest scope (true until a
-guest-scope provider call exists).
+structure/freshness/consistency only); guest-scope pass needs
+a guest provider call (owner scope via `--owner-key-env`);
+cap_enforced/fresh_at caller-asserted in the signed receipt.

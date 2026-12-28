@@ -19,10 +19,10 @@ by death/Anu before submitting — named hand steps, never assumed.
   the exact landed main full-40 at submission time; never reuse a
   stale head. Live Sprite must run that head (`DEVON_BUILD_SHA`
   full-40, health `build_exact: true`,
-  `day: today-board-v12-entry`, `mock: false`) and
+  `day: today-board-v13-brain-operator-entry`, `mock: false`) and
   `tools/operator.py` must aggregate-pass with `demo_ready: true`
   before record/post/submit. Landed ≠ live.
-- Honest brain: no model key wired yet, deterministic routing +
+- Honest brain: Gemini primary, Groq fallback, both legs required by the operator gate; no model key wired yet, deterministic routing +
   real tools, named on screen instead of faked (Merlin brain +
   connector grants owed, death hand). Connector gateway-cached
   until a fresh call is proven; fixture data never called fresh.
@@ -116,7 +116,7 @@ Devon — she does your day, living on a Sprite
 
 Description:
 <!-- form:description -->
-Devon does your day from a Fly Sprite. One screen: chat, today board, receipt strip, born tools. Give her a messy ask — she plans and executes, receipts it hash-chained, and undo reverses it for real. Correct her ("no — rent is the 3rd, and never comment without asking") and she supersedes the fact and obeys the standing rule on the next ask. She surfaces your next move from real state (manual morning wake until the automation cron is recorded — named, not faked), and when a tool doesn't exist she births it: generates the organ, runs its own test on the Sprite, writes code+test+catalog into your scope on disk, registers it, and executes it immediately with the data source named honestly. GitHub work runs through the Sprites connector, credential never entering the Sprite (fresh-call proof owed while the connector reports gateway-cached — named); guests never see private repos, owner scope needs the owner key. Memory underneath: per-user, provenance, supersession, secret-shaped chat refused. Proof drawer: tamper catch + repair, build-stamp gate — landed is not live and her live-walk refuses stale builds. Honest brain: no model key wired yet, deterministic routing + real tools, named on screen instead of faked. Python stdlib only, built during Hack-mas.
+Devon does your day from a Fly Sprite. One screen: chat, today board, receipt strip, born tools. Give her a messy ask — she plans and executes, receipts it hash-chained, and undo reverses it for real. Correct her ("no — rent is the 3rd, and never comment without asking") and she supersedes the fact and obeys the standing rule on the next ask. She surfaces your next move from real state (manual morning wake until the automation cron is recorded — named, not faked), and when a tool doesn't exist she births it: generates the organ, runs its own test on the Sprite, writes code+test+catalog into your scope on disk, registers it, and executes it immediately with the data source named honestly. GitHub work runs through the Sprites connector, credential never entering the Sprite (fresh-call proof owed while the connector reports gateway-cached — named); guests never see private repos, owner scope needs the owner key. Memory underneath: per-user, provenance, supersession, secret-shaped chat refused. Proof drawer: tamper catch + repair, build-stamp gate — landed is not live and her live-walk refuses stale builds. Honest brain: Gemini primary, Groq fallback, both legs required by the operator gate; no model key wired yet, deterministic routing + real tools, named on screen instead of faked. Python stdlib only, built during Hack-mas.
 <!-- /form:description -->
 
 Code:
@@ -153,4 +153,4 @@ Video (encouraged, not scored; fill link or write none):
 7. Keep Sprite + connector alive through Jan 7; watch entrant
    email. Entrant/billing are death/Anu hand steps throughout.
 
-Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v12-entry) after operator + submission rehearsal; prep only, never deploys/posts/submits.
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v13-brain-operator-entry) after operator + submission rehearsal; prep only, never deploys/posts/submits.

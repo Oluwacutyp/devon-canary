@@ -1651,7 +1651,7 @@ def _brain_surface(me=None):
                              "seq": v["seq"]}
                          for k, v in sorted(legs.items())},
                 "legs_present": sorted(legs),
-                "fallback_proven": "groq" in legs,
+                "fallback_proven": set(legs) == {"gemini", "groq"},
                 "fresh_window_s": 3600,
                 "honest": ("fresh signed provider receipt in own "
                            "scope" if live else
@@ -1732,8 +1732,13 @@ def _proof_drawer(me):
     blockers=[]
     if MOCK: blockers.append("mock_mode")
     if not stamp["build_exact"]: blockers.append("build_stamp_not_exact_full40")
-    if not _brain_surface(me)["live"]:
+    _bs=_brain_surface(me)
+    if not _bs["live"]:
         blockers.append("brain_not_live")  # key/contract earns nothing
+    elif not _bs["measurement"]["fallback_proven"]:
+        # One leg (Gemini) is live but Groq fallback unproven:
+        # demo_ready needs BOTH legs, named not dressed.
+        blockers.append("brain_fallback_not_proven")
     if not fresh: blockers.append("connector_fresh_call_not_proven")
     _auto=_automation_surface(me)
     if not _auto["configured"]:
@@ -2523,13 +2528,14 @@ def _operator_surface(me, is_owner=None):
     the proof drawer; demo_ready only when blockers empty AND the
     operator gate passes on a stamp-exact build."""
     ds = _demo_script(me, is_owner)
-    return {"version": "operator-runbook-v1",
+    return {"version": "operator-runbook-v2-brain-stage",
             "scope": ds.get("scope", ""),
             "one_command": ("python3 tools/operator.py --base "
                             "https://devon-canary-camdj.sprites.app "
                             "--expected-build <full-40 main head> "
                             "--receipt operator.json"),
-            "stages": ["live_walk", "demo_evidence", "rehearse"],
+            "stages": ["live_walk", "demo_evidence", "rehearse",
+                       "brain_measure"],
             "checklist": [
                 "fetch GitHub main head full-40 at run time; "
                 "never reuse a stale packet/receipt head",
@@ -2541,7 +2547,9 @@ def _operator_surface(me, is_owner=None):
                 "brain grants: Gemini primary + Groq fallback "
                 "Custom API connectors scoped to this Sprite, "
                 "spend caps, keys off-Sprite (death/Merlin hand); "
-                "then tools/brain_measure.py gate-first",
+                "brain_measure is operator stage 4: both legs "
+                "(Gemini primary + Groq fallback) required, "
+                "one leg = blocked_fallback_not_proven",
                 "DEVON_AUTOMATION=1 + strong DEVON_AUTOMATION_KEY "
                 "+ Sprites cron wake (operator hand)",
                 "restart; health build_sha==main full-40, "
@@ -2573,7 +2581,7 @@ def _submission_surface(me, is_owner=None):
     tools/submission_rehearsal.py rehearsal_pass receipt on a
     stamp-exact build with demo_ready true."""
     ds = _demo_script(me, is_owner)
-    return {"version": "submission-rehearsal-v1",
+    return {"version": "submission-rehearsal-v2-brain-stage",
             "scope": ds.get("scope", ""),
             "dry_run": ("python3 tools/submission_rehearsal.py "
                         "--expected-build <full-40 main head> "
@@ -4513,16 +4521,18 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v12-entry",
+                             "memory": "provenance-v1", "day": "today-board-v13-brain-operator-entry",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
-                             "operator": "operator-runbook-v1",
-                             "submission": "submission-rehearsal-v1",
+                             "operator": "operator-runbook-v2-brain-stage",
+                             "submission": "submission-rehearsal-v2-brain-stage",
                              "entry": "entry-readiness-v1",
                              "brain_fallback":
                                  "brain-fallback-measurement-v1",
                              "brain_chain": ["gemini", "groq"],
+                             "brain_operator":
+                                 "brain-operator-stage-v1",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

@@ -16,9 +16,9 @@ python3 tools/operator.py --checklist   # print checklist, run nothing
 ```
 
 Gate first, once: health `build_sha` == expected full-40,
-`build_exact: true`, `mock: false`, `day: today-board-v12-entry`,
-`operator: operator-runbook-v1`,
-`submission: submission-rehearsal-v1`. Blocked stamp → verdict
+`build_exact: true`, `mock: false`, `day: today-board-v13-brain-operator-entry`,
+`operator: operator-runbook-v2-brain-stage`,
+`submission: submission-rehearsal-v2-brain-stage`. Blocked stamp → verdict
 `blocked_build_stamp`, exit 3, **zero stages run**. Unreachable →
 exit 1, zero stages. Only then, in order: `live_walk` →
 `demo_evidence` → `rehearse`, same base + expected build, stamp
@@ -47,11 +47,14 @@ from GitHub main at run time, never from a stale packet/receipt.
    `DEVON_RECEIPT_KEY`, `DEVON_CANARY`.
 4. Brain grants: Gemini primary + Groq fallback Custom API
    connectors + GitHub, scoped, spend caps, keys off-Sprite
-   (docs/BRAIN-FALLBACK.md); then `tools/brain_measure.py`.
+   (docs/BRAIN-FALLBACK.md). `brain_measure` is stage 4 of
+   the operator gate: both legs required, owner scope via
+   `--owner-key-env NAME`.
 5. Automation: `DEVON_AUTOMATION=1` + strong
    `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
    `/api/automation/wake` with header + fresh nonce.
-6. Restart; confirm `/api/health` stamp exact, mock false, v12-entry brain-fallback.
+6. Restart; confirm `/api/health` stamp exact, mock false, v13-brain-operator-entry brain-fallback.
+6. Restart; confirm `/api/health` stamp exact, mock false, v13 brain-operator-entry.
 7. Run the one command above. Exit 3 = do not record/post/submit.
 8. Only aggregate pass + `demo_ready: true`: record 60s in
    `?demo=1` fresh guest (owner key off camera), fill packet +
@@ -66,4 +69,4 @@ from GitHub main at run time, never from a stale packet/receipt.
 In-app surface: `operator runbook` chat / `state.operator`
 (plan only, `ran_in_app: false`, blockers named).
 
-Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v12-entry) after operator + submission rehearsal; prep only, never deploys/posts/submits.
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v13-brain-operator-entry) after operator + submission rehearsal; prep only, never deploys/posts/submits.

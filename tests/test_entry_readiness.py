@@ -13,12 +13,13 @@ REHEARSAL = (ROOT / "docs/SUBMISSION-REHEARSAL.md").read_text()
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v12-entry",
-         "operator": "operator-runbook-v1",
-         "submission": "submission-rehearsal-v1",
+         "day": "today-board-v13-brain-operator-entry",
+         "operator": "operator-runbook-v2-brain-stage",
+         "submission": "submission-rehearsal-v2-brain-stage",
          "entry": "entry-readiness-v1",
          "brain_fallback": "brain-fallback-measurement-v1",
          "brain_chain": ["gemini", "groq"],
+         "brain_operator": "brain-operator-stage-v1",
          "proof": "proof-drawer-v1",
          "automation": "automation-wake-v1",
          "brain_contract": "brain-seam-contract-v1",
@@ -48,15 +49,23 @@ def opener_for(h):
 
 def operator(blockers=None, verdict="pass", base=BASE, at=None):
     blockers = blockers or []
-    totals = {"live_walk": 15, "demo_evidence": 10, "rehearse": 10}
+    totals = {"live_walk": 15, "demo_evidence": 10,
+              "rehearse": 10, "brain_measure": 6}
     stages = [{"stage": n, "verdict": verdict,
                "beats_pass": totals[n] if verdict == "pass" else 0,
                "beats_total": totals[n],
                "demo_blockers": list(blockers),
                "demo_ready": verdict == "pass" and not blockers,
                "judge_progress": "5/5" if n == "rehearse" else None,
-               "receipt_sha256": "b" * 64}
-              for n in ("live_walk", "demo_evidence", "rehearse")]
+               "receipt_sha256": "b" * 64,
+               "brain_legs": ["gemini", "groq"]
+               if n == "brain_measure" else None,
+               "brain_scope": "guest"
+               if n == "brain_measure" else None,
+               "brain_leg_max_age_s": 5
+               if n == "brain_measure" else None}
+              for n in ("live_walk", "demo_evidence", "rehearse",
+                        "brain_measure")]
     local = "127.0.0.1" in base
     r = {"schema": "devon-operator/1",
          "at": at or datetime.datetime.now(
@@ -105,12 +114,13 @@ def submission(**kw):
          "base": BASE, "expected_build": HEAD,
          "health": {"ok": True, "mock": False, "build_sha": HEAD,
                     "build_exact": True,
-                    "day": "today-board-v12-entry",
-                    "operator": "operator-runbook-v1",
-                    "submission": "submission-rehearsal-v1",
+                    "day": "today-board-v13-brain-operator-entry",
+                    "operator": "operator-runbook-v2-brain-stage",
+                    "submission": "submission-rehearsal-v2-brain-stage",
                     "entry": "entry-readiness-v1",
          "brain_fallback": "brain-fallback-measurement-v1",
          "brain_chain": ["gemini", "groq"],
+                    "brain_operator": "brain-operator-stage-v1",
                     "connector": "gateway-cached", "model_key": True,
                     "brain": "live_model", "brain_live": True,
                     "connector_fresh": True,
@@ -297,13 +307,13 @@ class EntryReadiness(unittest.TestCase):
 
     def test_health_gate_fields(self):
         src = (ROOT / "app.py").read_text()
-        self.assertIn('"day": "today-board-v12-entry"', src)
+        self.assertIn('"day": "today-board-v13-brain-operator-entry"', src)
         self.assertIn('"entry": "entry-readiness-v1"', src)
         for name in ("live_walk", "demo_evidence", "rehearse",
                      "operator", "submission_rehearsal",
                      "entry_readiness"):
             text = (ROOT / "tools" / (name + ".py")).read_text()
-            self.assertIn("today-board-v12-entry", text, name)
+            self.assertIn("today-board-v13-brain-operator-entry", text, name)
 
 
 if __name__ == "__main__":

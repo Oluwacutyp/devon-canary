@@ -16,12 +16,13 @@ BASE = "https://devon-canary-camdj.sprites.app"
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "connector": "gateway-cached",
-         "model_key": False, "day": "today-board-v12-entry",
+         "model_key": False, "day": "today-board-v13-brain-operator-entry",
          "proof": "proof-drawer-v1", "brain": "fallback",
          "rehearsal": "rehearsal-recorder-v1",
-         "operator": "operator-runbook-v1",
-         "submission": "submission-rehearsal-v1", "entry": "entry-readiness-v1",
+         "operator": "operator-runbook-v2-brain-stage",
+         "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1",
          "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"],
+         "submission": "submission-rehearsal-v2-brain-stage", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"], "brain_operator": "brain-operator-stage-v1",
          "build_stamp": "configured",
          "automation": "automation-wake-v1",
          "brain_contract": "brain-seam-contract-v1",
@@ -58,21 +59,75 @@ def opener_for(h):
 
 SCHEMAS = {"live_walk": "devon-live-walk/1",
            "demo_evidence": "devon-demo-evidence/1",
-           "rehearse": "devon-rehearsal/1"}
+           "rehearse": "devon-rehearsal/1",
+           "brain_measure": "devon-brain-measure/1"}
+
+LEGS = {"gemini": {"model": "gemini-2.5-flash",
+                   "chain_attempted": ["gemini"],
+                   "latency_ms": 10, "age_s": 5, "seq": 1,
+                   "usage": {"prompt_tokens": 1,
+                             "completion_tokens": 1}},
+        "groq": {"model": "openai/gpt-oss-120b",
+                 "chain_attempted": ["gemini", "groq"],
+                 "latency_ms": 10, "age_s": 5, "seq": 2,
+                 "usage": {"prompt_tokens": 1,
+                           "completion_tokens": 1}}}
 
 
 def stage(name="live_walk", verdict="pass", blockers=None, ready=True,
-          base=BASE, build=HEAD, beats=None):
+          base=BASE, build=HEAD, beats=None, legs=None):
+    if name == "brain_measure":
+        legs = LEGS if legs is None else legs
+        r = {"schema": SCHEMAS[name], "verdict": verdict,
+             "checks": [{"check": n,
+                         "pass": verdict in ("pass",) or not (
+                             verdict.startswith("blocked_brain")
+                             or verdict.startswith(
+                                 "blocked_fallback"))}
+                        for n in ("chain_order_gemini_groq",
+                                  "legs_structure_fresh",
+                                  "live_consistency",
+                                  "blocker_consistency",
+                                  "state_surface",
+                                  "stamp_stable_after_checks")],
+             "demo_blockers": blockers or [],
+             "demo_ready": ready and not blockers
+             and verdict == "pass",
+             "legs": legs, "legs_present": sorted(legs),
+             "brain_live": bool(legs), "scope": "guest",
+             "host_class": "pinned_live" if "sprites.app" in base
+             else "local" if "127.0.0.1" in base
+             else "unverified_host",
+             "live_proven": verdict == "pass"
+             and "sprites.app" in base,
+             "local_proven": verdict == "pass"
+             and "127.0.0.1" in base,
+             "base": base, "expected_build": build,
+             "health": {"ok": True, "mock": False,
+                        "build_sha": build, "build_exact": True,
+                        "day": "today-board-v13-brain-operator-entry",
+                        "brain_chain": ["gemini", "groq"],
+                        "brain_operator":
+                            "brain-operator-stage-v1"}}
+        # blocked brain verdicts still have all checks passing
+        if verdict.startswith("blocked_"):
+            for c in r["checks"]:
+                c["pass"] = True
+        r["receipt_sha256"] = hashlib.sha256(json.dumps(
+            r, sort_keys=True).encode()).hexdigest()
+        return r
     r = {"schema": SCHEMAS[name], "verdict": verdict,
          "beats": beats if beats is not None else
-         [{"beat": "b", "pass": verdict == "pass"}],
+         [{"beat": "b%d" % i, "pass": verdict == "pass"}
+          for i in range({"live_walk": 15, "demo_evidence": 10,
+                          "rehearse": 10}[name])],
          "demo_blockers": blockers or [],
          "demo_ready": ready and not blockers and verdict == "pass",
          "judge_progress": "5/5" if name == "rehearse" else None,
          "base": base, "expected_build": build,
          "health": {"ok": True, "mock": False, "build_sha": build,
                     "build_exact": True,
-                    "day": "today-board-v12-entry"}}
+                    "day": "today-board-v13-brain-operator-entry"}}
     r["receipt_sha256"] = hashlib.sha256(json.dumps(
         r, sort_keys=True).encode()).hexdigest()
     return r
@@ -109,11 +164,12 @@ class OperatorGate(unittest.TestCase):
     def test_pass_with_blockers_not_demo_ready(self):
         r = op.run_operator(
             BASE, HEAD, opener=opener_for(health()),
-            stage_fns=all_stages(blockers=["brain_not_live"]))
+            stage_fns=all_stages(blockers=["proactive_automation_not_recorded"]))
         self.assertEqual(r["verdict"], "pass")
         self.assertTrue(r["live_proven"])
         self.assertFalse(r["demo_ready"])
-        self.assertEqual(r["demo_blockers"], ["brain_not_live"])
+        self.assertEqual(r["demo_blockers"],
+                         ["proactive_automation_not_recorded"])
 
     def test_pass_ready(self):
         r = op.run_operator(BASE, HEAD, opener=opener_for(health()),
@@ -143,7 +199,9 @@ class OperatorGate(unittest.TestCase):
         base = "https://example.com"
         r = op.run_operator(base, HEAD, opener=opener_for(health()),
                             stage_fns=all_stages(base=base))
-        self.assertEqual(r["verdict"], "pass")
+        # Brain stage pass is pinned/local only: unverified
+        # host can never aggregate-pass.
+        self.assertEqual(r["verdict"], "fail")
         self.assertEqual(r["host_class"], "unverified_host")
         self.assertFalse(r["live_proven"])
         self.assertFalse(r["local_proven"])
@@ -197,13 +255,13 @@ class OperatorGate(unittest.TestCase):
 
     def test_surface_and_chat_no_mutation(self):
         s = app._operator_surface(app._blank(), False)
-        self.assertEqual(s["version"], "operator-runbook-v1")
+        self.assertEqual(s["version"], "operator-runbook-v2-brain-stage")
         self.assertFalse(s["ran_in_app"])
         self.assertIn("tools/operator.py", s["one_command"])
         d = app.chat("operator runbook")
         self.assertEqual(d["tool"], "demo.operator")
         self.assertEqual(d["state"]["operator"]["version"],
-                         "operator-runbook-v1")
+                         "operator-runbook-v2-brain-stage")
         self.assertIn("brain_not_live",
                       d["state"]["operator"]["blockers"])
         self.assertFalse(d["state"]["operator"]["demo_ready"])

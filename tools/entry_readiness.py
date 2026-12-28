@@ -4,7 +4,7 @@
 Composes the operator receipt + submission-rehearsal receipt +
 packet/post/form docs + explicit operator attestations (entrant,
 billing, keep-alive) + deadline. Gate first: live health stamp
-re-fetched and must equal expected full-40 at today-board-v12-entry
+re-fetched and must equal expected full-40 at today-board-v13-brain-operator-entry
 with entry-readiness-v1, or blocked_build_stamp and ZERO checks
 (exit 3). Unreachable distinct (exit 1). --offline checks packet
 only and can never pass (blocked_health_unverified, exit 3).
@@ -25,7 +25,7 @@ import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
-DAY = "today-board-v12-entry"
+DAY = "today-board-v13-brain-operator-entry"
 ENTRY_VERSION = "entry-readiness-v1"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"
 DEADLINE_UTC = datetime.datetime(2027, 1, 2, 7, 59,
@@ -63,7 +63,7 @@ _HEALTH_KEYS = {"ok", "mock", "build_sha", "build_exact", "day",
                 "model_key", "brain", "brain_live",
                 "connector_fresh", "connector_fresh_at",
                 "automation_configured", "brain_fallback",
-                "brain_chain"}
+                "brain_chain", "brain_operator"}
 _CONNECTOR_OK = {"gateway-cached", "gateway-env-configured"}
 
 
@@ -157,13 +157,15 @@ def _validate_submission(receipt, expected, now):
               and health.get("build_exact") is True
               and health.get("build_sha") == expected
               and health.get("day") == DAY
-              and health.get("operator") == "operator-runbook-v1"
+              and health.get("operator") == "operator-runbook-v2-brain-stage"
               and health.get("submission")
-              == "submission-rehearsal-v1"
+              == "submission-rehearsal-v2-brain-stage"
               and health.get("entry") == ENTRY_VERSION
               and health.get("brain_fallback")
               == "brain-fallback-measurement-v1"
               and health.get("brain_chain") == ["gemini", "groq"]
+              and health.get("brain_operator")
+              == "brain-operator-stage-v1"
               and _honesty_ok(health, now)):
         problems.append("submission_health")
     checks = receipt.get("checks")
@@ -358,7 +360,8 @@ def run_entry(expected_build, operator_receipt, submission_receipt,
                               "connector_fresh",
                               "connector_fresh_at",
                               "automation_configured",
-                              "brain_fallback", "brain_chain")},
+                              "brain_fallback", "brain_chain",
+                              "brain_operator")},
         "checks": checks, "checks_run": len(checks),
         "demo_blockers": blockers if checks else None,
         "demo_ready": verdict == "entry_ready",

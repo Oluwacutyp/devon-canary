@@ -92,7 +92,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v12-entry"
+            and health.get("day") == "today-board-v13-brain-operator-entry"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
@@ -102,11 +102,13 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("demo_script") == "demo-script-v1"
             and health.get("a11y") == "mobile-a11y-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
-            and health.get("operator") == "operator-runbook-v1"
-            and health.get("submission") == "submission-rehearsal-v1"
+            and health.get("operator") == "operator-runbook-v2-brain-stage"
+            and health.get("submission") == "submission-rehearsal-v2-brain-stage"
             and health.get("entry") == "entry-readiness-v1"
             and health.get("brain_fallback") == "brain-fallback-measurement-v1"
-            and health.get("brain_chain") == ["gemini", "groq"])
+            and health.get("brain_chain") == ["gemini", "groq"]
+            and health.get("brain_operator")
+            == "brain-operator-stage-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -225,8 +227,13 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             nonlocal walk_blockers
             blockers = pf.get("blockers") or []
             walk_blockers = [b for b in blockers if isinstance(b, str)]
-            honest = ("brain_not_live" in blockers
-                      if not health.get("model_key") else True)
+            _brain = pf.get("brain") or {}
+            _meas = _brain.get("measurement") or {}
+            honest = (("brain_not_live" in blockers)
+                      == (not _brain.get("live"))
+                      and ("brain_fallback_not_proven" in blockers)
+                      == bool(_brain.get("live")
+                              and not _meas.get("fallback_proven")))
             return (d["tool"] == "proof.drawer"
                     and pf.get("version") == "proof-drawer-v1"
                     and (pf.get("receipts") or {}).get("chain_valid") is True

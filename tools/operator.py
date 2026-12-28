@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command operator gate: live_walk + demo_evidence + rehearse.
+"""One-command operator gate: walk + demo + rehearse + brain.
 
 Gate first, once: health build_sha must equal the expected full-40
 head, build_exact, mock=false, day/operator versions, or verdict is
@@ -13,7 +13,10 @@ and rehearsal stages to report demo_ready with no blockers.
 Honesty: aggregate receipt is a SELF-REPORTED LOG (unkeyed hash,
 accidental-edit detection only; anyone can mint one — never proof
 alone). live_proven only for the pinned Sprite host with all
-stages passing; localhost is local_proven; any other https host is
+stages passing (brain_measure both legs: Gemini primary + Groq
+fallback; one leg = blocked_fallback_not_proven, none =
+blocked_brain_not_live, exit 3, never demo_ready); localhost is
+local_proven; any other https host is
 unverified_host and proves neither. Expected build is
 operator-attested: source it from GitHub main at run time. This
 tool never deploys, posts, or submits; redeploy/grants/cron are
@@ -25,9 +28,11 @@ import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v12-entry"
-OPERATOR_VERSION = "operator-runbook-v1"
+DAY = "today-board-v13-brain-operator-entry"
+OPERATOR_VERSION = "operator-runbook-v2-brain-stage"
 STAGES = ("live_walk", "demo_evidence", "rehearse")
+STAGES = ("live_walk", "demo_evidence", "rehearse",
+          "brain_measure")
 
 CHECKLIST = [
     "1. Fetch GitHub main head (full-40) at run time; never reuse a "
@@ -40,7 +45,9 @@ CHECKLIST = [
     "4. Brain grants (death/Merlin hand): Gemini primary + "
     "Groq fallback Custom API connectors + GitHub, scoped to "
     "this Sprite, spend caps, keys off-Sprite "
-    "(docs/BRAIN-FALLBACK.md); then tools/brain_measure.py.",
+    "(docs/BRAIN-FALLBACK.md). brain_measure is stage 4 of "
+    "this gate: both legs required (Gemini primary + Groq "
+    "fallback); owner scope via --owner-key-env NAME.",
     "5. Automation: DEVON_AUTOMATION=1 + strong "
     "DEVON_AUTOMATION_KEY (>=32 mixed) + Sprites cron POSTing "
     "/api/automation/wake with header + fresh nonce.",
@@ -50,10 +57,9 @@ CHECKLIST = [
     "https://" + PINNED_LIVE_HOST + " --expected-build <full-40> "
     "--receipt operator.json  (exit 3 = stamp blocked, zero "
     "stages ran; do not record/post/submit).",
-    "8. demo_ready is currently unreachable until Merlin brain "
-    "is live + guest automation blocker can clear + demo beat "
-    "stops requiring brain_not_live — aggregate pass with "
-    "blockers named is the ceiling today, named not dressed. "
+    "8. demo_ready needs every stage pass incl. brain both "
+    "legs + no blockers (automation/connector included). "
+    "Brain blocked = exit 3, named not dressed. "
     "Only on aggregate pass with demo_ready true: record the "
     "60s demo in ?demo=1 fresh guest (owner key off camera), "
     "post publicly tagging @flydotio, dry-run "
@@ -61,6 +67,11 @@ CHECKLIST = [
     "deadline and save both URLs. Pass with blockers named is "
     "not demo_ready.",
 ]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("redirect_refused")
 
 
 def _load_stage(name):
@@ -113,13 +124,18 @@ GATE_FIELDS = {"build_stamp": "configured", "day": DAY,
                "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1",
                "rehearsal": "rehearsal-recorder-v1",
                "operator": OPERATOR_VERSION,
-               "submission": "submission-rehearsal-v1",
+               "submission": "submission-rehearsal-v2-brain-stage",
                "entry": "entry-readiness-v1",
                "brain_fallback": "brain-fallback-measurement-v1",
-               "brain_chain": ["gemini", "groq"]}
+               "brain_chain": ["gemini", "groq"],
+               "brain_operator": "brain-operator-stage-v1"}
 STAGE_SCHEMAS = {"live_walk": "devon-live-walk/1",
                  "demo_evidence": "devon-demo-evidence/1",
-                 "rehearse": "devon-rehearsal/1"}
+                 "rehearse": "devon-rehearsal/1",
+                 "brain_measure": "devon-brain-measure/1"}
+BRAIN_VERDICTS = ("pass", "fail", "blocked_build_stamp",
+                  "blocked_brain_not_live",
+                  "blocked_fallback_not_proven", "unreachable")
 _BLOCKER = re.compile(r"[a-z][a-z0-9_]{0,63}")
 
 
@@ -141,7 +157,8 @@ def _clean_blockers(value):
     return out if len(out) == len(value) else None
 
 
-def _validate_stage(name, receipt, base, expected):
+def _validate_stage(name, receipt, base, expected,
+                    expected_scope="guest"):
     """Return cleaned summary or None: a lying/inconsistent stage
     receipt (beats, hash, schema, health, demo_ready) never counts."""
     if not isinstance(receipt, dict):
@@ -157,11 +174,18 @@ def _validate_stage(name, receipt, base, expected):
         body, sort_keys=True).encode()).hexdigest()
     if receipt.get("receipt_sha256") != digest:
         return None
+    if name == "brain_measure":
+        return _validate_brain(receipt, base, expected, digest,
+                               expected_scope=expected_scope)
     beats = receipt.get("beats")
-    if (not isinstance(beats, list) or not beats
+    totals = {"live_walk": 15, "demo_evidence": 10, "rehearse": 10}
+    if (not isinstance(beats, list)
+            or len(beats) != totals[name]
             or not all(isinstance(b, dict)
                        and isinstance(b.get("pass"), bool)
-                       for b in beats)):
+                       and isinstance(b.get("beat"), str)
+                       for b in beats)
+            or len({b["beat"] for b in beats}) != len(beats)):
         return None
     verdict = receipt.get("verdict")
     if verdict not in ("pass", "fail", "blocked_build_stamp",
@@ -196,10 +220,121 @@ def _validate_stage(name, receipt, base, expected):
             "beats_pass": sum(1 for b in beats if b["pass"]),
             "beats_total": len(beats), "demo_blockers": blockers,
             "demo_ready": receipt["demo_ready"],
-            "judge_progress": progress, "receipt_sha256": digest}
+            "judge_progress": progress, "receipt_sha256": digest,
+            "brain_legs": None, "brain_scope": None,
+            "brain_leg_max_age_s": None}
 
 
-def run_operator(base, expected_build, opener=None, stage_fns=None):
+def _validate_brain(receipt, base, expected, digest,
+                    expected_scope="guest"):
+    """Brain stage: both legs or blocked, never dressed. Checks
+    (not beats) all pass, legs structure rechecked via
+    brain_measure._leg_ok, verdict/legs/blockers consistent."""
+    verdict = receipt.get("verdict")
+    if verdict not in BRAIN_VERDICTS:
+        return None
+    checks = receipt.get("checks")
+    bm = _load_stage("brain_measure")
+    if verdict in ("blocked_build_stamp", "unreachable"):
+        # Real gate-blocked receipts: zero checks, no legs.
+        if checks != [] or receipt.get("legs") not in ({}, None) \
+                or receipt.get("legs_present") not in ([], None) \
+                or receipt.get("brain_live") not in (False, None):
+            return None
+        blockers = _clean_blockers(
+            receipt.get("demo_blockers") or [])
+        if blockers is None or receipt.get("demo_ready") is not False:
+            return None
+        return {"stage": "brain_measure", "verdict": verdict,
+                "beats_pass": 0, "beats_total": 0,
+                "demo_blockers": blockers, "demo_ready": False,
+                "judge_progress": None,
+                "receipt_sha256": digest, "brain_legs": [],
+                "brain_scope": receipt.get("scope"),
+                "brain_leg_max_age_s": None}
+    if (not isinstance(checks, list)
+            or [c.get("check") if isinstance(c, dict) else None
+                for c in checks] != bm.CHECK_NAMES
+            or not all(isinstance(c.get("pass"), bool)
+                       for c in checks)):
+        return None
+    blockers = _clean_blockers(receipt.get("demo_blockers"))
+    if blockers is None:
+        return None
+    legs = receipt.get("legs")
+    legs_present = receipt.get("legs_present")
+    if (not isinstance(legs, dict)
+            or not set(legs) <= {"gemini", "groq"}
+            or legs_present != sorted(legs)):
+        return None
+    if not all(bm._leg_ok(k, v) for k, v in legs.items()):
+        return None
+    if len({v["seq"] for v in legs.values()}) != len(legs):
+        return None
+    if set(legs) == {"gemini", "groq"} and \
+            legs["gemini"]["seq"] >= legs["groq"]["seq"]:
+        return None
+    if receipt.get("brain_live") is not bool(legs):
+        return None
+    scope = receipt.get("scope")
+    if verdict == "pass":
+        if (set(legs) != {"gemini", "groq"}
+                or not all(c["pass"] for c in checks)
+                or scope != expected_scope
+                or "brain_not_live" in blockers
+                or "brain_fallback_not_proven" in blockers):
+            return None
+    elif verdict == "blocked_brain_not_live":
+        if legs or not all(c["pass"] for c in checks):
+            return None
+        if "brain_not_live" not in blockers:
+            blockers = sorted(blockers + ["brain_not_live"])
+    elif verdict == "blocked_fallback_not_proven":
+        if set(legs) not in ({"gemini"}, {"groq"}) \
+                or not all(c["pass"] for c in checks):
+            return None
+        if "brain_fallback_not_proven" not in blockers:
+            blockers = sorted(
+                blockers + ["brain_fallback_not_proven"])
+    health = receipt.get("health")
+    if (not isinstance(health, dict)
+            or health.get("build_sha") != expected
+            or health.get("build_exact") is not True
+            or health.get("mock") is not False
+            or health.get("ok") is not True
+            or health.get("day") != DAY
+            or health.get("brain_chain") != ["gemini", "groq"]
+            or health.get("brain_operator")
+            != "brain-operator-stage-v1"):
+        return None
+    if receipt.get("demo_ready") is not (
+            verdict == "pass" and not blockers):
+        return None
+    host = urllib.parse.urlsplit(base).hostname
+    want_class = ("local" if _is_local(host) else "pinned_live"
+                  if host == PINNED_LIVE_HOST else "unverified_host")
+    if receipt.get("host_class") != want_class:
+        return None
+    if receipt.get("live_proven") is not (
+            verdict == "pass" and want_class == "pinned_live"):
+        return None
+    if receipt.get("local_proven") is not (
+            verdict == "pass" and want_class == "local"):
+        return None
+    if verdict == "pass" and want_class == "unverified_host":
+        return None
+    return {"stage": "brain_measure", "verdict": verdict,
+            "beats_pass": sum(1 for c in checks if c["pass"]),
+            "beats_total": len(checks), "demo_blockers": blockers,
+            "demo_ready": receipt["demo_ready"],
+            "judge_progress": None, "receipt_sha256": digest,
+            "brain_legs": legs_present, "brain_scope": scope,
+            "brain_leg_max_age_s": max(
+                (v["age_s"] for v in legs.values()), default=None)}
+
+
+def run_operator(base, expected_build, opener=None, stage_fns=None,
+                 owner_key=""):
     if not re.fullmatch(r"[0-9a-fA-F]{40}", str(expected_build or "")):
         raise ValueError("bad_input:expected_build (full-40 required)")
     expected = expected_build.lower()
@@ -211,7 +346,10 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
         raise ValueError("bad_input:base (no credentials/query)")
     if parts.path not in ("", "/"):
         raise ValueError("bad_input:base (root path only)")
-    opener = opener or urllib.request.urlopen
+    # Default opener never follows redirects: the brain stage
+    # carries the owner key and it must never forward.
+    opener = opener or urllib.request.build_opener(
+        _NoRedirect).open
     wall0 = time.monotonic()
     health, unreachable = {}, False
     try:
@@ -236,11 +374,18 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                 "demo_evidence").run_demo(base, expected, opener=opener),
             "rehearse": lambda: _load_stage("rehearse").run_rehearsal(
                 base, expected, opener=opener),
+            "brain_measure": lambda: _load_stage(
+                "brain_measure").measure(
+                    base, expected, owner_key=owner_key,
+                    opener=opener),
         }
         for name in STAGES:
             try:
                 receipt = fns[name]() if name in fns else runners[name]()
-                summary = _validate_stage(name, receipt, base, expected)
+                summary = _validate_stage(
+                    name, receipt, base, expected,
+                    expected_scope="owner" if owner_key
+                    else "guest")
                 if summary is None:
                     summary = {"stage": name, "verdict": "fail",
                                "beats_pass": 0, "beats_total": 0,
@@ -248,6 +393,9 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                                "demo_ready": False,
                                "judge_progress": None,
                                "receipt_sha256": None,
+                               "brain_legs": None,
+                               "brain_scope": None,
+                               "brain_leg_max_age_s": None,
                                "error": "stage_receipt_invalid"}
                 stages.append(summary)
             except Exception as e:
@@ -257,6 +405,9 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                                "demo_ready": False,
                                "judge_progress": None,
                                "receipt_sha256": None,
+                               "brain_legs": None,
+                               "brain_scope": None,
+                               "brain_leg_max_age_s": None,
                                "error": type(e).__name__})
         # Stamp re-fetch: a redeploy mid-run invalidates the pass.
         try:
@@ -269,7 +420,9 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
         stages = [{"stage": name, "verdict": "not_run",
                    "beats_pass": 0, "beats_total": 0,
                    "demo_blockers": None, "demo_ready": False,
-                   "judge_progress": None, "receipt_sha256": None}
+                   "judge_progress": None, "receipt_sha256": None,
+                   "brain_legs": None, "brain_scope": None,
+            "brain_leg_max_age_s": None}
                   for name in STAGES]
     all_pass = gate and stamp_stable and all(
         s["verdict"] == "pass" for s in stages)
@@ -277,10 +430,17 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                        for b in (s.get("demo_blockers") or [])})
     demo_ready = bool(all_pass and not blockers and all(
         s["demo_ready"] is True for s in stages))
+    brain_verdict = next(
+        (s["verdict"] for s in stages
+         if s["stage"] == "brain_measure"), None)
     verdict = ("unreachable" if unreachable else
                "blocked_build_stamp" if not gate or any(
                    s["verdict"] == "blocked_build_stamp"
                    for s in stages) else
+               brain_verdict if brain_verdict in (
+                   "blocked_brain_not_live",
+                   "blocked_fallback_not_proven",
+                   "unreachable") else
                "pass" if all_pass else "fail")
     local = _is_local(parts.hostname)
     pinned = parts.hostname == PINNED_LIVE_HOST
@@ -304,11 +464,12 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                                     "onboarding", "judge_run",
                                     "seed", "demo_script", "a11y",
                                     "brain", "rehearsal",
-                                    "operator", "submission", "entry", "brain",
-                                    "brain_live", "connector_fresh",
+                                    "operator", "submission", "entry",
+                                    "brain_live",
                                     "connector_fresh_at",
                                     "automation_configured",
-                                    "brain_fallback", "brain_chain")},
+                                    "brain_fallback", "brain_chain",
+                                    "brain_operator")},
                "stages": stages, "verdict": verdict,
                "stamp_stable_after_stages": stamp_stable,
                "demo_blockers": blockers,
@@ -341,6 +502,10 @@ def main(argv=None):
     ap.add_argument("--expected-build",
                     help="full-40 main head the Sprite must be running")
     ap.add_argument("--receipt", help="write receipt JSON here")
+    ap.add_argument("--owner-key-env", default="",
+                    help="env var NAME holding owner key for the "
+                         "brain stage scope (value never printed); "
+                         "default fresh guest")
     ap.add_argument("--checklist", action="store_true",
                     help="print the redeploy checklist and exit "
                          "(runs nothing, deploys nothing)")
@@ -357,8 +522,16 @@ def main(argv=None):
         print("bad_input:expected_build (full-40 required)",
               file=sys.stderr)
         return 2
+    import os as _os
+    owner_key = _os.environ.get(a.owner_key_env, "") \
+        if a.owner_key_env else ""
+    if a.owner_key_env and not owner_key:
+        print("bad_input:owner-key-env var empty/unset; refusing "
+              "silent guest downgrade", file=sys.stderr)
+        return 2
     try:
-        receipt = run_operator(a.base, a.expected_build)
+        receipt = run_operator(a.base, a.expected_build,
+                               owner_key=owner_key)
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return 2
@@ -380,7 +553,9 @@ def main(argv=None):
             return 2
     print(text)
     return {"pass": 0, "fail": 1, "unreachable": 1,
-            "blocked_build_stamp": 3}[receipt["verdict"]]
+            "blocked_build_stamp": 3,
+            "blocked_brain_not_live": 3,
+            "blocked_fallback_not_proven": 3}[receipt["verdict"]]
 
 
 if __name__ == "__main__":

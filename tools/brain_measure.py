@@ -2,7 +2,7 @@
 """Brain fallback measurement gate (Gemini primary, Groq fallback).
 
 Gate-first: health stamp must equal expected full-40 build with the
-v11 brain-fallback union fields, else blocked_build_stamp exit 3 and
+v13 brain-operator-entry union fields, else blocked_build_stamp exit 3 and
 zero checks. Then reads own-scope state (fresh guest, or owner via
 --owner-key-env NAME; value never printed/receipted) and validates
 the brain measurement surface: chain order, fresh signed provider
@@ -18,7 +18,10 @@ import argparse, datetime, hashlib, json, os, re, secrets, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v12-entry"
+DAY = "today-board-v13-brain-operator-entry"
+CHECK_NAMES = ["chain_order_gemini_groq", "legs_structure_fresh",
+               "live_consistency", "blocker_consistency",
+               "state_surface", "stamp_stable_after_checks"]
 
 
 def _is_local(host):
@@ -77,8 +80,10 @@ def _gate_ok(health, expected):
             and health.get("brain_fallback")
             == "brain-fallback-measurement-v1"
             and health.get("brain_chain") == ["gemini", "groq"]
-            and health.get("submission") == "submission-rehearsal-v1"
-            and health.get("operator") == "operator-runbook-v1"
+            and health.get("brain_operator")
+            == "brain-operator-stage-v1"
+            and health.get("submission") == "submission-rehearsal-v2-brain-stage"
+            and health.get("operator") == "operator-runbook-v2-brain-stage"
             and health.get("automation") == "automation-wake-v1"
             and health.get("onboarding") == "onboarding_v1"
             and health.get("judge_run") == "judge-run-v1"
@@ -100,24 +105,29 @@ def _leg_ok(prov, leg):
             or not isinstance(model, str) \
             or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{2,79}",
                                 model) \
-            or (prov == "gemini" and not model.startswith("gemini-")):
+            or (prov == "gemini" and not re.fullmatch(
+                    r"gemini-[0-9][A-Za-z0-9._-]*", model)) \
+            or (prov == "groq" and ("/" not in model
+                    or model.startswith("gemini-"))):
         return False
     lat, age, seq = leg.get("latency_ms"), leg.get("age_s"), leg.get("seq")
     if any(not isinstance(x, int) or isinstance(x, bool)
            for x in (lat, age, seq)) \
-            or not 1 <= lat <= 60000 or not 0 <= age <= 3600 or seq < 1:
+            or not 1 <= lat <= 30000 or not 0 <= age <= 3600 or seq < 1:
         return False
     usage = leg.get("usage")
     return (isinstance(usage, dict)
             and set(usage) == {"prompt_tokens", "completion_tokens"}
             and all(isinstance(v, int) and not isinstance(v, bool)
-                    and 0 <= v <= 1000000 for v in usage.values()))
+                    and 1 <= v <= 200000 for v in usage.values()))
 
 
-def measure(base, expected, owner_key="", timeout=30):
+def measure(base, expected, owner_key="", timeout=30, opener=None):
     base = base.rstrip("/")
     host_class = _base_class(base)
-    opener = urllib.request.build_opener(_NoRedirect).open
+    # Operator stage passes its opener; standalone keeps the
+    # no-redirect opener so the owner key never forwards.
+    opener = opener or urllib.request.build_opener(_NoRedirect).open
     health, unreachable = {}, False
     try:
         health = _call(opener, base + "/api/health", timeout=timeout)
@@ -168,16 +178,20 @@ def measure(base, expected, owner_key="", timeout=30):
         checks.append({"check": "live_consistency",
                        "pass": live == bool(legs)
                        and meas.get("fallback_proven")
-                       == ("groq" in legs)})
+                       == (set(legs) == {"gemini", "groq"})})
         checks.append({"check": "blocker_consistency",
                        "pass": ("brain_not_live" in blockers)
                        == (not live)
+                       and ("brain_fallback_not_proven" in blockers)
+                       == bool(live and set(legs)
+                               != {"gemini", "groq"})
                        and "receipt_chain_broken" not in blockers
                        and "mock_mode" not in blockers
                        and "blockers_malformed" not in blockers})
         checks.append({"check": "state_surface",
                        "pass": state.get("mock") is False
-                       and scope in ("owner", "guest")
+                       and scope == ("owner" if owner_key
+                                     else "guest")
                        and state.get("key_rejected") is not True
                        and proof.get("version") == "proof-drawer-v1"
                        and meas.get("version")
@@ -190,7 +204,10 @@ def measure(base, expected, owner_key="", timeout=30):
                             else None for c in chain_rows]
                        == ["gemini", "groq"]
                        and len({v.get("seq") for v in legs.values()
-                                if isinstance(v, dict)}) == len(legs)})
+                                if isinstance(v, dict)}) == len(legs)
+                       and (set(legs) != {"gemini", "groq"}
+                            or legs["gemini"]["seq"]
+                            < legs["groq"]["seq"])})
         # Stamp rechecked after checks (TOCTOU).
         try:
             health2 = _call(opener, base + "/api/health",
@@ -227,6 +244,7 @@ def measure(base, expected, owner_key="", timeout=30):
                                     "build_exact", "build_stamp",
                                     "day", "brain_contract",
                                     "brain_fallback", "brain_chain",
+                                    "brain_operator",
                                     "model_key", "connector")},
                "scope": scope,
                "checks": checks, "legs_present": sorted(
@@ -235,7 +253,9 @@ def measure(base, expected, owner_key="", timeout=30):
                         if k in ("gemini", "groq")
                         and _leg_ok(k, v)},
                "brain_live": live,
-               "demo_blockers": blockers, "verdict": verdict,
+               "demo_blockers": blockers,
+               "demo_ready": verdict == "pass" and not blockers,
+               "verdict": verdict,
                "host_class": host_class,
                "local_proven": verdict == "pass"
                and host_class == "local",

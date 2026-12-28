@@ -100,14 +100,16 @@ def run_rehearsal(base, expected_build, opener=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v12-entry"
+            and health.get("day") == "today-board-v13-brain-operator-entry"
             and health.get("demo_script") == "demo-script-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
-            and health.get("operator") == "operator-runbook-v1"
-            and health.get("submission") == "submission-rehearsal-v1"
+            and health.get("operator") == "operator-runbook-v2-brain-stage"
+            and health.get("submission") == "submission-rehearsal-v2-brain-stage"
             and health.get("entry") == "entry-readiness-v1"
             and health.get("brain_fallback") == "brain-fallback-measurement-v1"
             and health.get("brain_chain") == ["gemini", "groq"]
+            and health.get("brain_operator")
+            == "brain-operator-stage-v1"
             and health.get("judge_run") == "judge-run-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract")
@@ -245,7 +247,7 @@ def run_rehearsal(base, expected_build, opener=None):
                     and h2.get("day") == health.get("day")
                     and h2.get("entry") == "entry-readiness-v1"
                     and h2.get("submission")
-                    == "submission-rehearsal-v1")
+                    == "submission-rehearsal-v2-brain-stage")
         except Exception:
             same = False
         beats.append({"beat": "stamp_stable_after_beats",

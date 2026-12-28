@@ -5,7 +5,7 @@ Composes the operator receipt (tools/operator.py) with the packet
 (docs/SUBMISSION-PACKET.md) and the post/form drafts
 (docs/SUBMISSION-REHEARSAL.md). Gate first: the live health stamp is
 re-fetched and must equal the expected full-40 head at
-today-board-v12-entry, or verdict is blocked_build_stamp and
+today-board-v13-brain-operator-entry, or verdict is blocked_build_stamp and
 ZERO packet checks run (exit 3). Unreachable is distinct (exit 1,
 zero checks). --offline runs packet checks but can never pass:
 verdict is capped at blocked_health_unverified (exit 3).
@@ -35,9 +35,9 @@ import urllib.request, urllib.error, urllib.parse
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
 REPO_URL = "https://github.com/Oluwacutyp/devon-canary"
-DAY = "today-board-v12-entry"
-SUBMISSION_VERSION = "submission-rehearsal-v1"
-OPERATOR_VERSION = "operator-runbook-v1"
+DAY = "today-board-v13-brain-operator-entry"
+SUBMISSION_VERSION = "submission-rehearsal-v2-brain-stage"
+OPERATOR_VERSION = "operator-runbook-v2-brain-stage"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"
 BEATS = ["teach", "task", "correction_rule", "morning", "proof"]
 OPERATOR_MAX_AGE_S = 3600
@@ -95,6 +95,11 @@ def _is_local(host):
     return _load("rehearse")._is_local(host)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("redirect_refused")
+
+
 def _call(opener, url, timeout=30):
     req = urllib.request.Request(url, method="GET", headers={
         "user-agent": "devon-submission-rehearsal"})
@@ -131,18 +136,22 @@ _OPERATOR_KEYS = {"schema", "at", "base", "expected_build",
                   "honest", "receipt_sha256"}
 _STAGE_KEYS = {"stage", "verdict", "beats_pass", "beats_total",
                "demo_blockers", "demo_ready", "judge_progress",
-               "receipt_sha256"}
+               "receipt_sha256", "brain_legs", "brain_scope",
+               "brain_leg_max_age_s"}
 _HEALTH_KEYS = {"ok", "mock", "build_sha", "build_exact",
                 "build_stamp", "connector", "connector_fresh",
                 "model_key", "day", "proof", "automation",
                 "brain_contract", "onboarding", "judge_run",
                 "seed", "demo_script", "a11y", "brain",
                 "rehearsal", "operator", "submission", "entry",
-                "brain_live", "connector_fresh",
+                "brain_live",
                 "connector_fresh_at", "automation_configured",
-                "brain_fallback", "brain_chain"}
+                "brain_fallback", "brain_chain",
+                "brain_operator"}
 _BEAT_TOTALS = {"live_walk": 15, "demo_evidence": 10,
-                "rehearse": 10}
+                "rehearse": 10, "brain_measure": 6}
+_STAGE_ORDER = ["live_walk", "demo_evidence", "rehearse",
+                "brain_measure"]
 
 
 def _base_class(base):
@@ -191,6 +200,8 @@ def _validate_operator(receipt, expected, now=None,
         problems.append("operator_receipt_hash")
     verdict = receipt.get("verdict")
     if verdict not in ("pass", "fail", "blocked_build_stamp",
+                       "blocked_brain_not_live",
+                       "blocked_fallback_not_proven",
                        "unreachable"):
         problems.append("operator_verdict")
     blockers = _clean_blockers(receipt.get("demo_blockers"))
@@ -206,8 +217,7 @@ def _validate_operator(receipt, expected, now=None,
     stages = receipt.get("stages")
     if not isinstance(stages, list) or [
             s.get("stage") if isinstance(s, dict) else None
-            for s in stages] != ["live_walk", "demo_evidence",
-                                 "rehearse"]:
+            for s in stages] != _STAGE_ORDER:
         problems.append("operator_stages")
         stages = []
     for s in stages:
@@ -236,9 +246,21 @@ def _validate_operator(receipt, expected, now=None,
                         not s.get("demo_blockers"))):
                 problems.append("operator_stage_inconsistent")
                 break
-        rehearse = stages[2] if len(stages) == 3 else {}
+        rehearse = stages[2] if len(stages) == 4 else {}
         if rehearse.get("judge_progress") != "5/5":
             problems.append("operator_judge_progress")
+        brain = stages[3] if len(stages) == 4 else {}
+        if (brain.get("brain_legs") != ["gemini", "groq"]
+                or brain.get("brain_scope") != "guest"):
+            problems.append("operator_brain_legs_or_scope")
+        for s in stages[:3]:
+            if (s.get("brain_legs") is not None
+                    or s.get("brain_scope") is not None
+                    or s.get("brain_leg_max_age_s") is not None):
+                problems.append("operator_stage_junk_fields")
+                break
+        if brain.get("judge_progress") is not None:
+            problems.append("operator_stage_junk_fields")
     health = receipt.get("health")
     gate_fields = _load("operator").GATE_FIELDS
     if (not isinstance(health, dict)
@@ -250,17 +272,26 @@ def _validate_operator(receipt, expected, now=None,
             or any(health.get(k) != v
                    for k, v in gate_fields.items())):
         problems.append("operator_health")
-    # Brain/connector honesty cross-check against just-fetched
-    # health (falls back to receipt health offline): no model key
-    # means brain_not_live must block; no fresh connector call
-    # means connector_fresh_call_not_proven must block.
+    # Brain honesty: both legs via the brain_measure stage, or
+    # the named blocker must block. Env model_key earns nothing.
+    brain_stage = next((s for s in stages if isinstance(s, dict)
+                        and s.get("stage") == "brain_measure"), {})
+    brain_pass = (brain_stage.get("verdict") == "pass"
+                  and brain_stage.get("brain_legs")
+                  == ["gemini", "groq"])
+    if not brain_pass:
+        want = ("brain_fallback_not_proven"
+                if brain_stage.get("brain_legs")
+                in (["gemini"], ["groq"])
+                or verdict == "blocked_fallback_not_proven"
+                else "brain_not_live")
+        if want not in blockers:
+            problems.append("brain_blocker_missing")
+        if demo_ready:
+            problems.append("brain_demo_ready_dressed")
     live_health = health_now if isinstance(health_now, dict) \
         and health_now else health if isinstance(health, dict) \
         else {}
-    if (live_health.get("model_key") is not True
-            or live_health.get("brain_live") is not True) \
-            and "brain_not_live" not in blockers:
-        problems.append("brain_blocker_missing")
     if live_health.get("automation_configured") is not True \
             and not any(b.startswith("proactive_automation")
                         for b in blockers):
@@ -275,6 +306,21 @@ def _validate_operator(receipt, expected, now=None,
             and live_health.get("connector_fresh") is not True \
             and "connector_fresh_call_not_proven" not in blockers:
         problems.append("connector_blocker_missing")
+    if (not isinstance(receipt.get("honest"), str)
+            or "SELF-REPORTED" not in receipt["honest"]
+            or not isinstance(receipt.get("wall_ms"), int)
+            or isinstance(receipt.get("wall_ms"), bool)
+            or not 0 <= receipt["wall_ms"] <= 3600000
+            or not re.fullmatch(r"[0-9a-f]{16}",
+                                str(receipt.get("run_nonce")
+                                    or ""))):
+        problems.append("operator_honest_or_timing")
+    if isinstance(health, dict) and (
+            not isinstance(health.get("model_key"), bool)
+            or not isinstance(health.get("connector"), str)
+            or not re.fullmatch(r"[A-Za-z0-9._/-]{0,80}",
+                                health.get("connector") or "")):
+        problems.append("operator_health_types")
     host_class = _base_class(receipt.get("base"))
     if receipt.get("host_class") != host_class \
             or host_class == "unverified_host":
@@ -291,8 +337,15 @@ def _validate_operator(receipt, expected, now=None,
             tzinfo=datetime.timezone.utc)
         age = ((now or datetime.datetime.now(
             datetime.timezone.utc)) - at).total_seconds()
-        if age < -300 or age > OPERATOR_MAX_AGE_S:
+        if age < -60 or age > OPERATOR_MAX_AGE_S:
             problems.append("operator_receipt_stale")
+        brain_age = brain_stage.get("brain_leg_max_age_s")
+        if verdict == "pass" and (
+                not isinstance(brain_age, int)
+                or isinstance(brain_age, bool)
+                or not 0 <= brain_age <= 3600
+                or age + brain_age > OPERATOR_MAX_AGE_S):
+            problems.append("operator_brain_legs_stale")
     except (ValueError, TypeError):
         problems.append("operator_receipt_time")
     return problems, blockers, bool(demo_ready) and not problems
@@ -349,7 +402,7 @@ def _https_ok(url, platform=False):
 
 
 def _packet_checks(packet, rehearsal, operator_text, expected,
-                   blockers):
+                   blockers, brain_pass=False):
     checks = []
 
     def add(name, ok, detail):
@@ -436,12 +489,23 @@ def _packet_checks(packet, rehearsal, operator_text, expected,
                    r"before submitting"):
         scrubbed = re.sub(r"(?i)" + phrase, "", scrubbed)
     overclaim = []
-    if re.search(r"(?i)(model key wired|llm[- ]powered|"
-                 r"gpt[- ]powered|brain is live|live brain|"
-                 r"brain live|live model|live llm|powered by a|"
-                 r"llm brain|ai brain is)", scrubbed):
+    if not brain_pass and re.search(
+            r"(?i)(model key wired|llm[- ]powered|"
+            r"gpt[- ]powered|ai[- ]powered|brain is live|"
+            r"live brain|brain live|live model|"
+            r"(gemini|groq) is live|live (gemini|groq)|"
+            r"powered by (gemini|groq)|real model repl|"
+            r"fresh provider receipts prove|"
+            r"both legs (are )?(proven|live|fresh)|"
+            r"live llm|powered by a|llm brain|ai brain is)",
+            scrubbed):
         overclaim.append("brain_live_dressed")
-    if "no model key" not in re.sub(r"\s+", " ", both.lower()):
+    flat = re.sub(r"\s+", " ", both.lower())
+    honest_brain = ("no model key" in flat
+                    or ("gemini primary" in flat
+                        and "groq fallback" in flat
+                        and "both legs" in flat))
+    if not honest_brain:
         overclaim.append("honest_brain_line_missing")
     if re.search(r"(?i)(connector fresh|fresh connector call|"
                  r"cron running|automation recorded|"
@@ -482,7 +546,8 @@ def run_rehearsal(expected_build, operator_receipt, packet_text,
     wall0 = time.monotonic()
     health, unreachable, redirect = {}, False, False
     if not offline:
-        opener = opener or urllib.request.urlopen
+        opener = opener or urllib.request.build_opener(
+            _NoRedirect).open
         try:
             health = _call(opener, base + "/api/health")
             if not isinstance(health, dict):
@@ -506,9 +571,18 @@ def run_rehearsal(expected_build, operator_receipt, packet_text,
             health_now=health if gate else None)
         operator_text = json.dumps(operator_receipt, sort_keys=True) \
             if isinstance(operator_receipt, dict) else ""
-        checks = _packet_checks(packet_text or "",
-                                rehearsal_text or "",
-                                operator_text, expected, blockers)
+        _brain_stage = next(
+            (s for s in (operator_receipt.get("stages") or [])
+             if isinstance(s, dict)
+             and s.get("stage") == "brain_measure"), {})
+        checks = _packet_checks(
+            packet_text or "", rehearsal_text or "",
+            operator_text, expected, blockers,
+            brain_pass=not problems
+            and _brain_stage.get("verdict") == "pass"
+            and _brain_stage.get("brain_legs")
+            == ["gemini", "groq"]
+            and _brain_stage.get("brain_scope") == "guest")
         checks.insert(0, {
             "check": "operator_receipt_valid",
             "pass": not problems,
@@ -539,6 +613,10 @@ def run_rehearsal(expected_build, operator_receipt, packet_text,
         verdict = "blocked_build_stamp"
     elif operator_verdict == "blocked_build_stamp" and not problems:
         verdict = "blocked_build_stamp"
+    elif operator_verdict in ("blocked_brain_not_live",
+                              "blocked_fallback_not_proven") \
+            and not problems:
+        verdict = operator_verdict
     elif operator_verdict in ("fail", "unreachable") \
             and not problems:
         verdict = operator_verdict
@@ -575,7 +653,8 @@ def run_rehearsal(expected_build, operator_receipt, packet_text,
                               "connector_fresh",
                               "connector_fresh_at",
                               "automation_configured",
-                              "brain_fallback", "brain_chain")},
+                              "brain_fallback", "brain_chain",
+                              "brain_operator")},
         "checks": checks,
         "checks_run": len(checks),
         "operator_verdict": operator_verdict,
@@ -680,6 +759,8 @@ def main(argv=None):
             "blocked_build_stamp": 3,
             "blocked_health_unverified": 3,
             "blocked_host": 3,
+            "blocked_brain_not_live": 3,
+            "blocked_fallback_not_proven": 3,
             "blocked_demo_ready": 3}[receipt["verdict"]]
 
 
