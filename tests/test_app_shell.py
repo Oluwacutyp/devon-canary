@@ -18,7 +18,9 @@ DYNAMIC_IDS = {  # rendered by JS templates, wired where rendered
     "addtask", "cleardone", "threadsearch", "set-name", "set-city",
     "set-tz", "set-lang", "set-theme", "set-style", "set-voice",
     "set-motion", "set-save", "exportdata", "recovery", "logoutall",
-    "delacct", "resetpw", "setmsg",
+    "delacct", "resetpw", "setmsg", "perm-install", "perm-notify",
+    "perm-test", "perm-mic", "perm-geo", "perm-bg", "perm-persist",
+    "perm-proactive", "permmsg", "browser-snap", "browser-watch",
 }
 
 class Shell(unittest.TestCase):

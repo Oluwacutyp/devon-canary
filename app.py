@@ -1193,7 +1193,7 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
-            "jobs":[],"artifacts":[],"born_tools":{},
+            "jobs":[],"artifacts":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"honoraria":[],"methodology":None,
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
@@ -1201,7 +1201,7 @@ def _blank():
                       "calf":[],"rhythm":None,"pensions":[],"ontology":None,
                       "thigh":[],"horizon":None,"rules":[]},
             "settings":{"theme":"auto","style":"balanced","voice":True,
-                        "suggestions":True,"reduced_motion":False,"notifications":False,
+                        "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
             "born":""}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
@@ -1995,7 +1995,7 @@ def settings_action(action, session="", owner_key="", settings=None, profile=Non
         for k, v in (settings or {}).items():
             if k == "theme" and v in ("auto", "aurora", "light", "midnight"): cur[k] = v
             elif k == "style" and v in ("concise", "balanced", "detailed"): cur[k] = v
-            elif k in ("voice", "suggestions", "reduced_motion", "notifications"): cur[k] = bool(v)
+            elif k in ("voice", "suggestions", "reduced_motion", "notifications", "proactive"): cur[k] = bool(v)
             elif k == "units" and v in ("metric", "imperial"): cur[k] = v
             elif k == "date_format" and v in ("dmy", "mdy", "ymd"): cur[k] = v
             elif k == "time_format" and v in ("24h", "12h"): cur[k] = v
@@ -2598,6 +2598,8 @@ def _tool_registry(me, is_owner):
                           lambda a: tool_github("issues", is_owner)),
         "fetch": ("public web page text, args {url}",
                   lambda a: tool_fetch_url(str(a.get("url", "")))),
+        "browser": ("Devon's own browser: open page, title/text/links, args {url}",
+                    lambda a: tool_browser(str(a.get("url", "")))),
         "memory": ("what Devon knows about this user",
                    lambda a: _memory_text(me)),
         "tasks.add": ("add a task, args {text}",
@@ -3687,6 +3689,46 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                if (j.get("plan_json") or {}).get("next_actions") else "")
             for j in jobs[-5:]) or "No jobs yet — pick a door or give me a messy one.")
         tool="devon.jobs"
+    elif (m := re.match(r"(?:browse|open|visit)\s+(https?://\S+|\S+\.\S+)", low)):
+        url = m.group(1)
+        if not url.startswith("http"): url = "https://" + url
+        try:
+            final, raw, jar, _status = _browser_fetch(
+                url, (me.get("browser") or {}).get("cookies"))
+            page = _parse_page(final, raw)
+            prof = _browser_profile(me); prof["cookies"] = jar
+            prof["history"] = (prof["history"] + [
+                {"url": final, "title": page["title"], "t": _stamp()}])[-50:]
+            prof["last"] = {k: page[k] for k in
+                            ("url", "title", "headings", "text", "links", "forms")}
+            _save_artifact(me, "Browser: " + page["title"],
+                           final + "\n\n" + page["text"][:4000],
+                           kind="browser", summary=page["text"][:200])
+            links = "\n".join("• " + l["text"] for l in page["links"][:6])
+            reply = (f"🌐 {page['title']} ({final})\n\n"
+                     + page["text"][:1200]
+                     + (f"\n\nLinks I can follow:\n{links}" if links else "")
+                     + "\n\nOpen the Devon browser page to tap links, "
+                       "submit forms, or watch it for changes.")
+            tool = "browser.open"
+        except ValueError as e:
+            reply, tool = f"My browser refused: {e}", "browser.refused"
+    elif (m := re.match(r"watch\s+(https?://\S+|\S+\.\S+)", low)):
+        url = m.group(1)
+        if not url.startswith("http"): url = "https://" + url
+        try:
+            _browser_guard(url)
+            me.setdefault("watches", []).append(
+                {"id": secrets.token_urlsafe(9), "url": url[:500],
+                 "label": url[:80], "interval_min": 60, "hash": "",
+                 "last_check": "", "last_check_ts": 0})
+            me["watches"] = me["watches"][-20:]
+            reply = (f"👀 Watching {url} — I'll check in the background "
+                     "and push this phone if it changes (notifications "
+                     "on in Settings → Phone permissions).")
+            tool = "browser.watch"
+        except ValueError as e:
+            reply, tool = f"Can't watch that: {e}", "browser.refused"
     elif re.match(r"(general\s+)?task[:\s]", low):
         reply,tool,job=general_job(me,re.sub(r"(?i)^(general\s+)?task[:\s]*","",msg),is_owner)
     elif re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or \
@@ -4080,7 +4122,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -4092,6 +4134,550 @@ def personal_state(session="", owner_key="", chat_id=""):
         if expired: st["session_expired"] = True
         return st
 
+
+# --- Phone permissions, background work, Devon's own browser ----------
+# Push: real Web Push (VAPID ES256, stdlib P-256 sign). Payload is a
+# tickle (no body): the service worker wakes, reads the session it holds
+# in IndexedDB, fetches /api/push pending and shows the real text — so
+# notification content never travels through the push service.
+# Background: a server worker thread fires due reminders, page watches
+# and a proactive daily check while the Sprite is awake; the phone adds
+# Background Sync (offline outbox) + Periodic Background Sync where the
+# browser grants it. Honest limits are named in background_status().
+# Browser: Devon has her own server-side browser profile (cookies +
+# history per user home, never the user's). SSRF-guarded every hop,
+# password forms refused by name, snapshot card is an SVG render of the
+# page structure (pixel screenshot only if a headless Chrome exists).
+_push_sent = []          # test/observability record of tickle attempts
+_bg_state = {"last_tick": "", "ticks": 0, "fired": 0}
+def _b64u_enc(raw):
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+def _p256_sign(d, msg):
+    z = int.from_bytes(hashlib.sha256(msg).digest(), "big")
+    while True:
+        k = secrets.randbelow(_P256_N - 1) + 1
+        r = _p256_mul(k, _P256_G)[0] % _P256_N
+        if not r: continue
+        s = (pow(k, -1, _P256_N) * (z + r * d)) % _P256_N
+        if s: return r.to_bytes(32, "big") + s.to_bytes(32, "big")
+def _p256_verify(pub_raw, msg, sig_raw):
+    if len(pub_raw) != 65 or pub_raw[0] != 4 or len(sig_raw) != 64:
+        return False
+    x = int.from_bytes(pub_raw[1:33], "big")
+    y = int.from_bytes(pub_raw[33:], "big")
+    r = int.from_bytes(sig_raw[:32], "big")
+    s = int.from_bytes(sig_raw[32:], "big")
+    if not (0 < r < _P256_N and 0 < s < _P256_N): return False
+    z = int.from_bytes(hashlib.sha256(msg).digest(), "big")
+    w = pow(s, -1, _P256_N)
+    pt = _p256_add(_p256_mul(z * w % _P256_N, _P256_G),
+                   _p256_mul(r * w % _P256_N, (x, y)))
+    return pt is not None and pt[0] % _P256_N == r
+def _vapid_keys(home):
+    row = home.get("vapid")
+    if not (isinstance(row, dict) and row.get("d")):
+        d = secrets.randbelow(_P256_N - 1) + 1
+        x, y = _p256_mul(d, _P256_G)
+        row = {"d": format(d, "064x"),
+               "pub": _b64u_enc(b"\x04" + x.to_bytes(32, "big")
+                                + y.to_bytes(32, "big"))}
+        home["vapid"] = row
+    return row
+def vapid_public_key():
+    with _home_lock:
+        home = load_home(); row = _vapid_keys(home); save_home(home)
+        return row["pub"]
+def _vapid_jwt(endpoint):
+    u = urllib.parse.urlsplit(str(endpoint))
+    aud = f"{u.scheme}://{u.netloc}"
+    with _home_lock:
+        home = load_home(); row = _vapid_keys(home); save_home(home)
+    head = _b64u_enc(json.dumps({"typ": "JWT", "alg": "ES256"},
+                                separators=(",", ":")).encode())
+    claims = _b64u_enc(json.dumps(
+        {"aud": aud, "exp": int(_time.time()) + 12 * 3600,
+         "sub": "mailto:devon@peacethefirst.cv"},
+        separators=(",", ":")).encode())
+    sig = _p256_sign(int(row["d"], 16), (head + "." + claims).encode())
+    return head + "." + claims + "." + _b64u_enc(sig)
+def _push_tickle(endpoint):
+    """Empty-payload Web Push. Returns HTTP status or 0 on error."""
+    _push_sent.append(endpoint)
+    if MOCK: return 201
+    try:
+        req = urllib.request.Request(
+            endpoint, data=b"", method="POST",
+            headers={"TTL": "86400", "Urgency": "normal",
+                     "Authorization": "vapid t=" + _vapid_jwt(endpoint)
+                     + ", k=" + vapid_public_key()})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except (urllib.error.URLError, OSError, ValueError):
+        return 0
+def _notify_me(me, title, body, url="/#/chat"):
+    row = {"id": secrets.token_urlsafe(9), "title": str(title)[:90],
+           "body": str(body)[:240], "url": str(url)[:200],
+           "t": _stamp(), "read": False}
+    me["notifications"] = (me.get("notifications") or [])[-49:] + [row]
+    return row
+def _notify_scope(scope, title, body, url="/#/chat"):
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        row = _notify_me(me, title, body, url)
+        subs = list(me.get("push_subs") or [])
+        save_home(home)
+    dead = [s["endpoint"] for s in subs
+            if _push_tickle(s["endpoint"]) in (404, 410)]
+    if dead:
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            me["push_subs"] = [s for s in me.get("push_subs") or []
+                               if s["endpoint"] not in dead]
+            save_home(home)
+    return row
+def push_action(action, session="", owner_key="", subscription=None,
+                endpoint="", ids=None):
+    scope, _o = scope_of(session, owner_key)
+    action = str(action or "").lower()
+    if action == "vapid":
+        return {"ok": True, "public_key": vapid_public_key()}
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        subs = me.setdefault("push_subs", [])
+        if action == "subscribe":
+            sub = subscription if isinstance(subscription, dict) else {}
+            ep = str(sub.get("endpoint") or "")
+            u = urllib.parse.urlsplit(ep)
+            host = u.hostname or ""
+            if u.scheme != "https" or not host or \
+                    host in ("localhost",) or _is_private_host(host):
+                raise ValueError("push endpoint must be a public https URL")
+            if not any(s["endpoint"] == ep for s in subs):
+                subs.append({"endpoint": ep[:600],
+                             "keys": sub.get("keys") or {},
+                             "t": _stamp()})
+                me["push_subs"] = subs[-5:]
+            (me.setdefault("settings", {}))["notifications"] = True
+            save_home(home)
+            return {"ok": True, "subscriptions": len(me["push_subs"])}
+        if action == "unsubscribe":
+            me["push_subs"] = [s for s in subs
+                               if s["endpoint"] != str(endpoint)]
+            save_home(home)
+            return {"ok": True, "subscriptions": len(me["push_subs"])}
+        if action == "pending":
+            rows = [n for n in me.get("notifications") or []
+                    if not n.get("read")]
+            return {"ok": True, "notifications": rows[-20:],
+                    "subscriptions": len(subs)}
+        if action == "ack":
+            want = {str(i) for i in (ids or [])}
+            for n in me.get("notifications") or []:
+                if n["id"] in want: n["read"] = True
+            save_home(home)
+            return {"ok": True}
+        if action == "status":
+            return {"ok": True, "subscriptions": len(subs),
+                    "unread": sum(1 for n in me.get("notifications") or []
+                                  if not n.get("read")),
+                    "background": background_status()}
+    if action == "test":
+        _notify_scope(scope, "Devon test notification",
+                      "Push works — Devon can reach this phone even "
+                      "when the app is closed.")
+        return {"ok": True, "sent": True}
+    raise ValueError("unknown push action")
+def _is_private_host(host):
+    try:
+        ip = _ip.ip_address(host)
+        return ip.is_private or ip.is_loopback or ip.is_link_local \
+            or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+    except ValueError:
+        return False
+def background_status():
+    return {"worker": "server-thread-60s", "ticks": _bg_state["ticks"],
+            "last_tick": _bg_state["last_tick"],
+            "fired_total": _bg_state["fired"],
+            "push": "web-push-vapid-tickle",
+            "honest_limits": [
+                ("Server checks run while the Sprite is awake; a sleeping "
+                 "Sprite pauses them until the next visit or keep-awake."),
+                ("Periodic Background Sync timing is chosen by the phone "
+                 "browser (installed app, Chrome/Android); it is a "
+                 "check-in, not a cron."),
+                ("Push needs notification permission on the phone; "
+                 "denied permission means in-app notifications only.")]}
+def background_tick(force_watches=False):
+    """One background pass over every home: due reminders, watches,
+    proactive daily check. Returns how many notifications fired."""
+    fired = 0
+    now = _now()
+    with _home_lock:
+        home = load_home(); scopes = home.get("scopes") or {}
+        plan = []
+        for scope, me in scopes.items():
+            if not isinstance(me, dict): continue
+            loc, _tz = _local_now(me)
+            for r in me.get("reminders") or []:
+                due = str(r.get("due") or "")
+                if due and not r.get("fired") and \
+                        due <= loc.strftime("%Y-%m-%d %H:%M"):
+                    r["fired"] = _stamp()
+                    plan.append((scope, "⏰ Reminder", r.get("text", ""),
+                                 "/#/tasks"))
+            for w in me.get("watches") or []:
+                last = float(w.get("last_check_ts") or 0)
+                if force_watches or now.timestamp() - last >= \
+                        int(w.get("interval_min") or 60) * 60:
+                    plan.append(("watch", scope, w))
+            st = me.get("settings") or {}
+            if st.get("proactive") and loc.hour >= 7 and \
+                    me.get("proactive_day") != loc.strftime("%Y-%m-%d"):
+                me["proactive_day"] = loc.strftime("%Y-%m-%d")
+                open_tasks = [t["text"] for t in me.get("tasks") or []
+                              if not t.get("done")][:3]
+                dues = [r["text"] for r in me.get("reminders") or []
+                        if str(r.get("due") or "")[:10]
+                        == loc.strftime("%Y-%m-%d")][:3]
+                bits = dues + open_tasks
+                if bits:
+                    plan.append((scope, "🌅 Devon — today",
+                                 "; ".join(bits), "/#/tasks"))
+        save_home(home)
+    for item in plan:
+        if item[0] == "watch":
+            _t, scope, w = item
+            try:
+                raw = _browser_fetch(w["url"])[1]
+                digest = hashlib.sha256(
+                    _page_text(raw).encode()).hexdigest()
+            except (ValueError, OSError, urllib.error.URLError):
+                continue
+            with _home_lock:
+                home = load_home(); me = _me_of(home, scope)
+                row = next((x for x in me.get("watches") or []
+                            if x.get("id") == w.get("id")), None)
+                if row is None: continue
+                changed = bool(row.get("hash")) and row["hash"] != digest
+                row["hash"] = digest
+                row["last_check_ts"] = now.timestamp()
+                row["last_check"] = _stamp()
+                save_home(home)
+            if changed:
+                _notify_scope(scope, "👀 " + str(w.get("label") or "Page changed"),
+                              w["url"] + " changed since Devon last looked.",
+                              "/#/browser")
+                fired += 1
+        else:
+            scope, title, body, url = item
+            _notify_scope(scope, title, body, url)
+            fired += 1
+    _bg_state.update(last_tick=_stamp(), ticks=_bg_state["ticks"] + 1,
+                     fired=_bg_state["fired"] + fired)
+    return fired
+def _background_loop():
+    while True:
+        _time.sleep(60)
+        try: background_tick()
+        except (ValueError, OSError, KeyError, TypeError):
+            pass  # next tick retries; a bad home must not kill the loop
+_bg_thread = None
+def start_background():
+    global _bg_thread
+    if _bg_thread is None:
+        _bg_thread = threading.Thread(target=_background_loop, daemon=True)
+        _bg_thread.start()
+    return _bg_thread
+def watch_action(action, session="", owner_key="", url="", label="",
+                 watch_id="", interval_min=60):
+    scope, _o = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        watches = me.setdefault("watches", [])
+        if action == "add":
+            _browser_guard(url)
+            row = {"id": secrets.token_urlsafe(9), "url": str(url)[:500],
+                   "label": str(label or url)[:80],
+                   "interval_min": max(15, min(1440, int(interval_min or 60))),
+                   "hash": "", "last_check": "", "last_check_ts": 0}
+            watches.append(row); me["watches"] = watches[-20:]
+        elif action == "delete":
+            me["watches"] = [w for w in watches if w.get("id") != watch_id]
+        elif action != "list":
+            raise ValueError("unknown watch action")
+        save_home(home)
+        return {"ok": True, "watches": me["watches"]}
+# --- Devon's own browser -------------------------------------------------
+def _browser_guard(url):
+    u = urllib.parse.urlsplit(str(url or ""))
+    if u.scheme not in ("http", "https") or not u.hostname:
+        raise ValueError("browser needs a public http(s) URL")
+    if u.username or u.password:
+        raise ValueError("browser refuses URLs with embedded credentials")
+    try:
+        infos = _socket.getaddrinfo(u.hostname, None)
+    except OSError:
+        raise ValueError("that host doesn't resolve")
+    for info in infos:
+        if _is_private_host(info[4][0]):
+            raise ValueError("browser refused: non-public address")
+    return str(url)
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+def _browser_fetch(url, cookies=None, data=None):
+    """Fetch with manual redirects (SSRF re-checked every hop), cookie
+    jar in/out. Returns (final_url, html, set_cookies, status)."""
+    url = _browser_guard(url)
+    jar = dict(cookies or {})
+    for _hop in range(6):
+        headers = {"User-Agent": "DevonBrowser/1.0 (+personal agent)",
+                   "Accept": "text/html,application/xhtml+xml"}
+        if jar:
+            headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in jar.items())
+        req = urllib.request.Request(url, data=data, headers=headers,
+                                     method="POST" if data else "GET")
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            with opener.open(req, timeout=15) as r:
+                status, hdrs = r.status, r.headers
+                raw = r.read(600_000).decode(
+                    r.headers.get_content_charset() or "utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            status, hdrs = e.code, e.headers
+            raw = e.read(600_000).decode("utf-8", "replace") \
+                if e.fp else ""
+        for sc in hdrs.get_all("Set-Cookie") or []:
+            pair = sc.split(";")[0]
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                jar[k.strip()] = v.strip()[:300]
+        loc = hdrs.get("Location")
+        if status in (301, 302, 303, 307, 308) and loc:
+            url = _browser_guard(urllib.parse.urljoin(url, loc))
+            if status == 303: data = None
+            continue
+        return url, raw, jar, status
+    raise ValueError("too many redirects")
+def _page_text(raw):
+    text = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", raw or "")
+    text = re.sub(r"<[^>]+>", " ", text)
+    import html as _html
+    return re.sub(r"\s+", " ", _html.unescape(text)).strip()
+def _parse_page(url, raw):
+    import html as _html
+    title = ""
+    m = re.search(r"(?is)<title[^>]*>(.*?)</title>", raw or "")
+    if m: title = re.sub(r"\s+", " ", _html.unescape(m.group(1))).strip()
+    heads = [re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
+             for h in re.findall(r"(?is)<h[12][^>]*>(.*?)</h[12]>", raw or "")][:12]
+    links, seen = [], set()
+    for href, label in re.findall(
+            r'(?is)<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw or ""):
+        full = urllib.parse.urljoin(url, _html.unescape(href))
+        if not full.startswith(("http://", "https://")) or full in seen:
+            continue
+        seen.add(full)
+        text = re.sub(r"\s+", " ",
+                      _html.unescape(re.sub(r"<[^>]+>", " ", label))).strip()
+        links.append({"text": (text or full)[:90], "url": full[:500]})
+        if len(links) >= 40: break
+    forms = []
+    for attrs, inner in re.findall(
+            r"(?is)<form([^>]*)>(.*?)</form>", raw or ""):
+        action = re.search(r'(?i)action=["\']([^"\']*)["\']', attrs)
+        method = re.search(r'(?i)method=["\'](\w+)["\']', attrs)
+        fields = []
+        for tag in re.findall(r"(?is)<input[^>]*>", inner):
+            name = re.search(r'(?i)name=["\']([^"\']+)["\']', tag)
+            typ = re.search(r'(?i)type=["\'](\w+)["\']', tag)
+            if name:
+                fields.append({"name": name.group(1)[:60],
+                               "type": (typ.group(1) if typ else "text").lower()})
+        forms.append({"action": urllib.parse.urljoin(
+                          url, _html.unescape(action.group(1)) if action else url)[:500],
+                      "method": (method.group(1) if method else "get").lower(),
+                      "fields": fields[:12],
+                      "has_password": any(f["type"] == "password"
+                                          for f in fields)})
+        if len(forms) >= 8: break
+    return {"url": url, "title": title[:160] or url, "headings": heads,
+            "text": _page_text(raw)[:6000], "links": links, "forms": forms}
+def _snapshot_svg(page):
+    import html as _html
+    esc = lambda s: _html.escape(str(s)[:110])
+    lines = [page["title"], page["url"]] + page["headings"][:4] + \
+        [page["text"][i:i + 100] for i in range(0, 500, 100)]
+    body = "".join(
+        f'<text x="36" y="{86 + i * 34}" font-size="{26 if i == 0 else 17}" '
+        f'fill="{"#ffffff" if i == 0 else "#cfc4f5"}" '
+        f'font-family="sans-serif" font-weight="{"700" if i == 0 else "400"}">'
+        f'{esc(t)}</text>' for i, t in enumerate(lines) if t)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560">'
+            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+            '<stop offset="0" stop-color="#2a1656"/>'
+            '<stop offset="1" stop-color="#0a0618"/></linearGradient></defs>'
+            '<rect width="900" height="560" fill="url(#g)"/>'
+            '<rect x="24" y="24" width="852" height="512" rx="24" '
+            'fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.25)"/>'
+            + body + '<text x="36" y="516" font-size="15" fill="#a78bfa" '
+            'font-family="sans-serif">Devon browser snapshot · structure '
+            'render, not a pixel screenshot</text></svg>')
+def _browser_profile(me):
+    prof = me.setdefault("browser", {"cookies": {}, "history": [],
+                                     "last": None})
+    prof.setdefault("cookies", {}); prof.setdefault("history", [])
+    return prof
+def browser_action(action, session="", owner_key="", url="", form=0,
+                   fields=None):
+    scope, _o = scope_of(session, owner_key)
+    action = str(action or "").lower()
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        prof = _browser_profile(me)
+        cookies = dict(prof["cookies"]); last = prof.get("last")
+    if action == "history":
+        return {"ok": True, "history": prof["history"][-20:]}
+    if action == "clear":
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            me["browser"] = {"cookies": {}, "history": [], "last": None}
+            save_home(home)
+        return {"ok": True, "cleared": True}
+    data = None
+    if action == "submit":
+        if not last or not last.get("forms"):
+            raise ValueError("open a page with a form first")
+        idx = int(form or 0)
+        if not (0 <= idx < len(last["forms"])):
+            raise ValueError("no form there")
+        f = last["forms"][idx]
+        if f["has_password"]:
+            raise ValueError("Devon's browser refuses password forms — "
+                             "she never types your credentials")
+        vals = {k: str(v)[:300] for k, v in (fields or {}).items()
+                if k in {x["name"] for x in f["fields"]}}
+        if f["method"] == "post":
+            url = f["action"]
+            data = urllib.parse.urlencode(vals).encode()
+        else:
+            url = f["action"] + ("&" if "?" in f["action"] else "?") + \
+                urllib.parse.urlencode(vals)
+    elif action in ("open", "follow"):
+        url = _browser_guard(url)
+    else:
+        raise ValueError("unknown browser action")
+    final, raw, jar, status = _browser_fetch(url, cookies, data)
+    page = _parse_page(final, raw)
+    page["status"] = status
+    page["snapshot_svg"] = _snapshot_svg(page)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        prof = _browser_profile(me)
+        prof["cookies"] = {k: v for k, v in jar.items()} 
+        prof["history"] = (prof["history"] + [
+            {"url": final, "title": page["title"], "t": _stamp()}])[-50:]
+        prof["last"] = {k: page[k] for k in
+                        ("url", "title", "headings", "text", "links", "forms")}
+        _save_artifact(me, "Browser: " + page["title"],
+                       page["url"] + "\n\n" + page["text"][:4000],
+                       kind="browser", summary=page["text"][:200])
+        save_home(home)
+    return {"ok": True, "page": page}
+def tool_browser(url):
+    final, raw, _jar, status = _browser_fetch(str(url or ""))
+    page = _parse_page(final, raw)
+    links = "; ".join(l["text"] + " -> " + l["url"]
+                      for l in page["links"][:8])
+    return (f"[{status}] {page['title']} ({final})\n{page['text'][:1800]}"
+            + (f"\nLinks: {links}" if links else ""))
+def manifest():
+    return {"name": "Devon — personal agent", "short_name": "Devon",
+            "id": "/", "start_url": "/", "scope": "/",
+            "display": "standalone",
+            "display_override": ["window-controls-overlay", "standalone"],
+            "background_color": "#0a0618", "theme_color": "#8b5cf6",
+            "categories": ["productivity", "utilities"],
+            "description": "Give Devon a messy job. She finishes it, "
+                           "remembers you, and can notify this phone.",
+            "icons": [{"src": "/icon.svg", "sizes": "any",
+                       "type": "image/svg+xml", "purpose": "any"},
+                      {"src": "/icon.svg", "sizes": "any",
+                       "type": "image/svg+xml", "purpose": "maskable"}],
+            "shortcuts": [
+                {"name": "Chat with Devon", "url": "/#/chat",
+                 "icons": [{"src": "/icon.svg", "sizes": "any"}]},
+                {"name": "Tasks & reminders", "url": "/#/tasks",
+                 "icons": [{"src": "/icon.svg", "sizes": "any"}]},
+                {"name": "Devon browser", "url": "/#/browser",
+                 "icons": [{"src": "/icon.svg", "sizes": "any"}]}]}
+SW_JS = r"""
+const C='devon-v2';
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
+ r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvGet(k){const db=await idb();return new Promise(res=>{
+ const q=db.transaction('kv').objectStore('kv').get(k);
+ q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
+async function kvSet(k,v){const db=await idb();return new Promise(res=>{
+ const q=db.transaction('kv','readwrite').objectStore('kv').put(v,k);
+ q.onsuccess=()=>res(1);q.onerror=()=>res(0)})}
+async function kvDel(k){const db=await idb();return new Promise(res=>{
+ const q=db.transaction('kv','readwrite').objectStore('kv').delete(k);
+ q.onsuccess=()=>res(1);q.onerror=()=>res(0)})}
+self.addEventListener('install',e=>{e.waitUntil(
+ caches.open(C).then(c=>c.addAll(['/','/icon.svg'])).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(
+ caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
+ .then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||e.request.url.includes('/api/'))return;
+ e.respondWith(fetch(e.request).then(r=>{const x=r.clone();
+  caches.open(C).then(c=>c.put(e.request,x));return r})
+  .catch(()=>caches.match(e.request).then(m=>m||caches.match('/'))))});
+async function showPending(){
+ const sess=await kvGet('session');
+ if(!sess){await self.registration.showNotification('Devon',
+  {body:'Something needs you — open Devon.',icon:'/icon.svg',data:{url:'/#/chat'}});return}
+ try{const r=await fetch('/api/push',{method:'POST',
+   headers:{'content-type':'application/json'},
+   body:JSON.stringify({action:'pending',session:sess})});
+  const d=await r.json();const rows=d.notifications||[];
+  if(!rows.length){await self.registration.showNotification('Devon',
+   {body:'Checking in — all quiet.',icon:'/icon.svg',data:{url:'/#/chat'}});return}
+  for(const n of rows)await self.registration.showNotification(n.title,
+   {body:n.body,icon:'/icon.svg',badge:'/icon.svg',tag:n.id,data:{url:n.url||'/#/chat'}});
+  await fetch('/api/push',{method:'POST',headers:{'content-type':'application/json'},
+   body:JSON.stringify({action:'ack',session:sess,ids:rows.map(n=>n.id)})});
+ }catch(e){await self.registration.showNotification('Devon',
+  {body:'Something needs you — open Devon.',icon:'/icon.svg',data:{url:'/#/chat'}})}}
+self.addEventListener('push',e=>{e.waitUntil(showPending())});
+self.addEventListener('notificationclick',e=>{e.notification.close();
+ const url=(e.notification.data&&e.notification.data.url)||'/#/chat';
+ e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+  for(const c of cs){if('focus' in c){c.navigate(url);return c.focus()}}
+  return clients.openWindow(url)}))});
+self.addEventListener('sync',e=>{if(e.tag==='devon-outbox')e.waitUntil(flushOutbox())});
+async function flushOutbox(){
+ const box=(await kvGet('outbox'))||[];const sess=await kvGet('session');
+ const left=[];
+ for(const msg of box){try{
+   const r=await fetch('/api/chat',{method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({message:msg,session:sess||''})});
+   if(!r.ok)throw new Error('bad');
+   const d=await r.json();
+   await self.registration.showNotification('Devon replied',
+    {body:(d.reply||'Done.').slice(0,180),icon:'/icon.svg',data:{url:'/#/chat'}});
+  }catch(e){left.push(msg)}}
+ await kvSet('outbox',left);
+ if(left.length)throw new Error('outbox not flushed')}
+self.addEventListener('periodicsync',e=>{
+ if(e.tag==='devon-check')e.waitUntil(showPending())});
+self.addEventListener('message',e=>{const d=e.data||{};
+ if(d.type==='session')kvSet('session',d.session);
+ if(d.type==='outbox')kvSet('outbox',d.outbox||[])});
+"""
 
 HTML = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -4325,6 +4911,7 @@ body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b
 <button class="navbtn" data-page="tasks" type="button">✔ <span class="nl">Tasks &amp; reminders</span></button>
 <button class="navbtn" data-page="memory" type="button">🧠 <span class="nl">Memory &amp; journal</span></button>
 <button class="navbtn" data-page="notes" type="button">📝 <span class="nl">Notes</span></button>
+<button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
 <button class="navbtn" data-page="account" type="button">👤 <span class="nl">Account</span></button>
 </div>
@@ -4421,7 +5008,8 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <section class="page" id="page-notes"><section class="card"><h2>Notes</h2><div id="notes"></div>
 <div class="rowbtns"><input id="newnote" placeholder="Write a note…" style="flex:1;padding:10px" aria-label="Write a note">
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
-<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section></section>
+<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
+<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section></section>
 <section class="page" id="page-account"><section class="card"><h2>Account</h2>
 <div class="acct" id="acct"></div><div id="devices"></div>
 <p class="muted">Guest home, chats, memory and artifacts migrate into your account when you register — nothing is lost.</p>
@@ -4466,7 +5054,7 @@ let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"
 let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null;
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
- tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account"};
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser"};
 let lastFocus=null;
 function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
  document.getElementById("sidebar").classList.remove("open");
@@ -4768,8 +5356,11 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})});
   const d=await r.json();if(d.error)throw new Error(d.error);
   wait.settle(d.reply,d.suggestions,d.thinking);render(d.state);scrollToChat();return d;
- }catch(e){q.value=msg;qPaint();
-  wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
+ }catch(e){if(!navigator.onLine&&typeof queueOffline==="function"){
+   queueOffline(msg);
+   wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.")}
+  else{q.value=msg;qPaint();
+   wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}}
  finally{inflight=false;btns.forEach(b=>{if(!b.classList.contains("used")){b.disabled=false;b.style.opacity=""}})}}
 let judgeBusy=false;async function judgeGo(){if(judgeBusy){toast("Judge already running — wait for the verdict.");return}judgeBusy=true;const jb=document.getElementById("judgebtn");const jout=document.getElementById("jout");
  try{jb.disabled=true;jout.textContent="Sealing, sabotaging, checking…";
@@ -5380,12 +5971,181 @@ document.getElementById("nav-search").onclick=()=>showPage("search");
 document.getElementById("nav-call").onclick=startCall;
 document.querySelectorAll("[data-door]").forEach(b=>b.onclick=()=>send(b.dataset.door));
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+// --- Phone permissions, background, Devon's browser ---
+let swReg=null;
+async function swReady(){if(!("serviceWorker" in navigator))return null;
+ if(!swReg)swReg=await navigator.serviceWorker.register("/sw.js");
+ await navigator.serviceWorker.ready;
+ if(swReg.active)swReg.active.postMessage({type:"session",session:sid});
+ return swReg}
+swReady().catch(()=>{});
+function b64uToBytes(s){const pad="=".repeat((4-s.length%4)%4);
+ const raw=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function permState(name){try{if(!navigator.permissions)return "unknown";
+ return (await navigator.permissions.query({name})).state}catch(e){return "unknown"}}
+async function renderPerms(){const el=document.getElementById("perms");if(!el)return;
+ const notif=("Notification" in window)?Notification.permission:"unsupported";
+ const mic=await permState("microphone"),geo=await permState("geolocation");
+ const installed=matchMedia("(display-mode: standalone)").matches;
+ let sub=null,periodic="unsupported",bgsync="unsupported",persisted="unknown";
+ try{const reg=await swReady();
+  if(reg){if(reg.pushManager)sub=await reg.pushManager.getSubscription();
+   if("sync" in reg)bgsync="available";
+   if("periodicSync" in reg){periodic="available";
+    const tags=await reg.periodicSync.getTags();
+    if(tags.includes("devon-check"))periodic="registered (browser picks timing)"}}
+  if(navigator.storage&&navigator.storage.persisted)
+   persisted=await navigator.storage.persisted()?"yes":"no";
+ }catch(e){}
+ const row=(label,state,btn)=>'<div class="item"><b>'+label+'</b> — '+esc(String(state))
+  +(btn?' <button class="mini" id="'+btn[0]+'" type="button">'+btn[1]+'</button>':"")+"</div>";
+ el.innerHTML=
+  row("📲 Install app",installed?"installed ✓":installPrompt?"ready to install":"use browser menu → Add to Home screen",
+      installed?null:["perm-install","Install Devon"])
+ +row("🔔 Notifications",notif+(sub?" · push subscribed ✓":" · push not subscribed"),
+      ["perm-notify",sub?"Turn off push":"Enable notifications + push"])
+ +(sub?row("✉️ Test push","sends a real notification to this phone",["perm-test","Send test"]):"")
+ +row("🎙 Microphone",mic,["perm-mic","Test mic permission"])
+ +row("📍 Location",geo,["perm-geo","Use my location"])
+ +row("🔄 Background sync (offline outbox)",bgsync,["perm-bg","Register background work"])
+ +row("⏰ Periodic check-in",periodic,null)
+ +row("💾 Persistent storage",persisted,["perm-persist","Keep my data safe"])
+ +'<label class="muted"><input type="checkbox" id="perm-proactive"> '
+ +'Proactive morning check (tasks + reminders, pushed to this phone)</label>'
+ +'<p class="muted">Honest limits: server checks run while Devon\'s Sprite is awake; '
+ +'periodic sync timing is chosen by your phone browser; denied notifications = in-app only.</p>'
+ +'<p class="muted" id="permmsg"></p>';
+ const msg=t=>{const m=document.getElementById("permmsg");if(m)m.textContent=t};
+ const pro=document.getElementById("perm-proactive");
+ if(lastState&&lastState.settings)pro.checked=!!lastState.settings.proactive;
+ pro.onchange=async()=>{try{await apiPost("/api/settings",
+   {settings:{proactive:pro.checked}});
+  msg(pro.checked?"Proactive morning check on ✓":"Proactive check off")}catch(e){msg(e.message)}};
+ const ib=document.getElementById("perm-install");
+ if(ib)ib.onclick=async()=>{if(installPrompt){installPrompt.prompt();
+   const c=await installPrompt.userChoice;installPrompt=null;
+   msg(c.outcome==="accepted"?"Installing ✓":"Install dismissed — menu → Add to Home screen")}
+  else msg("No install prompt from this browser yet — menu (⋮) → Add to Home screen / Install app")};
+ document.getElementById("perm-notify").onclick=async()=>{
+  try{const reg=await swReady();
+   if(!reg||!reg.pushManager){msg("Push unsupported in this browser — install Devon or use Chrome");return}
+   const existing=await reg.pushManager.getSubscription();
+   if(existing){await apiPost("/api/push",{action:"unsubscribe",endpoint:existing.endpoint});
+    await existing.unsubscribe();msg("Push off for this phone");renderPerms();return}
+   const perm=await Notification.requestPermission();
+   if(perm!=="granted"){msg("Notifications "+perm+" — enable them in phone settings for Devon");renderPerms();return}
+   const v=await apiPost("/api/push",{action:"vapid"});
+   const s=await reg.pushManager.subscribe({userVisibleOnly:true,
+     applicationServerKey:b64uToBytes(v.public_key)});
+   await apiPost("/api/push",{action:"subscribe",subscription:s.toJSON()});
+   if(reg.active)reg.active.postMessage({type:"session",session:sid});
+   msg("Notifications + push on ✓ — Devon can reach this phone when closed");
+   renderPerms();
+  }catch(e){msg(e.message)}};
+ const tb=document.getElementById("perm-test");
+ if(tb)tb.onclick=async()=>{try{await apiPost("/api/push",{action:"test"});
+  msg("Test sent — watch your notification shade")}catch(e){msg(e.message)}};
+ document.getElementById("perm-mic").onclick=async()=>{
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
+   s.getTracks().forEach(t=>t.stop());msg("Mic granted ✓ — voice notes and call ready")}
+  catch(e){msg("Mic blocked — allow microphone for this site in phone settings")}
+  renderPerms()};
+ document.getElementById("perm-geo").onclick=()=>{
+  if(!navigator.geolocation){msg("Location unsupported here");return}
+  navigator.geolocation.getCurrentPosition(async p=>{
+   msg("Location ✓ "+p.coords.latitude.toFixed(3)+", "+p.coords.longitude.toFixed(3)
+     +" — Devon will use it for weather/local context");
+   try{await apiPost("/api/memory",{action:"add_fact",
+     text:"phone location approx "+p.coords.latitude.toFixed(2)+","+p.coords.longitude.toFixed(2)})}catch(e){}
+   renderPerms()},
+   ()=>{msg("Location denied — Devon keeps using your Settings city");renderPerms()},
+   {timeout:10000})};
+ document.getElementById("perm-bg").onclick=async()=>{
+  try{const reg=await swReady();let bits=[];
+   if(reg&&"sync" in reg){await reg.sync.register("devon-outbox");bits.push("offline outbox ✓")}
+   if(reg&&"periodicSync" in reg){try{
+     await reg.periodicSync.register("devon-check",{minInterval:12*60*60*1000});
+     bits.push("periodic check-in ✓ (browser picks timing)")}
+    catch(e){bits.push("periodic check-in refused by browser (install the app first)")}}
+   msg(bits.length?bits.join(" · "):"Background sync unsupported in this browser");
+   renderPerms()}catch(e){msg(e.message)}};
+ document.getElementById("perm-persist").onclick=async()=>{
+  try{const ok=navigator.storage&&navigator.storage.persist
+    ?await navigator.storage.persist():false;
+   msg(ok?"Persistent storage granted ✓":"Browser declined — installing the app usually grants it");
+   renderPerms()}catch(e){msg(e.message)}}}
+async function queueOffline(text){try{const reg=await swReady();
+ const box=JSON.parse(localStorage.getItem("devon-outbox")||"[]");
+ box.push(text);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-10)));
+ if(reg){if(reg.active)reg.active.postMessage({type:"outbox",outbox:box});
+  if("sync" in reg)await reg.sync.register("devon-outbox")}
+ return true}catch(e){return false}}
+// Devon's own browser page
+let browserPage=null;
+function renderBrowserPage(page){browserPage=page;
+ const el=document.getElementById("browserout");if(!el)return;
+ document.getElementById("browser-url").value=page.url;
+ el.innerHTML='<h3>'+esc(page.title)+'</h3><p class="muted">'+esc(page.url)
+  +' · HTTP '+esc(String(page.status||200))+'</p>'
+  +(page.headings&&page.headings.length?'<p><b>'+page.headings.map(esc).join(" · ")+"</b></p>":"")
+  +'<p>'+esc(page.text.slice(0,2400))+'</p>'
+  +'<div class="rowbtns"><button class="mini" id="browser-snap" type="button">Download snapshot card</button>'
+  +'<button class="mini" id="browser-watch" type="button">👀 Watch this page for changes</button></div>'
+  +(page.links&&page.links.length?'<h4>Links Devon can follow</h4>'
+    +page.links.slice(0,20).map((l,i)=>'<div class="item"><button class="mini" data-blink="'+i
+      +'" type="button">'+esc(l.text)+'</button> <span class="muted">'+esc(l.url)+"</span></div>").join(""):"")
+  +(page.forms&&page.forms.length?page.forms.map((f,fi)=>'<h4>Form ('+esc(f.method.toUpperCase())
+    +' → '+esc(f.action)+")</h4>"
+    +(f.has_password?'<p class="muted">Password form — Devon refuses to type credentials.</p>'
+      :f.fields.map(x=>'<label class="muted">'+esc(x.name)
+        +' <input data-bfield="'+fi+":"+esc(x.name)+'" type="text"></label> ').join("")
+       +'<button class="mini" data-bform="'+fi+'" type="button">Submit via Devon</button>')).join(""):"");
+ document.getElementById("browser-snap").onclick=()=>
+  download("devon-browser-snapshot.svg",page.snapshot_svg||"","image/svg+xml");
+ document.getElementById("browser-watch").onclick=async()=>{
+  try{await apiPost("/api/watch",{action:"add",url:page.url,label:page.title});
+   toast("Watching — Devon will push you if it changes 👀")}catch(e){toast(e.message)}};
+ el.querySelectorAll("[data-blink]").forEach(b=>b.onclick=()=>
+  browserGo(page.links[+b.dataset.blink].url));
+ el.querySelectorAll("[data-bform]").forEach(b=>b.onclick=async()=>{
+  const fi=b.dataset.bform,fields={};
+  el.querySelectorAll('[data-bfield^="'+fi+':"]').forEach(i=>
+   fields[i.dataset.bfield.split(":")[1]]=i.value);
+  try{const d=await apiPost("/api/browser",{action:"submit",form:+fi,fields});
+   renderBrowserPage(d.page)}catch(e){toast(e.message)}})}
+async function browserGo(url){const el=document.getElementById("browserout");
+ if(el)el.innerHTML='<p class="muted">Devon is opening '+esc(url)+"…</p>";
+ try{const d=await apiPost("/api/browser",{action:"open",url});
+  renderBrowserPage(d.page)}catch(e){
+  if(el)el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}}
+document.getElementById("browser-go").onclick=()=>{
+ let u=document.getElementById("browser-url").value.trim();
+ if(u&&!/^https?:\/\//.test(u))u="https://"+u;
+ if(u)browserGo(u)};
+document.getElementById("browser-url").addEventListener("keydown",e=>{
+ if(e.key==="Enter")document.getElementById("browser-go").click()});
+document.getElementById("browser-history").onclick=async()=>{
+ try{const d=await apiPost("/api/browser",{action:"history"});
+  const el=document.getElementById("browserout");
+  el.innerHTML="<h4>Devon's browsing history</h4>"+((d.history||[]).slice().reverse()
+   .map(h=>'<div class="item"><button class="mini" data-bhist="'+esc(h.url)
+     +'" type="button">'+esc(h.title)+'</button> <span class="muted">'
+     +esc(h.t)+"</span></div>").join("")||'<p class="muted">Nothing yet.</p>');
+  el.querySelectorAll("[data-bhist]").forEach(b=>b.onclick=()=>browserGo(b.dataset.bhist));
+ }catch(e){toast(e.message)}};
+document.getElementById("browser-clear").onclick=async()=>{
+ try{await apiPost("/api/browser",{action:"clear"});
+  document.getElementById("browserout").innerHTML=
+   '<p class="muted">Devon\'s browser profile cleared (cookies + history).</p>'}
+ catch(e){toast(e.message)}};
+
 
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1};
+ notes:1,settings:1,account:1,browser:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -5412,7 +6172,7 @@ const _showPage=showPage;
 showPage=function(name,fromHash){
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"");
@@ -5459,7 +6219,8 @@ class H(BaseHTTPRequestHandler):
         if ctype.startswith("text/html"):
             self.send_header("content-security-policy",
                              "default-src 'self'; script-src 'unsafe-inline'; "
-                             "style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'self'")
+                             "style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; "
+                             "connect-src 'self'; worker-src 'self'; manifest-src 'self'")
         self.end_headers()
         self.wfile.write(b)
     def _json(self, code, obj):
@@ -5471,16 +6232,9 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/": self._send(200, HTML, "text/html; charset=utf-8")
         elif path == "/manifest.webmanifest":
-            self._json(200, {"name": "Devon", "short_name": "Devon",
-                "start_url": "/", "display": "standalone",
-                "background_color": "#0a0618", "theme_color": "#8b5cf6",
-                "icons": [{"src": "/icon.svg", "sizes": "any",
-                           "type": "image/svg+xml", "purpose": "any"}]})
+            self._json(200, manifest())
         elif path == "/sw.js":
-            self._send(200, "const C='devon-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.add('/')));self.skipWaiting()});"
-                       "self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||e.request.url.includes('/api/'))return;"
-                       "e.respondWith(fetch(e.request).then(r=>{const x=r.clone();caches.open(C).then(c=>c.put(e.request,x));return r}).catch(()=>caches.match(e.request)))})",
-                       "text/javascript")
+            self._send(200, SW_JS, "text/javascript")
         elif path == "/icon.svg":
             self._send(200, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
                        "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
@@ -5495,7 +6249,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth-v5",
-                             "connector": connector_status()})
+                             "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -5557,7 +6311,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -5618,6 +6372,24 @@ class H(BaseHTTPRequestHandler):
                            d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("chat_id", ""), d.get("title", "")))
+            elif path == "/api/push":
+                self._json(200, push_action(d.get("action", ""),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("subscription"), d.get("endpoint", ""),
+                           d.get("ids")))
+            elif path == "/api/browser":
+                self._json(200, browser_action(d.get("action", ""),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("url", ""), d.get("form", 0),
+                           d.get("fields")))
+            elif path == "/api/watch":
+                self._json(200, watch_action(d.get("action", ""),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("url", ""), d.get("label", ""),
+                           d.get("watch_id", ""), d.get("interval_min", 60)))
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
@@ -5642,5 +6414,6 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))
+    start_background()
     print(f"devon-canary on :{port} mock={MOCK}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
