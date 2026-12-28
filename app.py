@@ -4381,6 +4381,8 @@ _TTS_LANGS = {"english": "en", "spanish": "es", "french": "fr", "german": "de",
               "igbo": "ig", "arabic": "ar", "hindi": "hi", "japanese": "ja",
               "korean": "ko", "chinese": "zh-CN", "russian": "ru", "dutch": "nl",
               "turkish": "tr", "swahili": "sw", "pidgin": "en-NG", "nigerian": "en-NG"}
+def office_status():
+    return "office3d-v1-webgl-walk-orbit-joystick-2d-fallback"
 def media_status():
     return {"ladder": "media: image=pollinations-nokey+svg, voice=google-tts-nokey, "
             "music=local-synthesis, video=pollinations-key-required+animated-svg-fallback, "
@@ -10046,6 +10048,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 .suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
 .suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
 .genimg{max-width:100%;border-radius:14px;display:block;margin:8px 0}
+#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(62vh,560px);min-height:340px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#office-desks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -10078,6 +10081,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 <button class="navbtn" data-page="activity" type="button">🧾 <span class="nl">Activity</span></button>
 <button class="navbtn" data-page="connectors" type="button">🔌 <span class="nl">Connectors</span></button>
 <button class="navbtn" data-page="media" type="button">🎬 <span class="nl">Media studio</span></button>
+<button class="navbtn" data-page="office" type="button">🏢 <span class="nl">3D office</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
 <button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
@@ -10248,6 +10252,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><input id="media-audio" type="file" accept="audio/*" aria-label="Upload audio to transcribe"><button class="mini" id="media-transcribe" type="button">Transcribe</button></div>
 <div id="media-out"></div>
 <h3>Gallery</h3><div id="medialist"></div></section></section>
+<section class="page" id="page-office"><section class="card"><h2>🏢 3D agent office</h2><p class="muted" id="office-status">Loading live status…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="3D office: desks for Devon, Vrede, Anu, Merlin and striker"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk (WASD / joystick)</button></div><p class="muted" id="office-note">Orbit: drag to look around, scroll to zoom, tap a desk to open it. Screens show real jobs, tasks and activity from your home.</p><div id="office-desks"></div></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
 <section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
@@ -10323,7 +10328,7 @@ const acctRel=(name0,sid0,home0,scope0,scopeId0)=>scopeId0&&scopeId0!==_scopeId?
 const origHome=name0=>name0?"the original account":"your original guest home";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
- tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors"};
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors",media:"Media studio",office:"3D office"};
 let lastFocus=null;
 function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
  document.getElementById("sidebar").classList.remove("open");
@@ -12190,7 +12195,7 @@ window.addEventListener("unhandledrejection",e=>{
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1};
+ notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -12217,7 +12222,7 @@ const _showPage=showPage;
 showPage=function(name,fromHash){
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
@@ -12475,6 +12480,293 @@ window.renderOrgans=function(st){
  if(location.hash&&location.hash!=="#/landing")
   showPage(location.hash.replace(/^#\//,"").split("/")[0],true);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
+
+// --- 3D agent office (office3d-v1) ---
+// Streamer agent-office pattern: glass rooms, desks with live screens,
+// first-person walk + orbit. Own WebGL engine (no CDN: CSP/offline safe),
+// honest 2D top-down fallback when WebGL unavailable. Daylight aurora.
+const OFFICE_DESKS=[
+ {id:"devon",name:"Devon",role:"personal agent · brain",x:0,z:-4.6,ry:0,color:[.55,.36,.96],page:"chat",emoji:"🥷🏼"},
+ {id:"vrede",name:"Vrede",role:"oldest · ships full parts",x:-3.7,z:-1.2,ry:.5,color:[.15,.55,.95],page:"chat",emoji:"🥷🏼"},
+ {id:"anu",name:"Anu",role:"verification · measurement",x:-3.7,z:2.6,ry:.5,color:[.1,.75,.6],page:"developer",emoji:"🥷🏼"},
+ {id:"merlin",name:"Merlin",role:"runtime · live path",x:3.7,z:-1.2,ry:-.5,color:[.95,.55,.15],page:"activity",emoji:"🥷🏼"},
+ {id:"striker",name:"striker",role:"breaker · live proof",x:3.7,z:2.6,ry:-.5,color:[.92,.3,.55],page:"support",emoji:"🥷🏼"}];
+let officeHealth=null,officeMode="orbit",officeRAF=0,officeGL=null,officeKeys={},officeJoy={x:0,y:0};
+let officeCam={yaw:0,pitch:.3,dist:12.5,px:0,py:1.7,pz:7.5,wyaw:Math.PI,wpitch:-.05};
+function officeLines(d){
+ const st=lastState||{},jobs=st.jobs||[],tasks=(st.tasks||[]).filter(t=>!t.done),
+  act=st.activity||[],arts=st.artifacts||[];
+ const job=jobs[jobs.length-1],a=act[act.length-1];
+ if(d.id==="devon")return[brainLiveText(),job?("job: "+(job.goal||job.status||"")):"no job yet — give me one",
+  tasks[0]?("task: "+tasks[0].text):"tasks clear"];
+ if(d.id==="vrede")return["shipping full parts",a?String(a.text||a.kind||"activity"):"activity quiet",
+  arts[0]?("artifact: "+(arts[0].title||arts[0].id)):"no artifacts yet"];
+ if(d.id==="anu")return["measuring, not vibing","jobs done: "+jobs.filter(j=>j.status==="complete").length,
+  "open tasks: "+tasks.length];
+ if(d.id==="merlin")return[officeHealth?("brain live: "+!!officeHealth.brain_live):"checking brain…",
+  officeHealth?("build "+String(officeHealth.build||"").slice(0,7)):"",a?String(a.text||a.kind||""):"runtime quiet"];
+ return["breaking it before you do","support + live proof","chats: "+((st.counts||{}).chats||0)];
+}
+function brainLiveText(){const st=lastState||{};return st.brain&&st.brain.live?"brain live · "+(st.brain.model||""):"brain waking…"}
+async function officeStatus(){
+ try{const r=await fetch("/api/health?lite=1");officeHealth=await r.json()}catch(e){officeHealth=null}
+ const el=document.getElementById("office-status");
+ if(el)el.textContent=officeHealth?("Live · brain "+(officeHealth.brain_live?"live":"waking")+
+  " · build "+String(officeHealth.build||"").slice(0,7)+" · tap a desk to open their page"):"Health unreachable — showing your home state";
+ officeScreens();officeDeskList();
+}
+function officeDeskList(){
+ const el=document.getElementById("office-desks");if(!el)return;
+ el.innerHTML=OFFICE_DESKS.map(d=>'<button class="mini" type="button" data-office-desk="'+d.id+'">'+
+  d.emoji+" "+esc(d.name)+" · "+esc(officeLines(d)[0])+"</button>").join("");
+ el.querySelectorAll("[data-office-desk]").forEach(b=>b.onclick=()=>{
+  const d=OFFICE_DESKS.find(x=>x.id===b.dataset.officeDesk);if(d)officePick(d)});
+}
+function officePick(d){toast(d.name+" — "+d.role);showPage(d.page)}
+// geometry: boxes with vertex colour, optional Y rotation
+function officeBox(V,cx,cy,cz,w,h,d,col,ry){
+ ry=ry||0;const c=Math.cos(ry),s=Math.sin(ry),hw=w/2,hh=h/2,hd=d/2;
+ const P=[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,hh,-hd],[-hw,hh,-hd],
+          [-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]].map(p=>
+  [cx+p[0]*c+p[2]*s,cy+p[1],cz-p[0]*s+p[2]*c]);
+ const F=[[0,1,2,3,.82],[5,4,7,6,1],[4,0,3,7,.9],[1,5,6,2,.9],[3,2,6,7,1.08],[4,5,1,0,.7]];
+ for(const f of F){const idx=[f[0],f[1],f[2],f[0],f[2],f[3]];
+  for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],
+   Math.min(1,col[0]*f[4]),Math.min(1,col[1]*f[4]),Math.min(1,col[2]*f[4]),0,0)}
+}
+function officeQuad(V,cx,cy,cz,w,h,ry){
+ const c=Math.cos(ry),s=Math.sin(ry),hw=w/2,hh=h/2;
+ const P=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(p=>[cx+p[0]*c,cy+p[1],cz-p[0]*s]);
+ const UV=[[0,0],[1,0],[1,1],[0,1]],idx=[0,1,2,0,2,3];
+ for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],1,1,1,UV[i][0],UV[i][1]);
+}
+function officeScene(t){
+ const V=[],Q={}; // Q: deskId -> quad verts for screens
+ // floor checker + rug
+ for(let i=-4;i<4;i++)for(let j=-4;j<4;j++)
+  officeBox(V,i*1.8+.9,-.06,j*1.8+.9,1.8,.12,1.8,(i+j)%2?[.93,.91,.99]:[.86,.83,.97]);
+ officeBox(V,0,.02,.4,7,.05,6,[.78,.7,.98]);
+ // back glass wall + side walls (daylight aurora, no black)
+ officeBox(V,0,2.2,-6.4,14.4,4.4,.18,[.82,.88,1]);
+ for(let i=-3;i<=3;i++)officeBox(V,i*2,2.2,-6.28,.12,4.4,.06,[.62,.55,.95]);
+ officeBox(V,0,4.35,-6.3,14.4,.18,.2,[.62,.55,.95]);
+ officeBox(V,-7.2,2.2,0,.18,4.4,12.8,[.9,.87,1]);
+ officeBox(V,7.2,2.2,0,.18,4.4,12.8,[.9,.87,1]);
+  for(let i=-2;i<=2;i++)officeBox(V,i*2.6,4.38,0,.5,.06,9,[1,.98,.85]); // light strips
+ // plants + sofa + roundtable
+ for(const px of[-6.4,6.4]){officeBox(V,px,.35,-5.6,.7,.7,.7,[.85,.6,.45]);
+  officeBox(V,px,1.15,-5.6,.55,1,.55,[.25,.72,.45]);officeBox(V,px,1.8,-5.6,.38,.5,.38,[.35,.82,.52])}
+ officeBox(V,0,.45,4.9,3.4,.5,1.1,[.65,.5,.98]);officeBox(V,0,.85,5.35,3.4,.7,.25,[.58,.42,.94]);
+ officeBox(V,0,.78,.4,2.6,.12,2.6,[.98,.96,1]);officeBox(V,0,.38,.4,.35,.76,.35,[.7,.62,.95]);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;
+  officeBox(V,Math.cos(a)*1.9,.45,.4+Math.sin(a)*1.9,.62,.9,.62,[.8,.72,1],-a)}
+ for(const d of OFFICE_DESKS){
+  const bob=Math.sin(t/600+d.x)*0.03,big=d.id==="devon"?1.25:1;
+  // desk + legs + monitor frame
+  officeBox(V,d.x,.78*big,d.z,2.2*big,.1,1,[.97,.95,1],d.ry);
+  officeBox(V,d.x-.95*Math.cos(d.ry),.39,d.z+.95*Math.sin(d.ry),.1,.78,.9,d.color,d.ry);
+  officeBox(V,d.x+.95*Math.cos(d.ry),.39,d.z-.95*Math.sin(d.ry),.1,.78,.9,d.color,d.ry);
+  const mx=d.x-Math.sin(d.ry)*.25,mz=d.z-Math.cos(d.ry)*.25;
+  officeBox(V,mx,1.35*big,mz,1.5*big,.95*big,.08,[.32,.28,.55],d.ry);
+  officeBox(V,mx,.95,mz,.14,.3,.14,[.32,.28,.55],d.ry);
+  const q=[];officeQuad(q,mx+Math.sin(d.ry)*.06,1.35*big,mz+Math.cos(d.ry)*.06,1.36*big,.82*big,d.ry);
+  Q[d.id]=q;
+  // chair + avatar (ninja: body, head, band, status light)
+  const ax=d.x+Math.sin(d.ry)*1.05,az=d.z+Math.cos(d.ry)*1.05;
+  officeBox(V,ax,.5,az,.66,.1,.66,[.45,.4,.7],d.ry);
+  officeBox(V,ax+Math.sin(d.ry)*.32,.95,az+Math.cos(d.ry)*.32,.66,.95,.1,[.45,.4,.7],d.ry);
+  officeBox(V,ax,.95+bob,az,.58,.75,.4,d.color,d.ry);
+  officeBox(V,ax,1.62+bob,az,.46,.46,.46,[.98,.85,.72],d.ry);
+  officeBox(V,ax,1.74+bob,az,.5,.14,.5,[.25,.2,.5],d.ry);
+  const live=!officeHealth||officeHealth.brain_live;
+  officeBox(V,d.x+Math.cos(d.ry)*1.05,1.02,d.z-Math.sin(d.ry)*1.05,.16,.16,.16,
+   live?[.2,.85,.45]:[.98,.7,.2]);
+  // name plate
+  const nq=[];officeQuad(nq,d.x+Math.sin(d.ry)*.56,.62,d.z+Math.cos(d.ry)*.56,1.3,.3,d.ry);
+  Q[d.id+"-name"]=nq;
+ }
+ return{V,Q};
+}
+function officeTex(gl,draw){
+ const cv=document.createElement("canvas");cv.width=512;cv.height=320;
+ draw(cv.getContext("2d"),512,320);
+ const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ return tx;
+}
+let officeTexCache={};
+function officeScreens(){
+ if(!officeGL)return;const gl=officeGL;
+ for(const d of OFFICE_DESKS){
+  const lines=officeLines(d);
+  if(officeTexCache[d.id])gl.deleteTexture(officeTexCache[d.id]);
+  officeTexCache[d.id]=officeTex(gl,(g,w,h)=>{
+   g.fillStyle="#f5f3ff";g.fillRect(0,0,w,h);
+   g.fillStyle="rgb("+d.color.map(c=>Math.round(c*255)).join(",")+")";g.fillRect(0,0,w,64);
+   g.fillStyle="#fff";g.font="bold 34px system-ui";g.fillText(d.emoji+" "+d.name,22,44);
+   g.fillStyle="#312e81";g.font="600 25px system-ui";
+   lines.forEach((ln,i)=>{let s=String(ln);while(g.measureText(s).width>w-44&&s.length>4)s=s.slice(0,-2);
+    g.fillText(s,22,118+i*52)});
+   g.fillStyle="#7c6bb8";g.font="21px system-ui";g.fillText(d.role,22,h-24)});
+  if(officeTexCache[d.id+"-name"])gl.deleteTexture(officeTexCache[d.id+"-name"]);
+  officeTexCache[d.id+"-name"]=officeTex(gl,(g,w,h)=>{
+   g.fillStyle="#ede9fe";g.fillRect(0,0,w,h);g.fillStyle="#4c1d95";
+   g.font="bold 92px system-ui";g.textAlign="center";g.fillText(d.name,w/2,h/2+34)});
+ }
+}
+function officeMat(){
+ const {yaw,pitch,dist,px,py,pz,wyaw,wpitch}=officeCam;
+ let eye,cy,cp;
+ if(officeMode==="walk"){eye=[px,py,pz];cy=wyaw;cp=wpitch}
+ else{eye=[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+1.2,
+   Math.cos(yaw)*Math.cos(pitch)*dist];cy=yaw+Math.PI;cp=-pitch}
+ const f=[Math.sin(cy)*Math.cos(cp),Math.sin(cp),Math.cos(cy)*Math.cos(cp)];
+ const r=[-Math.cos(cy),0,Math.sin(cy)],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+ const asp=officeGL.canvas.width/Math.max(1,officeGL.canvas.height),t=1/Math.tan(.55),n=.1,fa=60;
+ const P=[t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0];
+ const Vw=[r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0,
+  -(r[0]*eye[0]+r[1]*eye[1]+r[2]*eye[2]),-(u[0]*eye[0]+u[1]*eye[1]+u[2]*eye[2]),
+  f[0]*eye[0]+f[1]*eye[1]+f[2]*eye[2],1];
+ const M=new Float32Array(16);
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;
+  for(let k=0;k<4;k++)s+=P[k*4+i]*Vw[j*4+k];M[j*4+i]=s}
+ return{M,eye,f};
+}
+function officeDraw(t){
+ const gl=officeGL;if(!gl)return;
+ const cv=gl.canvas,dpr=Math.min(1.5,devicePixelRatio||1);
+ const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ gl.viewport(0,0,w,h);gl.clearColor(.93,.91,1,1);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+ const{M}=officeMat();gl.uniformMatrix4fv(gl._m,false,M);
+ const{V,Q}=officeScene(t);
+ const draw=(verts,tex)=>{
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
+  const S=32;
+  gl.enableVertexAttribArray(gl._p);gl.vertexAttribPointer(gl._p,3,gl.FLOAT,false,S,0);
+  gl.enableVertexAttribArray(gl._c);gl.vertexAttribPointer(gl._c,3,gl.FLOAT,false,S,12);
+  gl.enableVertexAttribArray(gl._u);gl.vertexAttribPointer(gl._u,2,gl.FLOAT,false,S,24);
+  gl.uniform1f(gl._ton,tex?1:0);
+  if(tex){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.uniform1i(gl._tex,0)}
+  gl.drawArrays(gl.TRIANGLES,0,verts.length/8);gl.deleteBuffer(buf)};
+ draw(V,null);
+ for(const d of OFFICE_DESKS){draw(Q[d.id],officeTexCache[d.id]);
+  draw(Q[d.id+"-name"],officeTexCache[d.id+"-name"])}
+}
+function officeStep(dt){
+ if(officeMode!=="walk")return;
+ const sp=dt*.004,f=[Math.sin(officeCam.wyaw),Math.cos(officeCam.wyaw)],
+  r=[Math.cos(officeCam.wyaw),-Math.sin(officeCam.wyaw)];
+ let mx=officeJoy.x,my=-officeJoy.y;
+ if(officeKeys.KeyW||officeKeys.ArrowUp)my+=1;if(officeKeys.KeyS||officeKeys.ArrowDown)my-=1;
+ if(officeKeys.KeyA||officeKeys.ArrowLeft)mx-=1;if(officeKeys.KeyD||officeKeys.ArrowRight)mx+=1;
+ officeCam.px=Math.max(-6.4,Math.min(6.4,officeCam.px+(f[0]*my+r[0]*mx)*sp));
+ officeCam.pz=Math.max(-5.6,Math.min(6.2,officeCam.pz+(f[1]*my+r[1]*mx)*sp));
+}
+function officeLoop(t){
+ if(curPage!=="office"){officeRAF=0;return}
+ officeStep(16);officeDraw(t||0);
+ officeRAF=requestAnimationFrame(officeLoop);
+}
+function office2d(){
+ const cv=document.getElementById("office-canvas");if(!cv)return;
+ const g=cv.getContext("2d");if(!g)return;
+ cv.width=cv.clientWidth*1.5;cv.height=cv.clientHeight*1.5;
+ g.fillStyle="#f0edff";g.fillRect(0,0,cv.width,cv.height);
+ g.fillStyle="#4c1d95";g.font="bold 30px system-ui";
+ g.fillText("2D office — WebGL unavailable on this device",30,48);
+ for(const d of OFFICE_DESKS){
+  const x=(d.x+7.2)/14.4*cv.width,y=(d.z+6.4)/12.8*cv.height;
+  g.fillStyle="rgb("+d.color.map(c=>Math.round(c*255)).join(",")+")";
+  g.beginPath();g.roundRect(x-110,y-46,220,92,18);g.fill();
+  g.fillStyle="#fff";g.font="bold 30px system-ui";g.textAlign="center";
+  g.fillText(d.name,x,y+4);g.font="21px system-ui";
+  g.fillText(officeLines(d)[0].slice(0,26),x,y+34);g.textAlign="left"}
+}
+function officeInit(){
+ const cv=document.getElementById("office-canvas");if(!cv||cv._office)return;cv._office=1;
+ let gl=null;try{gl=cv.getContext("webgl",{antialias:true})}catch(e){}
+ if(!gl){document.getElementById("office-note").textContent=
+   "WebGL unavailable — honest 2D top-down office below; desks still open their pages.";
+  office2d();return}
+ officeGL=gl;
+ const vs="attribute vec3 p;attribute vec3 c;attribute vec2 u;uniform mat4 m;"+
+  "varying vec3 vc;varying vec2 vu;void main(){vc=c;vu=u;gl_Position=m*vec4(p,1.);}";
+ const fs="precision mediump float;varying vec3 vc;varying vec2 vu;"+
+  "uniform sampler2D tex;uniform float ton;void main(){"+
+  "gl_FragColor=ton>.5?texture2D(tex,vec2(vu.x,1.-vu.y)):vec4(vc,1.);}";
+ const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);
+  gl.compileShader(s);return s};
+ const pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+ gl.linkProgram(pr);gl.useProgram(pr);
+ gl._p=gl.getAttribLocation(pr,"p");gl._c=gl.getAttribLocation(pr,"c");
+ gl._u=gl.getAttribLocation(pr,"u");gl._m=gl.getUniformLocation(pr,"m");
+ gl._tex=gl.getUniformLocation(pr,"tex");gl._ton=gl.getUniformLocation(pr,"ton");
+ officeScreens();
+ // drag look / orbit, wheel zoom, tap desk pick
+ let drag=null,moved=0;
+ cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};moved=0;
+  cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener("pointermove",e=>{if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
+  drag={x:e.clientX,y:e.clientY};
+  if(officeMode==="walk"){officeCam.wyaw-=dx*.005;
+   officeCam.wpitch=Math.max(-.9,Math.min(.9,officeCam.wpitch-dy*.005))}
+  else{officeCam.yaw-=dx*.006;
+   officeCam.pitch=Math.max(.08,Math.min(1.2,officeCam.pitch+dy*.005))}});
+ cv.addEventListener("pointerup",e=>{drag=null;if(moved<8)officeTap(e)});
+ cv.addEventListener("wheel",e=>{e.preventDefault();
+  officeCam.dist=Math.max(6,Math.min(20,officeCam.dist+e.deltaY*.01))},{passive:false});
+ document.addEventListener("keydown",e=>{officeKeys[e.code]=true});
+ document.addEventListener("keyup",e=>{officeKeys[e.code]=false});
+ // touch joystick
+ const joy=document.getElementById("office-joy"),knob=document.getElementById("office-knob");
+ if(joy){let jid=null;
+  const setJ=e=>{const r=joy.getBoundingClientRect();
+   let dx=(e.clientX-r.left-r.width/2)/(r.width/2),
+       dy=(e.clientY-r.top-r.height/2)/(r.height/2);
+   const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+   officeJoy={x:dx,y:dy};
+   knob.style.transform="translate("+(dx*34)+"px,"+(dy*34)+"px)"};
+  joy.addEventListener("pointerdown",e=>{jid=e.pointerId;
+   joy.setPointerCapture(jid);setJ(e);e.preventDefault()});
+  joy.addEventListener("pointermove",e=>{if(e.pointerId===jid)setJ(e)});
+  const endJ=()=>{jid=null;officeJoy={x:0,y:0};knob.style.transform=""};
+  joy.addEventListener("pointerup",endJ);joy.addEventListener("pointercancel",endJ)}
+ const modeBtn=document.getElementById("office-mode");
+ if(modeBtn)modeBtn.onclick=()=>{
+  officeMode=officeMode==="orbit"?"walk":"orbit";
+  modeBtn.textContent=officeMode==="walk"?"🛰 Orbit view":"🚶 Walk (WASD / joystick)";
+  document.getElementById("office-note").textContent=officeMode==="walk"?
+   "Walk: WASD/arrows or joystick, drag to look, tap a desk to open it.":
+   "Orbit: drag to look around, scroll to zoom, tap a desk to open it."};
+}
+function officeTap(e){
+ const cv=document.getElementById("office-canvas"),r=cv.getBoundingClientRect();
+ const{M}=officeMat();let best=null,bd=1e9;
+ for(const d of OFFICE_DESKS){
+  const p=[d.x,1.2,d.z,1],o=[0,0,0,0];
+  for(let i=0;i<4;i++)o[i]=M[i]*p[0]+M[4+i]*p[1]+M[8+i]*p[2]+M[12+i]*p[3];
+  if(o[3]<=0)continue;
+  const sx=r.left+(o[0]/o[3]*.5+.5)*r.width,sy=r.top+(.5-o[1]/o[3]*.5)*r.height;
+  const dist=Math.hypot(e.clientX-sx,e.clientY-sy);
+  if(dist<bd){bd=dist;best=d}}
+ if(best&&bd<110)officePick(best);
+}
+window.renderOffice=function(){
+ officeInit();officeStatus();
+ if(officeGL&&!officeRAF)officeRAF=requestAnimationFrame(officeLoop);
+ if(!officeGL)office2d();
+};
+setInterval(()=>{if(curPage==="office")officeStatus()},30000);
+
 </script>
 </body></html>
 """
@@ -12586,7 +12878,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28",
-                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
