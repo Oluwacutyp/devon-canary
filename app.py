@@ -1024,7 +1024,8 @@ def _secret_shaped(text):
     exact = [OWNER_KEY, CANARY, _RECEIPT_KEY.decode("utf-8", "ignore")]
     exact += [os.environ.get(k, "") for k in
               ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
-               "DEVON_OWNER_KEY", "DEVON_CANARY", "DEVON_RECEIPT_KEY")]
+               "DEVON_OWNER_KEY", "DEVON_CANARY", "DEVON_RECEIPT_KEY",
+               "DEVON_AUTOMATION_KEY")]
     return any(v and len(v) >= 4 and v in t for v in exact)
 _IDENTITY_PATTERNS = [
     ("name", re.compile(r"(?i)^(?:my name is|call me)\s+(.+)$")),
@@ -1094,7 +1095,8 @@ def _safe_text(v):
                    os.environ.get("DEVON_RECEIPT_KEY", ""),
                    os.environ.get("OPENAI_API_KEY", ""),
                    os.environ.get("ANTHROPIC_API_KEY", ""),
-                   os.environ.get("GEMINI_API_KEY", "")]
+                   os.environ.get("GEMINI_API_KEY", ""),
+                   os.environ.get("DEVON_AUTOMATION_KEY", "")]
     if _secret_shaped(t) or any(x and x in t for x in secrets_now):
         return "[redacted]"
     return t
@@ -1144,14 +1146,47 @@ def _sanitize_me(me, scope=""):
     day = me.get("day")
     if not isinstance(day, dict): day = {}
     wakes = day.get("wakes")
+    def _day_int(k, hi=1000000):
+        v = day.get(k)
+        return v if isinstance(v, int) and not isinstance(v, bool) \
+            and 0 <= v <= hi else 0
+    _nonces = []
+    if isinstance(day.get("automation_nonces"), list):
+        for r in day["automation_nonces"]:
+            if isinstance(r, dict) and isinstance(r.get("h"), str) \
+                    and re.fullmatch(r"[0-9a-f]{64}", r["h"]) \
+                    and isinstance(r.get("seq"), int) \
+                    and not isinstance(r.get("seq"), bool) \
+                    and 0 < r["seq"] <= 10**9:
+                _nonces.append({"h": r["h"], "seq": r["seq"]})
+    _snap = {}
+    if isinstance(day.get("snapshot"), dict):
+        for _k in ("open_tasks", "reminders", "facts", "rules", "wallet"):
+            _v = day["snapshot"].get(_k)
+            if isinstance(_v, (int, float)) and not isinstance(_v, bool):
+                _snap[_k] = _v
+        for _k in ("next_move", "identity", "rules_hash"):
+            _v = day["snapshot"].get(_k)
+            if isinstance(_v, str): _snap[_k] = _safe_text(_v[:200])
     me["day"] = {"last_wake": day.get("last_wake")
-                 if isinstance(day.get("last_wake"), str) else "",
+                 if isinstance(day.get("last_wake"), str)
+                 and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC",
+                                  day["last_wake"]) else "",
                  "last_source": day.get("last_source")
-                 if isinstance(day.get("last_source"), str) else "",
+                 if day.get("last_source") in ("manual", "automation")
+                 else "",
                  "wakes": wakes if isinstance(wakes, int)
-                 and not isinstance(wakes, bool) else 0,
-                 "snapshot": day.get("snapshot")
-                 if isinstance(day.get("snapshot"), dict) else {}}
+                 and not isinstance(wakes, bool) and 0 <= wakes <= 1000000
+                 else 0,
+                 "automation_wakes": _day_int("automation_wakes"),
+                 "last_automation_wake": day.get("last_automation_wake")
+                 if isinstance(day.get("last_automation_wake"), str)
+                 and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC",
+                                  day["last_automation_wake"]) else "",
+                 "last_automation_seq": _day_int("last_automation_seq", 10**9),
+                 "last_automation_at": _day_int("last_automation_at", 4102444800),
+                 "automation_nonces": _nonces[-64:],
+                 "snapshot": _snap}
     _seqs = [r["seq"] for r in me["receipts"]
              if isinstance(r.get("seq"), int)
              and not isinstance(r.get("seq"), bool)]
@@ -1260,7 +1295,7 @@ def _pruned_authorized(me):
     want = sign({"pruned": seqs, "scope_id": me.get("scope_id", "")})
     return set(seqs) if hmac.compare_digest(
         want, str(me.get("receipt_pruned_sig", ""))) else set()
-def _add_receipt(me, action, detail, undo=None, undoes_seq=None):
+def _add_receipt(me, action, detail, undo=None, undoes_seq=None, extra=None):
     """Execution receipt strip: hash-chained, own-scope, undo where the
     existing tool can really reverse. Detail is secret-guarded."""
     detail = str(detail)[:200]
@@ -1274,14 +1309,22 @@ def _add_receipt(me, action, detail, undo=None, undoes_seq=None):
                     and isinstance(rows[-1], dict) else "GENESIS"}
     if undo: core["undo"] = undo
     if undoes_seq is not None: core["undoes_seq"] = undoes_seq
+    if isinstance(extra, dict):
+        for _k, _v in extra.items():
+            if _k in ("source", "wake_at"): core[_k] = _v
     rec = {**core, "hash": sign(core)}
     rows = rows + [rec]
     if len(rows) > 500:
         undoable = [r for r in rows if isinstance(r, dict) and r.get("undo")]
-        rest = [r for r in rows if not (isinstance(r, dict) and r.get("undo"))]
-        rows = sorted(undoable + rest[-(500 - len(undoable)):],
+        _auto = [r for r in rows if isinstance(r, dict)
+                 and r.get("action") == "proactive.wake"
+                 and r.get("source") == "automation"]
+        pinned = undoable + (_auto[-1:] if _auto
+                             and _auto[-1] not in undoable else [])
+        rest = [r for r in rows if r not in pinned]
+        rows = sorted(pinned + rest[-(500 - len(pinned)):],
                       key=lambda r: r.get("seq", 0)) \
-            if len(undoable) < 500 else undoable[-500:]
+            if len(pinned) < 500 else pinned[-500:]
         _kept = {id(r) for r in rows}
         _authorize_prune(me, [r.get("seq") for r in
                               _rows(me, "receipts") + [rec]
@@ -1303,6 +1346,94 @@ def _receipt_strip(me):
              "latest_undoable": r.get("seq") == latest,
              "hash": str(r.get("hash", ""))[:12]} for r in rows]
 
+
+# ---- Automation wake + brain seam contract (prep, not faked) -------
+# Sprites cron/automation wakes Devon by POST /api/automation/wake with
+# X-Devon-Automation-Key (DEVON_AUTOMATION_KEY env, >=32 chars mixed) and
+# DEVON_AUTOMATION=1. Fail-closed: unconfigured -> 503 named, wrong key
+# -> 401, guest session -> 400 (automation wakes the OWNER home only),
+# missing/short idempotency nonce -> 400, replayed nonce -> same wake
+# receipt, no double wake. demo_ready automation blocker clears only
+# on a signed automation wake receipt within 36h — env flag or a
+# planted last_source alone earns nothing.
+def _automation_key():
+    return os.environ.get("DEVON_AUTOMATION_KEY", "").rstrip("\r\n")
+def _automation_key_ok():
+    k = _automation_key()
+    return len(k) >= 32 and len(set(k)) >= 8 and k.strip() == k \
+        and any(c.isdigit() for c in k) and any(c.isalpha() for c in k)
+def _automation_configured():
+    return os.environ.get("DEVON_AUTOMATION") == "1" and _automation_key_ok()
+_auto_failures = []
+def _automation_authorized(key):
+    want = _automation_key()
+    if not _automation_configured() or not isinstance(key, str) or not key:
+        return False
+    cands = {key}
+    try: cands.add(key.encode("latin-1").decode("utf-8"))
+    except (UnicodeEncodeError, UnicodeDecodeError): pass
+    return any(hmac.compare_digest(c.encode("utf-8"), want.encode("utf-8"))
+               for c in cands)
+def _automation_recorded(me):
+    """Signed automation wake receipt matching day seq, or None."""
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    seq = day.get("last_automation_seq")
+    if not isinstance(seq, int) or seq <= 0: return None
+    for r in _rows(me, "receipts"):
+        if isinstance(r, dict) and r.get("seq") == seq \
+                and r.get("action") == "proactive.wake" \
+                and r.get("source") == "automation" \
+                and isinstance(r.get("wake_at"), int) \
+                and r.get("scope_id") == me.get("scope_id", "") \
+                and _receipt_hmac_ok(r):
+            return r
+    return None
+def _automation_surface(me):
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    rec = _automation_recorded(me)
+    at = rec.get("wake_at") if rec else 0
+    age = int(time.time()) - at if at else None
+    fresh = bool(rec) and age is not None and 0 <= age <= 36 * 3600
+    return {"version": "automation-wake-v1",
+            "endpoint": "POST /api/automation/wake",
+            "auth": "X-Devon-Automation-Key + idempotency nonce",
+            "idempotency_window_nonces": 64,
+            "configured": _automation_configured(),
+            "key_configured": _automation_key_ok(),
+            "flag_configured": os.environ.get("DEVON_AUTOMATION") == "1",
+            "wakes": day.get("automation_wakes", 0),
+            "last_wake": day.get("last_automation_wake", ""),
+            "last_seq": day.get("last_automation_seq", 0),
+            "recorded_signed_receipt": bool(rec),
+            "fresh_within_36h": fresh,
+            "honest": ("automation wake recorded (signed receipt)"
+                       if fresh else
+                       "automation wake receipt stale (>36h)"
+                       if rec else
+                       "not yet automation-woken — endpoint prep only, "
+                       "cron + key are operator hand steps")}
+# Brain seam CONTRACT only (Merlin owns the brain build): what a live
+# brain must prove before demo_ready can ever clear brain_not_live.
+# A model key alone, a fallback reply, or this contract earns nothing.
+BRAIN_CONTRACT = {
+    "version": "brain-seam-contract-v1",
+    "owner": "merlin_brain_seam_not_built_here",
+    "input": ["message", "own_scope_memory_surface", "standing_rules",
+              "today_board", "tool_registry"],
+    "output": ["reply", "plan_steps", "tool_calls", "receipt_ids"],
+    "must_prove": ["provider_receipt_fresh_call",
+                   "spend_cap_enforced", "timeout_named_fallback",
+                   "write_confirm_before_execute",
+                   "standing_rule_guard_applies",
+                   "secret_redaction_in_out",
+                   "per_user_scope_isolation"],
+    "fallback": "deterministic_routing_named_never_dressed_as_model",
+    "live": False}
+def _brain_surface():
+    return {"model_key": MODEL_KEY,
+            "mode": "model_key_configured_no_model_wired" if MODEL_KEY
+                    else "deterministic_fallback_no_model_key",
+            "live": False, "contract": json.loads(json.dumps(BRAIN_CONTRACT))}
 
 # ---- Proof drawer (beat 5: proof underneath, not the face) ----------
 def _receipt_chain_status(me):
@@ -1377,22 +1508,22 @@ def _proof_drawer(me):
     blockers=[]
     if MOCK: blockers.append("mock_mode")
     if not stamp["build_exact"]: blockers.append("build_stamp_not_exact_full40")
-    blockers.append("brain_not_live")  # fallback or key-no-model-wired
+    blockers.append("brain_not_live")  # contract/fallback/key earns nothing
     if not fresh: blockers.append("connector_fresh_call_not_proven")
-    _day=me.get("day") if isinstance(me.get("day"),dict) else {}
-    if os.environ.get("DEVON_AUTOMATION")!="1" \
-            or _day.get("last_source")!="automation":
+    _auto=_automation_surface(me)
+    if not _auto["configured"]:
         blockers.append("proactive_automation_not_configured")
+    elif not _auto["recorded_signed_receipt"]:
+        blockers.append("proactive_automation_not_recorded")
+    elif not _auto["fresh_within_36h"]:
+        blockers.append("proactive_automation_stale")
     if not chain["chain_valid"]: blockers.append("receipt_chain_broken")
     if chain["legacy_unscoped"]:
         blockers.append("receipt_chain_legacy_unscoped")
     return {"version":"proof-drawer-v1",
             "build":{**stamp,"compare":"live_walk_compares_full40_to_main; "
                      "drawer_alone_does_not_prove_main"},
-            "brain":{"model_key":MODEL_KEY,
-                     "mode":"model_key_configured_no_model_wired" if MODEL_KEY
-                            else "deterministic_fallback_no_model_key",
-                     "live":False},
+            "brain":_brain_surface(),"automation":_auto,
             "connector":{"status":connector_status(),
                          "fresh_call_proven":fresh,
                          "fresh_at":_connector_fresh_at if fresh else "",
@@ -1402,6 +1533,7 @@ def _proof_drawer(me):
                     "owner_key_configured":bool(OWNER_KEY),
                     "receipt_key":"configured" if os.environ.get(
                         "DEVON_RECEIPT_KEY") else "ephemeral_per_boot",
+                    "automation_key_configured":_automation_key_ok(),
                     "canary":"configured" if os.environ.get("DEVON_CANARY")
                              else "ephemeral_per_boot",
                     "model_key_location":"env_on_sprite_named_not_connector"
@@ -1442,6 +1574,73 @@ def _proof_tamper_demo(me):
             "own_latest":own,
             "method":"HMAC over receipt core; flipped copy fails, "
                      "original never mutated"}
+def automation_wake_api(key="", nonce="", session=None):
+    """Cron door. Returns (status, payload). Owner home only."""
+    if not _automation_configured():
+        return 503, {"error": "automation_not_configured",
+                     "honest": "DEVON_AUTOMATION=1 + DEVON_AUTOMATION_KEY"
+                               " (>=32 mixed) are operator hand steps; "
+                               "nothing woken"}
+    if not _automation_authorized(key):
+        _now_s = time.time()
+        _auto_failures[:] = [t for t in _auto_failures if _now_s - t < 60]
+        _auto_failures.append(_now_s)
+        if len(_auto_failures) > 10:
+            return 429, {"error": "automation_auth_throttled"}
+        return 401, {"error": "automation_unauthorized"}
+    if session is not None and session != "":
+        return 400, {"error": "automation_owner_only",
+                     "honest": "guest sessions are not automation-woken"}
+    if not isinstance(nonce, str) or not re.fullmatch(
+            r"[A-Za-z0-9_.:-]{8,128}", nonce):
+        return 400, {"error": "automation_nonce_required",
+                     "honest": "idempotency nonce 8-128 safe chars"}
+    nh = h(nonce)
+    with _home_lock:
+        home = load_home()
+        if not isinstance(home.get("scopes"), dict): home["scopes"] = {}
+        me = _sanitize_me(home["scopes"].get("owner") or _blank(), "owner")
+        home["scopes"]["owner"] = me
+        if not me.get("born"): me["born"] = _stamp()
+        day = me["day"]
+        for r in list(day.get("automation_nonces", [])):
+            if r.get("h") == nh:
+                _saved = day.get("last_automation_seq")
+                day["last_automation_seq"] = r.get("seq")
+                _rec = _automation_recorded(me)
+                day["last_automation_seq"] = _saved
+                if _rec:
+                    pf = _proof_drawer(me)
+                    return 200, {"ok": True, "replayed": True,
+                                 "wake_receipt_seq": r.get("seq"),
+                                 "automation": _automation_surface(me),
+                                 "demo_ready": pf["demo_ready"],
+                                 "blockers": pf["blockers"]}
+                # planted nonce with no signed receipt: not a replay
+                day["automation_nonces"] = [
+                    x for x in day["automation_nonces"] if x.get("h") != nh]
+        _last = _automation_recorded(me)
+        at = _last.get("wake_at") if _last else 0
+        if at and 0 <= int(time.time()) - at < 60:
+            return 429, {"error": "automation_rate_limited",
+                         "honest": "one automation wake per minute; "
+                                   "replay the same nonce to retry"}
+        board, changed = _wake(me, "automation")
+        seq = me["day"]["last_automation_seq"]
+        me["day"]["automation_nonces"] = (
+            me["day"].get("automation_nonces", []) + [{"h": nh, "seq": seq}])[-64:]
+        save_home(home)
+        pf = _proof_drawer(me)
+        rec = _automation_recorded(me)
+        return 200, {"ok": True, "replayed": False,
+                     "wake_receipt": {"seq": seq,
+                                      "hash": str((rec or {}).get("hash", ""))[:12],
+                                      "action": "proactive.wake"},
+                     "changed_count": len(changed),
+                     "automation": _automation_surface(me),
+                     "brain": _brain_surface(),
+                     "demo_ready": pf["demo_ready"],
+                     "blockers": pf["blockers"]}
 def proof_api(session="",owner_key=""):
     scope,is_owner=scope_of(session,owner_key)
     with _home_lock:
@@ -1839,20 +2038,18 @@ def _today_board(me):
             "receipts": _receipt_strip(me),
             "wallet": (me.get("wallet") or {}).get("balance", 0),
             "facts": len(_fact_list(me)),
-            "proactive": {"mode": "automation_hook",
-                          "configured": os.environ.get("DEVON_AUTOMATION") == "1",
+            "proactive": {"mode": "automation_endpoint",
+                          **_automation_surface(me),
                           "last_wake": day.get("last_wake", ""),
                           "wakes": day.get("wakes", 0),
                           "last_source": day.get("last_source", ""),
-                          "honest": (f"{day.get('last_source') or 'manual'} "
-                                     "wake recorded from real state"
-                                     if day.get("last_wake") else
-                                     "not yet woken — automation hook only, "
-                                     "say 'run my morning now'")},
-            "brain": {"model_key": MODEL_KEY,
-                      "mode": "model_key_configured_no_model_wired"
-                              if MODEL_KEY else
-                              "deterministic_fallback_no_model_key"},
+                          "honest": (_automation_surface(me)["honest"]
+                                     if day.get("last_source") == "automation"
+                                     or not day.get("last_wake") else
+                                     "manual wake recorded; automation "
+                                     "not yet recorded — say "
+                                     "'run my morning now'")},
+            "brain": _brain_surface(),
             "connector": {"status": connector_status(),
                           "fresh_call_proven": bool(_connector_fresh_at)
                           and not MOCK,
@@ -1877,13 +2074,19 @@ def _wake(me, source="manual"):
                   "wallet": board["wallet"],
                   "identity": h(me.get("identity") or {}),
                   "rules_hash": h([r["text"] for r in board["rules"]])}
-    changed = [f"{k} {snap.get(k, 0)}→{v}" for k, v in now_counts.items()
-               if snap.get(k, 0) != v]
+    changed = [_safe_text(f"{k} {snap.get(k, 0)}→{v}")[:160]
+               for k, v in now_counts.items() if snap.get(k, 0) != v]
     day["last_wake"] = _stamp(); day["last_source"] = source
     day["wakes"] = int(day.get("wakes", 0)) + 1
     day["snapshot"] = now_counts
-    _add_receipt(me, "proactive.wake",
-                 f"{source} wake; next: {board['next_move']['text']}")
+    rec = _add_receipt(me, "proactive.wake",
+                 f"{source} wake; next: {board['next_move']['text']}",
+                 extra={"source": source, "wake_at": int(time.time())})
+    if source == "automation":
+        day["automation_wakes"] = int(day.get("automation_wakes", 0)) + 1
+        day["last_automation_wake"] = day["last_wake"]
+        day["last_automation_seq"] = rec["seq"]
+        day["last_automation_at"] = int(time.time())
     return _today_board(me), changed
 _RULE_VERBS = ("comment", "reply", "spend", "slots", "gamble", "ship",
                "birth", "build", "create", "make", "invent", "generate",
@@ -3028,7 +3231,10 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v3-proof",
+                             "memory": "provenance-v1", "day": "today-board-v4-automation",
+                             "automation": "automation-wake-v1",
+                             "automation_configured": _automation_configured(),
+                             "brain_contract": BRAIN_CONTRACT["version"],
                              "proof": "proof-drawer-v1",
                              "brain": ("model_key_configured" if MODEL_KEY
                                        else "deterministic_fallback_no_model_key"),
@@ -3046,6 +3252,8 @@ class H(BaseHTTPRequestHandler):
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, proof_api((qs.get("session") or [""])[0],
                        self.headers.get("x-devon-owner-key", "")))
+        elif path == "/api/automation/wake":
+            self._json(405, {"error": "automation_post_only"})
         elif path == "/api/catalog":
             self._json(200, {"catalog": [],
                              "registry": sorted(REGISTRY),
@@ -3111,6 +3319,15 @@ class H(BaseHTTPRequestHandler):
             elif path == "/api/proof":
                 self._json(200, proof_api(d.get("session", ""),
                            self.headers.get("x-devon-owner-key", "")))
+            elif path == "/api/automation/wake":
+                _code, _payload = automation_wake_api(
+                    self.headers.get("x-devon-automation-key", ""),
+                    d.get("nonce") or self.headers.get("idempotency-key", ""),
+                    d.get("session") if "session" in d else
+                    (urllib.parse.parse_qs(
+                        urllib.parse.urlsplit(self.path).query)
+                     .get("session") or [None])[0])
+                self._json(_code, _payload)
             elif path == "/api/verify":
                 ok, reason = verify_bundle(d)
                 self._json(200, {"valid": ok, "reason": reason})

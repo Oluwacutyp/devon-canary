@@ -16,8 +16,8 @@ class Day(unittest.TestCase):
         self.assertEqual(td["open_task_count"], 1)
         self.assertFalse(td["connector"]["fresh_call_proven"])
         self.assertIn("fallback", td["brain"]["mode"])  # never dressed
-        self.assertEqual(td["proactive"]["mode"], "automation_hook")
-        self.assertIn("not yet woken", td["proactive"]["honest"])
+        self.assertEqual(td["proactive"]["mode"], "automation_endpoint")
+        self.assertIn("not yet automation-woken", td["proactive"]["honest"])
     def test_receipt_strip_and_undo(self):
         sid = app.chat("add task: alpha")["state"]["session"]
         r = app.chat("remind me to call mum", sid)
@@ -75,7 +75,11 @@ class Day(unittest.TestCase):
         app.chat("add task: delta", sid)
         f = app.chat("forget everything about me", sid)
         self.assertEqual(f["state"]["rules"], [])
-        self.assertEqual(f["state"]["receipts"], [])
+        # only the signed purge tombstone remains, no purged detail
+        self.assertEqual([r["action"] for r in f["state"]["receipts"]],
+                         ["memory.purge"])
+        self.assertNotIn("delta", str(f["state"]["receipts"]))
+        self.assertTrue(f["state"]["proof"]["receipts"]["chain_valid"])
         self.assertEqual(f["state"]["today"]["proactive"]["wakes"], 0)
     def test_ui_day_surface_markers(self):
         for marker in ("I do your day", "Today board", "Receipt strip",

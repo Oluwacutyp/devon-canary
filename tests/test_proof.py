@@ -95,8 +95,8 @@ class FakeSprite:
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": True, "build_stamp": "configured",
                     "connector": "gateway", "model_key": False,
-                    "day": "today-board-v3-proof",
-                    "proof": "proof-drawer-v1",
+                    "day": "today-board-v4-automation",
+                    "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1",
                     "brain": "deterministic_fallback_no_model_key"}
         elif url.endswith("/api/proof"):
             d = json.loads(req.data.decode()) if req.data else {}

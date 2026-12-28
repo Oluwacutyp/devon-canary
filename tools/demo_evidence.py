@@ -103,8 +103,10 @@ def run_demo(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v3-proof"
-            and health.get("proof") == "proof-drawer-v1")
+            and health.get("day") == "today-board-v4-automation"
+            and health.get("proof") == "proof-drawer-v1"
+            and health.get("automation") == "automation-wake-v1"
+            and health.get("brain_contract") == "brain-seam-contract-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} "

@@ -136,10 +136,30 @@ restarts) in the Sprite env, then just `python3 app.py`.
   secret refused/no echo). Localhost pass is `local_proven` only;
   `live_proven` needs https non-localhost; harness pass with named
   `demo_blockers` is not `demo_ready`.
-- **Proactive**: `run my morning now` wakes from real state, names what
-  changed since last wake, receipts it. Automation hook: Sprites cron
-  wakes the Sprite (`DEVON_AUTOMATION=1` once operator-configured);
-  until a wake is recorded the board says "not yet woken", never faked.
+- **Proactive + automation cron prep**: `run my morning now` wakes from
+  real state, names what changed since last wake, receipts it. Cron
+  door: `POST /api/automation/wake` with header
+  `X-Devon-Automation-Key` + JSON `{"nonce": "<idempotency>"}` —
+  operator sets `DEVON_AUTOMATION=1` and `DEVON_AUTOMATION_KEY`
+  (>=32 chars, mixed letters+digits) in the Sprite env and points Sprites automation/cron
+  at it (daily). Fail-closed: unconfigured → 503
+  `automation_not_configured`, wrong key → 401, guest session → 400
+  (owner home only), missing nonce → 400, replayed nonce returns the
+  same wake receipt (no double wake), >1 wake/min → 429. The
+  `demo_ready` automation blocker clears only on a signed automation
+  wake receipt within 36h — the env flag or a planted `last_source`
+  earns nothing. Until then the board says "not yet
+  automation-woken", never faked. Guest proof keeps the automation
+  blocker (automation wakes the owner home; a guest scope has no
+  signed automation receipt) — `demo_ready` is judged on the owner
+  board.
+- **Brain seam contract** (`brain-seam-contract-v1`, prep only — Merlin
+  owns the brain build): input/output shape + must-prove list
+  (fresh provider receipt, spend cap, timeout→named fallback, write
+  confirm, standing-rule guard, secret redaction, per-user scope) in
+  `state.proof.brain.contract`. A model key alone or this contract
+  earns nothing: `brain.live` stays false and `brain_not_live` stays
+  a `demo_ready` blocker until a live brain proves it.
 
 ## 60-second demo script
 

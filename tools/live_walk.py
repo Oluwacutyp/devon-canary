@@ -72,8 +72,10 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v3-proof"
-            and health.get("proof") == "proof-drawer-v1")
+            and health.get("day") == "today-board-v4-automation"
+            and health.get("proof") == "proof-drawer-v1"
+            and health.get("automation") == "automation-wake-v1"
+            and health.get("brain_contract") == "brain-seam-contract-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -218,6 +220,33 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             return (d["tool"] == "memory.refused-secret"
                     and "walksecret" not in d["reply"] + json.dumps(d["state"])), \
                    "secret refused, no echo"
+        def automation_auth():
+            before = _call(opener, "GET",
+                           base + "/api/state?session=" + sid["a"])
+            wakes = (before.get("today") or {}).get("proactive", {}).get("wakes", 0)
+            code, err = None, ""
+            try:
+                d = _call(opener, "POST", base + "/api/automation/wake",
+                          {"nonce": "walk-unauth-" + nonce})
+                code, err = 200, d.get("error", "")
+            except urllib.error.HTTPError as e:
+                code = e.code
+                try: err = json.loads(e.read().decode()).get("error", "")
+                except Exception: err = ""
+            after = _call(opener, "GET",
+                          base + "/api/state?session=" + sid["a"])
+            wakes2 = (after.get("today") or {}).get("proactive", {}).get("wakes", 0)
+            pf = after.get("proof") or {}
+            return (code in (401, 503)
+                    and err in ("automation_unauthorized",
+                                "automation_not_configured")
+                    and wakes == wakes2
+                    and (pf.get("automation") or {}).get("version")
+                        == "automation-wake-v1"
+                    and ((pf.get("brain") or {}).get("contract") or {})
+                        .get("version") == "brain-seam-contract-v1"
+                    and (pf.get("brain") or {}).get("live") is False), \
+                   f"automation unauth refused code={code} err={err}"
         def forget():
             d = chat(f"forget {nonce}", sid["a"])
             r = chat("what do you know about me?", sid["a"])
@@ -246,6 +275,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                           ("proactive", proactive),
                           ("toolbirth", toolbirth), ("proof", proof),
                           ("contradict", contradict), ("secret", secret),
+                          ("automation_auth", automation_auth),
                           ("forget", forget)]:
             beat(label, fn)
     verdict = ("blocked_build_stamp" if not gate else
@@ -256,7 +286,8 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                "base": base, "expected_build": expected,
                "health": {k: health.get(k) for k in
                           ("ok", "mock", "build_sha", "build_exact",
-                           "connector", "model_key", "memory", "day", "proof", "brain")},
+                           "connector", "model_key", "memory", "day", "proof", "brain",
+                           "automation", "automation_configured", "brain_contract")},
                "beats": beats, "verdict": verdict,
                "local_proven": verdict == "pass"
                and _is_local(parts.hostname),

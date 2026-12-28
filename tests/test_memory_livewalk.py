@@ -56,12 +56,18 @@ class FakeSprite:
         if url.endswith("/api/health"):
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": self.exact, "build_stamp": "configured", "connector": "gateway",
-                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v3-proof", "proof": "proof-drawer-v1"}
+                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v4-automation", "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1"}
         elif url.endswith("/api/proof"):
             d = json.loads(req.data.decode()) if req.data else {}
             body = app.proof_api(d.get("session", ""))
         elif "/api/state" in url:
             body = app.personal_state(url.split("session=")[1])
+        elif url.endswith("/api/automation/wake"):
+            import urllib.error as _ue
+            d = json.loads(req.data.decode()) if req.data else {}
+            code, body = app.automation_wake_api("", d.get("nonce", ""))
+            raise _ue.HTTPError(url, code, "automation", {},
+                                io.BytesIO(json.dumps(body).encode()))
         elif url.endswith("/api/chat"):
             self.chats += 1
             d = json.loads(req.data.decode())
