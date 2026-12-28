@@ -77,7 +77,7 @@ class JobGuards(unittest.TestCase):
         app.HOME_FILE = tempfile.mktemp(suffix=".json")
         self.calls = 0
         self.orig = app.groq_chat
-        def fake(me, msg):
+        def fake(me, msg, **kw):
             self.calls += 1
             return json.dumps({"goal": "Plan the day",
                 "steps": [{"title": "Focus block",
@@ -119,7 +119,7 @@ class JobGuards(unittest.TestCase):
 
     def test_inflight_double_submit_busy(self):
         started, release = threading.Event(), threading.Event()
-        def slow(me, msg):
+        def slow(me, msg, **kw):
             started.set(); release.wait(10)
             return json.dumps({"goal": "G", "steps": [],
                                "next_actions": [], "risks": []})
@@ -137,7 +137,7 @@ class JobGuards(unittest.TestCase):
 
     def test_inflight_same_scope_busy(self):
         started, release = threading.Event(), threading.Event()
-        def slow(me, msg):
+        def slow(me, msg, **kw):
             started.set(); release.wait(10)
             return json.dumps({"goal": "G", "steps": [],
                                "next_actions": [], "risks": []})

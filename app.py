@@ -961,7 +961,7 @@ def brain_status():
     return {"provider": "groq", "model": BRAIN_MODEL,
             "via": "sprites-secure-connector" if brain_live() else None,
             "live": brain_live()}
-def groq_chat(me, msg):
+def groq_chat(me, msg, max_tokens=800):
     gw = brain_gateway()
     if not gw: raise RuntimeError("groq connector not connected")
     facts = [_fact_text(f) for f in _fact_list(me)][:20]
@@ -976,10 +976,11 @@ def groq_chat(me, msg):
               "calc, wallet). Never invent tool results. When you offer next steps, end with 'What would you like to do next?' then 2-4 short bullet options (each a complete tappable request, no numbering) -- the UI renders them as buttons. What you know "
               f"about this user: identity={json.dumps(ident)} "
               f"facts={json.dumps(facts)} open_tasks={json.dumps(tasks)}")
-    history = [{"role": r, "content": c} for turn in me.get("chat", [])[-6:]
+    history = [{"role": r, "content": clean_reply(c) if r == "assistant" else c}
+               for turn in me.get("chat", [])[-6:]
                for r, c in (("user", turn.get("you", "")),
                             ("assistant", turn.get("devon", ""))) if c]
-    payload = {"model": BRAIN_MODEL, "max_tokens": 800,
+    payload = {"model": BRAIN_MODEL, "max_tokens": max_tokens,
                "reasoning_effort": "low",
                "messages": [{"role": "system", "content": system}]
                            + history + [{"role": "user", "content": msg}]}
@@ -1034,9 +1035,49 @@ def transcribe(audio, mime="audio/webm"):
     with urllib.request.urlopen(req, timeout=60) as r:
         d = json.loads(r.read().decode())
     return (d.get("text") or "").strip()
+
+# --- Clean output law: the user sees a summary, never internals. -------
+# No raw JSON, no <think>, no tool/receipt/validator lines in any bubble,
+# history replay, or spoken reply. Steps live folded under "Thinking".
+_JSONISH = re.compile(r'\{\s*"|"(?:goal|steps|next_actions|title|due|'
+                      r'detail|risks|summary)"\s*:')
+def _dejson(s):
+    """Readable text out of a JSON fragment; plain text passes through."""
+    t = str(s or "")
+    if not _JSONISH.search(t):
+        return t
+    vals = re.findall(r'"(?:title|goal|summary|detail)"\s*:\s*'
+                      r'"((?:[^"\\]|\\.)*)"', t)
+    out = []
+    for v in vals:
+        try: v = json.loads('"' + v + '"')
+        except ValueError: pass
+        if v.strip() and v.strip() not in out: out.append(v.strip())
+    if out: return " — ".join(out[:2])
+    t = re.sub(r'"[a-z_]+"\s*:', " ", t)
+    return re.sub(r'[{}\[\]"]', " ", t)
+def clean_reply(text):
+    """Strip internals from anything shown to the user."""
+    t = str(text or "")
+    t = re.sub(r"(?is)<think>.*?</think>", "", t)
+    t = re.sub(r"(?is)<think>.*$", "", t)
+    t = re.sub(r"(?is)```(?:json)?\s*\{.*?```", "", t)
+    lines = []
+    for line in t.splitlines():
+        low = line.strip().lower()
+        if low.startswith(("tool:", "validator repairs")): continue
+        if re.match(r"receipt\s*#", low): continue
+        if "· door:" in low and "saved to your home" in low: continue
+        if _JSONISH.search(line):
+            line = _dejson(line)
+            if len(line.strip()) < 3: continue
+        lines.append(line)
+    t = "\n".join(lines)
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    return t or "Done — tap Thinking for the steps."
 def spoken_text(text):
     """Clean, short text for TTS: no markdown, links, receipts, tables."""
-    t = re.sub(r"https?://\S+", "", str(text or ""))
+    t = re.sub(r"https?://\S+", "", clean_reply(text))
     t = re.sub(r"(?im)^.*\breceipt\b.*$", "", t)
     t = re.sub(r"[*#>|`_]", "", t)
     t = re.sub(r"(?m)^\s*[-\u2022]\s+", "", t)
@@ -1470,7 +1511,7 @@ def tool_money(me,msg):
 # Validator: caps, dedupe, markdown strip, due dates never in the past
 # (past dues are shifted forward and the repair is named in the plan).
 def _clean_text(s, cap=220):
-    s = re.sub(r"[*_`#>]+", "", str(s or ""))
+    s = re.sub(r"[*_`#>]+", "", _dejson(s))
     s = re.sub(r"\s+", " ", s).strip(" -•\t")
     return s[:cap].strip()
 def _norm_key(s):
@@ -1524,7 +1565,8 @@ def _plan_items(rows, now, repairs, cap, with_detail=False):
 def validate_plan(obj, now):
     repairs = []
     if not isinstance(obj, dict): obj = {}
-    plan = {"goal": _clean_text(obj.get("goal"), 200) or "Finish the job",
+    plan = {"summary": _clean_text(obj.get("summary"), 300),
+            "goal": _clean_text(obj.get("goal"), 200) or "Finish the job",
             "steps": _plan_items(obj.get("steps"), now, repairs, 8, True),
             "next_actions": _plan_items(obj.get("next_actions")
                                         or obj.get("next"), now,
@@ -1552,6 +1594,7 @@ def _plan_from_markdown(raw, now):
         if low.startswith(("risk", "blocker")): section = "risks"; continue
         if low.startswith("goal") and not goal:
             goal = _clean_text(re.sub(r"(?i)^goal:?\s*", "", line)); continue
+        if _JSONISH.search(line): line = _dejson(line)
         cells = [c.strip() for c in line.strip("|").split("|") if c.strip()]
         text = _clean_text(" — ".join(cells) if len(cells) > 1 else line)
         if len(text) < 3 or text.lower() in ("time — task", "task"): continue
@@ -1560,13 +1603,53 @@ def _plan_from_markdown(raw, now):
         else: steps.append(text)
     return validate_plan({"goal": goal, "steps": steps,
                           "next_actions": nxt, "risks": risks}, now)
+def _close_truncated(blob):
+    """Close brackets/strings a token-cap truncation left open."""
+    stack, in_str, esc = [], False, False
+    for ch in blob:
+        if in_str:
+            if esc: esc = False
+            elif ch == "\\": esc = True
+            elif ch == '"': in_str = False
+            continue
+        if ch == '"': in_str = True
+        elif ch in "{[": stack.append(ch)
+        elif ch in "}]" and stack: stack.pop()
+    out = blob.rstrip().rstrip(",")
+    if in_str: out += '"'
+    out = re.sub(r':\s*$', ': ""', out)
+    return out + "".join("}" if c == "{" else "]" for c in reversed(stack))
+def _plan_from_fields(text, now):
+    """Last resort: pull goal/summary/titles out of broken JSON text."""
+    def field(name):
+        m = re.search(r'"' + name + r'"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
+        if not m: return ""
+        try: return json.loads('"' + m.group(1) + '"')
+        except ValueError: return m.group(1)
+    items = [{"title": t, "due": d, "detail": det} for t, d, det in
+             re.findall(r'"title"\s*:\s*"((?:[^"\\]|\\.)*)"'
+                        r'(?:\s*,\s*"due"\s*:\s*"([^"]*)")?'
+                        r'(?:\s*,\s*"detail"\s*:\s*"((?:[^"\\]|\\.)*)")?',
+                        text)]
+    if not items: return None
+    risks = []
+    rm = re.search(r'"risks"\s*:\s*\[([^\]]*)', text)
+    if rm: risks = re.findall(r'"((?:[^"\\]|\\.)*)"', rm.group(1))
+    return validate_plan({"summary": field("summary"),
+                          "goal": field("goal"), "steps": items,
+                          "next_actions": items[:3], "risks": risks}, now)
 def parse_planner(raw, now):
-    """(plan, how): 'planner-json' | 'planner-repaired'."""
-    text = str(raw or "").strip()
+    """(plan, how): 'planner-json' | 'planner-repaired'. Never raw."""
+    text = re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
+                  str(raw or "")).strip()
     cand = re.sub(r"^```(?:json)?\s*|\s*```$", "", text,
                   flags=re.IGNORECASE | re.MULTILINE).strip()
-    for blob in (cand, cand[cand.find("{"):cand.rfind("}") + 1]
-                 if "{" in cand and "}" in cand else ""):
+    blobs = [cand]
+    if "{" in cand:
+        frag = cand[cand.find("{"):]
+        blobs += [frag[:frag.rfind("}") + 1] if "}" in frag else frag,
+                  _close_truncated(frag)]
+    for blob in blobs:
         if not blob: continue
         try:
             obj = json.loads(blob)
@@ -1575,6 +1658,9 @@ def parse_planner(raw, now):
         if isinstance(obj, dict) and (obj.get("steps")
                                       or obj.get("next_actions")):
             return validate_plan(obj, now), "planner-json"
+    if _JSONISH.search(cand):
+        plan = _plan_from_fields(cand, now)
+        if plan: return plan, "planner-repaired"
     return _plan_from_markdown(text, now), "planner-repaired"
 def render_plan(plan):
     lines = [f"Goal: {plan['goal']}"]
@@ -1593,8 +1679,6 @@ def render_plan(plan):
             lines.append(f"- {a['title']}{due}")
     if plan.get("risks"):
         lines.append("Risks: " + "; ".join(plan["risks"]))
-    if plan.get("repairs"):
-        lines.append("Validator repairs: " + "; ".join(plan["repairs"][:4]))
     return "\n".join(lines)
 _GENERIC_ACTIONS = {"pick the first open item above",
                     "report back here for the next step",
@@ -1614,6 +1698,28 @@ def _add_job_tasks(me, plan, receipt):
             "text": a["title"], "done": False, "t": _stamp(),
             "due": a.get("due", ""), "source": "job:" + receipt}])[-100:]
     return added
+
+def _pretty_due(due):
+    m = re.match(r"(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?", str(due or ""))
+    if not m: return ""
+    try:
+        day = datetime.date.fromisoformat(m.group(1))
+    except ValueError:
+        return str(due)
+    return day.strftime("%a %d %b") + (f" {m.group(2)}" if m.group(2) else "")
+def plan_summary(plan):
+    """The bubble: brain summary (or honest deterministic one) + next."""
+    head = (plan.get("summary") or "").strip()
+    if not head:
+        head = "Done — " + plan["goal"].rstrip(".") + "."
+    elif head[-1] not in ".!?":
+        head += "."
+    nxt = plan.get("next_actions") or []
+    if nxt:
+        first = nxt[0]["title"]
+        due = _pretty_due(nxt[0].get("due"))
+        head += f" First move: {first}" + (f" ({due})" if due else "") + "."
+    return head + "\nSaved to your home — tap Thinking for the full steps."
 def messy_job(me,msg,is_owner):
     """Finish a messy real job through a door: real evidence -> Groq plan -> saved artifact+tasks -> receipt."""
     door=classify_door(msg); spec=DOORS[door]
@@ -1645,9 +1751,11 @@ def messy_job(me,msg,is_owner):
       f"REAL EVIDENCE gathered by tools:\n{json.dumps(evidence)[:4200]}\n"
       f"Finish it as Devon. Deliverable: {spec['deliver']}. "
       "Reply with ONLY one JSON object, no markdown, no prose: "
-      '{"goal": str, "steps": [{"title": str, "due": "YYYY-MM-DD HH:MM", '
+      '{"summary": str, "goal": str, "steps": [{"title": str, "due": "YYYY-MM-DD HH:MM", '
       '"detail": str}], "next_actions": [{"title": str, "due": '
       '"YYYY-MM-DD"}], "risks": [str], "done_already": [str]}. '
+      "summary: 1-2 plain sentences for the user, the outcome and "
+      "the shape of the plan, no internal terms. "
       "steps: at most 8, sequenced; next_actions: exactly 3. "
       "Every due date must be today or later, and a time today must be "
       f"after {loc.strftime('%H:%M')} {tzn} — never schedule the past; "
@@ -1655,36 +1763,40 @@ def messy_job(me,msg,is_owner):
       "anything unavailable in risks. No invented dates, prices, "
       "sources or capabilities.")
     try:
-        raw=groq_chat(me,prompt)
+        raw=groq_chat(me,prompt,max_tokens=1600)
         plan_obj,how=parse_planner(raw,loc)
         brain="groq.brain+"+how
     except Exception as e:
         brain="deterministic-fallback:"+type(e).__name__+str(getattr(e,"code",""))
         plan_obj=validate_plan({
+            "summary":("I gathered the evidence and sequenced the "
+                       "next moves for you."),
             "goal":"Work the "+spec['label']+" job from gathered evidence",
             "steps":[{"title":f"Review {k}: {str(v)[:120]}"}
                      for k,v in evidence.items()],
             "next_actions":[{"title":"Pick the first open item in the evidence"},
                             {"title":"Timebox 45 minutes on it"},
                             {"title":"Report back here for the next step"}],
-            "risks":["brain unavailable ("+brain+") — deterministic plan, "
-                     "evidence still real"],
+            "risks":[("brain unavailable — deterministic plan, "
+                      "evidence still real")],
             "done_already":steps},loc)
     plan=render_plan(plan_obj)
+    thinking=("Evidence gathered:\n"+"\n".join(steps)
+              +"\n\n"+plan)
     artifact={"t":_stamp(),"door":door,"job":msg[:200],"steps":steps,
               "evidence":sorted(evidence),
               "evidence_detail":[{"name":k,
                   "ok":not str(v).startswith("unavailable"),
                   "detail":str(v)[:400]}
                   for k,v in sorted(evidence.items())],
-              "plan":plan[:4000],"plan_json":plan_obj,"brain":brain}
+              "plan":plan[:4000],"plan_json":plan_obj,"brain":brain,
+              "thinking":thinking[:4000],
+              "summary":plan_summary(plan_obj)}
     receipt=hashlib.sha256(json.dumps(artifact,sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"]=receipt
     me.setdefault("jobs",[]).append(artifact); me["jobs"]=me["jobs"][-20:]
     _add_job_tasks(me,plan_obj,receipt)
-    reply=(f"{spec['label']} — job taken. Working it live — {loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.\n"
-           +"\n".join(steps)+f"\n\n{plan}\n\nReceipt #{receipt} · door: {door} · saved to your home (reload — it stays). "
-           "Say 'my jobs' to reopen, or correct me and I'll re-plan.")
+    reply=plan_summary(plan_obj)
     return reply,f"devon.door.{door}+"+brain,artifact
 
 def extract_suggestions(reply):
@@ -1757,8 +1869,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         if idem and isinstance(me.get("idem"), dict) and idem in me["idem"]:
             prev = me["idem"][idem]
             state = _state_of(me, scope, is_owner, username)
-            disp,opts=extract_suggestions(prev["reply"])
+            disp,opts=extract_suggestions(clean_reply(prev["reply"]))
             return {"reply": disp, "suggestions": opts,
+                    "thinking": prev.get("thinking", ""),
                     "tool": prev["tool"] + "+idempotent-replay",
                     "state": state, "job": prev.get("job"),
                     "chat_id": thread["id"]}
@@ -1771,7 +1884,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         elif re.match(r"(my )?jobs\b|job history", low):
             jobs=me.get("jobs",[])
             reply=("\n\n".join(
-                f"• {j['t']} [{j.get('door','job')}] {j['job']} — receipt #{j.get('receipt','?')}"
+                f"• {j['t']} [{j.get('door','job')}] {j['job']}"
                 + ("\n  next: " + "; ".join(
                     a.get("title","") for a in
                     (j.get("plan_json") or {}).get("next_actions",[]))
@@ -2029,7 +2142,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             reply,tool = HELP, "help"
         else:
             try:
-                reply, tool = groq_chat(me, msg), "groq.brain"
+                reply, tool = clean_reply(groq_chat(me, msg)), "groq.brain"
             except Exception:
                 reply = None
             if reply is None:
@@ -2042,11 +2155,14 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                        "('remember that …'), give me a task, or say 'help' for "
                        "everything I can actually do.")
                 tool="fallback"
+        reply = clean_reply(reply)
+        thinking = (job or {}).get("thinking", "") if job else ""
         shown = ("[secret-shaped message refused, not stored]"
                  if _secret_shaped(msg) else
                  "[forget request — purged from memory]"
                  if tool == "memory.forget" and "Forgotten" in reply else msg)
         turn = {"t":_stamp(),"you":shown,"devon":reply,"tool":tool}
+        if thinking: turn["thinking"] = thinking
         thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
         thread["updated"] = turn["t"]
         if thread.get("title") in ("", "New chat") and shown and not shown.startswith("["):
@@ -2056,13 +2172,25 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         if idem and job:
             rec = me.setdefault("idem", {})
             rec[idem] = {"reply": reply, "tool": tool, "job": job,
-                         "t": _stamp()}
+                         "thinking": thinking, "t": _stamp()}
             while len(rec) > 20: rec.pop(next(iter(rec)))
             save_home(home)
         disp,opts=extract_suggestions(reply)
-        return {"reply":disp,"suggestions":opts,"tool":tool,
+        if job and not opts:
+            opts=[a["title"] for a in
+                  (job.get("plan_json") or {}).get("next_actions",[])][:3]
+        return {"reply":disp,"suggestions":opts,"thinking":thinking,
+                "tool":tool,
                 "state":_state_of(me, scope, is_owner, username),
                 "job":job, "chat_id":thread["id"]}
+def _public_job(j):
+    if not isinstance(j, dict): return j
+    out = {k: v for k, v in j.items()
+           if k not in ("evidence_detail", "brain", "receipt")}
+    pj = dict(out.get("plan_json") or {})
+    pj.pop("repairs", None)
+    if pj: out["plan_json"] = pj
+    return out
 def _state_of(me, scope, is_owner, username=None, chat_id=""):
     thread = _active_chat(me, str(chat_id or ""))
     return {"scope":"owner" if is_owner else "user" if username else "guest",
@@ -2072,10 +2200,12 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "facts":[_fact_text(f) for f in _fact_list(me)],
             "memory":_memory_surface(me),"notes":me["notes"][-5:],
             "tasks":me["tasks"],"reminders":me["reminders"][-5:],
-            "journal":me["journal"][-5:],"jobs":me.get("jobs",[])[-5:],
+            "journal":me["journal"][-5:],
+            "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
             "wallet":me["wallet"]["balance"],
             "chats":_chat_meta(me),"active_chat":thread["id"],
-            "chat":list(thread.get("messages") or [])[-30:],
+            "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
+                    for c in list(thread.get("messages") or [])[-30:]],
             "model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
@@ -2156,6 +2286,13 @@ button:hover{transform:translateY(-1px)}
 .item:last-child{border:0}.muted{color:#b8aede;font-size:13px}
 details.job summary{cursor:pointer;list-style:none}details.job summary::-webkit-details-marker{display:none}
 details.job summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
+details.think{margin-top:10px;border-top:1px solid rgba(255,255,255,.14);padding-top:8px}
+details.think summary{cursor:pointer;list-style:none;color:#c4b5fd;font-size:13px;font-weight:700;min-height:32px;display:flex;align-items:center;gap:6px}
+details.think summary::-webkit-details-marker{display:none}
+details.think summary:before{content:"▸";transition:transform .15s}
+details.think[open ] summary:before{transform:rotate(90deg)}
+details.think summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
+.thinkbody{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(10,6,24,.45);border:1px solid rgba(255,255,255,.12);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;color:#ddd6fe}
 .jobsteps{margin-top:8px}.jobplan{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(10,6,24,.45);border:1px solid rgba(255,255,255,.12);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;max-height:320px;overflow-y:auto}
 .big{font-size:32px;font-weight:900;letter-spacing:-.03em}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(163,230,53,.18);color:#bef264}
@@ -2188,7 +2325,7 @@ a{color:#67e8f9}
 <h1>Not just coding.<br><span class="grad">Devon does your day.</span></h1>
 <p class="sub">A personal agent living on this Sprite. Pick a door — your day, life ops,
 research, money, health &amp; study, creating, code — she gathers real evidence first,
-plans with a live brain, saves the artifact and tasks, and hands you a receipt.</p>
+plans with a live brain, and saves the plan and tasks to your home.</p>
 <div class="doors">
 <button class="door d-day" onclick="send('Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me')"><b>🌅 Do my day</b><span>Timed sequence for today &amp; tomorrow</span><em>memory · tasks · weather · news</em></button>
 <button class="door d-life" onclick="send('Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan')"><b>🧩 Life ops</b><span>Errands, brief, weather — nothing dangling</span><em>weather · news · reminders</em></button>
@@ -2226,7 +2363,7 @@ plans with a live brain, saves the artifact and tasks, and hands you a receipt.<
 <section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">₦—</div>
 <p class="muted">Say <b>daily</b> to claim ₦2,500 · <b>slots 500</b> to play</p></section>
-<section class="card"><h2>Saved jobs · receipts</h2><div id="jobs"></div></section>
+<section class="card"><h2>Saved jobs</h2><div id="jobs"></div></section>
 <section class="card"><h2>Journal</h2><div id="journal"></div></section>
 <section class="card"><h2>Judge sabotage</h2>
 <p class="muted">One of my tools: I seal an artifact, you sabotage it
@@ -2264,11 +2401,11 @@ function splitSuggest(text){const lines=String(text||"").split("\n");const items
  const drop=new Set(run.map(x=>x[0]));
  return[lines.filter((_,i)=>!drop.has(i)).join("\n").trim(),
   run.slice(0,4).map(x=>x[1].replace(/\*\*/g,"").replace(/\?$/,"").trim())]}
-function add(text,who,tool,suggestions){let opts=suggestions||[];
+function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
  const d=document.createElement("div");d.className="msg "+who;
  d.innerHTML=md(text)
- +(tool?'<div class="tool">tool: '+esc(tool)+'</div>':"");
+ +(thinking?'<details class="think"><summary>Thinking · steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":"");
  chatEl.appendChild(d);
  if(who==="devon"&&opts.length){const box=document.createElement("div");box.className="suggests";
   box.setAttribute("role","group");box.setAttribute("aria-label","Suggested next steps");
@@ -2292,7 +2429,7 @@ function render(st){if(!st)return;
  const rem=(st.reminders||[]).map(r=>'<div class="item">⏰ '+esc(r.text)+'</div>').join("");
  document.getElementById("tasks").innerHTML=(open+rem)||'<div class="item muted">No tasks yet — "add task: …"</div>';
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
- document.getElementById("jobs").innerHTML=(st.jobs&&st.jobs.length?st.jobs.slice().reverse().map(j=>'<details class="item job"><summary><b>'+esc(j.door||"job")+'</b> · '+esc(j.job)+'<div class="muted">receipt #'+esc(j.receipt||"?")+' · '+esc(j.t)+' · tap to reopen plan</div></summary>'+(j.steps&&j.steps.length?'<div class="muted jobsteps">'+j.steps.map(esc).join("<br>")+'</div>':"")+'<div class="jobplan">'+esc(j.plan||"Plan not stored for this job.")+'</div></details>').join(""):'<div class="item muted">No finished jobs yet — pick a door above.</div>');
+ document.getElementById("jobs").innerHTML=(st.jobs&&st.jobs.length?st.jobs.slice().reverse().map(j=>'<details class="item job"><summary><b>'+esc(j.door||"job")+'</b> · '+esc(j.job)+'<div class="muted">'+esc(j.t)+' · tap to reopen plan</div></summary>'+(j.steps&&j.steps.length?'<div class="muted jobsteps">'+j.steps.map(esc).join("<br>")+'</div>':"")+'<div class="jobplan">'+esc(j.plan||"Plan not stored for this job.")+'</div></details>').join(""):'<div class="item muted">No finished jobs yet — pick a door above.</div>');
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  account=st.account||null;
  if(st.active_chat){activeChat=st.active_chat;localStorage.setItem("devon-chat",activeChat)}
@@ -2315,8 +2452,8 @@ function renderAccount(){const el=document.getElementById("acct");
  document.getElementById("register").onclick=()=>authGo("register");
  document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter")authGo("login")})}
 function showStateChat(st){chatEl.innerHTML="";
- (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
- if(!st.chat||!st.chat.length)add("Hey, I'm Devon — pick a door above or give me a messy job. I gather real evidence, plan, save it, and receipt it.","devon","greet");
+ (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",null,null,c.thinking)});
+ if(!st.chat||!st.chat.length)add("Hey, I'm Devon — pick a door above or give me a messy job. I gather real evidence, plan it, and save it to your home.","devon");
  chatEl.scrollTop=chatEl.scrollHeight}
 async function authGo(action){const msg=document.getElementById("acctmsg");
  const body={action,session:sid};
@@ -2374,7 +2511,7 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
   const r=await fetch("/api/chat",{method:"POST",headers,
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})});
   const d=await r.json();if(d.error)throw new Error(d.error);
-  wait.remove();add(d.reply,"devon",d.tool,d.suggestions);render(d.state);scrollToChat();return d;
+  wait.remove();add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);scrollToChat();return d;
  }catch(e){wait.remove();add("I hit a wall: "+e.message,"devon","error")}
  finally{inflight=false;btns.forEach(b=>{b.disabled=false;b.style.opacity=""})}}
 async function judgeGo(){const jout=document.getElementById("jout");
