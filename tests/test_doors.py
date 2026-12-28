@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v7-research-money-health-life")
+                         "doors-v8-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v21-doors7"', src)
-        self.assertIn('"doors-v7-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v22-doors8"', src)
+        self.assertIn('"doors-v8-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -1227,3 +1227,169 @@ class Doors7Breaker(unittest.TestCase):
             "guest:x")
         self.assertEqual(me["health"], [])
         self.assertEqual(me["research"][0]["depends_on"], "")
+
+class Doors8(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_debt_repay_net_position(self):
+        r = self.say("debt card 50000")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["total_debt"], mm["net_position"],
+                          mm["current"]), (50000, 50000, 100000))
+        r = self.say("repay debt card 10000")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["debts"][0]["owed"], mm["total_debt"],
+                          mm["current"], mm["net_position"]),
+                         (40000, 40000, 90000, 50000))
+        self.assertEqual(self.say("repay debt card 99999")["tool"],
+                         "money.refused")
+        self.say("undo repay")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["total_debt"], mm["current"]),
+                         (50000, 100000))
+        r = self.say("forget debt card")
+        self.assertEqual(r["state"]["doors"]["money"]["total_debt"], 0)
+        self.assertFalse(any(x["action"].startswith("money.debt")
+                             for x in r["state"]["receipts"]))
+    def test_research_clear_ready_depth(self):
+        for q in ("alpha topic", "beta topic", "gamma topic"):
+            self.say("research " + q)
+        self.say("research alpha topic depends on beta topic")
+        self.say("research beta topic depends on gamma topic")
+        q = self.say("my research")["state"]["doors"]["research"]
+        depth = {x["query"]: x["blocked_depth"]
+                 for x in q["pending_queue"]}
+        self.assertEqual(depth["alpha topic"], 2)
+        self.assertEqual([x["query"] for x in q["ready_queue"]],
+                         ["gamma topic"])
+        r = self.say("research alpha topic clear dependency")
+        self.assertEqual(r["tool"], "research.dependency_clear")
+        q = r["state"]["doors"]["research"]
+        self.assertIn("alpha topic",
+                      [x["query"] for x in q["ready_queue"]])
+        self.say("undo dependency")
+        q = self.say("my research")["state"]["doors"]["research"]
+        self.assertNotIn("alpha topic",
+                         [x["query"] for x in q["ready_queue"]])
+    def test_spo2_tracking(self):
+        r = self.say("spo2 98")
+        h = r["state"]["doors"]["health"]
+        self.assertEqual((h["spo2_latest"], h["spo2_avg_recent"]),
+                         (98, 98.0))
+        self.assertEqual(self.say("oxygen saturation 101")["tool"],
+                         "health.refused")
+        self.say("undo spo2")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["spo2_latest"])
+    def test_task_deadline_conflict_next(self):
+        self.say("add task alpha")
+        r = self.say("task alpha due tomorrow")
+        life = r["state"]["doors"]["life"]
+        self.assertEqual(life["task_deadlines"][0]["text"], "alpha")
+        self.assertFalse(life["task_deadlines"][0]["overdue"])
+        home = app.load_home()
+        scope = [k for k in home["scopes"]
+                 if k.startswith("guest:")][0]
+        home["scopes"][scope]["tasks"][0]["deadline_at"] = \
+            int(time.time()) - 60
+        app.save_home(home)
+        life = self.say("plan my day")["state"]["doors"]["life"]
+        self.assertTrue(life["task_deadlines"][0]["overdue"])
+        self.assertTrue(any("deadline passed" in str(c)
+                            for c in life["conflicts"]))
+        self.assertTrue(any("task deadline" in m["move"]
+                            for m in life["next_moves"]))
+        self.say("forget deadline")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["task_deadlines"], [])
+    def test_doors8_guards(self):
+        self.say("add task alpha")
+        for t in ("debt card 50000 and expense food 1000",
+                  "spo2 98 and slept 5 hours",
+                  "she had spo2 98",
+                  "task alpha due tomorrow and add task beta",
+                  "debt card 100.5",
+                  "what is my debt card 50000?"):
+            self.say(t)
+        st = self.say("my money")["state"]
+        self.assertEqual(st["doors"]["money"]["total_debt"], 0)
+        self.assertEqual(st["doors"]["health"]["entries"], 0)
+        self.assertEqual(st["doors"]["life"]["task_deadlines"], [])
+        self.say("never log spo2")
+        self.assertEqual(self.say("spo2 98")["tool"],
+                         "rules.blocked")
+        self.say("never repay debt")
+        self.say("debt card 50000")
+        self.assertEqual(self.say("repay debt card 1000")["tool"],
+                         "rules.blocked")
+    def test_sanitize_doors8_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "spo2", "text": "spo2 98.5",
+                        "value": 98.5, "id": "abcd1234"},
+                       {"kind": "spo2", "text": "spo2 98",
+                        "value": 98, "id": "abcd5678"}],
+            "money": [{"kind": "debt", "label": "card",
+                       "amount": 50000, "id": "abcd9012"},
+                      {"kind": "debt_payment", "label": "card",
+                       "amount": 60000, "id": "abcd3456"}],
+            "tasks": [{"text": "alpha", "deadline_at": "soon",
+                       "deadline_label": "tomorrow"}]},
+            "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me)
+        self.assertEqual((mm["total_debt"], mm["debt_overpaid"]),
+                         (0, 10000))
+        self.assertEqual(me["tasks"][0]["deadline_at"], 0)
+        self.assertEqual(me["tasks"][0]["deadline_label"], "")
+
+class Doors8Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_breaker_fixes(self):
+        self.say("never repay debt")
+        self.assertEqual(self.say("debt card 50000")["tool"],
+                         "money.debt")
+        self.assertEqual(self.say("debt card 50000")["tool"],
+                         "money.dedupe")
+        self.assertEqual(self.say("repay debt card 1000")["tool"],
+                         "rules.blocked")
+        self.say("forget rule never repay debt")
+        self.say("repay debt card 10000")
+        r = self.say("forget debt card")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["total_debt"], mm["current"]),
+                         (0, 100000))
+        self.assertEqual(self.say("debt api key 50000")["tool"],
+                         "money.refused")
+        self.say("never log spo2")
+        self.assertEqual(self.say("blood oxygen 98")["tool"],
+                         "rules.blocked")
+        self.say("forget rule never log spo2")
+        self.say("log spo2 98"); self.say("spo2 95")
+        r = self.say("forget spo2 9")
+        self.assertEqual(
+            r["state"]["doors"]["health"]["spo2_latest"], 95)
+        for q in ("alpha topic", "beta topic"):
+            self.say("research " + q)
+        self.say("research alpha topic depends on beta topic")
+        r = self.say("research alpha topic clear dependency?")
+        self.assertNotIn("clear dependency",
+                         str(r["state"]["doors"]["research"]
+                             ["ready_queue"]))
+        self.assertEqual(
+            self.say("research alpha topic clear dependency")
+            ["tool"], "research.dependency_clear")
+        self.say("add task alpha")
+        self.say("task alpha due tomorrow")
+        self.say("forget deadline alpha")
+        self.say("undo deadline")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["task_deadlines"], [])
+        self.assertEqual(self.say("task alpha due 9999-12-31")
+                         ["tool"], "life.refused")
+        self.assertEqual(self.say("task alpha due today")["tool"],
+                         "life.task_deadline")

@@ -14,14 +14,14 @@ AT = NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v21-doors7",
+         "day": "today-board-v22-doors8",
          "operator": "operator-runbook-v2-brain-stage",
          "submission": "submission-rehearsal-v2-brain-stage",
          "entry": "entry-readiness-v1",
          "brain_fallback": "brain-fallback-measurement-v1",
          "brain_chain": ["gemini", "groq"],
          "brain_operator": "brain-operator-stage-v1",
-         "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v7-research-money-health-life",
+         "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v8-research-money-health-life",
          "proof": "proof-drawer-v1",
          "automation": "automation-wake-v1",
          "brain_contract": "brain-seam-contract-v1",
@@ -429,14 +429,14 @@ class EvidenceBundle(unittest.TestCase):
     def test_health_gate_fields(self):
         src = (ROOT / "app.py").read_text()
         self.assertIn(
-            '"day": "today-board-v21-doors7"', src)
+            '"day": "today-board-v22-doors8"', src)
         self.assertIn('"evidence_bundle":', src)
         for name in ("live_walk", "demo_evidence", "rehearse",
                      "operator", "submission_rehearsal",
                      "entry_readiness", "brain_measure",
                      "evidence_bundle"):
             text = (ROOT / "tools" / (name + ".py")).read_text()
-            self.assertIn("today-board-v21-doors7",
+            self.assertIn("today-board-v22-doors8",
                           text, name)
             if name not in ("submission_rehearsal",):
                 self.assertIn("evidence-bundle-v1", text, name)

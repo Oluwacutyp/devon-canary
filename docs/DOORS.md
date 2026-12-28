@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v21 doors7)
+# Doors — research / money / health / life-day (v22 doors8)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v21-doors7`,
-`doors: doors-v7-research-money-health-life`. State: `state.doors`,
+`day: today-board-v22-doors8`,
+`doors: doors-v8-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -182,3 +182,22 @@ verdict); tracking not diagnosis. Life: `capacity today 4 hours`
 vs open non-deferred estimates (remaining/over-capacity named in
 surface/conflicts/next-moves/plan) and `task alpha took 60
 minutes` actual vs estimate variance; undo/forget precise.
+
+## Doors8 additions
+
+Money: `debt card 50000` / `repay debt card 10000` local debt
+ledger (owed = original − payments, overpay refused named,
+repay logs expense so cash drops once, net position = current −
+total debt, debt-exceeds-after-bills conflict, repay next move,
+undo debt/repay reverses both rows, forget debt precise; cash
+never invented on origination, seed excluded). Research:
+`research X clear dependency` exact-or-ambiguous, `ready_queue`
+(unblocked, not snoozed, urgent/due/effort order) +
+`blocked_depth` cycle-safe in pending queue, still
+`research_unavailable_no_source_door`, never faked. Health:
+`spo2 98` / `oxygen saturation 98%` (70–100, latest + 48h
+average, tracking not diagnosis, no threshold verdict). Life:
+`task alpha due tomorrow` deadline (future only, exact-or-
+ambiguous, overdue conflict + next move once passed/near,
+undo/forget precise). Rule guard, compound/question/subject/
+future guards extended for all four.

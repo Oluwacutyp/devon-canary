@@ -114,7 +114,7 @@ class BrainFallback(unittest.TestCase):
                   "submission": "submission-rehearsal-v2-brain-stage",
                   "operator": "operator-runbook-v2-brain-stage",
                   "brain_chain": ["gemini", "groq"], "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1",
-        "doors": "doors-v7-research-money-health-life",
+        "doors": "doors-v8-research-money-health-life",
                   "automation": "automation-wake-v1",
                   "onboarding": "onboarding_v1",
                   "judge_run": "judge-run-v1", "seed": "seed-honesty-v1",
@@ -160,7 +160,7 @@ class BrainFallback(unittest.TestCase):
                       "brain-fallback-measurement-v1",
                   "brain_chain": ["gemini", "groq"],
                   "brain_operator": "brain-operator-stage-v1",
-                  "doors": "doors-v7-research-money-health-life",
+                  "doors": "doors-v8-research-money-health-life",
                   "submission":
                       "submission-rehearsal-v2-brain-stage",
                   "operator": "operator-runbook-v2-brain-stage",
