@@ -1,0 +1,70 @@
+import json,os,shutil,subprocess,sys,tempfile,time,unittest
+os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app
+SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
+class Web23(unittest.TestCase):
+ def test_sunset_multisidecar_and_prune_gate(self):
+  old=app._LEGACY_SIG_CUTOFF
+  d=tempfile.mkdtemp();app.HOME_FILE=os.path.join(d,"home.json")
+  try:
+   app._LEGACY_SIG_CUTOFF=time.time()-10
+   # primary sidecar path blocked by a directory: others still record
+   os.mkdir(app.HOME_FILE+".sunset")
+   app.save_home({"scopes":{},"legacy_sig_migrated":{"ab"*32:1.0}})
+   self.assertTrue(os.path.exists(app.HOME_FILE+".bak.sunset"))
+   self.assertTrue(os.path.exists(os.path.join(d,".home.json.legacy-sunset")))
+   with open(app.HOME_FILE,"w") as f: json.dump({"scopes":{}},f)
+   app._LEGACY_SIG_CUTOFF=time.time()+999999
+   self.assertEqual(app.load_home().get("legacy_sig_sunset"),1)
+   # all sidecars blocked: tombstones kept (prune only on durable sidecar)
+   d2=tempfile.mkdtemp();app.HOME_FILE=os.path.join(d2,"home.json")
+   for pth in app._sunset_paths(): os.mkdir(pth)
+   app._LEGACY_SIG_CUTOFF=time.time()-10
+   app.save_home({"scopes":{},"legacy_sig_migrated":{"cd"*32:1.0}})
+   self.assertIn("legacy_sig_migrated",app.load_home())
+   d3=tempfile.mkdtemp();app.HOME_FILE=os.path.join(d3,"home.json")
+   for pth in app._sunset_paths()[1:]: os.mkdir(pth)
+   app.save_home({"scopes":{},"legacy_sig_migrated":{"ef"*32:1.0}})
+   self.assertIn("legacy_sig_migrated",app.load_home())
+  finally:app._LEGACY_SIG_CUTOFF=old
+ def test_cache_v23_node(self):
+  node=shutil.which("node")
+  if not node: self.skipTest("node unavailable")
+  i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
+  js=SRC[i:j]+"""
+let sid="auth-token-aaa";const store={};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
+const e=Date.now()+60000;
+const put=(w,t)=>{store["devon-state-cache"]=JSON.stringify({v:23,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,e,w,t,[],[]),wallet:w,tasks:t,notes:[],facts:[]})};
+put(7,[{text:"x"}]);console.assert(cachedState().wallet===7,"v23 ok");
+put(2e9,[]);console.assert(cachedState()===null,"wallet sanity refused");
+put(7,[{text:"y".repeat(501)}]);console.assert(cachedState()===null,"oversize task refused");
+put(7,Array.from({length:51},()=>({text:"x"})));console.assert(cachedState()===null,"count cap refused");
+// failed-write clear: foreign live cache kept, own/corrupt cleared
+store["devon-state-cache"]=JSON.stringify({v:23,exp:e,bind:cacheBind("other"),wallet:1});
+cacheClearOwn(sid);console.assert("devon-state-cache" in store,"foreign kept on clear-own");
+store["devon-state-cache"]="{corrupt";cacheClearOwn(sid);
+console.assert(!("devon-state-cache" in store),"corrupt cleared");
+put(7,[{text:"x",done:"false"}]);console.assert(cachedState()===null,"done type refused");
+store["devon-state-cache"]=JSON.stringify({v:23,exp:String(e),bind:cacheBind(sid),mac:cacheMac(sid,String(e),7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+console.assert(cachedState()===null,"string exp refused");
+store["devon-state-cache"]="{}";cacheClearOwn(sid);
+console.assert(!("devon-state-cache" in store),"never-live cleared");
+store["devon-state-cache"]=JSON.stringify({v:23,exp:Date.now()-1000,bind:cacheBind("other"),wallet:1,tasks:[],notes:[],facts:[]});
+console.assert(cachedState()===null&&("devon-state-cache" in store),"expired foreign grace kept");
+console.log("cache-v23 ok")"""
+  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-v23 ok",r.stdout)
+ def test_switch_intent_and_sw_seq(self):
+  self.assertIn('localStorage.getItem("devon-sw-intent")',SRC)
+  self.assertIn("if(_cur&&_cur.t>_t&&_cur.t-_t<=86400000000)return;",SRC)
+  self.assertIn("else if(_ls!==null)return;",SRC)
+  self.assertIn("d.seq>Date.now()*1000+86400000000",SRC)
+  self.assertIn("d.seq<_ls",SRC)
+  self.assertIn("const C='devon-v7';",SRC)
+ def test_health_v23(self):
+  self.assertIn("sunset-multisidecar+cache-sanity+switch-intent-v23",SRC)
+  self.assertIn("cacheClearOwn(_cs)",SRC)
+  self.assertIn('navigator.locks.request("devon-cache",_del)',SRC)
+if __name__=="__main__":unittest.main()

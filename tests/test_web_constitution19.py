@@ -32,7 +32,7 @@ class Web19(unittest.TestCase):
  def test_cache_allowlist_quota_partial_merge(self):
   self.assertIn("_cw=st.wallet,_ct=(st.tasks||[]).slice(-50)",SRC)  # web22 mac format
   self.assertNotIn("delete _c.scope_id",SRC)
-  self.assertIn('catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}',SRC)
+  self.assertIn('catch(e){cacheClearOwn(_cs)}',SRC)
   self.assertIn("st.scope_id===lastState.scope_id",SRC);self.assertIn('const _ownCounts=!!(st.counts&&"artifacts"in st.counts)',SRC)
  def test_switch_clear_queue_draft_outbox(self):
   self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;",SRC)
