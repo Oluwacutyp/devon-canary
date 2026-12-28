@@ -2704,8 +2704,8 @@ def classify_door(msg):
     low=msg.lower()
     for key,pat in (("research",r"research desk|research|investigate|compare|deep dive|what is the evidence"),
                     ("money",r"money desk|budget|save up|saving|spend|afford|money plan|₦|naira"),
-                    ("health",r"health|study|exam|fitness|workout|sleep|revision|learn .+ in"),
-                    ("create",r"create studio|content|post ideas|caption|video idea|write a post|creator"),
+                    ("health",r"health & study|health:|health|study|exam|fitness|workout|sleep|revision|learn .+ in"),
+                    ("create",r"create studio|create:|write (a|me)|poem|content|post ideas|caption|video idea|write a post|creator"),
                     ("memory",r"memory vault|memory audit|audit what you know"),
                     ("repo",r"repo rescue|repos|github|open issues|ship plan|pull request"),
                     ("life",r"life ops|brief me|errands|life admin|handle this messy"),
@@ -6181,6 +6181,15 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         reply, tool = media_out; m = None
     elif (game_out := _game_command(me, msg, low)) is not None:
         reply, tool = game_out; m = None
+    elif (m := re.match(r"what(?:'s| is) my (.+?)\??$", low)) and _fact_list(me):
+        qwords=[w for w in re.findall(r"[a-z0-9]+",m.group(1)) if len(w)>2]
+        hits=[r["text"] for r in map(_fact_row,_fact_list(me))
+              if qwords and all(w in r["text"].lower() for w in qwords)]
+        if hits:
+            reply,tool=("From your memory: "+" ; ".join(hits[-3:])),"memory.recall"
+        else:
+            reply,tool=(f"I don't have your {m.group(1)} stored yet — teach me: 'remember my {m.group(1)} is …'"),"memory.recall"
+        m=None
     elif (facet := _facet_chat(me, msg, low)) is not None:
         reply, tool = facet; m = None
     elif (m := re.match(r"never\s+(.+?)[.!]?$", low)):
@@ -6269,7 +6278,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     elif not re.match(r"(add task|todo|note|save note|remind me|"
             r"remember|journal)[:\s]", low) and (
             re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or
-            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|memory vault|health & study|research .{8,}|budget|save up",low)):
+            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|create:|memory vault|health & study|health:|research .{8,}|budget|save up",low)):
         reply,tool,job=messy_job(me,msg,is_owner)
     elif (ident := _learn_identity(me, msg)) is not None:
         field, old, new = ident; m = None
@@ -10904,7 +10913,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
