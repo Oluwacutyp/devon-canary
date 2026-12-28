@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v19 doors5)
+# Doors — research / money / health / life-day (v20 doors6)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v19-doors5`,
-`doors: doors-v5-research-money-health-life`. State: `state.doors`,
+`day: today-board-v20-doors6`,
+`doors: doors-v6-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -148,3 +148,20 @@ deferred last even vs urgent/lighten, back-in-plan named when
 window ends, undo restores) and `focus block 90 minutes
 tomorrow` held reminder (5–480 min, fires only on wake
 surfacing, held ≠ fired).
+
+## Doors6 additions
+
+Money: `budget food 20000 monthly` monthly cap vs expense spent
+in last 30d (exact/prefix label match, remaining/over named in
+surface/conflicts/next-moves/weekly, restate supersedes, undo
+restores prior cap, seed excluded); `pause subscription netflix`
+/ `resume subscription netflix` exact-or-ambiguous, paused
+excluded from bills due/after-bills/projection/due-soon and named
+in `paused_subscriptions`, undo restores. Research:
+`research X effort 90 minutes` queue effort + total, still
+`research_unavailable_no_source_door`, never faked. Health:
+`temperature 37.5` / `101.3f` (converted C, 30-45C, no threshold
+verdict) and `took my medication` / `missed my medication`
+48h counts; tracking not diagnosis. Life:
+`task ship fix takes 45 minutes` estimate, open non-deferred
+total in surface/plan, undo restores.
