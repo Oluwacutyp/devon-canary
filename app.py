@@ -30,7 +30,7 @@ Security notes (audit 2026-12-26):
   intent, unsupported write verb, unsupported birth kind) are refused by
   name instead of silently composing unrelated tools.
 """
-import base64, copy, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
+import base64, copy, gzip, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
 import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from judge_sabotage import judge_sabotage, judge_sabotage_is_write
@@ -1068,6 +1068,7 @@ def brain_gateway():
                 pass
         return _brain_gw["url"]
 def brain_live(): return bool(brain_gateway())
+def brain_live_cached(): return bool(_brain_gw.get("url"))  # never blocks health on discovery
 def brain_status():
     return {"provider": "groq", "model": BRAIN_MODEL,
             "via": "sprites-secure-connector" if brain_live() else None,
@@ -10294,18 +10295,58 @@ def _rate_ok(key, limit, window):
     hits.append(now); _rate[key] = hits
     if len(_rate) > 5000: _rate.clear()
     return True
+_BOOT_AT = _time.time(); _perf_ms = []; _perf_lock = threading.Lock()
+def perf_stats():
+    with _perf_lock: ms = sorted(_perf_ms)
+    p95 = ms[min(len(ms)-1, int(len(ms)*0.95))] if ms else 0
+    return {"requests": len(ms), "p95_ms": round(p95,1),
+            "uptime_s": round(_time.time()-_BOOT_AT,1),
+            "html_bytes": len(HTML.encode()),
+            "html_gzip_bytes": len(_HTML_GZ)}
+def backup_drill():
+    """Restore drill: snapshot home to .drill, re-read+validate, remove.
+    Never returns contents/secrets; proves backup path actually restores."""
+    with _home_lock:
+        home = load_home(); raw = json.dumps(home, ensure_ascii=False)
+        path = HOME_FILE + ".drill"
+        fd = os.open(path, os.O_WRONLY|os.O_CREAT|os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f: f.write(raw); f.flush(); os.fsync(f.fileno())
+        try:
+            with open(path, encoding="utf-8") as f: restored = json.load(f)
+            ok = isinstance(restored, dict) and isinstance(restored.get("scopes"), dict)
+            return {"ok": bool(ok), "restored_scopes": len(restored.get("scopes") or {}),
+                    "bytes": len(raw.encode()),
+                    "sha256": hashlib.sha256(raw.encode()).hexdigest()[:16]}
+        finally:
+            try: os.unlink(path)
+            except OSError: pass
+_HTML_GZ = gzip.compress(HTML.encode(), 6)
+_HTML_ETAG = '"' + hashlib.sha256(HTML.encode()).hexdigest()[:16] + '"'
+_SW_GZ = gzip.compress(SW_JS.encode(), 6)
+_SW_ETAG = '"' + hashlib.sha256(SW_JS.encode()).hexdigest()[:16] + '"'
+class DevonServer(ThreadingHTTPServer):
+    daemon_threads = True; request_queue_size = 128; allow_reuse_address = True
 class H(BaseHTTPRequestHandler):
     timeout = 30
-    def _send(self, code, body, ctype="application/json; charset=utf-8"):
+    protocol_version = "HTTP/1.1"
+    def _send(self, code, body, ctype="application/json; charset=utf-8", cache="no-store", etag=None, pre_gz=None):
         b = body if isinstance(body, bytes) else body.encode("utf-8")
+        if etag and self.headers.get("If-None-Match") == etag:
+            self.send_response(304); self.send_header("etag", etag)
+            self.send_header("cache-control", cache); self.send_header("content-length", "0")
+            self.end_headers(); return
+        gz = "gzip" in (self.headers.get("Accept-Encoding") or "") and len(b) > 1024
+        if gz: b = pre_gz if pre_gz is not None else gzip.compress(b, 6)
         self.send_response(code)
         self.send_header("content-type", ctype)
         self.send_header("content-length", str(len(b)))
+        if gz: self.send_header("content-encoding", "gzip"); self.send_header("vary", "Accept-Encoding")
+        if etag: self.send_header("etag", etag)
         self.send_header("x-content-type-options", "nosniff")
         self.send_header("x-frame-options", "DENY")
         self.send_header("referrer-policy", "no-referrer")
         self.send_header("permissions-policy", "microphone=(self)")
-        self.send_header("cache-control", "no-store")
+        self.send_header("cache-control", cache)
         if ctype.startswith("text/html"):
             self.send_header("content-security-policy",
                              "default-src 'self'; script-src 'self' 'unsafe-inline'; "
@@ -10316,15 +10357,20 @@ class H(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         self._send(code, json.dumps(obj, ensure_ascii=False))
     def do_GET(self):
+        _t0 = _time.time()
         try: self._get()
         except Exception: self._json(500, {"error": "something broke — try again"})
+        finally:
+            with _perf_lock:
+                _perf_ms.append((_time.time()-_t0)*1000)
+                del _perf_ms[:-500]
     def _get(self):
         path = urllib.parse.urlsplit(self.path).path
-        if path == "/": self._send(200, HTML, "text/html; charset=utf-8")
+        if path == "/": self._send(200, HTML, "text/html; charset=utf-8", cache="no-cache", etag=_HTML_ETAG, pre_gz=_HTML_GZ)
         elif path == "/manifest.webmanifest":
             self._json(200, manifest())
         elif path == "/sw.js":
-            self._send(200, SW_JS, "text/javascript")
+            self._send(200, SW_JS, "text/javascript", cache="no-cache", etag=_SW_ETAG, pre_gz=_SW_GZ)
         elif path == "/icon.svg":
             self._send(200, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
                        "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
@@ -10333,6 +10379,10 @@ class H(BaseHTTPRequestHandler):
                        "<text x='50' y='68' font-size='54' text-anchor='middle'>D</text></svg>",
                        "image/svg+xml")
         elif path == "/api/health":
+            if "lite=1" in urllib.parse.urlsplit(self.path).query:
+                return self._json(200, {"ok": True, "ready": brain_live_cached(),
+                    "mock": MOCK, **build_stamp(), "brain_live": brain_live_cached(),
+                    "perf": "gzip+etag+keepalive+lite-health-v1"})
             _arch = architecture_status()
             self._json(200, {"ok": True, "ready": brain_live() and all(
                                  c["state"] != "open"
@@ -10344,7 +10394,7 @@ class H(BaseHTTPRequestHandler):
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
-                             "architecture": _arch})
+                             "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -10586,4 +10636,4 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))
     start_background()
     print(f"devon-canary on :{port} mock={MOCK}", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
+    DevonServer(("0.0.0.0", port), H).serve_forever()
