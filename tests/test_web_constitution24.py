@@ -7,6 +7,8 @@ class Web24(unittest.TestCase):
  def test_sunset_rename_dirrestore_shared(self):
   old=app._LEGACY_SIG_CUTOFF;old_home=app.HOME_FILE
   d=tempfile.mkdtemp();app.HOME_FILE=os.path.join(d,"home.json")
+  _old_anchor=os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
+  os.environ["DEVON_SUNSET_ANCHOR_DIR"]=tempfile.mkdtemp()
   parent=app._sunset_paths("ab"*32)[-1]
   try:
    app._LEGACY_SIG_CUTOFF=time.time()-10
@@ -39,6 +41,8 @@ class Web24(unittest.TestCase):
    self.assertEqual(app.load_home().get("legacy_sig_sunset"),1)
   finally:
    app._LEGACY_SIG_CUTOFF=old;app.HOME_FILE=old_home
+   if _old_anchor is None:os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
+   else:os.environ["DEVON_SUNSET_ANCHOR_DIR"]=_old_anchor
    try: os.remove(parent)
    except OSError: pass
  def test_symlinked_home_save(self):

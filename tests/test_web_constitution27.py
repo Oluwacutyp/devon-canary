@@ -59,7 +59,7 @@ class Web27(unittest.TestCase):
   i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
-global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};store["devon-auth"]=sid;
 (async()=>{
  const e=Date.now()+60000;
  await cacheWrite(sid,e,7,[],[],[]);

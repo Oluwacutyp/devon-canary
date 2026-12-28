@@ -2,6 +2,7 @@ import hashlib,hmac,os,shutil,subprocess,sys,tempfile,time,unittest
 os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app
+os.environ["DEVON_SUNSET_ANCHOR_DIR"]=tempfile.mkdtemp()  # web28: no anchor, no prune
 SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
 class Web20(unittest.TestCase):
  def test_cache_expiry_bind_caps(self):
