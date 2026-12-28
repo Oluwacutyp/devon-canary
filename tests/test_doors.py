@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v17-research-money-health-life")
+                         "doors-v18-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v31-doors17"', src)
-        self.assertIn('"doors-v17-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v32-doors18"', src)
+        self.assertIn('"doors-v18-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()

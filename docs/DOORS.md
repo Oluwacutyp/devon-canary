@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v31 doors17)
+# Doors — coding / design / research / money / health / life-day (v32 doors18)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
-This slice is Anu's part only: research + money + health
-measurement/receipts and life/day integration. Coding/design doors
-are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v31-doors17`,
-`doors: doors-v17-research-money-health-life`. State: `state.doors`,
+Research + money + health measurement/receipts and life/day are
+Anu's part; coding/design doors and the brain are Merlin's parts
+(doors18). Health:
+`day: today-board-v32-doors18`,
+`doors: doors-v18-coding-design-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -409,3 +409,44 @@ scope/research, neck/health, urgency/task; `never clear`
 blocks clears; generic confirm + value-qualified undo;
 compound/question/negation/subject/future/malformed guards;
 help/weekly/my-money/my-health readbacks updated.
+
+## Doors18 coding + design (Merlin)
+
+Coding: `code task: build a python cli that …` (also `coding
+task:`, `write code for …`, `plan code …`) parses kind
+(cli/api/web/script/bugfix/feature/refactor/test), language
+(python/javascript/typescript/go/rust/unspecified) and constraints
+(no dependencies, tests first, minimal, no database, offline, fail
+loud, idempotent) plus honoured standing rules, then stores a
+deterministic artifact: plan, file tree, language skeleton
+(TODO stub, named not implemented) and test checklist.
+Status `artifact_ready_not_executed`, `executed: false` always:
+run/deploy/push/merge asks refuse by name
+(`coding_execution_not_granted`), including the execution half of
+a compound brief. `show coding artifact` re-renders and verifies
+the stored sha256; sanitize regenerates the artifact from stored
+inputs and drops planted executed/hash-mismatch rows. Dedupe exact
+task, cap 50 named, `drop coding X` exact-or-ambiguous with undo
+restore, `undo coding`, `forget my coding`, forget-everything
+purges rows+receipts. Question/compound/too-short briefs refused
+named, nothing stored. State `state.doors.coding`.
+
+Design: `design brief: landing page, dark, no gradients` (also
+`design a …`, `redesign …`) parses surface
+(landing/dashboard/mobile/poster/brand/logo/page/app), theme
+(dark/light/unspecified-default-dark named), accent colour word
+and constraints (no gradients, mobile first, WCAG, minimal, bold,
+serif/sans/mono, no stock photos, rounded/sharp) plus honoured
+standing rules (constraint rules like "never use gradients in
+design" / "always dark design" are applied inside the spec, not
+treated as a block; an action ban "never design" still guards,
+`confirm design …` overrides once). Artifact: palette, computed
+text/bg WCAG contrast ratio, sections, type scale, empty/loading/
+error + focus/touch/motion states, CSS variables block.
+Status `spec_ready_no_image`, `image_generated: false` always:
+image/png/logo-image asks refuse by name
+(`design_image_not_granted`). Same hash-verify/sanitize/dedupe/
+cap/drop/undo/forget discipline as coding. State
+`state.doors.design`. Brain context names both doors: reply-only,
+cannot execute code or generate images. Landed != live;
+redeploy/grants/caps/post/submit still owed.

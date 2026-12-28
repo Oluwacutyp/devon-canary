@@ -66,7 +66,7 @@ cards are the demo surface.
 - Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → tool-birth (born on disk with `data: connector_fresh` asserted — fixture data fails the walk, duplicate, run fresh, secret-shaped birth refused, undo deletes, delete, reborn) → proof drawer (chain valid, tamper copy caught, blockers named, no key values) → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - **Evidence bundle compiler** (`evidence bundle` chat,
-  `state.evidence`, health `day: today-board-v31-doors17`,
+  `state.evidence`, health `day: today-board-v32-doors18`,
   `evidence_bundle: evidence-bundle-v1`,
   `docs/EVIDENCE-BUNDLE.md`):
   `python3 tools/evidence_bundle.py --expected-build <full-40>
@@ -83,14 +83,14 @@ cards are the demo surface.
   submit confirmation) attested/present — missing steps named,
   never claimed done. Bundle self-reported; never
   deploys/posts/submits.
-- **Doors: research/money/health/life-day** (`doors` chat,
-  `state.doors`, health `day: today-board-v31-doors17`,
-  `doors: doors-v17-research-money-health-life`, `docs/DOORS.md`):
-  research refuses by name until a source door is granted;
+- **Doors: coding/design/research/money/health/life-day** (`doors` chat,
+  `state.doors`, health `day: today-board-v32-doors18`,
+  `doors: doors-v18-coding-design-research-money-health-life`, `docs/DOORS.md`):
+  coding deterministic plan/skeleton/test-checklist artifact, never executed (coding_execution_not_granted); design deterministic spec/palette/CSS variables, no image (design_image_not_granted); research refuses by name until a source door is granted;
   money local deterministic ledger seed excluded; health
-  tracking-not-diagnosis; reminders fire only on wake surfacing. Doors2: money goal/projection/spent-by-label/bills-due-soon, health steps/water/sleep trends, recurring+snooze+done reminders, physio appointment, research brief/priority queue, cross-door next moves. Doors7: budget warning pace + future-expense exclusion, research dependency + active/snoozed/blocked effort, caffeine/blood-sugar tracking, capacity vs estimates + task actual variance. Doors8: debt/repay/net-position ledger, research clear-dependency + ready queue/blocked depth, spo2 tracking, task deadlines overdue-named. Doors9: lent/collect receivable ledger (net = current − debt + receivable, not cash until collected), research blocks + critical path/unblock-first, respiratory-rate tracking, task dependencies (plan blockers-first, ready-estimate capacity). Doors10: expected-income lifecycle (not cash until received, projection includes due-30d only, overdue named), research min-sources brief enforced at the sourced seam, HRV tracking, task energy tags (low-energy ready first when lightening, blockers still first). Doors11: wishlist lifecycle (not spent until bought logs expense once, afford-now vs after-bills/floor, cheapest affordable next move), research tags (cap 5, counts, inherited by sourced row, still named unavailable), VO2 max tracking, task location tags (closed vocab, same-location ready batch next move). Doors12: installment lifecycle (monthly/remaining, not spent until paid logs expense once, overpay refused), research format (table/brief/list/timeline/comparison, inherited by sourced row, still named unavailable), body-fat tracking, task waiting-on (counts, follow-up next move, deadline conflict). Doors13: refund lifecycle (not cash until received logs income once, over-receive refused), research audience (self/team/investors/clients/public, still named unavailable), muscle-mass tracking, task size (ready counts, small-first next move). Doors14: cashback lifecycle (not cash until received logs income once, over-receive refused), research language (en/es/fr/de/pt/ar/hi/yo, inherited by sourced row, still named unavailable), waist tracking, task impact (ready counts, high-first next move). Doors15: reimbursement lifecycle, research depth, hip tracking, task difficulty. Doors16: deposit lifecycle, research tone, chest tracking, task context. Doors17: advance lifecycle (not cash until received logs income once, over-receive refused), research scope narrow/broad/global (inherited by sourced row, still named unavailable), neck tracking 20-80cm, task urgency low/normal/high (ready counts, high-first next move).
+  tracking-not-diagnosis; reminders fire only on wake surfacing. Doors2: money goal/projection/spent-by-label/bills-due-soon, health steps/water/sleep trends, recurring+snooze+done reminders, physio appointment, research brief/priority queue, cross-door next moves. Doors7: budget warning pace + future-expense exclusion, research dependency + active/snoozed/blocked effort, caffeine/blood-sugar tracking, capacity vs estimates + task actual variance. Doors8: debt/repay/net-position ledger, research clear-dependency + ready queue/blocked depth, spo2 tracking, task deadlines overdue-named. Doors9: lent/collect receivable ledger (net = current − debt + receivable, not cash until collected), research blocks + critical path/unblock-first, respiratory-rate tracking, task dependencies (plan blockers-first, ready-estimate capacity). Doors10: expected-income lifecycle (not cash until received, projection includes due-30d only, overdue named), research min-sources brief enforced at the sourced seam, HRV tracking, task energy tags (low-energy ready first when lightening, blockers still first). Doors11: wishlist lifecycle (not spent until bought logs expense once, afford-now vs after-bills/floor, cheapest affordable next move), research tags (cap 5, counts, inherited by sourced row, still named unavailable), VO2 max tracking, task location tags (closed vocab, same-location ready batch next move). Doors12: installment lifecycle (monthly/remaining, not spent until paid logs expense once, overpay refused), research format (table/brief/list/timeline/comparison, inherited by sourced row, still named unavailable), body-fat tracking, task waiting-on (counts, follow-up next move, deadline conflict). Doors13: refund lifecycle (not cash until received logs income once, over-receive refused), research audience (self/team/investors/clients/public, still named unavailable), muscle-mass tracking, task size (ready counts, small-first next move). Doors14: cashback lifecycle (not cash until received logs income once, over-receive refused), research language (en/es/fr/de/pt/ar/hi/yo, inherited by sourced row, still named unavailable), waist tracking, task impact (ready counts, high-first next move). Doors15: reimbursement lifecycle, research depth, hip tracking, task difficulty. Doors16: deposit lifecycle, research tone, chest tracking, task context. Doors17: advance lifecycle (not cash until received logs income once, over-receive refused), research scope narrow/broad/global (inherited by sourced row, still named unavailable), neck tracking 20-80cm, task urgency low/normal/high (ready counts, high-first next move). Doors18 (Merlin coding/design): `code task: …` -> receipted artifact (plan/files/skeleton/test checklist, hash-verified on load, undo/drop/forget, standing rules honoured, run/deploy/push refused named); `design brief: …` -> receipted spec (palette + computed WCAG contrast + CSS variables + sections/states, hash-verified, undo/drop/forget, image asks refused named); brain stays reply-only.
 - **Entry readiness final gate** (`entry readiness` chat,
-  `state.entry`, health `day: today-board-v31-doors17`,
+  `state.entry`, health `day: today-board-v32-doors18`,
   `entry: entry-readiness-v1`, `docs/ENTRY-READINESS.md`):
   `python3 tools/entry_readiness.py --expected-build <full-40>
   --operator-receipt operator.json --submission-receipt
@@ -105,7 +105,7 @@ cards are the demo surface.
   operator-attested, receipt self-reported; never
   deploys/posts/submits.
 - **Submission rehearsal dry-run** (`submission rehearsal` chat,
-  `state.submission`, health `day: today-board-v31-doors17`,
+  `state.submission`, health `day: today-board-v32-doors18`,
   `submission: submission-rehearsal-v2-brain-stage`,
   `docs/SUBMISSION-REHEARSAL.md` post drafts + form fields):
   `python3 tools/submission_rehearsal.py --expected-build
@@ -128,7 +128,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (492 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (504 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -323,7 +323,7 @@ fixture sample content is labelled `fixture: true`.
 ## Demo polish — onboarding, empty states, unscripted robustness
 
 - **Onboarding** (`start onboarding`, health `day:
-  today-board-v31-doors17`, `onboarding: onboarding_v1`): one
+  today-board-v32-doors18`, `onboarding: onboarding_v1`): one
   question at a time — name/city/timezone/language/pronouns/currency —
   bare answers learned with provenance + receipt, `skip` moves on
   (skipped named, never re-asked as missing), `stop onboarding`
@@ -353,7 +353,7 @@ fixture sample content is labelled `fixture: true`.
 ## Judge first-run, shareable reset, seed honesty
 
 - **Judge first-run** (`judge run`, `state.judge_run`, health
-  `day: today-board-v31-doors17`, `judge_run: judge-run-v1`): five
+  `day: today-board-v32-doors18`, `judge_run: judge-run-v1`): five
   guided beats — teach → task+receipt → correction/rule → morning
   wake → proof — each earned only from real own-scope state
   (sanitized identity/facts, tasks, rules/history, recorded wakes,
@@ -378,7 +378,7 @@ fixture sample content is labelled `fixture: true`.
   run a judge-reset beat.
 
 - **Demo evidence script + mobile/a11y** (`demo script` chat,
-  `state.demo_script`, health `day: today-board-v31-doors17`,
+  `state.demo_script`, health `day: today-board-v32-doors18`,
   `demo_script: demo-script-v1`, `a11y: mobile-a11y-v1`): the
   60-second judge script as data — five timed beats with exact
   say-lines, evidence to show, honest fallback per beat, preflight
@@ -392,7 +392,7 @@ fixture sample content is labelled `fixture: true`.
   v7 + script/a11y versions; demo_evidence runs a demo_script beat.
 
 - **Rehearsal recorder + submission packet** (`rehearsal` chat,
-  `state.rehearsal`, health `day: today-board-v31-doors17`,
+  `state.rehearsal`, health `day: today-board-v32-doors18`,
   `rehearsal: rehearsal-recorder-v1`): canonical say-lines with
   per-beat execution ceilings (12/12/14/12/10s, not video duration) and the gate-first
   recorder command. `python3 tools/rehearse.py --expected-build
@@ -409,7 +409,7 @@ fixture sample content is labelled `fixture: true`.
   prep only, never auto-submits/posts).
 
 - **Operator runbook + one-command gate** (`operator runbook` chat,
-  `state.operator`, health `day: today-board-v31-doors17`,
+  `state.operator`, health `day: today-board-v32-doors18`,
   `operator: operator-runbook-v2-brain-stage`, `docs/OPERATOR-RUNBOOK.md`):
   `python3 tools/operator.py --expected-build <full-40 main head>
   --receipt operator.json` gates once on the exact stamp (blocked

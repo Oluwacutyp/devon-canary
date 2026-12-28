@@ -1021,7 +1021,8 @@ def _blank():
             "receipts":[],"tools":[],"day":{"last_wake":"","wakes":0,"snapshot":{}},
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "onboard_pending":"","onboard_pending_at":0,"onboard_skipped":[],
-            "research":[],"money":[],"health":[],"money_floor":0,
+            "research":[],"money":[],"health":[],"coding":[],"design":[],
+            "money_floor":0,
             "life_plan_prev":[],"capacity_minutes":0,
             "chat_ops":[], "demo_reset_pending_at":0,
             "brain_spend":{"day":"","calls":0,"tokens":0,
@@ -1811,6 +1812,58 @@ def _sanitize_me(me, scope=""):
     # No silent cap eviction on load: over-cap junk stays purgeable;
     # the birth cap refuses new births instead.
     me["tools"] = clean_tools[:64]
+    # Coding/design rows: artifact is regenerated deterministically
+    # from stored inputs and its hash must match, so a planted row
+    # can never dress itself executed / image-generated / sourced.
+    for _dk18, _txtk, _statk in (
+            ("coding", "task", "artifact_ready_not_executed"),
+            ("design", "brief", "spec_ready_no_image")):
+        _clean18 = []
+        for r in me.get(_dk18) if isinstance(
+                me.get(_dk18), list) else []:
+            if not isinstance(r, dict): continue
+            _txt = r.get(_txtk)
+            if not isinstance(_txt, str) or not _txt.strip() \
+                    or _secret_shaped(_txt): continue
+            if r.get("status") != _statk: continue
+            if _dk18 == "coding" and r.get("executed") is not False:
+                continue
+            if _dk18 == "design" and \
+                    r.get("image_generated") is not False: continue
+            _cons = [str(x)[:120] for x in (r.get("constraints")
+                     or []) if isinstance(x, str) and x.strip()
+                     and not _secret_shaped(str(x))][:8] \
+                if isinstance(r.get("constraints"), list) else []
+            if _dk18 == "coding":
+                if r.get("kind") not in _CODING_KINDS: continue
+                if r.get("language") not in _CODING_LANGS: continue
+                _art, _plan, _files, _tests = _coding_artifact(
+                    _txt[:300], r["kind"], r["language"], _cons)
+                _extra = {"kind": r["kind"],
+                          "language": r["language"],
+                          "plan": _plan, "files": _files,
+                          "tests": _tests, "executed": False}
+            else:
+                if r.get("surface") not in _DESIGN_SURFACES: continue
+                if r.get("theme") not in ("dark", "light",
+                                          "unspecified"): continue
+                _art, _pal, _secs = _design_artifact(
+                    _txt[:300], r["surface"], r["theme"], _cons)
+                _extra = {"surface": r["surface"],
+                          "theme": r["theme"], "palette": _pal,
+                          "sections": _secs,
+                          "image_generated": False}
+            _hash = hashlib.sha256(_art.encode()).hexdigest()
+            if r.get("artifact_hash") != _hash: continue
+            _clean18.append({
+                "id": str(r.get("id", ""))[:32]
+                    if re.fullmatch(r"[0-9a-f]{8,32}",
+                                    str(r.get("id", ""))) else "",
+                _txtk: _txt[:300], "status": _statk,
+                "constraints": _cons, "artifact_hash": _hash,
+                "t": r.get("t") if isinstance(r.get("t"), str)
+                     else "", **_extra})
+        me[_dk18] = _clean18[-50:]
     return me
 def _rows(me, key):
     v = me.get(key)
@@ -2286,7 +2339,10 @@ def _brain_context(me, message):
               "reply-only in this door: you cannot execute writes, "
               "send, pay, book, delete or change state — say the "
               "deterministic door is needed instead of claiming "
-              "you did it. Never invent balances, sources or "
+              "you did it; you cannot execute code, push, deploy "
+              "or generate images — coding/design doors produce "
+              "deterministic artifacts/specs only. Never invent "
+              "balances, sources or "
               "receipts. Standing rules you must obey: "
               + ("; ".join(r for r in rules if r) or "none")
               + ". Own-scope memory (redacted): "
@@ -3048,14 +3104,15 @@ def _purge_born_tools(me, scope):
         me["tools"] = []
     return slugs, sorted(set(residue))
 
-# ---- Doors: research / money / health / life-day (Anu part) -------
-# Consensus six doors; coding/design are Striker/Merlin parts, brain
-# is Merlin's. Research has NO source door granted yet: it refuses
+# ---- Doors: coding/design/research/money/health/life-day ------
+# Consensus six doors; coding/design are Merlin parts (deterministic
+# artifact/spec, never executed/image-faked), brain is Merlin's.
+# Research has NO source door granted yet: it refuses
 # by name, never brain-only dressed as researched. Money/health are
 # local own-scope deterministic records; play seed never counts as
 # real money; health is tracking, never diagnosis. Reminders fire
 # only when a wake actually surfaces them (surfaced_at), held != fired.
-DOORS_VERSION = "doors-v17-research-money-health-life"
+DOORS_VERSION = "doors-v18-coding-design-research-money-health-life"
 def _door_id(prefix, text):
     return h({"door": prefix, "text": text, "t": _stamp(),
               "n": secrets.token_hex(4)})[:16]
@@ -4114,6 +4171,16 @@ def _next_moves(me):
         out.append({"move": f"upcoming: {r['text']} "
                             f"({r['due_label']})",
                     "why": "held reminder, fires on wake surfacing"})
+    if _rows(me, "coding"):
+        out.append({"move": "coding artifact ready: "
+                            + _rows(me, "coding")[-1]["task"][:60],
+                    "why": "plan/skeleton/checklist stored; not "
+                           "executed — run/deploy not granted"})
+    if _rows(me, "design"):
+        out.append({"move": "design spec ready: "
+                            + _rows(me, "design")[-1]["brief"][:60],
+                    "why": "spec/palette/CSS stored; no image "
+                           "generated"})
     return out[:6]
 def _research_age_days(r):
     try:
@@ -4616,8 +4683,12 @@ def _doors_surface(me):
                                "surfaces it (surfaced_at); held is "
                                "not fired; automation cron is "
                                "operator-configured, manual named"},
-            "coding_design": "Striker/Merlin parts (60s coding first); "
-                             "not built in this door slice",
+            "coding": _coding_surface(me),
+            "design": _design_surface(me),
+            "coding_design": "coding artifact_ready_not_executed; "
+                             "design spec_ready_no_image; brain "
+                             "reply-only, execution/image named "
+                             "not granted",
             "sanitize_note": me.get("doors_sanitize_note", ""),
             "blockers": ["research_source_door_not_granted"]}
 def record_research_result(me, query, sources, conclusion):
@@ -4677,6 +4748,269 @@ def record_research_result(me, query, sources, conclusion):
                  f"{query[:80]} sources={len(clean)}",
                  {"kind": "research", "text": row["id"]})
     return row
+
+# ---- Coding + design doors (Merlin part) --------------------------
+# Deterministic intake -> plan/spec artifact, receipted, undoable.
+# Coding artifact is a plan + file tree + skeleton + test checklist:
+# NOT executed, NOT tested, NOT pushed (coding_execution_not_granted
+# named on any run/deploy ask). Design artifact is a spec + palette
+# + CSS variables: NO image is generated (design_image_not_granted
+# named on any image ask). Artifact text is regenerated from stored
+# inputs and hash-checked on load; planted executed/image rows die.
+_CODING_KINDS = ("cli", "api", "web", "script", "bugfix",
+                 "feature", "refactor", "test")
+_CODING_LANGS = ("python", "javascript", "typescript", "go",
+                 "rust", "unspecified")
+_DESIGN_SURFACES = ("landing", "dashboard", "mobile", "poster",
+                    "brand", "logo", "page", "app")
+def _door_slug(text):
+    words = [w for w in re.findall(r"[a-z0-9]+", str(text).lower())
+             if w not in ("a", "an", "the", "for", "to", "that",
+                          "with", "and", "in", "on", "of", "build",
+                          "make", "create", "write", "code", "task",
+                          "design", "page", "app")][:4]
+    return "_".join(words) or "devon_task"
+def _honoured_rules(me, words):
+    out = []
+    for r in _rules_surface(me):
+        t = r["text"]
+        if any(re.search(r"\b" + w + r"\b", t.lower())
+               for w in words):
+            out.append("standing rule: " + t[:100])
+    return out[:4]
+def _coding_parse(me, task):
+    low = task.lower()
+    kind = ("bugfix" if re.search(r"\b(fix|bug|broken|crash)\b", low)
+            else "refactor" if "refactor" in low
+            else "test" if re.search(r"\b(tests?|coverage)\b", low)
+                    and not re.search(r"\b(build|make|create)\b", low)
+            else "api" if re.search(r"\b(api|endpoint|server)\b", low)
+            else "cli" if re.search(r"\b(cli|command[- ]line|terminal)\b", low)
+            else "web" if re.search(r"\b(web|website|frontend|ui)\b", low)
+            else "script" if re.search(r"\b(script|automate|automation)\b", low)
+            else "feature")
+    lang = next((x for x in ("python", "javascript", "typescript",
+                             "rust") if x in low), "")
+    if not lang and re.search(r"\bgo(lang)?\b", low): lang = "go"
+    if not lang and re.search(r"\bjs\b", low): lang = "javascript"
+    if not lang and re.search(r"\bts\b", low): lang = "typescript"
+    cons = []
+    for pat, name in ((r"no (extra )?dependencies|stdlib only|no libraries",
+                      "no extra dependencies"),
+                     (r"tests? first|tdd", "tests first"),
+                     (r"\b(minimal|small|simple|tiny)\b", "keep it minimal"),
+                     (r"no database|without a database", "no database"),
+                     (r"\boffline\b", "works offline"),
+                     (r"fail (loud|closed)|named errors?",
+                      "fail loud with named errors"),
+                     (r"\bidempotent\b", "idempotent retries")):
+        if re.search(pat, low): cons.append(name)
+    cons += _honoured_rules(me, ("code", "coding", "test", "tests",
+                                 "dependency", "dependencies"))
+    return kind, lang or "unspecified", list(dict.fromkeys(cons))[:8]
+def _coding_artifact(task, kind, language, constraints):
+    slug = _door_slug(task)
+    ext = {"python": "py", "javascript": "js", "typescript": "ts",
+           "go": "go", "rust": "rs"}.get(language)
+    if ext:
+        files = [f"src/{slug}.{ext}",
+                 f"tests/test_{slug}.{ext}" if language == "python"
+                 else f"tests/{slug}.test.{ext}", "README.md"]
+    else:
+        files = ["PLAN.md", "src/README.md", "tests/CHECKLIST.md"]
+    if kind == "api": files.append("docs/API.md")
+    if kind == "cli": files.append("docs/USAGE.md")
+    if kind == "web": files += ["index.html", "styles.css"]
+    plan = ["1. Restate the task and acceptance criteria; name "
+            "inputs, outputs and failure modes before code.",
+            f"2. Scaffold {files[0]} with the smallest end-to-end "
+            f"{kind} path; no speculative abstractions.",
+            "3. Implement the core path behind one named entry "
+            "point; validate inputs first, fail loud by name.",
+            "4. Wire the entry point (CLI/API/UI as briefed) with "
+            "honest errors — never a fake success.",
+            "5. Run the test checklist below, then a manual smoke "
+            "of the exact user phrase that asked for this."]
+    if "tests first" in constraints:
+        plan.insert(1, "1b. Tests first: write the failing "
+                       "checklist tests before implementation.")
+    tests = ["happy path: the briefed example produces the named output",
+             "empty/missing input refused by name, nothing half-written",
+             "invalid input fails loud; no silent fallback dressed as success",
+             "repeat/retry does not double-apply side effects",
+             "regression: existing behaviour named in the brief still passes"]
+    tests += [f"constraint honoured: {c}" for c in constraints]
+    stub = {"python": f'def {slug}(*args, **kwargs):\n    """TODO: implement — skeleton only, not executed."""\n    raise NotImplementedError("{slug} not implemented yet")',
+            "javascript": f"export function {slug}() {{ throw new Error('{slug} not implemented yet'); }} // skeleton only",
+            "typescript": f"export function {slug}(): never {{ throw new Error('{slug} not implemented yet'); }} // skeleton only",
+            "go": f"package main // skeleton only, not executed\nfunc {slug}() error {{ return nil }} // TODO implement",
+            "rust": f"fn {slug}() {{ unimplemented!() }} // skeleton only, not executed"}.get(
+                language, "Skeleton only — language unspecified in brief; "
+                          "name a language to get a code stub.")
+    lines = [f"# Coding artifact — {task}", "",
+             f"Kind: {kind} · language: {language} · status: "
+             "artifact_ready_not_executed",
+             "Honest: plan + skeleton only. Nothing was executed, "
+             "tested, pushed or deployed by this door "
+             "(coding_execution_not_granted for run/deploy asks).",
+             "", "## Plan"] + plan + ["", "## Files"] + \
+            [f"- {f}" for f in files] + ["", "## Skeleton",
+             "```", stub, "```", "", "## Test checklist"] + \
+            [f"- [ ] {t}" for t in tests]
+    if constraints:
+        lines += ["", "## Constraints honoured"] + \
+                 [f"- {c}" for c in constraints]
+    return "\n".join(lines), plan, files, tests
+_DESIGN_COLORS = {"blue": "#2563EB", "green": "#16A34A",
+                  "red": "#DC2626", "orange": "#EA580C",
+                  "purple": "#7C3AED", "pink": "#DB2777",
+                  "teal": "#0D9488", "gold": "#B45309",
+                  "black": "#111827", "white": "#F9FAFB"}
+def _design_parse(me, brief):
+    low = brief.lower()
+    surface = next((x for x in _DESIGN_SURFACES if x in low), "page")
+    if "landing" in low: surface = "landing"
+    elif "dashboard" in low: surface = "dashboard"
+    elif re.search(r"\b(mobile|phone|ios|android)\b", low):
+        surface = "mobile"
+    rules = _honoured_rules(me, ("design", "dark", "light",
+                                 "gradient", "gradients", "font",
+                                 "colour", "color", "brand"))
+    rule_low = " ".join(rules).lower()
+    theme = ("dark" if "dark" in low else
+             "light" if "light" in low else
+             "dark" if "dark" in rule_low else
+             "light" if "light" in rule_low else "unspecified")
+    cons = []
+    for pat, name in ((r"no gradients?|without gradients?",
+                      "no gradients"),
+                     (r"mobile[- ]first", "mobile first"),
+                     (r"\b(accessible|accessibility|wcag)\b",
+                      "WCAG AA contrast + focus states"),
+                     (r"\b(minimal|clean|simple)\b", "minimal layout"),
+                     (r"\bbold\b", "bold type scale"),
+                     (r"\bserif\b", "serif display type"),
+                     (r"sans[- ]serif", "sans-serif type"),
+                     (r"\bmono(space)?\b", "monospace accents"),
+                     (r"no stock (photos|images)", "no stock photos"),
+                     (r"rounded", "rounded corners"),
+                     (r"sharp corners", "sharp corners")):
+        if re.search(pat, low): cons.append(name)
+    if re.search(r"(never|no)( use)? gradients?", rule_low) and \
+            "no gradients" not in cons:
+        cons.append("no gradients")
+    cons += rules
+    return surface, theme, list(dict.fromkeys(cons))[:8]
+def _contrast(a, b):
+    def lum(hexv):
+        rgb = [int(hexv[i:i+2], 16) / 255 for i in (1, 3, 5)]
+        rgb = [c / 12.92 if c <= 0.03928 else
+               ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return round((hi + 0.05) / (lo + 0.05), 2)
+def _design_artifact(brief, surface, theme, constraints):
+    low = brief.lower()
+    accent = next((v for k, v in _DESIGN_COLORS.items()
+                   if re.search(r"\b" + k + r"\b", low)), "#2563EB")
+    if theme == "light":
+        pal = {"bg": "#FFFFFF", "surface": "#F3F6F9",
+               "text": "#101820", "muted": "#51606E",
+               "accent": accent}
+    else:  # dark or unspecified defaults dark, named in spec
+        pal = {"bg": "#0B0F14", "surface": "#121A22",
+               "text": "#F2F5F7", "muted": "#9FB0BE",
+               "accent": accent}
+    sections = {"landing": ["hero: one claim + one primary action",
+                            "proof strip: real numbers only, named source",
+                            "features: three cards, one idea each",
+                            "pricing/CTA + footer with honest links"],
+                "dashboard": ["top bar: scope + freshness stamp",
+                              "stat cards: value + source + delta",
+                              "main table/list with empty + error states",
+                              "detail drawer; no hidden destructive action"],
+                "mobile": ["header: title + one action",
+                           "primary card stack, thumb-reach actions",
+                           "bottom nav: max five destinations",
+                           "empty/loading/error state per screen"],
+                "poster": ["headline hierarchy: one dominant line",
+                           "supporting detail block",
+                           "date/place/action footer, high contrast"],
+                "brand": ["wordmark + clear-space rule",
+                          "palette + type scale",
+                          "voice: three do / three never examples"],
+                "logo": ["wordmark direction + symbol rationale",
+                         "clear space + minimum size",
+                         "mono + reversed variants (spec, not image)"],
+                "app": ["shell: nav + content + status",
+                        "primary workflow screen",
+                        "settings + honest empty states"],
+                "page": ["header + primary action",
+                         "content sections in reading order",
+                         "footer with honest links"]}[surface]
+    font = ("Georgia, 'Times New Roman', serif"
+            if "serif display type" in constraints else
+            "ui-monospace, SFMono-Regular, monospace"
+            if "monospace accents" in constraints else
+            "system-ui, -apple-system, 'Segoe UI', sans-serif")
+    ratio = _contrast(pal["text"], pal["bg"])
+    css = ":root {\n" + "\n".join(
+        f"  --{k}: {v};" for k, v in pal.items()) + \
+        f"\n  --font: {font};\n  --radius: " + \
+        ("16px" if "rounded corners" in constraints else
+         "4px" if "sharp corners" in constraints else "10px") + ";\n}"
+    lines = [f"# Design spec — {brief}", "",
+             f"Surface: {surface} · theme: {theme}"
+             + (" (dark default, brief did not name a theme)"
+                if theme == "unspecified" else "")
+             + " · status: spec_ready_no_image",
+             "Honest: spec + CSS variables only. No image was "
+             "generated (design_image_not_granted for image asks).",
+             "", "## Palette"] + \
+            [f"- {k}: {v}" for k, v in pal.items()] + \
+            [f"- text/bg contrast: {ratio}:1 "
+             f"({'passes' if ratio >= 4.5 else 'FAILS'} WCAG AA "
+             "for body text)", "", "## Sections"] + \
+            [f"- {x}" for x in sections] + \
+            ["", "## Type + states",
+             f"- font stack: {font}",
+             "- scale: 32/24/18/16/14, line-height 1.5 body",
+             "- every surface names empty, loading and error "
+             "states; focus ring uses --accent, never removed",
+             "- touch targets >= 44px; motion respects "
+             "prefers-reduced-motion", "", "## CSS variables",
+             "```css", css, "```"]
+    if constraints:
+        lines += ["", "## Constraints honoured"] + \
+                 [f"- {c}" for c in constraints]
+    return "\n".join(lines), pal, sections
+def _coding_surface(me):
+    rows = _rows(me, "coding")
+    return {"entries": len(rows),
+            "status": "artifact_ready_not_executed",
+            "executed": False,
+            "latest": [{"task": _safe_text(r["task"]),
+                        "kind": r["kind"],
+                        "language": r["language"],
+                        "files": r["files"],
+                        "artifact_hash": r["artifact_hash"][:12]}
+                       for r in rows[-3:]],
+            "honest": "deterministic plan/skeleton/test checklist; "
+                      "nothing executed, tested, pushed or "
+                      "deployed (coding_execution_not_granted)"}
+def _design_surface(me):
+    rows = _rows(me, "design")
+    return {"entries": len(rows), "status": "spec_ready_no_image",
+            "image_generated": False,
+            "latest": [{"brief": _safe_text(r["brief"]),
+                        "surface": r["surface"],
+                        "theme": r["theme"],
+                        "palette": r["palette"],
+                        "artifact_hash": r["artifact_hash"][:12]}
+                       for r in rows[-3:]],
+            "honest": "deterministic spec/palette/CSS variables; "
+                      "no image generated "
+                      "(design_image_not_granted)"}
 def _parse_due(text, me):
     """Due parse in user's timezone: tomorrow/weekday/in Nh/at HH:MM/
     YYYY-MM-DD. Returns (epoch, label, cleaned_text)."""
@@ -4809,6 +5143,8 @@ def _empty_state(me):
               "rules": len(_rules_surface(me)),
               "tools": len(_tools_surface(me)),
               "research": len(_rows(me, "research")),
+              "coding": len(_rows(me, "coding")),
+              "design": len(_rows(me, "design")),
               "money": len(_rows(me, "money")),
               "health": len(_rows(me, "health")),
               "receipts": len(_receipt_strip(me))}
@@ -4821,6 +5157,8 @@ def _empty_state(me):
                "tools": "birth a tool that flags stale repos",
                "research": "research … (named unavailable until "
                            "source door granted)",
+               "coding": "code task: build a python cli that ...",
+               "design": "design brief: landing page, dark, no gradients",
                "money": "money balance 120000",
                "health": "slept 5 hours",
                "receipts": "add task: … (receipts appear here)"}
@@ -4948,7 +5286,8 @@ def _judge_run(me, is_owner=None):
             "doors": {"version": DOORS_VERSION,
                       "earned": {k: sum(1 for a in _acts
                                          if a.startswith(k + "."))
-                                 for k in ("research", "money",
+                                 for k in ("coding", "design",
+                                           "research", "money",
                                            "health", "life")},
                       "research_status":
                           "research_unavailable_no_source_door",
@@ -5518,7 +5857,9 @@ _RULE_VERBS = ("paid", "money", "body", "table", "comment", "reply", "spend", "s
                "income", "energy", "wishlist", "tag",
                "vo2", "location", "bought", "installment",
                "format", "waiting", "fat", "refund", "audience", "muscle", "size", "drop", "remove", "clear", "cancel", "cashback", "language", "waist", "impact", "reimbursement", "depth", "hip", "difficulty", "deposit", "tone", "chest", "context", "advance", "scope", "neck", "urgency",
-               "research", "health", "change", "set")
+               "research", "health", "change", "set", "coding", "code",
+               "design", "dark", "light", "gradient", "gradients",
+               "font", "color", "colour", "brand")
 def _set_rule(me, text):
     text = text.strip().rstrip(".")
     low_t = text.lower()
@@ -5706,6 +6047,10 @@ def _rule_guard(me, low, confirmed=""):
          ("spo2", "oxygen"), ("spo2", "oxygen", "health", "log")),
         ("deadline", r"^task\s+.+\b(?:due|deadline)\b",
          ("deadline",), ("deadline", "schedule")),
+        ("coding", r"^(?:code task|coding task|coding|write code|plan code)\b",
+         ("coding", "code"), ("coding", "code")),
+        ("design", r"^(?:design brief|design|redesign)\b",
+         ("design",), ("design",)),
         ("research", r"^research\b|\blook up\b",
          ("research",), ("research",)),
         ("pause", r"^(pause|resume)\s+subscription\b",
@@ -5747,7 +6092,7 @@ def _rule_guard(me, low, confirmed=""):
                                       "bought", "restag", "vo2",
                                       "taskloc", "installment",
                                       "paidinst", "resformat",
-                                      "bodyfat", "taskwait", "dropinst", "taskadd", "refund","recvrefund","droprefund","resaudience","muscle","tasksize","cashback","recvcashback","dropcashback","reslanguage","waist","taskimpact","reimbursement","recvreimbursement","dropreimbursement","resdepth","hip","taskdifficulty","deposit","recvdeposit","dropdeposit","restone","chest","taskcontext","advance","recvadvance","dropadvance","resscope","neck","taskurgency"):
+                                      "bodyfat", "taskwait", "dropinst", "taskadd", "refund","recvrefund","droprefund","resaudience","muscle","tasksize","cashback","recvcashback","dropcashback","reslanguage","waist","taskimpact","reimbursement","recvreimbursement","dropreimbursement","resdepth","hip","taskdifficulty","deposit","recvdeposit","dropdeposit","restone","chest","taskcontext","advance","recvadvance","dropadvance","resscope","neck","taskurgency","coding","design"):
                 continue
             relevant = any(re.search(r"\b" + re.escape(w) + r"\b", rule)
                            for w in rule_words)
@@ -5860,6 +6205,14 @@ def _rule_guard(me, low, confirmed=""):
             if cat == "taskadd" and confirm_word in ("urgency",) and confirm_word in low: relevant=False
             if cat in ("resscope","taskurgency") and re.search(r"\bclear\b",rule) and "clear" in low and not any(w in rule for w in ("scope","urgency")): relevant=True
             if cat in ("resaudience","reslanguage","resdepth","restone","tasksize","taskimpact","taskdifficulty","taskcontext") and re.search(r"\bclear\b",rule) and "clear" in low and not any(w in rule for w in ("audience","language","depth","tone","size","impact","difficulty","context")): relevant=True
+            if cat in ("coding", "design"):
+                # Constraint rules (never gradients, always dark)
+                # are honoured inside the artifact, not a block.
+                # Only an action ban guards: never code/design,
+                # ask before coding/design.
+                relevant = bool(re.search(
+                    r"(never|do not|don't) (write )?(code|coding|design)\b"
+                    r"|ask (me )?before (coding|code|design)\b", rule))
             if cat == "research" and any(w in rule for w in ("audience","language","format","tag","sources","depth","tone","scope")) and not any(w in low for w in ("audience","language","format","tag","sources","depth","tone","scope")): relevant=False
             if cat == "resaudience" and "research" in rule and "audience" not in rule: relevant=False
             if cat in ("resaudience","tasksize","reslanguage","taskimpact","resdepth","taskdifficulty","restone","taskcontext","resscope","taskurgency") and "clear" in rule and "clear" not in low: relevant=False
@@ -5994,7 +6347,9 @@ def _undo_last(me, target="", scope=""):
                   "scope": "research_scope",
                   "neck": "health_neck",
                   "task urgency": "task_urgency",
-                  "urgency": "task_urgency"}
+                  "urgency": "task_urgency",
+                  "coding": "coding", "code": "coding",
+                  "design": "design"}
     want_kind, explicit = "", target
     if "advance" in target:
         want_kind="money_advance"; explicit=re.sub(r"\b(received|drop|cancel|remove|advance)\b","",explicit).strip()
@@ -6240,7 +6595,10 @@ def _undo_last(me, target="", scope=""):
                 want_kind == "health_waist" and kind == "health") and not (
                 want_kind == "health_muscle" and kind == "health") and not (
                 want_kind == "health_body_fat"
-                and kind == "health"):
+                and kind == "health") and not (
+                want_kind == "coding" and kind == "coding_drop"
+                ) and not (
+                want_kind == "design" and kind == "design_drop"):
             continue
         if explicit and explicit != text.lower() and \
                 explicit not in text.lower() and \
@@ -6480,9 +6838,18 @@ def _undo_last(me, target="", scope=""):
                 return (f"Undo blocked: {text} files could not be "
                         f"removed ({', '.join(residue)} residue) — "
                         "registry kept so you can retry.")
-        elif kind in ("money", "health", "research"):
+        elif kind in ("coding_drop", "design_drop"):
+            _key = kind.split("_")[0]
+            _row18 = undo.get("row")
+            if isinstance(_row18, dict) and not any(
+                    r.get("id") == text for r in _rows(me, _key)):
+                me[_key] = (_rows(me, _key) + [_row18])[-50:]
+                done = True
+        elif kind in ("money", "health", "research",
+                      "coding", "design"):
             _key = {"money": "money", "health": "health",
-                    "research": "research"}[kind]
+                    "research": "research", "coding": "coding",
+                    "design": "design"}[kind]
             _lst = _rows(me, _key)
             _keep = [r for r in _lst if r.get("id") != text]
             if len(_keep) < len(_lst):
@@ -7187,7 +7554,7 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• my tools · run tool repo_health_30d · delete tool repo_health_30d\n"
  "• start onboarding (name/city/timezone/language/pronouns/currency; 'skip' moves on)\n"
  "• judge run (guided first-run beats, earned from real state) · reset my demo (guest only)\n"
- "• doors: research … (named unavailable until source door granted) · money balance 120000 · bill rent 80000 due 3rd · can I afford keyboard 45000 · slept 5 hours · my money/health/research · plan my day · save 200000 for laptop · snooze reminder 1 hour · remind me to take medication every day at 8am · allocate 30000 to laptop · energy 3/10 · weekly review · cancel research X · move reminder call mum to tomorrow · deallocate 10000 from laptop · mark bill rent paid · research X by friday · research brief for X add only primary sources · weight 70kg · knee pain 7/10 · remind me passport renewal every year · prioritize task ship fix · subscription netflix 4500 monthly due 5th · cancel subscription netflix · snooze research X until tomorrow · defer task ship fix to tomorrow · focus block 90 minutes tomorrow · blood pressure 120/80 · resting heart rate 58 · budget food 20000 monthly · pause subscription netflix · research X effort 90 minutes · temperature 37.5 · took my medication · task ship fix takes 45 minutes · capacity today 4 hours · task ship fix took 30 minutes · caffeine 200mg · blood sugar 95 · research X depends on Y · debt card 50000 · repay debt card 10000 · spo2 98 · task ship fix due tomorrow · research X clear dependency · lent ada 20000 · collect ada 5000 · respiratory rate 16 · task alpha depends on beta · research X blocks Y · expected income bonus 50000 on friday · received expected bonus · research solar needs 3 sources · hrv 65 · task alpha energy low · wishlist keyboard 45000 · bought wishlist keyboard · research solar tag finance · vo2 max 42 · task alpha at errands · installment phone 60000 6 months · paid installment phone · research solar format table · body fat 18 · task alpha waiting on ada · refund keyboard 45000 · received refund keyboard · research solar audience investors · muscle mass 32kg · task alpha size small · cashback groceries 5000 · received cashback groceries · research solar language es · waist 84cm · task alpha impact high · reimbursement travel 20000 · received reimbursement travel · research solar depth deep · hip 95cm · task alpha difficulty easy · deposit travel 20000 · received deposit travel · research solar tone technical · chest 95cm · task alpha context home · advance travel 20000 · received advance travel · research solar scope global · neck 38cm · task alpha urgency high")
+ "• doors: code task: build a python cli that … · show coding artifact · design brief: landing page, dark, no gradients · show design spec · research … (named unavailable until source door granted) · money balance 120000 · bill rent 80000 due 3rd · can I afford keyboard 45000 · slept 5 hours · my money/health/research · plan my day · save 200000 for laptop · snooze reminder 1 hour · remind me to take medication every day at 8am · allocate 30000 to laptop · energy 3/10 · weekly review · cancel research X · move reminder call mum to tomorrow · deallocate 10000 from laptop · mark bill rent paid · research X by friday · research brief for X add only primary sources · weight 70kg · knee pain 7/10 · remind me passport renewal every year · prioritize task ship fix · subscription netflix 4500 monthly due 5th · cancel subscription netflix · snooze research X until tomorrow · defer task ship fix to tomorrow · focus block 90 minutes tomorrow · blood pressure 120/80 · resting heart rate 58 · budget food 20000 monthly · pause subscription netflix · research X effort 90 minutes · temperature 37.5 · took my medication · task ship fix takes 45 minutes · capacity today 4 hours · task ship fix took 30 minutes · caffeine 200mg · blood sugar 95 · research X depends on Y · debt card 50000 · repay debt card 10000 · spo2 98 · task ship fix due tomorrow · research X clear dependency · lent ada 20000 · collect ada 5000 · respiratory rate 16 · task alpha depends on beta · research X blocks Y · expected income bonus 50000 on friday · received expected bonus · research solar needs 3 sources · hrv 65 · task alpha energy low · wishlist keyboard 45000 · bought wishlist keyboard · research solar tag finance · vo2 max 42 · task alpha at errands · installment phone 60000 6 months · paid installment phone · research solar format table · body fat 18 · task alpha waiting on ada · refund keyboard 45000 · received refund keyboard · research solar audience investors · muscle mass 32kg · task alpha size small · cashback groceries 5000 · received cashback groceries · research solar language es · waist 84cm · task alpha impact high · reimbursement travel 20000 · received reimbursement travel · research solar depth deep · hip 95cm · task alpha difficulty easy · deposit travel 20000 · received deposit travel · research solar tone technical · chest 95cm · task alpha context home · advance travel 20000 · received advance travel · research solar scope global · neck 38cm · task alpha urgency high · undo coding/design · forget my coding/design")
 def chat(message, session="", owner_key="", op_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     _orig = msg; _confirmed = ""
@@ -7302,7 +7669,7 @@ def chat(message, session="", owner_key="", op_id=""):
             elif re.match(r"(?:sources|tag|format|audience|language|depth|tone|scope)\s+research\b|"
                         r"energy\s+task\b|"
                         r"location\s+task\b|"
-                        r"waiting\s+task\b|size\s+task\b|impact\s+task\b|difficulty\s+task\b|context\s+task\b|urgency\s+task\b|drop\s+drop\b|clear\s+(?:research|task)\b|muscle\s+muscle\b|waist\s+waist\b|hip\s+hip\b|chest\s+chest\b|neck\s+neck\b|task\s+task\b|research\s+research\b|money\s+(?:refund|cashback|reimbursement|deposit|advance|received|drop)\b|refund\s+refund\b|cashback\s+cashback\b|reimbursement\s+reimbursement\b|deposit\s+deposit\b|advance\s+advance\b|refund\s+(?:drop|cancel|remove)\s+refund\b|cashback\s+(?:drop|cancel|remove)\s+cashback\b|reimbursement\s+(?:drop|cancel|remove)\s+reimbursement\b|deposit\s+(?:drop|cancel|remove)\s+deposit\b|advance\s+(?:drop|cancel|remove)\s+advance\b|(?:received)\s+received\b|"
+                        r"waiting\s+task\b|size\s+task\b|impact\s+task\b|difficulty\s+task\b|context\s+task\b|urgency\s+task\b|drop\s+drop\b|clear\s+(?:research|task)\b|muscle\s+muscle\b|waist\s+waist\b|hip\s+hip\b|chest\s+chest\b|neck\s+neck\b|task\s+task\b|research\s+research\b|coding\s+(?:code|coding)\b|design\s+design\b|code\s+code\b|money\s+(?:refund|cashback|reimbursement|deposit|advance|received|drop)\b|refund\s+refund\b|cashback\s+cashback\b|reimbursement\s+reimbursement\b|deposit\s+deposit\b|advance\s+advance\b|refund\s+(?:drop|cancel|remove)\s+refund\b|cashback\s+(?:drop|cancel|remove)\s+cashback\b|reimbursement\s+(?:drop|cancel|remove)\s+reimbursement\b|deposit\s+(?:drop|cancel|remove)\s+deposit\b|advance\s+(?:drop|cancel|remove)\s+advance\b|(?:received)\s+received\b|"
                         r"bought\s+bought\b|"
                         r"wishlist\s+wishlist\b|"
                         r"installment\s+installment\b|"
@@ -7375,6 +7742,219 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.fullmatch(r"(my coding|coding door|show coding|"
+                          r"coding artifact|show coding artifact|"
+                          r"my design|design door|show design|"
+                          r"design spec|show design spec)[.!? ]*",
+                          low) and not me.get("onboard_pending"):
+            m = None
+            _dk18 = "coding" if "coding" in low else "design"
+            _rows18 = _rows(me, _dk18)
+            if not _rows18:
+                reply = (f"No {_dk18} artifact yet — say "
+                         + ("'code task: build a python cli that …'."
+                            if _dk18 == "coding" else
+                            "'design brief: landing page, dark, "
+                            "no gradients'."))
+                tool = _dk18 + ".read"
+            else:
+                _r18 = _rows18[-1]
+                if _dk18 == "coding":
+                    _art18 = _coding_artifact(
+                        _r18["task"], _r18["kind"],
+                        _r18["language"], _r18["constraints"])[0]
+                else:
+                    _art18 = _design_artifact(
+                        _r18["brief"], _r18["surface"],
+                        _r18["theme"], _r18["constraints"])[0]
+                _ok18 = hashlib.sha256(
+                    _art18.encode()).hexdigest() == \
+                    _r18["artifact_hash"]
+                reply = ((f"{_dk18} door ({len(_rows18)} stored, "
+                          f"latest hash {_r18['artifact_hash'][:12]} "
+                          f"verified={_ok18}):\n" + _art18)
+                         if _ok18 else
+                         f"{_dk18} artifact hash mismatch — "
+                         "refusing to show a tampered artifact.")
+                tool = _dk18 + ".read"
+        elif re.match(r"(run|execute|deploy|push|ship|merge)\b.*"
+                      r"\b(coding|code artifact|artifact)\b", low) or \
+                re.fullmatch(r"(run|execute) (my )?(coding|code)"
+                             r"[.!? ]*", low):
+            m = None
+            reply = ("coding_execution_not_granted — I won't run, "
+                     "deploy, push or merge code from this door; "
+                     "the artifact is a plan/skeleton/checklist "
+                     "only, nothing executed. Say 'show coding "
+                     "artifact' to read it.")
+            tool = "coding.refused-execution"
+        elif re.match(r"(generate|make|create|draw)\b.*"
+                      r"\b(image|png|jpg|jpeg|picture|photo)\b",
+                      low) or re.match(
+                      r"generate (a |an )?(logo|poster|banner)\b",
+                      low):
+            m = None
+            reply = ("design_image_not_granted — no image "
+                     "generator is wired here, so I won't fake "
+                     "one. I can write the spec instead: "
+                     "'design brief: logo for …' gives palette, "
+                     "type and CSS variables, named no-image.")
+            tool = "design.refused-image"
+        elif (m := re.match(r"(?:drop|cancel|remove)\s+"
+                            r"(coding|design)\s+(.+)", low)):
+            _dk18, _q18 = m.group(1), m.group(2).strip(" ?.!")
+            m = None
+            _txtk18 = "task" if _dk18 == "coding" else "brief"
+            _all18 = _rows(me, _dk18)
+            _exact18 = [r for r in _all18
+                        if r[_txtk18].lower() == _q18]
+            _hits18 = _exact18 or [r for r in _all18
+                                   if len(_q18) >= 3
+                                   and _q18 in r[_txtk18].lower()]
+            if len(_hits18) > 1:
+                reply, tool = (f"Ambiguous {_dk18} — name it "
+                               "exactly: " + "; ".join(
+                                   r[_txtk18][:60]
+                                   for r in _hits18[:5])
+                               + ". Nothing dropped."), \
+                    _dk18 + ".refused-ambiguous"
+            elif not _hits18:
+                reply, tool = (f"No {_dk18} artifact matching "
+                               "that (name it)."), _dk18 + ".refused"
+            else:
+                _r18 = _hits18[-1]
+                me[_dk18] = [r for r in _all18 if r is not _r18]
+                _add_receipt(me, _dk18 + ".drop",
+                             _r18[_txtk18][:100],
+                             {"kind": _dk18 + "_drop",
+                              "text": _r18.get("id", ""),
+                              "row": dict(_r18)})
+                reply, tool = (f"{_dk18} dropped: "
+                               f"{_r18[_txtk18]} — receipt, "
+                               f"'undo {_dk18}' restores it."), \
+                    _dk18 + ".drop"
+        elif (m := re.match(r"(?:code task|coding task|code plan|"
+                            r"plan code|coding door|coding|"
+                            r"write code for|plan the code for)"
+                            r"[:\s]+(.+)", msg, re.I | re.S)) or \
+                (m := re.match(r"(?:design brief|design door|"
+                               r"design|redesign)[:\s]+(.+)",
+                               msg, re.I | re.S)):
+            _is_code18 = bool(re.match(
+                r"(?:code task|coding task|code plan|plan code|"
+                r"coding door|coding|write code for|"
+                r"plan the code for)\b", low))
+            _dk18 = "coding" if _is_code18 else "design"
+            _txt18 = " ".join(m.group(1).split()).strip(" .")
+            m = None
+            _low18 = _txt18.lower()
+            if "?" in _txt18 and re.match(
+                    r"(what|how|why|when|where|who)\b", _low18):
+                reply, tool = (f"That's a question, not a "
+                               f"{_dk18} brief — nothing stored. "
+                               + ("Say 'code task: …' with the "
+                                  "thing to build."
+                                  if _is_code18 else
+                                  "Say 'design brief: …' with "
+                                  "the surface to design.")), \
+                    _dk18 + ".refused-question"
+            elif re.search(r"\b(forget everything|remind me|"
+                           r"money balance|slept \d|delete "
+                           r"everything)\b", _low18):
+                reply, tool = ("Compound door ask refused named "
+                               "— one door at a time, nothing "
+                               "half-done or stored."), \
+                    _dk18 + ".refused-compound"
+            elif len(_txt18.split()) < 3:
+                reply, tool = (f"Name the {_dk18} "
+                               + ("task in a few words: 'code "
+                                  "task: build a python cli "
+                                  "that …'."
+                                  if _is_code18 else
+                                  "brief in a few words: "
+                                  "'design brief: landing page "
+                                  "for …'.")
+                               + " Nothing stored."), \
+                    _dk18 + ".refused"
+            elif any(r[("task" if _is_code18 else "brief")]
+                     .lower() == _low18
+                     for r in _rows(me, _dk18)):
+                reply, tool = (f"Already stored — deduped, not "
+                               f"logged twice: {_txt18} "
+                               f"('show {_dk18} "
+                               + ("artifact' reads it)."
+                                  if _is_code18 else
+                                  "spec' reads it).")), \
+                    _dk18 + ".dedupe"
+            elif len(_rows(me, _dk18)) >= 50:
+                reply, tool = (f"{_dk18} log cap (50) — "
+                               f"'forget my {_dk18}' first; "
+                               "nothing evicted silently."), \
+                    _dk18 + ".refused-cap"
+            elif _is_code18:
+                _kind18, _lang18, _cons18 = _coding_parse(
+                    me, _txt18)
+                _art18, _plan18, _files18, _tests18 = \
+                    _coding_artifact(_txt18[:300], _kind18,
+                                     _lang18, _cons18)
+                _row18 = {"id": _door_id("coding", _txt18),
+                          "task": _txt18[:300], "kind": _kind18,
+                          "language": _lang18, "plan": _plan18,
+                          "files": _files18, "tests": _tests18,
+                          "constraints": _cons18,
+                          "status":
+                              "artifact_ready_not_executed",
+                          "executed": False,
+                          "artifact_hash": hashlib.sha256(
+                              _art18.encode()).hexdigest(),
+                          "t": _stamp()}
+                me["coding"] = _rows(me, "coding") + [_row18]
+                _add_receipt(me, "coding.artifact",
+                             _txt18[:100],
+                             {"kind": "coding",
+                              "text": _row18["id"]})
+                reply = (f"Coding door: artifact ready "
+                         f"({_kind18}/{_lang18}, hash "
+                         f"{_row18['artifact_hash'][:12]}), "
+                         "receipted — 'undo coding' removes it, "
+                         "'show coding artifact' re-reads it.\n"
+                         + _art18)
+                if re.search(r"\b(run|execute|deploy|push|"
+                             r"ship|merge)\b", _low18):
+                    reply += ("\ncoding_execution_not_granted: "
+                              "the run/deploy/push half was NOT "
+                              "executed — plan only.")
+                tool = "coding.artifact"
+            else:
+                _surf18, _theme18, _cons18 = _design_parse(
+                    me, _txt18)
+                _art18, _pal18, _secs18 = _design_artifact(
+                    _txt18[:300], _surf18, _theme18, _cons18)
+                _row18 = {"id": _door_id("design", _txt18),
+                          "brief": _txt18[:300],
+                          "surface": _surf18, "theme": _theme18,
+                          "palette": _pal18, "sections": _secs18,
+                          "constraints": _cons18,
+                          "status": "spec_ready_no_image",
+                          "image_generated": False,
+                          "artifact_hash": hashlib.sha256(
+                              _art18.encode()).hexdigest(),
+                          "t": _stamp()}
+                me["design"] = _rows(me, "design") + [_row18]
+                _add_receipt(me, "design.spec", _txt18[:100],
+                             {"kind": "design",
+                              "text": _row18["id"]})
+                reply = (f"Design door: spec ready "
+                         f"({_surf18}/{_theme18}, hash "
+                         f"{_row18['artifact_hash'][:12]}), "
+                         "receipted — 'undo design' removes it, "
+                         "'show design spec' re-reads it.\n"
+                         + _art18)
+                if re.search(r"\b(image|png|jpg|picture|"
+                             r"photo|generate)\b", _low18):
+                    reply += ("\ndesign_image_not_granted: no "
+                              "image was generated — spec only.")
+                tool = "design.spec"
         elif re.fullmatch(r"(evidence bundle|show evidence bundle|"
                           r"evidence checklist|grants checklist|"
                           r"hand steps)[.!? ]*", low):
@@ -11229,7 +11809,10 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"missed {adj.get('medication_missed_recent')} "
                      f"(48h); "
                      f"{adj['note']}. "
-                     f"Research {ds['research']['status']} pending "
+                     f"Coding artifacts {ds['coding']['entries']} "
+                      f"not executed; design specs "
+                      f"{ds['design']['entries']} no image. "
+                      f"Research {ds['research']['status']} pending "
                      f"{sum(1 for r in _rows(me, 'research') if r.get('status') != 'sourced')} "
                      f"(never faked). Life next moves: "
                      f"{_next_moves(me) or 'none'}; conflicts: "
@@ -11602,6 +12185,10 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"({ds['health']['note']}); life due "
                      f"{len(ds['life']['due_reminders'])} conflicts "
                      f"{ds['life']['conflicts'] or 'none'}. "
+                     f"Coding entries {ds['coding']['entries']} "
+                     f"({ds['coding']['status']}); design entries "
+                     f"{ds['design']['entries']} "
+                     f"({ds['design']['status']}). "
                      f"Coding/design: {ds['coding_design']}.")
             tool = "doors.read"
         elif (m := re.match(r"(?:save|savings goal|money goal)\b[:\s]*(.*)",
@@ -12423,12 +13010,15 @@ def chat(message, session="", owner_key="", op_id=""):
                                r"(?![A-Za-z0-9])", hay, re.I)
                 ) if needle else False
             def _purge_rows(needle):
-                for k in ("research", "money", "health"):
+                for k in ("research", "money", "health",
+                          "coding", "design"):
                     rows = _rows(me, k)
                     keep_rows = [r for r in rows if not _wb(
                         needle, str(r.get("text", "")) + " " +
                         str(r.get("label", "")) + " " +
                         str(r.get("query", "")) + " " +
+                        str(r.get("task", "")) + " " +
+                        str(r.get("brief", "")) + " " +
                         str(r.get("amount", "")))]
                     if len(keep_rows) < len(rows):
                         removed.append(k); me[k] = keep_rows
@@ -13611,7 +14201,9 @@ def chat(message, session="", owner_key="", op_id=""):
                     removed.append(target)
                 me["chat_ops"] = []
             elif target in ("money", "my money", "health", "my health",
-                          "research", "my research"):
+                          "research", "my research",
+                          "coding", "my coding",
+                          "design", "my design"):
                 _dk = target.replace("my ", "")
                 if _rows(me, _dk) or _dk == "health":
                     removed.append(_dk + " door")
@@ -13627,7 +14219,9 @@ def chat(message, session="", owner_key="", op_id=""):
                             r"\b(physio|appointment|dentist|doctor)\b",
                             r.get("text", ""), re.I)]
                     _acts = {"money": ("money.",), "health": (
-                        "health.",), "research": ("research.",)}[_dk]
+                        "health.",), "research": ("research.",),
+                        "coding": ("coding.",),
+                        "design": ("design.",)}[_dk]
                     _recs = _rows(me, "receipts")
                     _keep = [r for r in _recs if not str(
                         r.get("action", "")).startswith(_acts)
@@ -13647,13 +14241,15 @@ def chat(message, session="", owner_key="", op_id=""):
                 removed = ([r["field"] for r in _memory_surface(me)["identity"]] +
                            [_fact_text(f) for f in _fact_list(me)] +
                            [k + " door" for k in
-                            ("research", "money", "health")
+                            ("research", "money", "health",
+                             "coding", "design")
                             if _rows(me, k)])
                 me["facts"], me["identity"] = [], {}
                 me["identity_since"], me["fact_history"] = {}, []
                 me["chat"] = []
                 for k in ("notes", "journal", "tasks", "reminders",
-                          "rules", "research", "money", "health"):
+                          "rules", "research", "money", "health",
+                          "coding", "design"):
                     me[k] = []  # wallet/born/scope retained, named in reply
                 me["money_floor"] = 0; me["life_plan_prev"] = []
                 me["capacity_minutes"] = 0
@@ -14101,7 +14697,7 @@ def chat(message, session="", owner_key="", op_id=""):
             nm = _safe_text(nm) if nm else ""
             reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
                    f"• Wallet ₦{me['wallet']['balance']:,} (play seed, not real money)\n"
-                   f"• Doors: money current {_doors_surface(me)['money']['current']} floor {_doors_surface(me)['money']['floor']:,}; health {_doors_surface(me)['health']['note']}; research {_doors_surface(me)['research']['status']}\n"
+                   f"• Doors: coding {_doors_surface(me)['coding']['entries']} artifact(s) not executed; design {_doors_surface(me)['design']['entries']} spec(s) no image; money current {_doors_surface(me)['money']['current']} floor {_doors_surface(me)['money']['floor']:,}; health {_doors_surface(me)['health']['note']}; research {_doors_surface(me)['research']['status']}\n"
                    f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
                    f"• Reminders held: {len(me['reminders'])}\n"
                    f"• I remember {len(me['facts'])} fact(s) about you.\n"
@@ -14588,7 +15184,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v31-doors17",
+                             "memory": "provenance-v1", "day": "today-board-v32-doors18",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
@@ -14603,7 +15199,7 @@ class H(BaseHTTPRequestHandler):
                              "evidence_bundle":
                                  "evidence-bundle-v1",
                              "doors":
-                                 "doors-v17-research-money-health-life",
+                                 "doors-v18-coding-design-research-money-health-life",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

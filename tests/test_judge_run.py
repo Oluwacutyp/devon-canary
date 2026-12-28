@@ -90,7 +90,7 @@ class JudgeRun(unittest.TestCase):
         self.assertIn("Judge first-run", app.HTML)
         self.assertIn("?demo=1", app.HTML)
         self.assertIn("seeded play credits", app.HTML)
-        self.assertIn("today-board-v31-doors17", open(
+        self.assertIn("today-board-v32-doors18", open(
             os.path.join(os.path.dirname(os.path.dirname(
                 os.path.abspath(__file__))), "app.py")).read())
 
