@@ -73,7 +73,7 @@ class OfflineSupport(unittest.TestCase):
         self.assertEqual(r["results"][0]["status"], "done")
         self.assertIn("96", r["results"][0]["reply"])
     def test_sw_and_ui_offline_support_surface(self):
-        self.assertIn("devon-v10", app.SW_JS)
+        self.assertIn("devon-v11", app.SW_JS)
         self.assertIn("/api/offline", app.SW_JS)      # SW flushes via sync endpoint
         self.assertIn("offlineBrain", app.HTML)       # local deterministic brain
         self.assertIn("devon-state-cache", app.HTML)  # cached state for offline

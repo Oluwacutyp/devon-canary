@@ -64,11 +64,11 @@ console.log("cache-v23 ok")"""
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-v23 ok",r.stdout)
  def test_switch_intent_and_sw_seq(self):
   self.assertIn('localStorage.getItem("devon-sw-intent")',SRC)
-  self.assertIn("if(_cur&&_cur.t>_t&&_cur.t-_t<=60000000)return;",SRC)
+  self.assertIn("if(_cur&&_cur.t>_t&&_cur.t-_t<=10000000",SRC)
   self.assertIn("else if(_ls!==null)return;",SRC)
-  self.assertIn("d.seq>_now+60000000",SRC)
+  self.assertIn("d.seq>_now+10000000",SRC)
   self.assertIn("d.seq<_ls",SRC)
-  self.assertIn("const C='devon-v10';",SRC)
+  self.assertIn("const C='devon-v11';",SRC)
  def test_health_v23(self):
   self.assertIn("sunset-multisidecar+cache-sanity+switch-intent-v23",SRC)
   self.assertIn("cacheClearOwn(_cs)",SRC)

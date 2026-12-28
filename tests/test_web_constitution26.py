@@ -14,10 +14,10 @@ global.window={addEventListener:()=>{}};global.document={addEventListener:()=>{}
 """
 class Web26(unittest.TestCase):
  def test_seq_window60(self):
-  self.assertIn("d.seq>_now+60000000",SRC)
+  self.assertIn("d.seq>_now+10000000",SRC)
   self.assertNotIn("300000000",SRC)
-  self.assertIn("_cur.t<=_t+60000000",SRC)
-  self.assertIn("const C='devon-v10';",SRC)
+  self.assertIn("_cur.t<=_t+10000000",SRC)
+  self.assertIn("const C='devon-v11';",SRC)
   self.assertIn("re-stamp: lock delay",SRC)
   self.assertIn("stale tab: newer tab owns cache",SRC)
   self.assertIn("unverified mint",SRC)
