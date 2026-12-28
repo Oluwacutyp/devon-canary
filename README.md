@@ -68,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (173 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (186 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -244,7 +244,7 @@ fixture sample content is labelled `fixture: true`.
 ## Demo polish — onboarding, empty states, unscripted robustness
 
 - **Onboarding** (`start onboarding`, health `day:
-  today-board-v8-rehearsal`, `onboarding: onboarding_v1`): one
+  today-board-v9-operator`, `onboarding: onboarding_v1`): one
   question at a time — name/city/timezone/language/pronouns/currency —
   bare answers learned with provenance + receipt, `skip` moves on
   (skipped named, never re-asked as missing), `stop onboarding`
@@ -274,7 +274,7 @@ fixture sample content is labelled `fixture: true`.
 ## Judge first-run, shareable reset, seed honesty
 
 - **Judge first-run** (`judge run`, `state.judge_run`, health
-  `day: today-board-v8-rehearsal`, `judge_run: judge-run-v1`): five
+  `day: today-board-v9-operator`, `judge_run: judge-run-v1`): five
   guided beats — teach → task+receipt → correction/rule → morning
   wake → proof — each earned only from real own-scope state
   (sanitized identity/facts, tasks, rules/history, recorded wakes,
@@ -299,7 +299,7 @@ fixture sample content is labelled `fixture: true`.
   run a judge-reset beat.
 
 - **Demo evidence script + mobile/a11y** (`demo script` chat,
-  `state.demo_script`, health `day: today-board-v8-rehearsal`,
+  `state.demo_script`, health `day: today-board-v9-operator`,
   `demo_script: demo-script-v1`, `a11y: mobile-a11y-v1`): the
   60-second judge script as data — five timed beats with exact
   say-lines, evidence to show, honest fallback per beat, preflight
@@ -313,7 +313,7 @@ fixture sample content is labelled `fixture: true`.
   v7 + script/a11y versions; demo_evidence runs a demo_script beat.
 
 - **Rehearsal recorder + submission packet** (`rehearsal` chat,
-  `state.rehearsal`, health `day: today-board-v8-rehearsal`,
+  `state.rehearsal`, health `day: today-board-v9-operator`,
   `rehearsal: rehearsal-recorder-v1`): canonical say-lines with
   per-beat execution ceilings (12/12/14/12/10s, not video duration) and the gate-first
   recorder command. `python3 tools/rehearse.py --expected-build
@@ -328,3 +328,17 @@ fixture sample content is labelled `fixture: true`.
   beats teach/task/correction_rule/morning/proof in the packet
   gate; head/tests filled at packaging, never stale-reused;
   prep only, never auto-submits/posts).
+
+- **Operator runbook + one-command gate** (`operator runbook` chat,
+  `state.operator`, health `day: today-board-v9-operator`,
+  `operator: operator-runbook-v1`, `docs/OPERATOR-RUNBOOK.md`):
+  `python3 tools/operator.py --expected-build <full-40 main head>
+  --receipt operator.json` gates once on the exact stamp (blocked
+  = exit 3, zero stages; unreachable = exit 1), then runs
+  live_walk → demo_evidence → rehearse against the same build,
+  stamp re-fetched after stages. Aggregate pass needs every stage;
+  `demo_ready` also needs demo+rehearsal ready with no blockers.
+  Receipt is a self-reported log (unkeyed hash, never proof alone);
+  `live_proven` only pinned Sprite host, localhost `local_proven`.
+  `--checklist` prints the redeploy checklist (env names only,
+  grants/cron hand steps) and runs/deploys nothing.

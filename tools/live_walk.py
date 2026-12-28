@@ -42,7 +42,15 @@ def _call(opener, method, url, payload=None, timeout=30):
     req = urllib.request.Request(url, data=data, method=method, headers={
         "content-type": "application/json", "user-agent": "devon-live-walk"})
     with opener(req, timeout=timeout) as r:
+        _guard_final(url, r.geturl() if hasattr(r,"geturl") else url)
         return json.loads(r.read(1_000_001).decode("utf-8"))
+
+def _origin(u):
+    p=urllib.parse.urlsplit(u)
+    return (p.scheme,(p.hostname or "").lower(),
+            p.port or (443 if p.scheme=="https" else 80))
+def _guard_final(url, final):
+    if _origin(url)!=_origin(final): raise ValueError("redirect_cross_origin")
 
 def run_walk(base, expected_build, opener=None, nonce=None):
     if not re.fullmatch(r"[0-9a-fA-F]{40}", str(expected_build or "")):
@@ -53,11 +61,14 @@ def run_walk(base, expected_build, opener=None, nonce=None):
         raise ValueError("bad_input:base (https required)")
     if parts.username or parts.password or parts.query or parts.fragment:
         raise ValueError("bad_input:base (no credentials/query)")
+    if parts.path not in ("", "/"):
+        raise ValueError("bad_input:base (root path only)")
     opener = opener or urllib.request.urlopen
     nonce = nonce or secrets.token_hex(4)
     name, city1, city2 = f"Walk{nonce}", f"Alpha{nonce}", f"Beta{nonce}"
     fact = f"my walk marker is {nonce}"
     beats = []
+    walk_blockers = []
     def beat(label, fn):
         t0 = time.monotonic()
         try: ok, detail = fn()
@@ -65,14 +76,23 @@ def run_walk(base, expected_build, opener=None, nonce=None):
         beats.append({"beat": label, "pass": bool(ok), "detail": str(detail)[:160],
                       "ms": round((time.monotonic() - t0) * 1000)})
         return ok
-    health = {}
-    try: health = _call(opener, "GET", base + "/api/health")
+    health, unreachable = {}, False
+    try:
+        health = _call(opener, "GET", base + "/api/health")
+        if not isinstance(health, dict):
+            health = {"error": "health_not_object"}
+    except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        # HTTPError is a URLError subclass but means reachable:
+        if isinstance(e, urllib.error.HTTPError):
+            health = {"error": "http_" + str(e.code)}
+        else:
+            health, unreachable = {"error": type(e).__name__}, True
     except Exception as e: health = {"error": type(e).__name__}
     gate = (health.get("build_sha") == expected
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v8-rehearsal"
+            and health.get("day") == "today-board-v9-operator"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
@@ -81,7 +101,8 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("seed") == "seed-honesty-v1"
             and health.get("demo_script") == "demo-script-v1"
             and health.get("a11y") == "mobile-a11y-v1"
-            and health.get("rehearsal") == "rehearsal-recorder-v1")
+            and health.get("rehearsal") == "rehearsal-recorder-v1"
+            and health.get("operator") == "operator-runbook-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -140,8 +161,14 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             chat(f"add task: morning {nonce}", sid["a"])
             w = chat("run my morning now", sid["a"])
             td = w["state"].get("today") or {}
-            honest = ((td.get("connector") or {}).get(
-                        "fresh_call_proven") is False)
+            conn = td.get("connector") or {}
+            # Repeat runs: a prior fresh call legitimately flips
+            # fresh_call_proven true — honest iff the timestamp
+            # agrees (false+no fresh_at, or true+fresh_at).
+            honest = ((conn.get("fresh_call_proven") is False
+                       and not conn.get("fresh_at"))
+                      or (conn.get("fresh_call_proven") is True
+                          and bool(conn.get("fresh_at"))))
             if not health.get("model_key"):
                 honest = honest and "fallback" in (td.get("brain") or {}).get("mode", "")
             return (w["tool"] == "proactive.wake"
@@ -191,7 +218,9 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             api = _call(opener, "POST", base + "/api/proof",
                         {"session": sid["a"]})
             payload = json.dumps(api)
+            nonlocal walk_blockers
             blockers = pf.get("blockers") or []
+            walk_blockers = [b for b in blockers if isinstance(b, str)]
             honest = ("brain_not_live" in blockers
                       if not health.get("model_key") else True)
             return (d["tool"] == "proof.drawer"
@@ -315,7 +344,8 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                           ("forget", forget),
                           ("judge_reset", judge_reset)]:
             beat(label, fn)
-    verdict = ("blocked_build_stamp" if not gate else
+    verdict = ("unreachable" if unreachable else
+               "blocked_build_stamp" if not gate else
                "pass" if all(b["pass"] for b in beats) else "fail")
     receipt = {"schema": "devon-live-walk/1",
                "at": datetime.datetime.now(datetime.timezone.utc)
@@ -326,10 +356,12 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                            "connector", "model_key", "memory", "day", "proof", "brain",
                            "automation", "automation_configured", "brain_contract")},
                "beats": beats, "verdict": verdict,
+               "demo_blockers": walk_blockers,
+               "demo_ready": verdict == "pass" and not walk_blockers,
                "local_proven": verdict == "pass"
                and _is_local(parts.hostname),
                "live_proven": verdict == "pass"
-               and not _is_local(parts.hostname)}
+               and parts.hostname == "devon-canary-camdj.sprites.app"}
     receipt["receipt_sha256"] = hashlib.sha256(json.dumps(
         receipt, sort_keys=True).encode()).hexdigest()
     return receipt
@@ -348,7 +380,7 @@ def main(argv=None):
     if a.receipt:
         with open(a.receipt, "w", encoding="utf-8") as f: f.write(text + "\n")
     print(text)
-    return {"pass": 0, "fail": 1, "blocked_build_stamp": 3}[receipt["verdict"]]
+    return {"pass": 0, "fail": 1, "unreachable": 1, "blocked_build_stamp": 3}[receipt["verdict"]]
 
 if __name__ == "__main__":
     raise SystemExit(main())

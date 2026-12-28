@@ -1,0 +1,61 @@
+# Operator runbook — redeploy + one-command gate
+
+Prep only. Nothing here deploys, posts, submits, signs up, or pays.
+Every hand step is death/Anu (grants/cron: death/Merlin). Landed ≠
+live: the Sprite must run the exact landed main head before any
+demo/post/submit.
+
+## One command (after redeploy)
+
+```sh
+python3 tools/operator.py \
+  --base https://devon-canary-camdj.sprites.app \
+  --expected-build <full-40 main head fetched at run time> \
+  --receipt operator.json
+python3 tools/operator.py --checklist   # print checklist, run nothing
+```
+
+Gate first, once: health `build_sha` == expected full-40,
+`build_exact: true`, `mock: false`, `day: today-board-v9-operator`,
+`operator: operator-runbook-v1`. Blocked stamp → verdict
+`blocked_build_stamp`, exit 3, **zero stages run**. Unreachable →
+exit 1, zero stages. Only then, in order: `live_walk` →
+`demo_evidence` → `rehearse`, same base + expected build, stamp
+re-fetched after stages (mid-run redeploy invalidates the pass).
+Aggregate pass requires every stage pass; `demo_ready` additionally
+requires all stages `demo_ready` with no blockers. Pass with
+blockers named is not demo_ready. **`demo_ready` is currently
+unreachable** until Merlin brain is live, the guest automation
+blocker can clear, and the demo beat stops requiring
+`brain_not_live` — aggregate pass with blockers named is today's
+ceiling, named not dressed.
+
+Receipt honesty: self-reported log — unkeyed hash detects accidental
+edits only, anyone can mint one, never proof alone.
+`live_proven` only for the pinned Sprite host with all stages
+passing; localhost is `local_proven`; other https is
+`unverified_host`. Expected build is operator-attested: source it
+from GitHub main at run time, never from a stale packet/receipt.
+
+## Redeploy checklist (operator hand steps)
+
+1. Fetch GitHub main head (full-40) at run time.
+2. Redeploy the Sprite to that exact head.
+3. Env names only (values never in chat/receipts):
+   `DEVON_BUILD_SHA=<full-40>`, `DEVON_OWNER_KEY` (`DEVON_MOCK` unset),
+   `DEVON_RECEIPT_KEY`, `DEVON_CANARY`.
+4. Brain/connector grants: scoped OpenRouter + GitHub connector
+   access with spend cap; credential stays off-Sprite.
+5. Automation: `DEVON_AUTOMATION=1` + strong
+   `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
+   `/api/automation/wake` with header + fresh nonce.
+6. Restart; confirm `/api/health` stamp exact, mock false, v9.
+7. Run the one command above. Exit 3 = do not record/post/submit.
+8. Only aggregate pass + `demo_ready: true`: record 60s in
+   `?demo=1` fresh guest (owner key off camera), post publicly
+   tagging @flydotio, submit before 11:59 PM Pacific Fri
+   2027-01-01 (target Dec 31), save post + submission URLs, keep
+   the Sprite alive through Jan 7.
+
+In-app surface: `operator runbook` chat / `state.operator`
+(plan only, `ran_in_app: false`, blockers named).

@@ -95,7 +95,7 @@ class FakeSprite:
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": True, "build_stamp": "configured",
                     "connector": "gateway", "model_key": False,
-                    "day": "today-board-v8-rehearsal", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "a11y": "mobile-a11y-v1",
+                    "day": "today-board-v9-operator", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v1", "a11y": "mobile-a11y-v1",
                     "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1",
                     "brain": "deterministic_fallback_no_model_key"}
         elif url.endswith("/api/proof"):
@@ -107,7 +107,7 @@ class FakeSprite:
             self.chats += 1
             d = json.loads(req.data.decode())
             body = app.chat(d["message"], d.get("session", ""))
-        elif url.endswith("sprite.example/") or url.endswith(":8080/"):
+        elif url.endswith("sprites.app/") or url.endswith("sprite.example/") or url.endswith(":8080/"):
             return io.BytesIO(app.HTML.encode())
         else: raise AssertionError(url)
         return io.BytesIO(json.dumps(body).encode())
@@ -131,7 +131,7 @@ class DemoEvidence(unittest.TestCase):
         os.environ["DEVON_BUILD_SHA"] = SHA
         app._gateway = "http://stub.invalid"
         try:
-            r = demo_evidence.run_demo("https://sprite.example", SHA,
+            r = demo_evidence.run_demo("https://devon-canary-camdj.sprites.app", SHA,
                                        opener=FakeSprite(), nonce="d1demo9")
         finally:
             app.MOCK, app.gh = old_mock, old_gh

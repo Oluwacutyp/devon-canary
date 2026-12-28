@@ -75,7 +75,15 @@ def _call(opener, method, url, payload=None, timeout=30):
         "content-type": "application/json",
         "user-agent": "devon-demo-evidence"})
     with opener(req, timeout=timeout) as r:
+        _guard_final(url, r.geturl() if hasattr(r,"geturl") else url)
         return json.loads(r.read(1_000_001).decode("utf-8"))
+
+def _origin(u):
+    p=urllib.parse.urlsplit(u)
+    return (p.scheme,(p.hostname or "").lower(),
+            p.port or (443 if p.scheme=="https" else 80))
+def _guard_final(url, final):
+    if _origin(url)!=_origin(final): raise ValueError("redirect_cross_origin")
 
 def run_demo(base, expected_build, opener=None, nonce=None):
     if not re.fullmatch(r"[0-9a-fA-F]{40}", str(expected_build or "")):
@@ -86,6 +94,8 @@ def run_demo(base, expected_build, opener=None, nonce=None):
         raise ValueError("bad_input:base (https required)")
     if parts.username or parts.password or parts.query or parts.fragment:
         raise ValueError("bad_input:base (no credentials/query)")
+    if parts.path not in ("", "/"):
+        raise ValueError("bad_input:base (root path only)")
     opener = opener or urllib.request.urlopen
     nonce = nonce or secrets.token_hex(4)
     beats = []
@@ -97,14 +107,23 @@ def run_demo(base, expected_build, opener=None, nonce=None):
                       "detail": str(detail)[:200],
                       "ms": round((time.monotonic() - t0) * 1000)})
         return ok
-    health = {}
-    try: health = _call(opener, "GET", base + "/api/health")
+    health, unreachable = {}, False
+    try:
+        health = _call(opener, "GET", base + "/api/health")
+        if not isinstance(health, dict):
+            health = {"error": "health_not_object"}
+    except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        # HTTPError is a URLError subclass but means reachable:
+        if isinstance(e, urllib.error.HTTPError):
+            health = {"error": "http_" + str(e.code)}
+        else:
+            health, unreachable = {"error": type(e).__name__}, True
     except Exception as e: health = {"error": type(e).__name__}
     gate = (health.get("build_sha") == expected
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v8-rehearsal"
+            and health.get("day") == "today-board-v9-operator"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
@@ -113,7 +132,8 @@ def run_demo(base, expected_build, opener=None, nonce=None):
             and health.get("seed") == "seed-honesty-v1"
             and health.get("demo_script") == "demo-script-v1"
             and health.get("a11y") == "mobile-a11y-v1"
-            and health.get("rehearsal") == "rehearsal-recorder-v1")
+            and health.get("rehearsal") == "rehearsal-recorder-v1"
+            and health.get("operator") == "operator-runbook-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} "
@@ -279,6 +299,7 @@ def run_demo(base, expected_build, opener=None, nonce=None):
             try:
                 req = urllib.request.Request(base + "/")
                 with opener(req, timeout=30) as r:
+                    _guard_final(base + "/", r.geturl() if hasattr(r, "geturl") else base + "/")
                     html = r.read(2_000_001).decode("utf-8", "replace")
             except Exception:
                 html = ""
@@ -299,7 +320,8 @@ def run_demo(base, expected_build, opener=None, nonce=None):
                    "fresh script earns judge 5/5, blockers named, HTML a11y"
         beat("demo_script", demo_script_beat)
 
-    verdict = ("blocked_build_stamp" if not gate else
+    verdict = ("unreachable" if unreachable else
+               "blocked_build_stamp" if not gate else
                "pass" if all(b["pass"] for b in beats) else "fail")
     local = _is_local(parts.hostname)
     receipt = {"schema": "devon-demo-evidence/1",
@@ -314,7 +336,7 @@ def run_demo(base, expected_build, opener=None, nonce=None):
                "demo_blockers": blockers,
                "demo_ready": verdict == "pass" and not blockers,
                "local_proven": verdict == "pass" and local,
-               "live_proven": verdict == "pass" and not local}
+               "live_proven": verdict == "pass" and parts.hostname == "devon-canary-camdj.sprites.app"}
     receipt["receipt_sha256"] = hashlib.sha256(json.dumps(
         receipt, sort_keys=True).encode()).hexdigest()
     return receipt
@@ -335,7 +357,7 @@ def main(argv=None):
         with open(a.receipt, "w", encoding="utf-8") as f:
             f.write(text + "\n")
     print(text)
-    return {"pass": 0, "fail": 1,
+    return {"pass": 0, "fail": 1, "unreachable": 1,
             "blocked_build_stamp": 3}[receipt["verdict"]]
 
 if __name__ == "__main__":

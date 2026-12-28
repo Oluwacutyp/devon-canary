@@ -66,8 +66,11 @@ def _call(opener, method, url, payload=None, timeout=30):
         "user-agent": "devon-rehearsal-recorder"})
     with opener(req, timeout=timeout) as r:
         final = r.geturl() if hasattr(r, "geturl") else url
-        a, b = urllib.parse.urlsplit(url), urllib.parse.urlsplit(final)
-        if (a.scheme, a.hostname) != (b.scheme, b.hostname):
+        def origin(u):
+            p = urllib.parse.urlsplit(u)
+            return (p.scheme, (p.hostname or "").lower(),
+                    p.port or (443 if p.scheme == "https" else 80))
+        if origin(url) != origin(final):
             raise ValueError("redirect_cross_origin")
         return json.loads(r.read(1_000_001).decode("utf-8"))
 
@@ -97,9 +100,10 @@ def run_rehearsal(base, expected_build, opener=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v8-rehearsal"
+            and health.get("day") == "today-board-v9-operator"
             and health.get("demo_script") == "demo-script-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
+            and health.get("operator") == "operator-runbook-v1"
             and health.get("judge_run") == "judge-run-v1"
             and health.get("proof") == "proof-drawer-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),

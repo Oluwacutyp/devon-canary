@@ -1692,6 +1692,7 @@ def proof_api(session="",owner_key=""):
             "judge_run": _judge_run(me, is_owner),
             "demo_script": _demo_script(me, is_owner),
             "rehearsal": _rehearsal_surface(me, is_owner),
+            "operator": _operator_surface(me, is_owner),
             "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
@@ -2324,6 +2325,53 @@ def _rehearsal_surface(me, is_owner=None):
                        "duration; rehearsal pass with blockers "
                        "named is not demo_ready")}
 
+def _operator_surface(me, is_owner=None):
+    """Operator runbook plan: one-command gate + redeploy checklist.
+    Plan only — nothing here deploys/posts/submits or claims a run
+    happened; env names only, never values; blockers carried from
+    the proof drawer; demo_ready only when blockers empty AND the
+    operator gate passes on a stamp-exact build."""
+    ds = _demo_script(me, is_owner)
+    return {"version": "operator-runbook-v1",
+            "scope": ds.get("scope", ""),
+            "one_command": ("python3 tools/operator.py --base "
+                            "https://devon-canary-camdj.sprites.app "
+                            "--expected-build <full-40 main head> "
+                            "--receipt operator.json"),
+            "stages": ["live_walk", "demo_evidence", "rehearse"],
+            "checklist": [
+                "fetch GitHub main head full-40 at run time; "
+                "never reuse a stale packet/receipt head",
+                "redeploy Sprite to that head (operator hand; "
+                "Devon never deploys herself)",
+                "env names only: DEVON_BUILD_SHA=<full-40>, "
+                "DEVON_OWNER_KEY, DEVON_RECEIPT_KEY, DEVON_CANARY "
+                "(values never in chat/receipts)",
+                "brain/connector grants scoped + spend cap, "
+                "credential off-Sprite (death/Merlin hand)",
+                "DEVON_AUTOMATION=1 + strong DEVON_AUTOMATION_KEY "
+                "+ Sprites cron wake (operator hand)",
+                "restart; health build_sha==main full-40, "
+                "build_exact true, mock false",
+                "run the one command; exit 3 = stamp blocked, "
+                "zero stages, do not record/post/submit",
+                "only aggregate pass + demo_ready: record ?demo=1 "
+                "fresh guest, post tagging @flydotio, submit, "
+                "save URLs"],
+            "blockers": ds["blockers"],
+            "blockers_empty": not ds["blockers"],
+            # Plan surface never claims readiness: only an operator
+            # gate pass on a stamp-exact build can earn it, and
+            # demo_ready is currently unreachable until Merlin
+            # brain is live + guest automation blocker can clear.
+            "demo_ready": False,
+            "ran_in_app": False,
+            "honest": ("plan only until tools/operator.py emits a "
+                       "receipt against a stamp-exact build; "
+                       "receipt is a self-reported log, never "
+                       "proof alone; pass with blockers named is "
+                       "not demo_ready; no deploy/post/submit "
+                       "from this surface")}
 def _reset_demo_home(me, scope):
     """Purge a GUEST home back to a fresh seeded-wallet blank.
     Returns residue list. Caller enforces guest-only + confirm.
@@ -2396,6 +2444,7 @@ def demo_reset_api(session="", owner_key="", confirm=""):
                  "judge_run": _judge_run(me, False),
                  "demo_script": _demo_script(me, False),
                  "rehearsal": _rehearsal_surface(me, False),
+                 "operator": _operator_surface(me, False),
                  "state": state,
                  "honest": ("PARTIAL reset: residue remains "
                             f"({', '.join(residue)}), tool registry "
@@ -2961,6 +3010,7 @@ def chat(message, session="", owner_key="", op_id=""):
                              "judge_run": _judge_run(me, is_owner),
             "demo_script": _demo_script(me, is_owner),
             "rehearsal": _rehearsal_surface(me, is_owner),
+            "operator": _operator_surface(me, is_owner),
                              "seed": _seed_surface(me),
                              "today": _today_board(me),
                              "model_key": MODEL_KEY, "mock": MOCK,
@@ -2976,6 +3026,17 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.match(r"(operator runbook|operator|redeploy "
+                      r"checklist|runbook)\b", low):
+            op = _operator_surface(me, is_owner); m = None
+            lines = [f"Operator runbook (plan, not a run; "
+                     f"demo_ready={op['demo_ready']}; stages "
+                     f"{' + '.join(op['stages'])}):",
+                     "One command: " + op["one_command"]]
+            lines += [f"{i}. {s}" for i, s in
+                      enumerate(op["checklist"], 1)]
+            lines.append(op["honest"])
+            reply, tool = "\n".join(lines), "demo.operator"
         elif re.match(r"(rehearsal|rehearse demo)\b", low):
             rh = _rehearsal_surface(me, is_owner); m = None
             lines = [f"Rehearsal recorder (plan, not a recording; "
@@ -3790,6 +3851,7 @@ def chat(message, session="", owner_key="", op_id=""):
                "judge_run":_judge_run(me, is_owner),
             "demo_script":_demo_script(me, is_owner),
             "rehearsal":_rehearsal_surface(me, is_owner),
+            "operator":_operator_surface(me, is_owner),
                "seed":_seed_surface(me),
                "today":_today_board(me),
                "key_rejected": bool(owner_key) and not is_owner,
@@ -3817,6 +3879,7 @@ def personal_state(session="", owner_key=""):
             "judge_run":_judge_run(me, is_owner),
             "demo_script":_demo_script(me, is_owner),
             "rehearsal":_rehearsal_surface(me, is_owner),
+            "operator":_operator_surface(me, is_owner),
             "seed":_seed_surface(me),
             "today":_today_board(me),
             "key_rejected": bool(owner_key) and not is_owner,
@@ -4111,10 +4174,11 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v8-rehearsal",
+                             "memory": "provenance-v1", "day": "today-board-v9-operator",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
+                             "operator": "operator-runbook-v1",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

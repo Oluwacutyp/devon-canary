@@ -56,7 +56,7 @@ class FakeSprite:
         if url.endswith("/api/health"):
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": self.exact, "build_stamp": "configured", "connector": "gateway",
-                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v8-rehearsal", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "a11y": "mobile-a11y-v1", "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1"}
+                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v9-operator", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v1", "a11y": "mobile-a11y-v1", "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1"}
         elif url.endswith("/api/proof"):
             d = json.loads(req.data.decode()) if req.data else {}
             body = app.proof_api(d.get("session", ""))
@@ -100,7 +100,7 @@ class LiveWalk(unittest.TestCase):
              "forks_count": 0, "private": False}]
         app.gh = _gh
         try:
-            r = live_walk.run_walk("https://sprite.example", SHA,
+            r = live_walk.run_walk("https://devon-canary-camdj.sprites.app", SHA,
                                    opener=FakeSprite(), nonce="t1")
         finally:
             app.MOCK, app.gh = old_mock, old_gh
