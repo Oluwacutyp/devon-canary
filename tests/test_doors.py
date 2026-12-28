@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v8-research-money-health-life")
+                         "doors-v9-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v22-doors8"', src)
-        self.assertIn('"doors-v8-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v23-doors9"', src)
+        self.assertIn('"doors-v9-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -1393,3 +1393,204 @@ class Doors8Breaker(unittest.TestCase):
                          ["tool"], "life.refused")
         self.assertEqual(self.say("task alpha due today")["tool"],
                          "life.task_deadline")
+
+class Doors9(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_receivable_ledger(self):
+        self.assertEqual(self.say("lent ada 20000")["tool"],
+                         "money.receivable")
+        self.assertEqual(self.say("lent ada 20000")["tool"],
+                         "money.dedupe")
+        r = self.say("collect ada 5000")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["current"], mm["total_receivable"],
+                          mm["net_position"]), (85000, 15000, 100000))
+        self.assertEqual(self.say("ada repaid me 5000")["tool"],
+                         "money.receivable_payment")
+        self.assertEqual(self.say("collect ada 99999")["tool"],
+                         "money.refused")
+        r = self.say("can i afford keyboard 45000")
+        self.assertIn("receivable 10,000", r["reply"])
+        self.assertIn("net position after purchase 55,000",
+                      r["reply"])
+        self.assertIn("collect from ada",
+                      str(r["state"]["doors"]["life"]["next_moves"]))
+        self.say("undo collect")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["current"], mm["total_receivable"]),
+                         (85000, 15000))
+        self.assertIn("Undo blocked", self.say("undo lent ada")["reply"])
+        self.say("undo collect")
+        self.say("undo lent ada")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["current"], mm["total_receivable"]),
+                         (100000, 0))
+    def test_research_blocks_critical(self):
+        for q in ("alpha topic", "beta topic", "gamma topic"):
+            self.say("research " + q)
+        self.say("research beta topic blocks alpha topic")
+        r = self.say("research gamma topic blocks beta topic")
+        res = r["state"]["doors"]["research"]
+        self.assertEqual(res["critical_path"],
+                         ["gamma topic", "beta topic", "alpha topic"])
+        self.assertEqual(res["critical_path_depth"], 2)
+        self.assertEqual(res["unblock_first"], "gamma topic")
+        self.assertEqual(
+            self.say("research alpha topic blocks gamma topic")
+            ["tool"], "research.refused")
+        self.assertIn("research unblock first: gamma topic",
+                      str(r["state"]["doors"]["life"]["next_moves"]))
+    def test_respiratory(self):
+        self.assertEqual(self.say("respiratory rate 16")["tool"],
+                         "health.respiratory_rate")
+        r = self.say("breathing rate 18")
+        h = r["state"]["doors"]["health"]
+        self.assertEqual((h["respiratory_rate_latest"],
+                          h["respiratory_rate_avg_recent"]),
+                         (18, 17.0))
+        self.assertEqual(self.say("respiratory rate 99")["tool"],
+                         "health.refused")
+        self.say("undo respiratory 18")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["respiratory_rate_latest"], 16)
+        self.say("forget respiratory")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["respiratory_rate_latest"])
+    def test_task_dependency(self):
+        for t in ("alpha", "beta", "gamma"):
+            self.say("add task " + t)
+        self.say("task alpha depends on beta")
+        self.say("task beta blocked by gamma")
+        self.assertEqual(
+            self.say("task gamma depends on alpha")["tool"],
+            "life.refused")
+        self.say("task alpha takes 60 minutes")
+        self.say("capacity today 30 minutes")
+        r = self.say("plan my day")
+        life = r["state"]["doors"]["life"]
+        self.assertEqual(sorted(x["text"]
+                                for x in life["blocked_tasks"]),
+                         ["alpha", "beta"])
+        self.assertEqual(life["ready_estimate_minutes"], 0)
+        self.assertFalse(life["over_capacity"])
+        self.assertIn("gamma", r["reply"].split("Open tasks:")[1]
+                      .split(".")[0].split(",")[0])
+        self.assertEqual(
+            self.say("task alpha clear dependency")["tool"],
+            "life.task_dependency_clear")
+        self.say("undo blocked")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(len(life["blocked_tasks"]), 2)
+        self.say("forget task dependency")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["blocked_tasks"], [])
+    def test_rule_guards_doors9(self):
+        self.say("never lend money")
+        self.assertEqual(self.say("lent ada 1000")["tool"],
+                         "rules.blocked")
+        self.say("lent ada 1000")  # still blocked, no row
+        self.assertEqual(self.say("collect ada 1000")["tool"],
+                         "money.refused")
+        self.say("never log respiratory")
+        self.assertEqual(self.say("respiratory rate 16")["tool"],
+                         "rules.blocked")
+        self.say("add task alpha"); self.say("add task beta")
+        self.say("never research dependency")
+        self.assertEqual(
+            self.say("task alpha depends on beta")["tool"],
+            "life.task_dependency")
+    def test_sanitize_doors9_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "respiratory_rate",
+                        "text": "respiratory rate 16.5",
+                        "value": 16.5, "id": "abcd1234"},
+                       {"kind": "respiratory_rate",
+                        "text": "respiratory rate 16",
+                        "value": 16, "id": "abcd5678"}],
+            "money": [{"kind": "receivable", "label": "ada",
+                       "amount": 20000, "id": "abcd9012"},
+                      {"kind": "receivable_payment",
+                       "label": "ada", "amount": 25000,
+                       "id": "abcd3456"}],
+            "tasks": [{"text": "alpha", "depends_on": "alpha"},
+                      {"text": "beta", "depends_on": "alpha"}]},
+            "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me)
+        self.assertEqual((mm["total_receivable"],
+                          mm["receivable_overpaid"]), (0, 5000))
+        self.assertEqual(me["tasks"][0]["depends_on"], "")
+        self.assertEqual(me["tasks"][1]["depends_on"], "alpha")
+
+class Doors9Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_breaker_fixes(self):
+        for q in ("alpha topic", "beta topic"):
+            self.say("research " + q)
+        self.assertEqual(
+            self.say("research alpha topic blocks beta topic?")
+            ["tool"], "doors.refused-compound")
+        self.assertEqual(
+            self.say("research alpha topic depends on beta topic?")
+            ["tool"], "doors.refused-compound")
+        self.say("add task alpha"); self.say("add task beta")
+        self.say("never task dependency")
+        self.assertEqual(
+            self.say("research alpha topic blocks beta topic")
+            ["tool"], "research.dependency")
+        self.assertEqual(
+            self.say("task alpha depends on beta")["tool"],
+            "rules.blocked")
+        self.say("forget rule never task dependency")
+        self.say("task alpha depends on beta")
+        self.say("never dependency")
+        self.assertEqual(
+            self.say("research beta topic clear dependency")
+            ["tool"], "research.dependency_clear")
+        self.assertEqual(
+            self.say("task alpha clear dependency")["tool"],
+            "life.task_dependency_clear")
+        self.say("forget rule never dependency")
+        self.say("lent adam 10000")
+        self.say("undo lent ada")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["total_receivable"], 10000)
+        self.say("undo lent adam 1000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["total_receivable"], 10000)
+        self.say("collect adam 5000")
+        self.say("undo collect adam 500")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["total_receivable"], 5000)
+        self.say("forget collect adam")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["total_receivable"], mm["current"]),
+                         (10000, 90000))
+        self.say("lent ada lovelace 10000")
+        self.say("lent ada wong 20000")
+        r = self.say("forget lent ada")
+        self.assertNotIn("Forgotten", r["reply"])
+        self.assertEqual(
+            r["state"]["doors"]["money"]["total_receivable"],
+            40000)
+        self.assertEqual(
+            self.say("lent ada 20000; slept 5 hours")["tool"],
+            "doors.refused-compound")
+        self.assertEqual(
+            self.say("respiratory rate 16; slept 5 hours")
+            ["tool"], "doors.refused-compound")
+        self.say("task alpha depends on beta")
+        self.say("task alpha takes 60 minutes")
+        r = self.say("capacity today 30 minutes")
+        self.assertIn("ready estimates 0", r["reply"])
+        self.assertIn("blocked excluded", r["reply"])
+        self.say("defer task beta to tomorrow")
+        r = self.say("plan my day")
+        self.assertNotIn("Do: alpha", r["reply"])
+        self.assertIn("Unblock alpha", r["reply"])

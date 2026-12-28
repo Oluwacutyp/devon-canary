@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v22 doors8)
+# Doors — research / money / health / life-day (v23 doors9)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v22-doors8`,
-`doors: doors-v8-research-money-health-life`. State: `state.doors`,
+`day: today-board-v23-doors9`,
+`doors: doors-v9-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -201,3 +201,30 @@ average, tracking not diagnosis, no threshold verdict). Life:
 ambiguous, overdue conflict + next move once passed/near,
 undo/forget precise). Rule guard, compound/question/subject/
 future guards extended for all four.
+
+## Doors9 additions
+
+Money: `lent ada 20000` / `collect ada 5000` (also
+`ada repaid me 5000`) receivable ledger — owed-to-you =
+original − collected, over-collect refused named, exact-duplicate
+lent deduped, lent logs expense and collect logs income so cash
+moves once, `receivables/total_receivable/receivable_overpaid`
+surfaced, net position = current − debt + receivable (receivable
+named not cash until collected, afford reply names it), collect
+next move, undo lent blocked while collections exist (no orphan
+cash row), forget receivable precise incl. lent/collect residue
+and receipt purge; seed excluded. Research: `research X blocks Y`
+inverse dependency exact-or-ambiguous, self/cycle refused,
+`critical_path`/`critical_path_depth`/`unblock_first` surfaced +
+unblock-first next move, still
+`research_unavailable_no_source_door`, never faked. Health:
+`respiratory rate 16` / `breathing rate 18` (4–60/min, latest +
+48h average, tracking not diagnosis, no threshold verdict).
+Life: `task alpha depends on beta` / `task alpha blocked by beta`
+exact-or-ambiguous, self/cycle refused, `blocked_tasks` surface,
+plan orders blockers first (topological), capacity counts ready
+(non-blocked) estimates (`ready_estimate_minutes`), blocked +
+deadline conflict, unblock next move, `task alpha clear
+dependency`, undo/forget precise. Rule guard split lent vs
+collect and research vs task dependency; compound/question/
+subject/future guards extended for all four.
