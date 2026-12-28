@@ -977,6 +977,7 @@ def groq_chat(me, msg, max_tokens=800):
               "this one user. Be direct, warm, useful; plan then act with "
               "the tools you have (memory, tasks, GitHub, weather, news, "
               "calc, wallet). Never invent tool results. When you offer next steps, end with 'What would you like to do next?' then 2-4 short bullet options (each a complete tappable request, no numbering) -- the UI renders them as buttons. What you know "
+              f"Reply in language code {ident.get('language') or 'en'} unless the user writes another language; use {ident.get('currency') or 'their currency'} for money, {(me.get('settings') or {}).get('units','metric')} units, {(me.get('settings') or {}).get('style','balanced')} reply style, and their country/state/city context. "
               f"about this user: identity={json.dumps(ident)} "
               f"facts={json.dumps(facts)} open_tasks={json.dumps(tasks)}")
     history = [{"role": r, "content": clean_reply(c) if r == "assistant" else c}
@@ -1190,7 +1191,8 @@ def _blank():
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
                       "ankle":[],"cadence":None,"rules":[]},
             "settings":{"theme":"aurora","style":"balanced","voice":True,
-                        "suggestions":True,"reduced_motion":False},
+                        "suggestions":True,"reduced_motion":False,"notifications":False,
+                        "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
             "born":""}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
@@ -1819,6 +1821,160 @@ def artifacts_action(action, session="", owner_key="", artifact_id="", title="",
             raise ValueError("unknown artifact action")
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope))
+
+# --- Locale: real country/state/city/language/timezone catalogs ---
+# Compact rows: code|name|currency|primary tz|languages|states(; separated, optional)
+_COUNTRY_ROWS = """NG|Nigeria|NGN|Africa/Lagos|en,yo,ha,ig|Abia;Adamawa;Akwa Ibom;Anambra;Bauchi;Bayelsa;Benue;Borno;Cross River;Delta;Ebonyi;Edo;Ekiti;Enugu;FCT - Abuja;Gombe;Imo;Jigawa;Kaduna;Kano;Katsina;Kebbi;Kogi;Kwara;Lagos;Nasarawa;Niger;Ogun;Ondo;Osun;Oyo;Plateau;Rivers;Sokoto;Taraba;Yobe;Zamfara
+GH|Ghana|GHS|Africa/Accra|en,ak,ee|Greater Accra;Ashanti;Western;Eastern;Central;Volta;Northern;Upper East;Upper West;Bono;Bono East;Ahafo;Oti;Savannah;North East;Western North
+KE|Kenya|KES|Africa/Nairobi|en,sw|Nairobi;Mombasa;Kisumu;Nakuru;Eldoret;Kiambu;Machakos;Kajiado;Nyeri;Meru;Kakamega;Kisii;Garissa;Turkana
+ZA|South Africa|ZAR|Africa/Johannesburg|en,zu,xh,af|Gauteng;Western Cape;KwaZulu-Natal;Eastern Cape;Free State;Limpopo;Mpumalanga;North West;Northern Cape
+EG|Egypt|EGP|Africa/Cairo|ar,en|Cairo;Giza;Alexandria;Dakahlia;Red Sea;Beheira;Faiyum;Gharbia;Ismailia;Monufia;Minya;Qalyubia;New Valley;Suez;Aswan;Assiut;Beni Suef;Port Said;Damietta;Sharkia;South Sinai;Kafr El Sheikh;Matrouh;Luxor;Qena;North Sinai;Sohag
+MA|Morocco|MAD|Africa/Casablanca|ar,fr|Casablanca-Settat;Rabat-Salé-Kénitra;Marrakech-Safi;Fès-Meknès;Tanger-Tetouan-Al Hoceima;Souss-Massa;Oriental;Béni Mellal-Khénifra;Drâa-Tafilalet;Guelmim-Oued Noun;Laâyoune-Sakia El Hamra;Dakhla-Oued Ed-Dahab
+DZ|Algeria|DZD|Africa/Algiers|ar,fr|Algiers;Oran;Constantine;Annaba;Blida;Tlemcen;Ouargla;Béjaïa;Sétif
+TN|Tunisia|TND|Africa/Tunis|ar,fr|Tunis;Ariana;Ben Arous;Manouba;Sfax;Sousse;Monastir;Gabès
+ET|Ethiopia|ETB|Africa/Addis_Ababa|am,en|Oromia;Amhara;Tigray;Sidama;Somali;Afar;Harari;Gambela;Benishangul-Gumuz;South West Ethiopia;Central Ethiopia;South Ethiopia;Addis Ababa;Dire Dawa
+TZ|Tanzania|TZS|Africa/Dar_es_Salaam|sw,en|Dar es Salaam;Mwanza;Arusha;Dodoma;Mbeya;Morogoro;Tanga;Zanzibar
+UG|Uganda|UGX|Africa/Kampala|en,sw|Central;Eastern;Northern;Western;Kampala
+CI|Côte d'Ivoire|XOF|Africa/Abidjan|fr|Abidjan;Yamoussoukro;Bouaké;Daloa;San Pedro
+CM|Cameroon|XAF|Africa/Douala|fr,en|Centre;Littoral;West;Northwest;Southwest;Adamawa;East;Far North;North;South
+SN|Senegal|XOF|Africa/Dakar|fr,wo|Dakar;Thiès;Saint-Louis;Diourbel;Kaolack
+ML|Mali|XOF|Africa/Bamako|fr,bm|Bamako;Sikasso;Ségou;Kayes;Koulikoro
+BF|Burkina Faso|XOF|Africa/Ouagadougou|fr|Centre;Hauts-Bassins;Centre-Ouest;Boucle du Mouhoun
+AO|Angola|AOA|Africa/Luanda|pt|Luanda;Benguela;Huíla;Cabinda;Huambo
+MZ|Mozambique|MZN|Africa/Maputo|pt|Maputo;Sofala;Nampula;Zambezia;Tete
+ZM|Zambia|ZMW|Africa/Lusaka|en| Lusaka;Copperbelt;Southern;Eastern;Central
+ZW|Zimbabwe|USD|Africa/Harare|en,sn,nd|Harare;Bulawayo;Manicaland;Mashonaland Central;Mashonaland East;Mashonaland West;Masvingo;Matabeleland North;Matabeleland South;Midlands
+RW|Rwanda|RWF|Africa/Kigali|rw,en,fr|Kigali;Northern;Southern;Eastern;Western
+US|United States|USD|America/New_York|en,es|Alabama;Alaska;Arizona;Arkansas;California;Colorado;Connecticut;Delaware;District of Columbia;Florida;Georgia;Hawaii;Idaho;Illinois;Indiana;Iowa;Kansas;Kentucky;Louisiana;Maine;Maryland;Massachusetts;Michigan;Minnesota;Mississippi;Missouri;Montana;Nebraska;Nevada;New Hampshire;New Jersey;New Mexico;New York;North Carolina;North Dakota;Ohio;Oklahoma;Oregon;Pennsylvania;Rhode Island;South Carolina;South Dakota;Tennessee;Texas;Utah;Vermont;Virginia;Washington;West Virginia;Wisconsin;Wyoming
+CA|Canada|CAD|America/Toronto|en,fr|Alberta;British Columbia;Manitoba;New Brunswick;Newfoundland and Labrador;Nova Scotia;Ontario;Prince Edward Island;Quebec;Saskatchewan;Northwest Territories;Nunavut;Yukon
+MX|Mexico|MXN|America/Mexico_City|es|Mexico City;Jalisco;Nuevo León;Puebla;Guanajuato;Veracruz;Yucatán;Quintana Roo;Baja California;Chihuahua
+BR|Brazil|BRL|America/Sao_Paulo|pt|São Paulo;Rio de Janeiro;Minas Gerais;Bahia;Paraná;Rio Grande do Sul;Pernambuco;Ceará;Pará;Santa Catarina;Goiás;Maranhão;Amazonas;Distrito Federal
+AR|Argentina|ARS|America/Argentina/Buenos_Aires|es|Buenos Aires;Córdoba;Santa Fe;Mendoza;Tucumán;Salta
+CL|Chile|CLP|America/Santiago|es|Santiago;Valparaíso;Biobío;Antofagasta;La Araucanía
+CO|Colombia|COP|America/Bogota|es|Bogotá;Antioquia;Valle del Cauca;Atlántico;Santander
+PE|Peru|PEN|America/Lima|es,qu|Arequipa;Cusco;La Libertad;Lima;Piura
+GB|United Kingdom|GBP|Europe/London|en|England;Scotland;Wales;Northern Ireland
+IE|Ireland|EUR|Europe/Dublin|en,ga|Leinster;Munster;Connacht;Ulster
+FR|France|EUR|Europe/Paris|fr|Île-de-France;Auvergne-Rhône-Alpes;Hauts-de-France;Nouvelle-Aquitaine;Occitanie;Grand Est;Provence-Alpes-Côte d'Azur;Pays de la Loire;Bretagne;Normandie
+DE|Germany|EUR|Europe/Berlin|de|Bavaria;Baden-Württemberg;North Rhine-Westphalia;Berlin;Hamburg;Hesse;Saxony;Lower Saxony
+ES|Spain|EUR|Europe/Madrid|es,ca,gl,eu|Andalusia;Catalonia;Madrid;Valencia;Galicia;Castile and León;Basque Country;Canary Islands
+PT|Portugal|EUR|Europe/Lisbon|pt|Lisbon;Porto;Braga;Coimbra;Faro;Aveiro
+IT|Italy|EUR|Europe/Rome|it|Lombardy;Lazio;Campania;Sicily;Veneto;Emilia-Romagna;Piedmont;Apulia;Tuscany
+NL|Netherlands|EUR|Europe/Amsterdam|nl|North Holland;South Holland;Utrecht;North Brabant;Gelderland
+BE|Belgium|EUR|Europe/Brussels|nl,fr,de|Flanders;Wallonia;Brussels
+CH|Switzerland|CHF|Europe/Zurich|de,fr,it|Zurich;Bern;Vaud;Aargau;St. Gallen;Geneva
+AT|Austria|EUR|Europe/Vienna|de|Vienna;Lower Austria;Upper Austria;Styria;Tyrol
+SE|Sweden|SEK|Europe/Stockholm|sv|Stockholm;Västra Götaland;Skåne;Uppsala
+NO|Norway|NOK|Europe/Oslo|no|Oslo;Viken;Vestland;Trøndelag;Rogaland
+DK|Denmark|DKK|Europe/Copenhagen|da|Capital Region;Central Denmark;Southern Denmark;North Denmark;Zealand
+FI|Finland|EUR|Europe/Helsinki|fi,sv|Uusimaa;Pirkanmaa;Southwest Finland;North Ostrobothnia
+PL|Poland|PLN|Europe/Warsaw|pl|Masovia;Silesia;Greater Poland;Lesser Poland;Lower Silesia
+CZ|Czechia|CZK|Europe/Prague|cs|Prague;Central Bohemia;South Moravia;Moravian-Silesian
+GR|Greece|EUR|Europe/Athens|el|Attica;Central Macedonia;Thessaly;Crete
+TR|Türkiye|TRY|Europe/Istanbul|tr|Istanbul;Ankara;Izmir;Bursa;Antalya
+UA|Ukraine|UAH|Europe/Kyiv|uk|Kyiv;Lviv;Odesa;Dnipro;Kharkiv
+RU|Russia|RUB|Europe/Moscow|ru|Moscow;Saint Petersburg;Novosibirsk;Yekaterinburg;Kazan
+SA|Saudi Arabia|SAR|Asia/Riyadh|ar|Riyadh;Makkah;Eastern Province;Madinah;Asir
+AE|United Arab Emirates|AED|Asia/Dubai|ar,en|Dubai;Abu Dhabi;Sharjah;Ajman;Ras Al Khaimah;Fujairah;Umm Al Quwain
+QA|Qatar|QAR|Asia/Qatar|ar,en|Doha;Al Rayyan;Al Wakrah;Al Khor
+KW|Kuwait|KWD|Asia/Kuwait|ar,en|Capital;Hawalli;Farwaniya;Ahmadi;Jahra;Mubarak Al-Kabeer
+IL|Israel|ILS|Asia/Jerusalem|he,ar,en|Jerusalem;Tel Aviv;Haifa;Central;Southern;Northern
+IR|Iran|IRR|Asia/Tehran|fa|Tehran;Isfahan;Fars;Razavi Khorasan;Khuzestan
+IQ|Iraq|IQD|Asia/Baghdad|ar,ku|Baghdad;Basra;Erbil;Nineveh;Najaf
+PK|Pakistan|PKR|Asia/Karachi|ur,en|Punjab;Sindh;Khyber Pakhtunkhwa;Balochistan;Islamabad
+IN|India|INR|Asia/Kolkata|hi,en,bn,te,mr,ta,ur,gu,kn,ml,pa|Andhra Pradesh;Arunachal Pradesh;Assam;Bihar;Chhattisgarh;Goa;Gujarat;Haryana;Himachal Pradesh;Jharkhand;Karnataka;Kerala;Madhya Pradesh;Maharashtra;Manipur;Meghalaya;Mizoram;Nagaland;Odisha;Punjab;Rajasthan;Sikkim;Tamil Nadu;Telangana;Tripura;Uttar Pradesh;Uttarakhand;West Bengal;Delhi;Jammu and Kashmir;Ladakh;Puducherry
+BD|Bangladesh|BDT|Asia/Dhaka|bn,en|Dhaka;Chattogram;Khulna;Rajshahi;Barishal;Sylhet;Rangpur;Mymensingh
+LK|Sri Lanka|LKR|Asia/Colombo|si,ta,en|Western;Central;Southern;Northern;Eastern
+NP|Nepal|NPR|Asia/Kathmandu|ne,en|Bagmati;Gandaki;Lumbini;Koshi;Madhesh
+CN|China|CNY|Asia/Shanghai|zh|Beijing;Shanghai;Guangdong;Jiangsu;Zhejiang;Sichuan;Hubei;Hunan;Fujian;Shandong
+JP|Japan|JPY|Asia/Tokyo|ja|Tokyo;Osaka;Kyoto;Hokkaido;Aichi;Fukuoka;Kanagawa
+KR|South Korea|KRW|Asia/Seoul|ko|Seoul;Busan;Incheon;Daegu;Gyeonggi
+TW|Taiwan|TWD|Asia/Taipei|zh|Taipei;New Taipei;Taichung;Kaohsiung;Tainan
+HK|Hong Kong|HKD|Asia/Hong_Kong|zh,en|Hong Kong Island;Kowloon;New Territories
+SG|Singapore|SGD|Asia/Singapore|en,zh,ms,ta|Central;East;North;North-East;West
+MY|Malaysia|MYR|Asia/Kuala_Lumpur|ms,en,zh,ta|Kuala Lumpur;Selangor;Johor;Penang;Sabah;Sarawak;Perak
+ID|Indonesia|IDR|Asia/Jakarta|id|Jakarta;West Java;East Java;Central Java;Bali;North Sumatra;South Sulawesi
+TH|Thailand|THB|Asia/Bangkok|th|Bangkok;Chiang Mai;Phuket;Khon Kaen;Nakhon Ratchasima
+VN|Vietnam|VND|Asia/Ho_Chi_Minh|vi|Ho Chi Minh City;Hanoi;Da Nang;Hai Phong;Can Tho
+PH|Philippines|PHP|Asia/Manila|en,tl|Metro Manila;Cebu;Davao;Calabarzon;Central Luzon
+MM|Myanmar|MMK|Asia/Yangon|my|Yangon;Mandalay;Naypyidaw;Shan;Sagaing
+KH|Cambodia|KHR|Asia/Phnom_Penh|km|Phnom Penh;Siem Reap;Battambang;Preah Sihanouk
+AU|Australia|AUD|Australia/Sydney|en|New South Wales;Victoria;Queensland;Western Australia;South Australia;Tasmania;Australian Capital Territory;Northern Territory
+NZ|New Zealand|NZD|Pacific/Auckland|en,mi|Auckland;Wellington;Canterbury;Waikato;Bay of Plenty
+FJ|Fiji|FJD|Pacific/Fiji|en,fj|Central;Western;Northern;Eastern
+JM|Jamaica|JMD|America/Jamaica|en|Kingston;St Andrew;St Catherine;St James;Clarendon
+TT|Trinidad and Tobago|TTD|America/Port_of_Spain|en|Port of Spain;San Fernando;Chaguanas;Arima
+GY|Guyana|GYD|America/Guyana|en|Demerara-Mahaica;East Berbice-Corentyne;Essequibo Islands-West Demerara
+BS|Bahamas|BSD|America/Nassau|en|New Providence;Grand Bahama;Abaco;Eleuthera
+BB|Barbados|BBD|America/Barbados|en|Saint Michael;Christ Church;Saint Philip;Saint James
+IS|Iceland|ISK|Atlantic/Reykjavik|is|Capital Region;Southern;Western;Northern;Eastern
+MT|Malta|EUR|Europe/Malta|mt,en|Malta;Gozo
+CY|Cyprus|EUR|Asia/Nicosia|el,tr,en|Nicosia;Limassol;Larnaca;Famagusta;Paphos
+EE|Estonia|EUR|Europe/Tallinn|et|Harju;Tartu;Ida-Viru;Pärnu
+LV|Latvia|EUR|Europe/Riga|lv|Riga;Vidzeme;Latgale;Kurzeme;Zemgale
+LT|Lithuania|EUR|Europe/Vilnius|lt|Vilnius;Kaunas;Klaipėda;Šiauliai
+SK|Slovakia|EUR|Europe/Bratislava|sk|Bratislava;Košice;Prešov;Žilina
+SI|Slovenia|EUR|Europe/Ljubljana|sl|Ljubljana;Maribor;Celje;Kranj
+HR|Croatia|EUR|Europe/Zagreb|hr|Zagreb;Split-Dalmatia;Primorje-Gorski Kotar;Osijek-Baranja
+RS|Serbia|RSD|Europe/Belgrade|sr|Belgrade;Vojvodina;Šumadija;Southern and Eastern Serbia
+BA|Bosnia and Herzegovina|BAM|Europe/Sarajevo|bs,hr,sr|Federation of Bosnia and Herzegovina;Republika Srpska;Brčko District
+ME|Montenegro|EUR|Europe/Podgorica|cnr|Podgorica;Nikšić;Herceg Novi;Bar
+AL|Albania|ALL|Europe/Tirane|sq|Tirana;Durrës;Vlorë;Shkodër
+MK|North Macedonia|MKD|Europe/Skopje|mk|Skopje;Bitola;Kumanovo;Prilep
+BG|Bulgaria|BGN|Europe/Sofia|bg|Sofia;Plovdiv;Varna;Burgas
+RO|Romania|RON|Europe/Bucharest|ro|Bucharest;Cluj;Timiș;Iași;Constanța
+HU|Hungary|HUF|Europe/Budapest|hu|Budapest;Pest;Borsod-Abaúj-Zemplén;Csongrád-Csanád
+"""
+_LANGUAGES = [("en","English"),("yo","Yorùbá"),("ha","Hausa"),("ig","Igbo"),("pcm","Nigerian Pidgin"),("fr","Français"),("es","Español"),("pt","Português"),("ar","العربية"),("de","Deutsch"),("it","Italiano"),("nl","Nederlands"),("ru","Русский"),("uk","Українська"),("pl","Polski"),("tr","Türkçe"),("fa","فارسی"),("ur","اردو"),("hi","हिन्दी"),("bn","বাংলা"),("pa","ਪੰਜਾਬੀ"),("gu","ગુજરાતી"),("mr","मराठी"),("ta","தமிழ்"),("te","తెలుగు"),("kn","ಕನ್ನಡ"),("ml","മലയാളം"),("si","සිංහල"),("ne","नेपाली"),("zh","中文"),("ja","日本語"),("ko","한국어"),("vi","Tiếng Việt"),("th","ไทย"),("id","Bahasa Indonesia"),("ms","Bahasa Melayu"),("tl","Tagalog"),("sw","Kiswahili"),("am","አማርኛ"),("ak","Akan"),("ee","Ewe"),("wo","Wolof"),("bm","Bamanankan"),("zu","isiZulu"),("xh","isiXhosa"),("af","Afrikaans"),("sn","chiShona"),("rw","Kinyarwanda"),("he","עברית"),("el","Ελληνικά"),("cs","Čeština"),("sk","Slovenčina"),("sl","Slovenščina"),("hr","Hrvatski"),("sr","Српски"),("bs","Bosanski"),("bg","Български"),("ro","Română"),("hu","Magyar"),("sv","Svenska"),("no","Norsk"),("da","Dansk"),("fi","Suomi"),("is","Íslenska"),("ga","Gaeilge"),("cy","Cymraeg"),("et","Eesti"),("lv","Latviešu"),("lt","Lietuvių"),("sq","Shqip"),("mk","Македонски"),("my","မြန်မာ"),("km","ខ្មែរ"),("lo","ລາວ"),("ka","ქართული"),("hy","Հայերեն"),("az","Azərbaycan"),("kk","Қазақша"),("uz","Oʻzbek"),("qu","Runasimi"),("mi","te reo Māori"),("fj","Na Vosa Vakaviti")]
+def _countries():
+    out=[]
+    for row in _COUNTRY_ROWS.strip().splitlines():
+        f=row.split("|"); out.append({"code":f[0],"name":f[1],"currency":f[2],"timezone":f[3],
+            "languages":f[4].split(","),"states":[x.strip() for x in f[5].split(";")] if len(f)>5 else []})
+    return out
+def locale_catalog():
+    from zoneinfo import available_timezones
+    countries=_countries()
+    return {"countries":countries,
+            "languages":[{"code":c,"name":n} for c,n in _LANGUAGES],
+            "timezones":sorted(t for t in available_timezones() if "/" in t or t=="UTC"),
+            "currencies":sorted({c["currency"] for c in countries})}
+def _ip_fetch(ip):
+    for url in (f"https://ipapi.co/{ip}/json/", f"http://ip-api.com/json/{ip}?fields=status,countryCode,country,regionName,city,timezone,currency"):
+        try:
+            req=urllib.request.Request(url,headers={"User-Agent":"devon-locale/1.0"})
+            with urllib.request.urlopen(req,timeout=6) as r: d=json.loads(r.read().decode())
+            if d.get("country_code") or d.get("countryCode"):
+                return {"country_code":d.get("country_code") or d.get("countryCode"),
+                        "country_name":d.get("country_name") or d.get("country"),
+                        "region":d.get("region") or d.get("regionName"),"city":d.get("city"),
+                        "timezone":d.get("timezone"),"currency":d.get("currency"),
+                        "languages":d.get("languages") or ""}
+        except Exception: continue
+    return {}
+def detect_locale(ip="", browser=None, fetcher=None):
+    browser=browser or {}; ip=str(ip or "").split(",")[0].strip()
+    import ipaddress
+    public=False
+    try: public=ipaddress.ip_address(ip).is_global
+    except Exception: pass
+    d=(fetcher or _ip_fetch)(ip) if public else {}
+    if d.get("country_code"):
+        return {"source":"ip","country":d["country_code"],"country_name":d.get("country_name",""),
+                "state":d.get("region",""),"city":d.get("city",""),
+                "timezone":d.get("timezone",""),"currency":d.get("currency",""),
+                "language":(str(d.get("languages") or "").split(",")[0].split("-")[0] or "")}
+    tz=str(browser.get("timezone") or ""); lang=str(browser.get("language") or "").split("-")[0]
+    match=next((c for c in _countries() if c["timezone"]==tz),None)
+    return {"source":"browser" if (tz or lang) else "none",
+            "country":match["code"] if match else "","country_name":match["name"] if match else "",
+            "state":"","city":"","timezone":tz,
+            "currency":match["currency"] if match else "","language":lang}
+def locale_action(action="catalog", ip="", browser=None):
+    if action=="detect": return {"detected":detect_locale(ip,browser)}
+    if action=="catalog": return {"catalog":locale_catalog()}
+    raise ValueError("unknown locale action")
+
 def settings_action(action, session="", owner_key="", settings=None, profile=None):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
@@ -1827,11 +1983,26 @@ def settings_action(action, session="", owner_key="", settings=None, profile=Non
         for k, v in (settings or {}).items():
             if k == "theme" and v in ("aurora", "light", "midnight"): cur[k] = v
             elif k == "style" and v in ("concise", "balanced", "detailed"): cur[k] = v
-            elif k in ("voice", "suggestions", "reduced_motion"): cur[k] = bool(v)
+            elif k in ("voice", "suggestions", "reduced_motion", "notifications"): cur[k] = bool(v)
+            elif k == "units" and v in ("metric", "imperial"): cur[k] = v
+            elif k == "date_format" and v in ("dmy", "mdy", "ymd"): cur[k] = v
+            elif k == "time_format" and v in ("24h", "12h"): cur[k] = v
+            elif k == "week_start" and v in ("monday", "sunday", "saturday"): cur[k] = v
+            elif k in ("units", "date_format", "time_format", "week_start"):
+                raise ValueError(f"that {k.replace('_',' ')} isn't recognised")
         me["settings"] = cur
-        for field in ("name", "city", "timezone", "language", "pronouns", "currency"):
+        for field in ("name", "country", "state", "city", "timezone", "language", "pronouns", "currency"):
             if profile and field in profile:
                 val = re.sub(r"\s+", " ", str(profile[field] or "")).strip()[:80]
+                if field == "country" and val and val.upper() not in {c["code"] for c in _countries()}:
+                    raise ValueError("that country isn't recognised")
+                if field == "country": val = val.upper()
+                if field == "language" and val and val.lower() not in {c for c,_ in _LANGUAGES}:
+                    raise ValueError("that language isn't recognised")
+                if field == "language": val = val.lower()
+                if field == "currency" and val and val.upper() not in {c["currency"] for c in _countries()}:
+                    raise ValueError("that currency isn't recognised")
+                if field == "currency": val = val.upper()
                 if field == "timezone" and val:
                     try:
                         from zoneinfo import ZoneInfo; ZoneInfo(val)
@@ -3902,7 +4073,12 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <section class="card modalcard"><h2>Make Devon yours in 20 seconds</h2>
 <p class="muted">Name, city and timezone make briefs, weather and plans land right. Guest is fine — create an account later and this home travels with you.</p>
 <div class="setgrid"><label>Your name<input id="ob-name" autocomplete="name"></label>
-<label>City<input id="ob-city"></label><label>Timezone<input id="ob-tz" placeholder="Africa/Lagos"></label></div>
+<label>Country / nation<select id="ob-country"><option value="">Detecting…</option></select></label>
+<label>State / region<select id="ob-state"><option value="">Choose state…</option></select></label>
+<label>City<input id="ob-city" placeholder="Your city"></label>
+<label>Timezone<select id="ob-tz"><option value="">Choose timezone…</option></select></label>
+<label>Language<select id="ob-lang"><option value="">Choose language…</option></select></label></div>
+<p class="muted" id="ob-detectmsg">Detecting country, state, city and timezone from your connection…</p>
 <div class="rowbtns"><button class="smallbtn" id="ob-save" type="button">Save &amp; start</button>
 <button class="smallbtn" id="ob-skip" type="button">Skip for now</button></div></section></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -4455,7 +4631,9 @@ async function apiPost(path,body){const headers={"content-type":"application/jso
 function download(name,text,type){const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([text],{type:type||"text/markdown"}));
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-function applySettings(st){const set=st.settings||{};
+function applySettings(st){const set=st.settings||{},idn=st.identity||{};
+ if(idn.language){document.documentElement.lang=idn.language;
+  document.documentElement.dir=["ar","he","fa","ur"].includes(idn.language)?"rtl":"ltr"}
  document.body.classList.toggle("light",set.theme==="light");
  document.body.classList.toggle("midnight",set.theme==="midnight");
  document.body.classList.toggle("reduced",!!set.reduced_motion);
@@ -4514,59 +4692,127 @@ function wireTasks(){document.querySelectorAll("[data-task]").forEach(c=>c.oncha
   document.getElementById("newtask").addEventListener("keydown",e=>{if(e.key==="Enter")addTask()})}
  const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>apiPost("/api/tasks",{action:"clear_done"});
  document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact}))}
+let localeCat=null;
+async function loadLocale(){if(localeCat)return localeCat;
+ const d=await apiPost("/api/locale",{action:"catalog"});localeCat=d.catalog;return localeCat}
+function opt(v,label,sel){return '<option value="'+esc(v)+'"'+(v===sel?" selected":"")+'>'+esc(label)+'</option>'}
 function renderSettings(st){const el=document.getElementById("settings");if(!el)return;
  const set=st.settings||{},id=st.identity||{};
- el.innerHTML='<div class="setgrid">'
- +'<label>Name<input id="set-name" value="'+esc(id.name||"")+'"></label>'
- +'<label>City<input id="set-city" value="'+esc(id.city||"")+'"></label>'
- +'<label>Timezone<input id="set-tz" value="'+esc(id.timezone||"")+'" placeholder="Africa/Lagos"></label>'
- +'<label>Language<input id="set-lang" value="'+esc(id.language||"")+'"></label>'
- +'<label>Theme<select id="set-theme">'+["aurora","light","midnight"].map(t=>'<option '+(set.theme===t?"selected":"")+'>'+t+'</option>').join("")+'</select></label>'
- +'<label>Reply style<select id="set-style">'+["concise","balanced","detailed"].map(t=>'<option '+(set.style===t?"selected":"")+'>'+t+'</option>').join("")+'</select></label>'
- +'</div><label class="muted"><input type="checkbox" id="set-voice" '+(set.voice?"checked":"")+'> Spoken replies</label> '
- +'<label class="muted"><input type="checkbox" id="set-motion" '+(set.reduced_motion?"checked":"")+'> Reduced motion</label>'
- +'<div class="rowbtns"><button class="mini" id="set-save">Save settings</button>'
- +'<button class="mini" id="exportdata">Export my data</button></div>'
- +(account?'<div class="rowbtns"><button class="mini" id="recovery">Get recovery code</button>'
-   +'<button class="mini" id="logoutall">Log out everywhere</button>'
-   +'<button class="mini" id="delacct">Delete account</button></div>'
-   +'<p class="muted" id="setmsg"></p>'
-  :'<p class="muted">Create an account on the Account page for recovery code, logout-everywhere and account deletion. '
-   +'Forgot password? Use your recovery code: <button class="mini" id="resetpw">Reset with code</button></p><p class="muted" id="setmsg"></p>');
- const msg=t=>{const m=document.getElementById("setmsg");if(m)m.textContent=t};
- document.getElementById("set-save").onclick=async()=>{try{
-   await apiPost("/api/settings",{action:"update",
-    settings:{theme:document.getElementById("set-theme").value,
-     style:document.getElementById("set-style").value,
-     voice:document.getElementById("set-voice").checked,
-     reduced_motion:document.getElementById("set-motion").checked},
-    profile:{name:document.getElementById("set-name").value,
-     city:document.getElementById("set-city").value,
-     timezone:document.getElementById("set-tz").value,
-     language:document.getElementById("set-lang").value}});
-   ttsOn=document.getElementById("set-voice").checked;paintTts();msg("Settings saved ✓");
-  }catch(e){msg(e.message)}};
- document.getElementById("exportdata").onclick=async e=>{const b=e.target;
-  if(b.disabled)return;b.disabled=true;
-  try{const d=await apiPost("/api/export",{});
-   download("devon-export.json",JSON.stringify(d,null,2),"application/json")}
-  catch(err){msg(err.message)}finally{b.disabled=false}};
- const rec=document.getElementById("recovery");
- if(rec)rec.onclick=async()=>{const pw=prompt("Confirm your password for a recovery code:");if(!pw)return;
-  try{const d=await apiPost("/api/auth",{action:"recovery_code",username:account,password:pw});
-   msg("Recovery code (save it now, shown once): "+d.recovery_code)}catch(e){msg(e.message)}};
- const la=document.getElementById("logoutall");if(la)la.onclick=()=>authGo("logout_all");
- const da=document.getElementById("delacct");
- if(da)da.onclick=async()=>{if(!confirm("Delete your account and home permanently? Export first if unsure."))return;
-  const pw=prompt("Confirm your password to delete:");if(!pw)return;
-  try{await apiPost("/api/auth",{action:"delete_account",username:account,password:pw});
-   localStorage.removeItem("devon-auth");location.reload()}catch(e){msg(e.message)}};
- const rp=document.getElementById("resetpw");
- if(rp)rp.onclick=async()=>{const u=prompt("Username:");if(!u)return;
-  const code=prompt("Recovery code:");if(!code)return;
-  const pw=prompt("New password (8+):");if(!pw)return;
-  try{await apiPost("/api/auth",{action:"reset_password",username:u,password:pw,recovery_code:code});
-   msg("Password reset ✓ — log in on the Account page.")}catch(e){msg(e.message)}}}
+ el.innerHTML='<p class="muted">Loading locale lists…</p>';
+ loadLocale().then(cat=>{
+  const country=cat.countries.find(c=>c.code===id.country);
+  const states=country?country.states:[];
+  el.innerHTML='<div class="rowbtns"><button class="mini" id="detect-locale" type="button">📍 Detect from my connection</button>'
+  +'<span class="muted" id="detectmsg"></span></div><div class="setgrid">'
+  +'<label>Name<input id="set-name" value="'+esc(id.name||"")+'" autocomplete="name"></label>'
+  +'<label>Pronouns<input id="set-pronouns" value="'+esc(id.pronouns||"")+'" placeholder="she/her, he/him, they/them"></label>'
+  +'<label>Country / nation<select id="set-country">'+opt("","Choose country…",id.country||"")
+   +cat.countries.map(c=>opt(c.code,c.name,id.country||"")).join("")+'</select></label>'
+  +'<label>State / region<select id="set-state">'+opt("","Choose state…",id.state||"")
+   +states.map(x=>opt(x,x,id.state||"")).join("")
+   +(id.state&&!states.includes(id.state)?opt(id.state,id.state,id.state):"")+'</select></label>'
+  +'<label>City<input id="set-city" list="citylist" value="'+esc(id.city||"")+'" placeholder="Your city">'
+   +'<datalist id="citylist">'+states.map(x=>'<option value="'+esc(x)+'">').join("")+'</datalist></label>'
+  +'<label>Timezone<select id="set-tz">'+opt("","Choose timezone…",id.timezone||"")
+   +cat.timezones.map(t=>opt(t,t,id.timezone||"")).join("")+'</select></label>'
+  +'<label>Language<select id="set-lang">'+opt("","Choose language…",id.language||"")
+   +cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")",id.language||"")).join("")+'</select></label>'
+  +'<label>Currency<select id="set-currency">'+opt("","Choose currency…",id.currency||"")
+   +cat.currencies.map(c=>opt(c,c,id.currency||"")).join("")+'</select></label>'
+  +'<label>Theme<select id="set-theme">'+["aurora","light","midnight"].map(t=>opt(t,t,set.theme)).join("")+'</select></label>'
+  +'<label>Reply style<select id="set-style">'+["concise","balanced","detailed"].map(t=>opt(t,t,set.style)).join("")+'</select></label>'
+  +'<label>Units<select id="set-units">'+opt("metric","Metric (km, °C, kg)",set.units)+opt("imperial","Imperial (mi, °F, lb)",set.units)+'</select></label>'
+  +'<label>Date format<select id="set-datefmt">'+opt("dmy","31/12/2026",set.date_format)+opt("mdy","12/31/2026",set.date_format)+opt("ymd","2026-12-31",set.date_format)+'</select></label>'
+  +'<label>Time format<select id="set-timefmt">'+opt("24h","24-hour (14:30)",set.time_format)+opt("12h","12-hour (2:30 PM)",set.time_format)+'</select></label>'
+  +'<label>Week starts<select id="set-week">'+["monday","sunday","saturday"].map(t=>opt(t,t[0].toUpperCase()+t.slice(1),set.week_start)).join("")+'</select></label>'
+  +'</div>'
+  +'<label class="muted"><input type="checkbox" id="set-voice" '+(set.voice?"checked":"")+'> Spoken replies</label> '
+  +'<label class="muted"><input type="checkbox" id="set-sugg" '+(set.suggestions?"checked":"")+'> Next-step suggestions</label> '
+  +'<label class="muted"><input type="checkbox" id="set-motion" '+(set.reduced_motion?"checked":"")+'> Reduced motion</label> '
+  +'<label class="muted"><input type="checkbox" id="set-notify" '+(set.notifications?"checked":"")+'> Notifications</label>'
+  +'<div class="rowbtns"><button class="mini" id="set-save">Save settings</button>'
+  +'<button class="mini" id="exportdata">Export my data</button></div>'
+  +(account?'<div class="rowbtns"><button class="mini" id="recovery">Get recovery code</button>'
+    +'<button class="mini" id="logoutall">Log out everywhere</button>'
+    +'<button class="mini" id="delacct">Delete account</button></div><p class="muted" id="setmsg"></p>'
+   :'<p class="muted">Create an account on the Account page for recovery code, logout-everywhere and account deletion. '
+    +'Forgot password? Use your recovery code: <button class="mini" id="resetpw">Reset with code</button></p><p class="muted" id="setmsg"></p>');
+  const msg=t=>{const m=document.getElementById("setmsg");if(m)m.textContent=t};
+  const fillStates=code=>{const c=cat.countries.find(x=>x.code===code);
+   const sel=document.getElementById("set-state");
+   sel.innerHTML=opt("","Choose state…","")+(c?c.states.map(x=>opt(x,x,"")).join(""):"");
+   document.getElementById("citylist").innerHTML=c?c.states.map(x=>'<option value="'+esc(x)+'">').join(""):"";
+   return c};
+  document.getElementById("set-country").onchange=e=>{const c=fillStates(e.target.value);
+   if(c){document.getElementById("set-tz").value=c.timezone;
+    document.getElementById("set-currency").value=c.currency;
+    if(c.languages[0])document.getElementById("set-lang").value=c.languages[0]}};
+  document.getElementById("detect-locale").onclick=async()=>{
+   const dm=document.getElementById("detectmsg");dm.textContent="Detecting…";
+   try{const d=await apiPost("/api/locale",{action:"detect",browser:{
+     timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"",
+     language:navigator.language||""}});
+    const x=d.detected||{};
+    if(x.country){document.getElementById("set-country").value=x.country;fillStates(x.country)}
+    if(x.state){const sel=document.getElementById("set-state");
+     if(![...sel.options].some(o=>o.value===x.state))sel.add(new Option(x.state,x.state));
+     sel.value=x.state}
+    if(x.city)document.getElementById("set-city").value=x.city;
+    if(x.timezone)document.getElementById("set-tz").value=x.timezone;
+    if(x.currency)document.getElementById("set-currency").value=x.currency;
+    if(x.language&&cat.languages.some(l=>l.code===x.language))
+     document.getElementById("set-lang").value=x.language;
+    dm.textContent=x.source==="ip"?("Detected: "+[x.city,x.state,x.country_name].filter(Boolean).join(", ")+" — check, then Save ✓")
+     :x.source==="browser"?"Connection location hidden — filled from your phone timezone/language. Check, then Save ✓"
+     :"Could not detect — pick from the lists.";
+   }catch(e){dm.textContent=e.message}};
+  document.getElementById("set-save").onclick=async()=>{try{
+    const notify=document.getElementById("set-notify").checked;
+    if(notify&&"Notification" in window&&Notification.permission==="default")
+     await Notification.requestPermission();
+    await apiPost("/api/settings",{action:"update",
+     settings:{theme:document.getElementById("set-theme").value,
+      style:document.getElementById("set-style").value,
+      voice:document.getElementById("set-voice").checked,
+      suggestions:document.getElementById("set-sugg").checked,
+      notifications:notify&&("Notification" in window)&&Notification.permission==="granted",
+      reduced_motion:document.getElementById("set-motion").checked,
+      units:document.getElementById("set-units").value,
+      date_format:document.getElementById("set-datefmt").value,
+      time_format:document.getElementById("set-timefmt").value,
+      week_start:document.getElementById("set-week").value},
+     profile:{name:document.getElementById("set-name").value,
+      pronouns:document.getElementById("set-pronouns").value,
+      country:document.getElementById("set-country").value,
+      state:document.getElementById("set-state").value,
+      city:document.getElementById("set-city").value,
+      timezone:document.getElementById("set-tz").value,
+      language:document.getElementById("set-lang").value,
+      currency:document.getElementById("set-currency").value}});
+    ttsOn=document.getElementById("set-voice").checked;paintTts();msg("Settings saved ✓");
+   }catch(e){msg(e.message)}};
+  document.getElementById("exportdata").onclick=async e=>{const b=e.target;
+   if(b.disabled)return;b.disabled=true;
+   try{const d=await apiPost("/api/export",{});
+    download("devon-export.json",JSON.stringify(d,null,2),"application/json")}
+   catch(err){msg(err.message)}finally{b.disabled=false}};
+  const rec=document.getElementById("recovery");
+  if(rec)rec.onclick=async()=>{const pw=prompt("Confirm your password for a recovery code:");if(!pw)return;
+   try{const d=await apiPost("/api/auth",{action:"recovery_code",username:account,password:pw});
+    msg("Recovery code (save it now, shown once): "+d.recovery_code)}catch(e){msg(e.message)}};
+  const la=document.getElementById("logoutall");if(la)la.onclick=()=>authGo("logout_all");
+  const da=document.getElementById("delacct");
+  if(da)da.onclick=async()=>{if(!confirm("Delete your account and home permanently? Export first if unsure."))return;
+   const pw=prompt("Confirm your password to delete:");if(!pw)return;
+   try{await apiPost("/api/auth",{action:"delete_account",username:account,password:pw});
+    localStorage.removeItem("devon-auth");location.reload()}catch(e){msg(e.message)}};
+  const rp=document.getElementById("resetpw");
+  if(rp)rp.onclick=async()=>{const u=prompt("Username:");if(!u)return;
+   const code=prompt("Recovery code:");if(!code)return;
+   const pw=prompt("New password (8+):");if(!pw)return;
+   try{await apiPost("/api/auth",{action:"reset_password",username:u,password:pw,recovery_code:code});
+    msg("Password reset ✓ — log in on the Account page.")}catch(e){msg(e.message)}}
+ }).catch(e=>{el.innerHTML='<p class="muted">Locale lists failed to load: '+esc(e.message)+'</p>'})}
 function openPalette(){lastFocus=document.activeElement;
  document.getElementById("palette").classList.add("open");
  const pq=document.getElementById("paletteq");pq.value="";pq.focus()}
@@ -4626,12 +4872,35 @@ document.getElementById("globalsearch").addEventListener("input",e=>{
    else if(h.kind==="task")showPage("tasks");
    else if(h.kind==="note")showPage("notes");
    else showPage("memory")})},250)});
+loadLocale().then(async cat=>{
+ const oc=document.getElementById("ob-country"),os=document.getElementById("ob-state");
+ oc.innerHTML=opt("","Choose country…","")+cat.countries.map(c=>opt(c.code,c.name,"")).join("");
+ document.getElementById("ob-tz").innerHTML=opt("","Choose timezone…","")+cat.timezones.map(t=>opt(t,t,"")).join("");
+ document.getElementById("ob-lang").innerHTML=opt("","Choose language…","")+cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")","")).join("");
+ oc.onchange=()=>{const c=cat.countries.find(x=>x.code===oc.value);
+  os.innerHTML=opt("","Choose state…","")+(c?c.states.map(x=>opt(x,x,"")).join(""):"");
+  if(c){document.getElementById("ob-tz").value=c.timezone;
+   if(c.languages[0])document.getElementById("ob-lang").value=c.languages[0]}};
+ try{const d=await apiPost("/api/locale",{action:"detect",browser:{
+   timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"",language:navigator.language||""}});
+  const x=d.detected||{};
+  if(x.country){oc.value=x.country;oc.onchange()}
+  if(x.state){if(![...os.options].some(o=>o.value===x.state))os.add(new Option(x.state,x.state));os.value=x.state}
+  if(x.city)document.getElementById("ob-city").value=x.city;
+  if(x.timezone)document.getElementById("ob-tz").value=x.timezone;
+  if(x.language&&cat.languages.some(l=>l.code===x.language))document.getElementById("ob-lang").value=x.language;
+  document.getElementById("ob-detectmsg").textContent=x.source==="ip"
+   ?"Detected: "+[x.city,x.state,x.country_name].filter(Boolean).join(", ")+" — change anything that is wrong."
+   :"Filled from your phone timezone/language — pick your country, state and city.";
+ }catch(e){document.getElementById("ob-detectmsg").textContent="Pick your country, state, city, timezone and language."}
+}).catch(()=>{});
 document.getElementById("ob-skip").onclick=()=>{localStorage.setItem("devon-onboard","done");
  document.getElementById("onboard").classList.remove("open");toast("Skipped — Devon is yours as a guest. Start chat when ready.")};
 document.getElementById("ob-save").onclick=async()=>{try{
  await apiPost("/api/settings",{action:"update",profile:{
-  name:document.getElementById("ob-name").value,city:document.getElementById("ob-city").value,
-  timezone:document.getElementById("ob-tz").value}});
+  name:document.getElementById("ob-name").value,country:document.getElementById("ob-country").value,
+  state:document.getElementById("ob-state").value,city:document.getElementById("ob-city").value,
+  timezone:document.getElementById("ob-tz").value,language:document.getElementById("ob-lang").value}});
  localStorage.setItem("devon-onboard","done");document.getElementById("onboard").classList.remove("open");
  toast("Locked in — briefs, weather and plans now use your city and timezone.");scrollToChat();
  add("Locked in — briefs, weather and plans now use your city and timezone.","devon");
@@ -4816,7 +5085,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races-v3",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races-v3",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -4910,6 +5179,10 @@ class H(BaseHTTPRequestHandler):
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("artifact_id", ""), d.get("title", ""),
                            d.get("content", ""), d.get("kind", "note")))
+            elif path == "/api/locale":
+                self._json(200, locale_action(d.get("action", "catalog"),
+                           self.headers.get("Fly-Client-IP") or self.headers.get("X-Forwarded-For") or ip,
+                           d.get("browser")))
             elif path == "/api/settings":
                 self._json(200, settings_action(d.get("action", "update"), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
