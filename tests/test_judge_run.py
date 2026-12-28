@@ -100,15 +100,16 @@ class JudgeRun(unittest.TestCase):
         d = app.chat("reset my demo confirm", sid)
         self.assertEqual(d["tool"], "demo.reset.confirm-required")
         self.assertIn("keepme", json.dumps(app.personal_state(sid)))
-        app.chat("daily", sid)
-        self.assertEqual(app.personal_state(sid)["wallet"], 5000)
+        d0 = app.chat("daily", sid)  # owner 09:08: quests, not flat claim
+        self.assertIn("quest", d0["reply"].lower())
+        self.assertEqual(app.personal_state(sid)["wallet"], 2500)
         app.chat("reset my demo", sid)
         app.chat("reset my demo confirm", sid)
         st = app.personal_state(sid)
         self.assertEqual(st["wallet"], 2500)
-        self.assertFalse(st["seed"]["wallet_untouched_seed"])
-        d = app.chat("daily", sid)
-        self.assertIn("already claimed", d["reply"])
+        self.assertTrue(st["seed"]["wallet_untouched_seed"])  # quests viewed, wallet never touched
+        d = app.chat("claim quests", sid)
+        self.assertIn("Nothing to claim", d["reply"])  # reset cannot farm quests
     def test_reset_api_no_session_creates_nothing(self):
         code, out = app.demo_reset_api("", "", "reset-my-demo")
         self.assertEqual(code, 400)

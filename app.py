@@ -2645,7 +2645,8 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• journal: shipped the personal rebuild today\n"
  "• brief me  ·  weather in your city  ·  news  ·  time\n"
  "• my repos / open issues / open PRs  (live via GitHub connector)\n"
- "• wallet  ·  daily  ·  slots 500  ·  flip\n"
+ "• /game  ·  mines 100 3  ·  slots 100 x5  ·  duel 100  ·  daily quests\n"
+ "• generate image of a purple robot ninja, anime style  (free, no key)\n"
  "• calc 15% of 240000 → calc 0.15*240000\n"
  "• birth a tool that flags stale repos (one of my tools, not my whole personality)\n"
  "• Artifacts panel: every finished job is saved there — pin, rename, download.\n"
@@ -2684,13 +2685,13 @@ def tool_research(topic):
     return "\n".join(out)
 def tool_money(me,msg):
     w=me["wallet"]; amounts=[int(a.replace(",","")) for a in re.findall(r"(?:₦|NGN\s*)?([\d,]{4,})",msg)]
-    lines=[f"Devon wallet (in-app coins): 🪙{w['balance']:,}; daily claim {'already claimed today' if w.get('last_daily')==_now().strftime('%Y-%m-%d') else 'available (+2,500 coins)'}",
+    lines=[f"Devon wallet (in-app coins): 🪙{w['balance']:,}; daily quests earned by playing (say 'daily quests')",
            "Recent wallet history: "+(", ".join(w.get("history",[])[-5:]) or "none")]
     if amounts:
         goal=max(amounts); gap=max(0,goal-w["balance"])
         lines.append(f"Arithmetic (calc tool): goal {goal:,} coins − wallet {w['balance']:,} = gap {gap:,}; "
                      f"that is {gap/30:,.0f} coins/day over 30 days or {gap/7:,.0f} coins/day over 7 days; "
-                     f"daily claims alone (+2,500 coins) close it in {gap/2500:.1f} days.")
+                     f"quest/game earnings close it — say 'daily quests' to see today's board.")
     return "\n".join(lines)
 # ---- Planner-JSON + validator ------------------------------------------
 # The brain must return ONE JSON object; anything else is repaired
@@ -3430,6 +3431,452 @@ def extract_suggestions(reply):
         dedup.append(l)
     display="\n".join(dedup).strip()
     return display,opts
+
+# ---- Game v2 + free image generation (owner 2026-12-28 09:08) ----
+# Reasonable game, not daily-claim crap: daily = quest board earned by
+# playing/doing, progression (XP/level/streak/title), real gameplay
+# (Mines stateful picks + cashout, Slots weighted reels with honest RTP
+# + quantity + progressive jackpot, Dice Duel vs Devon, Number Guess),
+# shop where coins buy real things (streak freeze, image variations,
+# titles), anti-farm (bet cap by level, daily quest rewards once,
+# jackpot fed by bets). Economy connected: wallet <-> shop <-> image
+# variations <-> quests. Coins are in-app play credits, never money.
+# Image gen: free no-key ladder, verified live 2026-12-28:
+# Pollinations image.pollinations.ai (free tier 1 image/45s/network,
+# 402 FREE_LIMIT names retry-after) -> honest local SVG art fallback
+# (labelled, never passed off as AI). Gallery artifact saved per image.
+import math as _math
+from math import comb as _comb
+
+class ImageGenError(Exception):
+    pass
+
+_GAME_SHOP = [
+    ("streak freeze", 500, "protects your play streak for one missed day"),
+    ("image variation", 150, "one extra variation of your last generated image"),
+    ("title: Arcade Royalty", 2000, "wear the Arcade Royalty title on your profile"),
+    ("title: Minesweeper Legend", 1500, "wear the Minesweeper Legend title"),
+    ("jackpot ticket", 300, "enter tonight's jackpot draw (pool grows with every bet)"),
+]
+_SLOT_REELS = [("🍒", 30), ("🍋", 25), ("🔔", 20), ("⭐", 12), ("💎", 8), ("7️⃣", 5)]
+_SLOT_PAY = {"🍒": 3, "🍋": 4, "🔔": 6, "⭐": 10, "💎": 25, "7️⃣": 60}
+def _slot_rtp():
+    total = sum(w for _, w in _SLOT_REELS)
+    rtp = 0.0
+    for sym, w in _SLOT_REELS:
+        p = w / total
+        rtp += (p ** 3) * _SLOT_PAY[sym]          # three of a kind
+        rtp += 3 * (p ** 2) * (1 - p) * 1.5      # exactly a pair pays 1.5x
+    return rtp
+
+def _game(me):
+    g = me.setdefault("game", {})
+    for k, v in (("xp", 0), ("streak", 0), ("last_play", ""), ("quests", {}),
+                 ("stats", {}), ("mines", None), ("guess", None),
+                 ("inventory", []), ("title", ""), ("jackpot", 10000),
+                 ("tickets", 0), ("earned_today", {})):
+        g.setdefault(k, copy.deepcopy(v))
+    return g
+def _level(g): return 1 + int(_math.sqrt(max(0, g["xp"]) // 100))
+def _bet_cap(g): return 250 * _level(g)
+def _award_xp(me, g, xp, why):
+    before = _level(g); g["xp"] += xp
+    return f" Level up! You are now level {_level(g)} — bet cap 🪙{_bet_cap(g):,}." if _level(g) > before else ""
+def _wallet_add(me, delta, why):
+    w = me["wallet"]; w["balance"] += delta
+    w["history"] = (w.get("history", []) + [f"{delta:+} {why}"]) [-50:]
+    return w["balance"]
+def _touch_streak(me, g):
+    today = _local_now(me)[0].strftime("%Y-%m-%d")
+    if g["last_play"] == today: return ""
+    yest = (_local_now(me)[0] - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    if g["last_play"] == yest:
+        g["streak"] += 1
+    elif g["last_play"] and "streak freeze" in g["inventory"]:
+        g["inventory"].remove("streak freeze"); g["streak"] += 1
+        g["last_play"] = today
+        return " Streak freeze used — streak protected."
+    else:
+        g["streak"] = 1
+    g["last_play"] = today
+    return f" Play streak: {g['streak']} day(s)."
+def _quests(me, g):
+    today = _local_now(me)[0].strftime("%Y-%m-%d")
+    q = g.get("quests") or {}
+    if q.get("date") != today:
+        lvl = _level(g)
+        q = {"date": today, "claimed": [], "items": [
+            {"id": "play3", "label": "Play 3 games (any)", "need": 3, "have": 0, "reward": 100 + 25 * lvl},
+            {"id": "win1", "label": "Win 1 game", "need": 1, "have": 0, "reward": 150 + 25 * lvl},
+            {"id": "image1", "label": "Create 1 image in Create studio", "need": 1, "have": 0, "reward": 100 + 25 * lvl},
+        ]}
+        g["quests"] = q
+    return q
+def _quest_progress(me, g, qid, n=1):
+    q = _quests(me, g)
+    for it in q["items"]:
+        if it["id"] == qid:
+            it["have"] = min(it["need"], it["have"] + n)
+def _next(opts):
+    return "\nWhat would you like to do next?\n" + "\n".join("- " + o for o in opts[:4])
+def _game_hub(me, g):
+    q = _quests(me, g); w = me["wallet"]
+    lines = [f"🎮 Devon Arcade — Level {_level(g)} · {g['xp']} XP · streak {g['streak']}d"
+             + (f" · {g['title']}" if g["title"] else ""),
+             f"Wallet 🪙{w['balance']:,} · jackpot pool 🪙{g['jackpot']:,} · bet cap 🪙{_bet_cap(g):,}/bet (rises with level)",
+             "Games: 💣 Mines (pick tiles, cash out before the mine) · 🎰 Slots (honest RTP, quantity spins) · 🎲 Duel (dice vs Devon) · 🔢 Guess (1-100, hints)",
+             "Daily quests (earned, not handed out):"]
+    for it in q["items"]:
+        done = it["have"] >= it["need"]; claimed = it["id"] in q["claimed"]
+        lines.append(f"{'✅' if done else '⬜'} {it['label']} — {it['have']}/{it['need']} · reward 🪙{it['reward']}"
+                     + (" · claimed" if claimed else " · say 'claim quests'" if done else ""))
+    lines.append("Shop: say 'game shop' — coins buy streak freezes, image variations, titles, jackpot tickets.")
+    return "\n".join(lines) + _next(["mines 100 3", "slots 100 x5", "duel 100", "game shop"])
+def _check_bet(me, g, bet):
+    if bet <= 0: return "Bet must be at least 🪙10."
+    if bet < 10: return "Minimum bet is 🪙10."
+    if bet > _bet_cap(g):
+        return (f"That bet is over your level cap (🪙{_bet_cap(g):,} at level {_level(g)}) — "
+                "the cap stops farming and rises as you level. Bet the cap or less.")
+    if bet > me["wallet"]["balance"]:
+        return f"Bet 🪙{bet:,} is more than your wallet 🪙{me['wallet']['balance']:,}. I won't silently go all-in."
+    return ""
+def _play_done(me, g, won, xp):
+    _quest_progress(me, g, "play3")
+    if won: _quest_progress(me, g, "win1")
+    return _touch_streak(me, g) + _award_xp(me, g, xp, "play")
+
+def _slots(me, g, bet, qty):
+    err = _check_bet(me, g, bet)
+    if err: return err + _next(["slots 100 x5", "/game"])
+    qty = max(1, min(20, qty))
+    if bet * qty > me["wallet"]["balance"]:
+        qty = max(1, me["wallet"]["balance"] // bet)
+    pool = [s for s, w in _SLOT_REELS for _ in range(w)]
+    spins, total_win, jackpot_hit = [], 0, False
+    for _ in range(qty):
+        reels = [random.choice(pool) for _ in range(3)]
+        g["jackpot"] += max(1, bet // 50)  # 2% of every bet feeds the pool
+        if len(set(reels)) == 1:
+            win = bet * _SLOT_PAY[reels[0]]
+            if reels[0] == "7️⃣":
+                win += g["jackpot"]; jackpot_hit = True; g["jackpot"] = 10000
+        elif len(set(reels)) == 2:
+            win = int(bet * 1.5)
+        else:
+            win = 0
+        total_win += win
+        spins.append(" ".join(reels) + (f" +🪙{win:,}" if win else ""))
+    delta = total_win - bet * qty
+    bal = _wallet_add(me, delta, f"slots x{qty}")
+    st = g["stats"]; st["slots"] = st.get("slots", 0) + qty
+    extra = _play_done(me, g, total_win > bet * qty, 5 * qty)
+    head = (f"🎰 {qty} spins at 🪙{bet:,} — won 🪙{total_win:,}, net {delta:+,} · wallet 🪙{bal:,}"
+            + (" · 🎉 JACKPOT!" if jackpot_hit else f" · jackpot pool 🪙{g['jackpot']:,}"))
+    return head + "\n" + "\n".join(spins[:10]) + extra + _next(
+        [f"slots {bet} x{qty}", "mines 100 3", "claim quests", "/game"])
+def _mines_mult(total, mines, picked):
+    if picked <= 0: return 1.0
+    return round(0.97 * _comb(total, picked) / _comb(total - mines, picked), 2)
+def _mines_start(me, g, bet, mines):
+    err = _check_bet(me, g, bet)
+    if err: return err + _next(["mines 100 3", "/game"])
+    mines = max(1, min(10, mines))
+    _wallet_add(me, -bet, "mines bet")
+    g["jackpot"] += max(1, bet // 50)
+    g["mines"] = {"bet": bet, "mines": mines, "picked": [],
+                  "bombs": sorted(random.sample(range(1, 26), mines))}
+    nxt = _mines_mult(25, mines, 1)
+    return (f"💣 Mines: 🪙{bet:,} on a 5×5 grid with {mines} mines hidden. "
+            f"Pick a tile 1-25. First safe pick pays {nxt}x, every pick raises the multiplier — "
+            "cash out any time before you hit a mine. House edge 3%, shown in the multiplier."
+            + _next(["pick 13", "pick 7", "pick 19", "/game"]))
+def _mines_board(m):
+    cells = []
+    for i in range(1, 26):
+        cells.append("💎" if i in m["picked"] else "⬜")
+    return "\n".join(" ".join(cells[r * 5:(r + 1) * 5]) for r in range(5))
+def _mines_pick(me, g, tile):
+    m = g.get("mines")
+    if not m: return "No Mines game running — start one first." + _next(["mines 100 3", "/game"])
+    if tile < 1 or tile > 25: return "Tiles are 1-25." + _next(["pick 13", "cash out"])
+    if tile in m["picked"]: return f"Tile {tile} already picked — pick another." + _next(["cash out", "/game"])
+    if tile in m["bombs"]:
+        g["mines"] = None
+        extra = _play_done(me, g, False, 8)
+        return (f"💥 BOOM — tile {tile} was a mine. Lost 🪙{m['bet']:,}. "
+                f"Mines were at {', '.join(map(str, m['bombs']))}. Wallet 🪙{me['wallet']['balance']:,}."
+                + extra + _next(["mines 100 3", "slots 100 x5", "/game"]))
+    m["picked"].append(tile)
+    mult = _mines_mult(25, m["mines"], len(m["picked"]))
+    nxt = _mines_mult(25, m["mines"], len(m["picked"]) + 1)
+    safe_left = 25 - m["mines"] - len(m["picked"])
+    return (f"💎 Safe! {len(m['picked'])} picked · multiplier {mult}x · cash out now for "
+            f"🪙{int(m['bet'] * mult):,}, or risk it for {nxt}x ({safe_left} safe tiles left, "
+            f"{m['mines']} mines among {25 - len(m['picked'])} tiles).\n" + _mines_board(m)
+            + _next(["cash out", f"pick {next(i for i in range(1, 26) if i not in m['picked'])}", "/game"]))
+def _mines_cashout(me, g):
+    m = g.get("mines")
+    if not m: return "No Mines game running." + _next(["mines 100 3", "/game"])
+    if not m["picked"]:
+        return "Pick at least one tile before cashing out." + _next(["pick 13", "/game"])
+    mult = _mines_mult(25, m["mines"], len(m["picked"]))
+    win = int(m["bet"] * mult); g["mines"] = None
+    bal = _wallet_add(me, win, "mines cashout")
+    extra = _play_done(me, g, win > m["bet"], 10 + 2 * len(m["picked"]))
+    return (f"💰 Cashed out at {mult}x — +🪙{win:,} (bet 🪙{m['bet']:,}) · wallet 🪙{bal:,}."
+            + extra + _next(["mines 100 3", "claim quests", "/game"]))
+def _duel(me, g, bet):
+    err = _check_bet(me, g, bet)
+    if err: return err + _next(["duel 100", "/game"])
+    g["jackpot"] += max(1, bet // 50)
+    you = [random.randint(1, 6), random.randint(1, 6)]
+    dev = [random.randint(1, 6), random.randint(1, 6)]
+    ys, ds = sum(you), sum(dev)
+    if ys > ds:
+        delta, verdict = bet, "You win"
+    elif ys < ds:
+        delta, verdict = -bet, "Devon wins"
+    else:
+        delta, verdict = 0, "Tie — bet returned"
+    bal = _wallet_add(me, delta, "duel")
+    extra = _play_done(me, g, ys > ds, 6)
+    return (f"🎲 You rolled {you[0]}+{you[1]}={ys} · Devon rolled {dev[0]}+{dev[1]}={ds} — "
+            f"{verdict} ({delta:+,} coins) · wallet 🪙{bal:,}." + extra
+            + _next([f"duel {bet}", "mines 100 3", "/game"]))
+def _guess(me, g, num):
+    cur = g.get("guess")
+    if num is None:
+        g["guess"] = {"n": random.randint(1, 100), "tries": 0}
+        return ("🔢 I'm thinking of a number 1-100. Guess it in as few tries as you can — "
+                "fewer tries, more coins (up to 🪙500) and XP."
+                + _next(["guess 50", "/game"]))
+    if not cur:
+        g["guess"] = {"n": random.randint(1, 100), "tries": 0}; cur = g["guess"]
+    cur["tries"] += 1
+    if num == cur["n"]:
+        tries = cur["tries"]; g["guess"] = None
+        prize = max(50, 550 - 50 * tries)
+        bal = _wallet_add(me, prize, "guess prize")
+        extra = _play_done(me, g, True, max(5, 30 - 3 * tries))
+        return (f"🎯 {num} — correct in {tries} tries! Prize 🪙{prize:,} · wallet 🪙{bal:,}."
+                + extra + _next(["guess", "claim quests", "/game"]))
+    hint = "higher ⬆️" if num < cur["n"] else "lower ⬇️"
+    return f"{num} — go {hint} (try {cur['tries']})." + _next(
+        [f"guess {max(1, min(100, num + (25 if num < cur['n'] else -25)))}", "/game"])
+
+# ---- Image generation: free no-key ladder ----
+_IMG_STYLES = {
+    "anime": "anime style, vibrant, clean line art",
+    "photo": "photorealistic, 85mm lens, natural light, ultra detailed",
+    "realistic": "photorealistic, ultra detailed",
+    "3d": "3d render, octane render, soft studio light",
+    "pixel": "pixel art, retro game sprite",
+    "painting": "oil painting, visible brushstrokes, gallery quality",
+    "cyberpunk": "cyberpunk, neon glow, rain, cinematic",
+    "logo": "minimal logo design, flat vector, centered, plain background",
+    "poster": "movie poster composition, dramatic lighting, bold colors",
+}
+def _image_fetch(url, timeout=45):
+    req = urllib.request.Request(url, headers={"User-Agent": "DevonCanary/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = r.read(2_500_000)
+            return data, r.headers.get_content_type() or "image/jpeg"
+    except urllib.error.HTTPError as e:
+        body = ""
+        try: body = e.read(600).decode("utf-8", "replace")
+        except Exception: pass
+        m = re.search(r"Retry after (\d+)s", body)
+        if e.code == 402 or "FREE_LIMIT" in body:
+            raise ImageGenError("free limit reached (1 image every 45 seconds on the free "
+                                f"no-key tier{', retry after ' + m.group(1) + 's' if m else ''})")
+        raise ImageGenError(f"image endpoint HTTP {e.code}")
+    except Exception as e:
+        raise ImageGenError(f"image endpoint unreachable ({type(e).__name__})")
+def _svg_fallback(prompt, seed):
+    hsh = hashlib.sha256((prompt + str(seed)).encode()).digest()
+    hues = [hsh[i] % 360 for i in range(4)]
+    shapes = "".join(
+        f'<circle cx="{40 + hsh[i] % 440}" cy="{40 + hsh[i + 4] % 440}" r="{30 + hsh[i + 8] % 90}" '
+        f'fill="hsl({hues[i % 4]},80%,60%)" opacity="0.55"/>' for i in range(6))
+    words = re.sub(r"[^A-Za-z0-9 ]", "", prompt)[:42]
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">'
+           f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+           f'<stop offset="0" stop-color="hsl({hues[0]},75%,22%)"/>'
+           f'<stop offset="1" stop-color="hsl({hues[1]},75%,12%)"/></linearGradient></defs>'
+           f'<rect width="512" height="512" fill="url(#g)"/>{shapes}'
+           f'<text x="256" y="478" font-family="sans-serif" font-size="21" fill="#fff" '
+           f'text-anchor="middle">{words}</text></svg>')
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+def _gen_image(me, prompt, style="", size="square", seed=None):
+    """Returns (data_uri, source_label, enhanced_prompt, note)."""
+    enhanced = prompt.strip()
+    if style and style in _IMG_STYLES:
+        enhanced += ", " + _IMG_STYLES[style]
+    enhanced += ", high quality, detailed"
+    w, hgt = {"square": (768, 768), "portrait": (640, 896),
+              "landscape": (896, 640), "wide": (1024, 576)}.get(size, (768, 768))
+    seed = seed if seed is not None else random.randint(1, 999999)
+    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(enhanced)
+           + f"?width={w}&height={hgt}&seed={seed}&model=turbo&nologo=true")
+    try:
+        data, ctype = _image_fetch(url)
+        if not data or not ctype.startswith("image/"):
+            raise ImageGenError("endpoint returned no image")
+        uri = f"data:{ctype};base64," + base64.b64encode(data).decode()
+        return uri, "Pollinations (free, no key)", enhanced, "", seed
+    except ImageGenError as e:
+        return (_svg_fallback(prompt, seed), "local SVG art fallback",
+                enhanced, str(e), seed)
+def _image_command(me, g, msg, low):
+    m = re.match(r"(?i)(?:/image|generate image|create image|draw|paint|make (?:me )?an? image|image[:\s])\s*(?:of\s+)?(.+)", msg)
+    if not m: return None
+    prompt = m.group(1).strip().rstrip(".")
+    style = next((s for s in _IMG_STYLES if re.search(r"\b" + s + r"\b", prompt.lower())), "")
+    size = ("portrait" if re.search(r"portrait|vertical|phone wallpaper", prompt.lower())
+            else "landscape" if re.search(r"landscape|horizontal", prompt.lower())
+            else "wide" if re.search(r"\bwide\b|banner|cover", prompt.lower()) else "square")
+    prompt = re.sub(r"(?i),?\s*(anime|photo|realistic|3d|pixel|painting|cyberpunk|logo|poster)\s*style\b", "", prompt).strip(" ,")
+    prompt = re.sub(r"(?i),?\s*(portrait|landscape|wide|square)\b\s*$", "", prompt).strip(" ,")
+    if len(prompt) < 3:
+        return ("Tell me what to draw — e.g. 'generate image of a purple robot ninja, anime style, portrait'. "
+                "Free, no key needed." + _next(["generate image of a golden city at dawn, poster style", "/game"]),
+                "image.help")
+    uri, source, enhanced, note, seed = _gen_image(me, prompt, style, size)
+    gallery = me.setdefault("gallery", [])
+    row = {"id": secrets.token_urlsafe(9), "t": _stamp(), "prompt": prompt,
+           "style": style or "auto", "size": size, "source": source,
+           "seed": seed, "data_uri": uri[:400000]}
+    gallery.append(row); me["gallery"] = gallery[-24:]
+    _save_artifact(me, "Image: " + prompt[:70],
+                   f"Prompt: {prompt}\nEnhanced: {enhanced}\nStyle: {style or 'auto'} · Size: {size} · "
+                   f"Seed: {seed}\nSource: {source}\nGallery id: {row['id']}",
+                   kind="image", summary=f"{source} · {size} · seed {seed}")
+    _quest_progress(me, g, "image1")
+    lines = [f"🎨 {prompt} ({style or 'auto'} style, {size}) — via {source}."]
+    if note:
+        lines.append(f"Honest note: the free AI endpoint said {note}, so this is the local "
+                     "SVG art fallback, not AI-generated. Ask again in a bit for the real thing.")
+    lines.append(f"![{prompt}]({uri})")
+    lines.append("Saved to your gallery (Artifacts page). Variations cost 🪙150 from the game shop, first image is free.")
+    return "\n".join(lines) + _next(
+        [f"generate image of {prompt}, {('photo' if style != 'photo' else 'anime')} style",
+         "my gallery", "/game"]), "image.generate"
+
+def _game_command(me, msg, low):
+    """Returns (reply, tool) or None. Owns game/wallet/daily/image routes."""
+    g = _game(me); _quests(me, g)
+    t = low.strip().rstrip(".!")
+    img = _image_command(me, g, msg, low)
+    if img: return img
+    if t in ("my gallery", "gallery", "my images"):
+        rows = me.get("gallery") or []
+        if not rows:
+            return ("Gallery is empty — generate your first image free."
+                    + _next(["generate image of a purple robot ninja, anime style", "/game"]), "image.gallery")
+        last = rows[-1]
+        return (f"🖼 Gallery: {len(rows)} image(s). Latest: {last['prompt']} ({last['source']}).\n"
+                f"![{last['prompt']}]({last['data_uri']})"
+                + _next(["generate image of a golden city at dawn, poster style", "/game"]), "image.gallery")
+    if t in ("/game", "game", "games", "play", "arcade", "game hub", "my level", "level"):
+        return _game_hub(me, g), "game.hub"
+    if t in ("daily", "daily quests", "quests", "my quests"):
+        return _game_hub(me, g), "game.quests"
+    if re.match(r"claim( quests| daily| rewards)?$", t):
+        q = _quests(me, g); ready = [it for it in q["items"]
+                                      if it["have"] >= it["need"] and it["id"] not in q["claimed"]]
+        if not ready:
+            pending = "; ".join(f"{it['label']} {it['have']}/{it['need']}" for it in q["items"]
+                                if it["id"] not in q["claimed"]) or "all claimed today"
+            return (f"Nothing to claim yet — daily rewards are earned from quests, not handed out. "
+                    f"Open: {pending}." + _next(["mines 100 3", "slots 100 x5",
+                    "generate image of a purple robot ninja, anime style"]), "game.claim")
+        total = sum(it["reward"] for it in ready)
+        streak_bonus = min(200, 25 * g["streak"])
+        q["claimed"] += [it["id"] for it in ready]
+        bal = _wallet_add(me, total + streak_bonus, "quest rewards")
+        xp_note = _award_xp(me, g, 20 * len(ready), "quests")
+        return (f"✅ Claimed {len(ready)} quest reward(s): 🪙{total:,}"
+                + (f" + streak bonus 🪙{streak_bonus:,}" if streak_bonus else "")
+                + f" · wallet 🪙{bal:,}." + xp_note
+                + _next(["/game", "game shop", "mines 100 3"]), "game.claim")
+    if re.match(r"(game )?shop$", t):
+        lines = [f"🛒 Game shop — wallet 🪙{me['wallet']['balance']:,} (coins are play credits, earned from games/quests):"]
+        for name, price, desc in _GAME_SHOP:
+            owned = " · owned" if name in g["inventory"] or g["title"] == name.replace("title: ", "") else ""
+            lines.append(f"• {name} — 🪙{price:,} · {desc}{owned}")
+        return "\n".join(lines) + _next(["buy streak freeze", "buy jackpot ticket", "/game"]), "game.shop"
+    if (m := re.match(r"buy (.+)$", t)):
+        want = m.group(1).strip()
+        item = next((x for x in _GAME_SHOP if want in x[0] or x[0].endswith(want)), None)
+        if not item:
+            return "That isn't in the shop — say 'game shop' to browse." + _next(["game shop", "/game"]), "game.buy"
+        name, price, desc = item
+        if me["wallet"]["balance"] < price:
+            return (f"{name} costs 🪙{price:,}, wallet is 🪙{me['wallet']['balance']:,}. "
+                    "Earn from quests/games first." + _next(["daily quests", "mines 100 3"]), "game.buy")
+        _wallet_add(me, -price, "shop: " + name)
+        if name.startswith("title: "):
+            g["title"] = name.replace("title: ", ""); got = f"Title equipped: {g['title']}."
+        elif name == "jackpot ticket":
+            g["tickets"] += 1; got = f"Jackpot ticket held ({g['tickets']}). Pool is 🪙{g['jackpot']:,} and grows with every bet."
+        elif name == "image variation":
+            g["inventory"].append(name)
+            got = "Image variation credit saved — say 'variation' after generating an image to spend it."
+        else:
+            g["inventory"].append(name); got = f"{name} added to your inventory — {desc}."
+        return (f"🛒 Bought {name} for 🪙{price:,}. {got} Wallet 🪙{me['wallet']['balance']:,}."
+                + _next(["/game", "game shop"]), "game.buy")
+    if t == "variation":
+        rows = me.get("gallery") or []
+        if not rows:
+            return "Generate an image first, then ask for a variation." + _next(
+                ["generate image of a purple robot ninja, anime style"]), "image.variation"
+        if "image variation" not in g["inventory"]:
+            return ("Variations cost 🪙150 — buy one in the game shop (coins earned from quests/games)."
+                    + _next(["buy image variation", "game shop"]), "image.variation")
+        g["inventory"].remove("image variation")
+        last = rows[-1]
+        return _image_command(me, g, "generate image of " + last["prompt"] +
+                              (f", {last['style']} style" if last["style"] != "auto" else ""), low)
+    if t in ("wallet", "balance", "my wallet", "my balance", "coins", "my coins"):
+        return (f"Wallet: 🪙{me['wallet']['balance']:,} coins · Level {_level(g)} · "
+                f"jackpot pool 🪙{g['jackpot']:,}. Earn from daily quests and games, spend in the game shop."
+                + _next(["daily quests", "game shop", "/game"]), "wallet")
+    if (m := re.match(r"slots?\s+odds$", t)):
+        return (f"🎰 Slots paytable (3 reels, weighted): "
+                + " · ".join(f"{s}×3 = {p}x" for s, p in _SLOT_PAY.items())
+                + f" · any pair = 1.5x · 7️⃣×3 also takes the jackpot pool (now 🪙{g['jackpot']:,}, "
+                f"fed by 2% of every bet). Honest RTP: {_slot_rtp() * 100:.1f}% before jackpot."
+                + _next(["slots 100 x5", "/game"]), "game.slots.odds")
+    if re.match(r"slots?\s*-", t):
+        return "Negative bets aren't a thing — bet a positive number, like 'slots 100'." + _next(["slots 100 x5", "/game"]), "game.slots"
+    if (m := re.match(r"slots?\s*(\d+)?(?:\s*x\s*(\d+))?$", t)):
+        return _slots(me, g, int(m.group(1) or 100), int(m.group(2) or 1)), "game.slots"
+    if (m := re.match(r"(?:play )?mines?\s*(\d+)?(?:\s+(\d+))?$", t)):
+        return _mines_start(me, g, int(m.group(1) or 100), int(m.group(2) or 3)), "game.mines"
+    if (m := re.match(r"pick\s+(\d+)$", t)):
+        return _mines_pick(me, g, int(m.group(1))), "game.mines.pick"
+    if t in ("cash out", "cashout"):
+        return _mines_cashout(me, g), "game.mines.cashout"
+    if (m := re.match(r"duel\s*(\d+)?$", t)):
+        return _duel(me, g, int(m.group(1) or 100)), "game.duel"
+    if (m := re.match(r"guess(?:\s+(\d+))?$", t)):
+        return _guess(me, g, int(m.group(1)) if m.group(1) else None), "game.guess"
+    if t in ("flip", "coin flip"):
+        return random.choice(["Heads 🪙", "Tails 🪙"]) + _next(["duel 100", "/game"]), "game.flip"
+    return None
+def _game_surface(me):
+    g = _game(me); q = _quests(me, g)
+    return {"level": _level(g), "xp": g["xp"], "streak": g["streak"],
+            "title": g["title"], "jackpot": g["jackpot"],
+            "bet_cap": _bet_cap(g), "inventory": list(g["inventory"]),
+            "tickets": g["tickets"],
+            "quests": [{"label": it["label"], "have": it["have"], "need": it["need"],
+                        "reward": it["reward"], "claimed": it["id"] in q["claimed"]}
+                       for it in q["items"]],
+            "mines_active": bool(g.get("mines"))}
 
 # ---- Doors34 native facets (recarry into planner-live architecture) --
 # bursary (money) / lineage (research) / heel (health) / posture (life),
@@ -5116,6 +5563,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             or "No receipt yet — finish a messy job or run your "
                "morning, then proof is saved here.")
         tool = "proof.show"; m = None
+    elif (game_out := _game_command(me, msg, low)) is not None:
+        reply, tool = game_out; m = None
     elif (facet := _facet_chat(me, msg, low)) is not None:
         reply, tool = facet; m = None
     elif (m := re.match(r"never\s+(.+?)[.!]?$", low)):
@@ -5462,31 +5911,6 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     elif re.match(r"(my )?journal\b", low):
         reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
         tool="journal.read"
-    elif re.search(r"\b(wallet|balance)\b", low):
-        w=me["wallet"]; reply,tool = f"Wallet: 🪙 {w['balance']:,} coins. Say 'daily' to claim, 'slots 500' to play.", "wallet"
-    elif re.match(r"daily\b|claim\b", low):
-        w=me["wallet"]; today=_local_now(me)[0].strftime("%Y-%m-%d")
-        if w["last_daily"]==today: reply="Daily already claimed today. Come back tomorrow."
-        else:
-            w["last_daily"]=today; w["balance"]+=2500
-            w["history"]=(w["history"]+[f"+2500 daily {today}"])[-50:]
-            reply=f"Daily claimed: +2,500 coins → 🪙 {w['balance']:,}"
-        tool="wallet.daily"
-    elif re.match(r"slots?\s*-", low):
-        reply, tool = "Negative bets aren't a thing — bet a positive number of coins, like 'slots 100'.", "game.slots"
-    elif (m := re.match(r"slots?\s*(\d+)?", low)):
-        w=me["wallet"]; bet=int(m.group(1) or 100)
-        if bet>w["balance"]:
-            reply=f"That bet ({bet:,} coins) is more than your balance ({w['balance']:,} coins) — I won't silently go all-in. Bet {w['balance']:,} or less."
-        elif bet<=0: reply="Wallet empty — claim your daily first."
-        else:
-            reels=[random.choice("🍒🍋🔔💎7️⃣") for _ in range(3)]
-            mult=10 if len(set(reels))==1 else 2 if len(set(reels))==2 else 0
-            delta=bet*mult-bet; w["balance"]+=delta
-            reply=f"{' '.join(reels)} — {'WIN 🪙 '+format(bet*mult,',')+' coins' if mult else 'no match'} · wallet 🪙 {w['balance']:,}"
-        tool="game.slots"
-    elif re.match(r"flip\b|coin", low):
-        reply,tool = random.choice(["Heads 🪙","Tails 🪙"]), "game.flip"
     elif re.match(r"(what.*)?(time|date|day is it)", low):
         loc, tzn = _local_now(me)
         reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
@@ -5591,7 +6015,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
              if _secret_shaped(msg) or _facet_secret(msg) else
              "[forget request — purged from memory]"
              if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget", "doors37.forget", "doors38.forget", "doors39.forget", "doors40.forget", "doors41.forget", "doors42.forget", "doors43.forget") and "Forgotten" in reply else msg)
-    turn = {"t":_stamp(),"you":shown,"devon":reply,"tool":tool}
+    turn = {"t":_stamp(),"you":shown,"devon":re.sub(r"data:image/[^\s)]+","[image saved to gallery]",reply),"tool":tool}
     if thinking: turn["thinking"] = thinking
     thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
     thread["updated"] = turn["t"]
@@ -5733,6 +6157,12 @@ def _demo_purge(me):
         + list(me.get("op_ids") or [])
         + list((me.get("idem") or {}).keys()))) [-100:]
     fresh["born"] = me.get("born", "")
+    g = me.get("game") or {}
+    if g:
+        fresh["game"] = {"quests": g.get("quests") or {},
+                         "streak": g.get("streak", 0),
+                         "last_play": g.get("last_play", "")}
+        if g.get("xp"): fresh["seed_touched"] = True
     return fresh
 
 def demo_reset_api(session="", owner_key="", confirm=""):
@@ -5804,7 +6234,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
-            "wallet":me["wallet"]["balance"],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
+            "wallet":me["wallet"]["balance"],"game":_game_surface(me),"gallery":(me.get("gallery") or [])[-8:],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
@@ -7592,6 +8022,7 @@ body.midnight #talk.fullscreen,body.midnight #talk:fullscreen{background:#241243
 body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 .suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
 .suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
+.genimg{max-width:100%;border-radius:14px;display:block;margin:8px 0}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -7672,7 +8103,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="door d-day" onclick="send('Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me')"><b>🌅 Do my day</b><span>Timed sequence for today &amp; tomorrow</span><em>memory · tasks · weather · news</em></button>
 <button class="door d-life" onclick="send('Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan')"><b>🧩 Life ops</b><span>Errands, brief, weather — nothing dangling</span><em>weather · news · reminders</em></button>
 <button class="door d-research" onclick="send('Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named')"><b>🔎 Research desk</b><span>Sourced mini-brief, unknowns named</span><em>Hacker News · Wikipedia · live</em></button>
-<button class="door d-money" onclick="send('Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves')"><b>💰 Money desk</b><span>Goal → gap → per-day plan, math shown</span><em>wallet · calc · daily claim</em></button>
+<button class="door d-money" onclick="send('Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves')"><b>💰 Money desk</b><span>Goal → gap → per-day plan, math shown</span><em>wallet · calc · daily quests</em></button>
 <button class="door d-health" onclick="send('Health & study: build me a study day with breaks, movement that fits the weather, and a wind-down')"><b>🌿 Health &amp; study</b><span>Study blocks, movement, sleep — realistic</span><em>weather · journal · tasks</em></button>
 <button class="door d-create" onclick="send('Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft')"><b>🎨 Create studio</b><span>Hooks, outline, caption, checklist</span><em>notes · journal · news</em></button>
 <button class="door d-repo" onclick="send('Repo rescue: check my repos and open issues, plan my next ship, and save the plan')"><b>🛠 Repo rescue</b><span>GitHub evidence → sequenced ship plan</span><em>GitHub connector · issues</em></button>
@@ -7720,8 +8151,8 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div id="artifacts"></div><div id="jobs"></div></section></section>
 <section class="page" id="page-tasks"><section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">🪙 — coins</div>
-<div class="rowbtns"><button class="mini" id="dailybtn" type="button">Claim daily 2,500 coins</button>
-<button class="mini" id="slotsbtn" type="button">Play slots · 500</button></div></section></section>
+<div class="rowbtns"><button class="mini" id="gamebtn" type="button">🎮 Arcade · daily quests</button>
+<button class="mini" id="imagebtn" type="button">🎨 Generate image (free)</button></div><div id="gamestate" class="muted"></div></section></section>
 <section class="page" id="page-memory"><section class="card"><h2>What Devon remembers</h2><div id="facts"></div>
 <div class="rowbtns"><input id="newfact" placeholder="Teach Devon a fact…" style="flex:1;padding:10px" aria-label="Teach Devon a fact">
 <button class="mini" id="addfact" type="button">Remember</button></div></section>
@@ -7904,10 +8335,10 @@ const k={value:""};sessionStorage.removeItem("devon-owner");
 const DEMO=new URLSearchParams(location.search).get("demo")==="1";
 if(DEMO){document.body.classList.add("devon-demo");k.value="";const b=document.getElementById("demobanner");if(b)b.hidden=false}
 document.getElementById("demoreset")?.addEventListener("click",()=>send("reset my demo"));
-function md(t){return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
+function md(t){const imgs=[];t=String(t||"").replace(/!\[[^\]]*\]\((data:image\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,u)=>{imgs.push(u);return "\u0001IMG"+(imgs.length-1)+"\u0001"});return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
  .map(l=>l.replace(/^\s*#{1,4}\s*/,"").replace(/\|/g," · ")
  .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")).join("\n")
- .replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}
+ .replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\u0001IMG(\d+)\u0001/g,(m,i)=>'<img class="genimg" alt="Generated image" src="'+imgs[Number(i)]+'">')}
 function splitSuggest(text){const lines=String(text||"").split("\n");const items=[];
  lines.forEach((l,i)=>{const m=l.match(/^\s*(?:[-*\u2022]|\d+[.)])\s+(.{3,90}?)\s*$/);if(m)items.push([i,m[1].trim()])});
  if(items.length<2)return[text,[]];
@@ -8015,6 +8446,7 @@ function render(st){if(!st)return;lastState=st;try{localStorage.setItem("devon-s
   if(selK)try{n.setSelectionRange(Math.min(selK[0]??n.value.length,n.value.length),
    Math.min(selK[1]??n.value.length,n.value.length))}catch(e){}}
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
+ const gs=document.getElementById("gamestate");if(gs&&st.game)gs.textContent="Level "+st.game.level+" · "+st.game.xp+" XP · streak "+st.game.streak+"d · jackpot 🪙"+Number(st.game.jackpot).toLocaleString()+" · quests "+st.game.quests.map(q=>q.have+"/"+q.need).join(" · ");
  account=st.account||null;_homeId=st.home_id||"";
  renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st); if(window.renderTelegram)renderTelegram(st.telegram);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
@@ -8528,7 +8960,7 @@ function qPaint(){document.getElementById("qcount").textContent=q.value.length+"
  localStorage.setItem("devon-draft",q.value)}
 q.addEventListener("input",qPaint);qPaint();
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e)){e.preventDefault();return}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
-["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","daily","help"].forEach(c=>{
+["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","/game","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
 
@@ -8568,7 +9000,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   :((a.title||"")+" "+(a.content||"")).toLowerCase().includes(w)));
  el.innerHTML=rows.length?rows.map(a=>'<details class="item job" data-artid="'+esc(a.id)+'" data-artversion="'+esc(a.version||1)+'"'+(openArtifacts.has(a.id)?" open":"")+'><summary><b>'+(a.pinned?"📌 ":"")+esc(a.title)
   +'</b><div class="muted">'+esc(a.kind)+' · v'+esc(a.version||1)+' · '+esc(a.created)+'</div></summary>'
-  +(a.summary?'<div class="item">'+esc(a.summary)+'</div>':"")
+  +(a.summary?'<div class="item">'+esc(a.summary)+'</div>':"")+(a.kind==="image"&&st.gallery?(()=>{const g=st.gallery.find(x=>(a.content||"").includes(x.id));return g?'<img class="genimg" alt="Generated image" src="'+g.data_uri+'">':""})():"")
   +'<div class="jobplan">'+esc(a.content)+'</div><div class="rowbtns">'
   +'<button class="mini" data-artpin="'+esc(a.id)+'">'+(a.pinned?"Unpin":"Pin")+'</button>'
   +'<button class="mini" data-artren="'+esc(a.id)+'">Rename</button>'
@@ -9074,8 +9506,8 @@ window.heroExample=b=>{const hj=document.getElementById("herojob");const hv=hj.v
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
 document.getElementById("startcall").onclick=startCall;
 document.getElementById("startaccount").onclick=()=>showPage("account");
-document.getElementById("dailybtn").onclick=()=>send("daily");
-document.getElementById("slotsbtn").onclick=()=>send("slots 500");
+document.getElementById("gamebtn").onclick=()=>send("/game");
+document.getElementById("imagebtn").onclick=()=>send("generate image of a purple robot ninja, anime style, portrait");
 const addNote=async()=>{const el=document.getElementById("newnote"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/notes",{action:"add",text:v});if(el.value.trim()===v)el.value=""}
@@ -9724,7 +10156,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14",
-                             "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "theme": "light-aurora-v1+midnight-violet+pill-suggests", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
