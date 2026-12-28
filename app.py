@@ -286,8 +286,11 @@ def video_preflight(expected_build=None):
     if not connector_ready: missing.append("connector_ready")
     warnings = []
     if not OWNER_KEY: warnings.append("owner_key_not_configured")
+    identity_persisted = _identity_key_persisted()
     if not os.environ.get("DEVON_RECEIPT_KEY"):
-        warnings.append("receipt_key_ephemeral")
+        warnings.append("receipt_key_ephemeral_signed_artifacts"
+                        if identity_persisted
+                        else "receipt_and_identity_key_ephemeral")
     if not os.environ.get("DEVON_CANARY"):
         warnings.append("canary_ephemeral")
     ready = not missing
@@ -297,6 +300,7 @@ def video_preflight(expected_build=None):
             "operator_status": "ready" if ready else "incomplete",
             "missing": missing, "warnings": warnings, "errors": errors,
             "owner_key_configured": bool(OWNER_KEY),
+            "identity_key_persisted": identity_persisted,
             "receipt_key_configured": bool(
                 os.environ.get("DEVON_RECEIPT_KEY")),
             "canary_configured": bool(os.environ.get("DEVON_CANARY")),
@@ -1447,6 +1451,15 @@ def _home_key():
             except OSError: pass
         _HOME_KEY_CACHE = k.encode("utf-8")
         return _HOME_KEY_CACHE
+def _identity_key_persisted():
+    """True only if identity HMAC key survives reboot: receipt env
+    key set, or persisted home_key on disk matching the live cache.
+    Unwritable HOME_FILE ephemeral fallback reads False."""
+    if os.environ.get("DEVON_RECEIPT_KEY"): return True
+    k = load_home().get("home_key")
+    if not (isinstance(k, str) and re.fullmatch(r"[0-9a-f]{64}", k)):
+        return False
+    return _HOME_KEY_CACHE is None or _HOME_KEY_CACHE == k.encode("utf-8")
 def _session_sig(token):
     return hmac.new(_home_key(), ("guest-session:"+token).encode(),
                     hashlib.sha256).hexdigest()[:32]
@@ -6677,6 +6690,7 @@ def _public_job(j):
 def _state_of(me, scope, is_owner, username=None, chat_id=""):
     thread = _active_chat(me, str(chat_id or ""))
     return {"scope":"owner" if is_owner else "user" if username else "guest",
+            "scope_id":hmac.new(_home_key(),("scope-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
             "home_id":hmac.new(_home_key(),("home-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
             "account":username,"since":me.get("born",""),
             "session":_signed_session(scope),
@@ -8751,8 +8765,8 @@ document.addEventListener("compositionend",e=>{_compEndAt=e.timeStamp||0;_compEn
 document.addEventListener("keydown",e=>{if(_imeSame(e.target)&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&((e.key&&[...e.key].length===1)||e.key==="Backspace"||e.key==="Delete")){_compEndTarget=null;_compEndId="";_compEndSig=""}},true);
 const normTitle=t=>[...String(t||"").replace(/[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\u001c-\u001f\u0085]+/g," ").replace(/^ +| +$/g,"")].slice(0,90).join("");
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
-let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null,_acctGen=0,_lastAuthAction="",_homeId="",_scope="";
-const acctRel=(name0,sid0,home0,scope0)=>scope0&&scope0!==_scope?"changed":home0?(_homeId&&home0===_homeId?"same":"changed"):account===name0&&sid===sid0?"same":"changed";
+let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null,_acctGen=0,_lastAuthAction="",_homeId="",_scope="",_scopeId="";
+const acctRel=(name0,sid0,home0,scope0,scopeId0)=>scopeId0&&scopeId0!==_scopeId?"changed":scope0&&scope0!==_scope?"changed":home0?(_homeId&&home0===_homeId?"same":"changed"):account===name0&&sid===sid0?"same":"changed";
 const origHome=name0=>name0?"the original account":"your original guest home";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
@@ -8916,11 +8930,11 @@ function render(st){if(!st)return;lastState=st;try{localStorage.setItem("devon-s
    Math.min(selK[1]??n.value.length,n.value.length))}catch(e){}}
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  const gs=document.getElementById("gamestate");if(gs&&st.game)gs.textContent="Level "+st.game.level+" · "+st.game.xp+" XP · streak "+st.game.streak+"d · jackpot 🪙"+Number(st.game.jackpot).toLocaleString()+" · quests "+st.game.quests.map(q=>q.have+"/"+q.need).join(" · ");
- account=st.account||null;_homeId=st.home_id||"";_scope=st.scope||"";
+ if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
  renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
- account=st.account||null;_homeId=st.home_id||"";_scope=st.scope||"";
+ if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
  const na=document.getElementById("nav-account");
  if(na)na.textContent=account?("👤 "+account):"Guest";
  document.getElementById("accountbtn").textContent=account?("👤 "+account):"👤 Account";
@@ -9225,9 +9239,9 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
-  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);const acct0=String(account)+"|"+sid,name0=account,sid0=sid,home0=_homeId,scope0=_scope;
+  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);const acct0=String(account)+"|"+sid,name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;
    try{await apiPost("/api/artifacts",{action:"create",title:[...text].slice(0,60).join(""),content:text,kind:"reply"});
-    if(acctRel(name0,sid0,home0,scope0)==="changed"){const okR=await refreshState();const sentT=[...text].slice(0,60).join(""),sentC=[...text].slice(0,20000).join("");
+    if(acctRel(name0,sid0,home0,scope0,scopeId0)==="changed"){const okR=await refreshState();const sentT=[...text].slice(0,60).join(""),sentC=[...text].slice(0,20000).join("");
      const here=okR&&lastState&&(lastState.artifacts||[]).some(a=>a.kind==="reply"&&a.title===sentT&&a.content===sentC);
      if(here){sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";toast("Saved ✓ — it is in this account.")}
      else if(document.contains&&document.contains(sv)){sv.disabled=false;sv.textContent="Saved in original — save here too";toast("Saved in "+origHome(name0)+" — account changed while saving; tap again to save a copy here.")}
@@ -9236,7 +9250,7 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
     if(!aw.away&&document.activeElement===document.body)sv.focus()}
    catch(e){
     if(ambigErr(e)){toast("Save may have landed — checking before you retry…");const ok=await refreshState();
-     const rel=acctRel(name0,sid0,home0,scope0),sameAcct=rel!=="changed";
+     const rel=acctRel(name0,sid0,home0,scope0,scopeId0),sameAcct=rel!=="changed";
      const sentTitle=[...text].slice(0,60).join(""),sentContent=[...text].slice(0,20000).join("");
      const found=ok&&sameAcct&&lastState&&(lastState.artifacts||[]).some(a=>a.kind==="reply"&&a.title===sentTitle&&a.content===sentContent);
      const otherKind=ok&&sameAcct&&lastState&&(lastState.artifacts||[]).some(a=>a.kind!=="reply"&&a.content===sentContent);
@@ -9485,7 +9499,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   openArtifacts.delete(b.dataset.artclose);
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
- const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;const acct0=String(account)+"|"+sid,name0=account,sid0=sid,home0=_homeId,scope0=_scope;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
+ const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;const acct0=String(account)+"|"+sid,name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
   window._artBusy=true;b.disabled=true;const aw=awayWatch(b);
   const refocus=preferBtn=>{const ae=document.activeElement;
    if(aw.away){const lo=aw.lastOther;if(!lo&&(ae===document.body||!document.contains(ae))){const n=focusSel?el.querySelector(focusSel):null;if(n&&!n.disabled)n.focus({preventScroll:true});else{const as=document.getElementById("artsearch");if(as)as.focus({preventScroll:true})}}
@@ -9500,12 +9514,12 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
     const n=focusSel?el.querySelector(focusSel):null;
     if(preferBtn&&document.contains(b)&&!b.disabled)b.focus();else if(n&&!n.disabled)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}};
   try{await apiPost("/api/artifacts",body);
-   if(acctRel(name0,sid0,home0,scope0)==="changed"){b.disabled=false;toast(!name0&&account?"Account changed — that change landed before the switch; check Artifacts.":"Account changed — that change landed in "+origHome(name0)+".");refocus(true);return false}
+   if(acctRel(name0,sid0,home0,scope0,scopeId0)==="changed"){b.disabled=false;toast(!name0&&account?"Account changed — that change landed before the switch; check Artifacts.":"Account changed — that change landed in "+origHome(name0)+".");refocus(true);return false}
    refocus();return true}
   catch(e){b.disabled=false;
    if(ambigErr(e)){toast("That may have landed — checking before you retry…");
     const ok=await refreshState();
-    const sameAcct=acctRel(name0,sid0,home0,scope0)!=="changed";
+    const sameAcct=acctRel(name0,sid0,home0,scope0,scopeId0)!=="changed";
     const landed=ok&&sameAcct&&verify?verify(lastState,beforeN):null;
     toast(!ok?"Refresh failed — check your connection before retrying."
      :!sameAcct?"Account changed — check the artifact in "+origHome(name0)+" before retrying."
@@ -10728,7 +10742,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
