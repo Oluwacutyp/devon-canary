@@ -50,7 +50,9 @@ CHECKLIST = [
     "fallback); owner scope via --owner-key-env NAME.",
     "5. Automation: DEVON_AUTOMATION=1 + strong "
     "DEVON_AUTOMATION_KEY (>=32 mixed) + Sprites cron POSTing "
-    "/api/automation/wake with header + fresh nonce.",
+    "/api/automation/wake with header + fresh nonce "
+    "(spec/verify: tools/automation_readiness.py, "
+    "docs/AUTOMATION.md).",
     "6. Restart the Sprite; confirm /api/health + /api/preflight (connector_ready/record_live_claim) and build_sha == main "
     "full-40, build_exact true, mock false, day " + DAY + ".",
     "7. Run the one command: python3 tools/operator.py --base "

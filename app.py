@@ -2029,6 +2029,63 @@ def _automation_recorded(me):
                 and _receipt_hmac_ok(r):
             return r
     return None
+def _automation_readiness(me):
+    """Deterministic checklist + cron spec template. Names only, never
+    key values; env configured is NOT cron recorded — only a fresh
+    signed automation wake receipt earns that. Grants/redeploy/cron
+    installation stay operator hand steps, named, never claimed."""
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    rec = _automation_recorded(me)
+    at = rec.get("wake_at") if rec else 0
+    age = int(time.time()) - at if at else None
+    fresh = bool(rec) and age is not None and 0 <= age <= 36 * 3600
+    flag = os.environ.get("DEVON_AUTOMATION") == "1"
+    key_ok = _automation_key_ok()
+    steps = [
+        {"id": "flag", "done": flag,
+         "hand": "set DEVON_AUTOMATION=1 in Sprite env"},
+        {"id": "key", "done": key_ok,
+         "hand": "set strong DEVON_AUTOMATION_KEY (>=32 mixed) "
+                 "in Sprite env; value never in chat/receipts"},
+        {"id": "cron", "done": bool(rec),
+         "hand": "point Sprites cron/automation at POST "
+                 "/api/automation/wake daily (see cron_spec); "
+                 "done only when a signed wake receipt records"},
+        {"id": "fresh", "done": fresh,
+         "hand": "cron keeps firing: signed receipt must stay "
+                 "within 36h or automation blocker returns"},
+    ]
+    nxt = next((x["hand"] for x in steps if not x["done"]),
+               "automation recorded and fresh; keep cron firing")
+    return {"version": "automation-readiness-v1",
+            "ready_to_configure": flag and key_ok,
+            "recorded": bool(rec), "fresh_within_36h": fresh,
+            "checklist": steps, "next_hand_step": nxt,
+            "cron_spec": {
+                "method": "POST", "path": "/api/automation/wake",
+                "cadence": "daily (at most 1 wake/minute; replay "
+                           "same nonce to retry safely)",
+                "headers": {"X-Devon-Automation-Key":
+                            "${DEVON_AUTOMATION_KEY}",
+                            "content-type": "application/json"},
+                "body": {"nonce": "<unique-per-run 8-128 safe "
+                                  "chars, e.g. cron-YYYY-MM-DD-am>"},
+                "expect": {"ok": True, "replayed": False,
+                           "wake_receipt.action": "proactive.wake",
+                           "wake_receipt.source": "automation",
+                           "automation.recorded_signed_receipt": True,
+                           "automation.fresh_within_36h": True},
+                "verify": "python3 tools/automation_readiness.py "
+                          "verify-wake --receipt wake.json",
+                "spec_tool": "python3 tools/automation_readiness.py "
+                             "spec --base https://<sprite-host> "
+                             "--daily 07:00"},
+            "live": False,
+            "honest": ("signed automation wake recorded and fresh"
+                       if fresh else
+                       "automation not recorded/fresh — checklist "
+                       "is prep only, cron installation is an "
+                       "operator hand step, never claimed here")}
 def _automation_surface(me):
     day = me.get("day") if isinstance(me.get("day"), dict) else {}
     rec = _automation_recorded(me)
@@ -2036,6 +2093,7 @@ def _automation_surface(me):
     age = int(time.time()) - at if at else None
     fresh = bool(rec) and age is not None and 0 <= age <= 36 * 3600
     return {"version": "automation-wake-v1",
+            "readiness": _automation_readiness(me),
             "endpoint": "POST /api/automation/wake",
             "auth": "X-Devon-Automation-Key + idempotency nonce",
             "idempotency_window_nonces": 64,
@@ -2770,7 +2828,10 @@ def automation_wake_api(key="", nonce="", session=None):
         return 200, {"ok": True, "replayed": False,
                      "wake_receipt": {"seq": seq,
                                       "hash": str((rec or {}).get("hash", ""))[:12],
-                                      "action": "proactive.wake"},
+                                      "action": "proactive.wake",
+                                      "source": "automation",
+                                      "wake_at": int((rec or {}).get(
+                                          "wake_at", 0) or 0)},
                      "changed_count": len(changed),
                      "automation": _automation_surface(me),
                      "brain": _brain_surface(me),
@@ -8346,6 +8407,29 @@ def chat(message, session="", owner_key="", op_id=""):
                       enumerate(eb["checklist"], 1)]
             lines.append(eb["honest"])
             reply, tool = "\n".join(lines), "demo.entry"
+        elif re.fullmatch(r"(automation status|automation|"
+                          r"cron status|cron checklist|"
+                          r"automation checklist|show automation)"
+                          r"[.!? ]*", low):
+            au = _automation_surface(me); m = None
+            rd = au["readiness"]
+            lines = [f"Automation: configured={au['configured']}; "
+                     f"recorded_signed_receipt="
+                     f"{au['recorded_signed_receipt']}; "
+                     f"fresh_within_36h={au['fresh_within_36h']}; "
+                     f"wakes={au['wakes']}. " + au["honest"] + ".",
+                     "Cron spec: POST /api/automation/wake daily, "
+                     "header X-Devon-Automation-Key from Sprite env "
+                     "(value never here), fresh nonce per run; "
+                     "generate/verify: python3 "
+                     "tools/automation_readiness.py spec|verify-wake."]
+            lines += [f"{i}. [{'x' if x['done'] else ' '}] {x['id']}: "
+                      f"{x['hand']}" for i, x in
+                      enumerate(rd["checklist"], 1)]
+            lines.append("Next hand step: " + rd["next_hand_step"]
+                         + ". Grants/redeploy/cron install are "
+                         "operator steps — not claimed done here.")
+            reply, tool = "\n".join(lines), "demo.automation"
         elif re.fullmatch(r"(brain status|brain fallback|"
                           r"show brain|brain measurement)[.!? ]*", low):
             bs = _brain_surface(me); m = None

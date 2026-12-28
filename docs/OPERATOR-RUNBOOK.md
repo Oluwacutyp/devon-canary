@@ -52,7 +52,9 @@ from GitHub main at run time, never from a stale packet/receipt.
    `--owner-key-env NAME`.
 5. Automation: `DEVON_AUTOMATION=1` + strong
    `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
-   `/api/automation/wake` with header + fresh nonce.
+   `/api/automation/wake` with header + fresh nonce
+   (spec/verify: `tools/automation_readiness.py`,
+   `docs/AUTOMATION.md`).
 6. Restart; confirm `/api/health` stamp exact, mock false,
    `day: today-board-v35-doors20`.
 7. Run the one command above. Exit 3 = do not record/post/submit.

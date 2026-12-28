@@ -131,7 +131,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (582 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (590 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -215,7 +215,11 @@ restarts) in the Sprite env, then just `python3 app.py`.
   automation-woken", never faked. Guest proof keeps the automation
   blocker (automation wakes the owner home; a guest scope has no
   signed automation receipt) — `demo_ready` is judged on the owner
-  board.
+  board. Readiness door: `automation status` chat +
+  `tools/automation_readiness.py` (`spec` deterministic cron spec,
+  `check-env` names-only, `verify-wake` fake-leg shape/freshness;
+  docs/AUTOMATION.md) — prep only, cron install/grants/redeploy
+  stay operator hand steps, never claimed.
 - **Brain runtime + fallback measurement** (`brain status`,
   `brain probe`, `brain probe fallback`, `ask brain …` chat,
   `state.brain` incl. `runtime`, health `brain_runtime:
