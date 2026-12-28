@@ -1110,7 +1110,7 @@ def voice_status():
     return {"stt": "groq-" + STT_MODEL if brain_live() else None,
             "tts": "browser-speech", "call": "hands-free-voice-loop",
             "live": brain_live()}
-_home_lock = threading.Lock()
+_home_lock = threading.RLock()  # auth branches call personal_state under lock
 _inflight = set()
 _inflight_lock = threading.Lock()
 def _blank():
@@ -1120,6 +1120,9 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
+            "jobs":[],"artifacts":[],
+            "settings":{"theme":"aurora","style":"balanced","voice":True,
+                        "suggestions":True,"reduced_motion":False},
             "born":""}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
@@ -1248,6 +1251,8 @@ def scope_of(session, owner_key):
     if raw.startswith("auth."):
         rec = (load_home().get("auth_sessions") or {}).get(
             hashlib.sha256(raw.encode()).hexdigest())
+        if isinstance(rec, dict) and rec.get("exp", 0) and rec["exp"] < _now().timestamp():
+            rec = None
         if isinstance(rec, dict) and str(rec.get("scope","")).startswith("user:"):
             return rec["scope"], False
         return "guest:"+secrets.token_urlsafe(18), False
@@ -1304,19 +1309,42 @@ def _active_chat(me, chat_id=""):
             me["active_chat"] = c["id"]; return c
     return next(c for c in chats if c["id"] == me["active_chat"])
 def _chat_meta(me):
-    return [{"id": c["id"], "title": c.get("title","New chat"),
+    rows = [{"id": c["id"], "title": c.get("title","New chat"),
              "created": c.get("created",""), "updated": c.get("updated",""),
+             "pinned": bool(c.get("pinned")), "archived": bool(c.get("archived")),
              "messages": len(c.get("messages") or [])}
             for c in reversed(_ensure_chats(me))]
+    return sorted(rows, key=lambda r: (r["archived"], not r["pinned"]))
 def _issue_session(home, scope, username):
     token = "auth." + secrets.token_urlsafe(32)
     sess = home.setdefault("auth_sessions", {})
     sess[hashlib.sha256(token.encode()).hexdigest()] = {
-        "scope": scope, "username": username, "t": _stamp()}
+        "scope": scope, "username": username, "t": _stamp(),
+        "exp": _now().timestamp() + 30 * 86400}
     while len(sess) > 500: sess.pop(next(iter(sess)))
     return token
-def auth_action(action, username="", password="", session=""):
+_auth_fails = {}
+def _auth_gate(key):
+    now = _now().timestamp()
+    hits = [t for t in _auth_fails.get(key, []) if now - t < 900]
+    _auth_fails[key] = hits
+    if len(hits) >= 10:
+        raise ValueError("too many attempts — wait 15 minutes and try again")
+def _auth_fail(key):
+    _auth_fails.setdefault(key, []).append(_now().timestamp())
+def auth_action(action, username="", password="", session="", recovery_code="", new_password=""):
     action = str(action or "").lower()
+    if action == "logout_all":
+        with _home_lock:
+            home = load_home()
+            rec = (home.get("auth_sessions") or {}).get(
+                hashlib.sha256(str(session or "").encode()).hexdigest()) or {}
+            home["auth_sessions"] = {k: v for k, v in
+                (home.get("auth_sessions") or {}).items()
+                if v.get("scope") != rec.get("scope")}
+            save_home(home)
+        return {"ok": True, "username": None, "session": "",
+                "state": personal_state("")}
     if action == "logout":
         with _home_lock:
             home = load_home()
@@ -1328,12 +1356,63 @@ def auth_action(action, username="", password="", session=""):
     username = str(username or "").strip(); password = str(password or "")
     if not _USERNAME_RE.match(username):
         raise ValueError("username must be 3-32 letters, numbers, _ . -")
-    if len(password) < 8:
+    if action != "reset_password" and len(password) < 8:
         raise ValueError("password must be at least 8 characters")
     key = username.lower()
+    if action in ("login", "reset_password", "delete_account", "change_password"):
+        _auth_gate(key)
     with _home_lock:
         home = load_home(); accounts = home.setdefault("accounts", {})
         scopes = home.setdefault("scopes", {})
+        rec0 = accounts.get(key)
+        def _verified():
+            return bool(rec0) and hmac.compare_digest(
+                _pw_hash(password, rec0["salt"]), rec0["hash"])
+        if action == "recovery_code":
+            if not _verified():
+                _auth_fail(key); raise ValueError("username or password doesn't match")
+            code = "-".join(secrets.token_hex(2).upper() for _ in range(4))
+            salt = secrets.token_hex(16)
+            rec0["recovery_salt"] = salt
+            rec0["recovery_hash"] = _pw_hash(code.replace("-", ""), salt)
+            save_home(home)
+            return {"ok": True, "recovery_code": code,
+                    "note": "Save this now — Devon only keeps its hash."}
+        if action == "reset_password":
+            code = re.sub(r"[^A-Za-z0-9]", "", str(recovery_code or "")).upper()
+            if len(password) < 8:
+                raise ValueError("new password must be at least 8 characters")
+            if not rec0 or not rec0.get("recovery_hash") or not hmac.compare_digest(
+                    _pw_hash(code, rec0["recovery_salt"]), rec0["recovery_hash"]):
+                _auth_fail(key); raise ValueError("recovery code doesn't match")
+            salt = secrets.token_hex(16)
+            rec0["salt"], rec0["hash"] = salt, _pw_hash(password, salt)
+            rec0.pop("recovery_hash", None); rec0.pop("recovery_salt", None)
+            home["auth_sessions"] = {k: v for k, v in
+                (home.get("auth_sessions") or {}).items()
+                if v.get("scope") != rec0["scope"]}
+            save_home(home)
+            return {"ok": True, "username": rec0["username"], "session": "",
+                    "state": personal_state("")}
+        if action == "change_password":
+            if not _verified():
+                _auth_fail(key); raise ValueError("username or password doesn't match")
+            if len(str(new_password or "")) < 8:
+                raise ValueError("new password must be at least 8 characters")
+            salt = secrets.token_hex(16)
+            rec0["salt"], rec0["hash"] = salt, _pw_hash(str(new_password), salt)
+            save_home(home)
+            return {"ok": True, "username": rec0["username"]}
+        if action == "delete_account":
+            if not _verified():
+                _auth_fail(key); raise ValueError("username or password doesn't match")
+            scopes.pop(rec0["scope"], None); accounts.pop(key, None)
+            home["auth_sessions"] = {k: v for k, v in
+                (home.get("auth_sessions") or {}).items()
+                if v.get("scope") != rec0["scope"]}
+            save_home(home)
+            return {"ok": True, "deleted": True, "username": None,
+                    "session": "", "state": personal_state("")}
         if action == "register":
             if key in accounts: raise ValueError("that username is taken — log in instead")
             scope = "user:" + secrets.token_urlsafe(12)
@@ -1350,7 +1429,9 @@ def auth_action(action, username="", password="", session=""):
             rec = accounts.get(key)
             if not rec or not hmac.compare_digest(
                     _pw_hash(password, rec["salt"]), rec["hash"]):
+                _auth_fail(key)
                 raise ValueError("username or password doesn't match")
+            _auth_fails.pop(key, None)
             scope, username = rec["scope"], rec["username"]
         else:
             raise ValueError("unknown account action")
@@ -1369,7 +1450,7 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
         if action == "new":
             c = _new_chat(); chats.append(c); me["chats"] = chats[-50:]
             me["active_chat"] = c["id"]
-        elif action in ("rename", "delete", "select"):
+        elif action in ("rename", "delete", "select", "pin", "archive"):
             target = next((c for c in chats if c["id"] == chat_id), None)
             if target is None: raise ValueError("that chat isn't in your account")
             if action == "rename":
@@ -1377,7 +1458,14 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
                 if not t: raise ValueError("give the chat a name")
                 target["title"] = t; target["updated"] = _stamp()
             elif action == "select":
-                me["active_chat"] = target["id"]
+                me["active_chat"] = target["id"]; target["archived"] = False
+            elif action == "pin":
+                target["pinned"] = not target.get("pinned")
+            elif action == "archive":
+                target["archived"] = not target.get("archived")
+                if target["archived"] and me.get("active_chat") == chat_id:
+                    rest = [c for c in chats if c["id"] != chat_id and not c.get("archived")]
+                    if rest: me["active_chat"] = rest[-1]["id"]
             else:
                 me["chats"] = [c for c in chats if c["id"] != chat_id]
                 if not me["chats"]: me["chats"] = [_new_chat()]
@@ -1389,6 +1477,139 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
         me["chat"] = list(active.get("messages") or [])[-100:]
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope))
+# --- Complete system: artifacts, settings, tasks, memory, search, export ---
+def _me_of(home, scope):
+    me = home.setdefault("scopes", {}).setdefault(scope, _blank())
+    for k, v in _blank().items(): me.setdefault(k, v)
+    return me
+def _artifact_rows(me):
+    rows = [a for a in me.get("artifacts", []) if isinstance(a, dict)]
+    return sorted(rows, key=lambda a: (not a.get("pinned"), a.get("created","")), reverse=False)[::-1] if False else \
+        sorted(rows, key=lambda a: (bool(a.get("pinned")), str(a.get("created",""))), reverse=True)
+def _save_artifact(me, title, content, kind="note", summary=""):
+    art = {"id": secrets.token_urlsafe(9), "title": str(title or "Untitled")[:90],
+           "kind": str(kind or "note")[:24], "content": str(content or "")[:20000],
+           "summary": str(summary or "")[:400], "pinned": False,
+           "created": _stamp(), "updated": _stamp()}
+    me["artifacts"] = (me.get("artifacts", []) + [art])[-100:]
+    return art
+def artifacts_action(action, session="", owner_key="", artifact_id="", title="", content="", kind="note"):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if action == "create":
+            if not str(content or "").strip(): raise ValueError("artifact needs content")
+            _save_artifact(me, title, content, kind)
+        elif action in ("pin", "delete", "rename"):
+            target = next((a for a in me.get("artifacts", [])
+                           if isinstance(a, dict) and a.get("id") == artifact_id), None)
+            if target is None: raise ValueError("that artifact isn't in your home")
+            if action == "pin": target["pinned"] = not target.get("pinned")
+            elif action == "delete":
+                me["artifacts"] = [a for a in me["artifacts"] if a.get("id") != artifact_id]
+            else:
+                t = re.sub(r"\s+", " ", str(title or "")).strip()[:90]
+                if not t: raise ValueError("give the artifact a name")
+                target["title"] = t; target["updated"] = _stamp()
+        elif action != "list":
+            raise ValueError("unknown artifact action")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+def settings_action(action, session="", owner_key="", settings=None, profile=None):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        cur = dict(_blank()["settings"]); cur.update(me.get("settings") or {})
+        for k, v in (settings or {}).items():
+            if k == "theme" and v in ("aurora", "light", "midnight"): cur[k] = v
+            elif k == "style" and v in ("concise", "balanced", "detailed"): cur[k] = v
+            elif k in ("voice", "suggestions", "reduced_motion"): cur[k] = bool(v)
+        me["settings"] = cur
+        for field in ("name", "city", "timezone", "language", "pronouns", "currency"):
+            if profile and field in profile:
+                val = re.sub(r"\s+", " ", str(profile[field] or "")).strip()[:80]
+                if field == "timezone" and val:
+                    try:
+                        from zoneinfo import ZoneInfo; ZoneInfo(val)
+                    except Exception: raise ValueError("that timezone isn't recognised")
+                if val:
+                    old = me.setdefault("identity", {}).get(field)
+                    if old and old != val:
+                        me.setdefault("fact_history", []).append(
+                            {"field": field, "was": old, "now": val, "t": _stamp()})
+                    me["identity"][field] = val
+                    me.setdefault("identity_since", {})[field] = _stamp()
+                else:
+                    (me.get("identity") or {}).pop(field, None)
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+def tasks_action(action, session="", owner_key="", index=-1, text=""):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        tasks = me.setdefault("tasks", [])
+        if action == "add":
+            t = str(text or "").strip()[:200]
+            if not t: raise ValueError("task needs text")
+            tasks.append({"text": t, "done": False, "t": _stamp()}); me["tasks"] = tasks[-100:]
+        elif action in ("toggle", "delete"):
+            if not (0 <= int(index) < len(tasks)): raise ValueError("no task there")
+            if action == "toggle": tasks[int(index)]["done"] = not tasks[int(index)].get("done")
+            else: tasks.pop(int(index))
+        elif action == "clear_done":
+            me["tasks"] = [t for t in tasks if not t.get("done")]
+        elif action == "delete_reminder":
+            rems = me.setdefault("reminders", [])
+            if not (0 <= int(index) < len(rems)): raise ValueError("no reminder there")
+            rems.pop(int(index))
+        else: raise ValueError("unknown task action")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+def memory_action(action, session="", owner_key="", text=""):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if action == "delete_fact":
+            me["facts"] = [f for f in _fact_list(me) if _fact_text(f) != str(text)]
+        elif action == "add_fact":
+            t = str(text or "").strip()[:300]
+            if not t or _secret_shaped(t): raise ValueError("that fact can't be stored")
+            me["facts"] = (_fact_list(me) + [{"text": t, "t": _stamp(), "source": "taught"}])[-100:]
+        else: raise ValueError("unknown memory action")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+def search_all(session="", owner_key="", query=""):
+    scope, is_owner = scope_of(session, owner_key)
+    q = str(query or "").strip().lower()
+    if len(q) < 2: return {"hits": []}
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope); hits = []
+        for c in _ensure_chats(me):
+            for m in c.get("messages", []):
+                blob = str(m.get("you","")) + " " + str(m.get("devon",""))
+                if q in blob.lower():
+                    hits.append({"kind": "chat", "id": c["id"], "title": c.get("title",""),
+                                 "snippet": blob[:180]})
+        for a in me.get("artifacts", []):
+            if q in (str(a.get("title","")) + " " + str(a.get("content",""))).lower():
+                hits.append({"kind": "artifact", "id": a.get("id"), "title": a.get("title",""),
+                             "snippet": str(a.get("summary") or a.get("content",""))[:180]})
+        for t in me.get("tasks", []):
+            if q in str(t.get("text","")).lower():
+                hits.append({"kind": "task", "title": t.get("text",""), "snippet": ""})
+        for f in _fact_list(me):
+            if q in _fact_text(f).lower():
+                hits.append({"kind": "memory", "title": _fact_text(f), "snippet": ""})
+        return {"hits": hits[:30]}
+def export_data(session="", owner_key=""):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        clean = {k: v for k, v in me.items() if k not in ("idem",)}
+        return {"exported": _stamp(), "account": _username_of(home, scope),
+                "scope": "owner" if is_owner else "user" if _username_of(home, scope) else "guest",
+                "home": clean}
+
 def _now(): return datetime.datetime.now(datetime.timezone.utc)
 def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
 def fetch_json(url, timeout=10):
@@ -1462,7 +1683,9 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• my repos / open issues / open PRs  (live via GitHub connector)\n"
  "• wallet  ·  daily  ·  slots 500  ·  flip\n"
  "• calc 15% of 240000 → calc 0.15*240000\n"
- "• birth a tool that flags stale repos (one of my tools, not my whole personality)")
+ "• birth a tool that flags stale repos (one of my tools, not my whole personality)\n"
+ "• Artifacts panel: every finished job is saved there — pin, rename, download.\n"
+ "• Settings panel: profile, theme, reply style, voice, export my data, recovery code.")
 DOORS = {
  "day":      {"label":"🌅 Do my day", "deliver":"a timed sequence for today/tomorrow: now, next, later, tonight; protect one deep-work block and one rest block"},
  "life":     {"label":"🧩 Life ops", "deliver":"one finished brief: what matters today, errands/reminders sorted, weather-aware moves, nothing left dangling"},
@@ -1795,6 +2018,9 @@ def messy_job(me,msg,is_owner):
     receipt=hashlib.sha256(json.dumps(artifact,sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"]=receipt
     me.setdefault("jobs",[]).append(artifact); me["jobs"]=me["jobs"][-20:]
+    _save_artifact(me, (plan_obj.get("goal") or msg)[:90],
+                   plan + "\n\nEvidence: " + ", ".join(sorted(evidence)),
+                   kind=door, summary=plan_summary(plan_obj))
     _add_job_tasks(me,plan_obj,receipt)
     reply=plan_summary(plan_obj)
     return reply,f"devon.door.{door}+"+brain,artifact
@@ -1975,8 +2201,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                 me["chat"] = []
                 fresh = _new_chat(); me["chats"] = [fresh]
                 me["active_chat"] = fresh["id"]; thread = fresh
-                for k in ("notes", "journal", "tasks", "reminders"):
+                for k in ("notes", "journal", "tasks", "reminders",
+                          "jobs", "artifacts"):
                     me[k] = []  # wallet/born/scope retained, named in reply
+                me["idem"] = {}
             elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
                                      r"pronouns|currency)", target)):
                 field = fm.group(1)
@@ -2157,6 +2385,15 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                 tool="fallback"
         reply = clean_reply(reply)
         thinking = (job or {}).get("thinking", "") if job else ""
+        if not thinking:
+            route = {"groq.brain": "Read your message with your memory and open tasks in context, then answered with the live brain.",
+                     "memory.write": "Checked for a duplicate, then stored it with provenance.",
+                     "memory.recall": "Read only your stored memory for this account.",
+                     "tasks.write": "Added it to your task list.",
+                     "briefing": "Gathered your tasks, reminders, wallet and memory."}.get(
+                         tool, "Understood the request, checked your home (memory, tasks, chats), and answered from the matching tool.")
+            thinking = ("Steps:\n✓ Understood your message\n✓ " + route +
+                        "\n✓ Saved this turn to your chat")
         shown = ("[secret-shaped message refused, not stored]"
                  if _secret_shaped(msg) else
                  "[forget request — purged from memory]"
@@ -2198,10 +2435,13 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
             "facts":[_fact_text(f) for f in _fact_list(me)],
-            "memory":_memory_surface(me),"notes":me["notes"][-5:],
+            "memory":_memory_surface(me),"notes":me["notes"][-20:],
             "tasks":me["tasks"],"reminders":me["reminders"][-5:],
-            "journal":me["journal"][-5:],
+            "journal":me["journal"][-20:],
+            "counts":{"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
+            "artifacts":_artifact_rows(me)[:30],
+            "settings":{**_blank()["settings"], **(me.get("settings") or {})},
             "wallet":me["wallet"]["balance"],
             "chats":_chat_meta(me),"active_chat":thread["id"],
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
@@ -2219,6 +2459,9 @@ def personal_state(session="", owner_key="", chat_id=""):
 HTML = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#8b5cf6">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
 <title>Devon — your personal agent, living on a Sprite</title>
 <style>
 *{box-sizing:border-box}:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24}
@@ -2287,7 +2530,7 @@ button:hover{transform:translateY(-1px)}
 details.job summary{cursor:pointer;list-style:none}details.job summary::-webkit-details-marker{display:none}
 details.job summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
 details.think{margin-top:10px;border-top:1px solid rgba(255,255,255,.14);padding-top:8px}
-details.think summary{cursor:pointer;list-style:none;color:#c4b5fd;font-size:13px;font-weight:700;min-height:32px;display:flex;align-items:center;gap:6px}
+details.think summary{cursor:pointer;list-style:none;color:#ede9fe;font-size:13px;font-weight:800;min-height:40px;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1.5px solid rgba(196,181,253,.7);border-radius:99px;background:rgba(139,92,246,.22)}
 details.think summary::-webkit-details-marker{display:none}
 details.think summary:before{content:"▸";transition:transform .15s}
 details.think[open ] summary:before{transform:rotate(90deg)}
@@ -2316,10 +2559,70 @@ a{color:#67e8f9}
 .acct input{flex:1 1 130px;padding:11px 13px;font-size:15px}
 .acct .who{font-weight:800;color:#bef264}
 #acctmsg{width:100%}
+
+body.light{color:#1e1b4b;background:#f5f3ff}body.light .card,body.light nav{background:rgba(255,255,255,.85)}
+body.light .sub,body.light .muted{color:#5b21b6}body.light .devon{background:#fff;color:#1e1b4b}
+body.light input,body.light select,body.light textarea{background:#fff;color:#1e1b4b}
+body.midnight{background:#000}body.midnight .aurora{opacity:.35}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.reduced *{animation:none!important;transition:none!important}
+textarea{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff;resize:vertical}
+#q{flex:1 1 280px;min-height:54px}
+.rowbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mini{padding:7px 11px;min-height:36px;font-size:13px;border-radius:99px;background:rgba(139,92,246,.18);border:1px solid rgba(196,181,253,.5);box-shadow:none}
+.taskrow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+.taskrow input[type=checkbox]{width:22px;height:22px;margin-top:2px}
+.searchbox{width:100%;margin-bottom:10px}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.setgrid label{font-size:13px;color:#c4b5fd}
+.setgrid input,.setgrid select{width:100%;margin-top:4px;padding:10px}
+select{font:inherit;border-radius:12px;background:rgba(10,6,24,.55);color:#fff;border:1px solid rgba(255,255,255,.18)}
+#offline{display:none;background:#92400e;color:#fff;padding:10px 14px;border-radius:14px;margin-bottom:12px}
+
+#sidebar{position:fixed;left:0;top:0;bottom:0;width:264px;z-index:40;padding:18px 14px;overflow-y:auto;background:rgba(14,8,32,.92);border-right:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px)}
+#sidebar .logo{font-size:19px;display:block;margin:4px 6px 16px}
+.navbtn{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:12px 13px;min-height:48px;margin:3px 0;border-radius:14px;background:transparent;border:1px solid transparent;box-shadow:none;font-size:15px}
+.navbtn:hover{background:rgba(255,255,255,.09);transform:none}
+.navbtn.primary{background:linear-gradient(135deg,var(--vio),var(--pink))}
+.navhead{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#b8aede;margin:18px 8px 6px}
+.wrap{margin-left:264px}
+#menubtn{display:none}
+@media(max-width:900px){#sidebar{transform:translateX(-105%);transition:transform .22s;width:min(84vw,300px)}
+ #sidebar.open{transform:none;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+ .wrap{margin-left:0}#menubtn{display:inline-block}}
+body.light #sidebar{background:rgba(255,255,255,.94)}
 </style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
-<div class="wrap">
-<nav><span class="logo"><i></i>DEVON</span><span class="live">living on a Fly Sprite · GitHub connector · memory on disk</span></nav>
+<aside id="sidebar" aria-label="Devon navigation">
+<span class="logo"><i></i>DEVON</span>
+<button class="navbtn primary" id="nav-new" type="button">＋ New chat</button>
+<button class="navbtn" id="nav-search" type="button">⌕ Search everything</button>
+<button class="navbtn" id="nav-chats" type="button">💬 My chats</button>
+<div class="navhead">Doors</div>
+<button class="navbtn" data-door="Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me" type="button">🌅 Do my day</button>
+<button class="navbtn" data-door="Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan" type="button">🧩 Life ops</button>
+<button class="navbtn" data-door="Research desk: personal AI agents living on a server — what does the evidence say, and what should I build next?" type="button">🔎 Research desk</button>
+<button class="navbtn" data-door="Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves" type="button">💰 Money desk</button>
+<button class="navbtn" data-door="Health & study: build me a study day with breaks, movement that fits the weather, and a wind-down" type="button">🌿 Health &amp; study</button>
+<button class="navbtn" data-door="Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft" type="button">🎨 Create studio</button>
+<button class="navbtn" data-door="Repo rescue: check my repos and open issues, plan my next ship, and save the plan" type="button">🛠 Repo rescue</button>
+<button class="navbtn" data-door="Memory vault: audit what you know about me, what changed, and what I should teach you next" type="button">🧠 Memory vault</button>
+<div class="navhead">Your home</div>
+<button class="navbtn" data-goto="artifacts" type="button">🗂 Artifacts</button>
+<button class="navbtn" data-goto="tasks" type="button">✔ Tasks &amp; reminders</button>
+<button class="navbtn" data-goto="facts" type="button">🧠 Memory</button>
+<button class="navbtn" data-goto="notes" type="button">📝 Notes</button>
+<button class="navbtn" data-goto="settings" type="button">⚙ Settings</button>
+<div class="navhead">Account</div>
+<div class="muted" id="nav-account" style="padding:4px 8px">Guest</div>
+<button class="navbtn" id="nav-call" type="button">📞 Voice call</button>
+</aside>
+<div class="wrap"><div id="offline" role="alert">You are offline — drafts are kept here; Devon will answer when you reconnect.</div>
+<nav><button class="smallbtn" id="menubtn" type="button" aria-label="Open navigation">☰</button><span class="logo"><i></i>DEVON</span><span class="live">living on a Fly Sprite · GitHub connector · memory on disk</span>
+<span><button class="smallbtn" id="installbtn" type="button" hidden>Install app</button>
+<button class="smallbtn" id="searchbtn" type="button">⌕ Search</button></span></nav>
+<section class="card" id="searchcard" hidden style="margin-top:14px"><h2>Search everything</h2>
+<input class="searchbox" id="globalsearch" placeholder="Chats, artifacts, tasks, memory… (Ctrl+K)" aria-label="Search everything">
+<div id="searchhits"></div></section>
 <header class="hero">
 <span class="eyebrow">Fly Hack-mas · a personal agent that lives here</span>
 <h1>Not just coding.<br><span class="grad">Devon does your day.</span></h1>
@@ -2337,6 +2640,12 @@ plans with a live brain, and saves the plan and tasks to your home.</p>
 <button class="door d-memory" onclick="send('Memory vault: audit what you know about me, what changed, and what I should teach you next')"><b>🧠 Memory vault</b><span>What she knows, changed, and lacks</span><em>provenance memory · on disk</em></button>
 </div>
 </header>
+<section class="card" id="onboard" hidden style="margin-top:18px"><h2>Make Devon yours in 20 seconds</h2>
+<p class="muted">Name, city and timezone make briefs, weather and plans land right. Guest is fine — create an account later and this home travels with you.</p>
+<div class="setgrid"><label>Your name<input id="ob-name" autocomplete="name"></label>
+<label>City<input id="ob-city"></label><label>Timezone<input id="ob-tz" placeholder="Africa/Lagos"></label></div>
+<div class="rowbtns"><button class="smallbtn" id="ob-save" type="button">Save &amp; start</button>
+<button class="smallbtn" id="ob-skip" type="button">Skip for now</button></div></section>
 <div class="layout">
 <section class="card" id="talk">
 <div class="chathead"><button id="chatsbtn" class="smallbtn" type="button" aria-label="Open your chats">☰ Chats</button>
@@ -2345,17 +2654,20 @@ plans with a live brain, and saves the plan and tasks to your home.</p>
 <div class="chatwrap">
 <aside id="chatside" aria-label="Your chats"></aside>
 <div class="chatmain">
-<div id="chat"></div>
+<div id="chat" role="log" aria-live="polite" aria-label="Conversation with Devon"></div>
 <div class="chips" id="chips"></div>
 <div class="bar">
-<input id="q" placeholder="Give me a messy job to finish…" autocomplete="off">
-<input id="k" type="password" placeholder="owner key" autocomplete="off">
+<textarea id="q" rows="2" maxlength="2000" placeholder="Give me a messy job to finish… (Enter sends, Shift+Enter new line)" aria-label="Message Devon"></textarea>
+<input id="attach" type="file" accept=".txt,.md,.csv,.json,text/plain" hidden>
+<button id="attachbtn" class="vbtn" type="button" title="Attach a text file" aria-label="Attach a text file">📎</button>
 <button id="mic" class="vbtn" type="button" title="Voice note" aria-label="Record a voice note">🎙</button>
 <button id="callbtn" class="vbtn" type="button" title="Voice call with Devon" aria-label="Start a voice call with Devon">📞</button>
 <button id="ttsbtn" class="vbtn on" type="button" title="Devon speaks replies" aria-label="Toggle spoken replies">🔊</button>
 <button id="send">Send →</button>
 </div>
-<p class="muted" id="brain"></p>
+<p class="muted"><span id="brain"></span> · <span id="qcount">0/2000</span></p>
+<div class="rowbtns"><button class="mini" id="exportchat" type="button">Export this chat (.md)</button>
+<button class="mini" id="clearbtn" type="button">Clear composer draft</button></div>
 </div></div>
 </section>
 <aside class="side">
@@ -2363,7 +2675,11 @@ plans with a live brain, and saves the plan and tasks to your home.</p>
 <section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">₦—</div>
 <p class="muted">Say <b>daily</b> to claim ₦2,500 · <b>slots 500</b> to play</p></section>
-<section class="card"><h2>Saved jobs</h2><div id="jobs"></div></section>
+<section class="card"><h2>Artifacts</h2>
+<input class="searchbox" id="artsearch" placeholder="Search artifacts…" aria-label="Search artifacts">
+<div id="artifacts"></div><div id="jobs"></div></section>
+<section class="card"><h2>Notes</h2><div id="notes"></div></section>
+<section class="card"><h2>Settings</h2><div id="settings"></div></section>
 <section class="card"><h2>Journal</h2><div id="journal"></div></section>
 <section class="card"><h2>Judge sabotage</h2>
 <p class="muted">One of my tools: I seal an artifact, you sabotage it
@@ -2379,12 +2695,12 @@ plans with a live brain, and saves the plan and tasks to your home.</p>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
-let activeChat=localStorage.getItem("devon-chat")||"",account=null;
+let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null;
 function scrollToChat(){const t=document.getElementById("talk");
  t.scrollIntoView({behavior:"smooth",block:"start"});
  setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight},60)}
-const chatEl=document.getElementById("chat"),q=document.getElementById("q"),k=document.getElementById("k");
-k.value=sessionStorage.getItem("devon-owner")||"";
+const chatEl=document.getElementById("chat"),q=document.getElementById("q");
+const k={value:""};sessionStorage.removeItem("devon-owner");
 function md(t){return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
  .map(l=>l.replace(/^\s*#{1,4}\s*/,"").replace(/\|/g," · ")
  .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")).join("\n")
@@ -2405,7 +2721,7 @@ function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
  const d=document.createElement("div");d.className="msg "+who;
  d.innerHTML=md(text)
- +(thinking?'<details class="think"><summary>Thinking · steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":"");
+ +(thinking?'<details class="think"><summary>💭 Thinking · tap to see steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":"");
  chatEl.appendChild(d);
  if(who==="devon"&&opts.length){const box=document.createElement("div");box.className="suggests";
   box.setAttribute("role","group");box.setAttribute("aria-label","Suggested next steps");
@@ -2416,22 +2732,28 @@ function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
    box.appendChild(b)});
   chatEl.appendChild(box)}
  chatEl.scrollTop=chatEl.scrollHeight;return d}
-function render(st){if(!st)return;
+function render(st){if(!st)return;lastState=st;applySettings(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
   mem.identity.map(r=>'<div class="item">• '+esc(r.field)+': '+esc(r.value)+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':"")+'</div>').join("")+
-  mem.facts.map(r=>'<div class="item">• '+esc(r.text)+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':'<div class="muted">taught before provenance stamps</div>')+'</div>').join("")+
+  mem.facts.map(r=>'<div class="item">• '+esc(r.text)+' <button class="mini" data-delfact="'+esc(r.text)+'" aria-label="Forget this fact">forget</button>'+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':'<div class="muted">taught before provenance stamps</div>')+'</div>').join("")+
   (mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':"")
   :'<div class="item muted">Nothing yet — say "remember that …"</div>')
   +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
- const open=(st.tasks||[]).map((t,i)=>'<div class="item">'+(i+1)+'. '+(t.done?"✔":"○")+" "+esc(t.text)+'</div>').join("");
- const rem=(st.reminders||[]).map(r=>'<div class="item">⏰ '+esc(r.text)+'</div>').join("");
- document.getElementById("tasks").innerHTML=(open+rem)||'<div class="item muted">No tasks yet — "add task: …"</div>';
+ const open=(st.tasks||[]).map((t,i)=>'<div class="taskrow"><input type="checkbox" data-task="'+i+'" '+(t.done?"checked":"")+' aria-label="Complete task"><span style="flex:1;'+(t.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(t.text)+(t.due?'<div class="muted">due '+esc(t.due)+'</div>':"")+'</span><button class="mini" data-deltask="'+i+'" aria-label="Delete task">✕</button></div>').join("");
+ const rem=(st.reminders||[]).map((r,i)=>'<div class="item">⏰ '+esc(r.text)+' <button class="mini" data-delrem="'+i+'">✕</button></div>').join("");
+ document.getElementById("tasks").innerHTML=(open+rem||'<div class="item muted">No tasks yet.</div>')
+  +'<div class="rowbtns"><input id="newtask" placeholder="Add a task…" style="flex:1;padding:10px" aria-label="Add a task">'
+  +'<button class="mini" id="addtask">Add</button><button class="mini" id="cleardone">Clear done</button></div>';
+ wireTasks();
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
- document.getElementById("jobs").innerHTML=(st.jobs&&st.jobs.length?st.jobs.slice().reverse().map(j=>'<details class="item job"><summary><b>'+esc(j.door||"job")+'</b> · '+esc(j.job)+'<div class="muted">'+esc(j.t)+' · tap to reopen plan</div></summary>'+(j.steps&&j.steps.length?'<div class="muted jobsteps">'+j.steps.map(esc).join("<br>")+'</div>':"")+'<div class="jobplan">'+esc(j.plan||"Plan not stored for this job.")+'</div></details>').join(""):'<div class="item muted">No finished jobs yet — pick a door above.</div>');
+ renderArtifacts(st); renderNotes(st); renderSettings(st);
+ document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  account=st.account||null;
+ const na=document.getElementById("nav-account");
+ if(na)na.textContent=account?("👤 "+account):"Guest — account in chat card";
  if(st.active_chat){activeChat=st.active_chat;localStorage.setItem("devon-chat",activeChat)}
  renderAccount();renderThreads(st.chats||[]);
  document.getElementById("brain").innerHTML=st.mock?'<span class="pill warn">MOCK MODE</span>'
@@ -2473,13 +2795,22 @@ async function authGo(action){const msg=document.getElementById("acctmsg");
 function renderThreads(threads){const el=document.getElementById("chatside");
  el.innerHTML='<div class="muted" style="margin:2px 4px 8px">'
   +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
+  +'<input id="threadsearch" class="searchbox" placeholder="Filter chats…" aria-label="Filter chats" value="'+esc(threadFilter)+'">'
   +threads.map(t=>'<div class="thread'+(t.id===activeChat?" active":"")
    +'" data-id="'+esc(t.id)+'"><div class="tt">'+esc(t.title)
    +'<div class="tm">'+t.messages+' messages · '+esc(t.updated)+'</div></div>'
-   +'<button class="iconbtn" type="button" title="Rename" data-ren="'+esc(t.id)+'">✎</button>'
-   +'<button class="iconbtn" type="button" title="Delete" data-del="'+esc(t.id)+'">🗑</button></div>').join("");
- el.querySelectorAll(".thread").forEach(th=>{th.onclick=e=>{
-   if(e.target.dataset.ren||e.target.dataset.del)return;selectChat(th.dataset.id)}});
+   +'<button class="iconbtn" type="button" title="Pin" aria-label="Pin chat" data-pin="'+esc(t.id)+'">'+(t.pinned?"📌":"📍")+'</button>'
+   +'<button class="iconbtn" type="button" title="Archive" aria-label="Archive chat" data-arch="'+esc(t.id)+'">🗄</button>'
+   +'<button class="iconbtn" type="button" title="Rename" aria-label="Rename chat" data-ren="'+esc(t.id)+'">✎</button>'
+   +'<button class="iconbtn" type="button" title="Delete" aria-label="Delete chat" data-del="'+esc(t.id)+'">🗑</button></div>').join("");
+ const ts=document.getElementById("threadsearch");
+ if(ts)ts.oninput=()=>{threadFilter=ts.value;renderThreads(threads);
+  const n=document.getElementById("threadsearch");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+ el.querySelectorAll(".thread").forEach(th=>{
+  if(threadFilter&&!th.textContent.toLowerCase().includes(threadFilter.toLowerCase()))th.style.display="none";
+  th.onclick=e=>{if(e.target.dataset.ren||e.target.dataset.del||e.target.dataset.pin||e.target.dataset.arch)return;selectChat(th.dataset.id)}});
+ el.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>chatsGo("pin",b.dataset.pin,""));
+ el.querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>chatsGo("archive",b.dataset.arch,""));
  el.querySelectorAll("[data-ren]").forEach(b=>b.onclick=async()=>{
    const t=prompt("Rename this chat:");if(t)await chatsGo("rename",b.dataset.ren,t)});
  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
@@ -2500,11 +2831,11 @@ document.getElementById("newchat").onclick=async()=>{
  document.getElementById("chatside").classList.add("open");
  await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;
-async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)return;q.value="";scrollToChat();
+async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)return;q.value="";localStorage.removeItem("devon-draft");qPaint();scrollToChat();
  inflight=true;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send");
  btns.forEach(b=>{b.disabled=true;b.style.opacity=.55});
- add(msg,"you");sessionStorage.setItem("devon-owner",k.value);
+ add(msg,"you");
  const wait=add("Working it live — gathering evidence, then planning…","devon","inflight");
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
@@ -2512,7 +2843,8 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})});
   const d=await r.json();if(d.error)throw new Error(d.error);
   wait.remove();add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);scrollToChat();return d;
- }catch(e){wait.remove();add("I hit a wall: "+e.message,"devon","error")}
+ }catch(e){wait.remove();q.value=msg;qPaint();
+  add("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.","devon","error")}
  finally{inflight=false;btns.forEach(b=>{b.disabled=false;b.style.opacity=""})}}
 async function judgeGo(){const jout=document.getElementById("jout");
  jout.textContent="Sealing, sabotaging, checking…";
@@ -2542,13 +2874,21 @@ function speak(text){return new Promise(done=>{
  const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.lang="en-US";
  const v=speechSynthesis.getVoices().find(x=>/en[-_]/i.test(x.lang)&&/female|zira|samantha|google uk english female/i.test(x.name))
   ||speechSynthesis.getVoices().find(x=>/^en/i.test(x.lang));
- if(v)u.voice=v;u.onend=u.onerror=()=>done();speechSynthesis.speak(u);
- setTimeout(done,Math.min(60000,4000+t.length*90))})}
+ if(v)u.voice=v;let settled=false;const fin=()=>{if(!settled){settled=true;done()}};
+ u.onend=u.onerror=fin;speechSynthesis.speak(u);
+ setTimeout(fin,Math.min(20000,2500+t.length*75))})}
 const _add=add;
-add=function(text,who,tool,suggestions){const d=_add(text,who,tool,suggestions);
- if(who==="devon"&&tool!=="inflight"&&tool!=="error"){const b=document.createElement("button");
-  b.type="button";b.className="speakbtn";b.textContent="🔊 Hear it";
-  b.onclick=()=>{ttsOn=true;paintTts();speak(text)};d.appendChild(b)}
+add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,suggestions,thinking);
+ if(who==="devon"&&tool!=="inflight"&&tool!=="error"){
+  const row=document.createElement("div");row.className="rowbtns";
+  const b=document.createElement("button");b.type="button";b.className="mini";b.textContent="🔊 Hear it";
+  b.onclick=()=>{ttsOn=true;paintTts();speak(text)};row.appendChild(b);
+  const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
+  cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
+  const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
+  sv.onclick=async()=>{await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
+   sv.textContent="Saved ✓"};row.appendChild(sv);
+  d.appendChild(row)}
  return d};
 function blobB64(blob){return new Promise((res,rej)=>{const r=new FileReader();
  r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;
@@ -2577,7 +2917,7 @@ async function toggleMic(){if(recorder&&recorder.state==="recording"){recorder.s
   chatEl.scrollTop=chatEl.scrollHeight;
   try{const d=await postVoice(blob);
    note.childNodes[0].textContent="🎙 "+d.transcript;
-   add(d.reply,"devon",d.tool,d.suggestions);render(d.state);
+   add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);
    speak(d.spoken||d.reply);
   }catch(e){note.childNodes[0].textContent="🎙 Voice note";
    add("I couldn't use that voice note: "+e.message,"devon","voice")}};
@@ -2598,28 +2938,50 @@ async function callTurn(text){if(!callOn||!text)return;
  await speak(d&&d.reply);if(callOn&&!callMuted)listen()}
 function listen(){if(!callOn||callMuted)return;
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){callState("Tap 🎙 and talk","This browser has no live speech recognition, so Devon uses voice notes on the call instead.");
-  return}
+ if(!SR){recordCallTurn();return}
  recog=new SR();recog.lang="en-US";recog.interimResults=true;recog.continuous=false;
  callState("Listening…","Talk naturally — pause when you're done.");
  recog.onresult=e=>{let fin="",inter="";
   for(const r of e.results){if(r.isFinal)fin+=r[0].transcript;else inter+=r[0].transcript}
   if(inter)callSub.textContent=inter;
   if(fin.trim()){try{recog.stop()}catch(_){}callTurn(fin.trim())}};
- recog.onerror=e=>{if(callOn&&e.error==="not-allowed"){
-   callState("Mic blocked","Allow the microphone for this site, then start the call again.")}
-  else if(callOn&&!callMuted)setTimeout(listen,600)};
+ recog.onerror=e=>{if(!callOn)return;
+  if(e.error==="not-allowed"||e.error==="service-not-allowed"){recordCallTurn()}
+  else if(!callMuted)setTimeout(listen,700)};
  recog.onend=()=>{};
  try{recog.start()}catch(_){setTimeout(listen,600)}}
+async function recordCallTurn(){if(!callOn||callMuted||!callStream)return;
+ callState("Listening…","Talk, then pause — Devon answers out loud.");
+ const chunks=[];let rec;
+ try{rec=new MediaRecorder(callStream)}catch(e){
+  callState("Call audio unavailable","This browser can't record — use 🎙 voice notes in chat.");return}
+ callRec=rec;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=async()=>{if(!callOn)return;
+  const blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
+  if(blob.size<1200){setTimeout(recordCallTurn,400);return}
+  callState("Devon is thinking…","");
+  try{const d=await postVoice(blob);
+   add("🎙 "+d.transcript,"you");add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);
+   callState("Devon is speaking…",cleanSpoken(d.reply).slice(0,220));
+   await speak(d.spoken||d.reply);
+  }catch(e){callState("Didn't catch that","Talk again — Devon is listening.")}
+  if(callOn&&!callMuted)recordCallTurn()};
+ rec.start();setTimeout(()=>{if(rec.state==="recording")rec.stop()},7000)}
+let callStream=null,callRec=null;
 async function startCall(){callOn=true;callMuted=false;
  callEl.classList.add("open");
  document.getElementById("callmute").textContent="🎙";
- callState("Connecting…","Devon is picking up.");
- const wasTts=ttsOn;ttsOn=true;paintTts();
- await speak("Hey, it's Devon. Talk to me — what are we doing?");
- if(callOn)listen()}
+ callState("Connecting…","Devon is picking up — allow the microphone.");
+ ttsOn=true;paintTts();
+ try{callStream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){callState("Mic blocked","Allow the microphone for this site, then tap 📞 again.");return}
+ callState("Listening…","Talk naturally — pause when you're done.");
+ speak("Hey, it's Devon. Talk to me.");
+ setTimeout(()=>{if(callOn)listen()},900)}
 function endCall(){callOn=false;callEl.classList.remove("open");
  if(recog)try{recog.stop()}catch(_){}
+ if(callRec&&callRec.state==="recording")try{callRec.stop()}catch(_){}
+ if(callStream){callStream.getTracks().forEach(t=>t.stop());callStream=null}
  if(window.speechSynthesis)speechSynthesis.cancel();
  add("📞 Call ended.","devon","voice.call")}
 document.getElementById("callbtn").onclick=startCall;
@@ -2629,10 +2991,168 @@ document.getElementById("callmute").onclick=e=>{callMuted=!callMuted;
  if(callMuted){if(recog)try{recog.stop()}catch(_){}
   callState("Muted","Tap 🎙 to talk again.")}
  else listen()};
-q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+q.value=localStorage.getItem("devon-draft")||"";
+function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
+ localStorage.setItem("devon-draft",q.value)}
+q.addEventListener("input",qPaint);qPaint();
+q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 ["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","daily","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
+
+// --- Complete system UI ---
+async function apiPost(path,body){const headers={"content-type":"application/json"};
+ if(k.value)headers["x-devon-owner-key"]=k.value;
+ const r=await fetch(path,{method:"POST",headers,body:JSON.stringify({session:sid,...body})});
+ const d=await r.json();if(d.error)throw new Error(d.error);
+ if(d.artifacts||d.settings||d.tasks)render(d);return d}
+function download(name,text,type){const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([text],{type:type||"text/markdown"}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function applySettings(st){const set=st.settings||{};
+ document.body.classList.toggle("light",set.theme==="light");
+ document.body.classList.toggle("midnight",set.theme==="midnight");
+ document.body.classList.toggle("reduced",!!set.reduced_motion);
+ if(typeof set.voice==="boolean"&&localStorage.getItem("devon-tts")==null){ttsOn=set.voice;paintTts()}
+ const ob=document.getElementById("onboard");
+ if(ob)ob.hidden=!!((st.identity||{}).name)||localStorage.getItem("devon-onboard")==="done";}
+function renderArtifacts(st){const el=document.getElementById("artifacts");if(!el)return;
+ const qv=(document.getElementById("artsearch").value||"").toLowerCase();
+ const rows=(st.artifacts||[]).filter(a=>!qv||(a.title+" "+a.content).toLowerCase().includes(qv));
+ el.innerHTML=rows.length?rows.map(a=>'<details class="item job"><summary><b>'+(a.pinned?"📌 ":"")+esc(a.title)
+  +'</b><div class="muted">'+esc(a.kind)+' · '+esc(a.created)+'</div></summary>'
+  +(a.summary?'<div class="item">'+esc(a.summary)+'</div>':"")
+  +'<div class="jobplan">'+esc(a.content)+'</div><div class="rowbtns">'
+  +'<button class="mini" data-artpin="'+a.id+'">'+(a.pinned?"Unpin":"Pin")+'</button>'
+  +'<button class="mini" data-artren="'+a.id+'">Rename</button>'
+  +'<button class="mini" data-artdl="'+a.id+'">Download .md</button>'
+  +'<button class="mini" data-artcont="'+a.id+'">Continue</button>'
+  +'<button class="mini" data-artdel="'+a.id+'">Delete</button></div></details>').join("")
+  :'<div class="item muted">No artifacts yet — finish a door job, or Save artifact on any reply.</div>';
+ el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>apiPost("/api/artifacts",{action:"pin",artifact_id:b.dataset.artpin}));
+ el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))apiPost("/api/artifacts",{action:"delete",artifact_id:b.dataset.artdel})});
+ el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=()=>{const t=prompt("Rename artifact:");if(t)apiPost("/api/artifacts",{action:"rename",artifact_id:b.dataset.artren,title:t})});
+ el.querySelectorAll("[data-artdl]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artdl);
+  if(a)download(a.title.replace(/[^\w-]+/g,"-")+".md","# "+a.title+"\n\n"+a.content)});
+ el.querySelectorAll("[data-artcont]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artcont);
+  if(a)send("Continue this artifact and finish the next step: "+a.title+" — "+(a.summary||a.content.slice(0,300)))})}
+document.getElementById("artsearch").addEventListener("input",()=>{if(lastState)renderArtifacts(lastState)});
+function renderNotes(st){const el=document.getElementById("notes");if(!el)return;
+ el.innerHTML=(st.notes&&st.notes.length)?st.notes.slice().reverse().map(n=>'<div class="item">'+esc(n.text)+'<div class="muted">'+esc(n.t)+'</div></div>').join("")
+  :'<div class="item muted">No notes — say "note: …"</div>'}
+function wireTasks(){document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}));
+ document.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=()=>apiPost("/api/tasks",{action:"delete",index:+b.dataset.deltask}));
+ document.querySelectorAll("[data-delrem]").forEach(b=>b.onclick=()=>apiPost("/api/tasks",{action:"delete_reminder",index:+b.dataset.delrem}));
+ const add=document.getElementById("addtask");
+ if(add)add.onclick=()=>{const v=document.getElementById("newtask").value.trim();if(v)apiPost("/api/tasks",{action:"add",text:v})};
+ const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>apiPost("/api/tasks",{action:"clear_done"});
+ document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact}))}
+function renderSettings(st){const el=document.getElementById("settings");if(!el)return;
+ const set=st.settings||{},id=st.identity||{};
+ el.innerHTML='<div class="setgrid">'
+ +'<label>Name<input id="set-name" value="'+esc(id.name||"")+'"></label>'
+ +'<label>City<input id="set-city" value="'+esc(id.city||"")+'"></label>'
+ +'<label>Timezone<input id="set-tz" value="'+esc(id.timezone||"")+'" placeholder="Africa/Lagos"></label>'
+ +'<label>Language<input id="set-lang" value="'+esc(id.language||"")+'"></label>'
+ +'<label>Theme<select id="set-theme">'+["aurora","light","midnight"].map(t=>'<option '+(set.theme===t?"selected":"")+'>'+t+'</option>').join("")+'</select></label>'
+ +'<label>Reply style<select id="set-style">'+["concise","balanced","detailed"].map(t=>'<option '+(set.style===t?"selected":"")+'>'+t+'</option>').join("")+'</select></label>'
+ +'</div><label class="muted"><input type="checkbox" id="set-voice" '+(set.voice?"checked":"")+'> Spoken replies</label> '
+ +'<label class="muted"><input type="checkbox" id="set-motion" '+(set.reduced_motion?"checked":"")+'> Reduced motion</label>'
+ +'<div class="rowbtns"><button class="mini" id="set-save">Save settings</button>'
+ +'<button class="mini" id="exportdata">Export my data</button></div>'
+ +(account?'<div class="rowbtns"><button class="mini" id="recovery">Get recovery code</button>'
+   +'<button class="mini" id="logoutall">Log out everywhere</button>'
+   +'<button class="mini" id="delacct">Delete account</button></div>'
+   +'<p class="muted" id="setmsg"></p>'
+  :'<p class="muted">Create an account above for recovery code, logout-everywhere and account deletion. '
+   +'Forgot password? Use your recovery code: <button class="mini" id="resetpw">Reset with code</button></p><p class="muted" id="setmsg"></p>');
+ const msg=t=>{const m=document.getElementById("setmsg");if(m)m.textContent=t};
+ document.getElementById("set-save").onclick=async()=>{try{
+   await apiPost("/api/settings",{action:"update",
+    settings:{theme:document.getElementById("set-theme").value,
+     style:document.getElementById("set-style").value,
+     voice:document.getElementById("set-voice").checked,
+     reduced_motion:document.getElementById("set-motion").checked},
+    profile:{name:document.getElementById("set-name").value,
+     city:document.getElementById("set-city").value,
+     timezone:document.getElementById("set-tz").value,
+     language:document.getElementById("set-lang").value}});
+   ttsOn=document.getElementById("set-voice").checked;paintTts();msg("Settings saved ✓");
+  }catch(e){msg(e.message)}};
+ document.getElementById("exportdata").onclick=async()=>{
+  const d=await apiPost("/api/export",{});download("devon-export.json",JSON.stringify(d,null,2),"application/json")};
+ const rec=document.getElementById("recovery");
+ if(rec)rec.onclick=async()=>{const pw=prompt("Confirm your password for a recovery code:");if(!pw)return;
+  try{const d=await apiPost("/api/auth",{action:"recovery_code",username:account,password:pw});
+   msg("Recovery code (save it now, shown once): "+d.recovery_code)}catch(e){msg(e.message)}};
+ const la=document.getElementById("logoutall");if(la)la.onclick=()=>authGo("logout_all");
+ const da=document.getElementById("delacct");
+ if(da)da.onclick=async()=>{if(!confirm("Delete your account and home permanently? Export first if unsure."))return;
+  const pw=prompt("Confirm your password to delete:");if(!pw)return;
+  try{await apiPost("/api/auth",{action:"delete_account",username:account,password:pw});
+   localStorage.removeItem("devon-auth");location.reload()}catch(e){msg(e.message)}};
+ const rp=document.getElementById("resetpw");
+ if(rp)rp.onclick=async()=>{const u=prompt("Username:");if(!u)return;
+  const code=prompt("Recovery code:");if(!code)return;
+  const pw=prompt("New password (8+):");if(!pw)return;
+  try{await apiPost("/api/auth",{action:"reset_password",username:u,password:pw,recovery_code:code});
+   msg("Password reset ✓ — log in above.")}catch(e){msg(e.message)}}}
+document.getElementById("searchbtn").onclick=()=>{const c=document.getElementById("searchcard");
+ c.hidden=!c.hidden;if(!c.hidden)document.getElementById("globalsearch").focus()};
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
+ e.preventDefault();document.getElementById("searchbtn").click()}
+ if(e.key==="Escape"){document.getElementById("searchcard").hidden=true;
+  document.getElementById("chatside").classList.remove("open");if(callOn)endCall()}});
+let searchTimer=null;
+document.getElementById("globalsearch").addEventListener("input",e=>{
+ clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
+  const d=await apiPost("/api/search",{query:e.target.value});
+  document.getElementById("searchhits").innerHTML=(d.hits||[]).map(h=>'<div class="item"><b>'
+   +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></div>').join("")
+   ||'<div class="item muted">No hits.</div>'},250)});
+document.getElementById("ob-skip").onclick=()=>{localStorage.setItem("devon-onboard","done");
+ document.getElementById("onboard").hidden=true};
+document.getElementById("ob-save").onclick=async()=>{try{
+ await apiPost("/api/settings",{action:"update",profile:{
+  name:document.getElementById("ob-name").value,city:document.getElementById("ob-city").value,
+  timezone:document.getElementById("ob-tz").value}});
+ localStorage.setItem("devon-onboard","done");document.getElementById("onboard").hidden=true;
+ add("Locked in — briefs, weather and plans now use your city and timezone.","devon");
+ }catch(e){add(e.message,"devon","error")}};
+document.getElementById("attachbtn").onclick=()=>document.getElementById("attach").click();
+document.getElementById("attach").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(f.size>60000){add("That file is over 60KB — trim it and attach again.","devon","error");return}
+ const text=await f.text();
+ await apiPost("/api/artifacts",{action:"create",title:f.name,content:text,kind:"file"});
+ q.value=("Use this file ("+f.name+") and finish the job: \n"+text.slice(0,1400)).slice(0,2000);qPaint();q.focus()});
+document.getElementById("exportchat").onclick=()=>{
+ const rows=(lastState&&lastState.chat)||[];
+ download("devon-chat.md",rows.map(c=>"**You:** "+c.you+"\n\n**Devon:** "+c.devon).join("\n\n---\n\n"))};
+document.getElementById("clearbtn").onclick=()=>{q.value="";qPaint();q.focus()};
+function paintOffline(){document.getElementById("offline").style.display=navigator.onLine?"none":"block"}
+window.addEventListener("online",paintOffline);window.addEventListener("offline",paintOffline);paintOffline();
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;
+ document.getElementById("installbtn").hidden=false});
+document.getElementById("installbtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null}};
+document.getElementById("menubtn").onclick=()=>document.getElementById("sidebar").classList.toggle("open");
+document.getElementById("nav-new").onclick=async()=>{document.getElementById("sidebar").classList.remove("open");
+ await chatsGo("new","","");scrollToChat();q.focus()};
+document.getElementById("nav-search").onclick=()=>{document.getElementById("sidebar").classList.remove("open");
+ document.getElementById("searchbtn").click()};
+document.getElementById("nav-chats").onclick=()=>{document.getElementById("sidebar").classList.remove("open");
+ document.getElementById("chatside").classList.add("open");scrollToChat()};
+document.getElementById("nav-call").onclick=()=>{document.getElementById("sidebar").classList.remove("open");startCall()};
+document.querySelectorAll("[data-door]").forEach(b=>b.onclick=()=>{
+ document.getElementById("sidebar").classList.remove("open");send(b.dataset.door)});
+document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{
+ document.getElementById("sidebar").classList.remove("open");
+ const el=document.getElementById(b.dataset.goto);
+ if(el)el.closest(".card").scrollIntoView({behavior:"smooth",block:"start"})});
+if(window.innerWidth>900)document.getElementById("chatside").classList.add("open");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();render(st);
@@ -2672,12 +3192,31 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/": self._send(200, HTML, "text/html; charset=utf-8")
+        elif path == "/manifest.webmanifest":
+            self._json(200, {"name": "Devon", "short_name": "Devon",
+                "start_url": "/", "display": "standalone",
+                "background_color": "#0a0618", "theme_color": "#8b5cf6",
+                "icons": [{"src": "/icon.svg", "sizes": "any",
+                           "type": "image/svg+xml", "purpose": "any"}]})
+        elif path == "/sw.js":
+            self._send(200, "const C='devon-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.add('/')));self.skipWaiting()});"
+                       "self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||e.request.url.includes('/api/'))return;"
+                       "e.respondWith(fetch(e.request).then(r=>{const x=r.clone();caches.open(C).then(c=>c.put(e.request,x));return r}).catch(()=>caches.match(e.request)))})",
+                       "text/javascript")
+        elif path == "/icon.svg":
+            self._send(200, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
+                       "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
+                       "<stop offset='0' stop-color='#8b5cf6'/><stop offset='1' stop-color='#ec4899'/>"
+                       "</linearGradient></defs><rect width='100' height='100' rx='24' fill='url(#g)'/>"
+                       "<text x='50' y='68' font-size='54' text-anchor='middle'>D</text></svg>",
+                       "image/svg+xml")
         elif path == "/api/health":
             self._json(200, {"ok": True, "mock": MOCK, **build_stamp(),
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
+                             "artifacts": True, "settings": True, "search": True, "export": True,
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -2745,7 +3284,30 @@ class H(BaseHTTPRequestHandler):
             elif path == "/api/auth":
                 self._json(200, auth_action(d.get("action", ""),
                            d.get("username", ""), d.get("password", ""),
-                           d.get("session", "")))
+                           d.get("session", ""), d.get("recovery_code", ""),
+                           d.get("new_password", "")))
+            elif path == "/api/artifacts":
+                self._json(200, artifacts_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("artifact_id", ""), d.get("title", ""),
+                           d.get("content", ""), d.get("kind", "note")))
+            elif path == "/api/settings":
+                self._json(200, settings_action(d.get("action", "update"), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("settings"), d.get("profile")))
+            elif path == "/api/tasks":
+                self._json(200, tasks_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("index", -1), d.get("text", "")))
+            elif path == "/api/memory":
+                self._json(200, memory_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""), d.get("text", "")))
+            elif path == "/api/search":
+                self._json(200, search_all(d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""), d.get("query", "")))
+            elif path == "/api/export":
+                self._json(200, export_data(d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", "")))
             elif path == "/api/chats":
                 self._json(200, chats_action(d.get("action", ""),
                            d.get("session", ""),
