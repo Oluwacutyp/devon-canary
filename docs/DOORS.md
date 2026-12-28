@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v24 doors10)
+# Doors — research / money / health / life-day (v25 doors11)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v24-doors10`,
-`doors: doors-v10-research-money-health-life`. State: `state.doors`,
+`day: today-board-v25-doors11`,
+`doors: doors-v11-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -256,3 +256,28 @@ blockers stay first (topological), undo/forget precise. Rule
 guard split expected vs received and research-sources vs task
 energy; compound/question/subject/future guards extended for
 all four.
+
+## Doors11 additions
+
+Money: `wishlist keyboard 45000` / `bought wishlist keyboard
+[45000]` / `drop wishlist keyboard` wishlist lifecycle — not
+spent and not in current until bought logs the expense once,
+`afford_now` per item vs after-bills minus price >= floor,
+`wishlist_total`/`wishlist_affordable` surfaced, cheapest
+affordable next move, wishlist-exceeds-headroom conflict, exact
+duplicate deduped, undo bought restores item + removes expense,
+forget wishlist precise; seed excluded. Research: `research X
+tag finance` / `untag` (tag `[a-z][a-z0-9-]{1,23}`, cap 5,
+exact-or-ambiguous pending, tags in pending/ready queues +
+`research_tags` counts, sourced row inherits tags, undo/forget
+precise), still `research_unavailable_no_source_door`, never
+faked. Health: `vo2 max 42` / `vo2max 44` (10-80 integer,
+latest + 48h average, tracking not diagnosis, no threshold
+verdict, text/value mismatch dropped on sanitize). Life: `task
+alpha at errands` / `task alpha location home` closed vocab
+(home/office/errands/online/gym/school/clinic/outdoors),
+`task_locations` + `location_counts` surface, same-location
+ready batch next move (blocked/deferred excluded), undo/forget
+precise. Rule guard splits wishlist vs bought and tag vs
+research; compound/question/negation/subject/future guards
+extended for all four.

@@ -1190,6 +1190,10 @@ def _sanitize_me(me, scope=""):
         _t["energy_level"] = _t.get("energy_level") \
             if _t.get("energy_level") in ("low", "medium",
                                           "high") else ""
+        _t["location"] = _t.get("location") \
+            if _t.get("location") in ("home", "office", "errands",
+                                      "online", "gym", "school",
+                                      "clinic", "outdoors") else ""
         _td = _t.get("depends_on")
         _t["depends_on"] = _td[:200] if isinstance(_td, str) \
             and _td.strip() and not _secret_shaped(_td) \
@@ -1409,6 +1413,14 @@ def _sanitize_me(me, scope=""):
                      "min_sources": (lambda v: v
                          if 1 <= v <= 10 else 0)(
                          _door_int(r.get("min_sources"), 10)),
+                     "tags": list(dict.fromkeys(
+                         x for x in (r.get("tags") or [])
+                         if isinstance(x, str)
+                         and re.fullmatch(
+                             r"[a-z][a-z0-9-]{1,23}", x)
+                         and not _secret_shaped(x)))[:5]
+                         if isinstance(r.get("tags"), list)
+                         else [],
                      "depends_on": str(r.get("depends_on", ""))[:300]
                          if isinstance(r.get("depends_on"), str)
                          and str(r.get("depends_on", "")).lower()
@@ -1436,7 +1448,7 @@ def _sanitize_me(me, scope=""):
                         "goal", "allocation", "subscription",
                         "budget", "debt", "debt_payment", "receivable",
                         "receivable_payment",
-                        "expected_income"): continue
+                        "expected_income", "wishlist"): continue
         if not isinstance(label, str) or not label.strip() \
                 or _secret_shaped(label): continue
         if not isinstance(amt, int) or isinstance(amt, bool) \
@@ -1450,10 +1462,13 @@ def _sanitize_me(me, scope=""):
                      "due_label": str(r.get("due_label", ""))[:40]
                          if not _secret_shaped(
                              str(r.get("due_label", ""))) else "",
-                     "paid": r.get("paid") is True,
+                     "paid": r.get("paid") is True
+                         and kind in ("bill", "subscription"),
                      "paused": r.get("paused") is True
                          and kind == "subscription",
-                     "future": r.get("future") is True,
+                     "future": r.get("future") is True
+                         and kind in ("income", "expense",
+                                      "expected_income"),
                      "due_at": _door_int(r.get("due_at"),
                                          4102444800),
                      "t": r.get("t") if isinstance(r.get("t"), str)
@@ -1467,6 +1482,14 @@ def _sanitize_me(me, scope=""):
         me["money"] = (_bal[-1:] + _rest[-199:]) if _bal else _mon[-200:]
     else:
         me["money"] = _mon
+    _seen_wish = set(); _dedup_mon = []
+    for r in me["money"]:
+        if r.get("kind") == "wishlist":
+            _k = (r["label"].lower(), r["amount"])
+            if _k in _seen_wish: continue
+            _seen_wish.add(_k)
+        _dedup_mon.append(r)
+    me["money"] = _dedup_mon
     me["money_floor"] = _door_int(me.get("money_floor"))
     _cap = me.get("capacity_minutes")
     me["capacity_minutes"] = _cap if isinstance(_cap, int) \
@@ -1483,7 +1506,7 @@ def _sanitize_me(me, scope=""):
                         "temperature", "medication_taken",
                         "medication_missed", "caffeine",
                         "blood_sugar", "spo2", "respiratory_rate",
-                        "hrv"): continue
+                        "hrv", "vo2_max"): continue
         if not isinstance(text, str) or not text.strip() \
                 or _secret_shaped(text): continue
         if re.search(r"(?i)\b(diagnosis|diagnosed|prescri|"
@@ -1493,13 +1516,18 @@ def _sanitize_me(me, scope=""):
                     r.get("value"), (int, float)) and not isinstance(
                     r.get("value"), bool) else kind == "hrv":
             continue
+        if kind == "vo2_max" and text.strip().lower() != \
+                f"vo2 max {int(r.get('value'))}" if isinstance(
+                    r.get("value"), (int, float)) and not isinstance(
+                    r.get("value"), bool) else kind == "vo2_max":
+            continue
         val = r.get("value")
         if kind in ("sleep","steps","water","mood","energy",
                     "weight","pain","blood_pressure",
                     "heart_rate","temperature",
                     "medication_taken","medication_missed",
                     "caffeine","blood_sugar","spo2","respiratory_rate",
-                    "hrv") and (
+                    "hrv","vo2_max") and (
                 not isinstance(val, (int, float))
                 or isinstance(val, bool)
                 or (not val and kind != "pain") or val < 0
@@ -1516,6 +1544,8 @@ def _sanitize_me(me, scope=""):
                     val < 4 or not float(val).is_integer()))
                 or (kind == "hrv" and (
                     val < 5 or not float(val).is_integer()))
+                or (kind == "vo2_max" and (
+                    val < 10 or not float(val).is_integer()))
                 or val > (24 if kind == "sleep" else 20
                           if kind == "water" else 10
                           if kind in ("mood","energy","pain")
@@ -1530,6 +1560,8 @@ def _sanitize_me(me, scope=""):
                           else 100 if kind == "spo2"
                           else 60 if kind == "respiratory_rate"
                           else 300 if kind == "hrv"
+                                          else 80 if kind == "vo2_max"
+                          else 80 if kind == "vo2_max"
                           else 200000)):
             continue
         _hea.append({"id": str(r.get("id", ""))[:32]
@@ -2552,7 +2584,7 @@ def _purge_born_tools(me, scope):
 # local own-scope deterministic records; play seed never counts as
 # real money; health is tracking, never diagnosis. Reminders fire
 # only when a wake actually surfaces them (surfaced_at), held != fired.
-DOORS_VERSION = "doors-v10-research-money-health-life"
+DOORS_VERSION = "doors-v11-research-money-health-life"
 def _door_id(prefix, text):
     return h({"door": prefix, "text": text, "t": _stamp(),
               "n": secrets.token_hex(4)})[:16]
@@ -2784,6 +2816,20 @@ def _money_math(me):
     total_alloc = sum(r["amount"] for r in _valid_allocs)
     effective_alloc = sum(g["saved_toward"] or 0
                           for g in goals_detail) if _valid_allocs else 0
+    _wish_rows = sorted(
+        [r for r in rows if r.get("kind") == "wishlist"],
+        key=lambda r: (r["amount"], r["label"].lower()))
+    _wish_avail = (after_bills - _money_floor(me)
+                   - _total_debt - effective_alloc
+                   if after_bills is not None else None)
+    _wish_cum = 0; _wish = []
+    for r in _wish_rows:
+        _wish_cum += r["amount"]
+        _wish.append({"label": r["label"],
+                      "amount": r["amount"],
+                      "afford_now": (_wish_avail is not None
+                                     and _wish_cum
+                                     <= _wish_avail)})
     return {"base": base, "base_label": base_label, "income": income,
             "goal": goal, "goals": goals_detail,
             "allocations": [{"label": r["label"],
@@ -2861,6 +2907,11 @@ def _money_math(me):
             "expected_income_total": _exp_total,
             "expected_income_overdue": _exp_overdue,
             "expected_income_due_30d": _exp_due30,
+            "wishlist": _wish,
+            "wishlist_total": sum(r["amount"]
+                                  for r in _wish_rows),
+            "wishlist_affordable": sum(
+                1 for w in _wish if w["afford_now"]),
             "spent_30d": spent_30d,
             "future_expense_excluded": sum(
                 r["amount"] for r in _future_exp),
@@ -3005,6 +3056,15 @@ def _health_adjustment(me):
                 lambda v: round(sum(v)/len(v), 1) if v else None)(
                 [r["value"] for r in rows
                  if r.get("kind") == "hrv" and r.get("value")
+                 and _recent(r)][-7:]),
+            "vo2_max_latest": next(
+                (int(r["value"]) for r in reversed(rows)
+                 if r.get("kind") == "vo2_max" and r.get("value")),
+                None),
+            "vo2_max_avg_recent": (
+                lambda v: round(sum(v)/len(v), 1) if v else None)(
+                [r["value"] for r in rows
+                 if r.get("kind") == "vo2_max" and r.get("value")
                  and _recent(r)][-7:]),
             "bp_latest": next((f"{int(r['value'])}/"
                                f"{r.get('diastolic') or '?'}"
@@ -3180,6 +3240,14 @@ def _life_conflicts(me):
             for t in _rows(me, "tasks")):
         out.append("health log says lighten today but a "
                    "high-energy task is open")
+    if mm.get("wishlist_total") and \
+            mm.get("headroom_above_floor") is not None and \
+            mm["wishlist_total"] > max(
+                0, mm["headroom_above_floor"]):
+        out.append(f"wishlist exceeds headroom: total "
+                   f"{mm['wishlist_total']:,} vs headroom above "
+                   f"floor {mm['headroom_above_floor']:,} "
+                   f"(wishlist is not spent, seed excluded)")
     if mm.get("total_receivable") \
             and mm.get("after_bills") is not None \
             and mm["after_bills"] < 0:
@@ -3338,6 +3406,32 @@ def _next_moves(me):
                     "why": "not cash until received; say "
                            "'received expected "
                            f"{_ex10[0]['label']}' when it lands"})
+    _wish11 = next((w for w in _mm8.get("wishlist") or []
+                    if w.get("afford_now")), None)
+    if _wish11:
+        out.append({"move": f"wishlist affordable: "
+                            f"{_wish11['label']} "
+                            f"{_wish11['amount']:,}",
+                    "why": "after bills minus price stays at "
+                           "or above floor; not bought until "
+                           "you say bought wishlist"})
+    _loc11 = {}
+    for t in _rows(me, "tasks"):
+        if isinstance(t, dict) and not t.get("done") \
+                and t.get("location") \
+                and (t.get("depends_on") or "").lower() \
+                not in _open_t \
+                and (t.get("deferred_until") or 0) \
+                <= int(time.time()):
+            _loc11.setdefault(t["location"], []).append(
+                str(t.get("text", "")))
+    _batch11 = next(((k, v) for k, v in sorted(_loc11.items())
+                     if len(v) >= 2), None)
+    if _batch11:
+        out.append({"move": f"batch {_batch11[0]} tasks: "
+                            + ", ".join(_batch11[1][:3]),
+                    "why": "same location and ready — one "
+                           "trip/session"})
     adj = _health_adjustment(me)
     if adj["lighten_today"]:
         _low10 = next((t for t in _rows(me, "tasks")
@@ -3487,6 +3581,7 @@ def _doors_surface(me):
                                          r.get("effort_minutes") or 0,
                                      "min_sources":
                                          r.get("min_sources") or 0,
+                                     "tags": r.get("tags") or [],
                                      "depends_on":
                                          r.get("depends_on") or "",
                                      "blocked_depth":
@@ -3515,6 +3610,7 @@ def _doors_surface(me):
                                   r.get("effort_minutes") or 0,
                               "min_sources":
                                   r.get("min_sources") or 0,
+                              "tags": r.get("tags") or [],
                               "due_label": r.get("due_label", "")}
                              for r in sorted(
                                  [x for x in res
@@ -3574,6 +3670,17 @@ def _doors_surface(me):
                                      for x in res
                                      if x.get("status")
                                      != "sourced"}),
+                         "research_tags": {
+                             t: sum(1 for r in res
+                                    if r.get("status")
+                                    != "sourced"
+                                    and t in (r.get("tags")
+                                              or []))
+                             for t in sorted({
+                                 t for r in res
+                                 if r.get("status") != "sourced"
+                                 for t in (r.get("tags")
+                                           or [])})},
                          "min_sources_total": sum(
                              r.get("min_sources") or 0
                              for r in res
@@ -3647,6 +3754,11 @@ def _doors_surface(me):
                           mm.get("expected_income_overdue"),
                       "expected_income_due_30d":
                           mm.get("expected_income_due_30d"),
+                      "wishlist": mm.get("wishlist"),
+                      "wishlist_total":
+                          mm.get("wishlist_total"),
+                      "wishlist_affordable":
+                          mm.get("wishlist_affordable"),
                       "future_expense_excluded":
                           mm.get("future_expense_excluded"),
                       "future_expense_count":
@@ -3779,6 +3891,40 @@ def _doors_surface(me):
                          if isinstance(t, dict)
                          and not t.get("done")
                          and t.get("energy_level")],
+                     "task_locations": [
+                         {"text": _safe_text(str(t.get("text", ""))),
+                          "location": t.get("location"),
+                          "blocked": (t.get("depends_on") or "")
+                              .lower() in {
+                                  str(x.get("text", "")).lower()
+                                  for x in _rows(me, "tasks")
+                                  if isinstance(x, dict)
+                                  and not x.get("done")}}
+                         for t in _rows(me, "tasks")
+                         if isinstance(t, dict)
+                         and not t.get("done")
+                         and t.get("location")],
+                     "location_counts": {
+                         loc: sum(
+                             1 for t in _rows(me, "tasks")
+                             if isinstance(t, dict)
+                             and not t.get("done")
+                             and t.get("location") == loc
+                             and (t.get("depends_on") or "")
+                             .lower() not in {
+                                 str(x.get("text", ""))
+                                 .lower()
+                                 for x in _rows(me, "tasks")
+                                 if isinstance(x, dict)
+                                 and not x.get("done")}
+                             and (t.get("deferred_until")
+                                  or 0) <= int(time.time()))
+                         for loc in sorted({
+                             t.get("location")
+                             for t in _rows(me, "tasks")
+                             if isinstance(t, dict)
+                             and not t.get("done")
+                             and t.get("location")})},
                      "deferred_tasks": [
                          {"text": _safe_text(str(t.get("text",""))),
                           "deferred_until": t.get("deferred_until") or 0,
@@ -3830,6 +3976,9 @@ def record_research_result(me, query, sources, conclusion):
         return None  # brief min-sources not met; never dress thin
     row = {"id": _door_id("research", query), "query": query[:300],
            "status": "sourced", "sources": clean[:10],
+           "tags": list((_pend10 or {}).get("tags") or []),
+           "min_sources": (_pend10 or {}).get(
+               "min_sources") or 0,
            "conclusion": str(conclusion)[:500], "t": _stamp()}
     me["research"] = ([r for r in _rows(me, "research")
                        if r is not _pend10] + [row])[-50:]
@@ -4681,7 +4830,8 @@ _RULE_VERBS = ("comment", "reply", "spend", "slots", "gamble", "ship",
                "lent", "lend", "collect", "receivable",
                "respiratory", "breathing", "blocks", "blocked",
                "expected", "received", "hrv", "sources",
-               "income", "energy",
+               "income", "energy", "wishlist", "tag",
+               "vo2", "location", "bought",
                "research", "health", "change", "set")
 def _set_rule(me, text):
     text = text.strip().rstrip(".")
@@ -4793,6 +4943,22 @@ def _rule_guard(me, low, confirmed=""):
         ("taskenergy", r"^task\s+.+\b(?:energy\s+"
          r"(?:low|medium|high)|(?:low|medium|high)\s+energy)\b",
          ("energy", "task"), ("energy", "task")),
+        ("wishlist", r"^(?:wishlist|add to wishlist|drop wishlist|"
+         r"remove wishlist)\b",
+         ("wishlist",), ("wishlist",)),
+        ("bought", r"^bought wishlist\b",
+         ("bought", "buy", "spend", "wishlist"),
+         ("bought", "buy", "spend", "wishlist")),
+        ("restag", r"^research\b[^.]*\b(?:tag|untag)\b",
+         ("tag",), ("tag",)),
+        ("vo2", r"^(?:log\s+|record\s+)?(?:my\s+)?"
+         r"(vo2 ?max)\b",
+         ("vo2", "log", "health"),
+         ("vo2", "health", "log")),
+        ("taskloc", r"^task\s+.+\b(?:location|at)\s+"
+         r"(?:home|office|errands|online|gym|school|clinic|"
+         r"outdoors)\b",
+         ("location",), ("location",)),
         ("cleardep", r"\bclear dependency\b|\bremove dependency\b",
          ("clear", "dependency"), ("clear", "dependency",
                                    "research")),
@@ -4842,7 +5008,9 @@ def _rule_guard(me, low, confirmed=""):
                                       "collect", "respiratory",
                                       "expected", "received",
                                       "hrv", "minsources",
-                                      "taskenergy"):
+                                      "taskenergy", "wishlist",
+                                      "bought", "restag", "vo2",
+                                      "taskloc"):
                 continue
             relevant = any(re.search(r"\b" + re.escape(w) + r"\b", rule)
                            for w in rule_words)
@@ -4866,6 +5034,16 @@ def _rule_guard(me, low, confirmed=""):
             if cat == "taskenergy" and "research" in rule and \
                     "task" not in rule and \
                     "energy" not in rule:
+                relevant = False
+            if cat == "wishlist" and re.search(
+                    r"\b(bought|buy|spend)\b", rule) and not \
+                    re.search(r"\bwishlist\b", rule):
+                relevant = False
+            if cat == "restag" and "research" in rule and \
+                    "tag" not in rule:
+                relevant = False
+            if cat == "taskloc" and "task" in rule and \
+                    "location" not in rule:
                 relevant = False
             if cat == "collect" and re.search(
                     r"\b(lent|lend)\b", rule) and not \
@@ -4940,8 +5118,20 @@ def _undo_last(me, target="", scope=""):
                   "hrv": "health_hrv",
                   "task energy": "task_energy",
                   "min sources": "research_min_sources",
-                  "sources": "research_min_sources"}
+                  "sources": "research_min_sources",
+                  "wishlist": "money_wishlist",
+                  "bought": "money_wishlist",
+                  "tag": "research_tag",
+                  "vo2": "health_vo2",
+                  "vo2 max": "health_vo2",
+                  "vo2max": "health_vo2",
+                  "task location": "task_location",
+                  "location": "task_location"}
     want_kind, explicit = "", target
+    if "task" in target and "location" in target:
+        want_kind = "task_location"
+        explicit = re.sub(r"\b(task|location)\b", "",
+                          explicit).strip()
     if "task" in target and "energy" in target:
         want_kind = "task_energy"
         explicit = re.sub(r"\b(task|energy)\b", "",
@@ -4981,10 +5171,18 @@ def _undo_last(me, target="", scope=""):
                      "health_respiratory", "money_receivable",
                      "task_dependency", "money_expected",
                      "health_hrv", "research_min_sources",
-                     "task_energy"):
+                     "task_energy", "money_wishlist",
+                     "research_tag", "health_vo2",
+                     "task_location"):
         explicit = re.sub(
             r"\b(health|life|money|today|blood|sugar|task)\b", "",
             explicit).strip()
+    if want_kind in ("money_wishlist", "research_tag",
+                     "task_location"):
+        explicit = re.sub(
+            r"\b(wishlist|bought|drop|research|untag)\b", "",
+            explicit).strip()
+        explicit = re.sub(r"\s+", " ", explicit).strip()
     for i in range(len(rows) - 1, -1, -1):
         rec = rows[i]
         if not isinstance(rec, dict) or \
@@ -5026,6 +5224,12 @@ def _undo_last(me, target="", scope=""):
         if want_kind == "money_expected" and target.split() \
                 and target.split()[0] == "expected" and \
                 rec.get("action") != "money.expected_income":
+            continue
+        if want_kind == "health_vo2" and \
+                rec.get("action") != "health.vo2_max": continue
+        if want_kind == "money_wishlist" and target.split() \
+                and target.split()[0] == "bought" and \
+                rec.get("action") != "money.wishlist_bought":
             continue
         if want_kind == "health_medication" and rec.get(
                 "action") not in ("health.medication_taken",
@@ -5081,7 +5285,14 @@ def _undo_last(me, target="", scope=""):
                 want_kind == "research"
                 and kind == "research_min_sources") and not (
                 want_kind == "task" and kind == "task_energy") and not (
-                want_kind == "health_hrv" and kind == "health"):
+                want_kind == "health_hrv" and kind == "health") and not (
+                want_kind == "money"
+                and kind == "money_wishlist") and not (
+                want_kind == "research"
+                and kind == "research_tag") and not (
+                want_kind == "task"
+                and kind == "task_location") and not (
+                want_kind == "health_vo2" and kind == "health"):
             continue
         if explicit and explicit != text.lower() and \
                 explicit not in text.lower() and \
@@ -5123,6 +5334,24 @@ def _undo_last(me, target="", scope=""):
             _q10 = re.sub(r"\s+needs \d+ sources$", "", _det10)
             if explicit not in (_q10, _det10):
                 continue
+        if explicit and want_kind == "money_wishlist":
+            _det11 = str(rec.get("detail", "")).lower()
+            _lab11 = re.sub(r"\s+\d+$", "", _det11)
+            if explicit not in (_lab11, _det11):
+                continue
+        if explicit and want_kind == "research_tag":
+            _det11 = str(rec.get("detail", "")).lower()
+            _q11 = re.sub(r"\s+(?:tag|untag) \S+$", "", _det11)
+            if explicit not in (_q11, _det11):
+                continue
+        if explicit and want_kind == "health_vo2" and \
+                explicit.isdigit() and str(
+                    rec.get("detail", "")).lower() != \
+                f"vo2 max {explicit}":
+            continue
+        if explicit and want_kind == "task_location" and \
+                explicit != str(rec.get("detail", "")).lower():
+            continue
         if explicit and want_kind == "tool" and explicit != text.lower():
             continue  # slug target is exact, never nearest-tool
         if kind in ("money", "health", "research", "money_bill_paid",
@@ -5133,7 +5362,8 @@ def _undo_last(me, target="", scope=""):
                     "task_deadline", "money_receivable",
                     "task_dependency", "money_expected",
                     "research_min_sources",
-                    "task_energy") and not text:
+                    "task_energy", "money_wishlist",
+                    "research_tag", "task_location") and not text:
             return ("Undo blocked: that receipt has no row id — "
                     "nothing changed, no nearest-row guess.")
         if kind in ("money_debt", "money_receivable") and \
@@ -5411,6 +5641,46 @@ def _undo_last(me, target="", scope=""):
                         t.get("text", "")) == text:
                     t["energy_level"] = undo.get("prev") or ""
                     done = True; break
+        elif kind == "money_wishlist":
+            if rec.get("action") in ("money.wishlist_drop",
+                                     "money.wishlist_bought"):
+                _row11 = undo.get("row")
+                _lst = [r for r in _rows(me, "money")
+                        if r.get("id")
+                        != undo.get("expense_id")]
+                if isinstance(_row11, dict) and _row11.get("id"):
+                    if any(r.get("kind") == "wishlist"
+                           and str(r.get("label", "")).lower()
+                           == str(_row11.get("label", ""))
+                           .lower()
+                           and r.get("amount")
+                           == _row11.get("amount")
+                           for r in _lst):
+                        me["money"] = _lst; done = True
+                    elif len(_lst) >= 200:
+                        return ("Undo blocked: money ledger "
+                                "cap (200) — restoring would "
+                                "evict a row, nothing changed, "
+                                "forget first.")
+                    else:
+                        _lst.append(dict(_row11))
+                        me["money"] = _lst; done = True
+            else:
+                _lst = _rows(me, "money")
+                _keep = [r for r in _lst if r.get("id") != text]
+                if len(_keep) < len(_lst):
+                    me["money"] = _keep; done = True
+        elif kind == "research_tag":
+            for r in _rows(me, "research"):
+                if r.get("id") == text:
+                    r["tags"] = list(undo.get("prev") or [])
+                    done = True; break
+        elif kind == "task_location":
+            for t in _rows(me, "tasks"):
+                if isinstance(t, dict) and str(
+                        t.get("text", "")) == text:
+                    t["location"] = undo.get("prev") or ""
+                    done = True; break
         elif kind == "money_floor":
             me["money_floor"] = undo.get("prev") or 0; done = True
         elif kind == "money_check":
@@ -5635,7 +5905,7 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• my tools · run tool repo_health_30d · delete tool repo_health_30d\n"
  "• start onboarding (name/city/timezone/language/pronouns/currency; 'skip' moves on)\n"
  "• judge run (guided first-run beats, earned from real state) · reset my demo (guest only)\n"
- "• doors: research … (named unavailable until source door granted) · money balance 120000 · bill rent 80000 due 3rd · can I afford keyboard 45000 · slept 5 hours · my money/health/research · plan my day · save 200000 for laptop · snooze reminder 1 hour · remind me to take medication every day at 8am · allocate 30000 to laptop · energy 3/10 · weekly review · cancel research X · move reminder call mum to tomorrow · deallocate 10000 from laptop · mark bill rent paid · research X by friday · research brief for X add only primary sources · weight 70kg · knee pain 7/10 · remind me passport renewal every year · prioritize task ship fix · subscription netflix 4500 monthly due 5th · cancel subscription netflix · snooze research X until tomorrow · defer task ship fix to tomorrow · focus block 90 minutes tomorrow · blood pressure 120/80 · resting heart rate 58 · budget food 20000 monthly · pause subscription netflix · research X effort 90 minutes · temperature 37.5 · took my medication · task ship fix takes 45 minutes · capacity today 4 hours · task ship fix took 30 minutes · caffeine 200mg · blood sugar 95 · research X depends on Y · debt card 50000 · repay debt card 10000 · spo2 98 · task ship fix due tomorrow · research X clear dependency · lent ada 20000 · collect ada 5000 · respiratory rate 16 · task alpha depends on beta · research X blocks Y · expected income bonus 50000 on friday · received expected bonus · research solar needs 3 sources · hrv 65 · task alpha energy low")
+ "• doors: research … (named unavailable until source door granted) · money balance 120000 · bill rent 80000 due 3rd · can I afford keyboard 45000 · slept 5 hours · my money/health/research · plan my day · save 200000 for laptop · snooze reminder 1 hour · remind me to take medication every day at 8am · allocate 30000 to laptop · energy 3/10 · weekly review · cancel research X · move reminder call mum to tomorrow · deallocate 10000 from laptop · mark bill rent paid · research X by friday · research brief for X add only primary sources · weight 70kg · knee pain 7/10 · remind me passport renewal every year · prioritize task ship fix · subscription netflix 4500 monthly due 5th · cancel subscription netflix · snooze research X until tomorrow · defer task ship fix to tomorrow · focus block 90 minutes tomorrow · blood pressure 120/80 · resting heart rate 58 · budget food 20000 monthly · pause subscription netflix · research X effort 90 minutes · temperature 37.5 · took my medication · task ship fix takes 45 minutes · capacity today 4 hours · task ship fix took 30 minutes · caffeine 200mg · blood sugar 95 · research X depends on Y · debt card 50000 · repay debt card 10000 · spo2 98 · task ship fix due tomorrow · research X clear dependency · lent ada 20000 · collect ada 5000 · respiratory rate 16 · task alpha depends on beta · research X blocks Y · expected income bonus 50000 on friday · received expected bonus · research solar needs 3 sources · hrv 65 · task alpha energy low · wishlist keyboard 45000 · bought wishlist keyboard · research solar tag finance · vo2 max 42 · task alpha at errands")
 def chat(message, session="", owner_key="", op_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     _orig = msg; _confirmed = ""
@@ -5683,8 +5953,12 @@ def chat(message, session="", owner_key="", op_id=""):
         if low.startswith("confirm "):
             _confirmed = low[8:].strip()
             msg = msg[8:].lstrip(); low = msg.lower().strip()
-            if re.match(r"(?:sources|energy)\s+(?:research|task)"
-                        r"\b", low):
+            if re.match(r"(?:sources|tag)\s+research\b|"
+                        r"energy\s+task\b|"
+                        r"location\s+task\b|"
+                        r"bought\s+bought\b|"
+                        r"wishlist\s+wishlist\b|"
+                        r"(?:health|log)\s+vo2\b", low):
                 msg = msg.split(None, 1)[1]; low = msg.lower()
         # Stale pending sync: never answer into an already-known field.
         if me.get("onboard_pending"):
@@ -6474,6 +6748,44 @@ def chat(message, session="", owner_key="", op_id=""):
                 and not re.match(
                     r"task\s+.+\benergy\s+(?:low|medium|high)"
                     r"[.! ]*$", low) or \
+                re.match(r"(?:wishlist|add to wishlist|drop "
+                         r"wishlist|remove wishlist|bought "
+                         r"wishlist)\b[^.]*"
+                         r"(?:\?|;|,(?!\d)|(?<!\d),|\band\b|"
+                         r"\btomorrow\b|\byesterday\b)",
+                         low) or \
+                re.match(r"research\s+.+\b(?:tag|untag)\b[^.]*"
+                         r"(?:\?|;|,|\band\b|\btomorrow\b|"
+                         r"\byesterday\b)", low) or \
+                re.match(r"research\s+.+\bdoes(?:n't| not)\s+"
+                         r"tag\b", low) or \
+                re.search(r"\bvo2 ?max\b[^.]*"
+                          r"(?:\band\b|[,;?])", low) or \
+                re.match(r"research\s+.+\b(?:tag|untag|tags)"
+                         r"\b", low) and not re.match(
+                             r"research\s+.+\s+(?:tag|untag)"
+                             r"\s+[a-z][a-z0-9-]{1,23}"
+                             r"[.! ]*$", low) or \
+                re.match(r"task\s+.+\b(?:at|location:?)\s+"
+                         r"\S+", low) and not re.match(
+                             r"task\s+.+\s+(?:location|at)\s+"
+                             r"(?:home|office|errands|online|"
+                             r"gym|school|clinic|outdoors)"
+                             r"[.! ]*$", low) or \
+                re.search(r"\bvo2 ?max\b[^.]*"
+                          r"\b(?:tomorrow|yesterday)\b", low) or \
+                re.match(r"(?:she|he|they|mum|mom|dad)\b[^.]*"
+                         r"\bvo2\b", low) or \
+                re.match(r"task\s+.+\b(?:location|at)\s+"
+                         r"(?:home|office|errands|online|gym|"
+                         r"school|clinic|outdoors)\b[^.]*"
+                         r"(?:\?|;|,|\band\b|\btomorrow\b|"
+                         r"\byesterday\b)", low) or \
+                re.match(r"task\s+.+\blocation\s+\S+", low) \
+                and not re.match(
+                    r"task\s+.+\blocation\s+(?:home|office|"
+                    r"errands|online|gym|school|clinic|"
+                    r"outdoors)[.! ]*$", low) or \
                 re.match(r"(?:don'?t|do not|never)\s+"
                          r"(?:expect|log|record)\b", low):
             m = None
@@ -7473,6 +7785,343 @@ def chat(message, session="", owner_key="", op_id=""):
                          f"lighten; blockers still first; "
                          f"'undo task energy' restores).")
                 tool = "life.task_energy"
+        elif (m := re.match(r"(?:wishlist|add to wishlist)\s+"
+                            r"([a-z][a-z' \-]{0,40}?)\s+"
+                            r"(\d[\d,]*(?:\.\d+)?\s*[km]?)"
+                            r"[.! ]*$", low)):
+            _lab, _raw = m.group(1).strip(), m.group(2)
+            m = None; _amt = _amount(_raw)
+            if not _amt or ("." in _raw and not re.search(
+                    r"[km]$", _raw.strip())):
+                reply, tool = ("Wishlist amount whole units, "
+                               "e.g. 'wishlist keyboard "
+                               "45000'. Nothing changed."), \
+                    "money.refused"
+            elif set(re.split(r"[^a-z]+", _lab)) & {
+                    "secret", "password", "token", "key", "api"} \
+                    or _secret_shaped(_lab):
+                reply, tool = ("Wishlist label refused "
+                               "(secret-shaped labels never "
+                               "stored). Nothing changed."), \
+                    "money.refused"
+            elif len(_rows(me, "money")) >= 200:
+                reply, tool = ("Money ledger cap (200) — "
+                               "forget first."), "money.refused"
+            elif any(r.get("kind") == "wishlist"
+                     and r.get("label", "").lower() == _lab
+                     and r.get("amount") == _amt
+                     for r in _rows(me, "money")):
+                reply, tool = ("Wishlist already logged exactly "
+                               "— deduped, nothing "
+                               "double-counted."), "money.dedupe"
+            else:
+                row = {"id": _door_id("money", "wish" + _lab),
+                       "kind": "wishlist", "label": _lab[:80],
+                       "amount": _amt, "due_day": 0,
+                       "due_label": "", "due_at": 0,
+                       "paid": False, "future": False,
+                       "t": _stamp()}
+                me["money"] = (_rows(me, "money") + [row])[-200:]
+                _add_receipt(me, "money.wishlist",
+                             f"{_lab} {_amt}",
+                             {"kind": "money_wishlist",
+                              "text": row["id"]})
+                mm = _money_math(me)
+                _w = next(w for w in mm["wishlist"]
+                          if w["label"].lower() == _lab
+                          and w["amount"] == _amt)
+                reply = (f"Wishlist logged: {_lab} {_amt:,} "
+                         f"— total wishlist "
+                         f"{mm['wishlist_total']:,}, "
+                         f"affordable now "
+                         f"{mm['wishlist_affordable']} "
+                         f"(this one afford_now="
+                         f"{_w['afford_now']}; not spent, "
+                         f"current {mm['current']} unchanged, "
+                         f"seed excluded; 'bought wishlist "
+                         f"{_lab}' logs the expense once, "
+                         f"'drop wishlist {_lab}' removes, "
+                         f"'undo wishlist' reverses).")
+                tool = "money.wishlist"
+        elif (m := re.match(r"(?:drop|remove) wishlist\s+"
+                            r"([a-z][a-z' \-]{0,40}?)[.! ]*$",
+                            low)) or (m := re.match(
+                                r"bought wishlist\s+"
+                                r"([a-z][a-z' \-]{0,40}?)"
+                                r"(?:\s+(\d[\d,]*(?:\.\d+)?"
+                                r"\s*[km]?))?[.! ]*$", low)):
+            _bought = low.startswith("bought")
+            _lab = m.group(1).strip()
+            _raw = m.group(2) if _bought else None
+            _drop_amt = None
+            if not _bought:
+                _dm11 = re.match(
+                    r"(.+?)\s+(\d[\d,]*(?:\.\d+)?\s*[km]?)$",
+                    _lab)
+                if _dm11 and any(
+                        r.get("kind") == "wishlist"
+                        and r.get("label", "").lower()
+                        == _dm11.group(1).strip()
+                        for r in _rows(me, "money")):
+                    _drop_amt = _amount(_dm11.group(2))
+                    _lab = _dm11.group(1).strip()
+            m = None
+            _amt = _amount(_raw) if _raw else None
+            _rows11 = [r for r in _rows(me, "money")
+                       if r.get("kind") == "wishlist"]
+            _exact = [r for r in _rows11
+                      if r.get("label", "").lower() == _lab]
+            _hits = _exact or [r for r in _rows11
+                               if len(_lab) >= 3 and re.search(
+                                   r"(?<![a-z])"
+                                   + re.escape(_lab)
+                                   + r"(?![a-z])",
+                                   r.get("label", "").lower())]
+            _want_amt = _amt if _bought else _drop_amt
+            if len(_hits) > 1 and _want_amt is not None:
+                _by_amt = [r for r in _hits
+                           if r.get("amount") == _want_amt]
+                if len(_by_amt) == 1: _hits = _by_amt
+            if _raw and (not _amt or ("." in _raw
+                         and not re.search(r"[km]$",
+                                           _raw.strip()))):
+                reply, tool = ("Bought amount whole units, "
+                               "e.g. 'bought wishlist "
+                               "keyboard 45000'. Nothing "
+                               "changed."), "money.refused"
+            elif len(_hits) > 1:
+                reply, tool = ("Ambiguous wishlist — name it "
+                               "exactly: "
+                               + "; ".join(r["label"]
+                                           for r in _hits[:5])
+                               + ". Nothing changed."), \
+                    "money.refused-ambiguous"
+            elif not _hits:
+                reply, tool = ("No wishlist item matching "
+                               "that (name it). Nothing "
+                               "changed."), "money.refused"
+            else:
+                _row = _hits[-1]; _lab = _row["label"]
+                _prev_row = dict(_row)
+                me["money"] = [r for r in _rows(me, "money")
+                               if r is not _row]
+                if _bought:
+                    _amt = _amt if _amt is not None \
+                        else _row["amount"]
+                    _exp = {"id": _door_id(
+                                "money", "wishbuy" + _lab),
+                            "kind": "expense",
+                            "label": _lab[:80],
+                            "amount": _amt, "due_day": 0,
+                            "due_label": "", "due_at": 0,
+                            "paid": False, "future": False,
+                            "t": _stamp()}
+                    me["money"] = (me["money"] + [_exp])[-200:]
+                    _add_receipt(
+                        me, "money.wishlist_bought",
+                        f"{_lab} {_amt}",
+                        {"kind": "money_wishlist",
+                         "text": _prev_row["id"],
+                         "expense_id": _exp["id"],
+                         "row": _prev_row})
+                    mm = _money_math(me)
+                    reply = (f"Bought: {_lab} {_amt:,} — "
+                             f"expense logged once, current "
+                             f"{mm['current']}, wishlist "
+                             f"total "
+                             f"{mm['wishlist_total']:,} "
+                             + (f"(paid differs from "
+                                f"wishlist price "
+                                f"{_prev_row['amount']:,}, "
+                                f"named) "
+                                if _amt != _prev_row["amount"]
+                                else "")
+                             + (f"WARNING floor breached: "
+                                f"after bills "
+                                f"{mm.get('after_bills')} vs "
+                                f"floor {mm['floor']:,} "
+                                if mm.get("after_bills")
+                                is not None and mm["floor"]
+                                and mm["after_bills"]
+                                < mm["floor"] else "")
+                             + f"(seed excluded; 'undo "
+                             f"bought' restores the wishlist "
+                             f"item and removes the "
+                             f"expense).")
+                    tool = "money.wishlist_bought"
+                else:
+                    _add_receipt(
+                        me, "money.wishlist_drop",
+                        f"{_lab} {_row['amount']}",
+                        {"kind": "money_wishlist",
+                         "text": _prev_row["id"],
+                         "row": _prev_row})
+                    mm = _money_math(me)
+                    reply = (f"Wishlist dropped: {_lab} "
+                             f"{_row['amount']:,} — total "
+                             f"wishlist "
+                             f"{mm['wishlist_total']:,}, "
+                             f"current {mm['current']} "
+                             f"unchanged ('undo wishlist' "
+                             f"restores).")
+                    tool = "money.wishlist_drop"
+        elif (m := re.match(r"research\s+(.+?)\s+"
+                            r"(tag|untag)\s+"
+                            r"([a-z][a-z0-9-]{1,23})[.! ]*$",
+                            low)):
+            _q, _verb, _tag = m.group(1).strip(" ?.!"), \
+                m.group(2), m.group(3)
+            m = None
+            _pend = [r for r in _rows(me, "research")
+                     if r.get("status") != "sourced"]
+            _exact = [r for r in _pend
+                      if r.get("query", "").lower() == _q]
+            _hits = _exact or [r for r in _pend
+                               if len(_q) >= 3
+                               and _q in r.get("query", "")
+                               .lower()]
+            if _secret_shaped(_tag) or _tag in (
+                    "secret", "password", "token", "key",
+                    "api"):
+                reply, tool = ("Tag refused (secret-shaped "
+                               "never stored). Nothing "
+                               "changed."), "research.refused"
+            elif len(_hits) > 1:
+                reply, tool = ("Ambiguous research — name "
+                               "it exactly. Nothing "
+                               "changed."), \
+                    "research.refused-ambiguous"
+            elif not _hits:
+                reply, tool = ("No pending research matching "
+                               "that (queue it first). "
+                               "Nothing changed."), \
+                    "research.refused"
+            elif _verb == "tag" and _tag in (
+                    _hits[-1].get("tags") or []):
+                reply, tool = ("Tag already there — deduped, "
+                               "nothing changed."), \
+                    "research.dedupe"
+            elif _verb == "untag" and _tag not in (
+                    _hits[-1].get("tags") or []):
+                reply, tool = ("Tag not there — deduped, "
+                               "nothing changed."), \
+                    "research.dedupe"
+            elif _verb == "tag" and len(
+                    _hits[-1].get("tags") or []) >= 5:
+                reply, tool = ("Research tag cap (5) — "
+                               "untag first, nothing "
+                               "evicted silently."), \
+                    "research.refused"
+            else:
+                _row = _hits[-1]
+                _prev = list(_row.get("tags") or [])
+                _row["tags"] = (_prev + [_tag]
+                                if _verb == "tag" else
+                                [t for t in _prev
+                                 if t != _tag])
+                _add_receipt(me, "research.tag",
+                             f"{_row['query'][:60]} "
+                             f"{_verb} {_tag}",
+                             {"kind": "research_tag",
+                              "text": _row.get("id", ""),
+                              "prev": _prev})
+                reply = (f"Research {_verb}ged: "
+                         f"{_row['query']} tags "
+                         f"{_row['tags']} (still "
+                         f"research_unavailable_no_source_"
+                         f"door, never faked; 'undo tag' "
+                         f"restores).")
+                tool = "research.tag"
+        elif (m := re.match(r"(?:log\s+|record\s+)?(?:my\s+)?"
+                            r"vo2\s?max(?:\s+is)?[:\s]+"
+                            r"(\d{1,3})\s*(?:ml/kg/min)?"
+                            r"[.! ]*$", low)):
+            _v = int(m.group(1)); m = None
+            if len(_rows(me, "health")) >= 200:
+                reply, tool = ("Health log cap (200) — forget "
+                               "first, nothing evicted "
+                               "silently."), "health.refused"
+            elif not 10 <= _v <= 80:
+                reply, tool = ("VO2 max 10-80, e.g. 'vo2 max "
+                               "42'. Nothing logged."), \
+                    "health.refused"
+            elif any(r.get("kind") == "vo2_max"
+                     and r.get("value") == _v
+                     and str(r.get("t", ""))[:10]
+                     == _stamp()[:10]
+                     for r in _rows(me, "health")):
+                reply, tool = ("VO2 max already logged today "
+                               "at that value — deduped, "
+                               "nothing double-counted."), \
+                    "health.dedupe"
+            else:
+                row = {"id": _door_id("health", f"vo2{_v}"),
+                       "kind": "vo2_max",
+                       "text": f"vo2 max {_v}",
+                       "value": _v, "unit": "ml/kg/min",
+                       "date": "", "t": _stamp()}
+                me["health"] = (_rows(me, "health") + [row])[-200:]
+                _add_receipt(me, "health.vo2_max", row["text"],
+                             {"kind": "health",
+                              "text": row["id"]})
+                adj = _health_adjustment(me)
+                reply = (f"Health logged: vo2 max {_v} "
+                         f"(recent avg "
+                         f"{adj.get('vo2_max_avg_recent')}). "
+                         f"Tracking not diagnosis, no "
+                         f"threshold verdict; 'undo vo2' "
+                         f"reverses.")
+                tool = "health.vo2_max"
+        elif (m := re.match(r"task\s+(.+?)\s+"
+                            r"(?:location|at)\s+"
+                            r"(home|office|errands|online|gym|"
+                            r"school|clinic|outdoors)[.! ]*$",
+                            low)):
+            _name, _loc = m.group(1).strip(" ."), m.group(2)
+            m = None
+            _open = [t for t in _rows(me, "tasks")
+                     if isinstance(t, dict) and not t.get("done")]
+            _exact = [t for t in _open
+                      if str(t.get("text", "")).lower() == _name]
+            _hits = _exact or [t for t in _open
+                               if len(_name) >= 3 and re.search(
+                                   r"(?<![a-z])"
+                                   + re.escape(_name)
+                                   + r"(?![a-z])",
+                                   str(t.get("text", ""))
+                                   .lower())]
+            if len(_hits) > 1:
+                reply, tool = ("Ambiguous task — name it "
+                               "exactly: "
+                               + "; ".join(str(t["text"])
+                                           for t in _hits[:5])
+                               + ". Nothing changed."), \
+                    "life.refused-ambiguous"
+            elif not _hits:
+                reply, tool = ("No open task matching that "
+                               "(name it). Nothing changed."), \
+                    "life.refused"
+            elif (_hits[-1].get("location") or "") == _loc:
+                reply, tool = ("Task location already that — "
+                               "deduped, nothing changed."), \
+                    "life.dedupe"
+            else:
+                _row = _hits[-1]
+                _prev = _row.get("location") or ""
+                _row["location"] = _loc
+                _add_receipt(me, "life.task_location",
+                             str(_row["text"]),
+                             {"kind": "task_location",
+                              "text": str(_row["text"]),
+                              "prev": _prev})
+                _life = _doors_surface(me)["life"]
+                reply = (f"Task location set: {_row['text']} "
+                         f"at {_loc} (location counts "
+                         f"{_life.get('location_counts')}; "
+                         f"next moves batch same-location "
+                         f"ready tasks; 'undo task location' "
+                         f"restores).")
+                tool = "life.task_location"
         elif (m := re.match(r"(?:my\s+)?capacity(?:\s+today)?"
                             r"(?:\s+is)?\s+(\d{1,4})\s*"
                             r"(minutes?|mins?|hours?|hrs?|h)"
@@ -8211,7 +8860,11 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"total {mm.get('expected_income_total')} "
                      f"(overdue "
                      f"{mm.get('expected_income_overdue')}, not "
-                     f"cash until received). "
+                     f"cash until received); wishlist "
+                     f"{mm.get('wishlist') or 'none'} total "
+                     f"{mm.get('wishlist_total')} affordable "
+                     f"{mm.get('wishlist_affordable')} "
+                     f"(not spent). "
                      f"Health tracking not diagnosis (48h window): sleep avg "
                      f"{adj.get('sleep_avg_recent')} trend "
                      f"{adj.get('sleep_trend')}, steps avg "
@@ -8236,6 +8889,8 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"{adj.get('respiratory_rate_avg_recent')}"
                      f"/min, hrv {adj.get('hrv_latest_ms')}ms "
                      f"avg {adj.get('hrv_avg_recent_ms')}ms, "
+                     f"vo2 max {adj.get('vo2_max_latest')} avg "
+                     f"{adj.get('vo2_max_avg_recent')}, "
                      f"taken {adj.get('medication_taken_recent')} "
                      f"missed {adj.get('medication_missed_recent')} "
                      f"(48h); "
@@ -8864,7 +9519,11 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"(overdue "
                      f"{mm.get('expected_income_overdue')}, due "
                      f"30d {mm.get('expected_income_due_30d')}; "
-                     f"not cash until received). "
+                     f"not cash until received); wishlist "
+                     f"{mm.get('wishlist') or 'none'} total "
+                     f"{mm.get('wishlist_total')} affordable "
+                     f"{mm.get('wishlist_affordable')} "
+                     f"(not spent). "
                      f"Teach: 'money balance "
                      "120000', 'bill rent 80000 due 3rd'.")
             tool = "money.read"
@@ -9181,6 +9840,8 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"{adj.get('respiratory_rate_avg_recent')}"
                      f"/min, hrv {adj.get('hrv_latest_ms')}ms "
                      f"avg {adj.get('hrv_avg_recent_ms')}ms, "
+                     f"vo2 max {adj.get('vo2_max_latest')} avg "
+                     f"{adj.get('vo2_max_avg_recent')}, "
                      f"taken {adj.get('medication_taken_recent')} "
                      f"missed {adj.get('medication_missed_recent')} "
                      f"(48h), sleep range "
@@ -9932,6 +10593,170 @@ def chat(message, session="", owner_key="", op_id=""):
                     me["receipts"] = _keep
                     removed.append("receipts")
                 _purge_chat("energy"); me["chat_ops"] = []
+            elif _forget_norm in ("wishlist", "bought") or \
+                    re.fullmatch(
+                        r"(?:wishlist|bought)\s+(.+)",
+                        _forget_norm):
+                _fm11 = re.fullmatch(
+                    r"(?:wishlist|bought)(?:\s+(.+))?",
+                    _forget_norm)
+                _lab11 = _fm11.group(1) if _fm11 else None
+                _labels11 = {str(r.get("label", "")).lower()
+                             for r in _rows(me, "money")
+                             if r.get("kind") == "wishlist"}
+                _amb11 = bool(_lab11 and _lab11 not in _labels11
+                              and sum(1 for x in _labels11
+                                      if x.startswith(
+                                          _lab11 + " ")) > 1)
+                if _amb11:
+                    me["chat_ops"] = []
+                else:
+                    _before = len(_rows(me, "money"))
+                    me["money"] = [
+                        r for r in _rows(me, "money")
+                        if not (r.get("kind") == "wishlist"
+                                and (not _lab11 or r.get(
+                                    "label", "").lower()
+                                    == _lab11))]
+                    if len(me["money"]) < _before:
+                        removed.append("wishlist")
+                    _recs = _rows(me, "receipts")
+                    if _forget_norm.startswith("bought"):
+                        _bought_keys = {
+                            (re.sub(r"\s+\d+$", "",
+                                    str(r.get("detail", ""))
+                                    .lower()),
+                             str(r.get("detail", ""))
+                             .rsplit(" ", 1)[-1])
+                            for r in _recs
+                            if r.get("action")
+                            == "money.wishlist_bought"
+                            and (not _lab11 or re.sub(
+                                r"\s+\d+$", "",
+                                str(r.get("detail", ""))
+                                .lower()) == _lab11)}
+                        _before_e = len(me["money"])
+                        me["money"] = [
+                            r for r in me["money"]
+                            if not (r.get("kind") == "expense"
+                                    and (str(r.get(
+                                        "label", "")).lower(),
+                                        str(r.get("amount")))
+                                    in _bought_keys)]
+                        if len(me["money"]) < _before_e:
+                            removed.append("bought expense")
+                    _keep = [r for r in _recs if not (
+                        r.get("action") in (
+                            "money.wishlist",
+                            "money.wishlist_drop",
+                            "money.wishlist_bought")
+                        and (not _lab11 or re.sub(
+                            r"\s+\d+$", "",
+                            str(r.get("detail", "")).lower())
+                            == _lab11))]
+                    if len(_keep) < len(_recs):
+                        _authorize_prune(
+                            me, [r.get("seq") for r in _recs
+                                 if r not in _keep])
+                        me["receipts"] = _keep
+                        removed.append("receipts")
+                    _purge_chat("wishlist"); me["chat_ops"] = []
+            elif _forget_norm in ("tag", "research tag", "tags") \
+                    or re.fullmatch(
+                        r"(?:research tag|tag)\s+(.+)",
+                        _forget_norm):
+                _tm11 = re.fullmatch(
+                    r"(?:research tag|tag)(?:\s+(.+))?",
+                    _forget_norm)
+                _q11 = _tm11.group(1) if _tm11 else None
+                _n11 = 0; _affected11 = set()
+                for r in _rows(me, "research"):
+                    if r.get("tags") and (
+                            not _q11 or str(
+                                r.get("query", "")).lower()
+                            == _q11 or _q11 in (
+                                r.get("tags") or [])):
+                        _affected11.add(str(
+                            r.get("query", "")).lower())
+                        if _q11 and _q11 in (r.get("tags")
+                                              or []) and str(
+                                r.get("query", "")).lower() \
+                                != _q11:
+                            r["tags"] = [t for t in r["tags"]
+                                         if t != _q11]
+                        else:
+                            r["tags"] = []
+                        _n11 += 1
+                if _n11: removed.append("research tag")
+                _recs = _rows(me, "receipts")
+                _keep = [r for r in _recs if not (
+                    r.get("action") == "research.tag"
+                    and (not _q11 or re.sub(
+                        r"\s+(?:tag|untag) \S+$", "",
+                        str(r.get("detail", "")).lower())
+                        in _affected11))]
+                if len(_keep) < len(_recs):
+                    _authorize_prune(me, [r.get("seq")
+                                          for r in _recs
+                                          if r not in _keep])
+                    me["receipts"] = _keep
+                    removed.append("receipts")
+                _purge_chat("tag"); me["chat_ops"] = []
+            elif _forget_norm in ("vo2", "vo2 max", "vo2max") or \
+                    re.fullmatch(r"(?:my\s+)?vo2\s?max\s+(\d{1,3})",
+                                 target):
+                _vm11 = re.fullmatch(
+                    r"(?:my\s+)?vo2\s?max\s+(\d{1,3})", target)
+                _vv11 = int(_vm11.group(1)) if _vm11 else None
+                _before = len(_rows(me, "health"))
+                me["health"] = [r for r in _rows(me, "health")
+                                if not (r.get("kind") == "vo2_max"
+                                        and (_vv11 is None
+                                             or r.get("value")
+                                             == _vv11))]
+                if len(me["health"]) < _before:
+                    removed.append("vo2 max")
+                _recs = _rows(me, "receipts")
+                _keep = [r for r in _recs if not (
+                    r.get("action") == "health.vo2_max"
+                    and (_vv11 is None or str(
+                        r.get("detail", "")).lower()
+                        == f"vo2 max {_vv11}"))]
+                if len(_keep) < len(_recs):
+                    _authorize_prune(me, [r.get("seq")
+                                          for r in _recs
+                                          if r not in _keep])
+                    me["receipts"] = _keep
+                    removed.append("receipts")
+                _purge_chat("vo2"); me["chat_ops"] = []
+            elif _forget_norm in ("task location", "location") \
+                    or re.fullmatch(
+                        r"task location\s+(.+)", _forget_norm):
+                _lm11 = re.fullmatch(
+                    r"task location(?:\s+(.+))?", _forget_norm)
+                _t11 = _lm11.group(1) if _lm11 else None
+                _n11 = 0
+                for t in _rows(me, "tasks"):
+                    if isinstance(t, dict) and t.get(
+                            "location") and (
+                            not _t11 or str(
+                                t.get("text", "")).lower()
+                            == _t11):
+                        t["location"] = ""; _n11 += 1
+                if _n11: removed.append("task location")
+                _recs = _rows(me, "receipts")
+                _keep = [r for r in _recs if not (
+                    r.get("action") == "life.task_location"
+                    and (not _t11 or str(
+                        r.get("detail", "")).lower()
+                        == _t11))]
+                if len(_keep) < len(_recs):
+                    _authorize_prune(me, [r.get("seq")
+                                          for r in _recs
+                                          if r not in _keep])
+                    me["receipts"] = _keep
+                    removed.append("receipts")
+                _purge_chat("location"); me["chat_ops"] = []
             elif re.fullmatch(r"(?:my\s+)?budget(?:\s+(.+))?",
                               target):
                 _bl = re.fullmatch(
@@ -10938,7 +11763,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v24-doors10",
+                             "memory": "provenance-v1", "day": "today-board-v25-doors11",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
@@ -10953,7 +11778,7 @@ class H(BaseHTTPRequestHandler):
                              "evidence_bundle":
                                  "evidence-bundle-v1",
                              "doors":
-                                 "doors-v10-research-money-health-life",
+                                 "doors-v11-research-money-health-life",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

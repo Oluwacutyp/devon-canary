@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v10-research-money-health-life")
+                         "doors-v11-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v24-doors10"', src)
-        self.assertIn('"doors-v10-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v25-doors11"', src)
+        self.assertIn('"doors-v11-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -1845,3 +1845,215 @@ class Doors10Breaker(unittest.TestCase):
             .split(".")[0]
         self.assertLess(open_tasks.index("alpha"),
                         open_tasks.index("alpine"))
+
+class Doors11(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_wishlist_lifecycle(self):
+        self.say("bill rent 20000 due 3rd")
+        self.say("never let me go under 50000")
+        r = self.say("wishlist keyboard 45000")
+        self.assertEqual(r["tool"], "money.wishlist")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["current"], mm["wishlist_total"],
+                          mm["wishlist_affordable"]),
+                         (100000, 45000, 0))
+        self.assertFalse(mm["wishlist"][0]["afford_now"])
+        self.assertEqual(self.say("wishlist keyboard 45000")
+                         ["tool"], "money.dedupe")
+        self.say("wishlist mouse 10000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["wishlist_affordable"], 1)
+        self.assertIn("wishlist affordable: mouse",
+                      str(self.say("my money")["state"]
+                          ["doors"]["life"]["next_moves"]))
+        r = self.say("bought wishlist mouse")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["current"], mm["wishlist_total"]),
+                         (90000, 45000))
+        self.say("undo bought mouse")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["current"], mm["wishlist_total"]),
+                         (100000, 55000))
+        self.say("drop wishlist keyboard")
+        self.say("undo wishlist keyboard")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["wishlist_total"], 55000)
+        self.say("forget wishlist")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["wishlist_total"], 0)
+    def test_research_tags(self):
+        self.say("research solar panels")
+        r = self.say("research solar panels tag finance")
+        self.assertEqual(r["tool"], "research.tag")
+        res = r["state"]["doors"]["research"]
+        self.assertEqual(res["pending_queue"][0]["tags"],
+                         ["finance"])
+        self.assertEqual(res["research_tags"], {"finance": 1})
+        self.assertEqual(
+            self.say("research solar panels tag finance")
+            ["tool"], "research.dedupe")
+        self.say("research solar panels tag energy")
+        self.say("undo tag solar panels")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_tags"], {"finance": 1})
+        self.say("research solar panels untag finance")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_tags"], {})
+        self.say("research solar panels tag finance")
+        self.say("forget research tag")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_tags"], {})
+    def test_vo2_max(self):
+        self.assertEqual(self.say("vo2 max 42")["tool"],
+                         "health.vo2_max")
+        r = self.say("vo2max 44")
+        h = r["state"]["doors"]["health"]
+        self.assertEqual((h["vo2_max_latest"],
+                          h["vo2_max_avg_recent"]), (44, 43.0))
+        self.assertEqual(self.say("vo2 max 999")["tool"],
+                         "health.refused")
+        self.say("undo vo2 44")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["vo2_max_latest"], 42)
+        self.say("forget vo2 max")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["vo2_max_latest"])
+    def test_task_location_batch(self):
+        for t in ("alpha", "beta", "gamma"):
+            self.say("add task " + t)
+        self.say("task alpha at errands")
+        self.say("task beta location errands")
+        r = self.say("task gamma at home")
+        life = r["state"]["doors"]["life"]
+        self.assertEqual(life["location_counts"],
+                         {"errands": 2, "home": 1})
+        self.assertIn("batch errands tasks",
+                      str(life["next_moves"]))
+        self.say("undo task location gamma")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["location_counts"],
+                         {"errands": 2})
+        self.say("forget task location")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["task_locations"], [])
+    def test_rule_guards_doors11(self):
+        self.say("never wishlist")
+        self.assertEqual(self.say("wishlist keyboard 1000")
+                         ["tool"], "rules.blocked")
+        self.assertEqual(
+            self.say("confirm wishlist wishlist keyboard 1000")
+            ["tool"], "money.wishlist")
+        self.assertEqual(self.say("bought wishlist keyboard")
+                         ["tool"], "rules.blocked")
+        self.assertEqual(
+            self.say("confirm bought bought wishlist keyboard")
+            ["tool"], "money.wishlist_bought")
+        self.say("research solar")
+        self.say("never tag")
+        self.assertEqual(
+            self.say("research solar tag finance")["tool"],
+            "rules.blocked")
+        self.assertEqual(
+            self.say("confirm tag research solar tag finance")
+            ["tool"], "research.tag")
+        self.say("never log vo2")
+        self.assertEqual(self.say("vo2 max 42")["tool"],
+                         "rules.blocked")
+        self.say("add task alpha")
+        self.say("never location")
+        self.assertEqual(self.say("task alpha at home")
+                         ["tool"], "rules.blocked")
+        self.assertEqual(
+            self.say("confirm location task alpha at home")
+            ["tool"], "life.task_location")
+    def test_sanitize_doors11_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "vo2_max", "text": "vo2 max 42.5",
+                        "value": 42.5, "id": "abcd1234"},
+                       {"kind": "vo2_max", "text": "vo2 max 42",
+                        "value": 42, "id": "abcd5678"}],
+            "money": [{"kind": "wishlist", "label": "keyboard",
+                       "amount": 45000, "id": "abcd9012"}],
+            "research": [{"query": "solar",
+                          "status":
+                          "research_unavailable_no_source_door",
+                          "tags": ["finance", "Finance", "x",
+                                   "finance", "a" * 30],
+                          "sources": []}],
+            "tasks": [{"text": "alpha", "location": "moon"},
+                      {"text": "beta", "location": "home"}]},
+            "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        self.assertEqual(app._money_math(me)["wishlist_total"],
+                         45000)
+        self.assertEqual(me["research"][0]["tags"], ["finance"])
+        self.assertEqual(me["tasks"][0]["location"], "")
+        self.assertEqual(me["tasks"][1]["location"], "home")
+    def test_compound_doors11_refused(self):
+        self.say("research solar")
+        self.say("add task alpha")
+        for ask in ("wishlist keyboard 1000 and expense x 5",
+                    "research solar tag finance and cancel it",
+                    "vo2 max 42 and slept 5 hours",
+                    "task alpha at home tomorrow",
+                    "task alpha location moon",
+                    "bought wishlist keyboard tomorrow"):
+            self.assertEqual(self.say(ask)["tool"],
+                             "doors.refused-compound", ask)
+
+class Doors11Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_breaker_fixes(self):
+        self.say("research solar")
+        self.say("research solar tag finance")
+        self.say("research solar tag energy")
+        self.say("forget tag finance")
+        self.say("undo tag solar")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["research_tags"], {"energy": 1})
+        for ask in ("research solar tag f",
+                    "research solar tag finance next week",
+                    "vo2 max 42, slept 5 hours"):
+            self.assertEqual(self.say(ask)["tool"],
+                             "doors.refused-compound", ask)
+        self.say("add task alpha")
+        self.assertEqual(self.say("task alpha at moon")["tool"],
+                         "doors.refused-compound")
+        self.assertEqual(self.say("task alpha at home please")
+                         ["tool"], "doors.refused-compound")
+        self.say("never buy")
+        self.say("wishlist keyboard 1000")
+        self.assertEqual(self.say("bought wishlist keyboard")
+                         ["tool"], "rules.blocked")
+        self.say("forget rule never buy")
+        self.say("wishlist keyboard 2000")
+        r = self.say("bought wishlist keyboard 1000")
+        self.assertEqual(r["tool"], "money.wishlist_bought")
+        self.say("undo bought wishlist keyboard")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["wishlist_total"], 3000)
+        self.assertEqual(self.say("wishlist mouse 10,000")
+                         ["tool"], "money.wishlist")
+        self.say("vo2 max 42")
+        self.assertEqual(self.say("vo2 max 42")["tool"],
+                         "health.dedupe")
+        self.say("never tag")
+        self.assertEqual(
+            self.say("confirm research solar tag finance")
+            ["tool"], "rules.blocked")
+        self.assertEqual(
+            self.say("confirm tag research solar tag finance")
+            ["tool"], "research.tag")
+        # cumulative afford: balance 100000, wishlist 13000,
+        # add two 50000 -> only cumulative within headroom
+        self.say("wishlist pad 50000")
+        self.say("wishlist desk 50000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertLess(mm["wishlist_affordable"],
+                        len(mm["wishlist"]))
