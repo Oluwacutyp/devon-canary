@@ -3261,7 +3261,7 @@ HTML = r"""<!doctype html>
 <link rel="icon" href="/icon.svg">
 <title>Devon — your personal agent, living on a Sprite</title>
 <style>
-*{box-sizing:border-box}:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24}
+*{box-sizing:border-box}:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24;--surface:rgba(255,255,255,.07);--surface2:rgba(255,255,255,.11);--line:rgba(255,255,255,.16);--radius:18px;--shadow:0 18px 50px rgba(0,0,0,.42);--ink:#f5f3ff;--mut:#b8aede;--side:272px;--rail:76px}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#0a0618;height:100dvh;overflow:hidden}
 .aurora{position:fixed;inset:-20%;z-index:-2;background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#0a0618;animation:drift 18s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(3%,-2%) scale(1.06) rotate(2deg)}}
@@ -3406,40 +3406,94 @@ select{font:inherit;border-radius:12px;background:rgba(10,6,24,.55);color:#fff;b
  #sidebar.open{transform:none;box-shadow:0 24px 70px rgba(0,0,0,.6)}
  .wrap{margin-left:0}#menubtn{display:inline-block}nav{margin:8px 8px 0}.page{padding:12px 10px 24px}#page-chat{padding:8px 8px 10px}}
 body.light #sidebar{background:rgba(255,255,255,.94)}
+
+/* Navigation architecture v2 — sourced: 21st chat-sidebar (rail, pinned/recent),
+   Uiverse glass controls, assistant header/content/composer bands. */
+#sidebar{width:var(--side);display:flex;flex-direction:column;transition:width .22s,transform .22s}
+.wrap{margin-left:var(--side);transition:margin .22s}
+#sidebar .navscroll{flex:1;overflow-y:auto;min-height:0;padding-right:2px}
+#navfoot{flex:none;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.navbtn{position:relative}
+.navbtn.active:before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:4px;border-radius:99px;background:linear-gradient(var(--cyan),var(--pink))}
+.navbtn:focus-visible,.tabbtn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#railbtn{align-self:flex-end;width:auto;padding:8px 11px;min-height:40px}
+body.rail #sidebar{width:var(--rail);padding:16px 10px}
+body.rail .wrap{margin-left:var(--rail)}
+body.rail .nl,body.rail .navhead,body.rail #chatside,body.rail #nav-account{display:none}
+body.rail .navbtn{justify-content:center;font-size:19px;padding:12px 4px}
+body.rail #railbtn{align-self:center}
+#scrim{position:fixed;inset:0;z-index:39;background:rgba(4,2,12,.62);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
+#scrim.show{opacity:1;pointer-events:auto}
+#crumb{display:flex;align-items:center;gap:8px;font-weight:800;min-width:0}
+#crumb .sep{color:var(--mut);font-weight:400}
+#crumbpage{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbd{font-family:ui-monospace,monospace;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--mut)}
+#tabbar{display:none}
+.threadgroup{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--mut);margin:12px 6px 4px}
+#palette{align-items:flex-start;padding-top:8dvh}
+.palettecard{width:min(94vw,620px);padding:14px}
+#paletteq{width:100%;font-size:18px}
+#palettehits{max-height:52dvh;overflow-y:auto;margin-top:8px}
+.page{scroll-behavior:smooth}
+@media(max-width:900px){
+ .wrap{margin-left:0}
+ nav{flex-wrap:nowrap;padding:8px 10px}
+ #brainpill,#searchbtn .kbd,#crumb .sep,#crumbpage,#accountbtn{display:none}
+ #accountbtn{white-space:nowrap}
+ body.rail #sidebar{width:min(84vw,300px)}body.rail .wrap{margin-left:0}
+ body.rail .nl,body.rail .navhead,body.rail #chatside,body.rail #nav-account{display:block}
+ body.rail .navbtn{justify-content:flex-start;font-size:15px;padding:12px 13px}
+ #railbtn{display:none}
+ #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:45;
+  background:rgba(18,10,40,.88);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(18px);box-shadow:var(--shadow);padding:6px}
+ .tabbtn{background:transparent;box-shadow:none;border-radius:16px;min-height:56px;padding:6px 2px;font-size:11px;font-weight:800;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+ .tabbtn .ti{font-size:20px;line-height:1}
+ .tabbtn.active{background:linear-gradient(135deg,rgba(139,92,246,.5),rgba(236,72,153,.4));color:#fff}
+ .page{padding-bottom:104px}#page-chat{padding-bottom:96px}
+ nav{border-radius:20px}
+ #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b21b6}body.light .tabbtn.active{color:#fff}
 </style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
-<button class="navbtn primary" id="nav-new" type="button">＋ New chat</button>
-<button class="navbtn" data-page="chat" type="button">💬 Chat</button>
-<button class="navbtn" id="nav-search" type="button">⌕ Search everything</button>
-<div class="navhead">Doors — tap to run</div>
-<button class="navbtn" data-door="Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me" type="button">🌅 Do my day</button>
-<button class="navbtn" data-door="Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan" type="button">🧩 Life ops</button>
-<button class="navbtn" data-door="Research desk: personal AI agents living on a server — what does the evidence say, and what should I build next?" type="button">🔎 Research desk</button>
-<button class="navbtn" data-door="Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves" type="button">💰 Money desk</button>
-<button class="navbtn" data-door="Health &amp; study: build me a study day with breaks, movement that fits the weather, and a wind-down" type="button">🌿 Health &amp; study</button>
-<button class="navbtn" data-door="Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft" type="button">🎨 Create studio</button>
-<button class="navbtn" data-door="Repo rescue: check my repos and open issues, plan my next ship, and save the plan" type="button">🛠 Repo rescue</button>
-<button class="navbtn" data-door="Memory vault: audit what you know about me, what changed, and what I should teach you next" type="button">🧠 Memory vault</button>
-<div class="navhead">Your home</div>
-<button class="navbtn" data-page="artifacts" type="button">🗂 Artifacts</button>
-<button class="navbtn" data-page="tasks" type="button">✔ Tasks &amp; reminders</button>
-<button class="navbtn" data-page="memory" type="button">🧠 Memory &amp; journal</button>
-<button class="navbtn" data-page="notes" type="button">📝 Notes</button>
-<button class="navbtn" data-page="settings" type="button">⚙ Settings</button>
-<button class="navbtn" data-page="account" type="button">👤 Account</button>
-<div class="muted" id="nav-account" style="padding:4px 8px">Guest</div>
-<button class="navbtn" id="nav-call" type="button">📞 Voice call</button>
+<button class="smallbtn" id="railbtn" type="button" aria-label="Collapse navigation" aria-expanded="true">⇤</button>
+<div class="navscroll">
+<button class="navbtn primary" id="nav-new" type="button">＋ <span class="nl">New chat</span></button>
+<button class="navbtn" data-page="chat" type="button">💬 <span class="nl">Chat</span></button>
+<button class="navbtn" id="nav-search" type="button">⌕ <span class="nl">Search everything</span></button>
 <div class="navhead">My chats</div>
 <aside id="chatside" aria-label="Your chats"></aside>
+<div class="navhead">Doors — tap to run</div>
+<button class="navbtn" data-door="Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me" type="button">🌅 <span class="nl">Do my day</span></button>
+<button class="navbtn" data-door="Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan" type="button">🧩 <span class="nl">Life ops</span></button>
+<button class="navbtn" data-door="Research desk: personal AI agents living on a server — what does the evidence say, and what should I build next?" type="button">🔎 <span class="nl">Research desk</span></button>
+<button class="navbtn" data-door="Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves" type="button">💰 <span class="nl">Money desk</span></button>
+<button class="navbtn" data-door="Health &amp; study: build me a study day with breaks, movement that fits the weather, and a wind-down" type="button">🌿 <span class="nl">Health &amp; study</span></button>
+<button class="navbtn" data-door="Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft" type="button">🎨 <span class="nl">Create studio</span></button>
+<button class="navbtn" data-door="Repo rescue: check my repos and open issues, plan my next ship, and save the plan" type="button">🛠 <span class="nl">Repo rescue</span></button>
+<button class="navbtn" data-door="Memory vault: audit what you know about me, what changed, and what I should teach you next" type="button">🧠 <span class="nl">Memory vault</span></button>
+<div class="navhead">Your home</div>
+<button class="navbtn" data-page="artifacts" type="button">🗂 <span class="nl">Artifacts</span></button>
+<button class="navbtn" data-page="tasks" type="button">✔ <span class="nl">Tasks &amp; reminders</span></button>
+<button class="navbtn" data-page="memory" type="button">🧠 <span class="nl">Memory &amp; journal</span></button>
+<button class="navbtn" data-page="notes" type="button">📝 <span class="nl">Notes</span></button>
+<button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
+<button class="navbtn" data-page="account" type="button">👤 <span class="nl">Account</span></button>
+</div>
+<div id="navfoot">
+<div class="muted" id="nav-account" style="padding:4px 8px">Guest</div>
+<button class="navbtn" id="nav-call" type="button">📞 <span class="nl">Voice call</span></button>
+</div>
 </aside>
+<div id="scrim" aria-hidden="true"></div>
 <div class="wrap"><div id="offline" role="alert">You are offline — drafts are kept here; Devon will answer when you reconnect.</div>
-<nav><button class="smallbtn" id="menubtn" type="button" aria-label="Open navigation">☰</button>
+<nav><button class="smallbtn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
 <button class="smallbtn" id="backbtn" type="button" hidden>← Landing</button>
-<span class="logo"><i></i>DEVON</span><span class="live" id="brainpill">waking…</span>
+<span id="crumb"><span class="logo"><i></i>DEVON</span><span class="sep">/</span><span id="crumbpage">Home</span></span><span class="live" id="brainpill">waking…</span>
 <span><button class="smallbtn" id="installbtn" type="button" hidden>Install app</button>
-<button class="smallbtn" id="searchbtn" type="button">⌕ Search</button>
+<button class="smallbtn" id="searchbtn" type="button">⌕ Search <span class="kbd">Ctrl K</span></button>
 <button class="smallbtn" id="accountbtn" type="button">👤 Account</button></span></nav>
 <div class="pages">
 <section class="page active" id="page-landing">
@@ -3528,6 +3582,16 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 </section></section>
 </div>
 </div>
+<nav id="tabbar" aria-label="Primary">
+<button class="tabbtn" data-tab="landing" type="button"><span class="ti">⌂</span>Home</button>
+<button class="tabbtn" data-tab="chat" type="button"><span class="ti">💬</span>Chat</button>
+<button class="tabbtn" data-tab="search" type="button"><span class="ti">⌕</span>Search</button>
+<button class="tabbtn" data-tab="tasks" type="button"><span class="ti">✔</span>Tasks</button>
+<button class="tabbtn" id="tab-more" type="button" aria-expanded="false" aria-controls="sidebar"><span class="ti">☰</span>More</button>
+</nav>
+<div class="modal" id="palette" role="dialog" aria-label="Search everything">
+<section class="card palettecard"><input id="paletteq" placeholder="Search chats, artifacts, tasks, memory…" aria-label="Search everything">
+<div id="palettehits"><div class="item muted">Type at least 2 characters — tap a hit to open it. Esc closes.</div></div></section></div>
 <div class="modal" id="onboard" role="dialog" aria-label="Make Devon yours">
 <section class="card modalcard"><h2>Make Devon yours in 20 seconds</h2>
 <p class="muted">Name, city and timezone make briefs, weather and plans land right. Guest is fine — create an account later and this home travels with you.</p>
@@ -3550,11 +3614,33 @@ const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
 let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null;
 let curPage="landing";let chatPinned=true;
+const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account"};
+let lastFocus=null;
+function closeDrawer(){document.getElementById("sidebar").classList.remove("open");
+ document.getElementById("scrim").classList.remove("show");
+ document.getElementById("menubtn").setAttribute("aria-expanded","false");
+ const tm=document.getElementById("tab-more");if(tm)tm.setAttribute("aria-expanded","false");
+ if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true})}
+function openDrawer(){lastFocus=document.activeElement;
+ document.getElementById("sidebar").classList.add("open");
+ document.getElementById("scrim").classList.add("show");
+ document.getElementById("menubtn").setAttribute("aria-expanded","true");
+ const tm=document.getElementById("tab-more");if(tm)tm.setAttribute("aria-expanded","true");
+ const first=document.querySelector("#sidebar .navbtn");if(first)first.focus({preventScroll:true})}
+function paintNav(name){
+ document.querySelectorAll("[data-page],[data-tab]").forEach(b=>{
+  const on=(b.dataset.page||b.dataset.tab)===name;
+  b.classList.toggle("active",on);
+  if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ const cp=document.getElementById("crumbpage");
+ if(cp)cp.textContent=PAGE_TITLES[name]||name;
+ document.title="Devon — "+(PAGE_TITLES[name]||name)}
 function showPage(name){curPage=name;
  document.querySelectorAll(".page").forEach(pg=>pg.classList.toggle("active",pg.id==="page-"+name));
- document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+ paintNav(name);
  document.getElementById("backbtn").hidden=name==="landing";
- document.getElementById("sidebar").classList.remove("open");
+ closeDrawer();
  if(name==="chat"&&chatPinned)setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight},40);
  if(name==="search")setTimeout(()=>document.getElementById("globalsearch").focus(),60)}
 function scrollToChat(force){showPage("chat");
@@ -3753,17 +3839,21 @@ async function authGo(action){const msg=document.getElementById("acctmsg");
    :"Welcome"+(action==="register"?" aboard":" back")+", "+d.username+" — your chats and memory are yours now.",
    "devon","account");
  }catch(e){if(msg)msg.textContent=e.message;else add(e.message,"devon","account")}}
-function renderThreads(threads){const el=document.getElementById("chatside");
- el.innerHTML='<div class="muted" style="margin:2px 4px 8px">'
-  +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
-  +'<input id="threadsearch" class="searchbox" placeholder="Filter chats…" aria-label="Filter chats" value="'+esc(threadFilter)+'">'
-  +threads.map(t=>'<div class="thread'+(t.id===activeChat?" active":"")
+function threadRow(t){return '<div class="thread'+(t.id===activeChat?" active":"")
    +'" data-id="'+esc(t.id)+'"><div class="tt">'+esc(t.title)
    +'<div class="tm">'+t.messages+' messages · '+esc(t.updated)+'</div></div>'
    +'<button class="iconbtn" type="button" title="Pin" aria-label="Pin chat" data-pin="'+esc(t.id)+'">'+(t.pinned?"📌":"📍")+'</button>'
    +'<button class="iconbtn" type="button" title="Archive" aria-label="Archive chat" data-arch="'+esc(t.id)+'">🗄</button>'
    +'<button class="iconbtn" type="button" title="Rename" aria-label="Rename chat" data-ren="'+esc(t.id)+'">✎</button>'
-   +'<button class="iconbtn" type="button" title="Delete" aria-label="Delete chat" data-del="'+esc(t.id)+'">🗑</button></div>').join("");
+   +'<button class="iconbtn" type="button" title="Delete" aria-label="Delete chat" data-del="'+esc(t.id)+'">🗑</button></div>'}
+function renderThreads(threads){const el=document.getElementById("chatside");
+ el.innerHTML='<div class="muted" style="margin:2px 4px 8px">'
+  +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
+  +'<input id="threadsearch" class="searchbox" placeholder="Filter chats…" aria-label="Filter chats" value="'+esc(threadFilter)+'">'
+  +(threads.some(t=>t.pinned)?'<div class="threadgroup">Pinned</div>':"")
+  +threads.filter(t=>t.pinned).map(threadRow).join("")
+  +'<div class="threadgroup">Recent</div>'
+  +threads.filter(t=>!t.pinned).map(threadRow).join("");
  const ts=document.getElementById("threadsearch");
  if(ts)ts.oninput=()=>{threadFilter=ts.value;renderThreads(threads);
   const n=document.getElementById("threadsearch");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
@@ -3786,8 +3876,7 @@ async function chatsGo(action,chatId,title){try{
 async function selectChat(id){activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
  const st=await chatsGo("select",id,"");if(st)scrollToChat()}
-document.getElementById("chatsbtn").onclick=()=>{
- document.getElementById("sidebar").classList.add("open")};
+document.getElementById("chatsbtn").onclick=openDrawer;
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;
@@ -4154,13 +4243,37 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
   const pw=prompt("New password (8+):");if(!pw)return;
   try{await apiPost("/api/auth",{action:"reset_password",username:u,password:pw,recovery_code:code});
    msg("Password reset ✓ — log in on the Account page.")}catch(e){msg(e.message)}}}
-document.getElementById("searchbtn").onclick=()=>showPage("search");
+function openPalette(){lastFocus=document.activeElement;
+ document.getElementById("palette").classList.add("open");
+ const pq=document.getElementById("paletteq");pq.value="";pq.focus()}
+function closePalette(){document.getElementById("palette").classList.remove("open");
+ if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true})}
+document.getElementById("searchbtn").onclick=openPalette;
+document.getElementById("palette").addEventListener("click",e=>{
+ if(e.target.id==="palette")closePalette()});
+let paletteTimer=null;
+document.getElementById("paletteq").addEventListener("input",e=>{
+ clearTimeout(paletteTimer);paletteTimer=setTimeout(async()=>{
+  const d=await apiPost("/api/search",{query:e.target.value});
+  const hits=d.hits||[];
+  document.getElementById("palettehits").innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-phit="'+i+'"><b>'
+   +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
+   :'<div class="item muted">No hits.</div>';
+  document.querySelectorAll("[data-phit]").forEach(b=>b.onclick=()=>{const h=hits[+b.dataset.phit];
+   closePalette();
+   if(h.kind==="chat"&&h.id)selectChat(h.id);
+   else if(h.kind==="artifact"){showPage("artifacts");
+    const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState)}
+   else if(h.kind==="task")showPage("tasks");
+   else if(h.kind==="note")showPage("notes");
+   else showPage("memory")})},250)});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
- e.preventDefault();document.getElementById("searchbtn").click()}
+ e.preventDefault();openPalette()}
  if(e.key==="Escape"){const t=document.getElementById("talk");
+  if(document.getElementById("palette").classList.contains("open")){closePalette();return}
   if(t.classList.contains("fullscreen")&&!document.fullscreenElement){
    t.classList.remove("fullscreen");paintFull();return}
-  document.getElementById("sidebar").classList.remove("open");
+  closeDrawer();
   document.getElementById("onboard").classList.remove("open")}}); // Esc never ends a call
 let searchTimer=null;
 document.getElementById("globalsearch").addEventListener("input",e=>{
@@ -4204,7 +4317,21 @@ let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;
  document.getElementById("installbtn").hidden=false});
 document.getElementById("installbtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null}};
-document.getElementById("menubtn").onclick=()=>document.getElementById("sidebar").classList.toggle("open");
+document.getElementById("menubtn").onclick=()=>{
+ document.getElementById("sidebar").classList.contains("open")?closeDrawer():openDrawer()};
+document.getElementById("scrim").onclick=closeDrawer;
+document.getElementById("tab-more").onclick=openDrawer;
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showPage(b.dataset.tab));
+const railBtn=document.getElementById("railbtn");
+function paintRail(){const on=document.body.classList.contains("rail");
+ railBtn.textContent=on?"⇥":"⇤";
+ railBtn.setAttribute("aria-expanded",on?"false":"true");
+ railBtn.setAttribute("aria-label",on?"Expand navigation":"Collapse navigation")}
+if(localStorage.getItem("devon-rail")==="1")document.body.classList.add("rail");
+paintRail();
+railBtn.onclick=()=>{const on=document.body.classList.toggle("rail");
+ localStorage.setItem("devon-rail",on?"1":"0");paintRail()};
+paintNav(curPage);
 document.getElementById("backbtn").onclick=()=>showPage("landing");
 document.getElementById("accountbtn").onclick=()=>showPage("account");
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
@@ -4342,7 +4469,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v2",
+                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v2",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in

@@ -45,7 +45,7 @@ class Shell(unittest.TestCase):
         for m in re.finditer(r"<button([^>]*)>", BODY):
             attrs = m.group(1)
             wired = ("onclick=" in attrs or "data-door=" in attrs
-                     or "data-page=" in attrs
+                     or "data-page=" in attrs or "data-tab=" in attrs
                      or re.search(r'id="([^"]+)"', attrs)
                      and re.search(r'id="([^"]+)"', attrs).group(1) in SCRIPT)
             self.assertTrue(wired, f"unwired button: {attrs[:80]}")
