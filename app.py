@@ -2639,6 +2639,10 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 .card{border-radius:24px;padding:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px)}
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.16em;margin:0 0 12px;color:#c4b5fd}
 #chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 4px}
+#talk.fullscreen{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;background:rgba(10,6,24,.98)}
+#talk:fullscreen{background:rgba(10,6,24,.98)}
+#newmsg:not([hidden]){display:block;margin:6px auto 0;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#call{z-index:70}
 .msg{max-width:86%;padding:12px 15px;border-radius:18px;line-height:1.55;white-space:pre-wrap;word-break:break-word;animation:rise .35s both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 .you{align-self:flex-end;background:linear-gradient(135deg,var(--vio),var(--pink));border-bottom-right-radius:6px}
@@ -2817,9 +2821,10 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <section class="page" id="page-chat">
 <section class="card" id="talk">
 <div class="chathead"><button id="chatsbtn" class="smallbtn" type="button" aria-label="Open your chats">☰ Chats</button>
-<h2>Talk to Devon</h2><button id="newchat" class="smallbtn" type="button">+ New chat</button></div>
+<h2>Talk to Devon</h2><button id="fullbtn" class="smallbtn" type="button" aria-pressed="false" aria-label="Fullscreen chat">⛶ Fullscreen</button><button id="newchat" class="smallbtn" type="button">+ New chat</button></div>
 <div class="chatwrap"><div class="chatmain">
 <div id="chat" role="log" aria-live="polite" aria-label="Conversation with Devon"></div>
+<button id="newmsg" class="smallbtn" type="button" hidden>↓ New messages</button>
 <div class="chips" id="chips"></div>
 <div class="bar">
 <textarea id="q" rows="2" maxlength="2000" placeholder="Give me a messy job to finish… (Enter sends, Shift+Enter new line)" aria-label="Message Devon"></textarea>
@@ -2883,20 +2888,27 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
 let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null;
-let curPage="landing";
+let curPage="landing";let chatPinned=true;
 function showPage(name){curPage=name;
  document.querySelectorAll(".page").forEach(pg=>pg.classList.toggle("active",pg.id==="page-"+name));
  document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
  document.getElementById("backbtn").hidden=name==="landing";
  document.getElementById("sidebar").classList.remove("open");
- if(name==="chat")setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight},40);
+ if(name==="chat"&&chatPinned)setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight},40);
  if(name==="search")setTimeout(()=>document.getElementById("globalsearch").focus(),60)}
-function scrollToChat(){showPage("chat");
- setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight},60)}
+function scrollToChat(force){showPage("chat");
+ setTimeout(()=>{if(force||chatPinned)pinChat()},60)}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;
  el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),3400)}
 window.addEventListener("unhandledrejection",e=>toast("That didn't work: "+((e.reason&&e.reason.message)||e.reason||"try again")))
 const chatEl=document.getElementById("chat"),q=document.getElementById("q");
+function pinChat(){chatPinned=true;const n=document.getElementById("newmsg");if(n)n.hidden=true;
+ chatEl.scrollTop=chatEl.scrollHeight}
+function maybeScroll(who){if(chatPinned||who==="you")pinChat();
+ else{const n=document.getElementById("newmsg");if(n)n.hidden=false}}
+chatEl.addEventListener("scroll",()=>{const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
+ chatPinned=gap<80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}},{passive:true});
+document.getElementById("newmsg").onclick=()=>{pinChat();q.focus({preventScroll:true})};
 const k={value:""};sessionStorage.removeItem("devon-owner");
 function md(t){return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
  .map(l=>l.replace(/^\s*#{1,4}\s*/,"").replace(/\|/g," · ")
@@ -2928,7 +2940,7 @@ function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
     b.classList.add("used");send(o)};
    box.appendChild(b)});
   chatEl.appendChild(box)}
- chatEl.scrollTop=chatEl.scrollHeight;return d}
+ maybeScroll(who);return d}
 function render(st){if(!st)return;lastState=st;applySettings(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
@@ -2993,7 +3005,7 @@ async function authGo(action){const msg=document.getElementById("acctmsg");
   if(action==="logout"||action==="logout_all"){localStorage.removeItem("devon-auth");
    sid=d.state.session||"";localStorage.setItem("devon-sid",sid)}
   else{sid=d.session;localStorage.setItem("devon-auth",sid)}
-  render(d.state);showStateChat(d.state);scrollToChat();
+  render(d.state);showStateChat(d.state);scrollToChat(true);
   add((action==="logout"||action==="logout_all")?"Logged out — you're a guest again. Your account chats are safe."
    :"Welcome"+(action==="register"?" aboard":" back")+", "+d.username+" — your chats and memory are yours now.",
    "devon","account");
@@ -3312,7 +3324,10 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
 document.getElementById("searchbtn").onclick=()=>showPage("search");
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
  e.preventDefault();document.getElementById("searchbtn").click()}
- if(e.key==="Escape"){document.getElementById("sidebar").classList.remove("open");
+ if(e.key==="Escape"){const t=document.getElementById("talk");
+  if(t.classList.contains("fullscreen")&&!document.fullscreenElement){
+   t.classList.remove("fullscreen");paintFull();return}
+  document.getElementById("sidebar").classList.remove("open");
   document.getElementById("onboard").classList.remove("open");if(callOn)endCall()}});
 let searchTimer=null;
 document.getElementById("globalsearch").addEventListener("input",e=>{
@@ -3384,10 +3399,51 @@ document.querySelectorAll("[data-door]").forEach(b=>b.onclick=()=>send(b.dataset
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 
+// --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
+// Composes with shell showPage; thinking/call/artifact seams are Merlin's.
+const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
+ notes:1,settings:1,account:1};
+const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
+function paintFull(){const on=talkEl.classList.contains("fullscreen")||
+  document.fullscreenElement===talkEl;
+ fullBtn.setAttribute("aria-pressed",on?"true":"false");
+ fullBtn.textContent=on?"⛶ Exit fullscreen":"⛶ Fullscreen";
+ fullBtn.setAttribute("aria-label",on?"Exit fullscreen chat":"Fullscreen chat");
+ if(on&&chatPinned)pinChat()}
+let fsBusy=false;
+async function toggleFull(){if(fsBusy)return;fsBusy=true;
+ try{const on=talkEl.classList.contains("fullscreen")||
+   document.fullscreenElement===talkEl;
+  if(on){talkEl.classList.remove("fullscreen");
+   if(document.fullscreenElement)try{await document.exitFullscreen()}catch(_){}}
+  else{talkEl.classList.add("fullscreen");
+   if(talkEl.requestFullscreen)try{await talkEl.requestFullscreen()}catch(_){}}}
+ finally{fsBusy=false;paintFull()}}
+fullBtn.onclick=toggleFull;
+document.addEventListener("fullscreenchange",()=>{
+ if(!document.fullscreenElement)talkEl.classList.remove("fullscreen");paintFull()});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&talkEl.classList.contains("fullscreen")&&
+   !document.fullscreenElement){talkEl.classList.remove("fullscreen");paintFull()}});
+const _showPage=showPage;
+showPage=function(name,fromHash){
+ if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
+ if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
+ _showPage(name);document.body.dataset.scene=name;
+ if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
+window.addEventListener("hashchange",()=>{
+ const page=(location.hash||"#/landing").replace(/^#\//,"");
+ if(page!==curPage||!Object.hasOwn(PAGES,page))showPage(page,true)});
+if(location.hash&&location.hash!=="#/landing")
+ showPage(location.hash.replace(/^#\//,""),true);
+else document.body.dataset.scene="landing";
+
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();render(st);
  showStateChat(st);
+ if(location.hash&&location.hash!=="#/landing")
+  showPage(location.hash.replace(/^#\//,""),true);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 </script>
 </body></html>
@@ -3452,7 +3508,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-v1",
+                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin-v1",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
