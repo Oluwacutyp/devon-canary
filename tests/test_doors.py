@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v18-coding-design-research-money-health-life")
+                         "doors-v19-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v33-doors18"', src)
-        self.assertIn('"doors-v18-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v34-doors19"', src)
+        self.assertIn('"doors-v19-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -3550,3 +3550,303 @@ class Doors18Breaker3(unittest.TestCase):
         r = self.say("calf 75cm")
         self.assertEqual(r["tool"], "health.refused"); self.assertIn("Calf 20-70cm", r["reply"])
         self.assertEqual(self.say("calf 70cm")["tool"], "health.calf")
+
+
+class Doors19(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_stipend_lifecycle(self):
+        self.assertEqual(self.say("stipend travel 20000")["tool"], "money.stipend")
+        self.assertEqual(self.say("stipend travel 20000")["tool"], "money.dedupe")
+        r = self.say("received stipend travel 2000")
+        self.assertEqual(r["tool"], "money.stipend_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received stipend travel 19000")["tool"], "money.refused")
+        self.say("received stipend travel")
+        self.assertEqual(self.say("received stipend travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("stipend travel 20000")["tool"], "money.stipend")
+        self.say("undo stipend travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["stipend_remaining_total"], 0)
+        self.say("forget stipend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["stipends"], []); self.assertEqual(mm["current"], 100000)
+    def test_stipend_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("stipend travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase stipend travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("stipend pending while under floor" in c for c in life["conflicts"]))
+    def test_research_cadence(self):
+        self.say("research solar")
+        r = self.say("research solar cadence weekly")
+        self.assertEqual(r["tool"], "research.cadence")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_cadences"], {"weekly": 1})
+        self.assertEqual(self.say("research solar cadence weekly")["tool"], "research.dedupe")
+        self.say("research solar clear cadence")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_cadences"], {})
+        self.say("undo cadence")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_cadences"], {"weekly": 1})
+        self.say("research solar cadence clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_cadences"], {})
+        self.say("undo cadence weekly")
+        self.say("forget cadence weekly")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_cadences"], {})
+    def test_cadence_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "cadence": "daily", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["cadence"], "daily")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["cadence"], "daily")
+    def test_forearm(self):
+        self.assertEqual(self.say("forearm 28cm")["tool"], "health.forearm")
+        self.assertEqual(self.say("forearm 28cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("forearm 28.5cm")["tool"], "health.forearm")
+        self.assertEqual(self.say("forearm 10cm")["tool"], "health.refused")
+        self.assertEqual(self.say("forearm 90cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["forearm_latest_cm"], 28.5); self.assertEqual(h["forearm_avg_recent_cm"], 28.2)
+        self.say("undo forearm 28.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["forearm_latest_cm"], 28.0)
+        self.say("forget forearm")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["forearm_latest_cm"])
+    def test_task_mode(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha mode solo")["tool"], "life.task_mode")
+        self.say("task beta mode group")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["mode_counts"], {"solo": 1, "group": 1})
+        self.assertTrue(any("solo mode first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear mode")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {"group": 1})
+        self.say("undo task mode alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {"solo": 1, "group": 1})
+        self.say("forget mode solo")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {"group": 1})
+    def test_rule_guards_doors19(self):
+        self.say("never stipend")
+        self.assertEqual(self.say("stipend travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm stipend stipend travel 20000")["tool"], "money.stipend")
+        self.say("never received")
+        self.assertEqual(self.say("received stipend travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received stipend travel")["tool"], "money.stipend_received")
+        self.say("research solar"); self.say("never cadence")
+        self.assertEqual(self.say("research solar cadence weekly")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm cadence research solar cadence weekly")["tool"], "research.cadence")
+        self.say("never forearm")
+        self.assertEqual(self.say("forearm 28cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm forearm forearm 28cm")["tool"], "health.forearm")
+        self.say("add task alpha"); self.say("never mode")
+        self.assertEqual(self.say("task alpha mode solo")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm mode task alpha mode solo")["tool"], "life.task_mode")
+    def test_sanitize_doors19_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "forearm", "text": "forearm 28cm", "value": 29, "id": "abcd1234"},
+                       {"kind": "forearm", "text": "forearm 28cm", "value": 28, "id": "abcd5678"},
+                       {"kind": "forearm", "text": "forearm 28cm", "value": 28, "id": "abcd9012"},
+                       {"kind": "forearm", "text": "forearm 10cm", "value": 10, "id": "abcd3456"}],
+            "money": [{"kind": "stipend", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "stipend", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "cadence": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "mode": "huge"}, {"text": "beta", "mode": "solo"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["stipends"]), 1)
+        self.assertEqual(mm["stipends"][0]["label"], "travel")
+        self.assertEqual(mm["stipends"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["cadence"], "")
+        self.assertEqual(me["tasks"][0]["mode"], ""); self.assertEqual(me["tasks"][1]["mode"], "solo")
+    def test_compound_doors19_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("stipend travel 20000 and expense x 5", "stipend travel",
+                    "research solar cadence huge", "research solar cadence weekly and cancel it",
+                    "forearm 28cm and slept 5 hours", "task alpha mode huge",
+                    "task alpha mode solo tomorrow", "received stipend travel tomorrow",
+                    "forearm 28.55cm", "forearm 28.5cm tomorrow", "she forearm 28cm",
+                    "research solar not cadence weekly", "task alpha not mode solo",
+                    "stipend travel 20000?", "research solar cadence weekly?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_stipend_guard(self):
+        self.say("stipend travel 20000"); self.say("never stipend")
+        self.assertEqual(self.say("drop stipend travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm stipend drop stipend travel")["tool"], "money.stipend_drop")
+        self.say("undo stipend")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["stipend_remaining_total"], 20000)
+
+
+class Doors19Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_amount_qualified_no_overreach(self):
+        self.say("stipend travel 20000"); self.say("received stipend travel")
+        self.say("stipend travel 12000"); self.say("received stipend travel 1000")
+        self.say("forget stipend travel 20000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 101000)
+        self.assertEqual(mm["stipends"][0]["remaining"], 11000)
+        self.say("undo received stipend travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 100000)
+    def test_forget_after_drop_and_received_form(self):
+        self.say("stipend travel 20000"); self.say("received stipend travel 2000")
+        self.say("drop stipend travel"); self.say("forget stipend travel 20000")
+        self.say("undo stipend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["stipends"], []); self.assertEqual(mm["current"], 100000)
+        self.say("stipend market 12000"); self.say("received stipend market 1000")
+        self.say("forget received stipend market")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["stipends"], []); self.assertEqual(mm["current"], 100000)
+    def test_never_clear_and_cross_door_verbs(self):
+        self.say("research solar"); self.say("research solar cadence weekly")
+        self.say("add task alpha"); self.say("task alpha mode solo")
+        self.say("never clear")
+        self.assertEqual(self.say("research solar clear cadence")["tool"], "rules.blocked")
+        self.assertEqual(self.say("task alpha clear mode")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm cadence research solar clear cadence")["tool"], "research.cadence")
+        self.assertEqual(self.say("research solar cadence monthly")["tool"], "research.cadence")
+    def test_cross_door_money_bleed(self):
+        self.say("never stipend")
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "money.deposit")
+        self.assertEqual(self.say("refund keyboard 5000")["tool"], "money.refund")
+        self.say("never deposit")
+        self.assertEqual(self.say("stipend market 5000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm stipend stipend market 5000")["tool"], "money.stipend")
+        self.say("never received stipend")
+        self.assertEqual(self.say("received refund keyboard")["tool"], "money.refund_received")
+        self.assertEqual(self.say("received stipend market")["tool"], "rules.blocked")
+    def test_confirm_deadlock_and_value_undo(self):
+        self.say("add task alpha"); self.say("never task"); self.say("never mode")
+        self.assertEqual(self.say("confirm mode task alpha mode solo")["tool"], "life.task_mode")
+        self.say("research solar"); self.say("research solar cadence weekly")
+        self.say("undo cadence weekly")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_cadences"], {})
+        self.say("undo mode solo")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {})
+    def test_sanitize_dup_active_and_reserved(self):
+        me = app._sanitize_me({"money": [
+            {"kind": "stipend", "label": "travel", "amount": 5000, "id": "abcd1234"},
+            {"kind": "stipend", "label": "travel", "amount": 5000, "id": "abcd5678"},
+            {"kind": "stipend", "label": "apikey", "amount": 100, "id": "abcd9012"},
+            {"kind": "stipend", "label": "received", "amount": 100, "id": "abcd3456"}],
+            "health": [{"kind": "forearm", "text": "forearm 28cm", "value": 28, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
+                       {"kind": "forearm", "text": "forearm 29cm", "value": 29, "id": "abcd1234"}]}, "guest:x")
+        self.assertEqual(len(me["money"]), 2)
+        self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"][0]["date"], "")
+        self.assertEqual(self.say("stipend apikey 100")["tool"], "money.refused")
+    def test_reserved_cross_door_labels_and_ambiguous(self):
+        for ask in ("stipend refund 5000", "stipend deposit 5000", "stipend cashback 5000",
+                    "stipend reimbursement 5000", "stipend advance 5000", "stipend grant 5000", "stipend never 5000",
+                    "refund stipend 5000", "deposit stipend 5000"):
+            self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
+        self.say("stipend travel hotel 20000"); self.say("stipend travel flight 12000")
+        self.assertEqual(self.say("received stipend travel")["tool"], "money.refused-ambiguous")
+        self.assertEqual(self.say("received stipend travel hotel 1000")["tool"], "money.stipend_received")
+    def test_undo_received_after_drop_blocked(self):
+        self.say("stipend travel 20000"); self.say("received stipend travel 2000")
+        r = self.say("undo stipend travel 20000")
+        self.assertIn("stipend income exists", r["reply"])
+        self.say("drop stipend travel")
+        r = self.say("undo received stipend travel")
+        self.assertIn("Undo blocked", r["reply"])
+        self.say("undo stipend travel"); self.say("undo received stipend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["stipends"][0]["remaining"], 20000)
+    def test_generic_confirm_and_undo(self):
+        self.say("never money"); self.say("stipend travel 20000")
+        self.say("research solar"); self.say("never research")
+        self.assertEqual(self.say("confirm research research solar cadence weekly")["tool"], "research.cadence")
+        self.say("never health")
+        self.assertEqual(self.say("confirm health forearm 28cm")["tool"], "health.forearm")
+        self.say("add task alpha"); self.say("never task")
+        self.assertEqual(self.say("confirm task task alpha mode solo")["tool"], "life.task_mode")
+        self.say("undo money")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["stipends"], [])
+
+
+class Doors19Breaker2(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, text): return app.chat(text, self.sid)
+    def test_undo_received_out_of_order_subtracts(self):
+        self.say("stipend travel 20000"); self.say("received stipend travel 2000")
+        self.say("received stipend travel 3000")
+        self.say("undo received stipend travel 2000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["stipends"][0]["remaining"], 17000)
+        self.say("undo received stipend travel 3000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["stipends"][0]["remaining"], 20000)
+        self.assertEqual(mm["current"], 100000)
+    def test_renewal_undo_twice_no_silent_collapse(self):
+        self.say("stipend travel 20000"); self.say("received stipend travel")
+        self.say("stipend travel 20000"); self.say("received stipend travel")
+        self.say("undo received stipend travel"); self.say("undo received stipend travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(len(mm["stipends"]), 2)
+        self.assertEqual(mm["stipend_remaining_total"], 40000)
+    def test_stale_cadence_mode_undo_blocked(self):
+        self.say("research solar"); self.say("research solar cadence monthly")
+        self.say("research solar cadence weekly")
+        r = self.say("undo cadence monthly")
+        self.assertIn("newer cadence", r["reply"])
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_cadences"], {"weekly": 1})
+        self.say("add task alpha"); self.say("task alpha mode group")
+        self.say("task alpha mode solo")
+        r = self.say("undo mode group")
+        self.assertIn("newer mode", r["reply"])
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {"solo": 1})
+
+
+class Doors19Breaker3(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_value_no_undo_resurrection(self):
+        self.say("research solar"); self.say("research solar cadence weekly")
+        self.say("research solar cadence monthly"); self.say("forget cadence weekly")
+        self.say("undo cadence monthly")
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_cadences"], {"monthly": 1})
+        self.say("add task alpha"); self.say("task alpha mode solo")
+        self.say("task alpha mode group"); self.say("add task beta")
+        self.say("task beta mode solo"); self.say("forget mode solo")
+        self.say("undo mode group")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {"group": 1})
+    def test_confirm_generic_specific_symmetric(self):
+        self.say("research solar"); self.say("never research")
+        self.assertEqual(self.say("confirm cadence research solar cadence monthly")["tool"], "research.cadence")
+        self.setUp(); self.say("add task alpha"); self.say("never mode")
+        self.assertEqual(self.say("confirm task task alpha mode solo")["tool"], "life.task_mode")
+        self.setUp(); self.say("research solar"); self.say("research solar cadence monthly")
+        self.say("add task alpha"); self.say("task alpha mode solo"); self.say("never clear")
+        self.assertEqual(self.say("confirm clear research solar clear cadence")["tool"], "research.cadence")
+        self.assertEqual(self.say("confirm clear task alpha clear mode")["tool"], "life.task_mode")
+        self.setUp(); self.say("stipend travel 20000"); self.say("never received")
+        self.assertEqual(self.say("confirm stipend received stipend travel 1000")["tool"], "money.stipend_received")
+    def test_forearm_range_reply_exact(self):
+        r = self.say("forearm 75cm")
+        self.assertEqual(r["tool"], "health.refused"); self.assertIn("Forearm 15-45cm", r["reply"])
+        self.assertEqual(self.say("forearm 45cm")["tool"], "health.forearm")
+
+
+class Doors19Breaker4(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_confirm_clear_overrides_generic_door_rule(self):
+        self.say("research solar"); self.say("research solar cadence weekly")
+        self.say("never research")
+        self.assertEqual(self.say("confirm clear research solar clear cadence")["tool"], "research.cadence")
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_cadences"], {})
+        self.say("add task alpha"); self.say("task alpha mode solo")
+        self.say("never task")
+        self.assertEqual(self.say("confirm clear task alpha clear mode")["tool"], "life.task_mode")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["mode_counts"], {})
