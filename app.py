@@ -30,7 +30,7 @@ Security notes (audit 2026-12-26):
   intent, unsupported write verb, unsupported birth kind) are refused by
   name instead of silently composing unrelated tools.
 """
-import base64, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
+import base64, copy, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
 import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from judge_sabotage import judge_sabotage, judge_sabotage_is_write
@@ -1116,6 +1116,62 @@ def voice_status():
 _home_lock = threading.RLock()  # auth branches call personal_state under lock
 _inflight = set()
 _inflight_lock = threading.Lock()
+def _item_key(x):
+    if isinstance(x, dict):
+        for k in ("id", "receipt"):
+            if x.get(k): return (k, str(x[k]))
+    return None
+def _merge3(base, new, cur):
+    """Three-way merge for snapshot-compute-save. `new` is what this
+    request computed from `base` without holding _home_lock; `cur` is
+    the live home at save time (other users/requests may have written
+    meanwhile). Unchanged-by-us -> keep cur; unchanged-by-them -> take
+    new; both changed -> recurse: dicts per key, lists keep concurrent
+    additions and honour our deletions (forget), id-keyed rows merge,
+    numbers apply our delta (wallet), other scalars take new."""
+    if new == base: return cur
+    if cur == base: return new
+    if isinstance(base, dict) and isinstance(new, dict) and isinstance(cur, dict):
+        out = {}
+        for k in set(base) | set(new) | set(cur):
+            if k not in new:  # we deleted it (e.g. forget)
+                if k in base and cur.get(k) == base.get(k): continue
+                if k in cur: out[k] = cur[k]
+                continue
+            if k not in cur:  # they deleted it; keep ours only if we changed it
+                if base.get(k) != new[k]: out[k] = new[k]
+                continue
+            out[k] = _merge3(base.get(k), new[k], cur[k])
+        return out
+    if isinstance(base, list) and isinstance(new, list) and isinstance(cur, list):
+        def keyed(rows):
+            return {_item_key(r): r for r in rows if _item_key(r)}
+        bk, nk = keyed(base), keyed(new)
+        out = []
+        for row in cur:
+            k = _item_key(row)
+            if k and k in bk and k not in nk:
+                continue  # we deleted this row (forget/purge)
+            if k and k in bk and k in nk:
+                out.append(_merge3(bk[k], nk[k], row))
+            elif row in base and row not in new:
+                continue  # we removed this plain row
+            else:
+                out.append(row)
+        for row in new:
+            k = _item_key(row)
+            if k:
+                if k not in bk and all(_item_key(r) != k for r in out):
+                    out.append(row)
+            elif row not in base and row not in out:
+                out.append(row)
+        return out
+    if (isinstance(base, (int, float)) and isinstance(new, (int, float))
+            and isinstance(cur, (int, float))
+            and not isinstance(base, bool) and not isinstance(new, bool)
+            and not isinstance(cur, bool)):
+        return cur + (new - base)
+    return new
 def _blank():
     first = _new_chat()
     return {"facts":[],"identity":{},"identity_since":{},
@@ -2094,350 +2150,382 @@ def chat(message, session="", owner_key="", idem="", chat_id=""):
     finally:
         with _inflight_lock: _inflight.discard(flight)
 def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
+    """Snapshot-compute-save: _home_lock is held only to snapshot this
+    scope and, later, to merge+save. The compute below (brain, weather,
+    GitHub, messy jobs) runs unlocked, so one slow job never stalls
+    other users; concurrent writes to the same home are preserved by
+    _merge3 at save time."""
     job = None
     with _home_lock:
         home = load_home(); scopes = home.setdefault("scopes",{})
         if len(scopes) > 300 and scope not in scopes:
             for k in [k for k in scopes if k.startswith("guest:")][:50]: del scopes[k]
-        me = scopes.setdefault(scope, _blank())
-        for k, v in _blank().items(): me.setdefault(k, v)
-        if not me.get("born"): me["born"] = _stamp()
-        thread = _active_chat(me, str(chat_id or ""))
-        me["chat"] = list(thread.get("messages") or [])[-100:]
+        me0 = scopes.setdefault(scope, _blank())
+        for k, v in _blank().items(): me0.setdefault(k, v)
+        if not me0.get("born"): me0["born"] = _stamp()
+        thread0 = _active_chat(me0, str(chat_id or ""))
+        me0["chat"] = list(thread0.get("messages") or [])[-100:]
         username = _username_of(home, scope)
-        if idem and isinstance(me.get("idem"), dict) and idem in me["idem"]:
-            prev = me["idem"][idem]
-            state = _state_of(me, scope, is_owner, username)
+        if idem and isinstance(me0.get("idem"), dict) and idem in me0["idem"]:
+            prev = me0["idem"][idem]
+            state = _state_of(me0, scope, is_owner, username)
             disp,opts=extract_suggestions(clean_reply(prev["reply"]))
             return {"reply": disp, "suggestions": opts,
                     "thinking": prev.get("thinking", ""),
                     "tool": prev["tool"] + "+idempotent-replay",
                     "state": state, "job": prev.get("job"),
-                    "chat_id": thread["id"]}
-        reply, tool = None, "brain"
-        def facts_text(): return _memory_text(me)
-        if _secret_shaped(msg):
-            reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
-                           "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
-            m = None
-        elif re.match(r"(my )?jobs\b|job history", low):
-            jobs=me.get("jobs",[])
-            reply=("\n\n".join(
-                f"• {j['t']} [{j.get('door','job')}] {j['job']}"
-                + ("\n  next: " + "; ".join(
-                    a.get("title","") for a in
-                    (j.get("plan_json") or {}).get("next_actions",[]))
-                   if (j.get("plan_json") or {}).get("next_actions") else "")
-                for j in jobs[-5:]) or "No jobs yet — pick a door or give me a messy one.")
-            tool="devon.jobs"
-        elif re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or \
-                re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|memory vault|health & study|research .{8,}|budget|save up",low):
-            reply,tool,job=messy_job(me,msg,is_owner)
-        elif (ident := _learn_identity(me, msg)) is not None:
-            field, old, new = ident; m = None
-            if field == "timezone-invalid":
-                reply, tool = (f"'{new}' isn't a timezone I know — try e.g. "
-                               "'my timezone is Africa/Lagos'."), "identity.refused"
-            elif old and old != new:
-                reply, tool = (f"Updated: your {field} is now {new} "
-                               f"(was {old} — kept in history, no longer current)."), "identity.supersede"
-            else:
-                reply, tool = f"Locked in: your {field} is {new}.", "identity.learn"
-        elif (m := re.match(r"(?:why|how) do you know (.+?)\??$|"
-                            r"since when (?:do you know )?(.+?)\??$|"
-                            r"where did you learn (.+?)\??$", low)):
-            q = next(g for g in m.groups() if g).strip(" .?")
-            q = re.sub(r"^(?:that|about)\s+", "", q); m = None
-            surf = _memory_surface(me); hits = []
-            field_q = re.sub(r"^my\s+", "", q)
-            for r in surf["identity"]:
-                if field_q == r["field"] or q in str(r["value"]).lower():
-                    hits.append(f"your {r['field']} is {r['value']} — you "
-                                f"taught me" + (f" on {r['since']}" if r["since"] else ""))
-            for r in surf["facts"]:
-                if q and q in r["text"].lower():
-                    hits.append(f"'{r['text']}' — you taught me" +
-                                (f" on {r['since']}" if r["since"]
-                                 else " before provenance stamps"))
-            for x in surf["history"]:
-                if q in str(x.get("was","")).lower() or field_q == x.get("field"):
-                    hits.append(f"{x.get('field')} changed {x.get('was')} → "
-                                f"{x.get('now')} on {x.get('t','')} — "
-                                f"{x.get('was')} is no longer current")
-            reply = ("Because " + "; ".join(hits) + "." if hits else
-                     "I don't have that stored, so I don't know it — teach me "
-                     "and I'll remember with provenance.")
-            tool = "memory.why"
-        elif re.search(r"who am i|what changed", low):
-            ident_now = me.get("identity") or {}; hist = me.get("fact_history") or []
-            reply = ("You, as I know you:\n" + ("\n".join(
-                f"• {k}: {v}" for k, v in sorted(ident_now.items()))
-                or "• nothing learned yet — tell me your name, city, timezone"))
-            if hist:
-                reply += "\nChanged:\n" + "\n".join(
-                    f"• {x['field']}: {x['was']} → {x['now']} ({x['t']})" for x in hist[-5:])
-            tool = "identity.recall"; m = None
-        elif (m := re.match(r"(?:please\s+)?remember(?:\s+that)?\s+(.+)", low)) or \
-                re.match(r"i (?:like|love|hate|work on|am building)\s+.+", low):
-            fact = (re.match(r"(?i)(?:please\s+)?remember(?:\s+that)?\s+(.+)", msg).group(1)
-                    if m else msg).strip().rstrip(".")
-            known = next((r for r in map(_fact_row, _fact_list(me))
-                          if r["text"].lower() == fact.lower()), None)
-            if known:
-                reply = (f"I already remember that" +
-                         (f" (since {known['since']})" if known["since"] else "") +
-                         f": {known['text']}")
-            else:
-                me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
-                                "source": "taught"}])[-100:]
-                reply = f"Locked in. I now remember: {fact}"
-            tool = "memory.write"
-        elif re.search(r"what do you (remember|know) about me|show (?:me )?"
-                       r"(?:your )?memory|recall|my facts", low):
-            reply, tool = ("Here's what I know about you:\n"+facts_text()+
-                           "\nAsk 'why do you know …?' or 'forget …'."), "memory.recall"
-        elif (m := re.match(r"forget\s+(.+?)\.?$", low)):
-            target = m.group(1).strip(); m = None; removed = []
-            def _purge_chat(needle):
-                if not needle: return
-                keep = lambda c: needle.lower() not in \
-                    (str(c.get("you",""))+" "+str(c.get("devon",""))).lower()
-                me["chat"] = [c for c in me.get("chat", []) if keep(c)]
-                for th in _ensure_chats(me):
-                    th["messages"] = [c for c in th.get("messages", []) if keep(c)]
-            if target in ("everything about me", "everything", "all memory",
-                          "all about me"):
-                removed = ([r["field"] for r in _memory_surface(me)["identity"]] +
-                           [_fact_text(f) for f in _fact_list(me)])
-                me["facts"], me["identity"] = [], {}
-                me["identity_since"], me["fact_history"] = {}, []
-                me["chat"] = []
-                fresh = _new_chat(); me["chats"] = [fresh]
-                me["active_chat"] = fresh["id"]; thread = fresh
-                for k in ("notes", "journal", "tasks", "reminders",
-                          "jobs", "artifacts"):
-                    me[k] = []  # wallet/born/scope retained, named in reply
-                me["idem"] = {}
-            elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
-                                     r"pronouns|currency)", target)):
-                field = fm.group(1)
-                if field in (me.get("identity") or {}):
-                    removed.append(field); _purge_chat(str(me["identity"][field]))
-                    for x in me.get("fact_history", []):
-                        if isinstance(x, dict) and x.get("field") == field:
-                            _purge_chat(str(x.get("was","")))
-                            _purge_chat(str(x.get("now","")))
-                    del me["identity"][field]
-                    (me.get("identity_since") or {}).pop(field, None)
-                    me["fact_history"] = [x for x in me.get("fact_history", [])
-                                          if x.get("field") != field]
-            else:
-                keep = []
-                for f in _fact_list(me):
-                    if target in _fact_text(f).lower():
-                        removed.append(_fact_text(f)); _purge_chat(_fact_text(f))
-                    else: keep.append(f)
-                me["facts"] = keep
+                    "chat_id": thread0["id"]}
+        base = copy.deepcopy(me0)
+        me = copy.deepcopy(me0)
+    thread = _active_chat(me, str(chat_id or ""))
+    me["chat"] = list(thread.get("messages") or [])[-100:]
+    reply, tool = None, "brain"
+    def facts_text(): return _memory_text(me)
+    if _secret_shaped(msg):
+        reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
+                       "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
+        m = None
+    elif re.match(r"(my )?jobs\b|job history", low):
+        jobs=me.get("jobs",[])
+        reply=("\n\n".join(
+            f"• {j['t']} [{j.get('door','job')}] {j['job']}"
+            + ("\n  next: " + "; ".join(
+                a.get("title","") for a in
+                (j.get("plan_json") or {}).get("next_actions",[]))
+               if (j.get("plan_json") or {}).get("next_actions") else "")
+            for j in jobs[-5:]) or "No jobs yet — pick a door or give me a messy one.")
+        tool="devon.jobs"
+    elif re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or \
+            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|memory vault|health & study|research .{8,}|budget|save up",low):
+        reply,tool,job=messy_job(me,msg,is_owner)
+    elif (ident := _learn_identity(me, msg)) is not None:
+        field, old, new = ident; m = None
+        if field == "timezone-invalid":
+            reply, tool = (f"'{new}' isn't a timezone I know — try e.g. "
+                           "'my timezone is Africa/Lagos'."), "identity.refused"
+        elif old and old != new:
+            reply, tool = (f"Updated: your {field} is now {new} "
+                           f"(was {old} — kept in history, no longer current)."), "identity.supersede"
+        else:
+            reply, tool = f"Locked in: your {field} is {new}.", "identity.learn"
+    elif (m := re.match(r"(?:why|how) do you know (.+?)\??$|"
+                        r"since when (?:do you know )?(.+?)\??$|"
+                        r"where did you learn (.+?)\??$", low)):
+        q = next(g for g in m.groups() if g).strip(" .?")
+        q = re.sub(r"^(?:that|about)\s+", "", q); m = None
+        surf = _memory_surface(me); hits = []
+        field_q = re.sub(r"^my\s+", "", q)
+        for r in surf["identity"]:
+            if field_q == r["field"] or q in str(r["value"]).lower():
+                hits.append(f"your {r['field']} is {r['value']} — you "
+                            f"taught me" + (f" on {r['since']}" if r["since"] else ""))
+        for r in surf["facts"]:
+            if q and q in r["text"].lower():
+                hits.append(f"'{r['text']}' — you taught me" +
+                            (f" on {r['since']}" if r["since"]
+                             else " before provenance stamps"))
+        for x in surf["history"]:
+            if q in str(x.get("was","")).lower() or field_q == x.get("field"):
+                hits.append(f"{x.get('field')} changed {x.get('was')} → "
+                            f"{x.get('now')} on {x.get('t','')} — "
+                            f"{x.get('was')} is no longer current")
+        reply = ("Because " + "; ".join(hits) + "." if hits else
+                 "I don't have that stored, so I don't know it — teach me "
+                 "and I'll remember with provenance.")
+        tool = "memory.why"
+    elif re.search(r"who am i|what changed", low):
+        ident_now = me.get("identity") or {}; hist = me.get("fact_history") or []
+        reply = ("You, as I know you:\n" + ("\n".join(
+            f"• {k}: {v}" for k, v in sorted(ident_now.items()))
+            or "• nothing learned yet — tell me your name, city, timezone"))
+        if hist:
+            reply += "\nChanged:\n" + "\n".join(
+                f"• {x['field']}: {x['was']} → {x['now']} ({x['t']})" for x in hist[-5:])
+        tool = "identity.recall"; m = None
+    elif (m := re.match(r"(?:please\s+)?remember(?:\s+that)?\s+(.+)", low)) or \
+            re.match(r"i (?:like|love|hate|work on|am building)\s+.+", low):
+        fact = (re.match(r"(?i)(?:please\s+)?remember(?:\s+that)?\s+(.+)", msg).group(1)
+                if m else msg).strip().rstrip(".")
+        known = next((r for r in map(_fact_row, _fact_list(me))
+                      if r["text"].lower() == fact.lower()), None)
+        if known:
+            reply = (f"I already remember that" +
+                     (f" (since {known['since']})" if known["since"] else "") +
+                     f": {known['text']}")
+        else:
+            me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
+                            "source": "taught"}])[-100:]
+            reply = f"Locked in. I now remember: {fact}"
+        tool = "memory.write"
+    elif re.search(r"what do you (remember|know) about me|show (?:me )?"
+                   r"(?:your )?memory|recall|my facts", low):
+        reply, tool = ("Here's what I know about you:\n"+facts_text()+
+                       "\nAsk 'why do you know …?' or 'forget …'."), "memory.recall"
+    elif (m := re.match(r"forget\s+(.+?)\.?$", low)):
+        target = m.group(1).strip(); m = None; removed = []
+        def _purge_chat(needle):
+            if not needle: return
+            keep = lambda c: needle.lower() not in \
+                (str(c.get("you",""))+" "+str(c.get("devon",""))).lower()
+            me["chat"] = [c for c in me.get("chat", []) if keep(c)]
+            for th in _ensure_chats(me):
+                th["messages"] = [c for c in th.get("messages", []) if keep(c)]
+        if target in ("everything about me", "everything", "all memory",
+                      "all about me"):
+            removed = ([r["field"] for r in _memory_surface(me)["identity"]] +
+                       [_fact_text(f) for f in _fact_list(me)])
+            me["facts"], me["identity"] = [], {}
+            me["identity_since"], me["fact_history"] = {}, []
+            me["chat"] = []
+            fresh = _new_chat(); me["chats"] = [fresh]
+            me["active_chat"] = fresh["id"]; thread = fresh
+            for k in ("notes", "journal", "tasks", "reminders",
+                      "jobs", "artifacts"):
+                me[k] = []  # wallet/born/scope retained, named in reply
+            me["idem"] = {}
+        elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
+                                 r"pronouns|currency)", target)):
+            field = fm.group(1)
+            if field in (me.get("identity") or {}):
+                removed.append(field); _purge_chat(str(me["identity"][field]))
                 for x in me.get("fact_history", []):
-                    if isinstance(x, dict) and (target in
-                            str(x.get("was","")).lower() or target in
-                            str(x.get("now","")).lower()):
+                    if isinstance(x, dict) and x.get("field") == field:
                         _purge_chat(str(x.get("was","")))
                         _purge_chat(str(x.get("now","")))
-                hist = [x for x in me.get("fact_history", [])
-                        if not isinstance(x, dict) or
-                        (target not in str(x.get("was","")).lower()
-                         and target not in str(x.get("now","")).lower())]
-                if len(hist) < len(me.get("fact_history", [])):
-                    removed.append("history"); me["fact_history"] = hist
-                for k in ("notes", "journal", "tasks", "reminders"):
-                    rows = me.get(k) if isinstance(me.get(k), list) else []
-                    keep_rows = [r for r in rows if target not in
-                                 str(r.get("text","") if isinstance(r, dict)
-                                     else r).lower()]
-                    if len(keep_rows) < len(rows):
-                        removed.append(k); me[k] = keep_rows
-            reply = (f"Forgotten ({len(removed)} item(s) removed, history "
-                     "and chat purged too; wallet and home kept)."
-                     if removed else "I don't have that stored.")
-            tool = "memory.forget"
-        elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", low)):
-            me["notes"]=(me["notes"]+[{"t":_stamp(),"text":m.group(1)}])[-100:]
-            reply,tool = f"Noted: {m.group(1)}", "notes.write"
-        elif re.match(r"(my )?notes\b", low):
-            reply = "\n".join(f"• {n['text']} ({n['t']})" for n in me["notes"]) or "No notes yet."
-            tool="notes.read"
-        elif (m := re.match(r"(?:add task|task|todo)[:\s]+(.+)", low)):
-            me["tasks"]=(me["tasks"]+[{"text":m.group(1),"done":False,"t":_stamp()}])[-100:]
-            reply,tool = f"Task added: {m.group(1)}", "tasks.write"
-        elif (m := re.match(r"(?:done|complete|finish)\s+(\d+)", low)):
-            i=int(m.group(1))-1
-            if 0<=i<len(me["tasks"]):
-                me["tasks"][i]["done"]=True
-                reply=f"Done: {me['tasks'][i]['text']} ✔"
-            else: reply="No task with that number."
-            tool="tasks.done"
-        elif re.match(r"(my )?tasks\b|what.*to do", low):
-            reply = "\n".join(f"{i+1}. {'✔' if t['done'] else '○'} {t['text']}"
-                              for i,t in enumerate(me["tasks"])) or "No tasks. Add one: 'add task: …'"
-            tool="tasks.read"
-        elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", low)):
-            me["reminders"]=(me["reminders"]+[{"text":m.group(1),"t":_stamp()}])[-100:]
-            reply,tool = f"I'll hold that for you: {m.group(1)}", "reminders.write"
-        elif re.match(r"(my )?reminders\b", low):
-            reply = "\n".join("• "+r["text"] for r in me["reminders"]) or "No reminders held."
-            tool="reminders.read"
-        elif (m := re.match(r"journal[:\s]+(.+)", low)):
-            me["journal"]=(me["journal"]+[{"t":_stamp(),"text":m.group(1)}])[-200:]
-            reply,tool = "Journaled. Future-you will thank present-you.", "journal.write"
-        elif re.match(r"(my )?journal\b", low):
-            reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
-            tool="journal.read"
-        elif re.search(r"\b(wallet|balance)\b", low):
-            w=me["wallet"]; reply,tool = f"Wallet: ₦{w['balance']:,}. Say 'daily' to claim, 'slots 500' to play.", "wallet"
-        elif re.match(r"daily\b|claim\b", low):
-            w=me["wallet"]; today=_now().strftime("%Y-%m-%d")
-            if w["last_daily"]==today: reply="Daily already claimed today. Come back tomorrow."
-            else:
-                w["last_daily"]=today; w["balance"]+=2500
-                w["history"]=(w["history"]+[f"+2500 daily {today}"])[-50:]
-                reply=f"Daily claimed: +₦2,500 → ₦{w['balance']:,}"
-            tool="wallet.daily"
-        elif (m := re.match(r"slots?\s*(\d+)?", low)):
-            w=me["wallet"]; bet=min(int(m.group(1) or 100), w["balance"])
-            if bet<=0: reply="Wallet empty — claim your daily first."
-            else:
-                reels=[random.choice("🍒🍋🔔💎7️⃣") for _ in range(3)]
-                mult=10 if len(set(reels))==1 else 2 if len(set(reels))==2 else 0
-                delta=bet*mult-bet; w["balance"]+=delta
-                reply=f"{' '.join(reels)} — {'WIN ₦'+format(bet*mult,',') if mult else 'no match'} · wallet ₦{w['balance']:,}"
-            tool="game.slots"
-        elif re.match(r"flip\b|coin", low):
-            reply,tool = random.choice(["Heads 🪙","Tails 🪙"]), "game.flip"
-        elif re.match(r"(what.*)?(time|date|day is it)", low):
-            loc, tzn = _local_now(me)
-            reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
-        elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
-            try: reply=tool_weather(m.group(1).strip(" ?"))
-            except Exception: reply="Weather feed unreachable right now — I won't invent a forecast."
-            tool="weather"
-        elif re.search(r"\bnews\b|headlines", low):
-            try: reply=tool_news()
-            except Exception: reply="News feed unreachable right now."
-            tool="news"
-        elif _BIRTH_RE.search(msg) and not (is_owner or username):
-            reply = ("Tool-birth ships real code to GitHub, so it needs an "
-                     "account — create one above (20 seconds) and ask again. "
-                     "Everything else works as guest.")
-            tool = "devon.birth-gated"
-        elif re.search(r"pull requests|\bprs?\b", low):
-            try: reply=tool_github("prs", is_owner)
-            except Exception: reply="GitHub connector unreachable right now."
-            tool="github.prs"
-        elif re.search(r"\bissues?\b|bugs?\b", low):
-            try: reply=tool_github("issues", is_owner)
-            except Exception: reply="GitHub connector unreachable right now."
-            tool="github.issues"
-        elif re.search(r"\brepos?\b|github|projects", low):
-            try: reply=tool_github("repos", is_owner)
-            except Exception: reply="GitHub connector unreachable right now."
-            tool="github.repos"
-        elif (m := re.match(r"(?:calc|calculate)\s+(.+)", low)):
-            try: reply=tool_calc(m.group(1))
-            except Exception: reply="I can do + - * / ** % — try: calc 0.15*240000"
-            tool="calc"
-        elif _BIRTH_RE.search(msg):
-            try:
-                b=run(msg, "owner" if is_owner else "public", owner_key)
-                born=b["results"].get("devon.birth",{}); ship=b["results"].get("github.ship",{})
-                reply=(f"Born: {born.get('slug','organ')} — test {born.get('test_result')} "
-                       f"on this Sprite, registered. Shipped: {ship.get('pr_url','(no PR)')}")
-            except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
-            tool="devon.birth"
-        elif re.search(r"brief|my day|morning|status", low):
-            loc, tzn = _local_now(me)
-            open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
-            nm = (me.get("identity") or {}).get("name")
-            reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
-                   f"• Wallet ₦{me['wallet']['balance']:,}\n"
-                   f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
-                   f"• Reminders held: {len(me['reminders'])}\n"
-                   f"• I remember {len(me['facts'])} fact(s) about you.\n"
-                   "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
-            tool="briefing"
-        elif re.match(r"(hi|hello|hey|yo)\b", low):
-            name = (me.get("identity") or {}).get("name", "")
-            reply=(f"Hey{' '+name if name else ''}. I'm Devon, living on this "
-                   f"Sprite since {me['born']}. I remember {len(me['facts'])} fact(s) about "
-                   "you. Say 'brief me' or 'help'."
-                   + ("" if name else " I don't know you yet — what's your name? "
-                      "('my name is …', 'i live in …', 'my timezone is …')"))
-            tool="greet"
-        elif re.search(r"who are you|what are you|model|brain", low):
-            reply=("I'm Devon, a personal agent living on a Fly Sprite. My memory, tasks, "
-                   "journal and wallet persist on this Sprite's disk. Tools: GitHub via the "
-                   "Sprites connector (credential never touches this box), weather, news, "
-                   "calc, games, and I can birth missing tools. Honest bit: "
-                   + (f"my brain is {BRAIN_MODEL} on Groq via the Sprites secure "
-                      "connector — the key never touches this box." if brain_live() else
-                      "the Groq brain connector isn't connected yet, so for now my "
-                      "brain is deterministic routing + real tools — I won't fake "
-                      "being an LLM."))
-            tool="identity"
-        elif re.match(r"help\b|what can you do", low):
-            reply,tool = HELP, "help"
+                del me["identity"][field]
+                (me.get("identity_since") or {}).pop(field, None)
+                me["fact_history"] = [x for x in me.get("fact_history", [])
+                                      if x.get("field") != field]
         else:
-            try:
-                reply, tool = clean_reply(groq_chat(me, msg)), "groq.brain"
-            except Exception:
-                reply = None
-            if reply is None:
-                words={w for w in re.findall(r"[a-z]{4,}", low)}
-                hits=[_fact_text(f) for f in _fact_list(me)
-                      if words & set(re.findall(r"[a-z]{4,}", _fact_text(f).lower()))]
-                reply=(("From my memory of you:\n"+"\n".join("• "+x for x in hits)) if hits else
-                       "I don't have a tool or memory for that yet — and the Groq brain "
-                       "connector isn't connected yet to improvise with. Teach me "
-                       "('remember that …'), give me a task, or say 'help' for "
-                       "everything I can actually do.")
-                tool="fallback"
-        reply = clean_reply(reply)
-        thinking = (job or {}).get("thinking", "") if job else ""
-        if not thinking:
-            route = {"groq.brain": "Read your message with your memory and open tasks in context, then answered with the live brain.",
-                     "memory.write": "Checked for a duplicate, then stored it with provenance.",
-                     "memory.recall": "Read only your stored memory for this account.",
-                     "tasks.write": "Added it to your task list.",
-                     "briefing": "Gathered your tasks, reminders, wallet and memory."}.get(
-                         tool, "Understood the request, checked your home (memory, tasks, chats), and answered from the matching tool.")
-            thinking = ("Steps:\n✓ Understood your message\n✓ " + route +
-                        "\n✓ Saved this turn to your chat")
-        shown = ("[secret-shaped message refused, not stored]"
-                 if _secret_shaped(msg) else
-                 "[forget request — purged from memory]"
-                 if tool == "memory.forget" and "Forgotten" in reply else msg)
-        turn = {"t":_stamp(),"you":shown,"devon":reply,"tool":tool}
-        if thinking: turn["thinking"] = thinking
-        thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
-        thread["updated"] = turn["t"]
-        if thread.get("title") in ("", "New chat") and shown and not shown.startswith("["):
-            thread["title"] = shown[:48]
-        me["chat"] = list(thread["messages"])
+            keep = []
+            for f in _fact_list(me):
+                if target in _fact_text(f).lower():
+                    removed.append(_fact_text(f)); _purge_chat(_fact_text(f))
+                else: keep.append(f)
+            me["facts"] = keep
+            for x in me.get("fact_history", []):
+                if isinstance(x, dict) and (target in
+                        str(x.get("was","")).lower() or target in
+                        str(x.get("now","")).lower()):
+                    _purge_chat(str(x.get("was","")))
+                    _purge_chat(str(x.get("now","")))
+            hist = [x for x in me.get("fact_history", [])
+                    if not isinstance(x, dict) or
+                    (target not in str(x.get("was","")).lower()
+                     and target not in str(x.get("now","")).lower())]
+            if len(hist) < len(me.get("fact_history", [])):
+                removed.append("history"); me["fact_history"] = hist
+            for k in ("notes", "journal", "tasks", "reminders"):
+                rows = me.get(k) if isinstance(me.get(k), list) else []
+                keep_rows = [r for r in rows if target not in
+                             str(r.get("text","") if isinstance(r, dict)
+                                 else r).lower()]
+                if len(keep_rows) < len(rows):
+                    removed.append(k); me[k] = keep_rows
+        reply = (f"Forgotten ({len(removed)} item(s) removed, history "
+                 "and chat purged too; wallet and home kept)."
+                 if removed else "I don't have that stored.")
+        tool = "memory.forget"
+    elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", low)):
+        me["notes"]=(me["notes"]+[{"t":_stamp(),"text":m.group(1)}])[-100:]
+        reply,tool = f"Noted: {m.group(1)}", "notes.write"
+    elif re.match(r"(my )?notes\b", low):
+        reply = "\n".join(f"• {n['text']} ({n['t']})" for n in me["notes"]) or "No notes yet."
+        tool="notes.read"
+    elif (m := re.match(r"(?:add task|task|todo)[:\s]+(.+)", low)):
+        me["tasks"]=(me["tasks"]+[{"text":m.group(1),"done":False,"t":_stamp()}])[-100:]
+        reply,tool = f"Task added: {m.group(1)}", "tasks.write"
+    elif (m := re.match(r"(?:done|complete|finish)\s+(\d+)", low)):
+        i=int(m.group(1))-1
+        if 0<=i<len(me["tasks"]):
+            me["tasks"][i]["done"]=True
+            reply=f"Done: {me['tasks'][i]['text']} ✔"
+        else: reply="No task with that number."
+        tool="tasks.done"
+    elif re.match(r"(my )?tasks\b|what.*to do", low):
+        reply = "\n".join(f"{i+1}. {'✔' if t['done'] else '○'} {t['text']}"
+                          for i,t in enumerate(me["tasks"])) or "No tasks. Add one: 'add task: …'"
+        tool="tasks.read"
+    elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", low)):
+        me["reminders"]=(me["reminders"]+[{"text":m.group(1),"t":_stamp()}])[-100:]
+        reply,tool = f"I'll hold that for you: {m.group(1)}", "reminders.write"
+    elif re.match(r"(my )?reminders\b", low):
+        reply = "\n".join("• "+r["text"] for r in me["reminders"]) or "No reminders held."
+        tool="reminders.read"
+    elif (m := re.match(r"journal[:\s]+(.+)", low)):
+        me["journal"]=(me["journal"]+[{"t":_stamp(),"text":m.group(1)}])[-200:]
+        reply,tool = "Journaled. Future-you will thank present-you.", "journal.write"
+    elif re.match(r"(my )?journal\b", low):
+        reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
+        tool="journal.read"
+    elif re.search(r"\b(wallet|balance)\b", low):
+        w=me["wallet"]; reply,tool = f"Wallet: ₦{w['balance']:,}. Say 'daily' to claim, 'slots 500' to play.", "wallet"
+    elif re.match(r"daily\b|claim\b", low):
+        w=me["wallet"]; today=_now().strftime("%Y-%m-%d")
+        if w["last_daily"]==today: reply="Daily already claimed today. Come back tomorrow."
+        else:
+            w["last_daily"]=today; w["balance"]+=2500
+            w["history"]=(w["history"]+[f"+2500 daily {today}"])[-50:]
+            reply=f"Daily claimed: +₦2,500 → ₦{w['balance']:,}"
+        tool="wallet.daily"
+    elif (m := re.match(r"slots?\s*(\d+)?", low)):
+        w=me["wallet"]; bet=min(int(m.group(1) or 100), w["balance"])
+        if bet<=0: reply="Wallet empty — claim your daily first."
+        else:
+            reels=[random.choice("🍒🍋🔔💎7️⃣") for _ in range(3)]
+            mult=10 if len(set(reels))==1 else 2 if len(set(reels))==2 else 0
+            delta=bet*mult-bet; w["balance"]+=delta
+            reply=f"{' '.join(reels)} — {'WIN ₦'+format(bet*mult,',') if mult else 'no match'} · wallet ₦{w['balance']:,}"
+        tool="game.slots"
+    elif re.match(r"flip\b|coin", low):
+        reply,tool = random.choice(["Heads 🪙","Tails 🪙"]), "game.flip"
+    elif re.match(r"(what.*)?(time|date|day is it)", low):
+        loc, tzn = _local_now(me)
+        reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
+    elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
+        try: reply=tool_weather(m.group(1).strip(" ?"))
+        except Exception: reply="Weather feed unreachable right now — I won't invent a forecast."
+        tool="weather"
+    elif re.search(r"\bnews\b|headlines", low):
+        try: reply=tool_news()
+        except Exception: reply="News feed unreachable right now."
+        tool="news"
+    elif _BIRTH_RE.search(msg) and not (is_owner or username):
+        reply = ("Tool-birth ships real code to GitHub, so it needs an "
+                 "account — create one above (20 seconds) and ask again. "
+                 "Everything else works as guest.")
+        tool = "devon.birth-gated"
+    elif re.search(r"pull requests|\bprs?\b", low):
+        try: reply=tool_github("prs", is_owner)
+        except Exception: reply="GitHub connector unreachable right now."
+        tool="github.prs"
+    elif re.search(r"\bissues?\b|bugs?\b", low):
+        try: reply=tool_github("issues", is_owner)
+        except Exception: reply="GitHub connector unreachable right now."
+        tool="github.issues"
+    elif re.search(r"\brepos?\b|github|projects", low):
+        try: reply=tool_github("repos", is_owner)
+        except Exception: reply="GitHub connector unreachable right now."
+        tool="github.repos"
+    elif (m := re.match(r"(?:calc|calculate)\s+(.+)", low)):
+        try: reply=tool_calc(m.group(1))
+        except Exception: reply="I can do + - * / ** % — try: calc 0.15*240000"
+        tool="calc"
+    elif _BIRTH_RE.search(msg):
+        try:
+            b=run(msg, "owner" if is_owner else "public", owner_key)
+            born=b["results"].get("devon.birth",{}); ship=b["results"].get("github.ship",{})
+            reply=(f"Born: {born.get('slug','organ')} — test {born.get('test_result')} "
+                   f"on this Sprite, registered. Shipped: {ship.get('pr_url','(no PR)')}")
+        except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
+        tool="devon.birth"
+    elif re.search(r"brief|my day|morning|status", low):
+        loc, tzn = _local_now(me)
+        open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
+        nm = (me.get("identity") or {}).get("name")
+        reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
+               f"• Wallet ₦{me['wallet']['balance']:,}\n"
+               f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
+               f"• Reminders held: {len(me['reminders'])}\n"
+               f"• I remember {len(me['facts'])} fact(s) about you.\n"
+               "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
+        tool="briefing"
+    elif re.match(r"(hi|hello|hey|yo)\b", low):
+        name = (me.get("identity") or {}).get("name", "")
+        reply=(f"Hey{' '+name if name else ''}. I'm Devon, living on this "
+               f"Sprite since {me['born']}. I remember {len(me['facts'])} fact(s) about "
+               "you. Say 'brief me' or 'help'."
+               + ("" if name else " I don't know you yet — what's your name? "
+                  "('my name is …', 'i live in …', 'my timezone is …')"))
+        tool="greet"
+    elif re.search(r"who are you|what are you|model|brain", low):
+        reply=("I'm Devon, a personal agent living on a Fly Sprite. My memory, tasks, "
+               "journal and wallet persist on this Sprite's disk. Tools: GitHub via the "
+               "Sprites connector (credential never touches this box), weather, news, "
+               "calc, games, and I can birth missing tools. Honest bit: "
+               + (f"my brain is {BRAIN_MODEL} on Groq via the Sprites secure "
+                  "connector — the key never touches this box." if brain_live() else
+                  "the Groq brain connector isn't connected yet, so for now my "
+                  "brain is deterministic routing + real tools — I won't fake "
+                  "being an LLM."))
+        tool="identity"
+    elif re.match(r"help\b|what can you do", low):
+        reply,tool = HELP, "help"
+    else:
+        try:
+            reply, tool = clean_reply(groq_chat(me, msg)), "groq.brain"
+        except Exception:
+            reply = None
+        if reply is None:
+            words={w for w in re.findall(r"[a-z]{4,}", low)}
+            hits=[_fact_text(f) for f in _fact_list(me)
+                  if words & set(re.findall(r"[a-z]{4,}", _fact_text(f).lower()))]
+            reply=(("From my memory of you:\n"+"\n".join("• "+x for x in hits)) if hits else
+                   "I don't have a tool or memory for that yet — and the Groq brain "
+                   "connector isn't connected yet to improvise with. Teach me "
+                   "('remember that …'), give me a task, or say 'help' for "
+                   "everything I can actually do.")
+            tool="fallback"
+    reply = clean_reply(reply)
+    thinking = (job or {}).get("thinking", "") if job else ""
+    if not thinking:
+        route = {"groq.brain": "Read your message with your memory and open tasks in context, then answered with the live brain.",
+                 "memory.write": "Checked for a duplicate, then stored it with provenance.",
+                 "memory.recall": "Read only your stored memory for this account.",
+                 "tasks.write": "Added it to your task list.",
+                 "briefing": "Gathered your tasks, reminders, wallet and memory."}.get(
+                     tool, "Understood the request, checked your home (memory, tasks, chats), and answered from the matching tool.")
+        thinking = ("Steps:\n✓ Understood your message\n✓ " + route +
+                    "\n✓ Saved this turn to your chat")
+    shown = ("[secret-shaped message refused, not stored]"
+             if _secret_shaped(msg) else
+             "[forget request — purged from memory]"
+             if tool == "memory.forget" and "Forgotten" in reply else msg)
+    turn = {"t":_stamp(),"you":shown,"devon":reply,"tool":tool}
+    if thinking: turn["thinking"] = thinking
+    thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
+    thread["updated"] = turn["t"]
+    if thread.get("title") in ("", "New chat") and shown and not shown.startswith("["):
+        thread["title"] = shown[:48]
+    me["chat"] = list(thread["messages"])
+    if idem and job:
+        rec = me.setdefault("idem", {})
+        rec[idem] = {"reply": reply, "tool": tool, "job": job,
+                     "thinking": thinking, "t": _stamp()}
+        while len(rec) > 20: rec.pop(next(iter(rec)))
+    disp,opts=extract_suggestions(reply)
+    if job and not opts:
+        opts=[a["title"] for a in
+              (job.get("plan_json") or {}).get("next_actions",[])][:3]
+    with _home_lock:
+        home = load_home(); scopes = home.setdefault("scopes", {})
+        cur = scopes.get(scope)
+        if idem and isinstance((cur or {}).get("idem"), dict) \
+                and idem in cur["idem"] and idem not in (base.get("idem") or {}):
+            prev = cur["idem"][idem]  # twin finished while we computed
+            disp,opts=extract_suggestions(clean_reply(prev["reply"]))
+            return {"reply": disp, "suggestions": opts,
+                    "thinking": prev.get("thinking", ""),
+                    "tool": prev["tool"] + "+idempotent-replay",
+                    "state": _state_of(cur, scope, is_owner,
+                                       _username_of(home, scope)),
+                    "job": prev.get("job"), "chat_id": thread["id"]}
+        merged = me if cur is None else _merge3(base, me, cur)
+        for k, cap in (("chat",100),("facts",100),("notes",100),
+                       ("tasks",100),("reminders",100),("journal",200),
+                       ("jobs",20),("chats",50)):
+            if isinstance(merged.get(k), list):
+                merged[k] = merged[k][-cap:]
+        for th in merged.get("chats") or []:
+            if isinstance(th, dict) and isinstance(th.get("messages"), list):
+                th["messages"] = th["messages"][-100:]
+        scopes[scope] = merged
         save_home(home)
-        if idem and job:
-            rec = me.setdefault("idem", {})
-            rec[idem] = {"reply": reply, "tool": tool, "job": job,
-                         "thinking": thinking, "t": _stamp()}
-            while len(rec) > 20: rec.pop(next(iter(rec)))
-            save_home(home)
-        disp,opts=extract_suggestions(reply)
-        if job and not opts:
-            opts=[a["title"] for a in
-                  (job.get("plan_json") or {}).get("next_actions",[])][:3]
-        return {"reply":disp,"suggestions":opts,"thinking":thinking,
-                "tool":tool,
-                "state":_state_of(me, scope, is_owner, username),
-                "job":job, "chat_id":thread["id"]}
+        state = _state_of(merged, scope, is_owner,
+                          _username_of(home, scope))
+    return {"reply":disp,"suggestions":opts,"thinking":thinking,
+            "tool":tool, "state":state,
+            "job":job, "chat_id":thread["id"]}
 def _public_job(j):
     if not isinstance(j, dict): return j
     out = {k: v for k, v in j.items()
