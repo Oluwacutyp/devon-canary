@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v29-coding-design-research-money-health-life")
+                         "doors-v30-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v44-doors29"', src)
-        self.assertIn('"doors-v29-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v45-doors30"', src)
+        self.assertIn('"doors-v30-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -5735,3 +5735,160 @@ class Doors29Breaker(unittest.TestCase):
         self.assertEqual(self.say("confirm clear research alpha clear rigor strict")["tool"],"rules.blocked")
         self.say("add task alpha clear"); self.say("never sponsor")
         self.assertEqual(self.say("confirm clear task alpha clear sponsor internal")["tool"],"rules.blocked")
+class Doors30(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_coupon_lifecycle(self):
+        self.assertEqual(self.say("coupon travel 20000")["tool"], "money.coupon")
+        self.assertEqual(self.say("coupon travel 20000")["tool"], "money.dedupe")
+        r = self.say("received coupon travel 2000")
+        self.assertEqual(r["tool"], "money.coupon_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received coupon travel 19000")["tool"], "money.refused")
+        self.say("received coupon travel")
+        self.assertEqual(self.say("received coupon travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("coupon travel 20000")["tool"], "money.coupon")
+        self.say("undo coupon travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["coupon_remaining_total"], 0)
+        self.say("forget coupon travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["coupons"], []); self.assertEqual(mm["current"], 100000)
+    def test_coupon_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("coupon travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase coupon travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("coupon pending while under floor" in c for c in life["conflicts"]))
+    def test_research_novelty(self):
+        self.say("research solar")
+        r = self.say("research solar novelty novel")
+        self.assertEqual(r["tool"], "research.novelty")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_novelties"], {"novel": 1})
+        self.assertEqual(self.say("research solar novelty novel")["tool"], "research.dedupe")
+        self.say("research solar clear novelty")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_novelties"], {})
+        self.say("undo novelty")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_novelties"], {"novel": 1})
+        self.say("research solar novelty clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_novelties"], {})
+        self.say("undo novelty novel")
+        self.say("forget novelty novel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_novelties"], {})
+    def test_novelty_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "novelty": "emerging", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["novelty"], "emerging")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["novelty"], "emerging")
+    def test_jaw(self):
+        self.assertEqual(self.say("jaw 12cm")["tool"], "health.jaw")
+        self.assertEqual(self.say("jaw 12cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("jaw 12.5cm")["tool"], "health.jaw")
+        self.assertEqual(self.say("jaw 5cm")["tool"], "health.refused")
+        self.assertEqual(self.say("jaw 20cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["jaw_latest_cm"], 12.5); self.assertEqual(h["jaw_avg_recent_cm"], 12.2)
+        self.say("undo jaw 12.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["jaw_latest_cm"], 12.0)
+        self.say("forget jaw")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["jaw_latest_cm"])
+    def test_task_venue(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha venue onsite")["tool"], "life.task_venue")
+        self.say("task beta venue hybrid")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["venue_counts"], {"onsite": 1, "hybrid": 1})
+        self.assertTrue(any("onsite venue first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear venue")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["venue_counts"], {"hybrid": 1})
+        self.say("undo task venue alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["venue_counts"], {"onsite": 1, "hybrid": 1})
+        self.say("forget venue onsite")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["venue_counts"], {"hybrid": 1})
+    def test_rule_guards_doors30(self):
+        self.say("never coupon")
+        self.assertEqual(self.say("coupon travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm coupon coupon travel 20000")["tool"], "money.coupon")
+        self.say("never received")
+        self.assertEqual(self.say("received coupon travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received coupon travel")["tool"], "money.coupon_received")
+        self.say("research solar"); self.say("never novelty")
+        self.assertEqual(self.say("research solar novelty novel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm novelty research solar novelty novel")["tool"], "research.novelty")
+        self.say("never jaw")
+        self.assertEqual(self.say("jaw 12cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm jaw jaw 12cm")["tool"], "health.jaw")
+        self.say("add task alpha"); self.say("never venue")
+        self.assertEqual(self.say("task alpha venue onsite")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm venue task alpha venue onsite")["tool"], "life.task_venue")
+    def test_sanitize_doors30_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "jaw", "text": "jaw 12cm", "value": 13, "id": "abcd1234"},
+                       {"kind": "jaw", "text": "jaw 12cm", "value": 12, "id": "abcd5678"},
+                       {"kind": "jaw", "text": "jaw 12cm", "value": 12, "id": "abcd9012"},
+                       {"kind": "jaw", "text": "jaw 5cm", "value": 5, "id": "abcd3456"}],
+            "money": [{"kind": "coupon", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "coupon", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "novelty": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "venue": "huge"}, {"text": "beta", "venue": "onsite"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["coupons"]), 1)
+        self.assertEqual(mm["coupons"][0]["label"], "travel")
+        self.assertEqual(mm["coupons"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["novelty"], "")
+        self.assertEqual(me["tasks"][0]["venue"], ""); self.assertEqual(me["tasks"][1]["venue"], "onsite")
+    def test_compound_doors30_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("coupon travel 20000 and expense x 5", "coupon travel",
+                    "research solar novelty huge", "research solar novelty novel and cancel it",
+                    "jaw 12cm and slept 5 hours", "task alpha venue huge",
+                    "task alpha venue onsite tomorrow", "received coupon travel tomorrow",
+                    "jaw 12.55cm", "jaw 12.5cm tomorrow", "she jaw 12cm",
+                    "research solar not novelty novel", "task alpha not venue onsite",
+                    "coupon travel 20000?", "research solar novelty novel?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_coupon_guard(self):
+        self.say("coupon travel 20000"); self.say("never coupon")
+        self.assertEqual(self.say("drop coupon travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm coupon drop coupon travel")["tool"], "money.coupon_drop")
+        self.say("undo coupon")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["coupon_remaining_total"], 20000)
+
+
+
+
+
+
+
+
+
+
+
+
+
+class Doors30Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_reserved_coupon_labels(self):
+        for ask in ("coupon voucher 5000","coupon travel voucher 5000","voucher coupon 5000","rebate coupon travel 5000","pension coupon 5000","bonus coupon travel 5000"):
+            self.assertNotIn(self.say(ask)["tool"], ("money.coupon","money.voucher","money.rebate","money.pension","money.bonus"), ask)
+        me = app._sanitize_me({"money":[{"kind":"coupon","label":"coupon","amount":100,"id":"abcd1234"},{"kind":"voucher","label":"coupon","amount":100,"id":"abcd5678"},{"kind":"coupon","label":"voucher","amount":100,"id":"abcd9012"}]},"guest:x")
+        self.assertEqual(app._money_math(me)["coupons"], [])
+        self.assertEqual(app._money_math(me)["vouchers"], [])
+    def test_forget_received_coupon(self):
+        self.say("expected income coupon travel 20000"); self.say("received expected coupon travel")
+        self.say("coupon travel 20000"); self.say("received coupon travel 2000")
+        self.say("forget received coupon travel")
+        mm=self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["coupons"],[]); self.assertEqual(mm["current"],120000)
+    def test_confirm_clear_set_blocked(self):
+        self.say("research alpha clear"); self.say("never novelty")
+        self.assertEqual(self.say("confirm clear research alpha clear novelty novel")["tool"],"rules.blocked")
+        self.say("add task alpha clear"); self.say("never venue")
+        self.assertEqual(self.say("confirm clear task alpha clear venue onsite")["tool"],"rules.blocked")

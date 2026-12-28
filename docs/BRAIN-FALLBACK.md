@@ -38,7 +38,7 @@ env values in receipts, or on the Sprite.
   secret-shaped model output is redacted whole.
 
 ## Chain (health `brain_chain: ["gemini", "groq"]`, day
-`today-board-v44-doors29`)
+`today-board-v45-doors30`)
 
 1. Gemini (primary) — Custom API connector `gemini`, base
    `https://generativelanguage.googleapis.com/v1beta/openai/`,
