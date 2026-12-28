@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v25-coding-design-research-money-health-life")
+                         "doors-v26-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v40-doors25"', src)
-        self.assertIn('"doors-v25-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v41-doors26"', src)
+        self.assertIn('"doors-v26-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -5115,3 +5115,156 @@ class Doors25Breaker(unittest.TestCase):
         # actual clear sub-actions still confirmable
         self.setUp(); self.say("research solar"); self.say("research solar certainty certain"); self.say("never certainty")
         self.assertEqual(self.say("confirm clear research solar clear certainty")["tool"],"research.certainty")
+class Doors26(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_pension_lifecycle(self):
+        self.assertEqual(self.say("pension travel 20000")["tool"], "money.pension")
+        self.assertEqual(self.say("pension travel 20000")["tool"], "money.dedupe")
+        r = self.say("received pension travel 2000")
+        self.assertEqual(r["tool"], "money.pension_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received pension travel 19000")["tool"], "money.refused")
+        self.say("received pension travel")
+        self.assertEqual(self.say("received pension travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("pension travel 20000")["tool"], "money.pension")
+        self.say("undo pension travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["pension_remaining_total"], 0)
+        self.say("forget pension travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["pensions"], []); self.assertEqual(mm["current"], 100000)
+    def test_pension_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("pension travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase pension travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("pension pending while under floor" in c for c in life["conflicts"]))
+    def test_research_freshness(self):
+        self.say("research solar")
+        r = self.say("research solar freshness stale")
+        self.assertEqual(r["tool"], "research.freshness")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_freshnesses"], {"stale": 1})
+        self.assertEqual(self.say("research solar freshness stale")["tool"], "research.dedupe")
+        self.say("research solar clear freshness")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_freshnesses"], {})
+        self.say("undo freshness")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_freshnesses"], {"stale": 1})
+        self.say("research solar freshness clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_freshnesses"], {})
+        self.say("undo freshness stale")
+        self.say("forget freshness stale")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_freshnesses"], {})
+    def test_freshness_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "freshness": "aging", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["freshness"], "aging")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["freshness"], "aging")
+    def test_elbow(self):
+        self.assertEqual(self.say("elbow 28cm")["tool"], "health.elbow")
+        self.assertEqual(self.say("elbow 28cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("elbow 28.5cm")["tool"], "health.elbow")
+        self.assertEqual(self.say("elbow 10cm")["tool"], "health.refused")
+        self.assertEqual(self.say("elbow 60cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["elbow_latest_cm"], 28.5); self.assertEqual(h["elbow_avg_recent_cm"], 28.2)
+        self.say("undo elbow 28.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["elbow_latest_cm"], 28.0)
+        self.say("forget elbow")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["elbow_latest_cm"])
+    def test_task_stage(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha stage active")["tool"], "life.task_stage")
+        self.say("task beta stage draft")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["stage_counts"], {"active": 1, "draft": 1})
+        self.assertTrue(any("active stage first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear stage")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["stage_counts"], {"draft": 1})
+        self.say("undo task stage alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["stage_counts"], {"active": 1, "draft": 1})
+        self.say("forget stage active")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["stage_counts"], {"draft": 1})
+    def test_rule_guards_doors26(self):
+        self.say("never pension")
+        self.assertEqual(self.say("pension travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm pension pension travel 20000")["tool"], "money.pension")
+        self.say("never received")
+        self.assertEqual(self.say("received pension travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received pension travel")["tool"], "money.pension_received")
+        self.say("research solar"); self.say("never freshness")
+        self.assertEqual(self.say("research solar freshness stale")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm freshness research solar freshness stale")["tool"], "research.freshness")
+        self.say("never elbow")
+        self.assertEqual(self.say("elbow 28cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm elbow elbow 28cm")["tool"], "health.elbow")
+        self.say("add task alpha"); self.say("never stage")
+        self.assertEqual(self.say("task alpha stage active")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm stage task alpha stage active")["tool"], "life.task_stage")
+    def test_sanitize_doors26_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "elbow", "text": "elbow 28cm", "value": 29, "id": "abcd1234"},
+                       {"kind": "elbow", "text": "elbow 28cm", "value": 28, "id": "abcd5678"},
+                       {"kind": "elbow", "text": "elbow 28cm", "value": 28, "id": "abcd9012"},
+                       {"kind": "elbow", "text": "elbow 10cm", "value": 10, "id": "abcd3456"}],
+            "money": [{"kind": "pension", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "pension", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "freshness": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "stage": "huge"}, {"text": "beta", "stage": "active"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["pensions"]), 1)
+        self.assertEqual(mm["pensions"][0]["label"], "travel")
+        self.assertEqual(mm["pensions"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["freshness"], "")
+        self.assertEqual(me["tasks"][0]["stage"], ""); self.assertEqual(me["tasks"][1]["stage"], "active")
+    def test_compound_doors26_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("pension travel 20000 and expense x 5", "pension travel",
+                    "research solar freshness huge", "research solar freshness stale and cancel it",
+                    "elbow 28cm and slept 5 hours", "task alpha stage huge",
+                    "task alpha stage active tomorrow", "received pension travel tomorrow",
+                    "elbow 28.55cm", "elbow 28.5cm tomorrow", "she elbow 28cm",
+                    "research solar not freshness stale", "task alpha not stage active",
+                    "pension travel 20000?", "research solar freshness stale?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_pension_guard(self):
+        self.say("pension travel 20000"); self.say("never pension")
+        self.assertEqual(self.say("drop pension travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm pension drop pension travel")["tool"], "money.pension_drop")
+        self.say("undo pension")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["pension_remaining_total"], 20000)
+
+
+
+
+
+
+
+
+
+
+class Doors26Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_reserved_cross_kind_pension(self):
+        self.assertEqual(self.say("pension allowance 20000")["tool"], "money.refused")
+        self.assertEqual(self.say("allowance pension travel 20000")["tool"], "money.refused")
+        self.assertEqual(self.say("bonus pension travel 20000")["tool"], "money.refused")
+    def test_forget_received_pension(self):
+        self.say("pension travel 20000"); self.say("received pension travel 2000")
+        self.say("forget received pension travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["pensions"], [])
+    def test_confirm_clear_set_blocked(self):
+        self.say("research clear solar"); self.say("never freshness")
+        self.assertEqual(self.say("confirm clear research clear solar freshness stale")["tool"], "rules.blocked")
+        self.setUp(); self.say("add task clear alpha"); self.say("never stage")
+        self.assertEqual(self.say("confirm clear task clear alpha stage active")["tool"], "rules.blocked")
+        self.setUp(); self.say("research solar"); self.say("research solar freshness fresh"); self.say("never freshness")
+        self.assertEqual(self.say("confirm clear research solar clear freshness")["tool"], "research.freshness")
