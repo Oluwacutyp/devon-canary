@@ -6195,6 +6195,293 @@ def tool_browser(url):
                       for l in page["links"][:8])
     return (f"[{status}] {page['title']} ({final})\n{page['text'][:1800]}"
             + (f"\nLinks: {links}" if links else ""))
+
+# --- DX + DI: developer surface + design/data intelligence (owner 09:08) ---
+# API keys: raw shown once, only SHA-256 stored, scoped read/write, revocable.
+# Webhooks: HMAC-SHA256 signed, SSRF-guarded, delivery log per user.
+# Docs: generated from the live tool registry + doors + born tools.
+# Traces/insights: from the user's real home data, never invented.
+# Design: tokens parsed from the live CSS :root, components checked present.
+_webhook_sender = None
+_DEV_EVENTS = ["task.created", "artifact.saved", "note.saved", "webhook.test"]
+_DEV_READ = {"whoami", "state", "memory", "calc", "weather", "news",
+             "research", "fetch", "github.repos", "github.issues", "born"}
+def _dev_me(home, scope):
+    me = home.setdefault("scopes", {}).setdefault(scope, _blank())
+    for k, v in _blank().items(): me.setdefault(k, v)
+    for k in ("api_keys", "webhooks", "webhook_deliveries", "traces"):
+        me.setdefault(k, [])
+    return me
+def _trace(me, kind, ok, ms=0, detail=""):
+    me.setdefault("traces", []).append(
+        {"t": _stamp(), "kind": str(kind)[:60], "ok": bool(ok),
+         "ms": int(ms), "detail": str(detail)[:160]})
+    me["traces"] = me["traces"][-200:]
+def _key_row(r):
+    return {"id": r["id"], "name": r["name"], "prefix": r["prefix"],
+            "scopes": r.get("scopes", []), "created": r.get("created", ""),
+            "last_used": r.get("last_used", ""), "revoked": bool(r.get("revoked"))}
+def _hook_row(r):
+    return {"id": r["id"], "url": r["url"], "events": r.get("events", []),
+            "created": r.get("created", ""),
+            "secret_hint": "whsec_…" + r.get("secret", "")[-4:]}
+def _send_webhook(url, body, headers):
+    if _webhook_sender is not None:
+        return _webhook_sender(url, body, headers)
+    _public_url_guard(url)
+    req = urllib.request.Request(url, data=body.encode(),
+        headers={"content-type": "application/json", **headers}, method="POST")
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(req, timeout=5) as r: return r.status
+    except urllib.error.HTTPError as e: return e.code
+def _fire_webhooks(me, event, data):
+    out = []
+    for hook in me.get("webhooks") or []:
+        if event not in (hook.get("events") or []): continue
+        body = canon({"event": event, "t": _stamp(), "data": data})
+        sig = "sha256=" + hmac.new(hook["secret"].encode(),
+                                   body.encode(), hashlib.sha256).hexdigest()
+        t0 = time.time()
+        try: status = int(_send_webhook(hook["url"], body,
+                                         {"x-devon-signature": sig,
+                                          "x-devon-event": event}))
+        except Exception: status = 0
+        row = {"t": _stamp(), "event": event, "url": hook["url"],
+               "status": status, "ms": int((time.time() - t0) * 1000),
+               "webhook_id": hook["id"]}
+        me.setdefault("webhook_deliveries", []).append(row)
+        me["webhook_deliveries"] = me["webhook_deliveries"][-100:]
+        out.append(row)
+    return out
+def _dev_docs(me):
+    reg = _tool_registry(me, False)
+    tools = [{"name": n, "desc": d,
+              "kind": _TOOL_META.get(n, ("read", {}))[0],
+              "args": sorted(_TOOL_META.get(n, ("read", {}))[1])}
+             for n, (d, _f) in sorted(reg.items())]
+    born = [{"name": n, "purpose": (v or {}).get("purpose", "")}
+            for n, v in sorted((me.get("born_tools") or {}).items())]
+    endpoints = [
+        {"method": "POST", "path": "/api/v1/call",
+         "desc": "call a tool/method with your API key (Bearer dvk_…)"},
+        {"method": "POST", "path": "/api/dev",
+         "desc": "keys, webhooks, docs, traces, insights, design (session)"},
+        {"method": "POST", "path": "/api/chat", "desc": "talk to Devon"},
+        {"method": "GET", "path": "/api/state", "desc": "your home state"},
+        {"method": "GET", "path": "/api/health", "desc": "build/brain health"},
+        {"method": "GET", "path": "/api/catalog", "desc": "organ registry"}]
+    base = "https://devon-canary-camdj.sprites.app"
+    snippets = {
+      "curl": "curl -X POST " + base + "/api/v1/call \\\n"
+              "  -H 'Authorization: Bearer dvk_YOUR_KEY' \\\n"
+              "  -H 'content-type: application/json' \\\n"
+              "  -d '{\"method\":\"tasks.add\",\"args\":{\"text\":\"ship it\"}}'",
+      "python": "import requests\n"
+                "r = requests.post('" + base + "/api/v1/call',\n"
+                "  headers={'Authorization': 'Bearer dvk_YOUR_KEY'},\n"
+                "  json={'method': 'calc', 'args': {'expr': '2+3'}})\n"
+                "print(r.json())",
+      "javascript": "const r = await fetch('" + base + "/api/v1/call', {\n"
+                    "  method: 'POST',\n"
+                    "  headers: {'Authorization': 'Bearer dvk_YOUR_KEY',\n"
+                    "            'content-type': 'application/json'},\n"
+                    "  body: JSON.stringify({method: 'memory', args: {}})});\n"
+                    "console.log(await r.json());"}
+    return {"tools": tools, "born_tools": born,
+            "doors": sorted(DOORS), "events": _DEV_EVENTS,
+            "endpoints": endpoints, "snippets": snippets,
+            "auth": "Authorization: Bearer dvk_… (create a key below; "
+                    "raw key shown once, only its hash is stored)",
+            "webhook_signing": "x-devon-signature: sha256=HMAC(secret, body)"}
+def _dev_insights(me):
+    traces = me.get("traces") or []
+    facts = [_fact_text(f) for f in _fact_list(me)]
+    nodes = ([{"id": "you", "label": (me.get("identity") or {}).get("name") or "you",
+               "kind": "identity"}] +
+             [{"id": "fact%d" % i, "label": f[:60], "kind": "fact"}
+              for i, f in enumerate(facts[:30])] +
+             [{"id": "task%d" % i, "label": str(t.get("text", ""))[:60],
+               "kind": "task"} for i, t in enumerate((me.get("tasks") or [])[:20])])
+    edges = [{"from": "you", "to": n["id"]} for n in nodes[1:]]
+    jobs = me.get("jobs") or []
+    return {"usage": {"api_calls": sum(1 for t in traces if t["kind"].startswith("api.")),
+                      "traces": len(traces),
+                      "chats": len(_ensure_chats(me)),
+                      "messages": sum(len(c.get("messages") or [])
+                                      for c in _ensure_chats(me)),
+                      "jobs": len(jobs), "artifacts": len(me.get("artifacts") or [])},
+            "tasks": {"open": sum(1 for t in me.get("tasks") or [] if not t.get("done")),
+                      "done": sum(1 for t in me.get("tasks") or [] if t.get("done"))},
+            "memory": {"facts": len(facts),
+                       "identity_fields": sorted((me.get("identity") or {}).keys())},
+            "memory_graph": {"nodes": nodes, "edges": edges},
+            "errors": {"total": sum(1 for t in traces if not t["ok"]),
+                       "recent": [t for t in traces if not t["ok"]][-5:]},
+            "wallet_coins": (me.get("wallet") or {}).get("balance"),
+            "note": "computed from your home only; nothing leaves it"}
+def _dev_design():
+    m = re.search(r":root\{([^}]+)\}", HTML)
+    tokens = {}
+    if m:
+        for part in m.group(1).split(";"):
+            if ":" in part:
+                k, v = part.split(":", 1); tokens[k.strip()] = v.strip()
+    comps = []
+    for name, cls in (("button", "button{"), ("card", ".card{"),
+                      ("chip", ".chip{"), ("navbtn", ".navbtn{"),
+                      ("door", ".door{"), ("suggest", ".suggest{"),
+                      ("tabbtn", ".tabbtn{"), ("mini", ".mini{")):
+        comps.append({"name": name, "present": cls in HTML,
+                      "tap_min_px": 40})
+    return {"tokens": tokens, "components": comps,
+            "a11y": {"focus_visible": ":focus-visible" in HTML,
+                     "reduced_motion": "prefers-reduced-motion" in HTML,
+                     "aria_live_chat": 'aria-live="polite"' in HTML,
+                     "skip_link": 'class="skiplink"' in HTML,
+                     "tap_targets_min_px": 40},
+            "i18n": {"rtl_languages": ["ar", "he", "fa", "ur"],
+                     "dir_switch": "document.documentElement.dir" in HTML,
+                     "lang_switch": "document.documentElement.lang" in HTML}}
+def dev_action(action, session="", owner_key="", name="", scopes=None,
+               key_id="", url="", events=None, webhook_id="", message=""):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _dev_me(home, scope)
+        if action == "create_key":
+            raw = "dvk_" + secrets.token_urlsafe(24)
+            sc = [s for s in (scopes or ["read", "write"])
+                  if s in ("read", "write")] or ["read"]
+            row = {"id": secrets.token_hex(6), "name": str(name or "key")[:40],
+                   "prefix": raw[:12],
+                   "hash": hashlib.sha256(raw.encode()).hexdigest(),
+                   "scopes": sc, "created": _stamp(), "last_used": "",
+                   "revoked": False}
+            me["api_keys"] = (me["api_keys"] + [row])[-20:]
+            _trace(me, "dev.create_key", True, detail=row["name"])
+            save_home(home)
+            return {"ok": True, "api_key": raw, "key": _key_row(row),
+                    "note": "shown once — store it now"}
+        if action == "list_keys":
+            return {"ok": True, "keys": [_key_row(r) for r in me["api_keys"]]}
+        if action == "revoke_key":
+            hit = False
+            for r in me["api_keys"]:
+                if r["id"] == key_id: r["revoked"] = True; hit = True
+            save_home(home)
+            return {"ok": hit, "keys": [_key_row(r) for r in me["api_keys"]]}
+        if action == "create_webhook":
+            u = str(url or "")
+            if not u.startswith("https://") and _webhook_sender is None:
+                raise ValueError("webhook URL must be https")
+            if _webhook_sender is None:
+                _public_url_guard(u)  # SSRF: public hosts only
+            elif re.search(r"://(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|localhost)", u):
+                raise ValueError("webhook refused: non-public address")
+            ev = [e for e in (events or []) if e in _DEV_EVENTS]
+            if not ev: raise ValueError("pick at least one known event")
+            row = {"id": secrets.token_hex(6), "url": u[:300], "events": ev,
+                   "secret": "whsec_" + secrets.token_urlsafe(24),
+                   "created": _stamp()}
+            me["webhooks"] = (me["webhooks"] + [row])[-10:]
+            save_home(home)
+            return {"ok": True, "webhook": _hook_row(row),
+                    "secret": row["secret"],
+                    "note": "signing secret shown once"}
+        if action == "list_webhooks":
+            return {"ok": True,
+                    "webhooks": [_hook_row(r) for r in me["webhooks"]],
+                    "events": _DEV_EVENTS}
+        if action == "delete_webhook":
+            me["webhooks"] = [r for r in me["webhooks"] if r["id"] != webhook_id]
+            save_home(home)
+            return {"ok": True,
+                    "webhooks": [_hook_row(r) for r in me["webhooks"]]}
+        if action == "test_webhook":
+            hook = next((r for r in me["webhooks"] if r["id"] == webhook_id), None)
+            if not hook: raise ValueError("no such webhook")
+            saved = hook["events"]; hook["events"] = ["webhook.test"]
+            try: out = _fire_webhooks(me, "webhook.test",
+                                      {"hello": "from Devon"})
+            finally: hook["events"] = saved
+            save_home(home)
+            return {"ok": bool(out), "deliveries": out}
+        if action == "deliveries":
+            return {"ok": True,
+                    "deliveries": list(reversed(me["webhook_deliveries"][-30:]))}
+        if action == "docs": return {"ok": True, **_dev_docs(me)}
+        if action == "traces":
+            return {"ok": True, "traces": list(reversed(me["traces"][-50:]))}
+        if action == "insights":
+            return {"ok": True, "insights": _dev_insights(me)}
+        if action == "design": return {"ok": True, "design": _dev_design()}
+        if action == "telemetry":
+            _trace(me, "client_error", False, detail=str(message)[:160])
+            save_home(home); return {"ok": True, "recorded": True}
+        if action == "overview":
+            return {"ok": True, "keys": [_key_row(r) for r in me["api_keys"]],
+                    "webhooks": [_hook_row(r) for r in me["webhooks"]],
+                    "events": _DEV_EVENTS, "docs": _dev_docs(me),
+                    "insights": _dev_insights(me), "design": _dev_design(),
+                    "traces": list(reversed(me["traces"][-30:])),
+                    "deliveries": list(reversed(me["webhook_deliveries"][-20:]))}
+        raise ValueError("unknown dev action " + str(action))
+def dev_api_call(api_key, method, args=None):
+    """Public API: Bearer dvk_ key -> tool/method in that user's home."""
+    args = args if isinstance(args, dict) else {}
+    method = str(method or "")
+    digest = hashlib.sha256(str(api_key or "").encode()).hexdigest()
+    with _home_lock:
+        home = load_home()
+        for scope, me0 in (home.get("scopes") or {}).items():
+            if not isinstance(me0, dict): continue
+            for row in me0.get("api_keys") or []:
+                if row.get("revoked"): continue
+                if not hmac.compare_digest(str(row.get("hash", "")), digest):
+                    continue
+                me = _dev_me(home, scope)
+                need = "read" if method in _DEV_READ else "write"
+                if need not in (row.get("scopes") or []):
+                    _trace(me, "api." + method, False,
+                           detail="scope denied")
+                    save_home(home)
+                    return {"ok": False,
+                            "error": "key lacks " + need + " scope"}
+                row["last_used"] = _stamp(); t0 = time.time()
+                try:
+                    if method == "whoami":
+                        result = {"scope": "owner" if scope == "owner" else
+                                  "user" if scope.startswith("user:") else "guest",
+                                  "key": row["name"], "scopes": row["scopes"]}
+                    elif method == "state":
+                        result = {"tasks_open": sum(
+                            1 for t in me.get("tasks") or [] if not t.get("done")),
+                            "facts": len(_fact_list(me)),
+                            "artifacts": len(me.get("artifacts") or []),
+                            "wallet_coins": (me.get("wallet") or {}).get("balance")}
+                    else:
+                        reg = _tool_registry(me, scope == "owner")
+                        if method not in reg:
+                            raise ValueError("unknown method " + method)
+                        result = {"result": str(reg[method][1](args))[:4000]}
+                except Exception as e:
+                    _trace(me, "api." + method, False,
+                           int((time.time() - t0) * 1000), str(e))
+                    save_home(home)
+                    return {"ok": False, "error": str(e)[:200]}
+                _trace(me, "api." + method, True,
+                       int((time.time() - t0) * 1000))
+                event = {"tasks.add": "task.created",
+                         "notes.add": "note.saved",
+                         "artifact.save": "artifact.saved"}.get(method)
+                if event:
+                    _fire_webhooks(me, event, {"method": method,
+                                               "args": {k: str(v)[:120]
+                                                        for k, v in args.items()}})
+                save_home(home)
+                return {"ok": True, "method": method, **result}
+    return {"ok": False, "error": "invalid or revoked API key"}
+
 def manifest():
     return {"name": "Devon — personal agent", "short_name": "Devon",
             "id": "/", "start_url": "/", "scope": "/",
@@ -6845,7 +7132,19 @@ body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
  .arc{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
  .bar{grid-template-columns:40px 40px 40px 40px minmax(0,1fr) auto;padding:7px}
 }
-/* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}html[data-boot="chat"] #page-chat{display:block}html[data-boot="chat"] .page:not(#page-chat){display:none}html[data-boot="search"] #page-search{display:block}html[data-boot="search"] .page:not(#page-search){display:none}html[data-boot="artifacts"] #page-artifacts{display:block}html[data-boot="artifacts"] .page:not(#page-artifacts){display:none}html[data-boot="tasks"] #page-tasks{display:block}html[data-boot="tasks"] .page:not(#page-tasks){display:none}html[data-boot="memory"] #page-memory{display:block}html[data-boot="memory"] .page:not(#page-memory){display:none}html[data-boot="notes"] #page-notes{display:block}html[data-boot="notes"] .page:not(#page-notes){display:none}html[data-boot="settings"] #page-settings{display:block}html[data-boot="settings"] .page:not(#page-settings){display:none}html[data-boot="account"] #page-account{display:block}html[data-boot="account"] .page:not(#page-account){display:none}html[data-boot="browser"] #page-browser{display:block}html[data-boot="browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}</style></head><body>
+/* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}html[data-boot="chat"] #page-chat{display:block}html[data-boot="chat"] .page:not(#page-chat){display:none}html[data-boot="search"] #page-search{display:block}html[data-boot="search"] .page:not(#page-search){display:none}html[data-boot="artifacts"] #page-artifacts{display:block}html[data-boot="artifacts"] .page:not(#page-artifacts){display:none}html[data-boot="tasks"] #page-tasks{display:block}html[data-boot="tasks"] .page:not(#page-tasks){display:none}html[data-boot="memory"] #page-memory{display:block}html[data-boot="memory"] .page:not(#page-memory){display:none}html[data-boot="notes"] #page-notes{display:block}html[data-boot="notes"] .page:not(#page-notes){display:none}html[data-boot="settings"] #page-settings{display:block}html[data-boot="settings"] .page:not(#page-settings){display:none}html[data-boot="account"] #page-account{display:block}html[data-boot="account"] .page:not(#page-account){display:none}html[data-boot="browser"] #page-browser{display:block}html[data-boot="browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}
+/* dx-di-v1 */
+.skiplink{position:absolute;left:-999px;top:8px;z-index:99;background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
+.skiplink:focus{left:8px}
+.devgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start;margin:12px 0}
+.devstat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px}
+.devstat b{display:block;font-size:24px}.devstat span{font-size:12px;color:#c4b5fd;text-transform:uppercase;letter-spacing:.08em}
+body.light .devstat{background:rgba(255,255,255,.85)}body.light .devstat span{color:#5b21b6}
+pre.code{background:rgba(10,6,24,.65);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.55;color:#ddd6fe;white-space:pre}
+body.light pre.code{background:#1e1b4b;color:#ede9fe}
+.swatch{display:inline-block;width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.35);vertical-align:middle;margin-right:8px}
+[dir="rtl"] .navbtn{text-align:right}[dir="rtl"] .you{align-self:flex-start}[dir="rtl"] .devon{align-self:flex-end}
+</style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
@@ -6871,6 +7170,7 @@ body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
 <button class="navbtn" data-page="memory" type="button">🧠 <span class="nl">Memory &amp; journal</span></button>
 <button class="navbtn" data-page="notes" type="button">📝 <span class="nl">Notes</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
+<button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
 <button class="navbtn" data-page="account" type="button">👤 <span class="nl">Account</span></button>
 </div>
@@ -6880,7 +7180,7 @@ body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
 </div>
 </aside>
 <div id="scrim" aria-hidden="true"></div>
-<div class="wrap"><div id="offline" role="alert">You are offline — drafts are kept here; Devon will answer when you reconnect.</div>
+<a class="skiplink" href="#main">Skip to content</a><div class="wrap" id="main"><div id="offline" role="alert">You are offline — drafts are kept here; Devon will answer when you reconnect.</div>
 <nav><button class="smallbtn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
 <button class="smallbtn" id="backbtn" type="button" hidden>← Landing</button>
 <span id="crumb"><span class="logo"><i></i>DEVON</span><span class="sep">/</span><span id="crumbpage">Home</span></span><span class="live" id="brainpill">waking…</span>
@@ -6978,6 +7278,9 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
 <section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
+<section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
+<p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
+<div id="devout"><p class="muted">Loading your developer home…</p></div></section></section>
 <section class="page" id="page-account"><section class="card"><h2>Account</h2>
 <div class="acct" id="acct"></div><div id="devices"></div>
 <p class="muted">Guest home, chats, memory and artifacts migrate into your account when you register — nothing is lost.</p>
@@ -8397,10 +8700,102 @@ document.getElementById("browser-clear").onclick=async()=>{
  catch(e){toast(e.message)}};
 
 
+
+// --- DX + DI page: keys/webhooks/docs/traces/insights/design, all live ---
+let _devBusy=false;
+async function renderDev(){
+ const el=document.getElementById("devout");if(!el||_devBusy)return;_devBusy=true;
+ try{
+  const d=await apiPost("/api/dev",{action:"overview"});
+  const ins=d.insights,docs=d.docs,des=d.design;
+  const stat=(v,l)=>'<div class="devstat"><b>'+esc(String(v))+'</b><span>'+esc(l)+'</span></div>';
+  let h='<div class="devgrid">'+stat(ins.usage.api_calls,"api calls")+stat(ins.usage.messages,"messages")
+   +stat(ins.usage.jobs,"jobs finished")+stat(ins.tasks.open,"open tasks")
+   +stat(ins.memory.facts,"facts remembered")+stat(ins.errors.total,"errors traced")+'</div>';
+  h+='<h3>API keys</h3><div class="bar"><input id="devkeyname" placeholder="Key name (e.g. ci)" aria-label="API key name" style="flex:1">'
+   +'<select id="devkeyscope" aria-label="Key scope"><option value="read,write">read + write</option><option value="read">read only</option></select>'
+   +'<button id="devkeymake" type="button">Create key</button></div><div id="devkeynew"></div>'
+   +(d.keys.map(k=>'<div class="item"><b>'+esc(k.name)+'</b> <span class="muted">'+esc(k.prefix)+'… · '+esc(k.scopes.join("+"))
+     +(k.revoked?' · revoked':'')+(k.last_used?' · used '+esc(k.last_used):'')+'</span>'
+     +(k.revoked?'':' <button class="mini" data-revoke="'+esc(k.id)+'" type="button">Revoke</button>')+'</div>').join("")
+     ||'<p class="muted">No keys yet — create one to call Devon from your code.</p>');
+  h+='<h3>Webhooks</h3><div class="bar"><input id="devhookurl" placeholder="https://your-server.example/hook" aria-label="Webhook URL" style="flex:1">'
+   +'<select id="devhookevent" aria-label="Webhook event">'+d.events.map(e=>'<option>'+esc(e)+'</option>').join("")+'</select>'
+   +'<button id="devhookmake" type="button">Add webhook</button></div><div id="devhooknew"></div>'
+   +(d.webhooks.map(w=>'<div class="item"><b>'+esc(w.events.join(", "))+'</b> <span class="muted">'+esc(w.url)+' · '+esc(w.secret_hint)+'</span>'
+     +' <button class="mini" data-hooktest="'+esc(w.id)+'" type="button">Send test</button>'
+     +' <button class="mini" data-hookdel="'+esc(w.id)+'" type="button">Delete</button></div>').join("")
+     ||'<p class="muted">No webhooks — add one and Devon will POST signed events to you.</p>')
+   +(d.deliveries.length?'<p class="muted">Deliveries: '+d.deliveries.slice(0,5).map(x=>esc(x.event)+' → '+x.status).join(" · ")+'</p>':"");
+  h+='<h3>API docs — live registry</h3><p class="muted">'+esc(docs.auth)+'<br>'+esc(docs.webhook_signing)+'</p>'
+   +docs.endpoints.map(e=>'<div class="item"><b>'+esc(e.method)+' '+esc(e.path)+'</b> <span class="muted">'+esc(e.desc)+'</span></div>').join("")
+   +'<div class="rowbtns">'+["curl","python","javascript"].map(l=>'<button class="mini" data-snip="'+l+'" type="button">'+l+'</button>').join("")+'</div>'
+   +'<pre class="code" id="devsnip">'+esc(docs.snippets.curl)+'</pre>'
+   +'<h4>Tools ('+docs.tools.length+')</h4>'+docs.tools.map(t=>'<div class="item"><b>'+esc(t.name)+'</b> <span class="muted">'+esc(t.kind)
+     +(t.args.length?' · args '+esc(t.args.join(", ")):'')+' — '+esc(t.desc)+'</span></div>').join("")
+   +(docs.born_tools.length?'<h4>Your born tools</h4>'+docs.born_tools.map(b=>'<div class="item"><b>'+esc(b.name)+'</b> <span class="muted">'+esc(b.purpose)+'</span></div>').join(""):"")
+   +'<p class="muted">Doors: '+esc(docs.doors.join(" · "))+'</p>';
+  h+='<h3>Memory graph</h3><p class="muted">'+ins.memory_graph.nodes.length+' nodes · '
+   +ins.memory_graph.edges.length+' edges — '+esc(ins.memory_graph.nodes.slice(0,8).map(n=>n.label).join(" · ")||"teach Devon something first")+'</p>';
+  h+='<h3>Traces</h3>'+(d.traces.slice(0,10).map(t=>'<div class="item">'+(t.ok?"✓":"✗")+' <b>'+esc(t.kind)+'</b> <span class="muted">'
+     +esc(t.t)+' · '+t.ms+'ms'+(t.detail?' · '+esc(t.detail):"")+'</span></div>').join("")
+     ||'<p class="muted">No traces yet — API calls and errors land here.</p>');
+  h+='<h3>Design system</h3>'+Object.entries(des.tokens).filter(([k])=>k.startsWith("--")&&String(des.tokens[k]).startsWith("#"))
+     .map(([k,v])=>'<div class="item"><span class="swatch" style="background:'+esc(v)+'"></span><b>'+esc(k)+'</b> <span class="muted">'+esc(v)+'</span></div>').join("")
+   +'<p class="muted">Components: '+des.components.map(c=>esc(c.name)+(c.present?" ✓":" ✗")).join(" · ")
+   +'<br>Accessibility: focus-visible '+(des.a11y.focus_visible?"✓":"✗")+' · reduced-motion '+(des.a11y.reduced_motion?"✓":"✗")
+   +' · skip link '+(des.a11y.skip_link?"✓":"✗")+' · tap targets ≥'+des.a11y.tap_targets_min_px+'px'
+   +'<br>i18n: RTL for '+esc(des.i18n.rtl_languages.join(", "))+' · dir/lang switch '+(des.i18n.dir_switch&&des.i18n.lang_switch?"✓":"✗")+'</p>'
+   +'<label class="item"><input type="checkbox" id="devtelemetry" '+(localStorage.getItem("devon-telemetry")==="on"?"checked":"")
+   +'> Share anonymous error traces with my own Devon home (opt-in, off by default)</label>';
+  el.innerHTML=h;
+  el.querySelectorAll("[data-snip]").forEach(b=>b.onclick=()=>{
+   document.getElementById("devsnip").textContent=docs.snippets[b.dataset.snip]});
+  const km=document.getElementById("devkeymake");
+  if(km)km.onclick=async()=>{try{
+   const r=await apiPost("/api/dev",{action:"create_key",
+    name:document.getElementById("devkeyname").value||"key",
+    scopes:document.getElementById("devkeyscope").value.split(",")});
+   document.getElementById("devkeynew").innerHTML=
+    '<pre class="code">'+esc(r.api_key)+'</pre><p class="muted">'+esc(r.note)+'</p>';
+   toast("Key created — copy it now");setTimeout(renderDev,4000);
+  }catch(e){toast(e.message)}};
+  el.querySelectorAll("[data-revoke]").forEach(b=>b.onclick=async()=>{
+   await apiPost("/api/dev",{action:"revoke_key",key_id:b.dataset.revoke});renderDev()});
+  const hm=document.getElementById("devhookmake");
+  if(hm)hm.onclick=async()=>{try{
+   const r=await apiPost("/api/dev",{action:"create_webhook",
+    url:document.getElementById("devhookurl").value,
+    events:[document.getElementById("devhookevent").value]});
+   document.getElementById("devhooknew").innerHTML=
+    '<pre class="code">'+esc(r.secret)+'</pre><p class="muted">'+esc(r.note)+'</p>';
+   toast("Webhook added");setTimeout(renderDev,4000);
+  }catch(e){toast(e.message)}};
+  el.querySelectorAll("[data-hooktest]").forEach(b=>b.onclick=async()=>{
+   const r=await apiPost("/api/dev",{action:"test_webhook",webhook_id:b.dataset.hooktest});
+   toast("Test delivery → "+((r.deliveries[0]||{}).status??"failed"));renderDev()});
+  el.querySelectorAll("[data-hookdel]").forEach(b=>b.onclick=async()=>{
+   await apiPost("/api/dev",{action:"delete_webhook",webhook_id:b.dataset.hookdel});renderDev()});
+  const tg=document.getElementById("devtelemetry");
+  if(tg)tg.onchange=()=>localStorage.setItem("devon-telemetry",tg.checked?"on":"off");
+ }catch(e){el.innerHTML='<p class="muted">Developer home failed to load: '+esc(e.message)
+   +' <button class="mini" type="button" onclick="renderDev()">Retry</button></p>'}
+ finally{_devBusy=false}
+}
+// Error boundary: honest surface + opt-in telemetry to your own home only.
+window.addEventListener("error",e=>{
+ try{if(localStorage.getItem("devon-telemetry")==="on")
+  apiPost("/api/dev",{action:"telemetry",message:String(e.message||"error").slice(0,160)}).catch(()=>{});
+ }catch(_){}});
+window.addEventListener("unhandledrejection",e=>{
+ try{if(localStorage.getItem("devon-telemetry")==="on")
+  apiPost("/api/dev",{action:"telemetry",message:String((e.reason&&e.reason.message)||e.reason||"rejection").slice(0,160)}).catch(()=>{});
+ }catch(_){}});
+
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1};
+ notes:1,settings:1,account:1,browser:1,developer:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -8427,7 +8822,7 @@ const _showPage=showPage;
 showPage=function(name,fromHash){
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
@@ -8618,7 +9013,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13",
-                             "system_organs": "schedules+goals+calendar+import+activity-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm","background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "system_organs": "schedules+goals+calendar+import+activity-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -8793,6 +9188,19 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, telegram_webhook(
                     path.rsplit("/", 1)[-1],
                     self.headers.get("x-telegram-bot-api-secret-token", ""), d))
+            elif path == "/api/dev":
+                self._json(200, dev_action(d.get("action", ""),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("name", ""), d.get("scopes"),
+                           d.get("key_id", ""), d.get("url", ""),
+                           d.get("events"), d.get("webhook_id", ""),
+                           d.get("message", "")))
+            elif path == "/api/v1/call":
+                auth = self.headers.get("authorization", "")
+                key = auth[7:] if auth.lower().startswith("bearer ") else d.get("api_key", "")
+                out = dev_api_call(key, d.get("method", ""), d.get("args"))
+                self._json(200 if out.get("ok") else 401, out)
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
