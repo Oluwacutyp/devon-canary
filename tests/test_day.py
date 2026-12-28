@@ -88,8 +88,14 @@ class BreakerDay(unittest.TestCase):
     def setUp(self):
         if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
     def test_guest_cannot_birth_ship(self):
-        r = app.chat("build a language census tool")
-        self.assertEqual(r["tool"], "devon.birth.refused-guest")
+        # Ship/PR through owner connector stays owner-only; own-disk
+        # birth into the guest's own scope is the tool-birth beat.
+        r = app.chat("build a language census tool and ship a PR")
+        self.assertEqual(r["tool"], "devon.birth.refused-guest-ship")
+        # compound composes: born own-disk, ship refused by name
+        self.assertEqual([t["slug"] for t in r["state"]["tools"]],
+                         ["language_census"])
+        self.assertIn("Ship refused", r["reply"])
     def test_rule_bypass_slots100_and_paraphrase(self):
         sid = app.chat("never spend on slots")["state"]["session"]
         self.assertEqual(app.chat("slots100", sid)["tool"], "rules.blocked")

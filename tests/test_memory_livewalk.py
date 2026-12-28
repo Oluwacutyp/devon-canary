@@ -56,7 +56,7 @@ class FakeSprite:
         if url.endswith("/api/health"):
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": self.exact, "build_stamp": "configured", "connector": "gateway",
-                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v1"}
+                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v2-toolbirth"}
         elif "/api/state" in url:
             body = app.personal_state(url.split("session=")[1])
         elif url.endswith("/api/chat"):
@@ -70,8 +70,26 @@ class LiveWalk(unittest.TestCase):
     def setUp(self):
         if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
     def test_walk_passes_on_exact_build(self):
-        r = live_walk.run_walk("https://sprite.example", SHA,
-                               opener=FakeSprite(), nonce="t1")
+        # Health claims non-mock, so the in-process app must too, and
+        # the walk now asserts connector_fresh: stub gh with fresh
+        # repo data (fixture data must fail the walk, not pass it).
+        old_mock, old_gh = app.MOCK, app.gh
+        app.MOCK = False
+        import datetime as _dt
+        _now = _dt.datetime.now(_dt.timezone.utc).isoformat()
+        app.gh = lambda path: [
+            {"full_name": "a/fresh", "language": "Python",
+             "pushed_at": _now, "open_issues_count": 0,
+             "stargazers_count": 5, "forks_count": 1, "private": False},
+            {"full_name": "a/old", "language": "Rust",
+             "pushed_at": "2020-01-01T00:00:00+00:00",
+             "open_issues_count": 9, "stargazers_count": 0,
+             "forks_count": 0, "private": False}]
+        try:
+            r = live_walk.run_walk("https://sprite.example", SHA,
+                                   opener=FakeSprite(), nonce="t1")
+        finally:
+            app.MOCK, app.gh = old_mock, old_gh
         self.assertEqual(r["verdict"], "pass", r["beats"])
         self.assertTrue(r["live_proven"]); self.assertEqual(len(r["receipt_sha256"]), 64)
     def test_walk_blocked_on_stale_or_prefix_stamp_no_beats(self):

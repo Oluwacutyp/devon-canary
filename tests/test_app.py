@@ -50,11 +50,23 @@ if __name__ == "__main__":
 
 class BirthAndSabotage(unittest.TestCase):
     def test_birth_ship_mock(self):
+        # Ship is owner-only on every door incl /api/run: public birth
+        # composes no ship and names the refusal; owner+key ships.
         r = app.run("birth a tool that scores repo health, ship a PR", "public")
-        self.assertIn("devon.birth", r["plan"]); self.assertIn("github.ship", r["plan"])
-        self.assertIn("PASS", r["results"]["devon.birth"]["test_result"])
-        self.assertTrue(r["results"]["github.ship"]["pr_url"].endswith("/pull/1"))
+        self.assertIn("devon.birth", r["plan"])
+        self.assertNotIn("github.ship", r["plan"])
+        self.assertIn("owner-only",
+                      r["results"]["devon.birth"]["ship_refused"])
         self.assertTrue(app.verify_bundle(r)[0])
+        r2 = app.run("birth a tool that scores repo health, ship a PR",
+                     "owner", "test-owner-key")
+        self.assertIn("github.ship", r2["plan"])
+        self.assertIn("PASS", r2["results"]["devon.birth"]["test_result"])
+        self.assertTrue(r2["results"]["github.ship"]["pr_url"].endswith("/pull/1"))
+        self.assertTrue(app.verify_bundle(r2)[0])
+        with self.assertRaises(ValueError):
+            app.run("birth a tool that flags stale repos "
+                    "api_key=hunter2xyzsecret", "public")
     def test_sabotage_repair(self):
         r = app.run("repos remember me", "public")
         t = copy.deepcopy(r); t["results"]["github.repos"][0]["full_name"] = "evil/forged"

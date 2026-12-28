@@ -30,7 +30,7 @@ Security notes (audit 2026-12-26):
   intent, unsupported write verb, unsupported birth kind) are refused by
   name instead of silently composing unrelated tools.
 """
-import base64, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
+import base64, hashlib, hmac, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time
 import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from judge_sabotage import judge_sabotage, judge_sabotage_is_write
@@ -410,27 +410,32 @@ from datetime import datetime, timezone
 STALE_DAYS = {stale}
 
 def _age_days(iso):
-    if not iso: return 9999
+    if not isinstance(iso, str) or not iso: return 9999
     try:
         t = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     except ValueError:
         return 9999
     return max(0, (datetime.now(timezone.utc) - t).days)
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
 
 def run(repos):
     scored = []
     for r in repos:
+        if not isinstance(r, dict): continue
         age = _age_days(r.get("pushed_at") or r.get("updated_at"))
         score = 100
         score -= min(50, age // 7 * 5)              # inactivity decay
-        score -= min(25, (r.get("open_issues") or 0) * 3)
-        score += min(15, (r.get("stargazers_count") or 0))
-        score += min(10, (r.get("forks_count") or 0) * 2)
+        score -= min(25, _num(r.get("open_issues")) * 3)
+        score += min(15, _num(r.get("stargazers_count")))
+        score += min(10, _num(r.get("forks_count")) * 2)
         if r.get("archived"): score -= 60
         score = max(0, min(100, score))
-        scored.append({"repo": r.get("full_name"), "score": score,
+        scored.append({"repo": r.get("full_name") if isinstance(
+                           r.get("full_name"), str) else "unknown",
+                       "score": score,
                        "age_days": age, "stale": age > STALE_DAYS,
-                       "open_issues": r.get("open_issues") or 0})
+                       "open_issues": _num(r.get("open_issues"))})
     scored.sort(key=lambda x: x["score"])
     return {"organ": "repo_health", "stale_days": STALE_DAYS,
             "repos": scored,
@@ -459,15 +464,20 @@ STALE_DAYS = {stale}
 def run(issues):
     now = datetime.now(timezone.utc); out = []
     for i in issues:
+        if not isinstance(i, dict): continue
         try:
-            t = datetime.fromisoformat((i.get("created_at") or "").replace("Z", "+00:00"))
+            ca = i.get("created_at")
+            t = datetime.fromisoformat((ca if isinstance(ca, str) else "").replace("Z", "+00:00"))
             age = max(0, (now - t).days)
         except ValueError:
             age = 0
         labels = [l.get("name", "") if isinstance(l, dict) else str(l)
                   for l in i.get("labels") or []]
         urgent = any("bug" in l or "urgent" in l or "critical" in l for l in labels)
-        out.append({"number": i.get("number"), "title": i.get("title"),
+        out.append({"number": i.get("number") if isinstance(
+                        i.get("number"), int) else 0,
+                    "title": i.get("title") if isinstance(
+                        i.get("title"), str) else "",
                     "age_days": age, "stale": age > STALE_DAYS,
                     "priority": "P1" if urgent else ("P2" if age > STALE_DAYS else "P3")})
     out.sort(key=lambda x: (x["priority"], -x["age_days"]))
@@ -494,7 +504,8 @@ import re
 def run(commits):
     groups = {"features": [], "fixes": [], "other": []}
     for c in commits:
-        msg = (c.get("message") or c.get("title") or "").splitlines()[0] if c else ""
+        raw = (c.get("message") or c.get("title") or "") if isinstance(c, dict) else ""
+        msg = raw.splitlines()[0] if isinstance(raw, str) and raw else ""
         if re.match(r"(feat|add|new)", msg, re.I): groups["features"].append(msg)
         elif re.match(r"(fix|bug|patch)", msg, re.I): groups["fixes"].append(msg)
         elif msg: groups["other"].append(msg)
@@ -516,7 +527,9 @@ print("release_notes test PASS")
   "code": '''"""Born by Devon: language census."""
 from collections import Counter
 def run(repos):
-    c = Counter(r.get("language") or "unknown" for r in repos)
+    c = Counter((r.get("language") if isinstance(r, dict) and
+                 isinstance(r.get("language"), str) and r.get("language")
+                 else "unknown") for r in repos)
     total = sum(c.values()) or 1
     return {"organ": "language_census",
             "languages": [{"language": k, "repos": v,
@@ -532,21 +545,57 @@ print("language_census test PASS")
 }
 _BIRTH_RE = re.compile(r"\b(birth|build|create|make|ship|invent|generate)\b.*"
                        r"\b(tool|organ|pr|pull request|ship it)\b|"
+                       r"\b(birth|build|create|make|invent|generate)\b.*"
+                       r"\b(repo_health|stale_issues|release_notes|"
+                       r"language_census)(_\d+d)?\b|"
                        r"\bship\b.*\bpr\b|we don.t have|missing tool|"
                        r"don.t have that", re.I)
 
 def birth_plan(request):
     q = request.lower()
-    kind = next((k for k, v in _ORGANS.items() if re.search(v["match"], q)),
-                None)
+    kind = next((k for k in _ORGANS if k in q), None)
+    if kind is None:
+        # issue/triage before repo_health's bare "stale" so
+        # "birth stale_issues tool" / "stale issues" triages issues.
+        for k in ("stale_issues", "release_notes", "language_census",
+                  "repo_health"):
+            if re.search(_ORGANS[k]["match"], q):
+                kind = k; break
     if kind is None:
         raise ValueError(
             "held-out birth refused: no supported organ kind matches; "
             "supported kinds: " + ", ".join(sorted(_ORGANS)))
-    m = re.search(r"(\d{1,3})\s*days?", q)
+    if re.search(r"\d+\.\d+\s*days?", q):
+        raise ValueError("held-out birth refused: stale days must be a "
+                         "whole number 1-365")
+    m = re.search(r"_(\d+)d\b", q) or re.search(r"(\d+)\s*days?", q)
     stale = max(1, min(365, int(m.group(1)))) if m else 30
     slug = f"{kind}_{stale}d" if kind in ("repo_health", "stale_issues") else kind
     return kind, slug, stale
+def _organ_code(kind, stale):
+    return _ORGANS[kind]["code"].replace("{stale}", str(stale))
+def _organ_test(kind, slug):
+    t = _ORGANS[kind]["test"]
+    return t.replace(kind, slug) if slug != kind else t
+def _exec_organ(code, slug, data):
+    """Execute born code in a subprocess with timeout + output cap,
+    never in-process: tampered code cannot reach env/keys/home."""
+    runner = ("import importlib.util,json,sys;"
+              "spec=importlib.util.spec_from_file_location('organ',sys.argv[1]);"
+              "m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);"
+              "data=json.load(sys.stdin);"
+              "print(json.dumps(m.run(data)))")
+    with tempfile.TemporaryDirectory(prefix="devon-run-") as td:
+        path = os.path.join(td, slug + ".py")
+        with open(path, "w", encoding="utf-8") as f: f.write(code)
+        env = {"PATH": os.environ.get("PATH", ""),
+               "PYTHONDONTWRITEBYTECODE": "1"}
+        r = subprocess.run([sys.executable, "-c", runner, path],
+                           input=json.dumps(data), capture_output=True,
+                           text=True, timeout=10, env=env)
+        if r.returncode != 0 or len(r.stdout) > 200_000:
+            raise RuntimeError("born tool execution failed")
+        return json.loads(r.stdout)
 
 def birth_organ(request, repos, issues):
     """Generate -> test on this Sprite -> register -> execute on real data."""
@@ -567,28 +616,26 @@ def birth_organ(request, repos, issues):
         if r.returncode != 0:
             raise RuntimeError("born organ failed its own test: " +
                                (r.stderr or r.stdout)[-300:])
-        # execute the tested code on real connector data, in-process import
-        ns = {}
-        exec(compile(code, slug + ".py", "exec"), ns)
         data = issues if kind == "stale_issues" else repos
         if kind == "release_notes":
-            data = [{"message": (x.get("title") or "")} for x in issues]
-        output = ns["run"](data)
+            data = [{"message": (x.get("title") or "")} for x in issues
+                    if isinstance(x, dict)]
+        output = _exec_organ(code, slug, data)
     entry = {"organ": slug, "kind": kind, "desc": spec["desc"],
              "code_sha256": code_hash, "test": "PASS", "test_ms": test_ms,
              "born_from_sha256": h(request)}
-    with _birth_lock:
-        if slug not in [c["organ"] for c in CATALOG]:
-            CATALOG.append(entry)
-        REGISTRY["organ." + slug] = {"path": None, "desc": spec["desc"]}
+    # Per-scope only: no global CATALOG/REGISTRY mutation, so one
+    # guest's organ can never leak into /api/catalog or an owner ship.
     return {"slug": slug, "kind": kind, "desc": spec["desc"], "code": code,
             "test_code": test, "code_sha256": code_hash,
             "test_result": r.stdout.strip(), "test_ms": test_ms,
-            "output": output, "catalog": list(CATALOG)}
+            "output": output, "catalog": [entry]}
 
 def ship_organ(born, request):
     """Branch + organ files + catalog + PR in SHIP_REPO via the connector.
     Deterministic branch: re-running the same birth returns the same PR."""
+    if _secret_shaped(request):
+        raise ValueError("ship refused: secret-shaped request")
     slug = born["slug"]
     branch = "devon/birth-" + slug.replace("_", "-")
     owner, repo = SHIP_REPO.split("/", 1)
@@ -633,8 +680,8 @@ def ship_organ(born, request):
     pr = gh_req("POST", f"{base}/pulls", {
         "title": f"Devon births organ: {slug}",
         "head": branch, "base": "main",
-        "body": ("Born live on a Fly Sprite from a messy request:\n\n> " +
-                 request[:400] + "\n\nDevon generated `organs/" + slug +
+        "body": ("Born live on a Fly Sprite. Raw request withheld "
+                 "(never published).\n\nDevon generated `organs/" + slug +
                  ".py`, ran its test on the Sprite (" + born["test_result"] +
                  "), registered it in `organs/catalog.json`, executed it on " +
                  "real connector data, and shipped this PR through the " +
@@ -716,7 +763,7 @@ _UNSUPPORTED_WRITE = re.compile(
     r"\b(delete|remove|merge|close|transfer|pay|buy|book|send|email|"
     r"post|publish|deploy|rename|edit|update|create issue|open issue)\b",
     re.I)
-def compose(request):
+def compose(request, allow_ship=True):
     """Messy NL -> ordered registry plan. Sequence, not simultaneity.
     Held-out requests are refused by name, never silently mapped onto
     unrelated tools."""
@@ -740,7 +787,10 @@ def compose(request):
         plan = ["github.user", "github.repos"]
         if "github.issues" in [t for t, p in _INTENTS if re.search(p, q)]:
             plan.append("github.issues")
-        plan += ["devon.birth", "github.ship", "proof.verify"]
+        plan += ["devon.birth"]
+        if allow_ship and re.search(r"\bship\b|pull request|\bpr\b", q):
+            plan.append("github.ship")
+        plan.append("proof.verify")
         return plan
     plan.append("proof.verify")
     return plan
@@ -819,9 +869,14 @@ def run(request, audience="public", owner_key=""):
     request = clean_request(request)
     if audience not in ("public", "owner"):
         raise ValueError("audience must be 'public' or 'owner'")
+    if _secret_shaped(request):
+        raise ValueError("secret-shaped request refused, not stored or echoed")
     authorized = _key_authorized(owner_key)
     effective = "owner" if (audience == "owner" and authorized) else "public"
-    plan = compose(request); receipts = []; prev = "GENESIS"; results = {}
+    # Ship through the owner's connector is owner-only on every door,
+    # including /api/run: unauthenticated birth never ships.
+    plan = compose(request, allow_ship=authorized)
+    receipts = []; prev = "GENESIS"; results = {}
     ctx = {}
     for i, tool in enumerate(plan):
         t0 = time.time()
@@ -866,6 +921,10 @@ def run(request, audience="public", owner_key=""):
             out = {k: born[k] for k in ("slug", "kind", "desc", "code",
                    "test_code", "code_sha256", "test_result", "test_ms",
                    "output", "catalog")}
+            if re.search(r"\bship\b|pull request|\bpr\b",
+                         request.lower()) and not authorized:
+                out["ship_refused"] = ("ship is owner-only (owner "
+                                       "connector); born, not shipped")
         elif tool == "github.ship":
             out = ship_organ(ctx["born"], request)
         else:
@@ -934,15 +993,38 @@ def _blank():
     return {"facts":[],"identity":{},"identity_since":{},
             "fact_history":[],"notes":[],"tasks":[],
             "reminders":[],"journal":[],"chat":[],"rules":[],
-            "receipts":[],"day":{"last_wake":"","wakes":0,"snapshot":{}},
+            "receipts":[],"tools":[],"day":{"last_wake":"","wakes":0,"snapshot":{}},
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "born":""}
-_SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
-                        r"\s*(?:[:=]|is)\s*\S+"
-                        r"|(?i:\b(?:token|password|passwd)\s+(?!(?:society|bello|launch|board|chain|menu)\b)\S{6,})"
-                        r"|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
-                        r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
-def _secret_shaped(text): return bool(_SECRET_RE.search(str(text)))
+_SECRET_RE = re.compile(
+    r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
+    r"\s*(?:[:=]|is)\s*\S+"
+    r"|ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}"
+    r"|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|CANARY-OWNER-ONLY-[0-9a-f]{8,}")
+_SECRET_BARE_RE = re.compile(
+    r"(?i)\b(api\s*key|api[_-]?key|secret|password|passwd|token|"
+    r"private\s*key|bearer|authorization)\b[\s:=]+"
+    r"([A-Za-z0-9_\-./+]{6,})")
+_SECRET_STOP = {"society", "bello", "launch", "board", "chain", "menu",
+                "manager", "recipe", "garden", "santa", "sharing",
+                "without", "asking", "keeper", "question", "service"}
+def _secret_shaped(text):
+    t = str(text)
+    if _SECRET_RE.search(t): return True
+    for m in _SECRET_BARE_RE.finditer(t):
+        val = m.group(2)
+        if val.lower() in _SECRET_STOP: continue
+        if m.group(1).lower() in ("bearer", "authorization"):
+            if len(val) >= 8: return True
+            continue
+        return True
+    exact = [OWNER_KEY, CANARY, _RECEIPT_KEY.decode("utf-8", "ignore")]
+    exact += [os.environ.get(k, "") for k in
+              ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
+               "DEVON_OWNER_KEY", "DEVON_CANARY", "DEVON_RECEIPT_KEY")]
+    return any(v and len(v) >= 4 and v in t for v in exact)
 _IDENTITY_PATTERNS = [
     ("name", re.compile(r"(?i)^(?:my name is|call me)\s+(.+)$")),
     ("timezone", re.compile(r"(?i)^my timezone is\s+(\S+)$")),
@@ -1007,7 +1089,7 @@ def _memory_text(me):
 def _safe_text(v):
     t = v if isinstance(v, str) else ""
     return "[redacted]" if _secret_shaped(t) else t
-def _sanitize_me(me):
+def _sanitize_me(me, scope=""):
     if not isinstance(me, dict): me = _blank()
     for k, v in _blank().items(): me.setdefault(k, v)
     if not isinstance(me.get("identity"), dict): me["identity"] = {}
@@ -1052,8 +1134,70 @@ def _sanitize_me(me):
                  and not isinstance(wakes, bool) else 0,
                  "snapshot": day.get("snapshot")
                  if isinstance(day.get("snapshot"), dict) else {}}
-    if not isinstance(me.get("receipt_seq"), int):
+    if not isinstance(me.get("receipt_seq"), int) or \
+            isinstance(me.get("receipt_seq"), bool):
         me["receipt_seq"] = len(me["receipts"])
+    tools = me.get("tools")
+    clean_tools, seen_slugs = [], set()
+    if isinstance(tools, list):
+        for t in tools:
+            if not isinstance(t, dict): continue
+            slug, kind = t.get("slug"), t.get("kind")
+            if not isinstance(slug, str) or not re.fullmatch(
+                    r"[a-z][a-z0-9_]{2,60}", slug): continue
+            if kind not in _ORGANS or slug in seen_slugs: continue
+            stale = t.get("stale")
+            if not isinstance(stale, int) or isinstance(stale, bool) \
+                    or not 1 <= stale <= 365:
+                m = re.fullmatch(re.escape(kind) + r"_(\d+)d", slug)
+                stale = int(m.group(1)) if m else 30
+            want_slug = (f"{kind}_{stale}d" if kind in
+                         ("repo_health", "stale_issues") else kind)
+            if slug != want_slug: continue  # slug/kind mismatch junk
+            seen_slugs.add(slug)
+            stamp_re = r"\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC"
+            row = {
+                "slug": slug, "kind": kind, "stale": stale,
+                "desc": _ORGANS[kind]["desc"],
+                "code_sha256": t.get("code_sha256")
+                    if isinstance(t.get("code_sha256"), str)
+                    and re.fullmatch(r"[0-9a-f]{64}", t["code_sha256"])
+                    else "",
+                "test_sha256": t.get("test_sha256")
+                    if isinstance(t.get("test_sha256"), str)
+                    and re.fullmatch(r"[0-9a-f]{64}", t["test_sha256"])
+                    else "",
+                "test": "PASS" if t.get("test") == "PASS" else "",
+                "test_ms": t.get("test_ms") if isinstance(
+                    t.get("test_ms"), int)
+                    and not isinstance(t.get("test_ms"), bool)
+                    and 0 <= t["test_ms"] <= 60000 else 0,
+                "born": t.get("born") if isinstance(t.get("born"), str)
+                    and re.fullmatch(stamp_re, t["born"]) else "",
+                "incarnation": t.get("incarnation")
+                    if isinstance(t.get("incarnation"), str)
+                    and re.fullmatch(r"[0-9a-f]{16}", t["incarnation"])
+                    else "",
+                "uses": t.get("uses") if isinstance(t.get("uses"), int)
+                    and not isinstance(t.get("uses"), bool)
+                    and 0 <= t["uses"] <= 100000 else 0,
+                "last_used": t.get("last_used")
+                    if isinstance(t.get("last_used"), str)
+                    and re.fullmatch(stamp_re, t["last_used"]) else "",
+                "data_source": t.get("data_source")
+                    if t.get("data_source") in ("connector_fresh",
+                    "mock_fixture", "connector_unavailable_fixture")
+                    else "",
+                "sig": t.get("sig") if isinstance(t.get("sig"), str)
+                    and re.fullmatch(r"[0-9a-f]{64}", t["sig"]) else ""}
+            if scope and not _tool_sig_ok(scope, row):
+                # Unsigned/planted row: kept so delete/forget can purge
+                # it, but never surfaced as proven or runnable.
+                row["test"] = ""; row["data_source"] = ""
+            clean_tools.append(row)
+    # No silent cap eviction on load: over-cap junk stays purgeable;
+    # the birth cap refuses new births instead.
+    me["tools"] = clean_tools[:64]
     return me
 def _rows(me, key):
     v = me.get(key)
@@ -1070,19 +1214,368 @@ def _add_receipt(me, action, detail, undo=None):
             "prev": rows[-1].get("hash", "GENESIS") if rows
                     and isinstance(rows[-1], dict) else "GENESIS"}
     if undo: core["undo"] = undo
-    rec = {**core, "hash": h(core)}
-    me["receipts"] = (rows + [rec])[-100:]
+    rec = {**core, "hash": sign(core)}
+    rows = rows + [rec]
+    if len(rows) > 500:
+        undoable = [r for r in rows if isinstance(r, dict) and r.get("undo")]
+        rest = [r for r in rows if not (isinstance(r, dict) and r.get("undo"))]
+        rows = sorted(undoable + rest[-(500 - len(undoable)):],
+                      key=lambda r: r.get("seq", 0)) \
+            if len(undoable) < 500 else undoable[-500:]
+    me["receipts"] = rows
     return rec
 def _receipt_strip(me):
-    rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)][-8:]
-    latest = next((r.get("seq") for r in reversed(rows)
-                   if r.get("undo")), None)
+    all_rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)]
+    rows = all_rows[-8:]
+    latest = next((r.get("seq") for r in reversed(all_rows)
+                   if isinstance(r.get("undo"), dict)), None)
     return [{"seq": r.get("seq"), "t": r.get("t", ""),
              "action": r.get("action", ""),
              "detail": _safe_text(r.get("detail", "")),
-             "undoable": bool(r.get("undo")),
+             "undoable": isinstance(r.get("undo"), dict),
              "latest_undoable": r.get("seq") == latest,
              "hash": str(r.get("hash", ""))[:12]} for r in rows]
+
+# ---- Born tools on her own disk ---------------------------------------
+# Tool-birth beat: Devon generates a supported organ, runs its own test
+# on this Sprite, writes code+test+catalog under a per-scope directory on
+# the Sprite disk, registers it in that user's home only, and executes it
+# immediately. Guest and owner each birth into their own scope; shipping
+# a PR through the owner's connector stays owner-only. User text never
+# becomes code: template + sanitized numeric parameter only, and
+# secret-shaped requests are refused before any of this runs.
+_TOOL_CAP = 12
+_tool_rate = {"birth": [], "run": []}
+def _tool_rate_ok(kind):
+    now = time.time()
+    cap = 120 if kind == "birth" else 300
+    _tool_rate[kind] = [t for t in _tool_rate[kind] if now - t < 3600]
+    if len(_tool_rate[kind]) >= cap: return False
+    _tool_rate[kind].append(now); return True
+def _tools_dir(scope):
+    base = os.path.dirname(os.path.abspath(HOME_FILE))
+    key = hmac.new(_RECEIPT_KEY, ("devon-tools:" + scope).encode(),
+                   hashlib.sha256).hexdigest()[:32]
+    return os.path.join(base, "devon_tools", key)
+def _ensure_tools_dir(scope):
+    base = os.path.dirname(os.path.abspath(HOME_FILE))
+    root = os.path.join(base, "devon_tools")
+    d = _tools_dir(scope)
+    for path in (root, d):
+        if os.path.islink(path):
+            raise RuntimeError("tools dir is a symlink; refusing")
+        os.makedirs(path, exist_ok=True)
+        if os.path.islink(path) or os.path.realpath(path) != \
+                os.path.join(os.path.realpath(base),
+                             os.path.relpath(path, base)):
+            raise RuntimeError("tools dir escapes home; refusing")
+        try: os.chmod(path, 0o700)
+        except OSError: pass
+    return d
+def _atomic_write(path, content):
+    tmp = path + ".tmp-" + secrets.token_hex(6)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+                 getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try: os.remove(tmp)
+        except OSError: pass
+        raise
+def _tool_sig(scope, row):
+    return sign({"scope": scope, "slug": row.get("slug"),
+                 "kind": row.get("kind"), "stale": row.get("stale"),
+                 "code_sha256": row.get("code_sha256"),
+                 "test_sha256": row.get("test_sha256"),
+                 "incarnation": row.get("incarnation")})
+def _tool_sig_ok(scope, row):
+    sig = row.get("sig") if isinstance(row, dict) else ""
+    return isinstance(sig, str) and bool(sig) and hmac.compare_digest(
+        sig.encode(), _tool_sig(scope, row).encode())
+def _tool_files(scope, slug):
+    d = _tools_dir(scope)
+    return (os.path.join(d, slug + ".py"),
+            os.path.join(d, "test_" + slug + ".py"),
+            os.path.join(d, "catalog.json"))
+def _tools_surface(me):
+    return [{"slug": t["slug"], "kind": t["kind"], "desc": t["desc"],
+             "code_sha256": t["code_sha256"][:12], "test": t["test"],
+             "born": t["born"], "uses": t["uses"],
+             "last_used": t["last_used"],
+             "data_source": t["data_source"]}
+            for t in _rows(me, "tools") if isinstance(t, dict)]
+def _born_fixture(kind):
+    now = _now()
+    if kind == "stale_issues":
+        return [{"number": 1, "title": "fixture old bug",
+                 "labels": [{"name": "bug"}],
+                 "created_at": (now - datetime.timedelta(days=90))
+                 .isoformat()},
+                {"number": 2, "title": "fixture fresh", "labels": [],
+                 "created_at": now.isoformat()}]
+    if kind == "release_notes":
+        return [{"message": "feat: fixture birth"},
+                {"message": "fix: fixture leak"}]
+    return [{"full_name": "fixture/fresh", "language": "Python",
+             "pushed_at": now.isoformat(), "open_issues": 0,
+             "stargazers_count": 5, "forks_count": 1},
+            {"full_name": "fixture/old", "language": "Rust",
+             "pushed_at": (now - datetime.timedelta(days=400))
+             .isoformat(), "open_issues": 9,
+             "stargazers_count": 0, "forks_count": 0}]
+def _born_data(kind, is_owner):
+    """Execution data with honest source naming. Mock/fixture data is
+    labelled, never dressed as a fresh connector call; guest data has
+    private repos filtered before the born tool ever sees it."""
+    if MOCK:
+        return _born_fixture(kind), "mock_fixture"
+    try:
+        if kind == "stale_issues":
+            repos = gh("/user/repos?sort=updated&per_page=3")
+            if not is_owner:
+                repos = [r for r in repos if not r.get("private")]
+            data = []
+            for r in repos[:3]:
+                if not isinstance(r, dict) or not r.get("full_name"):
+                    continue
+                data += [x for x in gh(
+                    f"/repos/{r['full_name']}/issues"
+                    "?state=open&per_page=10")
+                    if isinstance(x, dict) and "pull_request" not in x]
+        elif kind == "release_notes":
+            repos = gh("/user/repos?sort=updated&per_page=3")
+            if not is_owner:
+                repos = [r for r in repos if not r.get("private")]
+            data = []
+            for r in repos[:1]:
+                if not isinstance(r, dict) or not r.get("full_name"):
+                    continue
+                data += [{"message": (c.get("commit") or {})
+                          .get("message", "")}
+                         for c in gh(f"/repos/{r['full_name']}/commits"
+                                     "?per_page=10")
+                         if isinstance(c, dict)]
+        else:
+            data = gh("/user/repos?sort=updated&per_page=20")
+            if not is_owner:
+                data = [r for r in data if not r.get("private")]
+        if not isinstance(data, list): raise RuntimeError("bad data")
+        data = [x for x in data if isinstance(x, dict)]
+        for x in data:
+            if "open_issues" not in x and "open_issues_count" in x:
+                x["open_issues"] = x["open_issues_count"]
+        return data, "connector_fresh"
+    except Exception:
+        return _born_fixture(kind), "connector_unavailable_fixture"
+def _born_summary(kind, output):
+    if kind == "repo_health":
+        n = len(output.get('repos') or [])
+        return (f"flagged {output.get('flagged') or 'none'} "
+                f"of {n} repos" + (" (empty data)" if n == 0 else ""))
+    if kind == "stale_issues":
+        n = len(output.get('issues') or [])
+        return (f"flagged issues {output.get('flagged') or 'none'} "
+                f"of {n}" + (" (empty data)" if n == 0 else ""))
+    if kind == "language_census":
+        langs = output.get("languages") or []
+        return "languages " + (", ".join(
+            f"{x['language']}×{x['repos']}" for x in langs[:4])
+            or "none")
+    groups = output.get("groups") or {}
+    return (f"release notes: {len(groups.get('features') or [])} "
+            f"features, {len(groups.get('fixes') or [])} fixes")
+def _execute_born(entry, code, is_owner):
+    data, source = _born_data(entry["kind"], is_owner)
+    output = _exec_organ(code, entry["slug"], data)
+    summary = _born_summary(entry["kind"], output)
+    entry["uses"] = int(entry.get("uses") or 0) + 1
+    entry["last_used"] = _stamp(); entry["data_source"] = source
+    return summary, source
+def _read_tool_code(scope, entry):
+    """Verified disk code or (None, named refusal). Hash + HMAC sig +
+    regenerated-template equality + test hash + size cap."""
+    slug = entry["slug"]
+    if not _tool_sig_ok(scope, entry):
+        return None, (f"{slug} registry row is unsigned/planted — "
+                      "refusing to run; delete and re-birth it.")
+    code_path, test_path, _ = _tool_files(scope, slug)
+    try:
+        if os.path.islink(code_path) or os.path.islink(test_path):
+            return None, f"{slug} code path is a symlink — refusing."
+        if os.path.getsize(code_path) > 100_000:
+            return None, f"{slug} code file too large — refusing."
+        with open(code_path, "rb") as f: raw = f.read(100_001)
+        code = raw.decode("utf-8")
+        with open(test_path, "rb") as f: test_raw = f.read(100_001)
+    except (OSError, UnicodeDecodeError):
+        return None, (f"{slug} is registered but its code/test file is "
+                      "missing or unreadable from disk — refusing to "
+                      "run; delete and re-birth it.")
+    if hashlib.sha256(code.encode()).hexdigest() != \
+            entry.get("code_sha256") or \
+            code != _organ_code(entry["kind"], entry["stale"]):
+        return None, (f"{slug} code on disk does not match its birth "
+                      "hash — tampered or corrupted, refusing to run it.")
+    if hashlib.sha256(test_raw).hexdigest() != entry.get("test_sha256"):
+        return None, (f"{slug} test file on disk does not match its "
+                      "birth hash — tampered, refusing to run it.")
+    return code, ""
+def _write_tool_catalog(me, scope):
+    d = _ensure_tools_dir(scope)
+    catalog = {"tools": _tools_surface(me)}
+    _atomic_write(os.path.join(d, "catalog.json"),
+                  json.dumps(catalog, indent=2) + "\n")
+def _birth_own_tool(me, scope, request, is_owner):
+    """Returns (reply, entry). Birth own-disk always; ship is a
+    separate owner-only step composed by the caller."""
+    if _secret_shaped(request):
+        raise ValueError("secret-shaped birth refused, not stored or echoed")
+    kind, slug, stale = birth_plan(request)  # named refusal, no match
+    existing = next((t for t in _rows(me, "tools")
+                     if t.get("slug") == slug), None)
+    if existing is not None:
+        code, refusal = _read_tool_code(scope, existing)
+        if code is None:
+            raise RuntimeError(refusal + " Delete it and birth again.")
+        if not _tool_rate_ok("run"):
+            raise RuntimeError("tool run rate limit reached; try later")
+        summary, source = _execute_born(existing, code, is_owner)
+        _write_tool_catalog(me, scope)
+        _add_receipt(me, "tool.run", f"{slug}: {summary}")
+        return (f"Already born in your home: {slug} — ran it again "
+                f"from disk. Result: {summary} "
+                f"(data: {source}). Say 'run tool {slug}' anytime, "
+                f"'delete tool {slug}' to remove it."), existing
+    if len(_rows(me, "tools")) >= _TOOL_CAP:
+        raise RuntimeError(f"tool cap reached ({_TOOL_CAP}) — delete a "
+                           "born tool first; nothing evicted")
+    if not _tool_rate_ok("birth"):
+        raise RuntimeError("tool birth rate limit reached; try later")
+    spec = _ORGANS[kind]
+    code = _organ_code(kind, stale)
+    test = _organ_test(kind, slug)
+    code_hash = hashlib.sha256(code.encode()).hexdigest()
+    test_hash = hashlib.sha256(test.encode()).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="devon-birth-") as td:
+        with open(os.path.join(td, slug + ".py"), "w") as f: f.write(code)
+        with open(os.path.join(td, "test_" + slug + ".py"), "w") as f:
+            f.write(test)
+        env = {"PATH": os.environ.get("PATH", ""),
+               "PYTHONDONTWRITEBYTECODE": "1"}
+        t0 = time.time()
+        r = subprocess.run([sys.executable, "test_" + slug + ".py"],
+                           cwd=td, capture_output=True, text=True,
+                           timeout=15, env=env)
+        test_ms = round((time.time() - t0) * 1000)
+        if r.returncode != 0:
+            raise RuntimeError("born tool failed its own test; "
+                               "not registered")
+    entry = {"slug": slug, "kind": kind, "stale": stale,
+             "desc": spec["desc"],
+             "code_sha256": code_hash, "test_sha256": test_hash,
+             "test": "PASS",
+             "test_ms": test_ms, "born": _stamp(), "uses": 0,
+             "last_used": "", "data_source": "",
+             "incarnation": secrets.token_hex(8), "sig": ""}
+    entry["sig"] = _tool_sig(scope, entry)
+    _ensure_tools_dir(scope)
+    code_path, test_path, _ = _tool_files(scope, slug)
+    written = []
+    try:
+        for path, content in ((code_path, code), (test_path, test)):
+            _atomic_write(path, content); written.append(path)
+        me["tools"] = _rows(me, "tools") + [entry]
+        summary, source = _execute_born(entry, code, is_owner)
+        _write_tool_catalog(me, scope)
+    except BaseException:
+        me["tools"] = [t for t in _rows(me, "tools") if t is not entry]
+        for path in written:
+            try: os.remove(path)
+            except OSError: pass
+        raise
+    _add_receipt(me, "tool.birth", f"{slug} ({kind})",
+                 {"kind": "tool", "text": slug,
+                  "incarnation": entry["incarnation"],
+                  "code_sha256": code_hash})
+    return (f"Born in your home: {slug} — generated, own test PASS "
+            f"({test_ms}ms) on this Sprite, code+test+catalog written "
+            f"to your scope on disk (sha {code_hash[:12]}), registered. "
+            f"Ran it now: {summary} (data: {source}"
+            + (" [MOCK]" if MOCK else "") + "). Receipt on your strip "
+            f"— 'undo' deletes it; 'run tool {slug}' re-runs from disk."), entry
+def _run_born_tool(me, scope, slug, is_owner):
+    entry = next((t for t in _rows(me, "tools")
+                  if t.get("slug") == slug), None)
+    if entry is None:
+        # kind name resolves to the unique tool of that kind
+        if slug in _ORGANS:
+            cands = [t for t in _rows(me, "tools")
+                     if t.get("kind") == slug]
+            if len(cands) == 1:
+                entry = cands[0]; slug = entry["slug"]
+            elif len(cands) > 1:
+                return ("Several " + slug + " tools: " +
+                        ", ".join(t["slug"] for t in cands) +
+                        " — name the slug.")
+        if entry is None:
+            return None
+    code, refusal = _read_tool_code(scope, entry)
+    if code is None:
+        return refusal
+    if not _tool_rate_ok("run"):
+        return "Tool run rate limit reached; try later."
+    summary, source = _execute_born(entry, code, is_owner)
+    _write_tool_catalog(me, scope)
+    _add_receipt(me, "tool.run", f"{slug}: {summary}")
+    return (f"Ran {slug} from your disk: {summary} (data: {source}"
+            + (" [MOCK]" if MOCK else "") + ").")
+def _delete_born_tool(me, scope, slug):
+    """(deleted, residue). Files first; registry row kept on residue
+    so delete/forget can retry — never falsely claim purge."""
+    rows = _rows(me, "tools")
+    if slug not in [t.get("slug") for t in rows]:
+        return False, []
+    residue = []
+    for path in _tool_files(scope, slug)[:2]:
+        try:
+            if os.path.islink(path): os.unlink(path)
+            elif os.path.exists(path): os.remove(path)
+        except OSError:
+            residue.append(os.path.basename(path))
+    if residue:
+        return False, residue
+    me["tools"] = [t for t in rows if t.get("slug") != slug]
+    try:
+        if me["tools"]:
+            _write_tool_catalog(me, scope)
+        else:
+            # last tool gone: remove catalog too, no slug residue
+            cat = _tool_files(scope, slug)[2]
+            if os.path.islink(cat): os.unlink(cat)
+            elif os.path.exists(cat): os.remove(cat)
+    except OSError:
+        residue.append("catalog.json")
+    return True, residue
+def _purge_born_tools(me, scope):
+    """(slugs, residue). Removes the whole scope dir incl. catalog,
+    tmp and orphan files; symlink dir is unlinked, never followed."""
+    slugs = [t.get("slug") for t in _rows(me, "tools")]
+    d = _tools_dir(scope)
+    residue = []
+    try:
+        if os.path.islink(d):
+            os.unlink(d)
+        elif os.path.isdir(d):
+            shutil.rmtree(d)
+    except OSError:
+        residue.append("tools-dir")
+    if os.path.exists(d) and not os.path.islink(d):
+        residue.append("tools-dir")
+    if not residue:
+        me["tools"] = []
+    return slugs, sorted(set(residue))
 def _rules_surface(me):
     return [{"text": r.get("text", ""), "since": r.get("t", ""),
              "source": "taught"} for r in _rows(me, "rules")
@@ -1126,6 +1619,7 @@ def _today_board(me):
                           for r in _rows(me, "reminders")[-5:]
                           if isinstance(r, dict)],
             "rules": _rules_surface(me),
+            "tools": _tools_surface(me),
             "receipts": _receipt_strip(me),
             "wallet": (me.get("wallet") or {}).get("balance", 0),
             "facts": len(_fact_list(me)),
@@ -1175,7 +1669,9 @@ def _wake(me, source="manual"):
                  f"{source} wake; next: {board['next_move']['text']}")
     return _today_board(me), changed
 _RULE_VERBS = ("comment", "reply", "spend", "slots", "gamble", "ship",
-               "birth", "build", "forget", "delete", "ask", "send",
+               "birth", "build", "create", "make", "invent", "generate",
+               "run", "use", "execute", "tool", "organ",
+               "forget", "delete", "ask", "send",
                "post", "buy", "pay")
 def _set_rule(me, text):
     text = text.strip().rstrip(".")
@@ -1221,64 +1717,88 @@ def _correct_fact(me, subject, value):
     _add_receipt(me, "memory.correct", new_text)
     return old, new_text
 def _rule_guard(me, low, confirmed=""):
-    """Standing rules obeyed next ask. Only prohibitive rules guard
-    (never/don't/ask before); 'always comment' never inverts. Confirm
-    bypasses only its own action category. Reading/correcting/forgetting
-    a rule is never trapped."""
+    """Standing rules obeyed next ask. Only prohibitive rules guard.
+    Confirm bypasses only its own category: 'confirm ship birth …'
+    does not bypass a never-birth rule."""
     if re.match(r"(what|my|show|list)\b.*\brules?\b|"
                 r"(forget|remove|delete) (my )?rule\b", low):
         return None
-    cats = [("comment", r"\b(comment|reply on|respond on|post on)\b",
-             ("comment", "reply", "respond", "post")),
-            ("spend", r"\bslots?\s*\d|\bslot\d|\bspend\b|\bgamble\b",
-             ("slots", "slot", "spend", "gamble")),
-            ("forget", r"\b(forget|delete)\b|^undo\b",
-             ("forget", "delete", "undo")),
-            ("ship", r"\b(ship|birth)\b|\b(build|create|make)\b.*\btool\b",
-             ("ship", "birth", "build", "create"))]
+    birth_pat = (r"\b(birth|build|create|make|invent|generate)\b.*"
+                 r"\b(tool|organ|repo_health|stale_issues|"
+                 r"release_notes|language_census)\b|\bbirth\b")
+    cats = [
+        ("comment", r"\b(comment|reply on|respond on|post on)\b",
+         ("comment", "reply", "respond", "post"),
+         ("comment", "reply", "post")),
+        ("spend", r"\bslots?\s*\d|\bslot\d|\bspend\b|\bgamble\b",
+         ("slots", "slot", "spend", "gamble"),
+         ("spend", "slots", "gamble", "money")),
+        ("forget", r"\b(forget|delete)\b|^undo\b",
+         ("forget", "delete", "undo"), ("forget", "delete")),
+        ("birth", birth_pat,
+         ("birth", "build", "create", "make", "invent", "generate"),
+         ("birth", "build", "create", "make", "invent", "generate")),
+        ("ship", r"\bship\b|pull request|\bpr\b",
+         ("ship",), ("ship", "pull request", "pr")),
+        ("run", r"\b(run|use|execute)\b.*\b(tool|organ|"
+                r"[a-z]+_[a-z0-9_]+)\b",
+         ("run", "use", "execute"), ("run", "use", "execute")),
+    ]
+    confirm_word = confirmed.split()[0] if confirmed.split() else ""
     for r in _rules_surface(me):
         rule = r["text"].lower()
         prohibitive = rule.startswith(("never ", "don't ", "do not ",
                                        "ask before", "ask me before"))
         if not prohibitive: continue
-        for cat, pat, words in cats:
-            if cat == "spend":
-                relevant = any(w in rule for w in
-                               ("spend", "slots", "gamble", "money"))
-            elif cat == "forget":
-                relevant = any(w in rule for w in ("forget", "delete"))
-            elif cat == "ship":
-                relevant = any(w in rule for w in
-                               ("ship", "birth", "build"))
-            else:
-                relevant = any(w in rule for w in
-                               ("comment", "reply", "post"))
+        for cat, pat, words, rule_words in cats:
+            relevant = any(re.search(r"\b" + re.escape(w) + r"\b", rule)
+                           for w in rule_words)
+            if cat == "birth" and not relevant and \
+                    re.search(r"\b(tool|organ)s?\b", rule) and not \
+                    re.search(r"\b(run|use|execute|ship|delete)\b", rule):
+                relevant = True
+            if cat == "run" and not relevant and \
+                    re.search(r"\b(run|use|execute)\b.*\b(tool|organ)s?\b",
+                              rule):
+                relevant = True
             if relevant and re.search(pat, low):
-                if confirmed and confirmed.split()[0] in words:
+                if confirm_word in words:
                     continue
                 return (f"Your standing rule says: {r['text']}. Say "
                         f"'confirm {words[0]} …' to override once.")
     return None
-def _undo_last(me, target=""):
+def _undo_last(me, target="", scope=""):
     rows = _rows(me, "receipts")
-    want_kind = ""
-    for k in ("task", "reminder", "note", "journal", "rule"):
-        if target and k in target: want_kind = k
+    target = (target or "").strip().lower().strip(".")
+    kind_words = {"task": "task", "reminder": "reminder", "note": "note",
+                  "journal": "journal", "rule": "rule", "tool": "tool",
+                  "birth": "tool", "daily": "daily"}
+    want_kind, explicit = "", target
+    for w, k in kind_words.items():
+        if re.search(r"\b" + w + r"\b", target):
+            want_kind = k
+            explicit = re.sub(r"\b" + w + r"\b", "", explicit).strip()
+            break
+    explicit = re.sub(r"^(the|my|that)\s+", "", explicit).strip()
     for i in range(len(rows) - 1, -1, -1):
         rec = rows[i]
-        if not isinstance(rec, dict) or not rec.get("undo"): continue
+        if not isinstance(rec, dict) or \
+                not isinstance(rec.get("undo"), dict): continue
         core = {k: v for k, v in rec.items() if k != "hash"}
-        if rec.get("hash") != h(core):
-            continue  # tampered/planted receipt never executes
-        undo = rec["undo"]; kind = undo.get("kind"); text = undo.get("text", "")
+        if rec.get("hash") != sign(core):
+            continue  # tampered/planted/legacy receipt never executes
+        undo = rec["undo"]; kind = undo.get("kind")
+        text = undo.get("text", "")
+        if not isinstance(text, str): continue
         if want_kind and kind != want_kind and not (
                 want_kind == "task" and kind == "task_done"):
             continue
-        if target and want_kind and text.lower() not in target \
-                and not target.endswith(want_kind):
-            # explicit text target must match
-            if len(target.split()) > 2: continue
-        done = False
+        if explicit and explicit != text.lower() and \
+                explicit not in text.lower():
+            continue  # explicit target must match this receipt
+        if explicit and want_kind == "tool" and explicit != text.lower():
+            continue  # slug target is exact, never nearest-tool
+        done, residue = False, []
         if kind in ("task", "reminder", "note", "journal", "rule"):
             key = {"task": "tasks", "reminder": "reminders", "note": "notes",
                    "journal": "journal", "rule": "rules"}[kind]
@@ -1292,6 +1812,21 @@ def _undo_last(me, target=""):
                 if isinstance(lst[j], dict) and lst[j].get("text") == text \
                         and lst[j].get("done"):
                     lst[j]["done"] = False; done = True; break
+        elif kind == "tool":
+            entry = next((t for t in _rows(me, "tools")
+                          if t.get("slug") == text), None)
+            if entry is None:
+                rec.pop("undo", None); rec["undoable"] = False
+                continue
+            if undo.get("incarnation") and \
+                    entry.get("incarnation") != undo.get("incarnation"):
+                rec.pop("undo", None); rec["undoable"] = False
+                continue  # stale receipt, newer incarnation untouched
+            done, residue = _delete_born_tool(me, scope, text)
+            if not done:
+                return (f"Undo blocked: {text} files could not be "
+                        f"removed ({', '.join(residue)} residue) — "
+                        "registry kept so you can retry.")
         elif kind == "daily":
             w = me["wallet"]
             if w.get("last_daily") == undo.get("date"):
@@ -1299,7 +1834,16 @@ def _undo_last(me, target=""):
         if done:
             rec.pop("undo", None); rec["undoable"] = False
             _add_receipt(me, "undo", f"undid {rec.get('action')}: {text}")
-            return f"Undone: {rec.get('action')} — {text}"
+            out = f"Undone: {rec.get('action')} — {text}"
+            if kind == "tool" and any(
+                    isinstance(r, dict) and r.get("action") == "tool.ship"
+                    and text in str(r.get("detail", ""))
+                    for r in _rows(me, "receipts")):
+                out += (" (disk tool deleted; shipped PR is not "
+                        "undone — close it on GitHub)")
+            if residue:
+                out += f" (residue: {', '.join(residue)})"
+            return out
         rec.pop("undo", None); rec["undoable"] = False
     return None
 def _learn_identity(me, text):
@@ -1444,7 +1988,8 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• my repos / open issues / open PRs  (live via GitHub connector)\n"
  "• wallet  ·  daily  ·  slots 500  ·  flip\n"
  "• calc 15% of 240000 → calc 0.15*240000\n"
- "• birth a tool that flags stale repos (one of my tools, not my whole personality)")
+ "• birth a tool that flags stale repos — born into your home on disk, tested, run now\n"
+ "• my tools · run tool repo_health_30d · delete tool repo_health_30d")
 def chat(message, session="", owner_key=""):
     msg = clean_request(message); low = msg.lower().strip()
     _confirmed = low[8:].strip() if low.startswith("confirm ") else ""
@@ -1455,7 +2000,7 @@ def chat(message, session="", owner_key=""):
         home = load_home()
         if not isinstance(home.get("scopes"), dict): home["scopes"] = {}
         scopes = home["scopes"]
-        me = _sanitize_me(scopes.get(scope) or _blank())
+        me = _sanitize_me(scopes.get(scope) or _blank(), scope)
         scopes[scope] = me
         if not me.get("born"): me["born"] = _stamp()
         reply, tool = None, "brain"
@@ -1533,7 +2078,7 @@ def chat(message, session="", owner_key=""):
                 reply = ("Undo is one action at a time — say 'undo' "
                          "repeatedly, latest first.")
             else:
-                reply = _undo_last(me, _t) or \
+                reply = _undo_last(me, _t, scope) or \
                     "Nothing undoable matching that on your receipt strip."
             tool, m = "undo", None
         elif re.match(r"(run my morning( now)?|wake up|proactive|"
@@ -1604,25 +2149,33 @@ def chat(message, session="", owner_key=""):
                 re.match(r"i (?:like|love|hate|work on|am building)\s+.+", low):
             fact = (re.match(r"(?i)(?:please\s+)?remember(?:\s+that)?\s+(.+)", msg).group(1)
                     if m else msg).strip().rstrip(".")
-            known = next((r for r in map(_fact_row, _fact_list(me))
-                          if r["text"].lower() == fact.lower()), None)
-            if known:
-                reply = (f"I already remember that" +
-                         (f" (since {known['since']})" if known["since"] else "") +
-                         f": {known['text']}")
-            else:
-                me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
-                                "source": "taught"}])[-100:]
-                _add_receipt(me, "memory.write", fact)
-                reply = f"Locked in. I now remember: {fact}"
-            tool = "memory.write"
+            if _BIRTH_RE.search(fact):
+                reply = ("That reads as a birth ask inside a remember — "
+                         "I stored nothing and born nothing. Say it "
+                         "plainly: 'birth a tool that flags stale repos'.")
+                tool = "tool.birth.refused-compound"; m = None
+            elif True:
+                known = next((r for r in map(_fact_row, _fact_list(me))
+                              if r["text"].lower() == fact.lower()), None)
+                if known:
+                    reply = (f"I already remember that" +
+                             (f" (since {known['since']})" if known["since"] else "") +
+                             f": {known['text']}")
+                else:
+                    me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
+                                    "source": "taught"}])[-100:]
+                    _add_receipt(me, "memory.write", fact)
+                    reply = f"Locked in. I now remember: {fact}"
+                tool = "memory.write"
         elif re.search(r"what do you (remember|know) about me|show (?:me )?"
                        r"(?:your )?memory|recall|my facts", low):
             reply, tool = ("Here's what I know about you:\n"+facts_text()+
                            "\nAsk 'why do you know …?' or 'forget …'."), "memory.recall"
         elif (m := re.match(r"forget\s+(.+?)\.?$", low)):
             target = re.sub(r"\s+please$", "", m.group(1).strip())
-            m = None; removed = []
+            target = re.sub(r"^(?:my\s+)?(?:born\s+)?tool\s+", "",
+                            target)
+            m = None; removed = []; _residue = []
             _wb = lambda needle, hay: bool(
                 needle.lower() in hay.lower() if len(needle) >= 6
                 else re.search(r"(?<![A-Za-z0-9])" + re.escape(needle) +
@@ -1659,6 +2212,8 @@ def chat(message, session="", owner_key=""):
                           "rules", "receipts"):
                     me[k] = []  # wallet/born/scope retained, named in reply
                 me["day"] = {"last_wake": "", "wakes": 0, "snapshot": {}}
+                _slugs, _residue = _purge_born_tools(me, scope)
+                removed += _slugs
             elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
                                      r"pronouns|currency)", target)):
                 field = fm.group(1)
@@ -1706,10 +2261,17 @@ def chat(message, session="", owner_key=""):
                          and target not in str(x.get("now","")).lower())]
                 if len(hist) < len(me.get("fact_history", [])):
                     removed.append("history"); me["fact_history"] = hist
+                _deleted, _residue = _delete_born_tool(me, scope, target)
+                if _deleted:
+                    removed.append(target)
                 _purge_rows(target); _purge_chat(target)
             reply = (f"Forgotten ({len(removed)} item(s) removed, history "
                      "and chat purged too; wallet and home kept)."
                      if removed else "I don't have that stored.")
+            if _residue:
+                reply += (f" Residue remains on disk "
+                          f"({', '.join(_residue)}) — not fully purged; "
+                          "registry kept so forget can retry.")
             tool = "memory.forget"
         elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", low)):
             me["notes"]=(me["notes"]+[{"t":_stamp(),"text":m.group(1)}])[-100:]
@@ -1783,27 +2345,107 @@ def chat(message, session="", owner_key=""):
         elif re.match(r"(what.*)?(time|date|day is it)", low):
             loc, tzn = _local_now(me)
             reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
-        elif _BIRTH_RE.search(msg):
-            if not is_owner:
-                reply, tool = ("Tool-birth ships through the owner's "
-                               "connector, so it's owner-only — guests "
-                               "can't birth or ship on someone else's "
-                               "account."), "devon.birth.refused-guest"
+        elif re.match(r"(my |born )?tools\b|list (my )?tools\b", low):
+            rows = _tools_surface(me)
+            reply = ("Your born tools (your scope only):\n" + "\n".join(
+                f"• {t['slug']} — {t['desc']} · test {t['test']} · "
+                f"uses {t['uses']} · data {t['data_source'] or '—'}"
+                for t in rows)
+                if rows else "No born tools yet — say 'birth a tool "
+                "that flags stale repos'.")
+            tool, m = "tools.read", None
+        elif (m := re.match(r"(?:run|use|execute) (?:my )?(?:born )?"
+                            r"(?:tool )?([a-z][a-z0-9_]{2,60})(.*)$",
+                            low)) and \
+                ("tool" in low or m.group(1) in
+                 [t.get("slug") for t in _rows(me, "tools")] or
+                 m.group(1) in _ORGANS):
+            _slug, _rest = m.group(1), m.group(2).strip(" .!?")
+            m = None
+            if _rest:
+                reply = (f"Invalid tool name — suffix '{_rest[:30]}' "
+                         "not accepted; say 'run tool <slug>' exactly.")
             else:
                 try:
-                    b=run(msg, "owner", owner_key)
-                    born=b["results"].get("devon.birth",{})
-                    ship=b["results"].get("github.ship",{})
-                    reply=(f"Born: {born.get('slug','organ')} — test "
-                           f"{born.get('test_result')} on this Sprite, "
-                           f"registered. Shipped: "
-                           f"{ship.get('pr_url','(no PR)')}"
-                           + (" [MOCK]" if MOCK else ""))
-                    _add_receipt(me, "devon.birth",
-                                 str(born.get("slug", "organ")))
-                except Exception as e:
-                    reply=f"Birth failed honestly: {type(e).__name__}"
-                tool="devon.birth"
+                    reply = _run_born_tool(me, scope, _slug, is_owner) or \
+                        f"No born tool {_slug} in your home — 'my tools' lists yours."
+                except Exception:
+                    reply = f"Running {_slug} failed honestly; nothing faked."
+            tool = "tool.run"
+        elif (m := re.match(r"(?:delete|remove) (?:my )?(?:born )?tool "
+                            r"([a-z][a-z0-9_]{2,60})(.*)$", low)):
+            _slug, _rest = m.group(1), m.group(2).strip(" .!?")
+            m = None
+            if _rest:
+                reply = (f"Invalid tool name — suffix '{_rest[:30]}' "
+                         "not accepted; nothing deleted.")
+            else:
+                _deleted, _residue = _delete_born_tool(me, scope, _slug)
+                if _deleted:
+                    _add_receipt(me, "tool.delete", _slug)
+                    reply = (f"Deleted {_slug}: registry row and code/test "
+                             "files removed from your scope on disk.")
+                    if _residue:
+                        reply += f" Residue: {', '.join(_residue)}."
+                elif _residue:
+                    reply = (f"Delete blocked: {_slug} files could not "
+                             f"be removed ({', '.join(_residue)} "
+                             "residue) — registry kept for retry.")
+                else:
+                    reply = f"No born tool {_slug} in your home."
+            tool = "tool.delete"
+        elif _BIRTH_RE.search(msg):
+            _ship = bool(re.search(r"\bship\b|pull request|\bpr\b", low))
+            try:
+                reply, _entry = _birth_own_tool(me, scope, msg, is_owner)
+                tool = "tool.birth"
+                if re.search(r"\b(delete|forget)\b.*\beverything\b",
+                             low):
+                    reply += (" Note: the delete/forget-everything half "
+                              "was NOT executed — say it separately.")
+                if _ship and not is_owner:
+                    reply += (" Ship refused: shipping a PR goes through "
+                              "the owner's connector, so ship is "
+                              "owner-only — your tool is born in your "
+                              "own home, not shipped.")
+                    tool = "devon.birth.refused-guest-ship"
+                elif _ship:
+                    try:
+                        _code, _refusal = _read_tool_code(scope, _entry)
+                        if _code is None:
+                            raise RuntimeError(_refusal)
+                        _born = {"slug": _entry["slug"],
+                                 "kind": _entry["kind"],
+                                 "desc": _entry["desc"], "code": _code,
+                                 "test_code": _organ_test(
+                                     _entry["kind"], _entry["slug"]),
+                                 "code_sha256": _entry["code_sha256"],
+                                 "test_result": "PASS",
+                                 "catalog": [{"organ": _entry["slug"],
+                                              "kind": _entry["kind"],
+                                              "desc": _entry["desc"],
+                                              "code_sha256":
+                                                  _entry["code_sha256"],
+                                              "test": "PASS"}]}
+                        _shipped = ship_organ(_born, msg)
+                        _add_receipt(me, "tool.ship",
+                                     f"{_entry['slug']} "
+                                     f"{_shipped.get('pr_url','')}")
+                        reply += (f" Shipped: {_shipped.get('pr_url','(no PR)')}"
+                                  + (" [MOCK]" if MOCK else "")
+                                  + " (undo deletes the disk tool; the "
+                                    "PR itself is not undone).")
+                        tool = "devon.birth"
+                    except Exception as e:
+                        reply += (f" Ship failed honestly "
+                                  f"({type(e).__name__}); tool stays "
+                                  "born in your home, not shipped.")
+                        tool = "devon.birth.ship-failed"
+            except ValueError as e:
+                reply, tool = str(e), "tool.birth.refused"
+            except Exception as e:
+                reply = f"Birth failed honestly: {e}"
+                tool = "tool.birth.failed"
             m = None
         elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
             try: reply=tool_weather(m.group(1).strip(" ?"))
@@ -1886,6 +2528,7 @@ def chat(message, session="", owner_key=""):
                "tasks":me["tasks"],"reminders":me["reminders"][-5:],
                "journal":me["journal"][-5:],"wallet":me["wallet"]["balance"],
                "rules":_rules_surface(me),"receipts":_receipt_strip(me),
+               "tools":_tools_surface(me),
                "today":_today_board(me),
                "model_key":MODEL_KEY,"mock":MOCK}
         return {"reply":reply,"tool":tool,"state":state}
@@ -1894,7 +2537,7 @@ def personal_state(session="", owner_key=""):
     with _home_lock:
         _h = load_home()
         _sc = _h.get("scopes") if isinstance(_h.get("scopes"), dict) else {}
-        me=_sanitize_me(_sc.get(scope) or _blank())
+        me=_sanitize_me(_sc.get(scope) or _blank(), scope)
     return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
@@ -1904,6 +2547,7 @@ def personal_state(session="", owner_key=""):
             "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
             "wallet":me["wallet"]["balance"],"chat":me["chat"][-20:],
             "rules":_rules_surface(me),"receipts":_receipt_strip(me),
+            "tools":_tools_surface(me),
             "today":_today_board(me),
             "model_key":MODEL_KEY,"mock":MOCK}
 
@@ -1982,6 +2626,7 @@ Memory underneath, never the pitch. Honest brain named below.</p>
 <aside class="side">
 <section class="card"><h2>Today board</h2><div id="today"></div></section>
 <section class="card"><h2>Receipt strip</h2><div id="receipts"></div></section>
+<section class="card"><h2>Born tools</h2><div id="tools"></div></section>
 <section class="card"><h2>What Devon remembers</h2><div id="facts"></div></section>
 <section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">₦—</div>
@@ -2033,6 +2678,12 @@ function render(st){if(!st)return;
   '<div class="item">🧾 '+esc(r.action)+' — '+esc(r.detail)+
   '<div class="muted">'+esc(r.t)+' · #'+esc(r.hash)+(r.undoable?' · say "undo"':"")+'</div></div>').join("")
   ||'<div class="item muted">No receipts yet — add a task.</div>');
+ document.getElementById("tools").innerHTML=((st.tools||[]).map(t=>
+  '<div class="item">🛠 '+esc(t.slug)+' — '+esc(t.desc)+
+  '<div class="muted">test '+esc(t.test)+' · uses '+esc(t.uses)+
+  ' · data '+esc(t.data_source||"—")+' · sha '+esc(t.code_sha256)+
+  ' · say "run tool '+esc(t.slug)+'"</div></div>').join("")
+  ||'<div class="item muted">None yet — "birth a tool that flags stale repos"</div>');
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  document.getElementById("brain").innerHTML=st.mock?'<span class="pill warn">MOCK MODE</span>'
@@ -2059,7 +2710,7 @@ async function judgeGo(){const jout=document.getElementById("jout");
 document.getElementById("send").onclick=()=>send();
 q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 ["run my morning now","add task: ship the fix","no — rent is the 3rd, and never comment without asking",
- "comment on that issue","undo","brief me","what do you know about me?","my repos","help"].forEach(c=>{
+ "birth a tool that flags stale repos","my tools","undo","brief me","what do you know about me?","my repos","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
@@ -2096,7 +2747,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v1",
+                             "memory": "provenance-v1", "day": "today-board-v2-toolbirth",
                              "brain": ("model_key_configured" if MODEL_KEY
                                        else "deterministic_fallback_no_model_key"),
                              "connector": connector_status()})
@@ -2110,7 +2761,10 @@ class H(BaseHTTPRequestHandler):
             self._json(200, personal_state((qs.get("session") or [""])[0],
                        self.headers.get("x-devon-owner-key", "")))
         elif path == "/api/catalog":
-            self._json(200, {"catalog": CATALOG, "registry": sorted(REGISTRY)})
+            self._json(200, {"catalog": [],
+                             "registry": sorted(REGISTRY),
+                             "note": "born tools are per-scope on disk; "
+                                     "no global catalog"})
         elif path == "/api/preflight":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             try: self._json(200, video_preflight(

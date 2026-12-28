@@ -22,7 +22,7 @@ deterministic + real tools, and she says so instead of faking an LLM.
 
 Try: `run my morning now` · `add task: ship the fix` · `undo` ·
 `no — rent is the 3rd, and never comment without asking` · `brief me` ·
-`add task: …` · `my repos` · `weather in Ikere-Ekiti` · `news` · `daily` ·
+`birth a tool that flags stale repos` · `my tools` · `my repos` · `weather in Ikere-Ekiti` · `news` · `daily` ·
 `slots 500` · `help`
 
 ---
@@ -60,7 +60,7 @@ cards are the demo surface.
   Owner demo: also enter the owner key.
 - `GET /api/health` → `{"ok": true, "mock": false, "build_sha": "<deployed commit>", "build_stamp": "configured", "build_exact": true, "memory": "provenance-v1", ...}` (set `DEVON_BUILD_SHA` to the full-40 deployed commit at redeploy; a short stamp is `build_exact: false` and preflight names it `prefix`, never `exact`; garbage is named `invalid`, never echoed)
 - Memory surface: "what do you know about me?" lists identity + facts with since/source, "why do you know my city?" answers provenance, "forget my city" / "forget <fact>" / "forget everything about me" purges current + history + chat replay in your scope only. State carries `memory:{identity,facts,history}` beside legacy `facts:[text]`.
-- Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
+- Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → tool-birth (born on disk with `data: connector_fresh` asserted — fixture data fails the walk, duplicate, run fresh, secret-shaped birth refused, undo deletes, delete, reborn) → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - `POST /api/run` `{"request": "...", "audience": "owner"|"public"}`
   (+ `X-Devon-Owner-Key` header for owner)
@@ -68,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (81 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (95 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -95,6 +95,24 @@ restarts) in the Sprite env, then just `python3 app.py`.
   comment without asking" supersedes the rent fact (history kept) and
   sets a rule obeyed on the next ask (`rules.blocked`); explicit
   `confirm …` is the one-time override. Rules are per-user.
+- **Tool-birth on her own disk**: "birth a tool that flags stale repos"
+  generates a supported organ, runs its own test on the Sprite, writes
+  code+test+catalog under your scope's directory on disk, registers it
+  in your home only, and executes it immediately with the data source
+  named (`connector_fresh` / `mock_fixture` /
+  `connector_unavailable_fixture` — fixture never dressed as fresh).
+  `my tools` · `run tool repo_health_30d` (re-executes from disk,
+  hash-verified; tampered code refused) · `delete tool …`; birth
+  receipt `undo` deletes it; forget-everything purges registry + files.
+  Guests birth into their own scope; shipping a PR through the owner's
+  connector stays owner-only on every door (chat and `/api/run`):
+  compound birth+ship composes as born-own-disk plus ship
+  shipped (owner) or refused-by-name (guest), and the raw request is
+  never published in a PR body. Secret-shaped birth requests refused.
+  Registry rows are HMAC-signed per scope; disk code must match its
+  birth hash, test hash, and regenerated template, and executes in a
+  subprocess with timeout — tampered/planted tools refused. Undo
+  targets are exact (kind + slug + incarnation).
 - **Proactive**: `run my morning now` wakes from real state, names what
   changed since last wake, receipts it. Automation hook: Sprites cron
   wakes the Sprite (`DEVON_AUTOMATION=1` once operator-configured);
@@ -153,7 +171,8 @@ fails: memory → secret refusal → judge sabotage → connector last.
 Ask for a tool that doesn't exist ("birth a tool that scores my repos
 health and flags stale ones after 30 days, ship a PR"): Devon generates
 the organ code + its own test, runs the test on the Sprite, registers it
-in the live catalog (`/api/catalog`), executes it on real connector data,
+in the owner's own scope (no global catalog; `/api/catalog` leaks no
+per-user organs), executes it on real connector data,
 and ships a real branch + PR in this repo through the Sprites GitHub
 connector (deterministic branch, rate-limited, PR never auto-merged).
 First born organ: `repo_health_30d` — PR #1, created by Devon herself.

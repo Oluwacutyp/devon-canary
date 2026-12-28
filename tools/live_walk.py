@@ -5,7 +5,7 @@ Gate first: GET /api/health must carry build_sha == the expected full-40
 head (build_exact) and mock=false, or the walk is BLOCKED and no chat
 beat runs — landed is not live, and a prefix stamp proves nothing.
 Then, as a fresh guest (never an owner key): teach -> reload -> supersede
--> why -> execution+undo -> correction+rule -> proactive ->
+-> why -> execution+undo -> correction+rule -> proactive -> tool-birth ->
 contradictory guest -> secret refusal -> forget, asserting each
 beat against the real URL and emitting a dated, hashed receipt.
 Exit 0 pass, 1 fail, 3 blocked-by-build-stamp, 2 bad input.
@@ -48,7 +48,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v1")
+            and health.get("day") == "today-board-v2-toolbirth")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -115,12 +115,45 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                     and "Next move" in w["reply"]
                     and (td.get("proactive") or {}).get("wakes", 0) >= 1
                     and honest), "proactive wake honest"
+
+        def toolbirth():
+            b = chat("birth a tool that flags stale repos", sid["a"])
+            tools = b["state"].get("tools") or []
+            slug = tools[0]["slug"] if tools else ""
+            dup = chat("birth a tool that flags stale repos", sid["a"])
+            r = chat(f"run tool {slug}", sid["a"]) if slug else {}
+            sec = chat("birth a tool that flags stale repos "
+                       "secret walksecret" + nonce, sid["a"])
+            u = chat("undo tool", sid["a"])
+            gone = not (u["state"].get("tools") or [])
+            b2 = chat("birth a tool that flags stale repos", sid["a"])
+            d = chat(f"delete tool {slug}", sid["a"]) if slug else {}
+            b3 = chat("birth a tool that flags stale repos", sid["a"])
+            return (b["tool"] == "tool.birth" and slug == "repo_health_30d"
+                    and tools[0]["test"] == "PASS"
+                    and "data: connector_fresh" in b["reply"]
+                    and "mock_fixture" not in b["reply"]
+                    and "connector_unavailable_fixture" not in b["reply"]
+                    and "Already born" in dup["reply"]
+                    and len(dup["state"].get("tools") or []) == 1
+                    and r.get("tool") == "tool.run"
+                    and "Ran repo_health_30d" in r.get("reply", "")
+                    and "data: connector_fresh" in r.get("reply", "")
+                    and sec["tool"] == "memory.refused-secret"
+                    and "walksecret" not in sec["reply"] + json.dumps(sec["state"])
+                    and gone
+                    and len(b2["state"].get("tools") or []) == 1
+                    and "Deleted repo_health_30d" in d.get("reply", "")
+                    and len(b3["state"].get("tools") or []) == 1), \
+                   "tool born fresh, dup, run fresh, secret refused, undo, delete, reborn"
         def contradict():
             d = chat("what do you know about me?")
             g = _call(opener, "GET", base + "/api/state?session=judge123")
             return (name not in d["reply"] and nonce not in d["reply"]
                     and city2 not in d["reply"]
-                    and name not in json.dumps(g)), \
+                    and name not in json.dumps(g)
+                    and not (d["state"].get("tools") or [])
+                    and "repo_health_30d" not in json.dumps(g)), \
                    "contradictory + guessable guest isolated"
         def secret():
             d = chat("remember that my api_key = walksecret" + nonce, sid["a"])
@@ -142,6 +175,8 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                     and "Forgotten" in e["reply"]
                     and nonce not in payload2 and name not in payload2
                     and "never comment" not in payload2
+                    and "repo_health_30d" not in payload2
+                    and not (st2.get("tools") or [])
                     and "Forgotten" in d2["reply"] and city2 not in w["reply"]
                     and "walk marker" not in payload and city1 not in payload
                     and city2 not in payload), \
@@ -151,6 +186,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                           ("execution", execution),
                           ("correction", correction),
                           ("proactive", proactive),
+                          ("toolbirth", toolbirth),
                           ("contradict", contradict), ("secret", secret),
                           ("forget", forget)]:
             beat(label, fn)
