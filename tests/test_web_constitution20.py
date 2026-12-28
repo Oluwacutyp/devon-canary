@@ -5,10 +5,10 @@ import app
 SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
 class Web20(unittest.TestCase):
  def test_cache_expiry_bind_caps(self):
-  self.assertIn("v:20,exp:Date.now()+259200000,bind:cacheBind(st.session||sid)",SRC)
+  self.assertIn("v:21,exp:Date.now()+259200000,bind:cacheBind(st.session||sid)",SRC)
   self.assertIn("tasks:(st.tasks||[]).slice(-50),notes:(st.notes||[]).slice(-20),facts:(st.facts||[]).slice(-50)",SRC)
-  self.assertIn("if(!c||c.v!==20||!sid||!(c.exp>Date.now())||c.bind!==cacheBind(sid)",SRC)
-  self.assertIn('if(c)localStorage.removeItem("devon-state-cache");return null',SRC)
+  self.assertIn("if(!c||c.v!==21||!sid||!(c.exp>Date.now())||c.bind!==cacheBind(sid)",SRC)
+  self.assertIn('if(c&&!_foreign)localStorage.removeItem("devon-state-cache");return null',SRC)
  def test_cache_bind_executed_in_node(self):
   node=shutil.which("node")
   if not node: self.skipTest("node unavailable")
@@ -21,13 +21,13 @@ global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeI
 store["devon-state-cache"]=JSON.stringify({wallet:5,tasks:[],notes:[],facts:["x"]});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"legacy");
 // bound + unexpired accepted
-store["devon-state-cache"]=JSON.stringify({v:20,exp:Date.now()+60000,bind:cacheBind(sid),wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:21,exp:Date.now()+60000,bind:cacheBind(sid),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState().wallet===7,"bound ok");
 // other account sid: refused + cleared (shared device)
-sid="auth-token-bbb";console.assert(cachedState()===null&&!("devon-state-cache" in store),"cross-acct");
+sid="auth-token-bbb";console.assert(cachedState()===null&&("devon-state-cache" in store),"cross-acct refused, kept for owner (web21)");
 // expired refused + cleared
 sid="guest-token-aaa";
-store["devon-state-cache"]=JSON.stringify({v:20,exp:Date.now()-1,bind:cacheBind(sid),wallet:7});
+store["devon-state-cache"]=JSON.stringify({v:21,exp:Date.now()-1,bind:cacheBind(sid),wallet:7});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"expired");
 // bind is not the sid and differs per sid
 console.assert(cacheBind("a")!==cacheBind("b")&&!cacheBind(sid).includes(sid),"bind tag");
@@ -51,16 +51,18 @@ console.log("cache-bind ok")"""
   self.assertIn("function flushOutbox(){return kvLock(_flushOutbox)}",SRC)
   self.assertIn("e.waitUntil(kvLock(async()=>{",SRC)
   self.assertIn("setTimeout(()=>_ac.abort(),30000)",SRC)
-  self.assertIn("const C='devon-v4';",SRC)
+  self.assertIn("const C='devon-v5';",SRC)
  def test_toast_switch_clear(self):
   self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();",SRC)
   self.assertIn('el.textContent=String(t==null?"":t).slice(0,300)',SRC)
   self.assertIn('el.classList.remove("show");el.textContent=""',SRC)
  def test_breaker20_atomic_switch_no_wedge(self):
   # B1: no separate session/outbox posts remain; switch is atomic
-  self.assertNotIn('postMessage({type:"session"',SRC)
-  self.assertNotIn('postMessage({type:"outbox"',SRC)
-  self.assertEqual(SRC.count('postMessage({type:"switch"'),5)
+  # web21: legacy session post only inside swSwitch, after outbox
+  self.assertEqual(SRC.count('postMessage({type:"session",session:session})'),1)
+  # web21: one legacy empty-outbox clear for old SWs, inside swSwitch
+  self.assertEqual(SRC.count('postMessage({type:"outbox",outbox:outbox||[]}'),1)
+  self.assertEqual(SRC.count('postMessage({type:"switch"'),1)  # web21: only swSwitch posts switch
   self.assertIn("if(d.type==='switch'){await kvSet('session',d.session);",SRC)
   # B2: abort covers body parse; idb always settles; notification raced
   self.assertIn("d=await r.json()}finally{if(_at)clearTimeout(_at)}",SRC)

@@ -39,7 +39,7 @@ class Web19(unittest.TestCase):
   self.assertIn('localStorage.removeItem("devon-draft")',SRC)
   self.assertIn('acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username)',SRC)
   self.assertIn("acctSwitchClear(prevAcct&&prevAcct===d.username",SRC)  # recognize
-  self.assertIn('w.postMessage({type:"switch",session:sid,outbox:_ob})',SRC)  # web20 atomic switch
+  self.assertIn('swSwitch(w,sid,_ob)',SRC)  # web21 atomic switch + old-SW clear
  def test_empty_capture_baseline_before_dispatch(self):
   self.assertEqual(SRC.count("const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid)"),2)
   self.assertIn("legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19",SRC)

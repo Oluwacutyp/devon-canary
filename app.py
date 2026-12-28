@@ -1446,11 +1446,19 @@ def save_home(d):
         disk = load_home()
         if disk.get("home_key") and not d.get("home_key"):
             d["home_key"] = disk["home_key"]
-        if time.time() > _LEGACY_SIG_CUTOFF:
-            # Sunset passed: legacy sigs are refused before any
-            # tombstone check, so records can finally be pruned
-            # instead of growing forever. Never union them back.
+        if time.time() > _LEGACY_SIG_CUTOFF or disk.get("legacy_sig_sunset") \
+                or d.get("legacy_sig_sunset"):
+            # Sunset passed (or already recorded): legacy sigs are
+            # refused before any tombstone check, so records can be
+            # pruned instead of growing forever. The marker is kept
+            # forever and unioned from disk, so a clock rollback or
+            # stale peer snapshot cannot re-arm legacy sigs after
+            # the tombstones are gone. Never union tombstones back.
+            d["legacy_sig_sunset"] = 1
             d.pop("legacy_sig_migrated", None); disk.pop("legacy_sig_migrated", None)
+        if "legacy_sig_migrated" in d and \
+                not isinstance(d["legacy_sig_migrated"], dict):
+            d.pop("legacy_sig_migrated", None)  # type-confused: drop
         dm = disk.get("legacy_sig_migrated")
         if isinstance(dm, dict) and dm:
             m = d.setdefault("legacy_sig_migrated", {})
@@ -1460,6 +1468,24 @@ def save_home(d):
                                       and isinstance(m[h],(int,float))
                                       and t < m[h]):
                         m[h] = t
+                if len(m) > 10000:
+                    # Peer snapshots can union past the mint cap.
+                    # Keep the earliest tombstones (oldest first
+                    # migrations stay refused longest); growth is
+                    # bounded at the same 10000.
+                    keep = sorted(m.items(),
+                                  key=lambda kv: kv[1] if isinstance(
+                                      kv[1], (int, float)) else 0)[:10000]
+                    d["legacy_sig_migrated"] = dict(keep)
+        _m = d.get("legacy_sig_migrated")
+        if isinstance(_m, dict) and len(_m) > 10000:
+            # Corrupt/inf tombstones are fail-closed records: never
+            # filtered out (that would re-arm); they sort last and
+            # are evicted first only past the cap.
+            d["legacy_sig_migrated"] = dict(sorted(
+                _m.items(), key=lambda kv: kv[1] if isinstance(
+                    kv[1], (int, float)) and kv[1] == kv[1]
+                    and abs(kv[1]) != float("inf") else float("inf"))[:10000])
     except Exception: pass
     tmp = HOME_FILE + ".tmp%d.%d" % (os.getpid(), threading.get_ident())
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -1577,10 +1603,25 @@ def scope_of(session, owner_key):
                 _RECEIPT_KEY_ENV.encode("utf-8"),
                 ("guest-session:"+token).encode(),
                 hashlib.sha256).hexdigest()[:32]):
-        if time.time() > _LEGACY_SIG_CUTOFF:
+        if time.time() > _LEGACY_SIG_CUTOFF or \
+                load_home().get("legacy_sig_sunset"):
+            # Marker check survives clock rollback after pruning.
+            # Persist the marker on refusal too: a dormant home that
+            # never saves again must not re-arm on clock rollback.
+            try:
+                with _home_lock:
+                    _h = load_home()
+                    if not _h.get("legacy_sig_sunset"):
+                        _h["legacy_sig_sunset"] = 1
+                        _h.pop("legacy_sig_migrated", None)
+                        save_home(_h)
+            except Exception: pass
             return "guest:"+secrets.token_urlsafe(18), False
         with _home_lock:
             home = load_home()
+            if time.time() > _LEGACY_SIG_CUTOFF or \
+                    home.get("legacy_sig_sunset"):
+                return "guest:"+secrets.token_urlsafe(18), False
             if ("guest:"+token) in (home.get("scopes") or {}):
                 mig = home.setdefault("legacy_sig_migrated", {})
                 if not isinstance(mig, dict): mig = home["legacy_sig_migrated"] = {}
@@ -8433,7 +8474,7 @@ def manifest():
                 {"name": "Devon browser", "url": "/#/browser",
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]}]}
 SW_JS = r"""
-const C='devon-v4';
+const C='devon-v5';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -8456,21 +8497,34 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||e.request.url.inc
   caches.open(C).then(c=>c.put(e.request,x));return r})
   .catch(()=>caches.match(e.request).then(m=>m||caches.match('/'))))});
 async function showPending(){
+ // No kvLock across the fetch: holding it wedged switch/flush behind
+ // a stalled pending call and made the session recheck dead code
+ // (session only changes under the lock). Fetch outside, recheck
+ // the live session before surfacing or acking anything.
  const sess=await kvGet('session');
  if(!sess){await self.registration.showNotification('Devon',
   {body:'Something needs you — open Devon.',icon:'/icon.svg',data:{url:'/#/chat'}});return}
+ const _ac2=('AbortController' in self)?new AbortController():null;
+ const _at2=_ac2?setTimeout(()=>_ac2.abort(),15000):0;
  try{const r=await fetch('/api/push',{method:'POST',
    headers:{'content-type':'application/json'},
+   signal:_ac2?_ac2.signal:undefined,
    body:JSON.stringify({action:'pending',session:sess})});
   const d=await r.json();const rows=d.notifications||[];
+  // Account switched while pending was in flight: never surface or
+  // ack the old account's notifications under the new session.
+  if((await kvGet('session'))!==sess)return;
   if(!rows.length){await self.registration.showNotification('Devon',
    {body:'Checking in — all quiet.',icon:'/icon.svg',data:{url:'/#/chat'}});return}
-  for(const n of rows)await self.registration.showNotification(n.title,
-   {body:n.body,icon:'/icon.svg',badge:'/icon.svg',tag:n.id,data:{url:n.url||'/#/chat'}});
+  for(const n of rows){if((await kvGet('session'))!==sess)return;
+   await self.registration.showNotification(n.title,
+   {body:n.body,icon:'/icon.svg',badge:'/icon.svg',tag:n.id,data:{url:n.url||'/#/chat'}})}
+  if((await kvGet('session'))!==sess)return;
   await fetch('/api/push',{method:'POST',headers:{'content-type':'application/json'},
    body:JSON.stringify({action:'ack',session:sess,ids:rows.map(n=>n.id)})});
- }catch(e){await self.registration.showNotification('Devon',
-  {body:'Something needs you — open Devon.',icon:'/icon.svg',data:{url:'/#/chat'}})}}
+ }catch(e){if((await kvGet('session'))!==sess)return;
+  await self.registration.showNotification('Devon',
+  {body:'Something needs you — open Devon.',icon:'/icon.svg',data:{url:'/#/chat'}})}finally{if(_at2)clearTimeout(_at2)}}
 self.addEventListener('push',e=>{e.waitUntil(showPending())});
 self.addEventListener('notificationclick',e=>{e.notification.close();
  const url=(e.notification.data&&e.notification.data.url)||'/#/chat';
@@ -9430,7 +9484,7 @@ function showPage(name){curPage=name;
 function scrollToChat(force){showPage("chat");
  setTimeout(()=>{if(force||chatPinned)pinChat()},60)}
 let _toastGen=0;
-function toast(t){const el=document.getElementById("toast");const g=_toastGen;
+function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;const el=document.getElementById("toast");const g=_toastGen;
  el.textContent=String(t==null?"":t).slice(0,300);
  el.classList.add("show");clearTimeout(el._t);
  el._t=setTimeout(()=>{if(g!==_toastGen)return;el.classList.remove("show");el.textContent=""},3400)}
@@ -9534,7 +9588,16 @@ function wireResultCard(row){row.querySelectorAll("[data-rc-open]").forEach(b=>b
   b.disabled=false});
  row.querySelectorAll("[data-rc-copy]").forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.rcCopy);b.textContent="Copied ✓"}catch(e){b.textContent="Copy failed"}})}
-function render(st){if(!st)return;const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts)try{localStorage.setItem("devon-state-cache",JSON.stringify({v:20,exp:Date.now()+259200000,bind:cacheBind(st.session||sid),wallet:st.wallet,tasks:(st.tasks||[]).slice(-50),notes:(st.notes||[]).slice(-20),facts:(st.facts||[]).slice(-50)}))}catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}applySettings(st);renderJudgeRun(st);
+let _expiredSid="";
+function render(st){if(!st)return;
+ if(st.session_expired&&sid&&_expiredSid!==sid){_expiredSid=sid;_acctGen++;
+  const _draft=(typeof q!=="undefined"&&q)?q.value:"";
+  if(st.session){sid=st.session;try{localStorage.setItem("devon-sid",sid)}catch(e){}}
+  acctSwitchClear(false,false);
+  try{localStorage.removeItem("devon-state-cache");localStorage.removeItem("devon-auth")}catch(e){}
+  if(_draft&&typeof q!=="undefined"&&q){q.value=_draft;
+   try{localStorage.setItem("devon-draft",_draft)}catch(e){}qPaint()}
+  toast("Session expired — log in again, your account home is safe.")}const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts)try{localStorage.setItem("devon-state-cache",JSON.stringify({v:21,exp:Date.now()+259200000,bind:cacheBind(st.session||sid),wallet:st.wallet,tasks:(st.tasks||[]).slice(-50),notes:(st.notes||[]).slice(-20),facts:(st.facts||[]).slice(-50)}))}catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
@@ -9788,7 +9851,14 @@ document.getElementById("chatsbtn").onclick=()=>{
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;const sendQueue=[];
-function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();if(!keepLocal){sendQueue.length=0;try{if(q.value===(draft0||"")||!q.value){q.value="";localStorage.removeItem("devon-draft")}else localStorage.setItem("devon-draft",q.value);qPaint()}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox")}catch(e){}}try{const _ob=keepOutbox?outboxOps():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);if(w)w.postMessage({type:"switch",session:sid,outbox:_ob})})}catch(e){}try{paintOffline()}catch(e){}}
+function swSwitch(w,session,outbox){if(!w)return;
+ // Old SW ignores "switch": legacy outbox first (empty-clear removes
+ // ops before the session swap can flush them; non-empty posts are
+ // same-account queueing), then legacy session, then atomic switch.
+ try{w.postMessage({type:"outbox",outbox:outbox||[]});
+  w.postMessage({type:"session",session:session})}catch(e){}
+ w.postMessage({type:"switch",session:session,outbox:outbox||[]})}
+function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();if(!keepLocal){sendQueue.length=0;try{if(q.value===(draft0||"")||!q.value){q.value="";localStorage.removeItem("devon-draft")}else localStorage.setItem("devon-draft",q.value);qPaint()}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox")}catch(e){}}try{const _ob=keepOutbox?outboxOps():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);swSwitch(w,sid,_ob)})}catch(e){}try{paintOffline()}catch(e){}}
 window.addEventListener("storage",e=>{if(e.key==="devon-auth"||e.key==="devon-sid")location.reload()});
 async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.value=text;qPaint()}
   toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.");return}
@@ -10550,14 +10620,19 @@ document.getElementById("clearbtn").onclick=()=>{if(!q.value){toast("Composer al
 function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
 function cacheBind(s){s=String(s||"");let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16)+(h1>>>0).toString(16)}
 function cachedState(){try{const c=JSON.parse(localStorage.getItem("devon-state-cache")||"null");
- if(!c||c.v!==20||!sid||!(c.exp>Date.now())||c.bind!==cacheBind(sid)
+ if(!c||c.v!==21||!sid||!(c.exp>Date.now())||c.bind!==cacheBind(sid)
   ||!Array.isArray(c.tasks)||!Array.isArray(c.notes)||!Array.isArray(c.facts)){
-  if(c)localStorage.removeItem("devon-state-cache");return null}
+  // A stale tab on an old session must not delete the current
+  // account's live cache: bind-mismatch on an unexpired v21 record
+  // is refused but left for its owner tab / switch-clear to remove.
+  const _foreign=c&&c.v===21&&c.exp>Date.now()&&(!sid||c.bind!==cacheBind(sid))
+   &&Array.isArray(c.tasks)&&Array.isArray(c.notes)&&Array.isArray(c.facts);
+  if(c&&!_foreign)localStorage.removeItem("devon-state-cache");return null}
  return c}catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}return null}}
 async function queueOp(op){const gen0=_acctGen;op.op_id=op.op_id||("op-"+Date.now()+"-"+Math.random().toString(36).slice(2,8));
  const box=outboxOps();box.push(op);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-50)));
  paintOffline();
- try{const reg=await swReady();if(gen0!==_acctGen)return op;if(reg){const w=reg.active||reg.waiting||reg.installing;if(w)w.postMessage({type:"switch",session:sid,outbox:box});
+ try{const reg=await swReady();if(gen0!==_acctGen)return op;if(reg){const w=reg.active||reg.waiting||reg.installing;swSwitch(w,sid,box);
   if("sync" in reg)await reg.sync.register("devon-outbox")}}catch(e){}
  return op}
 async function flushOutboxPage(){const box=outboxOps();if(!box.length||!navigator.onLine)return;const gen0=_acctGen,sid0=sid;
@@ -10567,7 +10642,7 @@ async function flushOutboxPage(){const box=outboxOps();if(!box.length||!navigato
   const left=box.filter((m,i)=>d.results&&d.results[i]&&d.results[i].status==="failed");
   localStorage.setItem("devon-outbox",JSON.stringify(left));paintOffline();
   const done=(d.results||[]).filter(r=>r.status==="done");
-  if(done.length){toast("Back online — "+done.length+" offline item(s) synced ✓");
+  if(done.length){toast("Back online — "+done.length+" offline item(s) synced ✓",gen0);
    done.forEach(r=>{if(r.reply)add(r.reply,"devon")});
    if(typeof refreshState==="function")refreshState()}}catch(e){}}
 function offlineBrain(msg){const low=msg.toLowerCase().trim();const st=cachedState()||{};
@@ -10687,7 +10762,7 @@ let swReg=null;
 async function swReady(){if(!("serviceWorker" in navigator))return null;
  if(!swReg)swReg=await navigator.serviceWorker.register("/sw.js");
  await navigator.serviceWorker.ready;
- if(swReg.active)swReg.active.postMessage({type:"switch",session:sid,outbox:outboxOps()});
+ swSwitch(swReg.active,sid,outboxOps());
  return swReg}
 swReady().catch(()=>{});
 function b64uToBytes(s){const pad="=".repeat((4-s.length%4)%4);
@@ -10750,7 +10825,7 @@ async function renderPerms(){const el=document.getElementById("perms");if(!el)re
    const s=await reg.pushManager.subscribe({userVisibleOnly:true,
      applicationServerKey:b64uToBytes(v.public_key)});
    await apiPost("/api/push",{action:"subscribe",subscription:s.toJSON()});
-   if(reg.active)reg.active.postMessage({type:"switch",session:sid,outbox:outboxOps()});
+   swSwitch(reg.active,sid,outboxOps());
    msg("Notifications + push on ✓ — Devon can reach this phone when closed");
    renderPerms();
   }catch(e){msg(e.message)}};
@@ -10789,7 +10864,7 @@ async function renderPerms(){const el=document.getElementById("perms");if(!el)re
 async function queueOffline(text){const gen0=_acctGen;try{const reg=await swReady();if(gen0!==_acctGen)return false;
  const box=JSON.parse(localStorage.getItem("devon-outbox")||"[]");
  box.push(text);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-10)));
- if(reg){if(reg.active)reg.active.postMessage({type:"switch",session:sid,outbox:box});
+ if(reg){swSwitch(reg.active,sid,box);
   if("sync" in reg)await reg.sync.register("devon-outbox")}
  return true}catch(e){return false}}
 // --- Support page ---
@@ -11264,11 +11339,11 @@ window.renderOrgans=function(st){
  on("cal-ics",async()=>{try{const d=await apiPost("/api/calendar",{action:"ics"});
   const a=document.createElement("a");a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(d.ics);
   a.download="devon-calendar.ics";a.click()}catch(e){toast(e.message)}});
- on("conn-add",async()=>{const val=document.getElementById("conn-value");
+ on("conn-add",async()=>{const gen0=_acctGen;const val=document.getElementById("conn-value");
   try{renderFresh(await apiPost("/api/connectors",{action:"add",name:document.getElementById("conn-name").value,
    base_url:document.getElementById("conn-base").value,auth_header:document.getElementById("conn-header").value,
    auth_value:val.value,test_path:document.getElementById("conn-test").value||"/"}));
-   val.value="";toast("Connector vaulted 🔌")}catch(e){toast(e.message)}});
+   val.value="";toast("Connector vaulted 🔌",gen0)}catch(e){toast(e.message,gen0)}});
 })();
 
 
@@ -11276,8 +11351,6 @@ window.renderOrgans=function(st){
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();
  if(gen0!==_acctGen)return;
- if(st.session_expired){acctSwitchClear(false,true);try{localStorage.removeItem("devon-state-cache");localStorage.removeItem("devon-auth")}catch(e){}
-  toast("Session expired — log in again, your account home is safe.")}
  render(st);showStateChat(st);
  if(!st.account&&!_devTried&&localStorage.getItem("devon-recognize")!=="off"){_devTried=true;recognizeDevice(false)}
  if(location.hash&&location.hash!=="#/landing")
@@ -11393,7 +11466,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
