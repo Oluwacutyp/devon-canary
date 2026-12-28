@@ -999,6 +999,76 @@ def groq_chat(me, msg):
     reply = (d["choices"][0]["message"]["content"] or "").strip()
     if not reply: raise RuntimeError("empty brain reply")
     return reply
+
+# --- Voice: mic voice-notes (Groq Whisper STT via the same secure
+# connector gateway; key never on the Sprite) + browser TTS reply +
+# hands-free call loop in the UI. No WebRTC peer: Devon is the agent
+# on the Sprite, so a call is a listen->think->speak loop, not a
+# phone bridge. Audio is transcribed and discarded, never stored.
+VOICE_MAX = 3_000_000
+STT_MODEL = os.environ.get("DEVON_STT_MODEL") or "whisper-large-v3-turbo"
+def _multipart(fields, filename, mime, data):
+    boundary = "devonvoice" + secrets.token_hex(12)
+    parts = []
+    for k, v in fields.items():
+        parts.append(f"--{boundary}\r\nContent-Disposition: form-data; "
+                     f'name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append(f"--{boundary}\r\nContent-Disposition: form-data; "
+                 f'name="file"; filename="{filename}"\r\n'
+                 f"Content-Type: {mime}\r\n\r\n".encode())
+    parts.append(data)
+    parts.append(f"\r\n--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+def transcribe(audio, mime="audio/webm"):
+    gw = brain_gateway()
+    if not gw: raise RuntimeError("groq connector not connected")
+    ext = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4",
+           "audio/mpeg": "mp3", "audio/wav": "wav",
+           "audio/x-wav": "wav"}.get(mime.split(";")[0].strip(), "webm")
+    body, ctype = _multipart(
+        {"model": STT_MODEL, "response_format": "json"},
+        f"voice.{ext}", mime, audio)
+    req = urllib.request.Request(
+        gw + "/openai/v1/audio/transcriptions", data=body, method="POST",
+        headers={"Content-Type": ctype, "User-Agent": "devon-voice/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        d = json.loads(r.read().decode())
+    return (d.get("text") or "").strip()
+def spoken_text(text):
+    """Clean, short text for TTS: no markdown, links, receipts, tables."""
+    t = re.sub(r"https?://\S+", "", str(text or ""))
+    t = re.sub(r"(?im)^.*\breceipt\b.*$", "", t)
+    t = re.sub(r"[*#>|`_]", "", t)
+    t = re.sub(r"(?m)^\s*[-\u2022]\s+", "", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    if len(t) > 650:
+        t = t[:650].rsplit(". ", 1)[0] + "."
+    return t
+def voice_chat(audio_b64, mime="audio/webm", session="", owner_key="", idem=""):
+    mime = str(mime or "audio/webm").split(";")[0].strip().lower()
+    if not mime.startswith("audio/"):
+        raise ValueError("voice note must be audio")
+    try:
+        audio = base64.b64decode(str(audio_b64 or ""), validate=True)
+    except Exception:
+        raise ValueError("audio must be base64")
+    if len(audio) < 1000:
+        raise ValueError("voice note too short — hold and speak a little longer")
+    if len(audio) > VOICE_MAX:
+        raise ValueError("voice note too long — keep it under about a minute")
+    transcript = transcribe(audio, mime)
+    if not transcript:
+        raise ValueError("I couldn't hear that — try again closer to the mic")
+    out = chat(transcript, session, owner_key, idem)
+    out["transcript"] = transcript
+    out["spoken"] = spoken_text(out.get("reply", ""))
+    out["voice"] = {"stt": "groq-" + STT_MODEL, "tts": "browser-speech",
+                    "input": "voice-note", "audio_stored": False}
+    return out
+def voice_status():
+    return {"stt": "groq-" + STT_MODEL if brain_live() else None,
+            "tts": "browser-speech", "call": "hands-free-voice-loop",
+            "live": brain_live()}
 _home_lock = threading.Lock()
 _inflight = set()
 _inflight_lock = threading.Lock()
@@ -1910,6 +1980,23 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 .suggest:disabled{opacity:.5;cursor:wait}
 .suggest.used{border-style:solid;border-color:rgba(163,230,53,.7);background:rgba(163,230,53,.14)}
 .bar{display:flex;gap:10px;flex-wrap:wrap}
+.vbtn{flex:0 0 auto;min-width:54px;min-height:54px;font-size:21px;padding:12px 14px;background:rgba(255,255,255,.09);border:1.5px solid rgba(196,181,253,.55);box-shadow:none}
+.vbtn.on{background:linear-gradient(135deg,var(--vio),var(--pink));border-color:transparent}
+.vbtn.rec{background:#dc2626;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 10px rgba(220,38,38,.25)}}
+.msg audio{width:min(280px,70vw);display:block;margin-top:8px}
+.speakbtn{display:inline-block;margin-top:8px;padding:6px 12px;min-height:36px;font-size:13px;border-radius:99px;background:rgba(139,92,246,.18);border:1px solid rgba(196,181,253,.5);box-shadow:none}
+#call{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.92);backdrop-filter:blur(8px)}
+#call.open{display:flex}
+.callcard{text-align:center;padding:34px 26px;max-width:92vw}
+.callava{width:118px;height:118px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;background:linear-gradient(135deg,var(--vio),var(--pink));box-shadow:0 18px 60px rgba(236,72,153,.45)}
+.callava.listening{animation:pulse 1.2s infinite}
+.callava.speaking{animation:pulse .55s infinite}
+#callstatus{color:#ede9fe;font-size:17px;min-height:26px;margin:8px 0 4px}
+#callsub{color:#b8aede;font-size:14px;max-width:420px;margin:0 auto 20px;line-height:1.5}
+.callbtns{display:flex;gap:14px;justify-content:center}
+.callbtns button{min-width:64px;min-height:64px;border-radius:50%;font-size:24px;padding:0}
+#callend{background:#dc2626;box-shadow:0 10px 34px rgba(220,38,38,.45)}
 input{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff}
 #q{flex:1 1 280px}#k{flex:0 1 170px;font-size:14px}
 button{font:inherit;font-size:16px;padding:14px 20px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 34px rgba(236,72,153,.4)}
@@ -1953,6 +2040,9 @@ plans with a live brain, saves the artifact and tasks, and hands you a receipt.<
 <div class="bar">
 <input id="q" placeholder="Give me a messy job to finish…" autocomplete="off">
 <input id="k" type="password" placeholder="owner key" autocomplete="off">
+<button id="mic" class="vbtn" type="button" title="Voice note" aria-label="Record a voice note">🎙</button>
+<button id="callbtn" class="vbtn" type="button" title="Voice call with Devon" aria-label="Start a voice call with Devon">📞</button>
+<button id="ttsbtn" class="vbtn on" type="button" title="Devon speaks replies" aria-label="Toggle spoken replies">🔊</button>
 <button id="send">Send →</button>
 </div>
 <p class="muted" id="brain"></p>
@@ -2042,7 +2132,7 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
   const r=await fetch("/api/chat",{method:"POST",headers,
    body:JSON.stringify({message:msg,session:sid,idempotency_key:idem})});
   const d=await r.json();if(d.error)throw new Error(d.error);
-  wait.remove();add(d.reply,"devon",d.tool,d.suggestions);render(d.state);
+  wait.remove();add(d.reply,"devon",d.tool,d.suggestions);render(d.state);return d;
  }catch(e){wait.remove();add("I hit a wall: "+e.message,"devon","error")}
  finally{inflight=false;btns.forEach(b=>{b.disabled=false;b.style.opacity=""})}}
 async function judgeGo(){const jout=document.getElementById("jout");
@@ -2056,6 +2146,110 @@ async function judgeGo(){const jout=document.getElementById("jout");
    +" · reexecute identical: "+d.identical+" · "+d.total_latency_ms+"ms";
  }catch(e){jout.textContent="Failed: "+e.message}}
 document.getElementById("send").onclick=()=>send();
+// --- Voice: notes (mic -> Whisper) + spoken replies + call loop ---
+let ttsOn=localStorage.getItem("devon-tts")!=="off";
+const ttsBtn=document.getElementById("ttsbtn");
+function paintTts(){ttsBtn.classList.toggle("on",ttsOn);ttsBtn.textContent=ttsOn?"🔊":"🔇"}
+paintTts();
+ttsBtn.onclick=()=>{ttsOn=!ttsOn;localStorage.setItem("devon-tts",ttsOn?"on":"off");
+ paintTts();if(!ttsOn&&window.speechSynthesis)speechSynthesis.cancel()};
+function cleanSpoken(t){return String(t||"").replace(/https?:\/\/\S+/g,"")
+ .replace(/^.*\breceipt\b.*$/gim,"").replace(/[*#>|`_]/g,"")
+ .replace(/^\s*[-\u2022]\s+/gm,"").replace(/\s+/g," ").trim().slice(0,650)}
+function speak(text){return new Promise(done=>{
+ if(!ttsOn||!window.speechSynthesis)return done();
+ const t=cleanSpoken(text);if(!t)return done();
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.lang="en-US";
+ const v=speechSynthesis.getVoices().find(x=>/en[-_]/i.test(x.lang)&&/female|zira|samantha|google uk english female/i.test(x.name))
+  ||speechSynthesis.getVoices().find(x=>/^en/i.test(x.lang));
+ if(v)u.voice=v;u.onend=u.onerror=()=>done();speechSynthesis.speak(u);
+ setTimeout(done,Math.min(60000,4000+t.length*90))})}
+const _add=add;
+add=function(text,who,tool,suggestions){const d=_add(text,who,tool,suggestions);
+ if(who==="devon"&&tool!=="inflight"&&tool!=="error"){const b=document.createElement("button");
+  b.type="button";b.className="speakbtn";b.textContent="🔊 Hear it";
+  b.onclick=()=>{ttsOn=true;paintTts();speak(text)};d.appendChild(b)}
+ return d};
+function blobB64(blob){return new Promise((res,rej)=>{const r=new FileReader();
+ r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;
+ r.readAsDataURL(blob)})}
+async function postVoice(blob){const headers={"content-type":"application/json"};
+ if(k.value)headers["x-devon-owner-key"]=k.value;
+ const r=await fetch("/api/voice",{method:"POST",headers,body:JSON.stringify({
+  audio_b64:await blobB64(blob),mime:blob.type||"audio/webm",session:sid,
+  idempotency_key:(crypto.randomUUID?crypto.randomUUID():"v-"+Date.now())})});
+ const d=await r.json();if(d.error)throw new Error(d.error);return d}
+let recorder=null,recChunks=[];
+const micBtn=document.getElementById("mic");
+async function toggleMic(){if(recorder&&recorder.state==="recording"){recorder.stop();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){
+  add("Voice notes need a browser with microphone recording — try Chrome.","devon","voice");return}
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){add("Mic permission was blocked — allow the microphone and tap 🎙 again.","devon","voice");return}
+ recChunks=[];recorder=new MediaRecorder(stream);
+ recorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
+ recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
+  micBtn.classList.remove("rec");micBtn.textContent="🎙";
+  const blob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});
+  const note=add("🎙 Voice note — transcribing…","you");
+  const au=document.createElement("audio");au.controls=true;
+  au.src=URL.createObjectURL(blob);note.appendChild(au);
+  chatEl.scrollTop=chatEl.scrollHeight;
+  try{const d=await postVoice(blob);
+   note.childNodes[0].textContent="🎙 "+d.transcript;
+   add(d.reply,"devon",d.tool,d.suggestions);render(d.state);
+   speak(d.spoken||d.reply);
+  }catch(e){note.childNodes[0].textContent="🎙 Voice note";
+   add("I couldn't use that voice note: "+e.message,"devon","voice")}};
+ recorder.start();micBtn.classList.add("rec");micBtn.textContent="⏹";
+ setTimeout(()=>{if(recorder&&recorder.state==="recording")recorder.stop()},60000)}
+micBtn.onclick=toggleMic;
+// Call: hands-free listen -> think -> speak loop.
+let callOn=false,callMuted=false,recog=null;
+const callEl=document.getElementById("call"),callStatus=document.getElementById("callstatus"),
+ callSub=document.getElementById("callsub"),callAva=document.getElementById("callava");
+function callState(st,sub){callStatus.textContent=st;if(sub)callSub.textContent=sub;
+ callAva.className="callava"+(st.startsWith("Listening")?" listening":
+  st.startsWith("Devon is speaking")?" speaking":"")}
+async function callTurn(text){if(!callOn||!text)return;
+ callState("Devon is thinking…",text);
+ const d=await send(text);if(!callOn)return;
+ callState("Devon is speaking…",cleanSpoken(d&&d.reply).slice(0,220));
+ await speak(d&&d.reply);if(callOn&&!callMuted)listen()}
+function listen(){if(!callOn||callMuted)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){callState("Tap 🎙 and talk","This browser has no live speech recognition, so Devon uses voice notes on the call instead.");
+  return}
+ recog=new SR();recog.lang="en-US";recog.interimResults=true;recog.continuous=false;
+ callState("Listening…","Talk naturally — pause when you're done.");
+ recog.onresult=e=>{let fin="",inter="";
+  for(const r of e.results){if(r.isFinal)fin+=r[0].transcript;else inter+=r[0].transcript}
+  if(inter)callSub.textContent=inter;
+  if(fin.trim()){try{recog.stop()}catch(_){}callTurn(fin.trim())}};
+ recog.onerror=e=>{if(callOn&&e.error==="not-allowed"){
+   callState("Mic blocked","Allow the microphone for this site, then start the call again.")}
+  else if(callOn&&!callMuted)setTimeout(listen,600)};
+ recog.onend=()=>{};
+ try{recog.start()}catch(_){setTimeout(listen,600)}}
+async function startCall(){callOn=true;callMuted=false;
+ callEl.classList.add("open");
+ document.getElementById("callmute").textContent="🎙";
+ callState("Connecting…","Devon is picking up.");
+ const wasTts=ttsOn;ttsOn=true;paintTts();
+ await speak("Hey, it's Devon. Talk to me — what are we doing?");
+ if(callOn)listen()}
+function endCall(){callOn=false;callEl.classList.remove("open");
+ if(recog)try{recog.stop()}catch(_){}
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ add("📞 Call ended.","devon","voice.call")}
+document.getElementById("callbtn").onclick=startCall;
+document.getElementById("callend").onclick=endCall;
+document.getElementById("callmute").onclick=e=>{callMuted=!callMuted;
+ e.target.textContent=callMuted?"🔇":"🎙";
+ if(callMuted){if(recog)try{recog.stop()}catch(_){}
+  callState("Muted","Tap 🎙 to talk again.")}
+ else listen()};
 q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 ["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","daily","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
@@ -2066,7 +2260,17 @@ q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
  (st.chat||[]).slice(-8).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — I live on this Sprite. Eight doors above: your day, life, research, money, health, creating, code, memory. Pick one; I gather real evidence, plan, save it, and receipt it.","devon","greet");
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
-</script></body></html>
+</script>
+<div id="call" role="dialog" aria-label="Voice call with Devon"><div class="callcard">
+<div class="callava" id="callava">🥷🏼</div>
+<h2 style="margin:0">Devon</h2>
+<div id="callstatus">Connecting…</div>
+<div id="callsub">Talk naturally. Devon listens, thinks, and answers out loud.</div>
+<div class="callbtns">
+<button id="callmute" type="button" aria-label="Mute">🎙</button>
+<button id="callend" type="button" aria-label="End call">📞</button>
+</div></div></div>
+</body></html>
 """
 
 class H(BaseHTTPRequestHandler):
@@ -2077,11 +2281,12 @@ class H(BaseHTTPRequestHandler):
         self.send_header("content-length", str(len(b)))
         self.send_header("x-content-type-options", "nosniff")
         self.send_header("referrer-policy", "no-referrer")
+        self.send_header("permissions-policy", "microphone=(self)")
         self.send_header("cache-control", "no-store")
         if ctype.startswith("text/html"):
             self.send_header("content-security-policy",
                              "default-src 'self'; script-src 'unsafe-inline'; "
-                             "style-src 'unsafe-inline'; img-src data:")
+                             "style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'self'")
         self.end_headers()
         self.wfile.write(b)
     def _json(self, code, obj):
@@ -2094,7 +2299,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
-                             "memory": "provenance-v1",
+                             "memory": "provenance-v1", "voice": voice_status(),
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -2139,10 +2344,10 @@ class H(BaseHTTPRequestHandler):
             except ValueError as e: self._json(400, {"error": str(e)})
             except Exception: self._json(502, {"error": "connector unavailable"})
         else: self._json(404, {"error": "not found"})
-    def _body(self):
+    def _body(self, limit=MAX_BODY):
         try: n = int(self.headers.get("content-length", ""))
         except ValueError: raise ValueError("content-length required")
-        if n < 0 or n > MAX_BODY: raise ValueError("body too large")
+        if n < 0 or n > limit: raise ValueError("body too large")
         raw = self.rfile.read(n)
         try: d = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
@@ -2152,8 +2357,13 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
         try:
-            d = self._body()
-            if path == "/api/chat":
+            d = self._body(4_500_000 if path == "/api/voice" else MAX_BODY)
+            if path == "/api/voice":
+                self._json(200, voice_chat(d.get("audio_b64", ""), d.get("mime", "audio/webm"),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("idempotency_key", "")))
+            elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("idempotency_key", "")))
