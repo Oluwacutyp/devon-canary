@@ -6188,7 +6188,7 @@ function renderAccount(){const el=document.getElementById("acct");
    Math.min(selA[1]??n.value.length,n.value.length))}catch(e){}}
  document.getElementById("login").onclick=()=>authGo("login");
  document.getElementById("register").onclick=()=>authGo("register");
- document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter")authGo("login")})}
+ document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)authGo("login")})}
 function showStateChat(st){chatEl.innerHTML="";
  (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",null,null,c.thinking)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — give me a messy job, or tap a door in the menu. I gather real evidence, plan it, and save it to your home.","devon");
@@ -6234,7 +6234,6 @@ let lastThreads=[],lastThreadAccount=null;
 const escSel=x=>(window.CSS&&CSS.escape)?CSS.escape(String(x)):String(x).replace(/["\\]/g,"\\$&");
 function renderThreads(threads){const el=document.getElementById("chatside");
  const aeT=document.activeElement,focusSearch=!!(aeT&&aeT.id==="threadsearch");
- const selS=focusSearch?aeT.selectionStart:null,selE=focusSearch?aeT.selectionEnd:null;
  const inThreads=!!(aeT&&el.contains(aeT)&&aeT!==el&&aeT.id!=="threadsearch");
  const focusKind=inThreads&&aeT.dataset?(aeT.dataset.pin?"pin":aeT.dataset.arch?"arch"
   :aeT.dataset.ren?"ren":aeT.dataset.del?"del":aeT.dataset.id?"thread":""):"";
@@ -6248,6 +6247,7 @@ function renderThreads(threads){const el=document.getElementById("chatside");
   ts0.addEventListener("compositionstart",()=>composing=true);
   ts0.addEventListener("compositionend",()=>{composing=false;threadFilter=ts0.value;renderThreads(lastThreads)});
   ts0.oninput=()=>{if(composing)return;threadFilter=ts0.value;renderThreads(lastThreads)};
+  ts0.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.isComposing&&ts0.value){e.preventDefault();e.stopPropagation();ts0.value="";threadFilter="";renderThreads(lastThreads)}});
   listEl=document.getElementById("threadlist")}
  lastThreads=threads;
  if(lastThreadAccount!==null&&lastThreadAccount!==(account||"")){threadFilter="";
@@ -6307,7 +6307,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
  if(inflight){if(sendQueue.length>=3){toast("Queue full — wait for Devon to finish.");return}
   sendQueue.push(msg);if(!text){q.value="";localStorage.removeItem("devon-draft");qPaint()}
   toast("Queued — Devon will run it next ("+sendQueue.length+" waiting).");scrollToChat();return}
- q.value="";localStorage.removeItem("devon-draft");qPaint();scrollToChat();
+ if(!text||q.value.trim()===msg){q.value="";localStorage.removeItem("devon-draft");qPaint()}scrollToChat();
  inflight=true;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
@@ -6322,7 +6322,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
  }catch(e){if(!navigator.onLine&&typeof queueOffline==="function"){
    queueOffline(msg);
    wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.")}
-  else{q.value=msg;qPaint();
+  else{if(!q.value.trim()||q.value.trim()===msg){q.value=msg;qPaint()}
    wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}}
  finally{inflight=false;btns.forEach(b=>{b.style.opacity=""});
   if(sendQueue.length)send(sendQueue.shift())}}
@@ -6340,7 +6340,7 @@ let judgeBusy=false;async function judgeGo(){if(judgeBusy){toast("Judge already 
  }catch(e){jout.textContent="Failed: "+e.message}finally{judgeBusy=false;jb.disabled=false}}
 document.getElementById("send").onclick=()=>send();
 document.getElementById("judgebtn").onclick=judgeGo;
-document.getElementById("jcontent").addEventListener("keydown",e=>{if(e.key==="Enter")judgeGo()});
+document.getElementById("jcontent").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)judgeGo()});
 // --- Voice: notes (mic -> Whisper) + spoken replies + call loop ---
 let speakGen=0;
 let ttsOn=localStorage.getItem("devon-tts")!=="off";
@@ -6377,8 +6377,9 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
-  sv.onclick=async()=>{if(sv.disabled)return;sv.disabled=true;await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
-   sv.textContent="Saved ✓"};row.appendChild(sv);
+  sv.onclick=async()=>{if(sv.disabled)return;sv.disabled=true;
+   try{await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
+    sv.textContent="Saved ✓"}catch(e){sv.disabled=false;toast("Save failed: "+e.message)}};row.appendChild(sv);
   d.appendChild(row)}
 const _add=add;
 add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,suggestions,thinking);
@@ -6557,7 +6558,7 @@ q.value=localStorage.getItem("devon-draft")||"";
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
  localStorage.setItem("devon-draft",q.value)}
 q.addEventListener("input",qPaint);qPaint();
-q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
 ["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","daily","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
@@ -6613,14 +6614,33 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   openArtifacts.delete(b.dataset.artclose);
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
- el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>apiPost("/api/artifacts",{action:"pin",artifact_id:b.dataset.artpin}));
- el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))apiPost("/api/artifacts",{action:"delete",artifact_id:b.dataset.artdel})});
- el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=()=>{const t=prompt("Rename artifact:");if(t)apiPost("/api/artifacts",{action:"rename",artifact_id:b.dataset.artren,title:t})});
+ const artGo=async(b,body,focusSel)=>{if(window._artBusy){toast("Artifact change running — wait a moment.");return}
+  window._artBusy=true;b.disabled=true;
+  try{await apiPost("/api/artifacts",body);
+   const ae=document.activeElement;
+   if(ae===document.body||ae===b||!document.contains(ae)){
+    const n=focusSel?el.querySelector(focusSel):null;
+    if(n)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}}
+  catch(e){b.disabled=false;toast(e.message);
+   if(document.activeElement===document.body)b.focus()}
+  finally{window._artBusy=false}};
+ el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>artGo(b,
+  {action:"pin",artifact_id:b.dataset.artpin},'[data-artpin="'+escSel(b.dataset.artpin)+'"]'));
+ el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))
+  artGo(b,{action:"delete",artifact_id:b.dataset.artdel},"")});
+ el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=()=>{
+  const cur=((lastState.artifacts||[]).find(x=>String(x.id)===b.dataset.artren)||{}).title||"";
+  const t=prompt("Rename artifact:",cur);if(t===null)return;
+  if(!t.trim()){toast("Rename needs a title — kept the old one.");return}
+  if(t.trim()===cur)return;
+  artGo(b,{action:"rename",artifact_id:b.dataset.artren,title:t.trim()},
+   '[data-artren="'+escSel(b.dataset.artren)+'"]')});
  el.querySelectorAll("[data-artdl]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artdl);
   if(a)download(a.title.replace(/[^\w-]+/g,"-")+".md","# "+a.title+"\n\n"+a.content)});
  el.querySelectorAll("[data-artcont]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artcont);
   if(a)send("Continue this artifact and finish the next step: "+a.title+" — "+(a.summary||a.content.slice(0,300)))})}
 document.getElementById("artsearch").addEventListener("input",()=>{if(lastState)renderArtifacts(lastState)});
+document.getElementById("artsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.isComposing&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";if(lastState)renderArtifacts(lastState)}});
 function renderNotes(st){const el=document.getElementById("notes");if(!el)return;
  el.innerHTML=(st.notes&&st.notes.length)?st.notes.slice().reverse().map((n,i)=>'<div class="item">'+esc(n.text)
   +' <button class="mini" data-delnote="'+((st.notes_offset||0)+st.notes.length-1-i)+'" aria-label="Delete note">✕</button>'
@@ -6641,7 +6661,7 @@ function wireTasks(){paintMut();const once=(el,fn)=>()=>mutGo(fn);
    const n=document.getElementById("newtask");if(n&&n.value.trim()===v)n.value=""}
   catch(err){toast(err.message)}finally{delete el.dataset.busy}};
  if(add){add.onclick=addTask;
-  document.getElementById("newtask").addEventListener("keydown",e=>{if(e.key==="Enter")addTask()})}
+  document.getElementById("newtask").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addTask()})}
  const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>mutGo(()=>apiPost("/api/tasks",{action:"clear_done"}));
  document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact})))}
 let localeCat=null;
@@ -6657,7 +6677,7 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
  loadLocale().then(cat=>{
   if(seq!==_setSeq||el.dataset.dirty==="1")return;
   const aeR=document.activeElement;
-  const focusR=aeR&&el.contains(aeR)&&aeR.id?aeR.id:focusS;
+  const focusR=aeR&&el.contains(aeR)&&aeR.id?aeR.id:(aeR===document.body?focusS:"");
   const selR=focusR&&aeR&&aeR.id===focusR?[aeR.selectionStart,aeR.selectionEnd]:null;
   const country=cat.countries.find(c=>c.code===id.country);
   const states=country?country.states:[];
@@ -6857,7 +6877,7 @@ let locateSeq=0,locateEl=null;function locateHit(title){const seq=++locateSeq;if
   if(aeNow===startFocus||aeNow===document.body)try{foc.focus({preventScroll:true})}catch(e){}
   setTimeout(()=>{if(seq===locateSeq){best.style.outline="";locateEl=null}},2500);return}
  toast("Found it in search, but it is not in the items shown here — ask Devon in chat to recall it.")},60)}
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
+document.addEventListener("keydown",e=>{if(e.isComposing)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
  e.preventDefault();openPalette()}
  if(e.key==="Escape"){const t=document.getElementById("talk");
   if(document.getElementById("palette").classList.contains("open")){closePalette();return}
@@ -6868,7 +6888,7 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
    localStorage.setItem("devon-onboard","done");
    document.getElementById("onboard").classList.remove("open")}}}); // Esc never ends a call
 let searchTimer=null,searchSeq=0;
-document.getElementById("globalsearch").addEventListener("keydown",e=>hitKeys(e,"searchhits","globalsearch"));
+document.getElementById("globalsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.isComposing&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";searchSeq++;document.getElementById("searchhits").innerHTML="";return}hitKeys(e,"searchhits","globalsearch")});
 document.getElementById("searchhits").addEventListener("keydown",e=>hitKeys(e,"searchhits","globalsearch"));
 document.getElementById("globalsearch").addEventListener("input",e=>{
  const query=e.target.value.trim(),seq=++searchSeq;
@@ -6887,23 +6907,17 @@ document.getElementById("globalsearch").addEventListener("input",e=>{
     const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState);locateHit(h.title)}
    else{showPage(h.kind==="task"?"tasks":h.kind==="note"?"notes":"memory");locateHit(h.title)}})},250)});
 const obTouched=new Set();
-["ob-name","ob-country","ob-state","ob-city","ob-tz","ob-lang"].forEach(id=>{
+["ob-country","ob-state","ob-city","ob-tz","ob-lang"].forEach(id=>{
  const n=document.getElementById(id);if(!n)return;
  n.addEventListener("input",()=>obTouched.add(id));
  n.addEventListener("change",()=>obTouched.add(id))});
 window._obDetect=loadLocale().then(async cat=>{
  const oc=document.getElementById("ob-country"),os=document.getElementById("ob-state");
- const keepOb={};["ob-country","ob-state","ob-city","ob-tz","ob-lang"].forEach(id=>{
-  const n=document.getElementById(id);keepOb[id]=n?n.value:""});
- oc.innerHTML=opt("","Choose country…",keepOb["ob-country"])+cat.countries.map(c=>opt(c.code,c.name,keepOb["ob-country"])).join("");
- document.getElementById("ob-tz").innerHTML=opt("","Choose timezone…",keepOb["ob-tz"])+cat.timezones.map(t=>opt(t,t,keepOb["ob-tz"])).join("");
- document.getElementById("ob-lang").innerHTML=opt("","Choose language…",keepOb["ob-lang"])+cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")",keepOb["ob-lang"])).join("");
- if(keepOb["ob-country"]){oc.value=keepOb["ob-country"];
-  const c0=cat.countries.find(x=>x.code===oc.value);
-  os.innerHTML=opt("","Choose state…",keepOb["ob-state"])+(c0?c0.states.map(x=>opt(x,x,keepOb["ob-state"])).join(""):"");
-  if(keepOb["ob-state"]&&![...os.options].some(o=>o.value===keepOb["ob-state"]))
-   os.add(new Option(keepOb["ob-state"],keepOb["ob-state"]));
-  os.value=keepOb["ob-state"]}
+ /* selects hold only placeholders until catalog lands; city/name are
+    never rebuilt, so there is no typed select value to preserve here */
+ oc.innerHTML=opt("","Choose country…","")+cat.countries.map(c=>opt(c.code,c.name,"")).join("");
+ document.getElementById("ob-tz").innerHTML=opt("","Choose timezone…","")+cat.timezones.map(t=>opt(t,t,"")).join("");
+ document.getElementById("ob-lang").innerHTML=opt("","Choose language…","")+cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")","")).join("");
  oc.onchange=()=>{const c=cat.countries.find(x=>x.code===oc.value);
   os.innerHTML=opt("","Choose state…","")+(c?c.states.map(x=>opt(x,x,"")).join(""):"");
   if(c){if(!obTouched.has("ob-tz"))document.getElementById("ob-tz").value=c.timezone;
@@ -6954,7 +6968,12 @@ document.getElementById("attach").addEventListener("change",async e=>{
  if(f.size>60000){add("That file is over 60KB — trim it and attach again.","devon","error");return}
  try{const text=await f.text();
   await apiPost("/api/artifacts",{action:"create",title:f.name,content:text,kind:"file"});
-  q.value=("Use this file ("+f.name+") and finish the job: \n"+text.slice(0,1400)).slice(0,2000);qPaint();q.focus()}
+  const draft=q.value.trim(),prefix="Use this file ("+f.name+") and finish the job: \n",
+   suffix=draft?"\n\nMy draft: "+draft:"",
+   budget=Math.max(0,2000-prefix.length-suffix.length);
+  q.value=(prefix+text.slice(0,Math.min(1400,budget))+suffix).slice(0,2000);
+  if(budget<Math.min(1400,text.length))toast("File excerpt trimmed so your draft fits whole.");
+  qPaint();q.focus()}
  catch(err){add("Attach failed: "+err.message,"devon","error")}});
 document.getElementById("exportchat").onclick=()=>{
  if(!lastState){toast("Still loading — try export again in a moment.");return}
@@ -6997,7 +7016,7 @@ document.getElementById("heroform").addEventListener("submit",async e=>{e.preven
  const v=document.getElementById("herojob").value.trim();if(!v||inflight)return;
  const fb=document.getElementById("finishit");fb.disabled=true;fb.textContent="Working…";
  try{await send(v)}finally{fb.disabled=false;fb.textContent="Finish it →"}});
-window.heroExample=b=>{document.getElementById("herojob").value=b.dataset.hero;send(b.dataset.hero)};
+window.heroExample=b=>{const hj=document.getElementById("herojob");if(!hj.value.trim()||hj.value.trim()===b.dataset.hero)hj.value=b.dataset.hero;send(b.dataset.hero)};
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
 document.getElementById("startcall").onclick=startCall;
 document.getElementById("startaccount").onclick=()=>showPage("account");
@@ -7008,19 +7027,19 @@ const addNote=async()=>{const el=document.getElementById("newnote"),v=el.value.t
  try{await apiPost("/api/notes",{action:"add",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addnote").onclick=addNote;
-document.getElementById("newnote").addEventListener("keydown",e=>{if(e.key==="Enter")addNote()});
+document.getElementById("newnote").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addNote()});
 const addFact=async()=>{const el=document.getElementById("newfact"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/memory",{action:"add_fact",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addfact").onclick=addFact;
-document.getElementById("newfact").addEventListener("keydown",e=>{if(e.key==="Enter")addFact()});
+document.getElementById("newfact").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addFact()});
 const addJournal=async()=>{const el=document.getElementById("newjournal"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/notes",{action:"journal_add",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addjournal").onclick=addJournal;
-document.getElementById("newjournal").addEventListener("keydown",e=>{if(e.key==="Enter")addJournal()});
+document.getElementById("newjournal").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addJournal()});
 document.getElementById("nav-new").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 document.getElementById("nav-search").onclick=()=>showPage("search");
@@ -7308,7 +7327,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth-v7",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth-v8",
                              "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":

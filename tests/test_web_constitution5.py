@@ -21,5 +21,5 @@ class Web5(unittest.TestCase):
   for x in ("fetchJsonTimeout","mutGo","paintMut","chatsBusy","refreshState","_judgeOp","String(t.title||\"\")"): self.assertIn(x,h)
  def test_health_v5(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
-  self.assertIn("residual-truth+focus-truth+typed-truth-v7",src)
+  self.assertIn("residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth-v8",src)
 if __name__=="__main__": unittest.main()

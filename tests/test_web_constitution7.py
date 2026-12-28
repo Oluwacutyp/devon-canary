@@ -11,7 +11,7 @@ class Web7(unittest.TestCase):
   self.assertEqual(h.count('id="threadsearch"'),1)
  def test_onboard_touched_guard(self):
   h=app.HTML
-  for x in ("obTouched","obFree","keepOb"): self.assertIn(x,h)
+  for x in ("obTouched","obFree"): self.assertIn(x,h)
  def test_settings_detect_touched_guard(self):
   h=app.HTML
   for x in ("setTouched","setFree","Detect kept the fields"): self.assertIn(x,h)
@@ -39,8 +39,8 @@ class Web7(unittest.TestCase):
             'el.dataset.dirty="1";\n    dm.textContent=countryClash'):
    self.assertIn(x,h)
   self.assertNotIn("delete el.dataset.dirty;\n    if(notify",h)
- def test_health_v7(self):
+ def test_health_v8(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(
       os.path.abspath(__file__))),"app.py")).read()
-  self.assertIn("typed-truth-v7",src)
+  self.assertIn("artifact-truth-v8",src)
 if __name__=="__main__": unittest.main()

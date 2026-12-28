@@ -21,5 +21,5 @@ class Web4(unittest.TestCase):
   for x in ("[archived]","Archived (",'tabindex="0" role="button"',"locateHit","Nothing to export yet","prompt(\"Rename this chat:\",cur)"): self.assertIn(x,h)
  def test_health_v4(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-  self.assertIn("settings-truth+residual-truth+focus-truth+typed-truth-v7",src)
+  self.assertIn("settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth-v8",src)
 if __name__=="__main__": unittest.main()

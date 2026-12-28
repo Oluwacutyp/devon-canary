@@ -26,7 +26,7 @@ class Web6(unittest.TestCase):
   self.assertIn('"device_bound": bool(device_row)',src)
  def test_focus_restore(self):
   h=app.HTML
-  for x in ("focusSearch","selS","focusKind","escSel(focusId)",
+  for x in ("focusSearch","focusKind","escSel(focusId)",
             "keepTask","selK"): self.assertIn(x,h)
  def test_breaker_p1_locate_settings(self):
   h=app.HTML
@@ -44,5 +44,5 @@ class Web6(unittest.TestCase):
  def test_health_v6(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(
       os.path.abspath(__file__))),"app.py")).read()
-  self.assertIn("focus-truth+typed-truth-v7",src)
+  self.assertIn("focus-truth+typed-truth+ime-enter+artifact-truth-v8",src)
 if __name__=="__main__": unittest.main()
