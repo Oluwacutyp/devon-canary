@@ -31,7 +31,7 @@ class Web39(unittest.TestCase):
   self.assertIn("blocked get",SRC)  # get-fail fail closed
   self.assertIn("deadline-aware last-40s",SRC)
   self.assertIn("drop counted only after write lands",SRC)
-  self.assertIn("const C='devon-v24';",SRC)
+  self.assertIn("const C='devon-v25';",SRC)
   self.assertIn("_heldAccum>=(_now>_deadline-40000?10000:100000)",SRC)  # cumulative rotating-held cap
   self.assertIn("Math.min(_now-_heldLast,30000)",SRC)  # gap>5s accumulates
   self.assertIn("invisible held must not refresh cap",SRC)
@@ -46,7 +46,7 @@ class Web39(unittest.TestCase):
   if not node:self.skipTest("node unavailable")
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v24';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v25';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -60,7 +60,7 @@ class Web39(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v24';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v25';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
