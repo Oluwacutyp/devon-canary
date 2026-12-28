@@ -1291,7 +1291,7 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],"schedules":[],"goals":[],"events":[],"activity":[],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
-            "jobs":[],"artifacts":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
+            "jobs":[],"artifacts":[],"files":[],"connectors":{},"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"honoraria":[],"methodology":None,
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
@@ -2221,6 +2221,10 @@ def search_all(session="", owner_key="", query=""):
         for e in me.get("events") or []:
             if q in str(e.get("text","")).lower():
                 hits.append({"kind": "event", "id": e.get("id"), "title": e.get("text",""), "snippet": e.get("start","")})
+        for fl in me.get("files") or []:
+            if q in (str(fl.get("name","")) + " " + str(fl.get("preview",""))).lower():
+                hits.append({"kind": "file", "id": fl.get("id"), "title": fl.get("name",""),
+                             "snippet": str(fl.get("preview",""))[:180]})
         for f in _fact_list(me):
             if q in _fact_text(f).lower():
                 hits.append({"kind": "memory", "title": _fact_text(f), "snippet": ""})
@@ -2229,7 +2233,7 @@ def export_data(session="", owner_key=""):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
-        clean = {k: v for k, v in me.items() if k not in ("idem",)}
+        clean = {k: v for k, v in me.items() if k not in ("idem", "connectors")}
         return {"exported": _stamp(), "account": _username_of(home, scope),
                 "scope": "owner" if is_owner else "user" if _username_of(home, scope) else "guest",
                 "home": clean}
@@ -2260,7 +2264,7 @@ def _advance_due(row, loc):
         nxt = base.strftime("%Y-%m-%d %H:%M")
     row["next_due"] = nxt
 def schedules_action(action, session="", owner_key="", schedule_id="",
-                     text="", cadence="daily", at="09:00"):
+                     text="", cadence="daily", at="09:00", kind="notify"):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
@@ -2272,8 +2276,11 @@ def schedules_action(action, session="", owner_key="", schedule_id="",
             if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(at or "")):
                 raise ValueError("time must be HH:MM")
             loc, _tz = _local_now(me)
+            if kind not in ("notify", "job"):
+                raise ValueError("schedule kind must be notify or job")
             row = {"id": secrets.token_hex(6), "text": t, "cadence": cadence,
                    "at": at, "active": True, "fires": 0, "t": _stamp(),
+                   "kind": kind, "last_status": "", "last_receipt": "",
                    "next_due": _next_due(cadence, at, loc)}
             rows.append(row); me["schedules"] = rows[-50:]
             _activity(me, "schedule", f"{cadence} {at}: {t}")
@@ -2412,6 +2419,151 @@ def import_data(session="", owner_key="", payload=None, mode="merge"):
         _activity(me, "import", f"{mode} import from export {payload.get('exported','')}")
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope))
+
+# --- Files library + generic per-user connectors (refill organs) -----
+_FILE_MAX = 2_000_000
+def _file_meta(f):
+    return {k: f.get(k, "") for k in ("id", "name", "mime", "size", "preview", "t", "sha256")}
+def files_action(action, session="", owner_key="", file_id="", name="",
+                 mime="", data_b64="", query=""):
+    scope, is_owner = scope_of(session, owner_key)
+    action = str(action or "").lower()
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        rows = me.setdefault("files", [])
+        if action == "upload":
+            nm = re.sub(r"[\\/:*?\"<>|]+", "_", str(name or "file")).strip()[:120] or "file"
+            try: raw = base64.b64decode(str(data_b64 or ""), validate=True)
+            except Exception: raise ValueError("file data is not valid base64")
+            if not raw: raise ValueError("file is empty")
+            if len(raw) > _FILE_MAX: raise ValueError("file too large — 2 MB max per file")
+            if len(rows) >= 50: raise ValueError("files library full (50) — delete one first")
+            text = raw.decode("utf-8", "replace")
+            printable = sum(c.isprintable() or c in "\n\t" for c in text[:2000])
+            preview = re.sub(r"\s+", " ", text).strip()[:400] if printable > len(text[:2000]) * 0.8 else ""
+            row = {"id": secrets.token_hex(8), "name": nm,
+                   "mime": str(mime or "application/octet-stream")[:80],
+                   "size": len(raw), "preview": preview, "t": _stamp(),
+                   "sha256": hashlib.sha256(raw).hexdigest()[:16],
+                   "data_b64": base64.b64encode(raw).decode()}
+            rows.append(row); _activity(me, "file", f"uploaded {nm} ({len(raw)} bytes)")
+        elif action in ("download", "delete", "attach", "read"):
+            row = next((r for r in rows if r.get("id") == file_id), None)
+            if row is None: raise ValueError("that file isn't in your library")
+            if action == "download":
+                return {"ok": True, "file": _file_meta(row), "data_b64": row.get("data_b64", "")}
+            if action == "read":
+                return {"ok": True, "file": _file_meta(row),
+                        "text": base64.b64decode(row.get("data_b64", "")).decode("utf-8", "replace")[:20000]}
+            if action == "delete":
+                rows.remove(row); _activity(me, "file", f"deleted {row.get('name','')}")
+            else:  # attach to chat work: artifact Devon can cite + activity
+                text = base64.b64decode(row.get("data_b64", "")).decode("utf-8", "replace")
+                _save_artifact(me, f"📎 {row.get('name','file')}", text[:20000],
+                               kind="file", summary=(row.get("preview") or "")[:200])
+                _activity(me, "file", f"attached {row.get('name','')} to chat work")
+        elif action == "list":
+            q = str(query or "").lower()
+            out = [_file_meta(r) for r in rows
+                   if not q or q in (r.get("name", "") + " " + r.get("preview", "")).lower()]
+            return {"ok": True, "files": out}
+        else: raise ValueError("unknown files action")
+        save_home(home)
+        return _state_of(me, scope, is_owner, _username_of(home, scope))
+
+def _connector_http(url, headers):
+    """One GET, no redirects (auth header must never bounce hosts)."""
+    opener = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
+    req = urllib.request.Request(url, headers={"User-Agent": "Devon/1.0", **headers})
+    try:
+        with opener.open(req, timeout=12) as r:
+            return r.status, r.read(200_000).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(20_000).decode("utf-8", "replace")
+def _connector_public(me):
+    return [{"name": n, "base_url": r.get("base_url", ""),
+             "auth_header": r.get("auth_header", ""),
+             "auth_masked": "••••" + r.get("auth_last4", ""),
+             "test_path": r.get("test_path", "/"), "created": r.get("created", ""),
+             "last_test": r.get("last_test", ""), "last_status": r.get("last_status", "")}
+            for n, r in sorted((me.get("connectors") or {}).items())]
+def _connector_call_user(me, name, path):
+    rec = (me.get("connectors") or {}).get(str(name or "").lower())
+    if not rec: raise ValueError(f"no connector named {name} — add it in Connectors")
+    rel = str(path or "/")
+    if not rel.startswith("/") or rel.startswith("//") or ".." in rel:
+        raise ValueError("connector path must be a relative /path")
+    url = rec["base_url"].rstrip("/") + rel
+    _public_url_guard(url)
+    headers = {}
+    if rec.get("auth_enc"):
+        headers[rec.get("auth_header") or "Authorization"] = _tg_decrypt(rec["auth_enc"])
+    status, body = _connector_http(url, headers)
+    return status, body
+def connectors_action(action, session="", owner_key="", name="", base_url="",
+                      auth_header="Authorization", auth_value="", test_path="/", path=""):
+    scope, is_owner = scope_of(session, owner_key)
+    action = str(action or "").lower()
+    with _home_lock:
+        home = load_home(); username = _username_of(home, scope); me = _me_of(home, scope)
+    if not username and not is_owner:
+        raise ValueError("create an account first — connector keys bind to your account home")
+    if action == "add":
+        nm = re.sub(r"[^a-z0-9_-]", "", str(name or "").lower())[:32]
+        if not nm: raise ValueError("connector needs a name (letters, numbers, -_)")
+        base = str(base_url or "").strip().rstrip("/")
+        if not base.startswith("https://"):
+            raise ValueError("connector base URL must be https")
+        _public_url_guard(base + "/", resolve=False)
+        hdr = str(auth_header or "Authorization").strip()
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{0,60}", hdr):
+            raise ValueError("auth header name looks wrong")
+        tp = str(test_path or "/")
+        if not tp.startswith("/") or ".." in tp: raise ValueError("test path must be a relative /path")
+        val = str(auth_value or "")
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            conns = me.setdefault("connectors", {})
+            if nm not in conns and len(conns) >= 10:
+                raise ValueError("connector limit reached (10)")
+            conns[nm] = {"base_url": base, "auth_header": hdr,
+                         "auth_enc": _tg_encrypt(val) if val else None,
+                         "auth_last4": val[-4:] if val else "",
+                         "test_path": tp, "created": _stamp(),
+                         "last_test": "", "last_status": ""}
+            _activity(me, "connector", f"added connector {nm} ({base})")
+            save_home(home)
+            return _state_of(me, scope, is_owner, username)
+    if action == "delete":
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            if str(name).lower() not in (me.get("connectors") or {}):
+                raise ValueError("no connector there")
+            del me["connectors"][str(name).lower()]
+            _activity(me, "connector", f"deleted connector {name}")
+            save_home(home)
+            return _state_of(me, scope, is_owner, username)
+    if action in ("test", "call"):
+        with _home_lock:
+            home = load_home(); me = copy.deepcopy(_me_of(home, scope))
+        rec = (me.get("connectors") or {}).get(str(name or "").lower())
+        if not rec: raise ValueError("no connector there")
+        status, body = _connector_call_user(me, name, path or rec.get("test_path", "/"))
+        detail = re.sub(r"\s+", " ", body).strip()[:400]
+        with _home_lock:
+            home = load_home(); me2 = _me_of(home, scope)
+            r2 = (me2.get("connectors") or {}).get(str(name or "").lower())
+            if r2: r2["last_test"] = _stamp(); r2["last_status"] = f"HTTP {status}"
+            _activity(me2, "connector", f"{action} {name}: HTTP {status}")
+            save_home(home)
+        return {"ok": 200 <= status < 300, "status": status, "detail": detail,
+                "name": str(name).lower()}
+    if action == "list":
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            return {"ok": True, "connectors": _connector_public(me)}
+    raise ValueError("unknown connectors action")
+
 
 def _now(): return datetime.datetime.now(datetime.timezone.utc)
 def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
@@ -2843,7 +2995,7 @@ def sandbox_python(code, call="", arg=None, timeout=4):
         tail = (p.stderr or "").strip().splitlines()
         raise ValueError("sandbox error: " + (tail[-1][:200] if tail else "?"))
     return p.stdout.strip()[:4000]
-def _public_url_guard(url):
+def _public_url_guard(url, resolve=True):
     """SSRF guard for one hop: http(s), no credentials, host resolves
     to public addresses only. Called again on every redirect hop."""
     u = urllib.parse.urlsplit(str(url or ""))
@@ -2853,6 +3005,12 @@ def _public_url_guard(url):
         raise ValueError("fetch refused: credentials in URL")
     if u.port and u.port not in (80, 443):
         raise ValueError("fetch refused: non-standard port")
+    try:
+        _lit = _ip.ip_address(u.hostname)
+        if not _lit.is_global: raise ValueError("fetch refused: non-public address")
+    except ValueError as e:
+        if "non-public" in str(e): raise
+    if not resolve: return str(url)
     try:
         infos = _socket.getaddrinfo(u.hostname, None)
     except OSError:
@@ -2923,6 +3081,13 @@ def _run_born(me, name, arg):
     out = sandbox_python(row["code"], call="solve", arg=arg)
     row["uses"] = row.get("uses", 0) + 1
     return f"{name}({arg!r}) = {json.loads(out.splitlines()[-1])['result']}"
+def _files_read_tool(me, query):
+    q = str(query or "").lower()
+    for r in me.get("files") or []:
+        if not q or q in (r.get("name", "") + " " + r.get("preview", "")).lower():
+            return (r.get("name", "file") + ":\n" +
+                    base64.b64decode(r.get("data_b64", "")).decode("utf-8", "replace")[:3000])
+    raise ValueError("no file in your library matches that")
 def _tool_registry(me, is_owner):
     return {
         "calc": ("arithmetic, args {expr}",
@@ -2965,6 +3130,11 @@ def _tool_registry(me, is_owner):
                                         a.get("purpose"), a.get("sample"))),
         "born": ("run a previously born tool, args {name,arg}",
                  lambda a: _run_born(me, a.get("name"), a.get("arg"))),
+        "connector.call": ("call user's own API connector, args {name,path}",
+                 lambda a: (lambda r: f"HTTP {r[0]}: {r[1][:1500]}")(
+                     _connector_call_user(me, a.get("name"), a.get("path", "/")))),
+        "files.read": ("read a file from user's library by name/query, args {query}",
+                 lambda a: _files_read_tool(me, a.get("query", ""))),
     }
 _TOOL_META = {  # kind drives dedupe/recovery law; arg types validated
     "calc": ("read", {"expr": str}), "weather": ("read", {"place": str}),
@@ -2977,6 +3147,8 @@ _TOOL_META = {  # kind drives dedupe/recovery law; arg types validated
     "sandbox": ("read", {"code": str}),
     "birth": ("write", {"name": str, "purpose": str}),
     "born": ("read", {"name": str}),
+    "connector.call": ("read", {"name": str, "path": str}),
+    "files.read": ("read", {"query": str}),
 }
 def _validate_step(st, registry):
     if not isinstance(st, dict):
@@ -5622,7 +5794,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "memory":_memory_surface(me),"notes":me["notes"][-20:],"notes_offset":max(0,len(me["notes"])-20),
             "tasks":me["tasks"],"reminders":me["reminders"][-5:],"reminders_offset":max(0,len(me["reminders"])-5),
             "journal":me["journal"][-20:],
-            "counts":{"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
+            "counts":{"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
             "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
@@ -5631,7 +5803,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -5841,8 +6013,12 @@ def background_tick(force_watches=False):
                         r["next_due"] <= loc.strftime("%Y-%m-%d %H:%M"):
                     r["fires"] = int(r.get("fires") or 0) + 1
                     r["last_fired"] = _stamp(); _advance_due(r, loc)
-                    _activity(me, "schedule", f"fired: {r.get('text','')}")
-                    plan.append((scope, "🔁 Devon schedule", r.get("text", ""), "/#/tasks"))
+                    if r.get("kind") == "job":
+                        _activity(me, "schedule", f"schedule job started: {r.get('text','')}")
+                        plan.append(("schedjob", scope, dict(r)))
+                    else:
+                        _activity(me, "schedule", f"fired: {r.get('text','')}")
+                        plan.append((scope, "🔁 Devon schedule", r.get("text", ""), "/#/tasks"))
             for w in me.get("watches") or []:
                 last = float(w.get("last_check_ts") or 0)
                 if force_watches or now.timestamp() - last >= \
@@ -5863,7 +6039,42 @@ def background_tick(force_watches=False):
                                  "; ".join(bits), "/#/tasks"))
         save_home(home)
     for item in plan:
-        if item[0] == "watch":
+        if item[0] == "schedjob":
+            _t, scope, row = item
+            try:
+                with _home_lock:
+                    home = load_home(); base = copy.deepcopy(_me_of(home, scope))
+                    me = copy.deepcopy(base)
+                text = str(row.get("text", ""))
+                if text.lower().startswith("task:"):
+                    reply, _tool, job = general_job(me, text, False)
+                else:
+                    reply, _tool, job = messy_job(me, text, False)
+                status = job.get("status", "complete")
+                _activity(me, "schedule",
+                          f"schedule job finished ({status}): {text[:120]}")
+                for r in me.get("schedules") or []:
+                    if r.get("id") == row.get("id"):
+                        r["last_status"] = status
+                        r["last_receipt"] = job.get("receipt", "")
+                with _home_lock:
+                    home = load_home(); cur = _me_of(home, scope)
+                    merged = _merge3(base, me, cur)
+                    home["scopes"][scope] = merged; save_home(home)
+                _notify_scope(scope, "🔁 Devon schedule job finished",
+                              (reply or text)[:200], "/#/artifacts")
+            except Exception as e:
+                with _home_lock:
+                    home = load_home(); me = _me_of(home, scope)
+                    _activity(me, "schedule",
+                              f"schedule job blocked: {row.get('text','')[:100]} ({type(e).__name__})")
+                    for r in me.get("schedules") or []:
+                        if r.get("id") == row.get("id"): r["last_status"] = "blocked"
+                    save_home(home)
+                _notify_scope(scope, "🔁 Devon schedule job blocked",
+                              str(row.get("text", ""))[:160], "/#/schedules")
+            fired += 1
+        elif item[0] == "watch":
             _t, scope, w = item
             try:
                 raw = _browser_fetch(w["url"])[1]
@@ -6014,6 +6225,12 @@ def _browser_guard(url):
         raise ValueError("browser needs a public http(s) URL")
     if u.username or u.password:
         raise ValueError("browser refuses URLs with embedded credentials")
+    try:
+        _lit = _ip.ip_address(u.hostname)
+        if not _lit.is_global: raise ValueError("fetch refused: non-public address")
+    except ValueError as e:
+        if "non-public" in str(e): raise
+    if not resolve: return str(url)
     try:
         infos = _socket.getaddrinfo(u.hostname, None)
     except OSError:
@@ -7144,7 +7361,7 @@ pre.code{background:rgba(10,6,24,.65);border:1px solid rgba(255,255,255,.16);bor
 body.light pre.code{background:#1e1b4b;color:#ede9fe}
 .swatch{display:inline-block;width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.35);vertical-align:middle;margin-right:8px}
 [dir="rtl"] .navbtn{text-align:right}[dir="rtl"] .you{align-self:flex-start}[dir="rtl"] .devon{align-self:flex-end}
-</style></head><body>
+html[data-boot="files"] #page-files,html[data-boot="schedules"] #page-schedules,html[data-boot="goals"] #page-goals,html[data-boot="calendar"] #page-calendar,html[data-boot="activity"] #page-activity,html[data-boot="connectors"] #page-connectors{display:block}</style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
@@ -7169,6 +7386,12 @@ body.light pre.code{background:#1e1b4b;color:#ede9fe}
 <button class="navbtn" data-page="tasks" type="button">✔ <span class="nl">Tasks &amp; reminders</span></button>
 <button class="navbtn" data-page="memory" type="button">🧠 <span class="nl">Memory &amp; journal</span></button>
 <button class="navbtn" data-page="notes" type="button">📝 <span class="nl">Notes</span></button>
+<button class="navbtn" data-page="files" type="button">📁 <span class="nl">Files</span></button>
+<button class="navbtn" data-page="schedules" type="button">🔁 <span class="nl">Schedules</span></button>
+<button class="navbtn" data-page="goals" type="button">🎯 <span class="nl">Goals</span></button>
+<button class="navbtn" data-page="calendar" type="button">📅 <span class="nl">Calendar</span></button>
+<button class="navbtn" data-page="activity" type="button">🧾 <span class="nl">Activity</span></button>
+<button class="navbtn" data-page="connectors" type="button">🔌 <span class="nl">Connectors</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
 <button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
@@ -7277,6 +7500,45 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><input id="newnote" placeholder="Write a note…" style="flex:1;padding:10px" aria-label="Write a note">
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
 <section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
+<section class="page" id="page-files"><section class="card"><h2>📁 Files library</h2>
+<p class="muted">Your files, per account. Upload, search, download, or attach one to chat work — Devon can read it in tasks.</p>
+<input class="searchbox" id="filesearch" placeholder="Search files…" aria-label="Search files">
+<div class="rowbtns"><input id="fileup" type="file" aria-label="Upload a file"><button class="mini" id="fileupbtn" type="button">Upload</button></div>
+<div id="fileslist"></div></section></section>
+<section class="page" id="page-schedules"><section class="card"><h2>🔁 Schedules</h2>
+<p class="muted">Notify reminds you. Job runs Devon herself — artifact saved, push when finished.</p>
+<div class="setgrid"><label>What<input id="sched-text" placeholder="Do my day / task: … / drink water"></label>
+<label>Cadence<select id="sched-cadence"><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option></select></label>
+<label>Time<input id="sched-at" type="time" value="09:00"></label>
+<label>Kind<select id="sched-kind"><option value="notify">Notify me</option><option value="job">Run as job</option></select></label></div>
+<div class="rowbtns"><button class="mini" id="sched-add" type="button">Add schedule</button></div>
+<div id="scheduleslist"></div></section></section>
+<section class="page" id="page-goals"><section class="card"><h2>🎯 Goals</h2>
+<div class="setgrid"><label>Goal<input id="goal-text" placeholder="Ship Devon"></label>
+<label>Target<input id="goal-target" type="number" min="1" value="10"></label>
+<label>Unit<input id="goal-unit" placeholder="releases"></label></div>
+<div class="rowbtns"><button class="mini" id="goal-add" type="button">Add goal</button></div>
+<div id="goalslist"></div></section></section>
+<section class="page" id="page-calendar"><section class="card"><h2>📅 Calendar</h2>
+<div class="setgrid"><label>Event<input id="cal-text" placeholder="Demo day"></label>
+<label>Start<input id="cal-start" type="datetime-local"></label>
+<label>Place<input id="cal-place" placeholder="Online"></label></div>
+<div class="rowbtns"><button class="mini" id="cal-add" type="button">Add event</button>
+<button class="mini" id="cal-ics" type="button">Download .ics</button></div>
+<div id="calendarlist"></div></section></section>
+<section class="page" id="page-activity"><section class="card"><h2>🧾 Activity</h2>
+<p class="muted">Everything Devon did in your home — schedules, jobs, files, connectors, goals.</p>
+<div id="activitylist"></div></section></section>
+<section class="page" id="page-connectors"><section class="card"><h2>🔌 Your connectors</h2>
+<p class="muted">Connect your own API. Keys are vaulted server-side, masked here, never shown again. Devon can call it in tasks: “task: use myapi /data”.</p>
+<div class="setgrid"><label>Name<input id="conn-name" placeholder="myapi"></label>
+<label>Base URL<input id="conn-base" placeholder="https://api.example.com/v1"></label>
+<label>Auth header<input id="conn-header" value="Authorization"></label>
+<label>Key / token<input id="conn-value" type="password" autocomplete="off" placeholder="paste once — vaulted"></label>
+<label>Test path<input id="conn-test" value="/"></label></div>
+<div class="rowbtns"><button class="mini" id="conn-add" type="button">Add connector</button></div>
+<div id="connectorslist"></div>
+<p class="muted">Telegram + GitHub live in Settings → Connectors.</p></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
 <section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
@@ -7347,7 +7609,7 @@ let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devo
 const acctRel=(name0,sid0)=>account===name0&&sid===sid0?"same":account&&name0&&account===name0?"same":"changed";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
- tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser"};
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors"};
 let lastFocus=null;
 function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
  document.getElementById("sidebar").classList.remove("open");
@@ -7507,7 +7769,7 @@ function render(st){if(!st)return;lastState=st;applySettings(st);renderJudgeRun(
    Math.min(selK[1]??n.value.length,n.value.length))}catch(e){}}
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  account=st.account||null;
- renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderTelegram)renderTelegram(st.telegram);
+ renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st); if(window.renderTelegram)renderTelegram(st.telegram);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  account=st.account||null;
@@ -8795,7 +9057,7 @@ window.addEventListener("unhandledrejection",e=>{
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,developer:1};
+ notes:1,settings:1,account:1,browser:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -8941,6 +9203,97 @@ window.renderTelegram=function(tg){
    _tgSig="";renderTelegram(d.telegram);toast("Telegram disconnected")}
   catch(e){msg(esc(e.message))}}};
 
+
+// --- Refill organs UI: files/schedules/goals/calendar/activity/connectors
+window.renderOrgans=function(st){
+ const esc2=esc;
+ const fl=document.getElementById("fileslist");
+ if(fl){const q=(document.getElementById("filesearch")||{}).value||"";
+  const rows=(st.files||[]).filter(f=>!q||(f.name+" "+(f.preview||"")).toLowerCase().includes(q.toLowerCase()));
+  fl.innerHTML=rows.length?rows.map(f=>'<div class="item"><b>'+esc2(f.name)+'</b> <span class="muted">'+f.size+' B · '+esc2(f.t)+'</span>'
+   +(f.preview?'<div class="muted">'+esc2(f.preview)+'</div>':"")
+   +'<div class="rowbtns"><button class="mini" data-fattach="'+f.id+'" type="button">Attach to chat</button>'
+   +'<button class="mini" data-fdl="'+f.id+'" type="button">Download</button>'
+   +'<button class="mini" data-fdel="'+f.id+'" type="button">Delete</button></div></div>').join("")
+   :'<div class="item muted">No files yet — upload one above.</div>';
+  fl.querySelectorAll("[data-fattach]").forEach(b=>b.onclick=async()=>{try{render(await apiPost("/api/files",{action:"attach",file_id:b.dataset.fattach}));toast("Attached — in Artifacts, Devon can read it");showPage("chat")}catch(e){toast(e.message)}});
+  fl.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this file?"))return;try{render(await apiPost("/api/files",{action:"delete",file_id:b.dataset.fdel}))}catch(e){toast(e.message)}});
+  fl.querySelectorAll("[data-fdl]").forEach(b=>b.onclick=async()=>{try{const d=await apiPost("/api/files",{action:"download",file_id:b.dataset.fdl});
+   const a=document.createElement("a");a.href="data:"+(d.file.mime||"application/octet-stream")+";base64,"+d.data_b64;a.download=d.file.name;a.click()}catch(e){toast(e.message)}})}
+ const sl=document.getElementById("scheduleslist");
+ if(sl){sl.innerHTML=(st.schedules||[]).length?st.schedules.map(r=>'<div class="item"><b>'+(r.kind==="job"?"▶ Job":"🔔 Notify")+'</b> '+esc2(r.text)
+   +' <span class="muted">'+esc2(r.cadence)+' '+esc2(r.at)+' · next '+esc2(r.next_due||"")+' · fired '+(r.fires||0)
+   +(r.last_status?' · last: '+esc2(r.last_status):"")+(r.active?"":" · paused")+'</span>'
+   +'<div class="rowbtns"><button class="mini" data-spause="'+r.id+'" type="button">'+(r.active?"Pause":"Resume")+'</button>'
+   +'<button class="mini" data-sdel="'+r.id+'" type="button">Delete</button></div></div>').join("")
+   :'<div class="item muted">No schedules yet.</div>';
+  sl.querySelectorAll("[data-spause]").forEach(b=>b.onclick=async()=>{const r=(lastState.schedules||[]).find(x=>x.id===b.dataset.spause);
+   try{render(await apiPost("/api/schedules",{action:r&&r.active?"pause":"resume",schedule_id:b.dataset.spause}))}catch(e){toast(e.message)}});
+  sl.querySelectorAll("[data-sdel]").forEach(b=>b.onclick=async()=>{try{render(await apiPost("/api/schedules",{action:"delete",schedule_id:b.dataset.sdel}))}catch(e){toast(e.message)}})}
+ const gl=document.getElementById("goalslist");
+ if(gl){gl.innerHTML=(st.goals||[]).length?st.goals.map(g=>'<div class="item"><b>'+esc2(g.text)+'</b> <span class="muted">'
+   +g.progress+"/"+g.target+" "+esc2(g.unit||"")+" · "+(g.pct||0)+"% · streak "+(g.streak||0)+(g.done?" · done ✓":"")+'</span>'
+   +'<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.12);margin:8px 0"><div style="height:8px;border-radius:99px;width:'+(g.pct||0)+'%;background:linear-gradient(90deg,var(--vio),var(--pink))"></div></div>'
+   +'<div class="rowbtns"><button class="mini" data-gprog="'+g.id+'" type="button">+1 progress</button>'
+   +'<button class="mini" data-gcheck="'+g.id+'" type="button">Check in</button>'
+   +'<button class="mini" data-gdel="'+g.id+'" type="button">Delete</button></div></div>').join("")
+   :'<div class="item muted">No goals yet.</div>';
+  const wire=(sel,fn)=>gl.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{try{render(await fn(b))}catch(e){toast(e.message)}});
+  wire("[data-gprog]",b=>apiPost("/api/goals",{action:"progress",goal_id:b.dataset.gprog,amount:1}));
+  wire("[data-gcheck]",b=>apiPost("/api/goals",{action:"checkin",goal_id:b.dataset.gcheck,text:"checked in"}));
+  wire("[data-gdel]",b=>apiPost("/api/goals",{action:"delete",goal_id:b.dataset.gdel}))}
+ const cl=document.getElementById("calendarlist");
+ if(cl){cl.innerHTML=(st.events||[]).length?st.events.map(e=>'<div class="item"><b>'+esc2(e.text)+'</b> <span class="muted">'
+   +esc2(e.start)+(e.place?" · "+esc2(e.place):"")+'</span><div class="rowbtns"><button class="mini" data-edel="'+e.id+'" type="button">Delete</button></div></div>').join("")
+   :'<div class="item muted">No events yet.</div>';
+  cl.querySelectorAll("[data-edel]").forEach(b=>b.onclick=async()=>{try{render(await apiPost("/api/calendar",{action:"delete",event_id:b.dataset.edel}))}catch(e){toast(e.message)}})}
+ const al=document.getElementById("activitylist");
+ if(al){al.innerHTML=(st.activity||[]).length?[...st.activity].reverse().map(a=>'<div class="item"><span class="muted">'+esc2(a.t)+'</span> <b>'+esc2(a.kind)+'</b> '+esc2(a.text)+'</div>').join("")
+   :'<div class="item muted">Nothing yet — Devon activity lands here.</div>'}
+ const cn=document.getElementById("connectorslist");
+ if(cn){cn.innerHTML=(st.connectors||[]).length?st.connectors.map(c=>'<div class="item"><b>'+esc2(c.name)+'</b> <span class="muted">'
+   +esc2(c.base_url)+' · '+esc2(c.auth_header)+' '+esc2(c.auth_masked)+(c.last_status?' · '+esc2(c.last_status):"")+'</span>'
+   +'<div class="rowbtns"><button class="mini" data-ctest="'+esc2(c.name)+'" type="button">Test connection</button>'
+   +'<button class="mini" data-cdel="'+esc2(c.name)+'" type="button">Delete</button></div><div class="muted" id="ctest-'+esc2(c.name)+'"></div></div>').join("")
+   :'<div class="item muted">No connectors yet — add your API above (account required).</div>';
+  cn.querySelectorAll("[data-ctest]").forEach(b=>b.onclick=async()=>{const out=document.getElementById("ctest-"+b.dataset.ctest);
+   out.textContent="Testing…";try{const d=await apiPost("/api/connectors",{action:"test",name:b.dataset.ctest});
+   out.textContent=(d.ok?"✓ ":"✗ ")+"HTTP "+d.status+" — "+d.detail}catch(e){out.textContent="✗ "+e.message}});
+  cn.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete connector "+b.dataset.cdel+"? Its key is destroyed."))return;
+   try{render(await apiPost("/api/connectors",{action:"delete",name:b.dataset.cdel}))}catch(e){toast(e.message)}})}
+};
+(function(){
+ const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
+ on("fileupbtn",async()=>{const inp=document.getElementById("fileup");const f=inp.files&&inp.files[0];
+  if(!f){toast("Pick a file first");return}
+  if(f.size>2000000){toast("File too large — 2 MB max");return}
+  const buf=await f.arrayBuffer();let bin="";const bytes=new Uint8Array(buf);
+  for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  try{render(await apiPost("/api/files",{action:"upload",name:f.name,mime:f.type,data_b64:btoa(bin)}));inp.value="";toast("Uploaded 📁")}
+  catch(e){toast(e.message)}});
+ const fs=document.getElementById("filesearch");
+ if(fs)fs.addEventListener("input",()=>{if(lastState)renderOrgans(lastState)});
+ on("sched-add",async()=>{try{render(await apiPost("/api/schedules",{action:"add",
+   text:document.getElementById("sched-text").value,cadence:document.getElementById("sched-cadence").value,
+   at:document.getElementById("sched-at").value||"09:00",kind:document.getElementById("sched-kind").value}));
+   toast("Schedule added 🔁")}catch(e){toast(e.message)}});
+ on("goal-add",async()=>{try{render(await apiPost("/api/goals",{action:"add",
+   text:document.getElementById("goal-text").value,target:+document.getElementById("goal-target").value,
+   unit:document.getElementById("goal-unit").value}));toast("Goal added 🎯")}catch(e){toast(e.message)}});
+ on("cal-add",async()=>{const v=document.getElementById("cal-start").value;
+  try{render(await apiPost("/api/calendar",{action:"add",text:document.getElementById("cal-text").value,
+   start:v?v.replace("T"," "):"",place:document.getElementById("cal-place").value}));toast("Event added 📅")}catch(e){toast(e.message)}});
+ on("cal-ics",async()=>{try{const d=await apiPost("/api/calendar",{action:"ics"});
+  const a=document.createElement("a");a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(d.ics);
+  a.download="devon-calendar.ics";a.click()}catch(e){toast(e.message)}});
+ on("conn-add",async()=>{const val=document.getElementById("conn-value");
+  try{render(await apiPost("/api/connectors",{action:"add",name:document.getElementById("conn-name").value,
+   base_url:document.getElementById("conn-base").value,auth_header:document.getElementById("conn-header").value,
+   auth_value:val.value,test_path:document.getElementById("conn-test").value||"/"}));
+   val.value="";toast("Connector vaulted 🔌")}catch(e){toast(e.message)}});
+})();
+
+
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();
@@ -9013,7 +9366,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13",
-                             "system_organs": "schedules+goals+calendar+import+activity-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "system_organs": "schedules+goals+calendar+import+activity-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -9076,13 +9429,13 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/telegram": (20, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
             return self._json(400, {"error": "content-type must be application/json"})
         try:
-            d = self._body(4_500_000 if path == "/api/voice" else MAX_BODY)
+            d = self._body(4_500_000 if path in ("/api/voice", "/api/files") else MAX_BODY)
             if path == "/api/voice":
                 self._json(200, voice_chat(d.get("audio_b64", ""), d.get("mime", "audio/webm"),
                            d.get("session", ""),
@@ -9129,11 +9482,21 @@ class H(BaseHTTPRequestHandler):
             elif path == "/api/search":
                 self._json(200, search_all(d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""), d.get("query", "")))
+            elif path == "/api/files":
+                self._json(200, files_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""), d.get("file_id", ""),
+                           d.get("name", ""), d.get("mime", ""), d.get("data_b64", ""),
+                           d.get("query", "")))
+            elif path == "/api/connectors":
+                self._json(200, connectors_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""), d.get("name", ""),
+                           d.get("base_url", ""), d.get("auth_header", "Authorization"),
+                           d.get("auth_value", ""), d.get("test_path", "/"), d.get("path", "")))
             elif path == "/api/schedules":
                 self._json(200, schedules_action(d.get("action", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("schedule_id", ""), d.get("text", ""),
-                           d.get("cadence", "daily"), d.get("at", "09:00")))
+                           d.get("cadence", "daily"), d.get("at", "09:00"), d.get("kind", "notify")))
             elif path == "/api/goals":
                 self._json(200, goals_action(d.get("action", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
