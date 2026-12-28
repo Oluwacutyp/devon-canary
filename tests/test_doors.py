@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v28-coding-design-research-money-health-life")
+                         "doors-v29-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v43-doors28"', src)
-        self.assertIn('"doors-v28-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v44-doors29"', src)
+        self.assertIn('"doors-v29-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -5497,7 +5497,7 @@ class Doors28(unittest.TestCase):
         self.assertEqual(self.say("my money")["state"]["doors"]["life"]["reviewer_counts"], {"solo": 1, "lead": 1})
         self.say("forget reviewer solo")
         self.assertEqual(self.say("my money")["state"]["doors"]["life"]["reviewer_counts"], {"lead": 1})
-    def test_rule_guards_doors28(self):
+    def test_rule_guards_doors29(self):
         self.say("never rebate")
         self.assertEqual(self.say("rebate travel 20000")["tool"], "rules.blocked")
         self.assertEqual(self.say("confirm rebate rebate travel 20000")["tool"], "money.rebate")
@@ -5513,7 +5513,7 @@ class Doors28(unittest.TestCase):
         self.say("add task alpha"); self.say("never reviewer")
         self.assertEqual(self.say("task alpha reviewer solo")["tool"], "rules.blocked")
         self.assertEqual(self.say("confirm reviewer task alpha reviewer solo")["tool"], "life.task_reviewer")
-    def test_sanitize_doors28_junk(self):
+    def test_sanitize_doors29_junk(self):
         me = app._sanitize_me({
             "health": [{"kind": "foot", "text": "foot 25cm", "value": 26, "id": "abcd1234"},
                        {"kind": "foot", "text": "foot 25cm", "value": 25, "id": "abcd5678"},
@@ -5529,7 +5529,7 @@ class Doors28(unittest.TestCase):
         self.assertEqual(mm["rebates"][0]["remaining"], 0)
         self.assertEqual(me["research"][0]["bias"], "")
         self.assertEqual(me["tasks"][0]["reviewer"], ""); self.assertEqual(me["tasks"][1]["reviewer"], "solo")
-    def test_compound_doors28_refused(self):
+    def test_compound_doors29_refused(self):
         self.say("research solar"); self.say("add task alpha")
         for ask in ("rebate travel 20000 and expense x 5", "rebate travel",
                     "research solar bias huge", "research solar bias strong and cancel it",
@@ -5578,3 +5578,160 @@ class Doors28Breaker(unittest.TestCase):
         self.assertEqual(self.say("confirm clear research clear solar bias strong")["tool"],"rules.blocked")
         self.say("add task clear alpha"); self.say("never reviewer")
         self.assertEqual(self.say("confirm clear task clear alpha reviewer solo")["tool"],"rules.blocked")
+class Doors29(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_voucher_lifecycle(self):
+        self.assertEqual(self.say("voucher travel 20000")["tool"], "money.voucher")
+        self.assertEqual(self.say("voucher travel 20000")["tool"], "money.dedupe")
+        r = self.say("received voucher travel 2000")
+        self.assertEqual(r["tool"], "money.voucher_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received voucher travel 19000")["tool"], "money.refused")
+        self.say("received voucher travel")
+        self.assertEqual(self.say("received voucher travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("voucher travel 20000")["tool"], "money.voucher")
+        self.say("undo voucher travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["voucher_remaining_total"], 0)
+        self.say("forget voucher travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["vouchers"], []); self.assertEqual(mm["current"], 100000)
+    def test_voucher_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("voucher travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase voucher travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("voucher pending while under floor" in c for c in life["conflicts"]))
+    def test_research_rigor(self):
+        self.say("research solar")
+        r = self.say("research solar rigor strict")
+        self.assertEqual(r["tool"], "research.rigor")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_rigors"], {"strict": 1})
+        self.assertEqual(self.say("research solar rigor strict")["tool"], "research.dedupe")
+        self.say("research solar clear rigor")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_rigors"], {})
+        self.say("undo rigor")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_rigors"], {"strict": 1})
+        self.say("research solar rigor clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_rigors"], {})
+        self.say("undo rigor strict")
+        self.say("forget rigor strict")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_rigors"], {})
+    def test_rigor_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "rigor": "checked", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["rigor"], "checked")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["rigor"], "checked")
+    def test_head(self):
+        self.assertEqual(self.say("head 55cm")["tool"], "health.head")
+        self.assertEqual(self.say("head 55cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("head 55.5cm")["tool"], "health.head")
+        self.assertEqual(self.say("head 10cm")["tool"], "health.refused")
+        self.assertEqual(self.say("head 70cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["head_latest_cm"], 55.5); self.assertEqual(h["head_avg_recent_cm"], 55.2)
+        self.say("undo head 55.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["head_latest_cm"], 55.0)
+        self.say("forget head")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["head_latest_cm"])
+    def test_task_sponsor(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha sponsor internal")["tool"], "life.task_sponsor")
+        self.say("task beta sponsor partner")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["sponsor_counts"], {"internal": 1, "partner": 1})
+        self.assertTrue(any("internal sponsor first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear sponsor")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["sponsor_counts"], {"partner": 1})
+        self.say("undo task sponsor alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["sponsor_counts"], {"internal": 1, "partner": 1})
+        self.say("forget sponsor internal")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["sponsor_counts"], {"partner": 1})
+    def test_rule_guards_doors29(self):
+        self.say("never voucher")
+        self.assertEqual(self.say("voucher travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm voucher voucher travel 20000")["tool"], "money.voucher")
+        self.say("never received")
+        self.assertEqual(self.say("received voucher travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received voucher travel")["tool"], "money.voucher_received")
+        self.say("research solar"); self.say("never rigor")
+        self.assertEqual(self.say("research solar rigor strict")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm rigor research solar rigor strict")["tool"], "research.rigor")
+        self.say("never head")
+        self.assertEqual(self.say("head 55cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm head head 55cm")["tool"], "health.head")
+        self.say("add task alpha"); self.say("never sponsor")
+        self.assertEqual(self.say("task alpha sponsor internal")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm sponsor task alpha sponsor internal")["tool"], "life.task_sponsor")
+    def test_sanitize_doors29_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "head", "text": "head 55cm", "value": 56, "id": "abcd1234"},
+                       {"kind": "head", "text": "head 55cm", "value": 55, "id": "abcd5678"},
+                       {"kind": "head", "text": "head 55cm", "value": 55, "id": "abcd9012"},
+                       {"kind": "head", "text": "head 10cm", "value": 10, "id": "abcd3456"}],
+            "money": [{"kind": "voucher", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "voucher", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "rigor": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "sponsor": "huge"}, {"text": "beta", "sponsor": "internal"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["vouchers"]), 1)
+        self.assertEqual(mm["vouchers"][0]["label"], "travel")
+        self.assertEqual(mm["vouchers"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["rigor"], "")
+        self.assertEqual(me["tasks"][0]["sponsor"], ""); self.assertEqual(me["tasks"][1]["sponsor"], "internal")
+    def test_compound_doors29_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("voucher travel 20000 and expense x 5", "voucher travel",
+                    "research solar rigor huge", "research solar rigor strict and cancel it",
+                    "head 55cm and slept 5 hours", "task alpha sponsor huge",
+                    "task alpha sponsor internal tomorrow", "received voucher travel tomorrow",
+                    "head 55.55cm", "head 55.5cm tomorrow", "she head 55cm",
+                    "research solar not rigor strict", "task alpha not sponsor internal",
+                    "voucher travel 20000?", "research solar rigor strict?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_voucher_guard(self):
+        self.say("voucher travel 20000"); self.say("never voucher")
+        self.assertEqual(self.say("drop voucher travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm voucher drop voucher travel")["tool"], "money.voucher_drop")
+        self.say("undo voucher")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["voucher_remaining_total"], 20000)
+
+
+
+
+
+
+
+
+
+
+
+
+
+class Doors29Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_reserved_voucher_labels(self):
+        for ask in ("voucher interest 5000","voucher travel interest 5000","rebate voucher 5000","interest voucher travel 5000","pension voucher 5000","bonus voucher travel 5000"):
+            self.assertNotIn(self.say(ask)["tool"], ("money.voucher","money.rebate","money.interest","money.pension","money.bonus"), ask)
+        me = app._sanitize_me({"money":[{"kind":"voucher","label":"voucher","amount":100,"id":"abcd1234"},{"kind":"rebate","label":"voucher","amount":100,"id":"abcd5678"},{"kind":"voucher","label":"interest","amount":100,"id":"abcd9012"}]},"guest:x")
+        self.assertEqual(app._money_math(me)["vouchers"], [])
+        self.assertEqual(app._money_math(me)["rebates"], [])
+    def test_forget_received_voucher(self):
+        self.say("expected income voucher travel 20000"); self.say("received expected voucher travel")
+        self.say("voucher travel 20000"); self.say("received voucher travel 2000")
+        self.say("forget received voucher travel")
+        mm=self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["vouchers"],[]); self.assertEqual(mm["current"],120000)
+    def test_confirm_clear_set_blocked(self):
+        self.say("research alpha clear"); self.say("never rigor")
+        self.assertEqual(self.say("confirm clear research alpha clear rigor strict")["tool"],"rules.blocked")
+        self.say("add task alpha clear"); self.say("never sponsor")
+        self.assertEqual(self.say("confirm clear task alpha clear sponsor internal")["tool"],"rules.blocked")
