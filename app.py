@@ -5401,6 +5401,7 @@ def _game(me):
     g = me.setdefault("game", {})
     for k, v in (("xp", 0), ("streak", 0), ("last_play", ""), ("quests", {}),
                  ("stats", {}), ("mines", None), ("guess", None),
+                 ("mines_last", None), ("last", None),
                  ("inventory", []), ("title", ""), ("jackpot", 10000),
                  ("tickets", 0), ("earned_today", {})):
         g.setdefault(k, copy.deepcopy(v))
@@ -5498,6 +5499,9 @@ def _slots(me, g, bet, qty):
     delta = total_win - bet * qty
     bal = _wallet_add(me, delta, f"slots x{qty}")
     st = g["stats"]; st["slots"] = st.get("slots", 0) + qty
+    g["last"] = {"kind": "slots", "bet": bet, "qty": qty,
+                 "spins": [x.split(" +")[0].split() for x in spins],
+                 "won": total_win, "net": delta, "jackpot": jackpot_hit}
     extra = _play_done(me, g, total_win > bet * qty, 5 * qty)
     head = (f"🎰 {qty} spins at 🪙{bet:,} — won 🪙{total_win:,}, net {delta:+,} · wallet 🪙{bal:,}"
             + (" · 🎉 JACKPOT!" if jackpot_hit else f" · jackpot pool 🪙{g['jackpot']:,}"))
@@ -5514,11 +5518,12 @@ def _mines_start(me, g, bet, mines):
     g["jackpot"] += max(1, bet // 50)
     g["mines"] = {"bet": bet, "mines": mines, "picked": [],
                   "bombs": sorted(random.sample(range(1, 26), mines))}
+    g["mines_last"] = None
     nxt = _mines_mult(25, mines, 1)
     return (f"💣 Mines: 🪙{bet:,} on a 5×5 grid with {mines} mines hidden. "
-            f"Pick a tile 1-25. First safe pick pays {nxt}x, every pick raises the multiplier — "
+            f"Tap a tile on the board. First safe pick pays {nxt}x, every pick raises the multiplier — "
             "cash out any time before you hit a mine. House edge 3%, shown in the multiplier."
-            + _next(["pick 13", "pick 7", "pick 19", "/game"]))
+            + _next(["cash out", "/game"]))
 def _mines_board(m):
     cells = []
     for i in range(1, 26):
@@ -5527,9 +5532,13 @@ def _mines_board(m):
 def _mines_pick(me, g, tile):
     m = g.get("mines")
     if not m: return "No Mines game running — start one first." + _next(["mines 100 3", "/game"])
-    if tile < 1 or tile > 25: return "Tiles are 1-25." + _next(["pick 13", "cash out"])
-    if tile in m["picked"]: return f"Tile {tile} already picked — pick another." + _next(["cash out", "/game"])
+    if tile < 1 or tile > 25: return "Tiles are 1-25." + _next(["cash out", "/game"])
+    if tile in m["picked"]: return f"Tile {tile} already picked — tap another." + _next(["cash out", "/game"])
     if tile in m["bombs"]:
+        g["mines_last"] = {"bet": m["bet"], "mines": m["mines"],
+                           "picked": list(m["picked"]), "bombs": list(m["bombs"]),
+                           "boom_tile": tile, "outcome": "boom", "win": 0,
+                           "mult": _mines_mult(25, m["mines"], len(m["picked"]))}
         g["mines"] = None
         extra = _play_done(me, g, False, 8)
         return (f"💥 BOOM — tile {tile} was a mine. Lost 🪙{m['bet']:,}. "
@@ -5542,14 +5551,18 @@ def _mines_pick(me, g, tile):
     return (f"💎 Safe! {len(m['picked'])} picked · multiplier {mult}x · cash out now for "
             f"🪙{int(m['bet'] * mult):,}, or risk it for {nxt}x ({safe_left} safe tiles left, "
             f"{m['mines']} mines among {25 - len(m['picked'])} tiles).\n" + _mines_board(m)
-            + _next(["cash out", f"pick {next(i for i in range(1, 26) if i not in m['picked'])}", "/game"]))
+            + _next(["cash out", "/game"]))
 def _mines_cashout(me, g):
     m = g.get("mines")
     if not m: return "No Mines game running." + _next(["mines 100 3", "/game"])
     if not m["picked"]:
-        return "Pick at least one tile before cashing out." + _next(["pick 13", "/game"])
+        return "Tap at least one tile before cashing out." + _next(["/game"])
     mult = _mines_mult(25, m["mines"], len(m["picked"]))
-    win = int(m["bet"] * mult); g["mines"] = None
+    win = int(m["bet"] * mult)
+    g["mines_last"] = {"bet": m["bet"], "mines": m["mines"],
+                       "picked": list(m["picked"]), "bombs": list(m["bombs"]),
+                       "outcome": "cashout", "win": win, "mult": mult}
+    g["mines"] = None
     bal = _wallet_add(me, win, "mines cashout")
     extra = _play_done(me, g, win > m["bet"], 10 + 2 * len(m["picked"]))
     return (f"💰 Cashed out at {mult}x — +🪙{win:,} (bet 🪙{m['bet']:,}) · wallet 🪙{bal:,}."
@@ -5568,6 +5581,8 @@ def _duel(me, g, bet):
     else:
         delta, verdict = 0, "Tie — bet returned"
     bal = _wallet_add(me, delta, "duel")
+    g["last"] = {"kind": "duel", "bet": bet, "you": you, "devon": dev,
+                 "net": delta, "verdict": verdict}
     extra = _play_done(me, g, ys > ds, 6)
     return (f"🎲 You rolled {you[0]}+{you[1]}={ys} · Devon rolled {dev[0]}+{dev[1]}={ds} — "
             f"{verdict} ({delta:+,} coins) · wallet 🪙{bal:,}." + extra
@@ -5575,23 +5590,29 @@ def _duel(me, g, bet):
 def _guess(me, g, num):
     cur = g.get("guess")
     if num is None:
-        g["guess"] = {"n": random.randint(1, 100), "tries": 0}
+        g["guess"] = {"n": random.randint(1, 100), "tries": 0, "lo": 1, "hi": 100}
         return ("🔢 I'm thinking of a number 1-100. Guess it in as few tries as you can — "
                 "fewer tries, more coins (up to 🪙500) and XP."
                 + _next(["guess 50", "/game"]))
     if not cur:
-        g["guess"] = {"n": random.randint(1, 100), "tries": 0}; cur = g["guess"]
+        g["guess"] = {"n": random.randint(1, 100), "tries": 0, "lo": 1, "hi": 100}; cur = g["guess"]
     cur["tries"] += 1
     if num == cur["n"]:
         tries = cur["tries"]; g["guess"] = None
         prize = max(50, 550 - 50 * tries)
         bal = _wallet_add(me, prize, "guess prize")
+        g["last"] = {"kind": "guess", "num": num, "tries": tries,
+                     "prize": prize, "hint": "correct"}
         extra = _play_done(me, g, True, max(5, 30 - 3 * tries))
         return (f"🎯 {num} — correct in {tries} tries! Prize 🪙{prize:,} · wallet 🪙{bal:,}."
                 + extra + _next(["guess", "claim quests", "/game"]))
     hint = "higher ⬆️" if num < cur["n"] else "lower ⬇️"
-    return f"{num} — go {hint} (try {cur['tries']})." + _next(
-        [f"guess {max(1, min(100, num + (25 if num < cur['n'] else -25)))}", "/game"])
+    if num < cur["n"]: cur["lo"] = max(cur.get("lo", 1), num + 1)
+    else: cur["hi"] = min(cur.get("hi", 100), num - 1)
+    g["last"] = {"kind": "guess", "num": num, "tries": cur["tries"],
+                 "hint": hint, "lo": cur["lo"], "hi": cur["hi"]}
+    return f"{num} — go {hint} (try {cur['tries']}, range {cur['lo']}-{cur['hi']})." + _next(
+        [f"guess {(cur['lo'] + cur['hi']) // 2}", "/game"])
 
 # ---- Image generation: free no-key ladder ----
 _IMG_STYLES = {
@@ -5795,16 +5816,81 @@ def _game_command(me, msg, low):
     if t in ("flip", "coin flip"):
         return random.choice(["Heads 🪙", "Tails 🪙"]) + _next(["duel 100", "/game"]), "game.flip"
     return None
+def _mines_public(g):
+    m = g.get("mines")
+    if m:
+        picked = list(m.get("picked") or [])
+        mult = _mines_mult(25, m["mines"], len(picked))
+        return {"active": True, "bet": m["bet"], "mines": m["mines"],
+                "picked": picked, "mult": mult,
+                "next_mult": _mines_mult(25, m["mines"], len(picked) + 1),
+                "cashout": int(m["bet"] * mult) if picked else 0,
+                "safe_left": 25 - m["mines"] - len(picked)}
+    last = g.get("mines_last")
+    if last:
+        return {"active": False, **last,
+                "next_mult": _mines_mult(25, last["mines"], 1),
+                "cashout": last.get("win", 0),
+                "safe_left": 25 - last["mines"] - len(last.get("picked") or [])}
+    return {"active": False, "bet": 100, "mines": 3, "picked": [],
+            "mult": 1.0, "next_mult": _mines_mult(25, 3, 1),
+            "cashout": 0, "safe_left": 22, "outcome": ""}
 def _game_surface(me):
     g = _game(me); q = _quests(me, g)
+    guess = g.get("guess")
     return {"level": _level(g), "xp": g["xp"], "streak": g["streak"],
             "title": g["title"], "jackpot": g["jackpot"],
             "bet_cap": _bet_cap(g), "inventory": list(g["inventory"]),
-            "tickets": g["tickets"],
+            "tickets": g["tickets"], "stats": dict(g.get("stats") or {}),
             "quests": [{"label": it["label"], "have": it["have"], "need": it["need"],
                         "reward": it["reward"], "claimed": it["id"] in q["claimed"]}
                        for it in q["items"]],
-            "mines_active": bool(g.get("mines"))}
+            "mines_active": bool(g.get("mines")),
+            "mines": _mines_public(g),
+            "guess": ({"active": True, "tries": guess.get("tries", 0),
+                       "lo": guess.get("lo", 1), "hi": guess.get("hi", 100)}
+                      if guess else {"active": False, "tries": 0, "lo": 1, "hi": 100}),
+            "last": g.get("last"),
+            "shop": [{"name": n, "price": pr, "desc": d} for n, pr, d in _GAME_SHOP]}
+def game_action(action, session="", owner_key="", bet=100, mines=3,
+                tile=0, qty=1, num=None, item=""):
+    """Tap mechanics API: every arcade control, server-authoritative,
+    state persisted in the home. Hidden mines/number never leak."""
+    scope, is_owner = scope_of(session, owner_key)
+    def _int(v, default):
+        try: return int(v)
+        except Exception: return default
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        g = _game(me); _quests(me, g)
+        reply = ""
+        if action == "mines_start":
+            reply = _mines_start(me, g, _int(bet, 100), _int(mines, 3))
+        elif action == "mines_pick":
+            reply = _mines_pick(me, g, _int(tile, 0))
+        elif action == "mines_cashout":
+            reply = _mines_cashout(me, g)
+        elif action == "slots":
+            reply = _slots(me, g, _int(bet, 100), _int(qty, 1))
+        elif action == "duel":
+            reply = _duel(me, g, _int(bet, 100))
+        elif action == "guess_start":
+            reply = _guess(me, g, None)
+        elif action == "guess":
+            reply = _guess(me, g, _int(num, 50) if num is not None else None)
+        elif action in ("claim", "shop", "buy"):
+            msg = {"claim": "claim quests", "shop": "game shop",
+                   "buy": "buy " + str(item or "")[:60]}[action]
+            reply = _game_command(me, msg, msg)[0]
+        elif action == "state":
+            reply = _game_hub(me, g)
+        else:
+            raise ValueError("unknown game action " + str(action)[:40])
+        save_home(home)
+        disp, opts = extract_suggestions(reply)
+        return {"ok": True, "reply": disp, "suggestions": opts,
+                "state": _state_of(me, scope, is_owner,
+                                   _username_of(home, scope))}
 
 
 # ---- Media system: video/music/voice/image-edit/gallery/transcribe ----
@@ -10427,7 +10513,8 @@ def _state_rev(me):
         "notifications": len([n for n in me.get("notifications") or []
                               if not n.get("read")]),
         "game": {k: (me.get("game") or {}).get(k)
-                 for k in ("xp", "level", "streak", "jackpot")},
+                 for k in ("xp", "streak", "jackpot", "mines_last", "last")},
+        "mines_picked": ((me.get("game") or {}).get("mines") or {}).get("picked"),
     }
     return hashlib.sha256(json.dumps(
         core, sort_keys=True, default=str).encode()).hexdigest()[:24]
@@ -12684,6 +12771,33 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 .suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
 .genimg{max-width:100%;border-radius:14px;display:block;margin:8px 0}
 #page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(54vh,560px);min-height:320px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#office-desks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
+
+/* game-v3-tap: tappable Mines board + arcade controls */
+.mines-wrap{margin:10px 0;padding:12px;border-radius:18px;background:linear-gradient(145deg,rgba(139,92,246,.20),rgba(236,72,153,.12));border:1.5px solid rgba(196,181,253,.65)}
+.mines-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;font-weight:800;margin-bottom:8px}
+.mines-head .pill{font-size:12px}
+.mines-board{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:420px;margin:0 auto}
+.mines-tile{aspect-ratio:1;min-height:52px;border-radius:14px;border:1.5px solid rgba(167,139,250,.75);background:linear-gradient(145deg,#ede9fe,#c4b5fd);font-size:24px;cursor:pointer;transition:transform .15s,background .15s;box-shadow:0 3px 0 rgba(109,40,217,.45)}
+.mines-tile:hover:not(:disabled){transform:translateY(-2px) scale(1.04)}
+.mines-tile:active:not(:disabled){transform:scale(.94)}
+.mines-tile.gem{background:linear-gradient(145deg,#a7f3d0,#34d399);animation:tilepop .35s ease}
+.mines-tile.bomb{background:linear-gradient(145deg,#fecdd3,#f43f5e);animation:tileshake .45s ease}
+.mines-tile:disabled{cursor:default;opacity:.92}
+@keyframes tilepop{0%{transform:scale(.6) rotateY(90deg)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes tileshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mines-ctl{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px}
+.mines-ctl input,.mines-ctl select{min-height:44px;border-radius:12px;padding:8px 10px;max-width:110px}
+.betchip{min-height:40px;padding:7px 12px;border-radius:99px;font-weight:800}
+.betchip.on{background:linear-gradient(90deg,#7c3aed,#ec4899);color:#fff}
+.cashbtn{background:linear-gradient(90deg,#059669,#34d399);color:#fff;font-weight:900;min-height:48px;padding:10px 18px;border-radius:14px;border:0;cursor:pointer}
+.cashbtn:disabled{opacity:.45;cursor:default}
+.reels{display:flex;gap:8px;font-size:44px;justify-content:center;margin:8px 0}
+.reels.spin span{animation:reelspin .5s ease}
+@keyframes reelspin{0%{transform:translateY(-14px);opacity:.3}60%{transform:translateY(6px)}100%{transform:none;opacity:1}}
+.dice{font-size:40px;text-align:center;margin:8px 0}
+.dice.roll{animation:tileshake .5s ease}
+body.light .mines-tile{color:#1e1b4b}
+@media(prefers-reduced-motion:reduce){.mines-tile,.reels.spin span,.dice.roll{animation:none;transition:none}}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -12718,6 +12832,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 <button class="navbtn" data-page="media" type="button">🎬 <span class="nl">Media studio</span></button>
 <button class="navbtn" data-page="office" type="button">🏢 <span class="nl">3D office</span></button>
 <button class="navbtn" data-page="charts" type="button">📊 <span class="nl">Charts</span></button>
+<button class="navbtn" data-page="game" type="button">🎮 <span class="nl">Arcade</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
 <button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
@@ -12890,6 +13005,29 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <h3>Gallery</h3><div id="medialist"></div></section></section>
 <section class="page" id="page-office"><section class="card"><h2>🏢 3D agent office</h2><p class="muted" id="office-status">Loading live status…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="3D office: desks for Devon, Vrede, Anu, Merlin and striker"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk (WASD / joystick)</button></div><p class="muted" id="office-note">Orbit: drag to look around, scroll to zoom, tap a desk to open it. Screens show real jobs, tasks and activity from your home.</p><div id="office-desks"></div></section></section>
 <section class="page" id="page-charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label>Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div><div class="rowbtns"><button class="mini" id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"></div></section></section>
+<section class="page" id="page-game"><section class="card"><h2>🎮 Devon Arcade — tap to play</h2>
+<p class="muted" id="game-head">Loading…</p>
+<h3>💣 Mines — tap a tile, cash out before the mine</h3>
+<div class="mines-ctl"><label>Bet 🪙<input id="mines-bet" type="number" min="10" step="10" value="100" inputmode="numeric"></label>
+<span id="mines-betchips"></span>
+<label>Mines<select id="mines-count"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>7</option><option>10</option></select></label>
+<button class="cashbtn" id="mines-start" type="button">▶ Start Mines</button></div>
+<div data-mines-board="page"></div>
+<h3>🎰 Slots</h3><div class="reels" id="slots-reels"><span>🍒</span><span>🍋</span><span>🔔</span></div>
+<div class="mines-ctl"><label>Bet 🪙<input id="slots-bet" type="number" min="10" step="10" value="50" inputmode="numeric"></label>
+<label>Spins<select id="slots-qty"><option>1</option><option>3</option><option selected>5</option><option>10</option><option>20</option></select></label>
+<button class="cashbtn" id="slots-spin" type="button">🎰 Spin</button><span class="muted" id="slots-out"></span></div>
+<h3>🎲 Dice Duel vs Devon</h3><div class="dice" id="duel-dice">🎲 🎲</div>
+<div class="mines-ctl"><label>Bet 🪙<input id="duel-bet" type="number" min="10" step="10" value="50" inputmode="numeric"></label>
+<button class="cashbtn" id="duel-roll" type="button">🎲 Roll</button><span class="muted" id="duel-out"></span></div>
+<h3>🔢 Number Guess 1–100</h3><p class="muted" id="guess-out">Start, then tap a guess or type one.</p>
+<div class="mines-ctl"><input id="guess-num" type="number" min="1" max="100" value="50" inputmode="numeric" aria-label="Your guess">
+<button class="cashbtn" id="guess-go" type="button">Guess</button>
+<button class="mini" id="guess-new" type="button">↻ New number</button><span id="guess-chips"></span></div>
+<h3>🏆 Daily quests</h3><div id="game-quests"></div>
+<div class="rowbtns"><button class="mini" id="game-claim" type="button">✅ Claim quest rewards</button></div>
+<h3>🛒 Shop</h3><div id="game-shop"></div>
+<p class="muted" id="game-msg" role="status"></p></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔑 Your API keys (BYOK)</h2><div id="byok"><p class="muted">Loading…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
 <section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
@@ -13046,7 +13184,7 @@ function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.sugg
  anchor.dataset.suggests="1";const box=document.createElement("div");box.className="suggests";
   box.setAttribute("role","group");box.setAttribute("aria-label","Suggested next steps");
   opts.forEach(o=>{const b=document.createElement("button");b.type="button";b.className="suggest";
-   b.innerHTML="<span class=\"suggest-text\"></span>";b.firstChild.textContent=o;b.title=o;b.onclick=()=>{if(inflight||authBusy||chatsBusy){send(o);return}
+   b.innerHTML="<span class=\"suggest-text\"></span>";b.firstChild.textContent=o;b.title=o;b.onclick=()=>{if(o==="/game"){showPage("game");return}if(inflight||authBusy||chatsBusy){send(o);return}
     box.querySelectorAll(".suggest").forEach(x=>{x.disabled=true});
     b.classList.add("used");send(o)};
    box.appendChild(b)});
@@ -13140,7 +13278,7 @@ function render(st){if(!st)return;
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  const gs=document.getElementById("gamestate");if(gs&&st.game)gs.textContent="Level "+st.game.level+" · "+st.game.xp+" XP · streak "+st.game.streak+"d · jackpot 🪙"+Number(st.game.jackpot).toLocaleString()+" · quests "+st.game.quests.map(q=>q.have+"/"+q.need).join(" · ");
  if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
- renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);if(window.renderByok)renderByok(st);
+ renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderGame)renderGame(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);if(window.renderByok)renderByok(st);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
@@ -13561,6 +13699,9 @@ function speak(text){const gen=++speakGen;return new Promise(done=>{
   u.onend=u.onerror=next;speechSynthesis.speak(u)};
  next();setTimeout(fin,Math.min(90000,2500+t.length*90))})}
 function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.actions="1";
+ if(/💣 Mines|💎 Safe|💥 BOOM|Cashed out at|Devon Arcade/.test(text)&&!d.querySelector("[data-mines-board]")){
+  const bw=document.createElement("div");bw.dataset.minesBoard="chat";d.appendChild(bw);
+  if(window.renderGame&&lastState)renderGame(lastState)}
   const row=document.createElement("div");row.className="rowbtns msgactions";
   const b=document.createElement("button");b.type="button";b.className="mini";b.textContent="🔊 Hear it";
   b.onclick=()=>{ttsOn=true;paintTts();speak(text)};row.appendChild(b);
@@ -14800,7 +14941,7 @@ window.heroExample=b=>{const hj=document.getElementById("herojob");const hv=hj.v
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
 document.getElementById("startcall").onclick=startCall;
 document.getElementById("startaccount").onclick=()=>showPage("account");
-document.getElementById("gamebtn").onclick=()=>send("/game");
+document.getElementById("gamebtn").onclick=()=>showPage("game");
 document.getElementById("imagebtn").onclick=()=>send("generate image of a purple robot ninja, anime style, portrait");
 const addNote=async()=>{const el=document.getElementById("newnote"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
@@ -15141,10 +15282,125 @@ window.addEventListener("unhandledrejection",e=>{
   apiPost("/api/dev",{action:"telemetry",message:String((e.reason&&e.reason.message)||e.reason||"rejection").slice(0,160)}).catch(()=>{});
  }catch(_){}});
 
+
+// --- game-v3-tap: real tappable arcade (chat board + #/game page) ---
+let _gameBusy=false,_audioCtx=null;
+function gameFx(kind){try{if(navigator.vibrate)navigator.vibrate(kind==="boom"?[80,40,120]:kind==="cash"?[30,40,30]:18)}catch(e){}
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  _audioCtx=_audioCtx||new AC();const t=_audioCtx.currentTime;
+  const notes=kind==="boom"?[140,90]:kind==="cash"?[660,880,1320]:kind==="spin"?[440,660]:[880];
+  notes.forEach((f,i)=>{const o=_audioCtx.createOscillator(),g=_audioCtx.createGain();
+   o.frequency.value=f;o.type=kind==="boom"?"sawtooth":"sine";
+   g.gain.setValueAtTime(.12,t+i*.09);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.22);
+   o.connect(g);g.connect(_audioCtx.destination);o.start(t+i*.09);o.stop(t+i*.09+.25)})}catch(e){}}
+async function gameGo(action,extra){
+ if(_gameBusy)return;_gameBusy=true;
+ document.querySelectorAll(".mines-tile,.cashbtn").forEach(b=>b.disabled=true);
+ try{const d=await apiPost("/api/game",{action,...(extra||{})});
+  const m=d.state&&d.state.game&&d.state.game.mines;
+  gameFx(m&&m.outcome==="boom"?"boom":action==="mines_cashout"?"cash":
+         action==="slots"||action==="duel"?"spin":"gem");
+  render(d.state);
+  const msg=document.getElementById("game-msg");if(msg)msg.textContent=d.reply||"";
+  if(action!=="mines_pick")toast((d.reply||"").split("\n")[0].slice(0,120));
+  return d}catch(e){toast(e.message);if(lastState)renderGame(lastState)}
+ finally{_gameBusy=false}}
+function minesBoardHtml(st){
+ const g=st.game||{},m=g.mines||{active:false,picked:[],bet:100,mines:3,mult:1,next_mult:1.13,cashout:0};
+ const picked=new Set(m.picked||[]),bombs=new Set(m.bombs||[]);
+ let tiles="";
+ for(let i=1;i<=25;i++){const gem=picked.has(i),bomb=bombs.has(i);
+  tiles+='<button type="button" class="mines-tile'+(gem?" gem":bomb?" bomb":"")+'" data-tile="'+i+'" '
+   +((!m.active||gem)?"disabled":"")+' aria-label="Tile '+i+(gem?", gem":bomb?", mine":"")+'">'
+   +(gem?"💎":bomb?"💣":"")+"</button>"}
+ const head=m.active
+  ?"💣 Bet 🪙"+m.bet+" · "+m.mines+" mines · "+picked.size+" picked · <b>"+m.mult+"x</b> · next "+m.next_mult+"x"
+  :m.outcome==="boom"?"💥 Boom — lost 🪙"+m.bet+". Mines revealed."
+  :m.outcome==="cashout"?"💰 Cashed out "+m.mult+"x — +🪙"+Number(m.win||0).toLocaleString()
+  :"💣 Mines — set bet + mines, start, then tap tiles";
+ const ctl=m.active
+  ?'<button type="button" class="cashbtn" data-game-act="mines_cashout" '+(picked.size?"":"disabled")
+   +'>💰 Cash out 🪙'+Number(m.cashout||0).toLocaleString()+" ("+m.mult+"x)</button>"
+  :'<button type="button" class="cashbtn" data-game-act="mines_start">▶ Start Mines</button>'
+   +'<button type="button" class="mini" data-game-act="open_arcade">🎮 Arcade</button>';
+ return '<div class="mines-wrap"><div class="mines-head"><span>'+head+'</span>'
+  +'<span class="pill">wallet 🪙'+Number(st.wallet||0).toLocaleString()+'</span></div>'
+  +'<div class="mines-board" role="grid" aria-label="Mines 5 by 5 board">'+tiles+"</div>"
+  +'<div class="mines-ctl">'+ctl+"</div></div>"}
+window.renderGame=function(st){
+ if(!st||!st.game)return;const g=st.game;
+ document.querySelectorAll("[data-mines-board]").forEach(el=>{el.innerHTML=minesBoardHtml(st)});
+ const head=document.getElementById("game-head");
+ if(head)head.textContent="Level "+g.level+" · "+g.xp+" XP · streak "+g.streak+"d · wallet 🪙"
+  +Number(st.wallet||0).toLocaleString()+" · jackpot 🪙"+Number(g.jackpot).toLocaleString()
+  +" · bet cap 🪙"+Number(g.bet_cap).toLocaleString()+(g.title?" · "+g.title:"");
+ const chips=document.getElementById("mines-betchips");
+ if(chips&&!chips.children.length){[10,50,100,250].forEach(v=>{
+  const b=document.createElement("button");b.type="button";b.className="betchip";b.textContent="🪙"+v;
+  b.onclick=()=>{document.getElementById("mines-bet").value=v;
+   chips.querySelectorAll(".betchip").forEach(x=>x.classList.toggle("on",x===b))};chips.appendChild(b)})}
+ const q=document.getElementById("game-quests");
+ if(q)q.innerHTML=(g.quests||[]).map(x=>'<div class="item">'+(x.have>=x.need?"✅":"⬜")+" "
+  +esc(x.label)+" — "+x.have+"/"+x.need+" · 🪙"+x.reward+(x.claimed?" · claimed":"")+"</div>").join("");
+ const shop=document.getElementById("game-shop");
+ if(shop)shop.innerHTML=(g.shop||[]).map(x=>'<div class="item"><b>'+esc(x.name)+"</b> · 🪙"
+  +Number(x.price).toLocaleString()+' <span class="muted">'+esc(x.desc)+'</span> '
+  +'<button class="mini" type="button" data-buy="'+esc(x.name)+'">Buy</button></div>').join("");
+ const last=g.last||{};
+ const reels=document.getElementById("slots-reels");
+ if(reels&&last.kind==="slots"&&last.spins&&last.spins.length)
+  reels.innerHTML=last.spins[last.spins.length-1].map(x=>"<span>"+esc(x)+"</span>").join("");
+ const so=document.getElementById("slots-out");
+ if(so&&last.kind==="slots")so.textContent=last.qty+" spins · won 🪙"+Number(last.won).toLocaleString()
+  +" · net "+(last.net>=0?"+":"")+last.net+(last.jackpot?" · 🎉 JACKPOT":"");
+ const dd=document.getElementById("duel-dice"),dout=document.getElementById("duel-out");
+ if(dd&&last.kind==="duel"){dd.textContent="🎲 "+last.you.join("+")+"  vs  "+last.devon.join("+")+" 🎲";
+  if(dout)dout.textContent=last.verdict+" ("+(last.net>=0?"+":"")+last.net+")"}
+ const go=document.getElementById("guess-out"),gc=document.getElementById("guess-chips");
+ if(g.guess&&g.guess.active){if(go)go.textContent="Range "+g.guess.lo+"–"+g.guess.hi+" · tries "+g.guess.tries
+   +(last.kind==="guess"&&last.hint?" · last "+last.num+": "+last.hint:"");
+  if(gc){const mid=Math.floor((g.guess.lo+g.guess.hi)/2);
+   gc.innerHTML=[g.guess.lo,mid,g.guess.hi].filter((v,i,a)=>a.indexOf(v)===i)
+    .map(v=>'<button class="betchip" type="button" data-guess-chip="'+v+'">'+v+"</button>").join("")}}
+ else if(go&&last.kind==="guess"&&last.hint==="correct")
+  go.textContent="🎯 "+last.num+" correct in "+last.tries+" tries · +🪙"+last.prize;
+};
+document.addEventListener("click",e=>{
+ const tile=e.target.closest("[data-tile]");
+ if(tile&&!tile.disabled){gameGo("mines_pick",{tile:+tile.dataset.tile});return}
+ const act=e.target.closest("[data-game-act]");
+ if(act){const a=act.dataset.gameAct;
+  if(a==="open_arcade"){showPage("game");return}
+  if(a==="mines_start"){const betEl=document.getElementById("mines-bet"),
+    cntEl=document.getElementById("mines-count");
+   gameGo("mines_start",{bet:betEl?+betEl.value||100:100,mines:cntEl?+cntEl.value||3:3});return}
+  gameGo(a);return}
+ const buy=e.target.closest("[data-buy]");
+ if(buy){gameGo("buy",{item:buy.dataset.buy});return}
+ const chip=e.target.closest("[data-guess-chip]");
+ if(chip){document.getElementById("guess-num").value=chip.dataset.guessChip;
+  gameGo("guess",{num:+chip.dataset.guessChip})}});
+function _wireGamePage(){
+ const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
+ on("mines-start",()=>gameGo("mines_start",
+  {bet:+document.getElementById("mines-bet").value||100,
+   mines:+document.getElementById("mines-count").value||3}));
+ on("slots-spin",async()=>{const r=document.getElementById("slots-reels");
+  r.classList.remove("spin");void r.offsetWidth;r.classList.add("spin");
+  await gameGo("slots",{bet:+document.getElementById("slots-bet").value||50,
+   qty:+document.getElementById("slots-qty").value||1})});
+ on("duel-roll",async()=>{const r=document.getElementById("duel-dice");
+  r.classList.remove("roll");void r.offsetWidth;r.classList.add("roll");
+  await gameGo("duel",{bet:+document.getElementById("duel-bet").value||50})});
+ on("guess-go",()=>gameGo("guess",{num:+document.getElementById("guess-num").value||50}));
+ on("guess-new",()=>gameGo("guess_start"));
+ on("game-claim",()=>gameGo("claim"))}
+_wireGamePage();
+
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1,charts:1};
+ notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1,charts:1,game:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -15171,7 +15427,7 @@ const _showPage=showPage;
 showPage=function(name,fromHash){
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();if(name==="charts"&&window.renderCharts)renderCharts();
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
@@ -16135,7 +16391,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37",
-                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -16339,6 +16595,13 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, telegram_webhook(
                     path.rsplit("/", 1)[-1],
                     self.headers.get("x-telegram-bot-api-secret-token", ""), d))
+            elif path == "/api/game":
+                self._json(200, game_action(d.get("action", "state"),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("bet", 100), d.get("mines", 3),
+                           d.get("tile", 0), d.get("qty", 1),
+                           d.get("num"), d.get("item", "")))
             elif path == "/api/charts":
                 self._json(200, chart_action(d.get("action", "overview"),
                            d.get("session", ""),
