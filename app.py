@@ -3736,16 +3736,744 @@ def classify_door(msg):
                     ("day",r"do my day|plan my|my tomorrow|my day|schedule")):
         if re.search(pat,low): return key
     return "day"
+# --- Research desk v2: real research, never snippet paste --------------
+# Owner 2026-12-28: "research desk is just taking lines of text and
+# pasting. If I ask you to do a research that won't be your output."
+# Pipeline: query expansion -> multi-source search (web/DDG-lite, Google
+# News RSS, Wikipedia full extracts, Hacker News, Crossref/arXiv for
+# technical topics, GitHub repos) -> fetch full pages (SSRF-guarded) ->
+# extract relevant passages -> dedupe + rank -> brain SYNTHESIS into a
+# structured report with inline [S#] citations -> quality gate rejects
+# paste-like / uncited / section-missing output and forces a repair
+# retry -> artifact = report, chat = executive summary + findings +
+# follow-up questions. Evidence excerpts are input, never the product.
+import html as _html
+from concurrent.futures import ThreadPoolExecutor as _TPool
+
+def _research_topic(msg):
+    t = str(msg or "")
+    for _ in range(3):
+        t2 = re.sub(r"(?i)^\s*(research desk|research|investigate|"
+                    r"deep dive( on)?|compare|document|find out|"
+                    r"look into|tell me about|explain)\s*[:\-]?\s*",
+                    "", t)
+        if t2 == t: break
+        t = t2
+    t = re.split(r"(?i),\s*(?:cite|highlight|include|with sources|"
+                 r"and outline|outline)\b", t)[0]
+    t = re.sub(r"(?i)\b(cite sources|with citations|highlight "
+               r"disagreements( or gaps)?)\b", "", t)
+    return re.sub(r"\s+", " ", t).strip(" :?.")[:160] or "personal agents"
+
+def _research_queries(topic):
+    low = topic.lower()
+    qs = [topic]
+    if re.search(r"current|latest|today|202[4-9]|status|touring|news|"
+                 r"price|release", low):
+        qs.append(topic + " latest news")
+    qs.append(topic + " explained evidence")
+    if re.search(r"api|code|model|algorithm|protocol|database|python|"
+                 r"javascript|rust|llm|agent|software|benchmark|paper|"
+                 r"study|research|quantum|physics|biology|medicine", low):
+        qs.append(topic + " paper study results")
+    else:
+        qs.append(topic + " history background")
+    seen, out = set(), []
+    for q in qs:
+        if q.lower() not in seen:
+            seen.add(q.lower()); out.append(q)
+    return out[:4]
+
+def _http_text(url, timeout=9):
+    def _once():
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (compatible; DevonResearch/2.0)",
+            "Accept": "text/html,application/json,application/rss+xml,*/*"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read(600_000).decode("utf-8", "replace")
+    _t0 = time.time(); _host = urllib.parse.urlsplit(url).netloc
+    try:
+        out = _connector_call("research", _once, retries=0)
+    except Exception as e:
+        _trace_event("fetch", f"GET {_host}", type(e).__name__,
+                     status="blocked", ms=(time.time() - _t0) * 1000)
+        raise
+    _trace_event("fetch", f"GET {_host}", f"{len(out)} chars",
+                 ms=(time.time() - _t0) * 1000)
+    return out
+
+def _strip_html(raw):
+    raw = re.sub(r"(?is)<(script|style|nav|footer|header|aside|form)"
+                 r".*?</\1>", " ", str(raw or ""))
+    raw = re.sub(r"(?is)<!--.*?-->", " ", raw)
+    text = re.sub(r"<[^>]+>", "\n", raw)
+    text = _html.unescape(text)
+    lines = [re.sub(r"\s+", " ", l).strip() for l in text.splitlines()]
+    return "\n".join(l for l in lines if len(l) > 2)
+
+def _relevant_passages(text, topic, cap=2600):
+    """Score paragraphs by query-term overlap; keep the best, in order.
+    This is evidence selection for synthesis, not the output."""
+    terms = [w for w in re.findall(r"[a-z0-9]{3,}", topic.lower())
+             if w not in ("the", "and", "for", "with", "current",
+                          "status", "latest", "explained", "evidence")]
+    paras = [p.strip() for p in re.split(r"\n{1,}", str(text or ""))
+             if len(p.strip()) >= 40]
+    if not paras:
+        return re.sub(r"\s+", " ", str(text or "")).strip()[:cap]
+    scored = []
+    for i, p in enumerate(paras):
+        low = p.lower()
+        score = sum(low.count(t) for t in terms)
+        score += 2 if i < 3 else 0
+        if len(p) > 1200: score -= 1
+        scored.append((score, i, p))
+    keep = sorted(scored, key=lambda x: -x[0])[:8]
+    keep.sort(key=lambda x: x[1])
+    out, total = [], 0
+    for _s, _i, p in keep:
+        if total + len(p) > cap and out: break
+        out.append(p[:1200]); total += len(p)
+    return "\n\n".join(out)[:cap]
+
+def _src(title, url, publisher, date, kind, text, snippet=""):
+    return {"title": re.sub(r"\s+", " ", str(title or "")).strip()[:180],
+            "url": str(url or "")[:500],
+            "publisher": str(publisher or "")[:80],
+            "date": str(date or "")[:40], "kind": kind,
+            "text": str(text or "")[:6000],
+            "snippet": re.sub(r"\s+", " ", str(snippet or "")).strip()[:400]}
+
+def _search_web(query):
+    raw = _http_text("https://lite.duckduckgo.com/lite/?q="
+                     + urllib.parse.quote(query))
+    out = []
+    for m in re.finditer(
+            r'<a[^>]+href="([^"]+)"[^>]*class=[\'"]result-link[\'"]'
+            r'[^>]*>(.*?)</a>', raw, re.S | re.I):
+        url = _html.unescape(m.group(1))
+        um = re.search(r"[?&]uddg=([^&]+)", url)
+        if um: url = urllib.parse.unquote(um.group(1))
+        if not url.startswith("http"): continue
+        title = _strip_html(m.group(2)).replace("\n", " ")
+        tail = raw[m.end():m.end() + 900]
+        sm = re.search(r"result-snippet[^>]*>(.*?)</td>", tail, re.S | re.I)
+        snip = _strip_html(sm.group(1)).replace("\n", " ") if sm else ""
+        host = urllib.parse.urlsplit(url).netloc.replace("www.", "")
+        out.append(_src(title, url, host, "", "web", snip, snip))
+        if len(out) >= 6: break
+    return out
+
+def _search_bing(query):
+    raw = _http_text("https://www.bing.com/search?count=8&q="
+                     + urllib.parse.quote(query))
+    out = []
+    for m in re.finditer(r'<h2[^>]*><a[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
+                         raw, re.S | re.I):
+        url = _html.unescape(m.group(1))
+        um = re.search(r"[?&]u=a1([A-Za-z0-9_\-]+)", url)
+        if um:
+            try:
+                pad = "=" * (-len(um.group(1)) % 4)
+                url = base64.urlsafe_b64decode(
+                    um.group(1) + pad).decode("utf-8", "replace")
+            except Exception:
+                continue
+        if not url.startswith("http") or "bing.com" in url: continue
+        title = _strip_html(m.group(2)).replace("\n", " ")
+        tail = raw[m.end():m.end() + 1200]
+        sm = re.search(r"<p[^>]*>(.*?)</p>", tail, re.S | re.I)
+        snip = _strip_html(sm.group(1)).replace("\n", " ") if sm else ""
+        host = urllib.parse.urlsplit(url).netloc.replace("www.", "")
+        out.append(_src(title, url, host, "", "web", snip, snip))
+        if len(out) >= 6: break
+    return out
+
+def _search_news(query):
+    raw = _http_text("https://news.google.com/rss/search?q="
+                     + urllib.parse.quote(query)
+                     + "&hl=en-US&gl=US&ceid=US:en")
+    out = []
+    for item in re.findall(r"<item>(.*?)</item>", raw, re.S)[:6]:
+        def tag(name):
+            m = re.search(rf"<{name}[^>]*>(.*?)</{name}>", item, re.S)
+            return _html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else ""
+        title, link, date = tag("title"), tag("link"), tag("pubDate")
+        src_m = re.search(r'<source[^>]*>(.*?)</source>', item, re.S)
+        pub = _html.unescape(src_m.group(1)).strip() if src_m else "Google News"
+        desc = _strip_html(tag("description")).replace("\n", " ")
+        if title and link:
+            out.append(_src(title, link, pub, date[:25], "news",
+                            desc, desc))
+    return out
+
+def _search_wiki(query):
+    rows = _search_wiki_once(query)
+    if rows and any(_research_relevant(r, query) for r in rows):
+        return rows
+    words = query.split()
+    for cut in (2, 3):
+        if len(words) > cut:
+            rows2 = _search_wiki_once(" ".join(words[:cut]))
+            if rows2 and any(_research_relevant(r, query)
+                             for r in rows2):
+                return rows2
+    return rows
+
+def _search_wiki_once(query):
+    d = fetch_json("https://en.wikipedia.org/w/api.php?action=query"
+                   "&list=search&format=json&srlimit=3&srsearch="
+                   + urllib.parse.quote(query))
+    rows = (d.get("query") or {}).get("search") or []
+    out = []
+    for r in rows[:2]:
+        title = r.get("title", "")
+        try:
+            ex = fetch_json(
+                "https://en.wikipedia.org/w/api.php?action=query"
+                "&prop=extracts|info&explaintext=1&inprop=url&format=json"
+                "&titles=" + urllib.parse.quote(title))
+            pages = (ex.get("query") or {}).get("pages") or {}
+            page = next(iter(pages.values()), {})
+            text = page.get("extract", "")
+            url = page.get("fullurl") or (
+                "https://en.wikipedia.org/wiki/"
+                + urllib.parse.quote(title.replace(" ", "_")))
+        except Exception:
+            text = re.sub(r"<[^>]+>", "", r.get("snippet", ""))
+            url = ("https://en.wikipedia.org/wiki/"
+                   + urllib.parse.quote(title.replace(" ", "_")))
+        out.append(_src(title + " — Wikipedia", url, "Wikipedia", "",
+                        "encyclopedia", text,
+                        re.sub(r"<[^>]+>", "", r.get("snippet", ""))))
+    return out
+
+def _search_hn(query):
+    d = fetch_json("https://hn.algolia.com/api/v1/search?hitsPerPage=5"
+                   "&query=" + urllib.parse.quote(query))
+    out = []
+    for h in (d.get("hits") or [])[:4]:
+        if not h.get("title"): continue
+        url = h.get("url") or ("https://news.ycombinator.com/item?id="
+                               + str(h.get("objectID", "")))
+        text = re.sub(r"<[^>]+>", " ", h.get("story_text") or "")
+        out.append(_src(h["title"], url, "Hacker News",
+                        str(h.get("created_at", ""))[:10], "discussion",
+                        text or f"{h.get('points',0)} points, "
+                                f"{h.get('num_comments',0)} comments on "
+                                "Hacker News.",
+                        f"{h.get('points',0)} pts"))
+    return out
+
+def _search_scholar(query):
+    out = []
+    try:
+        d = fetch_json("https://api.crossref.org/works?rows=4&query="
+                       + urllib.parse.quote(query))
+        for it in ((d.get("message") or {}).get("items") or [])[:4]:
+            title = (it.get("title") or [""])[0]
+            if not title: continue
+            abstract = re.sub(r"<[^>]+>", " ", it.get("abstract") or "")
+            date = ""
+            parts = ((it.get("published") or {}).get("date-parts")
+                     or [[None]])[0]
+            if parts and parts[0]: date = str(parts[0])
+            out.append(_src(title, it.get("URL", ""), "Crossref", date,
+                            "paper", abstract, abstract[:300]))
+    except Exception:
+        pass
+    return out
+
+def _research_dedupe(rows):
+    seen_url, seen_title, out = set(), set(), []
+    for r in rows or []:
+        if not isinstance(r, dict) or not r.get("title"): continue
+        url = re.sub(r"[?#].*$", "", str(r.get("url", "")).lower()
+                     ).rstrip("/")
+        title = _norm_key(r.get("title", ""))[:80]
+        if (url and url in seen_url) or (title and title in seen_title):
+            continue
+        if url: seen_url.add(url)
+        if title: seen_title.add(title)
+        out.append(dict(r))
+    for i, r in enumerate(out, 1):
+        r["id"] = f"S{i}"
+    return out
+
+def _stem(w):
+    for suf, rep in (("ies", "y"), ("ing", ""), ("edly", ""),
+                     ("ed", ""), ("es", ""), ("s", "")):
+        if len(w) > len(suf) + 3 and w.endswith(suf):
+            return w[:-len(suf)] + rep
+    return w
+
+def _research_relevant(row, topic):
+    terms = {_stem(w) for w in re.findall(r"[a-z0-9]{3,}", topic.lower())
+             if w not in ("the", "current", "status", "latest",
+                          "activities", "activity")}
+    hay = {_stem(w) for w in re.findall(
+        r"[a-z0-9]{3,}", (row.get("title", "") + " "
+        + row.get("snippet", "") + " "
+        + row.get("text", "")[:500]).lower())}
+    hits = len(terms & hay)
+    if hits >= min(2, len(terms)): return True
+    # One strong hit is enough for web/news (title carries the entity);
+    # encyclopedia/discussion need two — that is what kept "List of
+    # serial killers" out of a band-touring report.
+    return hits >= 1 and row.get("kind") in ("web", "news", "paper")
+
+def _research_rank(rows, topic):
+    terms = set(re.findall(r"[a-z0-9]{3,}", topic.lower()))
+    kind_w = {"encyclopedia": 3, "paper": 3, "news": 2, "web": 2,
+              "discussion": 1}
+    def score(r):
+        hay = {_stem(w) for w in re.findall(
+            r"[a-z0-9]{3,}", (r.get("title", "") + " "
+            + r.get("snippet", "")).lower())}
+        s = 3 * len({_stem(t) for t in terms} & hay)
+        s += kind_w.get(r.get("kind"), 1)
+        s += min(3, len(r.get("text", "")) // 700)
+        if re.search(r"202[5-9]", str(r.get("date", ""))): s += 1
+        return -s
+    return sorted(rows, key=score)
+
+def _research_diverse(rows, cap):
+    """Round-robin by kind so one engine cannot crowd out the rest:
+    web/news/encyclopedia/paper/discussion all get seats."""
+    caps = {"news": 3, "encyclopedia": 2, "discussion": 2}
+    by_kind = {}
+    for r in rows:
+        by_kind.setdefault(r.get("kind", "web"), []).append(r)
+    order = ["web", "news", "paper", "encyclopedia", "discussion"]
+    out, kind_n = [], {}
+    while len(out) < cap:
+        progressed = False
+        for k in order:
+            bucket = by_kind.get(k) or []
+            if not bucket or kind_n.get(k, 0) >= caps.get(k, 6):
+                continue
+            out.append(bucket.pop(0)); kind_n[k] = kind_n.get(k, 0) + 1
+            progressed = True
+            if len(out) >= cap: break
+        if not progressed: break
+    return out
+
+def _research_url_guard(url):
+    """SSRF guard for search-engine URLs. Same law as fetch, plus one
+    named exception: fake-IP proxy DNS (every answer in 198.18.0.0/15,
+    the benchmark range proxies assign to public names) is not a
+    private target — without this, full-page fetch dies on proxied
+    networks while API search still works. Any genuinely private,
+    loopback, link-local or mixed answer still refuses."""
+    _public_url_guard(url, resolve=False)
+    host = urllib.parse.urlsplit(url).hostname
+    try:
+        infos = _socket.getaddrinfo(host, None)
+    except OSError:
+        raise ValueError("that host doesn't resolve")
+    ips = [_ip.ip_address(i[4][0]) for i in infos]
+    if ips and all(ip in _ip.ip_network("198.18.0.0/15") for ip in ips):
+        return str(url)
+    if any(not ip.is_global for ip in ips):
+        raise ValueError("fetch refused: non-public address")
+    return str(url)
+
+def _research_fetch_once(url, timeout=9):
+    # Default opener: honours env proxy when the network requires one
+    # (direct TLS dies behind fake-IP proxies); on the Sprite there is
+    # no proxy env and this is a direct fetch. Redirects stay manual
+    # and every hop re-runs _research_url_guard.
+    opener = urllib.request.build_opener(_NoRedirect)
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (compatible; DevonResearch/2.0)"})
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.status, dict(r.headers), r.read(600_001)
+    except urllib.error.HTTPError as e:
+        if e.code in (301, 302, 303, 307, 308):
+            return e.code, dict(e.headers or {}), b""
+        raise
+
+def _fetch_page_source(row, topic):
+    """Fetch the full page behind a search hit and extract passages."""
+    url = row.get("url", "")
+    if row.get("kind") == "encyclopedia" and len(row.get("text", "")) > 800:
+        row["text"] = _relevant_passages(row["text"], topic)
+        return row
+    if not url.startswith("http"):
+        return row
+    am = re.search(r"arxiv\.org/(?:abs|html)/(\d{4}\.\d{4,5})", url)
+    if am:
+        try:
+            raw = _http_text("https://export.arxiv.org/api/query?id_list="
+                             + am.group(1))
+            sm = re.search(r"(?s)<summary>(.*?)</summary>", raw)
+            if sm:
+                row["text"] = _relevant_passages(
+                    re.sub(r"\s+", " ", sm.group(1)).strip(), topic)
+                row["kind"] = "paper"; row["publisher"] = "arXiv"
+                return row
+        except Exception:
+            pass
+    try:
+        cur = _research_url_guard(url)
+        for _hop in range(4):
+            status, headers, raw_b = _research_fetch_once(cur, timeout=9)
+            if status in (301, 302, 303, 307, 308):
+                loc = headers.get("Location") or headers.get("location")
+                if not loc: break
+                nxt = urllib.parse.urljoin(cur, loc)
+                if cur.startswith("https://") and nxt.startswith("http://"):
+                    break
+                cur = _research_url_guard(nxt); continue
+            raw = raw_b[:600_000].decode("utf-8", "replace")
+            tm = re.search(r"(?is)<title[^>]*>(.*?)</title>", raw)
+            if tm and len(row.get("title", "")) < 12:
+                row["title"] = _strip_html(tm.group(1)).replace("\n", " ")[:180]
+            dm = re.search(r'(?i)(?:article:published_time|datePublished)'
+                           r'["\']?\s*(?:content|:)\s*["\']([^"\']{8,30})',
+                           raw)
+            if dm and not row.get("date"): row["date"] = dm.group(1)[:25]
+            text = _strip_html(raw)
+            if len(text) > len(row.get("text", "")):
+                row["text"] = _relevant_passages(text, topic)
+                row["url"] = cur
+            break
+    except Exception as e:
+        _trace_event("fetch", "page " + urllib.parse.urlsplit(url).netloc,
+                     type(e).__name__, status="blocked")
+    if len(row.get("text", "")) < 200 and row.get("snippet"):
+        row["text"] = (row.get("text", "") + "\n" + row["snippet"]).strip()
+    return row
+
+def _research_collect(topic):
+    """Multi-source search + full-page fetch. Returns (sources, engines).
+    Raises only if every engine failed — caller names it blocked."""
+    queries = _research_queries(topic)
+    jobs = []
+    jobs.append(("web", _search_web, queries[0]))
+    jobs.append(("bing", _search_bing, queries[0]))
+    for q in queries[:2]:
+        jobs.append(("news", _search_news, q))
+    jobs += [("wikipedia", _search_wiki, topic),
+             ("hackernews", _search_hn, topic)]
+    if re.search(r"api|code|model|algorithm|protocol|database|python|"
+                 r"llm|agent|software|benchmark|paper|study|quantum|"
+                 r"physics|biology|medicine|climate", topic.lower()):
+        jobs.append(("crossref", _search_scholar, topic))
+    rows, engines, errors = [], [], []
+    with _TPool(max_workers=6) as pool:
+        futs = {pool.submit(fn, q): name for name, fn, q in jobs}
+        for fut, name in futs.items():
+            try:
+                got = fut.result(timeout=30)
+                if got:
+                    rows += got
+                    if name not in engines: engines.append(name)
+            except Exception as e:
+                errors.append(f"{name}:{type(e).__name__}")
+    if not rows:
+        raise RuntimeError("all research sources failed ("
+                           + ", ".join(errors[:5]) + ")")
+    rows = [r for r in rows if _research_relevant(r, topic)] or rows
+    _junk = re.compile(r"(?i)\([^)]*(film|movie|tv series|disambiguation)[^)]*\)"
+                       r"|serial killer|natural born killers")
+    if not re.search(r"(?i)film|movie|serial", topic):
+        rows = [r for r in rows if not _junk.search(r.get("title", ""))] or rows
+    ranked = _research_diverse(
+        _research_rank(_research_dedupe(rows), topic), 10)
+    with _TPool(max_workers=6) as pool:
+        fetched = list(pool.map(lambda r: _fetch_page_source(r, topic),
+                                ranked))
+    usable = [r for r in fetched
+              if len(str(r.get("text", "")).strip()) >= 120]
+    if len(usable) < 3:
+        usable = fetched
+    final = _research_dedupe(_research_diverse(
+        _research_rank(usable, topic), 8))
+    _trace_event("tool", "research.collect",
+                 f"queries={len(queries)} engines={','.join(engines)} "
+                 f"candidates={len(rows)} sources={len(final)}")
+    return final, engines
+
+_REPORT_SECTIONS = ("executive summary", "findings", "evidence",
+                    "disagreements", "gaps", "implications",
+                    "follow-up questions", "sources")
+
+def _ngrams(text, n=8):
+    words = re.findall(r"[a-z0-9']+", str(text or "").lower())
+    return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+def _research_quality(report, sources):
+    """Gate: structured, cited, synthesized — not pasted. Returns
+    (ok, reasons). Verbatim 8-gram overlap with sources is the paste
+    detector; quoting a short phrase is fine, lifting lines is not."""
+    text = str(report or "")
+    reasons = []
+    low = text.lower()
+    for sec in _REPORT_SECTIONS:
+        if sec not in low:
+            reasons.append(f"missing section: {sec}")
+    cited = set(re.findall(r"\[(S\d+)\]", text))
+    valid = {s.get("id") for s in sources or []}
+    if len(cited & valid) < min(3, len(valid)):
+        reasons.append("too few distinct source citations [S#]")
+    if cited - valid:
+        reasons.append("citations to sources that do not exist: "
+                       + ",".join(sorted(cited - valid)))
+    if len(text) < 1200:
+        reasons.append("report too thin (<1200 chars)")
+    body = re.split(r"(?im)^##\s*sources", text)[0]
+    src_grams = set()
+    for s in sources or []:
+        src_grams |= _ngrams(s.get("text", ""))
+    body_grams = _ngrams(body)
+    if body_grams:
+        overlap = len(body_grams & src_grams) / len(body_grams)
+        if overlap > 0.18:
+            reasons.append(
+                f"verbatim paste detected ({overlap:.0%} of 8-word "
+                "runs copied from sources) — synthesize in your own "
+                "words")
+    if re.search(r"(?m)^(Topic:|Hacker News \(|Wikipedia \(live\))", text):
+        reasons.append("raw evidence lines pasted into report")
+    return (not reasons), reasons
+
+def _research_prompt(topic, sources, repair_reasons=None):
+    pack = []
+    for s in sources:
+        pack.append(f"[{s['id']}] {s['title']} — {s['publisher']}"
+                    + (f", {s['date']}" if s.get("date") else "")
+                    + f"\nURL: {s['url']}\nEvidence:\n{s['text'][:2600]}")
+    repair = ""
+    if repair_reasons:
+        repair = ("\nYOUR PREVIOUS DRAFT WAS REJECTED: "
+                  + "; ".join(repair_reasons)
+                  + ". Rewrite fully, fixing every reason.\n")
+    return (
+        "You are Devon's research desk writing a research report the "
+        "way a strong analyst would — synthesis, not search-result "
+        "paste. Never copy sentences or lines from the evidence; "
+        "paraphrase, compare, weigh, and conclude in your own words. "
+        "Short quoted phrases (under 8 words) are allowed.\n"
+        f"RESEARCH QUESTION: {topic}\n{repair}\n"
+        "EVIDENCE PACK (numbered sources; cite inline as [S1], [S2]… "
+        "after every factual claim; never cite a source not in the "
+        "pack; never invent facts, dates, numbers or sources):\n\n"
+        + "\n\n---\n\n".join(pack)
+        + "\n\nWrite the report in markdown, exactly this shape:\n"
+        "# <document title, not the question>\n\n"
+        "## Executive summary\n<3-5 sentences: the answer first, cited>\n\n"
+        "## Findings\n<4-7 bullets, each a synthesized finding with "
+        "citations, strongest first>\n\n"
+        "## Evidence\n<2-4 short paragraphs walking the key evidence, "
+        "who says what, how strong it is, cited>\n\n"
+        "## Disagreements\n<where sources conflict or tension exists, "
+        "cited; if none, say so and why that itself matters>\n\n"
+        "## Gaps\n<what the evidence does not establish, cited where "
+        "relevant>\n\n"
+        "## Implications\n<so what: decisions, risks, next moves for "
+        "the reader, grounded in findings>\n\n"
+        "## Follow-up questions\n<3 sharp questions worth researching "
+        "next, as bullets ending in ?>\n\n"
+        "## Sources\n<one line per source used: - [S#] Title — URL>\n\n"
+        "Length: substantial but tight (roughly 700-1100 words). "
+        "No preamble, no plan, no 'as an AI'. Start with the # title.")
+
+def _research_synthesize(me, topic, sources):
+    """Brain synthesis with quality gate + one repair retry.
+    Returns (report, ok, reasons)."""
+    report, reasons = "", ["brain not called"]
+    for attempt in range(2):
+        raw = groq_chat(me, _research_prompt(
+            topic, sources, reasons if attempt else None),
+            max_tokens=2600)
+        report = re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
+                        str(raw or "")).strip()
+        report = re.sub(r"^```(?:markdown)?\s*|\s*```$", "", report,
+                        flags=re.I | re.M).strip()
+        # Deterministic Sources appendix if brain omitted/shortened it:
+        # citations in body stay the brain's; the list is bookkeeping.
+        if "## sources" not in report.lower():
+            report += "\n\n## Sources\n" + "\n".join(
+                f"- [{s['id']}] {s['title']} — {s['url']}"
+                for s in sources)
+        ok, reasons = _research_quality(report, sources)
+        _trace_event("tool", "research.quality_gate",
+                     "pass" if ok else "reject: " + "; ".join(reasons)[:220],
+                     status="ok" if ok else "blocked")
+        if ok:
+            return report, True, []
+    return report, False, reasons
+
+def _section(report, name):
+    m = re.search(r"(?ims)^##\s*" + re.escape(name)
+                  + r"\s*\n(.*?)(?=^##\s|\Z)", str(report or ""))
+    return m.group(1).strip() if m else ""
+
+def research_job(me, msg, is_owner):
+    """Research door end-to-end: collect -> synthesize -> gate ->
+    artifact report + chat summary. Partial/blocked named honestly."""
+    topic = _research_topic(msg)
+    loc, tzn = _local_now(me)
+    _trace_since = len(_trace_events())
+    steps, blocked = [], []
+    sources, engines = [], []
+    t0 = time.time()
+    try:
+        sources, engines = _research_collect(topic)
+        steps.append("✓ research.sources")
+        _trace_event("tool", "research.sources",
+                     f"{len(sources)} sources via {', '.join(engines)}",
+                     ms=(time.time() - t0) * 1000)
+    except Exception as e:
+        blocked.append("research.sources")
+        steps.append(f"✗ research.sources blocked: {type(e).__name__}")
+        _trace_event("tool", "research.sources",
+                     f"blocked: {type(e).__name__}: {e}",
+                     status="blocked", ms=(time.time() - t0) * 1000)
+        sources, engines = [], []
+    report, gate_ok, gate_reasons = "", False, []
+    brain = "research-synthesis"
+    if sources:
+        try:
+            report, gate_ok, gate_reasons = _research_synthesize(
+                me, topic, sources)
+            steps.append("✓ research.synthesis" if gate_ok
+                         else "↻ research.synthesis (gate rejected draft)")
+        except Exception as e:
+            brain = "deterministic-fallback:" + type(e).__name__
+            gate_reasons = [f"brain unavailable ({type(e).__name__})"]
+            steps.append("✗ research.synthesis blocked: "
+                         + type(e).__name__)
+    if sources and not gate_ok:
+        # Honest partial: evidence brief, clearly NOT a synthesized
+        # report. Excerpts live in an appendix labelled as evidence.
+        report = (f"# Research brief (partial): {topic}\n\n"
+                  "## Executive summary\nSynthesis did not pass the "
+                  "quality gate (" + "; ".join(gate_reasons)[:300]
+                  + "), so this is an evidence brief, not a finished "
+                  "report. Sources below were gathered live; re-run "
+                  "for the synthesized report.\n\n"
+                  "## Findings\n- Evidence gathered from "
+                  + f"{len(sources)} sources via {', '.join(engines)}; "
+                  "findings are not claimed until synthesis passes.\n\n"
+                  "## Evidence\nSee source appendix.\n\n"
+                  "## Disagreements\nNot assessed — synthesis pending.\n\n"
+                  "## Gaps\nThe synthesized answer itself.\n\n"
+                  "## Implications\nTreat source excerpts as raw "
+                  "material, not conclusions.\n\n"
+                  "## Follow-up questions\n- Re-run this research when "
+                  "the brain is back?\n\n"
+                  "## Sources\n" + "\n".join(
+                      f"- [{s['id']}] {s['title']} — {s['url']}"
+                      for s in sources)
+                  + "\n\n## Appendix: source excerpts (evidence, not "
+                  "findings)\n" + "\n\n".join(
+                      f"### [{s['id']}] {s['title']}\n{s['text'][:900]}"
+                      for s in sources))
+    if not sources:
+        report = ("# Research did not run\n\n## Executive summary\n"
+                  "Every research source was blocked, so no findings "
+                  "are claimed. Re-run when sources are reachable.\n\n"
+                  "## Follow-up questions\n- Re-run this research?\n")
+    status = ("complete" if gate_ok else
+              "partial" if sources else "blocked")
+    summary_sec = _section(report, "Executive summary")
+    findings_sec = _section(report, "Findings")
+    follow_sec = _section(report, "Follow-up questions")
+    follow_qs = [re.sub(r"^[-*•]\s*", "", l).strip()
+                 for l in follow_sec.splitlines()
+                 if l.strip().startswith(("-", "*", "•"))][:3]
+    plan = ("Plan:\n1. Expand question into sub-queries\n"
+            "2. Search web/news/Wikipedia/HN"
+            + ("/Crossref" if "crossref" in engines else "")
+            + "\n3. Fetch full pages, extract passages, dedupe + rank\n"
+            "4. Synthesize structured report with [S#] citations\n"
+            "5. Quality gate: reject paste/uncited drafts, repair once")
+    decisions = [
+        f"Topic parsed as: {topic}",
+        f"Sources: {len(sources)} usable via "
+        f"{', '.join(engines) or 'none'} (full pages fetched, "
+        "deduped, ranked — snippets are evidence, never output)",
+        ("Quality gate passed: structured, cited, synthesized"
+         if gate_ok else
+         "Quality gate did not pass: " + "; ".join(gate_reasons)[:240]),
+        f"Status {status}: complete is claimed only when synthesis "
+        "passes the gate"]
+    _lm = getattr(_trace_local, "last_model", {}) or {}
+    thinking = _thinking_render(
+        ["Expand question", "Multi-source search", "Fetch full pages",
+         "Dedupe + rank sources", "Synthesize report",
+         "Quality gate (paste/citation/section check)"],
+        decisions,
+        _lm.get("reasoning_summary") or summary_sec[:400],
+        extra_depth=f"door=research, sources={len(sources)}, "
+                    f"engines={','.join(engines)}, status={status}",
+        since=_trace_since)
+    thinking += "\n\nPlan detail\n" + plan
+    artifact_rec = {"t": _stamp(), "door": "research", "job": msg[:200],
+                    "steps": steps, "status": status,
+                    "blocked": blocked,
+                    "evidence": ["research.sources"],
+                    "evidence_detail": [{
+                        "name": "research.sources",
+                        "ok": bool(sources),
+                        "detail": "; ".join(
+                            f"[{s['id']}] {s['title']} ({s['url']})"
+                            for s in sources)[:600]}],
+                    "plan": plan, "brain": brain,
+                    "thinking": thinking[:4000],
+                    "summary": summary_sec[:400],
+                    "sources": [{"id": s["id"], "title": s["title"],
+                                 "url": s["url"],
+                                 "publisher": s["publisher"]}
+                                for s in sources],
+                    "follow_up": follow_qs}
+    saved = _save_artifact(
+        me, _artifact_title(topic, report, "research"), report,
+        kind="research", summary=summary_sec[:400],
+        plan=plan, thinking=thinking)
+    artifact_rec["artifact_id"] = saved.get("id", "")
+    receipt = hashlib.sha256(json.dumps(
+        artifact_rec, sort_keys=True, default=str).encode()
+        ).hexdigest()[:16]
+    artifact_rec["receipt"] = receipt
+    me.setdefault("jobs", []).append(artifact_rec)
+    me["jobs"] = me["jobs"][-20:]
+    if status == "complete":
+        reply = ("## Executive summary\n" + summary_sec
+                 + "\n\n## Key findings\n" + findings_sec
+                 + f"\n\nFull report saved to Artifacts "
+                 f"({len(sources)} sources, cited). "
+                 "What would you like to do next?\n"
+                 + "\n".join("- Research desk: " + q.rstrip("?")
+                             for q in follow_qs[:3]))
+    elif sources:
+        reply = ("Partial — I gathered "
+                 f"{len(sources)} live sources but synthesis did not "
+                 "pass the quality gate, so I saved an honest "
+                 "evidence brief instead of pasting snippets at you. "
+                 + summary_sec)
+    else:
+        reply = ("Blocked — research sources did not run, so no "
+                 "findings are claimed. " + summary_sec)
+    return reply, "devon.door.research+" + brain, artifact_rec
+
 def tool_research(topic):
-    topic=re.sub(r"(?i)research desk[:\s]*|research[:\s]*|investigate|deep dive( on)?|compare","",topic).strip(" :?.")[:120] or "personal agents"
-    out=[f"Topic: {topic}"]
-    d=fetch_json("https://hn.algolia.com/api/v1/search?hitsPerPage=5&query="+urllib.parse.quote(topic))
-    hits=d.get("hits") or []
-    out.append("Hacker News (Algolia, live): "+("; ".join(f"{h.get('title')} ({h.get('points',0)} pts, {h.get('num_comments',0)} comments)" for h in hits) or "no hits"))
-    w=fetch_json("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=3&srsearch="+urllib.parse.quote(topic))
-    rows=(w.get("query") or {}).get("search") or []
-    out.append("Wikipedia (live): "+("; ".join(re.sub(r"<[^>]+>","",r.get("title","")+": "+r.get("snippet",""))[:220] for r in rows) or "no hits"))
-    return "\n".join(out)
+    """Evidence pack for the general executor: numbered sources with
+    passages. Internal evidence for synthesis — never shown as-is."""
+    topic = _research_topic(topic)
+    sources, engines = _research_collect(topic)
+    lines = [f"Research evidence on: {topic} "
+             f"({len(sources)} sources via {', '.join(engines)}; "
+             "synthesize in your own words, cite [S#], never paste)"]
+    for s in sources:
+        lines.append(f"[{s['id']}] {s['title']} — {s['publisher']}"
+                     + (f", {s['date']}" if s.get("date") else "")
+                     + f"\n{s['url']}\n{s['text'][:1400]}")
+    return "\n\n".join(lines)
+
 def tool_money(me,msg):
     w=me["wallet"]; amounts=[int(a.replace(",","")) for a in re.findall(r"(?:₦|NGN\s*)?([\d,]{4,})",msg)]
     lines=[f"Devon wallet (in-app coins): 🪙{w['balance']:,}; daily quests earned by playing (say 'daily quests')",
@@ -4405,6 +5133,8 @@ def general_job(me, msg, is_owner):
 def messy_job(me,msg,is_owner):
     """Finish a messy real job through a door: real evidence -> Groq plan -> saved artifact+tasks -> receipt."""
     door=classify_door(msg); spec=DOORS[door]
+    if door=="research":
+        return research_job(me,msg,is_owner)
     loc,tzn=_local_now(me); steps=[]; evidence={}; blocked=[]
     _trace_since=len(_trace_events())
     def step(name,fn):
@@ -11450,7 +12180,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="doors">
 <button class="door d-day" onclick="send('Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me')"><b>🌅 Do my day</b><span>Timed sequence for today &amp; tomorrow</span><em>memory · tasks · weather · news</em></button>
 <button class="door d-life" onclick="send('Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan')"><b>🧩 Life ops</b><span>Errands, brief, weather — nothing dangling</span><em>weather · news · reminders</em></button>
-<button class="door d-research" onclick="send('Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named')"><b>🔎 Research desk</b><span>Sourced mini-brief, unknowns named</span><em>Hacker News · Wikipedia · live</em></button>
+<button class="door d-research" onclick="send('Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named')"><b>🔎 Research desk</b><span>Synthesized report, cited, unknowns named</span><em>Web · News · Wikipedia · HN · live</em></button>
 <button class="door d-money" onclick="send('Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves')"><b>💰 Money desk</b><span>Goal → gap → per-day plan, math shown</span><em>wallet · calc · daily quests</em></button>
 <button class="door d-health" onclick="send('Health & study: build me a study day with breaks, movement that fits the weather, and a wind-down')"><b>🌿 Health &amp; study</b><span>Study blocks, movement, sleep — realistic</span><em>weather · journal · tasks</em></button>
 <button class="door d-create" onclick="send('Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft')"><b>🎨 Create studio</b><span>Hooks, outline, caption, checklist</span><em>notes · journal · news</em></button>
@@ -14695,7 +15425,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

@@ -22,6 +22,45 @@ DELIVERABLE = ("# The Killers — touring status\n\n"
                "## Sources\n- Wikipedia (live search)\n"
                "- Hacker News via Algolia (live search)")
 
+SOURCES = [
+    {"id": "S1", "title": "Mark Stoermer - Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Mark_Stoermer",
+     "publisher": "Wikipedia", "date": "", "kind": "encyclopedia",
+     "text": "Mark Stoermer is the bassist. He stepped back from "
+             "touring in 2016 and returns for select shows. " * 4,
+     "snippet": ""},
+    {"id": "S2", "title": "Killers tour news",
+     "url": "https://example.com/killers", "publisher": "example.com",
+     "date": "2026-12-01", "kind": "news",
+     "text": "No new arena run was announced this month; festival "
+             "slots remain the visible live activity. " * 4,
+     "snippet": ""},
+    {"id": "S3", "title": "Live music briefing",
+     "url": "https://example.org/live", "publisher": "example.org",
+     "date": "", "kind": "web",
+     "text": "Veteran acts tour in shorter bursts now, leaning on "
+             "festivals and residencies over long hauls. " * 4,
+     "snippet": ""}]
+REPORT = ("# The Killers — Touring Status\n\n"
+          "## Executive summary\nMark Stoermer has been on a touring "
+          "hiatus since 2016 and joins select shows only [S1]; no new "
+          "arena run is confirmed [S2][S3].\n\n"
+          "## Findings\n- Stoermer remains selective [S1].\n"
+          "- Festival slots are the visible activity [S2].\n\n"
+          "## Evidence\nReference and news sources align [S1][S2], "
+          "in a market favouring shorter bursts [S3].\n\n"
+          "## Disagreements\nNone material; absence of announcement "
+          "is not proof of inactivity [S2].\n\n"
+          "## Gaps\nWhether Stoermer returns full-time is "
+          "unconfirmed [S1].\n\n"
+          "## Implications\nWatch official channels [S2].\n\n"
+          "## Follow-up questions\n- Any 2027 dates?\n\n"
+          "## Sources\n- [S1] Mark Stoermer - Wikipedia — "
+          "https://en.wikipedia.org/wiki/Mark_Stoermer\n"
+          "- [S2] Killers tour news — https://example.com/killers\n"
+          "- [S3] Live music briefing — https://example.org/live\n"
+          + "Judgement sentence weighing the evidence carefully. " * 25)
+
 class ArtifactBody(unittest.TestCase):
     def _me(self):
         return app._blank()
@@ -39,10 +78,10 @@ class ArtifactBody(unittest.TestCase):
                                   "due": "2999-01-02"}],
                 "risks": ["sources may lag"], "done_already": []}
         me = self._me()
-        with mock.patch.object(app, "tool_research",
-                               return_value=EVIDENCE), \
+        with mock.patch.object(app, "_research_collect",
+                               return_value=(SOURCES, ["wikipedia", "news"])), \
              mock.patch.object(app, "groq_chat",
-                               return_value=json.dumps(plan)):
+                               return_value=REPORT):
             reply, tool, job = app.messy_job(me, KILLERS, False)
         art = me["artifacts"][-1]
         self.assertIn("Mark Stoermer has been on a touring hiatus",
@@ -52,7 +91,7 @@ class ArtifactBody(unittest.TestCase):
         self.assertNotIn("\nPlan:", art["content"])
         self.assertNotIn("Extract touring information", art["content"])
         # plan/thinking kept, but as separate folded metadata
-        self.assertIn("Extract touring information", art.get("plan", ""))
+        self.assertIn("Synthesize", art.get("plan", ""))
         # title is a document title, not the truncated instruction
         self.assertNotIn("Document the current status", art["title"])
         self.assertIn("Killers", art["title"])
@@ -62,8 +101,8 @@ class ArtifactBody(unittest.TestCase):
         self.assertNotEqual(art["summary"], art["content"][:len(art["summary"])])
     def test_fallback_artifact_built_from_evidence_values(self):
         me = self._me()
-        with mock.patch.object(app, "tool_research",
-                               return_value=EVIDENCE), \
+        with mock.patch.object(app, "_research_collect",
+                               return_value=(SOURCES, ["wikipedia"])), \
              mock.patch.object(app, "groq_chat",
                                side_effect=RuntimeError("down")):
             app.messy_job(me, KILLERS, False)
@@ -72,6 +111,7 @@ class ArtifactBody(unittest.TestCase):
         self.assertNotIn("Goal:", art["content"])
         self.assertNotIn("\nPlan:", art["content"])
         self.assertIn("Plan:", art.get("plan", ""))
+        self.assertIn("partial", art["content"].lower())
     def test_general_job_artifact_is_outputs_not_thinking(self):
         me = self._me()
         plan = {"summary": "Found the touring status.",
@@ -120,8 +160,8 @@ class ArtifactBody(unittest.TestCase):
         self.assertEqual(again["content"], art["content"])
     def test_research_door_not_hijacked_by_facet(self):
         # "cite sources" must not trigger the citation facet refusal
-        with mock.patch.object(app, "tool_research",
-                               return_value=EVIDENCE), \
+        with mock.patch.object(app, "_research_collect",
+                               return_value=(SOURCES, ["wikipedia"])), \
              mock.patch.object(app, "groq_chat",
                                side_effect=RuntimeError("down")):
             d = app.chat(KILLERS)
