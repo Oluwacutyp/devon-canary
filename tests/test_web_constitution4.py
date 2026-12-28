@@ -18,8 +18,8 @@ class Web4(unittest.TestCase):
   for x in ("judgeBusy","if(d.error)throw new Error(d.error)","authBusy","authGoInner"): self.assertIn(x,h)
  def test_archive_keyboard_export_search(self):
   h=app.HTML
-  for x in ("[archived]","Archived</div>",'tabindex="0" role="button"',"locateHit","Nothing to export yet","prompt(\"Rename this chat:\",cur)"): self.assertIn(x,h)
+  for x in ("[archived]","Archived (",'tabindex="0" role="button"',"locateHit","Nothing to export yet","prompt(\"Rename this chat:\",cur)"): self.assertIn(x,h)
  def test_health_v4(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-  self.assertIn("settings-truth-v4",src)
+  self.assertIn("settings-truth+residual-truth-v5",src)
 if __name__=="__main__": unittest.main()

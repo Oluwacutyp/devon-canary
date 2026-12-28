@@ -3921,7 +3921,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "artifacts":_artifact_rows(me)[:30],
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
             "wallet":me["wallet"]["balance"],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
-            "chats":_chat_meta(me),"active_chat":thread["id"],
+            "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
             "model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
@@ -4395,7 +4395,7 @@ function startThinking(turnId){const row=add("Working it live…","devon","infli
  const t0=Date.now();
  const paint=()=>{if(row.dataset.settled)return;
   const secs=Math.round((Date.now()-t0)/1000);
-  row.innerHTML=md("Working it live… ("+secs+"s)")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">Real steps appear here when the job finishes — no fake progress.</div></details>"};
+  row.innerHTML=md("Working it live… ("+secs+"s)")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">Real steps appear here when the job finishes — no fake progress.</div></details>'};
  paint();
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
@@ -4528,15 +4528,22 @@ function showStateChat(st){chatEl.innerHTML="";
  (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",null,null,c.thinking)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — give me a messy job, or tap a door in the menu. I gather real evidence, plan it, and save it to your home.","devon");
  chatEl.scrollTop=chatEl.scrollHeight}
-let authBusy=false;async function authGo(action){if(authBusy)return;authBusy=true;try{return await authGoInner(action)}finally{authBusy=false}}
+async function fetchTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||20000);
+ try{return await fetch(url,{...opts,signal:c.signal})}catch(e){if(e.name==="AbortError")throw new Error("That took too long — check your connection and try again.");throw e}finally{clearTimeout(t)}}
+async function fetchJsonTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||20000);
+ try{const r=await fetch(url,{...opts,signal:c.signal});return await r.json()}catch(e){if(e.name==="AbortError")throw new Error("That took too long — check your connection and try again.");throw e}finally{clearTimeout(t)}}
+async function refreshState(){try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
+ const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers},15000);
+ if(st&&!st.error){render(st);return true}}catch(e){}return false}
+let authBusy=false;async function authGo(action){if(authBusy){toast("Account action already running — wait for it to finish.");return}authBusy=true;try{return await authGoInner(action)}finally{authBusy=false}}
 async function authGoInner(action){if(inflight){toast("Wait for Devon to finish this reply first.");return}const msg=document.getElementById("acctmsg");
  const body={action,session:sid};
  if(action!=="logout"&&action!=="logout_all"){body.username=document.getElementById("au").value.trim();
   body.password=document.getElementById("ap").value;
-  try{body.device_pub=await devicePub();body.device_name="This phone"}catch(e){}}
- try{const r=await fetch("/api/auth",{method:"POST",
-   headers:{"content-type":"application/json"},body:JSON.stringify(body)});
-  const d=await r.json();if(d.error)throw new Error(d.error);
+  try{body.device_pub=await Promise.race([devicePub(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("device timeout")),8000))]);body.device_name="This phone"}catch(e){}}
+ try{const d=await fetchJsonTimeout("/api/auth",{method:"POST",
+   headers:{"content-type":"application/json"},body:JSON.stringify(body)},20000);
+  if(d.error)throw new Error(d.error);
   if(action==="logout"||action==="logout_all"){localStorage.removeItem("devon-auth");
    localStorage.setItem("devon-recognize","off");
    sid=d.state.session||"";localStorage.setItem("devon-sid",sid)}
@@ -4546,7 +4553,7 @@ async function authGoInner(action){if(inflight){toast("Wait for Devon to finish 
   add((action==="logout"||action==="logout_all")?"Logged out — you're a guest again. Your account chats are safe."
    :"Welcome"+(action==="register"?" aboard":" back")+", "+d.username+" — your chats and memory are yours now.",
    "devon","account");
- }catch(e){if(msg)msg.textContent=e.message;else add(e.message,"devon","account")}}
+ }catch(e){const m=document.getElementById("acctmsg");if(m)m.textContent=e.message;else add(e.message,"devon","account")}}
 function threadRow(t){return '<div class="thread'+(t.id===activeChat?" active":"")
    +'" data-id="'+esc(t.id)+'" tabindex="0" role="button" aria-label="Open chat '+esc(t.title)+'"><div class="tt">'+esc(t.title)+(t.archived?' <span class="muted">[archived]</span>':"")
    +'<div class="tm">'+t.messages+' messages · '+esc(t.updated)+'</div></div>'
@@ -4558,18 +4565,16 @@ function renderThreads(threads){const el=document.getElementById("chatside");
  el.innerHTML='<div class="muted" style="margin:2px 4px 8px">'
   +(account?esc(account)+"'s chats":"Guest chats — log in to keep them")+'</div>'
   +'<input id="threadsearch" class="searchbox" placeholder="Filter chats…" aria-label="Filter chats" value="'+esc(threadFilter)+'">'
-  +(threads.length?"":'<div class="item muted">No chats yet — start one and it lands here.</div>')
-  +(threads.some(t=>t.pinned&&!t.archived)?'<div class="threadgroup">Pinned</div>':"")
-  +threads.filter(t=>t.pinned&&!t.archived).map(threadRow).join("")
-  +(threads.some(t=>!t.pinned&&!t.archived)?'<div class="threadgroup">Recent</div>':"")
-  +threads.filter(t=>!t.pinned&&!t.archived).map(threadRow).join("")
-  +(threads.some(t=>t.archived)?'<div class="threadgroup">Archived ('+threads.filter(t=>t.archived).length+') — tap 🗄 to restore</div>':"")
-  +threads.filter(t=>t.archived).map(threadRow).join("");
+  +(()=>{const f=threadFilter.toLowerCase();const vis=t=>!f||String(t.title||"").toLowerCase().includes(f);
+   const pin=threads.filter(t=>t.pinned&&!t.archived&&vis(t)),rec=threads.filter(t=>!t.pinned&&!t.archived&&vis(t)),arc=threads.filter(t=>t.archived&&vis(t));
+   return (pin.length?'<div class="threadgroup">Pinned</div>'+pin.map(threadRow).join(""):"")
+   +(rec.length?'<div class="threadgroup">Recent</div>'+rec.map(threadRow).join(""):"")
+   +(arc.length?'<div class="threadgroup">Archived ('+arc.length+') — tap 🗄 to restore</div>'+arc.map(threadRow).join(""):"")
+   +(!pin.length&&!rec.length&&!arc.length?'<div class="item muted">'+(f?"No chats match that filter.":"No chats yet — start one and it lands here.")+'</div>':"")})();
  const ts=document.getElementById("threadsearch");
  if(ts)ts.oninput=()=>{threadFilter=ts.value;renderThreads(threads);
   const n=document.getElementById("threadsearch");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
  el.querySelectorAll(".thread").forEach(th=>{
-  if(threadFilter&&!th.textContent.toLowerCase().includes(threadFilter.toLowerCase()))th.style.display="none";
   th.onclick=e=>{if(e.target.dataset.ren||e.target.dataset.del||e.target.dataset.pin||e.target.dataset.arch)return;selectChat(th.dataset.id)};
   th.onkeydown=e=>{if(e.target!==th||e.repeat)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectChat(th.dataset.id)}}});
  el.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>chatsGo("pin",b.dataset.pin,""));
@@ -4578,16 +4583,17 @@ function renderThreads(threads){const el=document.getElementById("chatside");
    const cur=(threads.find(x=>x.id===b.dataset.ren)||{}).title||"";const t=prompt("Rename this chat:",cur);if(t&&t.trim()&&t.trim()!==cur)await chatsGo("rename",b.dataset.ren,t.trim())});
  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
    if(confirm("Delete this chat thread?"))await chatsGo("delete",b.dataset.del,"")})}
-async function chatsGo(action,chatId,title){if(inflight){toast("Wait for Devon to finish this reply first.");return}try{
+let chatsBusy=false;async function chatsGo(action,chatId,title){if(inflight){toast("Wait for Devon to finish this reply first.");return}if(chatsBusy){toast("Chat action already running — wait a moment.");return}chatsBusy=true;try{
   const r=await fetch("/api/chats",{method:"POST",
    headers:{"content-type":"application/json"},
    body:JSON.stringify({action,session:sid,chat_id:chatId||"",title:title||""})});
   const st=await r.json();if(st.error)throw new Error(st.error);
   render(st);showStateChat(st);return st;
- }catch(e){add(e.message,"devon","chats")}}
-async function selectChat(id){activeChat=id;localStorage.setItem("devon-chat",id);
+ }catch(e){add(e.message,"devon","chats")}finally{chatsBusy=false}}
+async function selectChat(id){const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
- const st=await chatsGo("select",id,"");if(st)scrollToChat()}
+ const st=await chatsGo("select",id,"");if(st)scrollToChat();
+ else{activeChat=(lastState&&lastState.active_chat)||prev;localStorage.setItem("devon-chat",activeChat)}}
 document.getElementById("chatsbtn").onclick=()=>{
  if(window.innerWidth<=900)openDrawer();
  else{const ts=document.getElementById("threadsearch");if(ts)ts.focus()}};
@@ -4609,12 +4615,14 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
  }catch(e){q.value=msg;qPaint();
   wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
  finally{inflight=false;btns.forEach(b=>{if(!b.classList.contains("used")){b.disabled=false;b.style.opacity=""}})}}
-let judgeBusy=false;async function judgeGo(){if(judgeBusy)return;judgeBusy=true;const jb=document.getElementById("judgebtn");jb.disabled=true;const jout=document.getElementById("jout");
- jout.textContent="Sealing, sabotaging, checking…";
- try{const r=await fetch("/api/judge",{method:"POST",headers:{"content-type":"application/json"},
+let judgeBusy=false;async function judgeGo(){if(judgeBusy){toast("Judge already running — wait for the verdict.");return}judgeBusy=true;const jb=document.getElementById("judgebtn");const jout=document.getElementById("jout");
+ try{jb.disabled=true;jout.textContent="Sealing, sabotaging, checking…";
+  const jkey=document.getElementById("jmode").value+"\n"+document.getElementById("jcontent").value;
+  if(!window._judgeOp||window._judgeOp.key!==jkey)window._judgeOp={key:jkey,id:"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2)};
+  const d=await fetchJsonTimeout("/api/judge",{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({action:"judge",mode:document.getElementById("jmode").value,
-  content:document.getElementById("jcontent").value,name:"judge-demo",session:sid,op_id:"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2)})});
-  const d=await r.json();if(d.error)throw new Error(d.error);
+  content:document.getElementById("jcontent").value,name:"judge-demo",session:sid,op_id:window._judgeOp.id})},30000);
+  if(d.error)throw new Error(d.error);window._judgeOp=null;
   jout.textContent=(d.caught?"Caught ✓":"NOT caught ✗")+" · "+d.mode+" · findings: "
    +((d.findings||[]).join(", ")||"none")+" · "+(d.repaired?"repaired from vault":"repair refused")
    +" · reexecute identical: "+d.identical+" · "+d.total_latency_ms+"ms";
@@ -4846,8 +4854,8 @@ q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefau
 // --- Complete system UI ---
 async function apiPost(path,body){const headers={"content-type":"application/json"};
  if(k.value)headers["x-devon-owner-key"]=k.value;
- const r=await fetch(path,{method:"POST",headers,body:JSON.stringify({session:sid,...body})});
- const d=await r.json();if(d.error)throw new Error(d.error);
+ const d=await fetchJsonTimeout(path,{method:"POST",headers,body:JSON.stringify({session:sid,...body})},30000);
+ if(d.error)throw new Error(d.error);
  if(d.artifacts||d.settings||d.tasks)render(d);return d}
 function download(name,text,type){const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([text],{type:type||"text/markdown"}));
@@ -4862,7 +4870,8 @@ function applySettings(st){const set=st.settings||{},idn=st.identity||{};
   document.body.classList.toggle("reduced",set.reduced_motion!=null?!!set.reduced_motion:osReduced);
  if(typeof set.voice==="boolean"&&set.voice!==window._srvVoice){window._srvVoice=set.voice;ttsOn=set.voice;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts()}
  const ob=document.getElementById("onboard");
- if(ob)ob.classList.toggle("open",!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done");}
+ if(ob){const was=ob.classList.contains("open");const open=!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done";
+  ob.classList.toggle("open",open);if(open&&!was){const oe=ob.querySelector(".oberr");if(oe)oe.textContent=""}}}
 const openArtifacts=new Set();
 function renderArtifacts(st){const el=document.getElementById("artifacts");if(!el)return;
  el.querySelectorAll("details[data-artid]").forEach(d=>{
@@ -4902,10 +4911,14 @@ function renderNotes(st){const el=document.getElementById("notes");if(!el)return
   +' <button class="mini" data-delnote="'+((st.notes_offset||0)+st.notes.length-1-i)+'" aria-label="Delete note">✕</button>'
   +'<div class="muted">'+esc(n.t)+'</div></div>').join("")
   :'<div class="item muted">No notes yet — add one below, or say "note: …" in chat.</div>';
- el.querySelectorAll("[data-delnote]").forEach(b=>b.onclick=()=>apiPost("/api/notes",{action:"delete",index:+b.dataset.delnote}))}
-function wireTasks(){document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}));
- document.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=()=>apiPost("/api/tasks",{action:"delete",index:+b.dataset.deltask}));
- document.querySelectorAll("[data-delrem]").forEach(b=>b.onclick=()=>apiPost("/api/tasks",{action:"delete_reminder",index:+b.dataset.delrem}));
+ el.querySelectorAll("[data-delnote]").forEach(b=>b.onclick=()=>mutGo(()=>apiPost("/api/notes",{action:"delete",index:+b.dataset.delnote})));paintMut()}
+let mutBusy=false;function paintMut(){document.querySelectorAll("[data-task],[data-deltask],[data-delrem],[data-delnote],[data-delfact],#cleardone").forEach(x=>x.disabled=mutBusy)}
+async function mutGo(fn){if(mutBusy){toast("One change at a time — wait for the last to land.");return}mutBusy=true;paintMut();
+ try{await fn()}catch(e){toast(e.message);await refreshState()}finally{mutBusy=false;paintMut()}}
+function wireTasks(){paintMut();const once=(el,fn)=>()=>mutGo(fn);
+ document.querySelectorAll("[data-task]").forEach(c=>c.onchange=once(c,()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task})));
+ document.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/tasks",{action:"delete",index:+b.dataset.deltask})));
+ document.querySelectorAll("[data-delrem]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/tasks",{action:"delete_reminder",index:+b.dataset.delrem})));
  const add=document.getElementById("addtask");
  const addTask=async()=>{const el=document.getElementById("newtask"),v=el.value.trim();
   if(!v||el.dataset.busy)return;el.dataset.busy="1";
@@ -4914,8 +4927,8 @@ function wireTasks(){document.querySelectorAll("[data-task]").forEach(c=>c.oncha
   catch(err){toast(err.message)}finally{delete el.dataset.busy}};
  if(add){add.onclick=addTask;
   document.getElementById("newtask").addEventListener("keydown",e=>{if(e.key==="Enter")addTask()})}
- const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>apiPost("/api/tasks",{action:"clear_done"});
- document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact}))}
+ const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>mutGo(()=>apiPost("/api/tasks",{action:"clear_done"}));
+ document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact})))}
 let localeCat=null;
 async function loadLocale(){if(localeCat)return localeCat;
  const d=await apiPost("/api/locale",{action:"catalog"});localeCat=d.catalog;return localeCat}
@@ -5037,7 +5050,8 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
    try{await apiPost("/api/auth",{action:"reset_password",username:u,password:pw,recovery_code:code});
     msg("Password reset ✓ — log in on the Account page.")}catch(e){msg(e.message)}}
  }).catch(e=>{el.innerHTML='<p class="muted">Locale lists failed to load: '+esc(e.message)+'</p>'})}
-function openPalette(){lastFocus=document.activeElement;
+function openPalette(){lastFocus=document.activeElement;paletteSeq++;clearTimeout(paletteTimer);
+ document.getElementById("palettehits").innerHTML='<div class="item muted">Type at least 2 characters — tap a hit to open it. Esc closes.</div>';
  document.getElementById("palette").classList.add("open");
  const pq=document.getElementById("paletteq");pq.value="";pq.focus()}
 function closePalette(){document.getElementById("palette").classList.remove("open");
@@ -5052,7 +5066,8 @@ document.getElementById("paletteq").addEventListener("input",e=>{
  if(query.length<2){document.getElementById("palettehits").innerHTML=
   '<div class="item muted">Type at least 2 characters — tap a hit to open it. Esc closes.</div>';return}
  paletteTimer=setTimeout(async()=>{
-  const d=await apiPost("/api/search",{query});if(seq!==paletteSeq)return;
+  let d;try{d=await apiPost("/api/search",{query})}catch(err){if(seq===paletteSeq)document.getElementById("palettehits").innerHTML='<div class="item muted">Search failed: '+esc(err.message)+'</div>';return}
+  if(seq!==paletteSeq)return;
   const hits=d.hits||[];
   document.getElementById("palettehits").innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-phit="'+i+'"><b>'
    +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
@@ -5063,8 +5078,9 @@ document.getElementById("paletteq").addEventListener("input",e=>{
    else if(h.kind==="artifact"){showPage("artifacts");
     const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState)}
    else{showPage(h.kind==="task"?"tasks":h.kind==="note"?"notes":"memory");locateHit(h.title)}})},250)});
-function locateHit(title){setTimeout(()=>{const needle=(title||"").toLowerCase().slice(0,40);if(!needle)return;
- for(const el of document.querySelectorAll(".page.active .item,.page.active .job,.page.active .taskrow")){if(el.textContent.toLowerCase().includes(needle)){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--cyan)";setTimeout(()=>el.style.outline="",2500);break}}},60)}
+let locateSeq=0,locateEl=null;function locateHit(title){const seq=++locateSeq;if(locateEl){locateEl.style.outline="";locateEl=null}setTimeout(()=>{if(seq!==locateSeq)return;const needle=(title||"").toLowerCase().slice(0,40);if(!needle)return;
+ for(const el of document.querySelectorAll(".page.active .item,.page.active .job,.page.active .taskrow")){if(el.textContent.toLowerCase().includes(needle)){el.scrollIntoView({block:"center"});locateEl=el;el.style.outline="2px solid var(--cyan)";setTimeout(()=>{if(seq===locateSeq){el.style.outline="";locateEl=null}},2500);return}}
+ toast("Found it in search, but it is not in the items shown here — ask Devon in chat to recall it.")},60)}
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
  e.preventDefault();openPalette()}
  if(e.key==="Escape"){const t=document.getElementById("talk");
@@ -5093,9 +5109,7 @@ document.getElementById("globalsearch").addEventListener("input",e=>{
    if(h.kind==="chat"&&h.id)selectChat(h.id);
    else if(h.kind==="artifact"){showPage("artifacts");
     const as=document.getElementById("artsearch");as.value=h.title;if(lastState)renderArtifacts(lastState)}
-   else if(h.kind==="task")showPage("tasks");
-   else if(h.kind==="note")showPage("notes");
-   else showPage("memory")})},250)});
+   else{showPage(h.kind==="task"?"tasks":h.kind==="note"?"notes":"memory");locateHit(h.title)}})},250)});
 loadLocale().then(async cat=>{
  const oc=document.getElementById("ob-country"),os=document.getElementById("ob-state");
  oc.innerHTML=opt("","Choose country…","")+cat.countries.map(c=>opt(c.code,c.name,"")).join("");
@@ -5118,14 +5132,16 @@ loadLocale().then(async cat=>{
    :"Filled from your phone timezone/language — pick your country, state and city.";
  }catch(e){document.getElementById("ob-detectmsg").textContent="Pick your country, state, city, timezone and language."}
 }).catch(()=>{});
-document.getElementById("ob-skip").onclick=async()=>{localStorage.setItem("devon-onboard","done");
+document.getElementById("ob-skip").onclick=async()=>{if(obBusy){toast("Saving — wait a moment.");return}localStorage.setItem("devon-onboard","done");
  document.getElementById("onboard").classList.remove("open");
  const gv=id=>(document.getElementById(id)||{}).value||"";
  try{await apiPost("/api/settings",{action:"update",profile:{
   country:gv("ob-country"),state:gv("ob-state"),city:gv("ob-city"),
   timezone:gv("ob-tz"),language:gv("ob-lang")}})}catch(e){}
  toast("Skipped — Devon kept your detected place, timezone and language.")};
-document.getElementById("ob-save").onclick=async()=>{try{
+let obBusy=false;document.getElementById("ob-save").onclick=async()=>{if(obBusy)return;obBusy=true;const obBtn=document.getElementById("ob-save");obBtn.disabled=true;
+ const oe0=document.querySelector("#onboard .oberr");if(oe0)oe0.textContent="";
+ try{
  await apiPost("/api/settings",{action:"update",profile:{
   name:document.getElementById("ob-name").value,country:document.getElementById("ob-country").value,
   state:document.getElementById("ob-state").value,city:document.getElementById("ob-city").value,
@@ -5133,7 +5149,7 @@ document.getElementById("ob-save").onclick=async()=>{try{
  localStorage.setItem("devon-onboard","done");document.getElementById("onboard").classList.remove("open");
  toast("Locked in — briefs, weather and plans now use your city and timezone.");scrollToChat();
  add("Locked in — briefs, weather and plans now use your city and timezone.","devon");
- }catch(e){toast(e.message);const ob=document.getElementById("onboard");if(ob&&!ob.querySelector(".oberr")){const d=document.createElement("p");d.className="muted oberr";(ob.querySelector(".modalcard")||ob).appendChild(d)}const oe=ob&&ob.querySelector(".oberr");if(oe){oe.setAttribute("role","alert");oe.textContent=e.message}}};
+ }catch(e){toast(e.message);const ob=document.getElementById("onboard");if(ob&&!ob.querySelector(".oberr")){const d=document.createElement("p");d.className="muted oberr";(ob.querySelector(".modalcard")||ob).appendChild(d)}const oe=ob&&ob.querySelector(".oberr");if(oe){oe.setAttribute("role","alert");oe.textContent=e.message}}finally{obBusy=false;obBtn.disabled=false}};
 document.getElementById("attachbtn").onclick=()=>document.getElementById("attach").click();
 document.getElementById("attach").addEventListener("change",async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
@@ -5143,9 +5159,13 @@ document.getElementById("attach").addEventListener("change",async e=>{
   q.value=("Use this file ("+f.name+") and finish the job: \n"+text.slice(0,1400)).slice(0,2000);qPaint();q.focus()}
  catch(err){add("Attach failed: "+err.message,"devon","error")}});
 document.getElementById("exportchat").onclick=()=>{
- const rows=(lastState&&lastState.chat)||[];
+ if(!lastState){toast("Still loading — try export again in a moment.");return}
+ if(inflight||authBusy||chatsBusy){toast("Something is still loading — wait, then export.");return}
+ if(lastState.active_chat&&activeChat&&lastState.active_chat!==activeChat){toast("Chat switch still loading — wait, then export.");return}
+ const rows=lastState.chat||[];
  if(!rows.length){toast("Nothing to export yet — this chat is empty.");return}
- toast("Exporting "+rows.length+" turns (Devon keeps the last 30 per chat).");
+ const total=Math.max(rows.length,Number(lastState.chat_total)||rows.length);
+ toast("Exporting "+rows.length+" of "+total+" turns"+(total>rows.length?" (only the latest "+rows.length+" are loaded here).":"."));
  download("devon-chat.md",rows.map(c=>"**You:** "+c.you+"\n\n**Devon:** "+c.devon).join("\n\n---\n\n"))};
 document.getElementById("clearbtn").onclick=()=>{q.value="";qPaint();q.focus()};
 function paintOffline(){document.getElementById("offline").style.display=navigator.onLine?"none":"block"}
@@ -5318,7 +5338,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth-v4",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth-v5",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
