@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v23 doors9)
+# Doors — research / money / health / life-day (v24 doors10)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v23-doors9`,
-`doors: doors-v9-research-money-health-life`. State: `state.doors`,
+`day: today-board-v24-doors10`,
+`doors: doors-v10-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -228,3 +228,31 @@ deadline conflict, unblock next move, `task alpha clear
 dependency`, undo/forget precise. Rule guard split lent vs
 collect and research vs task dependency; compound/question/
 subject/future guards extended for all four.
+
+
+## Doors10 additions
+
+Money: `expected income bonus 50000 on friday` /
+`received expected bonus [20000]` expected-income lifecycle —
+expected is not cash and not in floor/afford math until
+received, projection_30d includes expected due within 30 days
+only, overdue expected excluded from projection and named in
+conflicts/next moves, partial receipt reduces remaining,
+over-receive refused named, exact-duplicate deduped, undo
+received restores the expectation, forget expected/received
+precise; seed excluded. Research: `research X needs 3 sources`
+min-sources brief (1-10, pending exact-or-ambiguous),
+`min_sources` in queues + `min_sources_total`,
+`record_research_result` refuses a sourced conclusion with
+fewer sources than the brief, still
+`research_unavailable_no_source_door`, never faked. Health:
+`hrv 65` / `heart rate variability 65ms` (5-300ms, latest +
+48h average, tracking not diagnosis, no threshold verdict).
+Life: `task alpha energy low|medium|high` / `task alpha low
+energy` exact-or-ambiguous, `task_energy` surface, lighten-vs-
+high-energy conflict, low-energy ready next move, plan puts
+low-energy ready tasks first when health says lighten while
+blockers stay first (topological), undo/forget precise. Rule
+guard split expected vs received and research-sources vs task
+energy; compound/question/subject/future guards extended for
+all four.

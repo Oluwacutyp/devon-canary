@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v9-research-money-health-life")
+                         "doors-v10-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v23-doors9"', src)
-        self.assertIn('"doors-v9-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v24-doors10"', src)
+        self.assertIn('"doors-v10-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -1594,3 +1594,254 @@ class Doors9Breaker(unittest.TestCase):
         r = self.say("plan my day")
         self.assertNotIn("Do: alpha", r["reply"])
         self.assertIn("Unblock alpha", r["reply"])
+
+class Doors10(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_expected_income_lifecycle(self):
+        r = self.say("expected income bonus 50000 on friday")
+        self.assertEqual(r["tool"], "money.expected_income")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["current"],
+                          mm["expected_income_total"],
+                          mm["expected_income_due_30d"]),
+                         (100000, 50000, 50000))
+        self.assertEqual(mm["projection_30d"], 150000)
+        self.assertEqual(
+            self.say("expected income bonus 50000 on friday")
+            ["tool"], "money.dedupe")
+        r = self.say("can i afford keyboard 45000")
+        self.assertIn("expected income 50,000 not counted",
+                      r["reply"])
+        self.assertEqual(
+            self.say("received expected bonus 99999")["tool"],
+            "money.refused")
+        r = self.say("received expected bonus 20000")
+        mm = r["state"]["doors"]["money"]
+        self.assertEqual((mm["current"],
+                          mm["expected_income_total"]),
+                         (120000, 30000))
+        self.say("undo received bonus")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["current"],
+                          mm["expected_income_total"]),
+                         (100000, 50000))
+        self.say("received expected bonus")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["current"],
+                          mm["expected_income_total"]),
+                         (150000, 0))
+        self.say("undo received")
+        self.say("forget expected bonus")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["current"],
+                          mm["expected_income_total"]),
+                         (100000, 0))
+    def test_research_min_sources(self):
+        self.say("research solar panels")
+        r = self.say("research solar panels needs 3 sources")
+        self.assertEqual(r["tool"], "research.min_sources")
+        res = r["state"]["doors"]["research"]
+        self.assertEqual(res["pending_queue"][0]["min_sources"], 3)
+        self.assertEqual(res["min_sources_total"], 3)
+        self.assertEqual(
+            self.say("research solar panels needs 99 sources")
+            ["tool"], "research.refused")
+        me = app._sanitize_me(app._blank(), "guest:x")
+        me["research"] = [{"id": "abcd1234",
+                           "query": "solar panels",
+                           "status":
+                           "research_unavailable_no_source_door",
+                           "min_sources": 3, "sources": [],
+                           "brief": [], "priority": "normal",
+                           "conclusion": "", "due_at": 0,
+                           "due_label": "", "snoozes": 0,
+                           "effort_minutes": 0,
+                           "depends_on": "", "t": ""}]
+        qh = hashlib.sha256(b"q").hexdigest()
+        src = lambda u: {"url": u, "title": "t",
+                         "fetched_at": "2026-12-28",
+                         "quote_hash": qh}
+        self.assertIsNone(app.record_research_result(
+            me, "solar panels",
+            [src("https://a.example"), src("https://b.example")],
+            "thin"))
+        self.assertIsNotNone(app.record_research_result(
+            me, "solar panels",
+            [src("https://a.example"), src("https://b.example"),
+             src("https://c.example")], "sourced"))
+        self.say("undo sources solar panels")
+        res = self.say("my research")["state"]["doors"]["research"]
+        self.assertEqual(res["min_sources_total"], 0)
+    def test_hrv(self):
+        self.assertEqual(self.say("hrv 65")["tool"], "health.hrv")
+        r = self.say("heart rate variability 75ms")
+        h = r["state"]["doors"]["health"]
+        self.assertEqual((h["hrv_latest_ms"],
+                          h["hrv_avg_recent_ms"]), (75, 70.0))
+        self.assertEqual(self.say("hrv 999")["tool"],
+                         "health.refused")
+        self.say("undo hrv 75")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["hrv_latest_ms"], 65)
+        self.say("forget hrv")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["hrv_latest_ms"])
+    def test_task_energy_lighten_plan(self):
+        for t in ("alpha", "beta", "gamma"):
+            self.say("add task " + t)
+        self.say("task alpha energy high")
+        self.say("task beta low energy")
+        self.say("task gamma depends on beta")
+        self.say("slept 5 hours")
+        r = self.say("plan my day")
+        life = r["state"]["doors"]["life"]
+        self.assertEqual(
+            {x["text"]: x["energy_level"]
+             for x in life["task_energy"]},
+            {"alpha": "high", "beta": "low"})
+        self.assertIn("low-energy task first: beta",
+                      str(life["next_moves"]))
+        self.assertIn("high-energy task is open",
+                      str(life["conflicts"]))
+        open_tasks = r["reply"].split("Open tasks:")[1] \
+            .split(".")[0]
+        self.assertLess(open_tasks.index("beta"),
+                        open_tasks.index("alpha"))
+        self.assertLess(open_tasks.index("beta"),
+                        open_tasks.index("gamma"))
+        self.say("undo task energy beta")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual([x["text"] for x in life["task_energy"]],
+                         ["alpha"])
+        self.say("forget task energy")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["task_energy"], [])
+    def test_rule_guards_doors10(self):
+        self.say("never expected income")
+        self.assertEqual(
+            self.say("expected income bonus 1000")["tool"],
+            "rules.blocked")
+        self.assertEqual(
+            self.say("received expected bonus")["tool"],
+            "money.refused")
+        self.say("never log hrv")
+        self.assertEqual(self.say("hrv 65")["tool"],
+                         "rules.blocked")
+        self.say("research solar")
+        self.say("never research sources")
+        self.assertEqual(
+            self.say("research solar needs 3 sources")["tool"],
+            "rules.blocked")
+        self.say("add task alpha")
+        self.assertEqual(self.say("task alpha energy low")
+                         ["tool"], "life.task_energy")
+    def test_sanitize_doors10_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "hrv", "text": "hrv 65.5",
+                        "value": 65.5, "id": "abcd1234"},
+                       {"kind": "hrv", "text": "hrv 65ms",
+                        "value": 65, "id": "abcd5678"}],
+            "money": [{"kind": "expected_income", "label": "bonus",
+                       "amount": 50000, "id": "abcd9012",
+                       "due_at": 1, "due_label": "past"}],
+            "research": [{"query": "solar",
+                          "status":
+                          "research_unavailable_no_source_door",
+                          "min_sources": 99, "sources": []}],
+            "tasks": [{"text": "alpha", "energy_level": "wild"},
+                      {"text": "beta", "energy_level": "low"}]},
+            "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me)
+        self.assertEqual((mm["expected_income_total"],
+                          mm["expected_income_overdue"],
+                          mm["expected_income_due_30d"]),
+                         (50000, 50000, 0))
+        self.assertEqual(me["research"][0]["min_sources"], 0)
+        self.assertEqual(me["tasks"][0]["energy_level"], "")
+        self.assertEqual(me["tasks"][1]["energy_level"], "low")
+
+class Doors10Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_breaker_fixes(self):
+        self.say("expected income bonus 50000")
+        self.say("received expected bonus 20000")
+        self.say("forget expected bonus")
+        self.say("undo received bonus")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual((mm["current"],
+                          mm["expected_income_total"]),
+                         (120000, 0))
+        self.say("research solar panels")
+        self.say("research solar panels needs 3 sources")
+        me = app._sanitize_me(app._blank(), "guest:x")
+        me["research"] = [{"id": "abcd1234",
+                           "query": "solar panels",
+                           "status":
+                           "research_unavailable_no_source_door",
+                           "min_sources": 3, "sources": [],
+                           "brief": [], "priority": "normal",
+                           "conclusion": "", "due_at": 0,
+                           "due_label": "", "snoozes": 0,
+                           "effort_minutes": 0,
+                           "depends_on": "", "t": ""}]
+        qh = hashlib.sha256(b"q").hexdigest()
+        src = lambda u: {"url": u, "title": "t",
+                         "fetched_at": "2026-12-28",
+                         "quote_hash": qh}
+        self.assertIsNone(app.record_research_result(
+            me, "solar panels ",
+            [src("https://a.example"), src("https://a.example/"),
+             src("https://a.example#x")], "thin"))
+        self.assertIsNotNone(app.record_research_result(
+            me, "Solar  Panels",
+            [src("https://a.example"), src("https://b.example"),
+             src("https://c.example")], "sourced"))
+        self.assertEqual(len(me["research"]), 1)
+        thin = app._sanitize_me({"research": [{
+            "query": "solar", "status": "sourced",
+            "min_sources": 3, "conclusion": "x",
+            "sources": [src("https://a.example")]}]}, "guest:x")
+        self.assertEqual(thin["research"], [])
+        self.say("never sources")
+        self.assertEqual(
+            self.say("research solar panels needs 5 sources")
+            ["tool"], "rules.blocked")
+        self.assertEqual(self.say(
+            "confirm sources research solar panels needs 5 "
+            "sources")["tool"], "research.min_sources")
+        self.say("add task alpha"); self.say("add task alpine")
+        self.say("never energy")
+        self.assertEqual(self.say("task alpha energy low")
+                         ["tool"], "rules.blocked")
+        self.assertEqual(
+            self.say("confirm energy task alpha energy low")
+            ["tool"], "life.task_energy")
+        self.say("undo task energy alp")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual([x["text"] for x in life["task_energy"]],
+                         ["alpha"])
+        self.say("forget rule never sources")
+        self.say("forget rule never energy")
+        self.assertEqual(
+            self.say("research solar needs 100 sources")["tool"],
+            "doors.refused-compound")
+        self.assertEqual(self.say("task alpha energy wild")
+                         ["tool"], "doors.refused-compound")
+        self.assertEqual(
+            self.say("expected income rent 1000 in 30 days")
+            ["tool"], "money.expected_income")
+        self.say("task alpine energy high")
+        self.say("prioritize task alpine")
+        self.say("slept 5 hours")
+        r = self.say("plan my day")
+        open_tasks = r["reply"].split("Open tasks:")[1] \
+            .split(".")[0]
+        self.assertLess(open_tasks.index("alpha"),
+                        open_tasks.index("alpine"))

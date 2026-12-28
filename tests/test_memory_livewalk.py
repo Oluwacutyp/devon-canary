@@ -56,9 +56,9 @@ class FakeSprite:
         if url.endswith("/api/health"):
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": self.exact, "build_stamp": "configured", "connector": "gateway",
-                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v23-doors9", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage",
+                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v24-doors10", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage",
          "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"], "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1",
-        "doors": "doors-v9-research-money-health-life", "a11y": "mobile-a11y-v1", "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1"}
+        "doors": "doors-v10-research-money-health-life", "a11y": "mobile-a11y-v1", "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1"}
         elif url.endswith("/api/proof"):
             d = json.loads(req.data.decode()) if req.data else {}
             body = app.proof_api(d.get("session", ""))
