@@ -5203,7 +5203,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="door d-memory" onclick="send('Memory vault: audit what you know about me, what changed, and what I should teach you next')"><b>🧠 Memory vault</b><span>What she knows, changed, and lacks</span><em>provenance memory · on disk</em></button>
 </div>
 <p class="muted" style="margin-top:18px">Every door runs live and saves its plan.
-<a href="https://github.com/Oluwacutyp/devon-canary" target="_blank" rel="noopener">Code on GitHub</a></p>
+<a href="https://github.com/Oluwacutyp/devon-canary" target="_blank" rel="noopener" style="display:inline-block;padding:12px 4px">Code on GitHub</a></p>
 </header>
 <section class="card"><h2>Judge sabotage — try to break her</h2>
 <p class="muted">Devon seals an artifact, you sabotage it, she catches + repairs + re-executes.</p>
@@ -5645,13 +5645,19 @@ document.getElementById("chatsbtn").onclick=()=>{
  else{const ts=document.getElementById("threadsearch");if(ts)ts.focus()}};
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
-let inflight=false;
+let inflight=false;const sendQueue=[];
 async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.value=text;qPaint()}
   toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.");return}
- const msg=(text||q.value).trim();if(!msg||inflight)return;q.value="";localStorage.removeItem("devon-draft");qPaint();scrollToChat();
+ const msg=(text||q.value).trim();
+ if(!msg){toast("Type a message first — or tap a door.");q.focus();return}
+ if(inflight){if(sendQueue.length>=3){toast("Queue full — wait for Devon to finish.");return}
+  sendQueue.push(msg);if(!text){q.value="";localStorage.removeItem("devon-draft");qPaint()}
+  toast("Queued — Devon will run it next ("+sendQueue.length+" waiting).");scrollToChat();return}
+ q.value="";localStorage.removeItem("devon-draft");qPaint();scrollToChat();
+>>>>>>> Stashed changes
  inflight=true;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
- btns.forEach(b=>{b.disabled=true;b.style.opacity=.55});
+ btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
  add(msg,"you");
  const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
  const wait=startThinking(idem);
@@ -5665,7 +5671,8 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
    wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.")}
   else{q.value=msg;qPaint();
    wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}}
- finally{inflight=false;btns.forEach(b=>{if(!b.classList.contains("used")){b.disabled=false;b.style.opacity=""}})}}
+ finally{inflight=false;btns.forEach(b=>{b.style.opacity=""});
+  if(sendQueue.length)send(sendQueue.shift())}}
 let judgeBusy=false;async function judgeGo(){if(judgeBusy){toast("Judge already running — wait for the verdict.");return}judgeBusy=true;const jb=document.getElementById("judgebtn");const jout=document.getElementById("jout");
  try{jb.disabled=true;jout.textContent="Sealing, sabotaging, checking…";
   const jkey=document.getElementById("jmode").value+"\n"+document.getElementById("jcontent").value;
@@ -6243,7 +6250,7 @@ document.getElementById("exportchat").onclick=()=>{
  const total=Math.max(rows.length,Number(lastState.chat_total)||rows.length);
  toast("Exporting "+rows.length+" of "+total+" turns"+(total>rows.length?" (only the latest "+rows.length+" are loaded here).":"."));
  download("devon-chat.md",rows.map(c=>"**You:** "+c.you+"\n\n**Devon:** "+c.devon).join("\n\n---\n\n"))};
-document.getElementById("clearbtn").onclick=()=>{q.value="";qPaint();q.focus()};
+document.getElementById("clearbtn").onclick=()=>{if(!q.value){toast("Composer already empty.");return}q.value="";localStorage.removeItem("devon-draft");qPaint();q.focus();toast("Draft cleared.")};
 function paintOffline(){document.getElementById("offline").style.display=navigator.onLine?"none":"block"}
 window.addEventListener("online",paintOffline);window.addEventListener("offline",paintOffline);paintOffline();
 let installPrompt=null;
