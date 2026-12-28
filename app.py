@@ -1790,7 +1790,7 @@ def _save_artifact(me, title, content, kind="note", summary=""):
             a["updated"] = _stamp(); return a  # same artifact, same identity
     art = {"digest": digest,"id": secrets.token_urlsafe(9), "title": str(title or "Untitled")[:90],
            "kind": str(kind or "note")[:24], "content": str(content or "")[:20000],
-           "summary": str(summary or "")[:400], "pinned": False,
+           "summary": str(summary or "")[:400], "pinned": False, "version": 1,
            "created": _stamp(), "updated": _stamp()}
     me["artifacts"] = (me.get("artifacts", []) + [art])[-100:]
     return art
@@ -1812,6 +1812,7 @@ def artifacts_action(action, session="", owner_key="", artifact_id="", title="",
                 t = re.sub(r"\s+", " ", str(title or "")).strip()[:90]
                 if not t: raise ValueError("give the artifact a name")
                 target["title"] = t; target["updated"] = _stamp()
+                target["version"] = int(target.get("version") or 1) + 1
         elif action != "list":
             raise ValueError("unknown artifact action")
         save_home(home)
@@ -3604,7 +3605,9 @@ function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.sugg
    box.appendChild(b)});
   anchor.after(box)}
 // Thinking seam: one wait row, staged live steps, settled in place exactly once.
-function startThinking(){const row=add("Working it live…","devon","inflight");
+function startThinking(turnId){const row=add("Working it live…","devon","inflight");
+ row.dataset.turn=turnId||("ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+ row.dataset.thinkstate="thinking";
  const steps=["✓ Understood your message","… Gathering evidence","… Planning the reply"];
  const paint=()=>{if(row.dataset.settled)return;
   row.innerHTML=md("Working it live…")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">'+esc(steps.join("\n"))+"</div></details>"};
@@ -3613,15 +3616,21 @@ function startThinking(){const row=add("Working it live…","devon","inflight");
  const t2=setTimeout(()=>{steps[2]="… Writing the reply";paint()},6000);
  return{row,
   settle(reply,suggestions,thinking){if(row.dataset.settled)return false;
-   row.dataset.settled="1";clearTimeout(t1);clearTimeout(t2);
+   row.dataset.settled="1";row.dataset.thinkstate="settled";clearTimeout(t1);clearTimeout(t2);
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
    row.innerHTML=md(text)+thinkHtml(thinking);
    appendSuggests(row,opts);appendDevonActions(row,text);
    maybeScroll("devon");return true},
   fail(message){if(row.dataset.settled)return false;
-   row.dataset.settled="1";clearTimeout(t1);clearTimeout(t2);
+   row.dataset.settled="1";row.dataset.thinkstate="settled";clearTimeout(t1);clearTimeout(t2);
    row.innerHTML=md(message);maybeScroll("devon");return true}}}
+function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn="'+CSS.escape(String(turnId))+'"]');
+ if(!row||row.dataset.thinkstate!=="thinking"||row.dataset.settled)return false;
+ let det=row.querySelector("details.think");
+ if(!det){det=document.createElement("details");det.className="think";det.open=true;
+  det.innerHTML="<summary>💭 Thinking</summary><div class=\"thinkbody\"></div>";row.appendChild(det)}
+ det.querySelector(".thinkbody").textContent+=String(chunk??"");maybeScroll("devon");return true}
 function render(st){if(!st)return;lastState=st;applySettings(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
@@ -3787,16 +3796,16 @@ async function send(text){const msg=(text||q.value).trim();if(!msg||inflight)ret
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send");
  btns.forEach(b=>{b.disabled=true;b.style.opacity=.55});
  add(msg,"you");
- const wait=startThinking();
+ const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+ const wait=startThinking(idem);
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
-  const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
   const r=await fetch("/api/chat",{method:"POST",headers,
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})});
   const d=await r.json();if(d.error)throw new Error(d.error);
   wait.settle(d.reply,d.suggestions,d.thinking);render(d.state);scrollToChat();return d;
  }catch(e){q.value=msg;qPaint();
   wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
- finally{inflight=false;btns.forEach(b=>{b.disabled=false;b.style.opacity=""})}}
+ finally{inflight=false;btns.forEach(b=>{if(!b.classList.contains("used")){b.disabled=false;b.style.opacity=""}})}}
 async function judgeGo(){const jout=document.getElementById("jout");
  jout.textContent="Sealing, sabotaging, checking…";
  try{const r=await fetch("/api/judge",{method:"POST",headers:{"content-type":"application/json"},
@@ -3811,25 +3820,34 @@ document.getElementById("send").onclick=()=>send();
 document.getElementById("judgebtn").onclick=judgeGo;
 document.getElementById("jcontent").addEventListener("keydown",e=>{if(e.key==="Enter")judgeGo()});
 // --- Voice: notes (mic -> Whisper) + spoken replies + call loop ---
+let speakGen=0;
 let ttsOn=localStorage.getItem("devon-tts")!=="off";
 const ttsBtn=document.getElementById("ttsbtn");
 function paintTts(){ttsBtn.classList.toggle("on",ttsOn);ttsBtn.textContent=ttsOn?"🔊":"🔇"}
 paintTts();
 ttsBtn.onclick=()=>{ttsOn=!ttsOn;localStorage.setItem("devon-tts",ttsOn?"on":"off");
- paintTts();if(!ttsOn&&window.speechSynthesis)speechSynthesis.cancel()};
+ paintTts();if(!ttsOn){speakGen++;if(window.speechSynthesis)speechSynthesis.cancel()}};
 function cleanSpoken(t){return String(t||"").replace(/https?:\/\/\S+/g,"")
  .replace(/^.*\breceipt\b.*$/gim,"").replace(/[*#>|`_]/g,"")
  .replace(/^\s*[-\u2022]\s+/gm,"").replace(/\s+/g," ").trim().slice(0,650)}
-function speak(text){return new Promise(done=>{
- if(!ttsOn||!window.speechSynthesis)return done();
+function speakChunks(t){const safe=t.replace(/(\d)\.(\d)/g,"$1\u0001$2")
+ .replace(/\b(Dr|Mr|Mrs|Ms|St|e\.g|i\.e)\./g,"$1\u0001");
+ const parts=(safe.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[safe]).map(x=>x.replace(/\u0001/g,"."));const out=[];
+ for(const part of parts){let cur=part.trim();while(cur.length>180){let cut=cur.lastIndexOf(" ",180);
+   if(cut<60)cut=180;out.push(cur.slice(0,cut).trim());cur=cur.slice(cut).trim()}
+  if(cur)out.push(cur)}return out}
+function speak(text){const gen=++speakGen;return new Promise(done=>{
+ if(!ttsOn||!window.speechSynthesis||(typeof callOn!=="undefined"&&callOn&&callMuted))return done();
  const t=cleanSpoken(text);if(!t)return done();
  speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.lang="en-US";
  const v=speechSynthesis.getVoices().find(x=>/en[-_]/i.test(x.lang)&&/female|zira|samantha|google uk english female/i.test(x.name))
   ||speechSynthesis.getVoices().find(x=>/^en/i.test(x.lang));
- if(v)u.voice=v;let settled=false;const fin=()=>{if(!settled){settled=true;done()}};
- u.onend=u.onerror=fin;speechSynthesis.speak(u);
- setTimeout(fin,Math.min(20000,2500+t.length*75))})}
+ const chunks=speakChunks(t);let i=0,settled=false;
+ const fin=()=>{if(!settled){settled=true;done()}};
+ const next=()=>{if(gen!==speakGen||i>=chunks.length)return fin();
+  const u=new SpeechSynthesisUtterance(chunks[i++]);u.rate=1.02;u.lang="en-US";if(v)u.voice=v;
+  u.onend=u.onerror=next;speechSynthesis.speak(u)};
+ next();setTimeout(fin,Math.min(90000,2500+t.length*90))})}
 function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.actions="1";
   const row=document.createElement("div");row.className="rowbtns";
   const b=document.createElement("button");b.type="button";b.className="mini";b.textContent="🔊 Hear it";
@@ -3837,7 +3855,7 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
-  sv.onclick=async()=>{await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
+  sv.onclick=async()=>{if(sv.disabled)return;sv.disabled=true;await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
    sv.textContent="Saved ✓"};row.appendChild(sv);
   d.appendChild(row)}
 const _add=add;
@@ -3914,21 +3932,26 @@ function listen(){if(!callOn)return;
  const armWatch=()=>{clearTimeout(recogWatch);recogWatch=setTimeout(()=>{
    if(!callOn||gen!==callGen||callPhase!=="listening"||callMuted)return;
    stopRecog();recogRetries++;
-   if(recogRetries>3){recordCallTurn()}else listen()},12000)};
+   if(recogRetries>=1){recordCallTurn()}else{recogRetries++;listen()}},12000)};
  armWatch();
- r.onresult=e=>{if(gen!==callGen)return;armWatch();recogRetries=0;
+ r.onresult=e=>{if(gen!==callGen)return;armWatch();
   let fin="",inter="";
   for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else inter+=x[0].transcript}
   if(inter)callSub.textContent=inter;
-  if(fin.trim()){stopRecog();callTurn(fin.trim())}};
+  if(fin.trim()){recogRetries=0;stopRecog();callTurn(fin.trim())}};
  r.onerror=e=>{if(!callOn||gen!==callGen)return;clearTimeout(recogWatch);
   if(e.error==="not-allowed"||e.error==="service-not-allowed"){stopRecog();recordCallTurn()}
   else if(e.error==="aborted"){}
-  else if(!callMuted&&callPhase==="listening")setTimeout(()=>{if(gen===callGen)listen()},700)};
+  else if(!callMuted&&callPhase==="listening"&&recogRetries<1){recogRetries++;
+   setTimeout(()=>{if(gen===callGen)listen()},700)}
+  else if(!callMuted&&callPhase==="listening")recordCallTurn()};
  r.onend=()=>{if(!callOn||gen!==callGen||callMuted||callPhase!=="listening")return;
   clearTimeout(recogWatch);
-  setTimeout(()=>{if(gen===callGen&&callPhase==="listening"&&!callMuted)listen()},350)};
- try{r.start()}catch(_){setTimeout(()=>{if(gen===callGen)listen()},600)}}
+  if(recogRetries<1){recogRetries++;
+   setTimeout(()=>{if(gen===callGen&&callPhase==="listening"&&!callMuted)listen()},350)}
+  else recordCallTurn()};
+ try{r.start()}catch(_){if(recogRetries<1){recogRetries++;
+   setTimeout(()=>{if(gen===callGen)listen()},600)}else recordCallTurn()}}
 async function recordCallTurn(){const gen=callGen;
  if(!callOn||callMuted||!callStream)return;
  setPhase("listening");
@@ -3981,7 +4004,7 @@ async function startCall(){if(callOn)return;callGen++;const gen=callGen;
  callState("Connecting…","Devon is picking up — allow the microphone.");
  ttsOn=true;paintTts();
  try{callStream=await navigator.mediaDevices.getUserMedia({audio:true})}
- catch(e){callOn=false;setPhase("error");
+ catch(e){callOn=false;setPhase("ended");
   callState("Mic blocked","Allow the microphone for this site, then tap 📞 again.");
   setTimeout(()=>{if(gen===callGen&&!callOn)callEl.classList.remove("open")},2600);
   return}
@@ -3991,20 +4014,21 @@ async function startCall(){if(callOn)return;callGen++;const gen=callGen;
  if(!callOn||gen!==callGen)return;
  if(callMuted){setPhase("muted");callState("Muted","Tap 🎙 to talk again.")}
  else listen()}
-function endCall(){if(!callOn&&callPhase==="idle")return;
- callGen++;callOn=false;callMuted=false;listenPending=false;setPhase("idle");
+function endCall(){if(!callOn&&(callPhase==="idle"||callPhase==="ended"))return;
+ const wasOn=callOn;callGen++;callOn=false;callMuted=false;listenPending=false;setPhase("ended");speakGen++;
  callEl.classList.remove("open");stopRecog();stopCallRec();
  if(callStream){callStream.getTracks().forEach(t=>t.stop());callStream=null}
  if(window.speechSynthesis)speechSynthesis.cancel();
- add("📞 Call ended.","devon","voice.call")}
+ if(wasOn)add("📞 Call ended.","devon","voice.call")}
 document.getElementById("callbtn").onclick=startCall;
 document.getElementById("callend").onclick=endCall;
 document.getElementById("callmute").onclick=e=>{if(!callOn)return;
  callMuted=!callMuted;
  e.target.textContent=callMuted?"🔇":"🎙";
  e.target.setAttribute("aria-pressed",String(callMuted));
- if(callMuted){stopRecog();stopCallRec();
-  if(callPhase==="listening"){setPhase("muted");
+ if(callMuted){stopRecog();stopCallRec();speakGen++;
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  if(callPhase==="listening"||callPhase==="speaking"||callPhase==="greeting"){setPhase("muted");
    callState("Muted","Tap 🎙 to talk again.")}}
  else if(callPhase==="muted"||listenPending){listenPending=false;listen()}};
 q.value=localStorage.getItem("devon-draft")||"";
@@ -4037,19 +4061,26 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
  el.querySelectorAll("details[data-artid]").forEach(d=>{
   if(d.open)openArtifacts.add(d.dataset.artid);else openArtifacts.delete(d.dataset.artid)});
  const qv=(document.getElementById("artsearch").value||"").toLowerCase();
- const rows=(st.artifacts||[]).filter(a=>!qv||(a.title+" "+a.content).toLowerCase().includes(qv));
- el.innerHTML=rows.length?rows.map(a=>'<details class="item job" data-artid="'+esc(a.id)+'"'+(openArtifacts.has(a.id)?" open":"")+'><summary><b>'+(a.pinned?"📌 ":"")+esc(a.title)
-  +'</b><div class="muted">'+esc(a.kind)+' · '+esc(a.created)+'</div></summary>'
+ const all=st.artifacts||[];const ids=new Set(all.map(a=>String(a.id)));
+ for(const id of [...openArtifacts])if(!ids.has(String(id)))openArtifacts.delete(id);
+ const rows=all.filter(a=>!qv||((a.title||"")+" "+(a.content||"")).toLowerCase().includes(qv));
+ el.innerHTML=rows.length?rows.map(a=>'<details class="item job" data-artid="'+esc(a.id)+'" data-artversion="'+esc(a.version||1)+'"'+(openArtifacts.has(a.id)?" open":"")+'><summary><b>'+(a.pinned?"📌 ":"")+esc(a.title)
+  +'</b><div class="muted">'+esc(a.kind)+' · v'+esc(a.version||1)+' · '+esc(a.created)+'</div></summary>'
   +(a.summary?'<div class="item">'+esc(a.summary)+'</div>':"")
   +'<div class="jobplan">'+esc(a.content)+'</div><div class="rowbtns">'
-  +'<button class="mini" data-artpin="'+a.id+'">'+(a.pinned?"Unpin":"Pin")+'</button>'
-  +'<button class="mini" data-artren="'+a.id+'">Rename</button>'
-  +'<button class="mini" data-artdl="'+a.id+'">Download .md</button>'
-  +'<button class="mini" data-artcont="'+a.id+'">Continue</button>'
-  +'<button class="mini" data-artdel="'+a.id+'">Delete</button></div></details>').join("")
+  +'<button class="mini" data-artpin="'+esc(a.id)+'">'+(a.pinned?"Unpin":"Pin")+'</button>'
+  +'<button class="mini" data-artren="'+esc(a.id)+'">Rename</button>'
+  +'<button class="mini" data-artdl="'+esc(a.id)+'">Download .md</button>'
+  +'<button class="mini" data-artcont="'+esc(a.id)+'">Continue</button>'
+  +'<button class="mini" data-artdel="'+esc(a.id)+'">Delete</button>'
+  +'<button class="mini" data-artclose="'+esc(a.id)+'">Close</button></div></details>').join("")
   :'<div class="item muted">No artifacts yet — finish a door job, or Save artifact on any reply.</div>';
  el.querySelectorAll("details[data-artid]").forEach(d=>d.addEventListener("toggle",()=>{
   if(d.open)openArtifacts.add(d.dataset.artid);else openArtifacts.delete(d.dataset.artid)}));
+ el.querySelectorAll("[data-artclose]").forEach(b=>b.onclick=()=>{
+  openArtifacts.delete(b.dataset.artclose);
+  const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
+  if(d){d.open=false;d.querySelector("summary")?.focus()}});
  el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>apiPost("/api/artifacts",{action:"pin",artifact_id:b.dataset.artpin}));
  el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))apiPost("/api/artifacts",{action:"delete",artifact_id:b.dataset.artdel})});
  el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=()=>{const t=prompt("Rename artifact:");if(t)apiPost("/api/artifacts",{action:"rename",artifact_id:b.dataset.artren,title:t})});
@@ -4130,7 +4161,7 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
   if(t.classList.contains("fullscreen")&&!document.fullscreenElement){
    t.classList.remove("fullscreen");paintFull();return}
   document.getElementById("sidebar").classList.remove("open");
-  document.getElementById("onboard").classList.remove("open");if(callOn)endCall()}});
+  document.getElementById("onboard").classList.remove("open")}}); // Esc never ends a call
 let searchTimer=null;
 document.getElementById("globalsearch").addEventListener("input",e=>{
  clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
@@ -4311,7 +4342,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v1",
+                             "artifacts": True, "settings": True, "search": True, "export": True, "shell": "landing-chat-pages-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v2",
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in

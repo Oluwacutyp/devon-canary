@@ -39,12 +39,31 @@ class WebConstitution(unittest.TestCase):
     def test_health_advertises_web_surface(self):
         src = open(os.path.join(os.path.dirname(os.path.dirname(
             os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v1"', src)
+        self.assertIn('"web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v2"', src)
 
     def test_no_fake_scene_claims(self):
         # thinking/call/artifact seams are Merlin's lane; UI must not claim them done
         self.assertNotIn("thinking-state-machine-live", app.HTML)
         self.assertNotIn("call-fixed-live", app.HTML)
+
+    def test_esc_never_ends_call_and_ended_phase(self):
+        h=app.HTML
+        self.assertNotIn("if(callOn)endCall()",h)
+        self.assertIn('setPhase("ended")',h)
+    def test_thinking_turn_id_and_stream(self):
+        h=app.HTML
+        self.assertIn("startThinking(idem)",h)
+        self.assertIn("function thinkingStream(turnId,chunk)",h)
+        self.assertIn("row.dataset.turn=turnId",h)
+    def test_speak_sentence_chunking_mute_pauses(self):
+        h=app.HTML
+        self.assertIn("function speakChunks(t)",h)
+        self.assertIn("speakGen++;",h)
+        self.assertIn("recogRetries<1",h)
+    def test_artifact_version_close(self):
+        h=app.HTML
+        self.assertIn("data-artversion=",h);self.assertIn("data-artclose=",h)
+        src=open(app.__file__).read();self.assertIn('"version": 1',src)
 
 if __name__ == "__main__":
     unittest.main()
