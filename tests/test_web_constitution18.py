@@ -49,7 +49,7 @@ class Web18(unittest.TestCase):
   self.assertIn("if(gen0!==_acctGen)return null;",SRC)  # chatsGo
   self.assertIn('wait.fail("Account changed',SRC)  # send
  def test_cache_identity_strip_and_empty_capture(self):
-  self.assertIn("JSON.stringify({wallet:st.wallet,tasks:st.tasks,notes:st.notes,facts:st.facts})",SRC)  # web19 allowlist supersedes strip
+  self.assertIn("wallet:st.wallet,tasks:(st.tasks||[]).slice(-50)",SRC)  # web20 expiry/bind supersedes allowlist format
   self.assertEqual(SRC.count("if(!home0&&!scopeId0)await refreshState();"),2)
   self.assertIn("identity-key-decoupled+stale-render-gen+cache-identity-strip-v18",SRC)
   self.assertEqual(SRC.count("renderFresh(await"),12)

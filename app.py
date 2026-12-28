@@ -1445,6 +1445,11 @@ def save_home(d):
         disk = load_home()
         if disk.get("home_key") and not d.get("home_key"):
             d["home_key"] = disk["home_key"]
+        if time.time() > _LEGACY_SIG_CUTOFF:
+            # Sunset passed: legacy sigs are refused before any
+            # tombstone check, so records can finally be pruned
+            # instead of growing forever. Never union them back.
+            d.pop("legacy_sig_migrated", None); disk.pop("legacy_sig_migrated", None)
         dm = disk.get("legacy_sig_migrated")
         if isinstance(dm, dict) and dm:
             m = d.setdefault("legacy_sig_migrated", {})
@@ -1584,6 +1589,10 @@ def scope_of(session, owner_key):
                 # record would let the same legacy sig re-migrate.
                 first = mig.get(th)
                 if first is None:
+                    if len(mig) >= 10000:
+                        # Bounded growth: fail closed on new first
+                        # migrations rather than unbounded tombstones.
+                        return "guest:"+secrets.token_urlsafe(18), False
                     mig[th] = now
                     try: save_home(home)
                     except OSError:
@@ -8262,19 +8271,19 @@ def manifest():
                 {"name": "Devon browser", "url": "/#/browser",
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]}]}
 SW_JS = r"""
-const C='devon-v3';
+const C='devon-v4';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
- r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function kvGet(k){const db=await idb();return new Promise(res=>{
- const q=db.transaction('kv').objectStore('kv').get(k);
- q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
-async function kvSet(k,v){const db=await idb();return new Promise(res=>{
- const q=db.transaction('kv','readwrite').objectStore('kv').put(v,k);
- q.onsuccess=()=>res(1);q.onerror=()=>res(0)})}
-async function kvDel(k){const db=await idb();return new Promise(res=>{
- const q=db.transaction('kv','readwrite').objectStore('kv').delete(k);
- q.onsuccess=()=>res(1);q.onerror=()=>res(0)})}
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
+async function kvGet(k){try{const db=await idb();return await new Promise(res=>{
+ const tx=db.transaction('kv');const q=tx.objectStore('kv').get(k);
+ q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);tx.onabort=()=>res(null)})}catch(e){return null}}
+async function kvSet(k,v){try{const db=await idb();return await new Promise(res=>{
+ const tx=db.transaction('kv','readwrite');const q=tx.objectStore('kv').put(v,k);
+ q.onsuccess=()=>res(1);q.onerror=()=>res(0);tx.onabort=()=>res(0)})}catch(e){return 0}}
+async function kvDel(k){try{const db=await idb();return await new Promise(res=>{
+ const tx=db.transaction('kv','readwrite');const q=tx.objectStore('kv').delete(k);
+ q.onsuccess=()=>res(1);q.onerror=()=>res(0);tx.onabort=()=>res(0)})}catch(e){return 0}}
 self.addEventListener('install',e=>{e.waitUntil(
  caches.open(C).then(c=>c.addAll(['/','/icon.svg','/manifest.webmanifest'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(
@@ -8307,27 +8316,45 @@ self.addEventListener('notificationclick',e=>{e.notification.close();
   for(const c of cs){if('focus' in c){c.navigate(url);return c.focus()}}
   return clients.openWindow(url)}))});
 self.addEventListener('sync',e=>{if(e.tag==='devon-outbox')e.waitUntil(flushOutbox())});
-async function flushOutbox(){
+// Serialize flush vs session/outbox messages: a switch-clear or new
+// ops landing mid-flush must not be overwritten by the flush's stale
+// kvSet (resurrected cleared ops / lost new ops), and the session
+// must not swap under an in-flight flush. Chain never wedges.
+let _kvChain=Promise.resolve();
+function kvLock(fn){const run=_kvChain.then(fn,fn);_kvChain=run.catch(()=>{});return run}
+function flushOutbox(){return kvLock(_flushOutbox)}
+async function _flushOutbox(){
  const box=(await kvGet('outbox'))||[];const sess=await kvGet('session');
  if(!box.length)return;
  const ops=box.map((m,i)=>typeof m==='string'?{op_id:'sw-'+i+'-'+m.length,kind:'chat',text:m}:m);
- const r=await fetch('/api/offline',{method:'POST',
-  headers:{'content-type':'application/json'},
+ const _ac=('AbortController' in self)?new AbortController():null;
+ const _at=_ac?setTimeout(()=>_ac.abort(),30000):0;
+ let d;try{const r=await fetch('/api/offline',{method:'POST',
+  headers:{'content-type':'application/json'},signal:_ac?_ac.signal:undefined,
   body:JSON.stringify({session:sess||'',ops})});
- if(!r.ok)throw new Error('sync failed');
- const d=await r.json();const left=[];
+  if(!r.ok)throw new Error('sync failed');
+  d=await r.json()}finally{if(_at)clearTimeout(_at)}
+ const left=[];
  (d.results||[]).forEach((res,i)=>{if(res.status==='failed')left.push(box[i])});
  await kvSet('outbox',left);
  const done=(d.results||[]).filter(x=>x.status==='done');
- if(done.length)await self.registration.showNotification('Devon synced offline work',
+ if(done.length)await Promise.race([self.registration.showNotification('Devon synced offline work',
   {body:done.length+' queued item(s) finished. '+(done[0].reply||'').slice(0,140),
-   icon:'/icon.svg',data:{url:'/#/chat'}});
+   icon:'/icon.svg',data:{url:'/#/chat'}}),
+  new Promise(res=>setTimeout(res,5000))]);
  if(left.length)throw new Error('outbox not flushed')}
 self.addEventListener('periodicsync',e=>{
  if(e.tag==='devon-check')e.waitUntil(showPending())});
 self.addEventListener('message',e=>{const d=e.data||{};
- if(d.type==='session')kvSet('session',d.session);
- if(d.type==='outbox')kvSet('outbox',d.outbox||[])});
+ if(d.type==='switch'||d.type==='session'||d.type==='outbox')
+  e.waitUntil(kvLock(async()=>{
+   // 'switch' sets session+outbox atomically under one lock: a sync
+   // dispatch can never flush the old account's ops under the new
+   // session between two separate messages.
+   if(d.type==='switch'){await kvSet('session',d.session);
+    await kvSet('outbox',d.outbox||[])}
+   else if(d.type==='session')await kvSet('session',d.session);
+   else await kvSet('outbox',d.outbox||[])}))});
 """
 
 # --- Per-user Telegram bot connector (owner 2026-12-28) -----------------
@@ -9240,8 +9267,13 @@ function showPage(name){curPage=name;
  if(name==="search")setTimeout(()=>document.getElementById("globalsearch").focus(),60)}
 function scrollToChat(force){showPage("chat");
  setTimeout(()=>{if(force||chatPinned)pinChat()},60)}
-function toast(t){const el=document.getElementById("toast");el.textContent=t;
- el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),3400)}
+let _toastGen=0;
+function toast(t){const el=document.getElementById("toast");const g=_toastGen;
+ el.textContent=String(t==null?"":t).slice(0,300);
+ el.classList.add("show");clearTimeout(el._t);
+ el._t=setTimeout(()=>{if(g!==_toastGen)return;el.classList.remove("show");el.textContent=""},3400)}
+function toastClear(){_toastGen++;const el=document.getElementById("toast");
+ if(el){clearTimeout(el._t);el.classList.remove("show");el.textContent=""}}
 window.addEventListener("unhandledrejection",e=>toast("That didn't work: "+((e.reason&&e.reason.message)||e.reason||"try again")))
 const chatEl=document.getElementById("chat"),q=document.getElementById("q");
 function pinChat(){chatPinned=true;const n=document.getElementById("newmsg");if(n)n.hidden=true;
@@ -9340,7 +9372,7 @@ function wireResultCard(row){row.querySelectorAll("[data-rc-open]").forEach(b=>b
   b.disabled=false});
  row.querySelectorAll("[data-rc-copy]").forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.rcCopy);b.textContent="Copied ✓"}catch(e){b.textContent="Copy failed"}})}
-function render(st){if(!st)return;const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts)try{localStorage.setItem("devon-state-cache",JSON.stringify({wallet:st.wallet,tasks:st.tasks,notes:st.notes,facts:st.facts}))}catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}applySettings(st);renderJudgeRun(st);
+function render(st){if(!st)return;const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts)try{localStorage.setItem("devon-state-cache",JSON.stringify({v:20,exp:Date.now()+259200000,bind:cacheBind(st.session||sid),wallet:st.wallet,tasks:(st.tasks||[]).slice(-50),notes:(st.notes||[]).slice(-20),facts:(st.facts||[]).slice(-50)}))}catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
@@ -9594,7 +9626,7 @@ document.getElementById("chatsbtn").onclick=()=>{
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;const sendQueue=[];
-function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;if(!keepLocal){sendQueue.length=0;try{if(q.value===(draft0||"")||!q.value){q.value="";localStorage.removeItem("devon-draft")}else localStorage.setItem("devon-draft",q.value);qPaint()}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox")}catch(e){}}try{const _ob=keepOutbox?outboxOps():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);if(w){w.postMessage({type:"session",session:sid});w.postMessage({type:"outbox",outbox:_ob})}})}catch(e){}try{paintOffline()}catch(e){}}
+function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();if(!keepLocal){sendQueue.length=0;try{if(q.value===(draft0||"")||!q.value){q.value="";localStorage.removeItem("devon-draft")}else localStorage.setItem("devon-draft",q.value);qPaint()}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox")}catch(e){}}try{const _ob=keepOutbox?outboxOps():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);if(w)w.postMessage({type:"switch",session:sid,outbox:_ob})})}catch(e){}try{paintOffline()}catch(e){}}
 window.addEventListener("storage",e=>{if(e.key==="devon-auth"||e.key==="devon-sid")location.reload()});
 async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.value=text;qPaint()}
   toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.");return}
@@ -10354,11 +10386,16 @@ document.getElementById("exportchat").onclick=()=>{
 document.getElementById("clearbtn").onclick=()=>{if(!q.value){toast("Composer already empty.");return}q.value="";localStorage.removeItem("devon-draft");qPaint();q.focus();toast("Draft cleared.")};
 // --- Offline agent: deterministic local brain + queued sync ---
 function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
-function cachedState(){try{return JSON.parse(localStorage.getItem("devon-state-cache")||"null")}catch(e){return null}}
+function cacheBind(s){s=String(s||"");let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16)+(h1>>>0).toString(16)}
+function cachedState(){try{const c=JSON.parse(localStorage.getItem("devon-state-cache")||"null");
+ if(!c||c.v!==20||!sid||!(c.exp>Date.now())||c.bind!==cacheBind(sid)
+  ||!Array.isArray(c.tasks)||!Array.isArray(c.notes)||!Array.isArray(c.facts)){
+  if(c)localStorage.removeItem("devon-state-cache");return null}
+ return c}catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}return null}}
 async function queueOp(op){const gen0=_acctGen;op.op_id=op.op_id||("op-"+Date.now()+"-"+Math.random().toString(36).slice(2,8));
  const box=outboxOps();box.push(op);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-50)));
  paintOffline();
- try{const reg=await swReady();if(gen0!==_acctGen)return op;if(reg){const w=reg.active||reg.waiting||reg.installing;if(w)w.postMessage({type:"outbox",outbox:box});
+ try{const reg=await swReady();if(gen0!==_acctGen)return op;if(reg){const w=reg.active||reg.waiting||reg.installing;if(w)w.postMessage({type:"switch",session:sid,outbox:box});
   if("sync" in reg)await reg.sync.register("devon-outbox")}}catch(e){}
  return op}
 async function flushOutboxPage(){const box=outboxOps();if(!box.length||!navigator.onLine)return;const gen0=_acctGen,sid0=sid;
@@ -10488,7 +10525,7 @@ let swReg=null;
 async function swReady(){if(!("serviceWorker" in navigator))return null;
  if(!swReg)swReg=await navigator.serviceWorker.register("/sw.js");
  await navigator.serviceWorker.ready;
- if(swReg.active)swReg.active.postMessage({type:"session",session:sid});
+ if(swReg.active)swReg.active.postMessage({type:"switch",session:sid,outbox:outboxOps()});
  return swReg}
 swReady().catch(()=>{});
 function b64uToBytes(s){const pad="=".repeat((4-s.length%4)%4);
@@ -10551,7 +10588,7 @@ async function renderPerms(){const el=document.getElementById("perms");if(!el)re
    const s=await reg.pushManager.subscribe({userVisibleOnly:true,
      applicationServerKey:b64uToBytes(v.public_key)});
    await apiPost("/api/push",{action:"subscribe",subscription:s.toJSON()});
-   if(reg.active)reg.active.postMessage({type:"session",session:sid});
+   if(reg.active)reg.active.postMessage({type:"switch",session:sid,outbox:outboxOps()});
    msg("Notifications + push on ✓ — Devon can reach this phone when closed");
    renderPerms();
   }catch(e){msg(e.message)}};
@@ -10590,7 +10627,7 @@ async function renderPerms(){const el=document.getElementById("perms");if(!el)re
 async function queueOffline(text){const gen0=_acctGen;try{const reg=await swReady();if(gen0!==_acctGen)return false;
  const box=JSON.parse(localStorage.getItem("devon-outbox")||"[]");
  box.push(text);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-10)));
- if(reg){if(reg.active)reg.active.postMessage({type:"outbox",outbox:box});
+ if(reg){if(reg.active)reg.active.postMessage({type:"switch",session:sid,outbox:box});
   if("sync" in reg)await reg.sync.register("devon-outbox")}
  return true}catch(e){return false}}
 // --- Support page ---
@@ -11194,7 +11231,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

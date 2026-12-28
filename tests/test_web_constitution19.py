@@ -30,7 +30,7 @@ class Web19(unittest.TestCase):
   k=app._home_key();self.assertEqual(len(k),64)
   self.assertTrue(app._identity_key_persisted())
  def test_cache_allowlist_quota_partial_merge(self):
-  self.assertIn('JSON.stringify({wallet:st.wallet,tasks:st.tasks,notes:st.notes,facts:st.facts})',SRC)
+  self.assertIn("wallet:st.wallet,tasks:(st.tasks||[]).slice(-50)",SRC)  # web20 expiry/bind format
   self.assertNotIn("delete _c.scope_id",SRC)
   self.assertIn('catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}',SRC)
   self.assertIn("st.scope_id===lastState.scope_id",SRC);self.assertIn('const _ownCounts=!!(st.counts&&"artifacts"in st.counts)',SRC)
@@ -39,7 +39,7 @@ class Web19(unittest.TestCase):
   self.assertIn('localStorage.removeItem("devon-draft")',SRC)
   self.assertIn('acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username)',SRC)
   self.assertIn("acctSwitchClear(prevAcct&&prevAcct===d.username",SRC)  # recognize
-  self.assertIn('w.postMessage({type:"session",session:sid});w.postMessage({type:"outbox",outbox:_ob})',SRC)
+  self.assertIn('w.postMessage({type:"switch",session:sid,outbox:_ob})',SRC)  # web20 atomic switch
  def test_empty_capture_baseline_before_dispatch(self):
   self.assertEqual(SRC.count("const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid)"),2)
   self.assertIn("legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19",SRC)
