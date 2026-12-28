@@ -3415,7 +3415,7 @@ def personal_state(session="", owner_key="", chat_id=""):
 
 HTML = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#8b5cf6">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
@@ -3483,8 +3483,8 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 .bar{display:flex;gap:10px;flex-wrap:wrap}
 .vbtn{flex:0 0 auto;min-width:54px;min-height:54px;font-size:21px;padding:12px 14px;background:rgba(255,255,255,.09);border:1.5px solid rgba(196,181,253,.55);box-shadow:none}
 .vbtn.on{background:linear-gradient(135deg,var(--vio),var(--pink));border-color:transparent}
-.vbtn.rec{background:#dc2626;animation:pulse 1s infinite}
-@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 10px rgba(220,38,38,.25)}}
+.vbtn.rec{background:#dc2626;animation:recpulse 1s infinite}
+@keyframes recpulse{50%{transform:scale(1.07);box-shadow:0 0 0 10px rgba(220,38,38,.25)}}
 .msg audio{width:min(280px,70vw);display:block;margin-top:8px}
 .speakbtn{display:inline-block;margin-top:8px;padding:6px 12px;min-height:36px;font-size:13px;border-radius:99px;background:rgba(139,92,246,.18);border:1px solid rgba(196,181,253,.5);box-shadow:none}
 #call{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.92);backdrop-filter:blur(8px)}
@@ -3613,6 +3613,11 @@ body.rail #railbtn{align-self:center}
  nav{border-radius:20px}
  #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 }
+body.light .navbtn,body.light .door,body.light .proof button,body.light .chip,body.light .suggest{color:#1e1b4b}
+body.light .navhead,body.light .threadgroup{color:#5b21b6}
+body.rail .logo{font-size:0}body.rail .logo i{margin:0}
+@media(max-width:900px){#sidebar{visibility:hidden}#sidebar.open{visibility:visible}}
+#paletteclose{float:right}
 body.light #tabbar{background:rgba(255,255,255,.92)}body.light .tabbtn{color:#5b21b6}body.light .tabbtn.active{color:#fff}
 </style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
@@ -3750,7 +3755,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="tabbtn" id="tab-more" type="button" aria-expanded="false" aria-controls="sidebar"><span class="ti">☰</span>More</button>
 </nav>
 <div class="modal" id="palette" role="dialog" aria-label="Search everything">
-<section class="card palettecard"><input id="paletteq" placeholder="Search chats, artifacts, tasks, memory…" aria-label="Search everything">
+<section class="card palettecard"><button class="smallbtn" id="paletteclose" type="button" aria-label="Close search">✕</button><input id="paletteq" placeholder="Search chats, artifacts, tasks, memory…" aria-label="Search everything">
 <div id="palettehits"><div class="item muted">Type at least 2 characters — tap a hit to open it. Esc closes.</div></div></section></div>
 <div class="modal" id="onboard" role="dialog" aria-label="Make Devon yours">
 <section class="card modalcard"><h2>Make Devon yours in 20 seconds</h2>
@@ -3777,11 +3782,12 @@ let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
  tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account"};
 let lastFocus=null;
-function closeDrawer(){document.getElementById("sidebar").classList.remove("open");
+function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
+ document.getElementById("sidebar").classList.remove("open");
  document.getElementById("scrim").classList.remove("show");
  document.getElementById("menubtn").setAttribute("aria-expanded","false");
  const tm=document.getElementById("tab-more");if(tm)tm.setAttribute("aria-expanded","false");
- if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true})}
+ if(wasOpen&&lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true})}
 function openDrawer(){lastFocus=document.activeElement;
  document.getElementById("sidebar").classList.add("open");
  document.getElementById("scrim").classList.add("show");
@@ -3789,10 +3795,12 @@ function openDrawer(){lastFocus=document.activeElement;
  const tm=document.getElementById("tab-more");if(tm)tm.setAttribute("aria-expanded","true");
  const first=document.querySelector("#sidebar .navbtn");if(first)first.focus({preventScroll:true})}
 function paintNav(name){
- document.querySelectorAll("[data-page],[data-tab]").forEach(b=>{
+ document.querySelectorAll("#sidebar [data-page],#tabbar [data-tab]").forEach(b=>{
   const on=(b.dataset.page||b.dataset.tab)===name;
   b.classList.toggle("active",on);
   if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ const more=document.getElementById("tab-more");
+ if(more)more.classList.toggle("active",["artifacts","memory","notes","settings","account"].includes(name));
  const cp=document.getElementById("crumbpage");
  if(cp)cp.textContent=PAGE_TITLES[name]||name;
  document.title="Devon — "+(PAGE_TITLES[name]||name)}
@@ -4036,7 +4044,9 @@ async function chatsGo(action,chatId,title){try{
 async function selectChat(id){activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
  const st=await chatsGo("select",id,"");if(st)scrollToChat()}
-document.getElementById("chatsbtn").onclick=openDrawer;
+document.getElementById("chatsbtn").onclick=()=>{
+ if(window.innerWidth<=900)openDrawer();
+ else{const ts=document.getElementById("threadsearch");if(ts)ts.focus()}};
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;
@@ -4409,12 +4419,16 @@ function openPalette(){lastFocus=document.activeElement;
 function closePalette(){document.getElementById("palette").classList.remove("open");
  if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true})}
 document.getElementById("searchbtn").onclick=openPalette;
+document.getElementById("paletteclose").onclick=closePalette;
 document.getElementById("palette").addEventListener("click",e=>{
  if(e.target.id==="palette")closePalette()});
-let paletteTimer=null;
+let paletteTimer=null,paletteSeq=0;
 document.getElementById("paletteq").addEventListener("input",e=>{
- clearTimeout(paletteTimer);paletteTimer=setTimeout(async()=>{
-  const d=await apiPost("/api/search",{query:e.target.value});
+ clearTimeout(paletteTimer);const seq=++paletteSeq;const query=e.target.value.trim();
+ if(query.length<2){document.getElementById("palettehits").innerHTML=
+  '<div class="item muted">Type at least 2 characters — tap a hit to open it. Esc closes.</div>';return}
+ paletteTimer=setTimeout(async()=>{
+  const d=await apiPost("/api/search",{query});if(seq!==paletteSeq)return;
   const hits=d.hits||[];
   document.getElementById("palettehits").innerHTML=hits.length?hits.map((h,i)=>'<button type="button" class="hitbtn" data-phit="'+i+'"><b>'
    +esc(h.kind)+'</b> · '+esc(h.title)+'<div class="muted">'+esc(h.snippet||"")+'</div></button>').join("")
@@ -4434,7 +4448,9 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
   if(t.classList.contains("fullscreen")&&!document.fullscreenElement){
    t.classList.remove("fullscreen");paintFull();return}
   closeDrawer();
-  document.getElementById("onboard").classList.remove("open")}}); // Esc never ends a call
+  if(document.getElementById("onboard").classList.contains("open")){
+   localStorage.setItem("devon-onboard","done");
+   document.getElementById("onboard").classList.remove("open")}}}); // Esc never ends a call
 let searchTimer=null;
 document.getElementById("globalsearch").addEventListener("input",e=>{
  clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
@@ -4462,7 +4478,7 @@ document.getElementById("ob-save").onclick=async()=>{try{
  }catch(e){add(e.message,"devon","error")}};
 document.getElementById("attachbtn").onclick=()=>document.getElementById("attach").click();
 document.getElementById("attach").addEventListener("change",async e=>{
- const f=e.target.files[0];if(!f)return;
+ const f=e.target.files[0];e.target.value="";if(!f)return;
  if(f.size>60000){add("That file is over 60KB — trim it and attach again.","devon","error");return}
  const text=await f.text();
  await apiPost("/api/artifacts",{action:"create",title:f.name,content:text,kind:"file"});
@@ -4476,7 +4492,8 @@ window.addEventListener("online",paintOffline);window.addEventListener("offline"
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;
  document.getElementById("installbtn").hidden=false});
-document.getElementById("installbtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null}};
+document.getElementById("installbtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null;
+ document.getElementById("installbtn").hidden=true}};
 document.getElementById("menubtn").onclick=()=>{
  document.getElementById("sidebar").classList.contains("open")?closeDrawer():openDrawer()};
 document.getElementById("scrim").onclick=closeDrawer;
@@ -4491,6 +4508,9 @@ if(localStorage.getItem("devon-rail")==="1")document.body.classList.add("rail");
 paintRail();
 railBtn.onclick=()=>{const on=document.body.classList.toggle("rail");
  localStorage.setItem("devon-rail",on?"1":"0");paintRail()};
+document.querySelectorAll("#sidebar .navbtn").forEach(b=>{
+  const label=(b.textContent||"").trim().replace(/\s+/g," ");
+  if(label&&!b.getAttribute("aria-label")){b.setAttribute("aria-label",label);b.title=label}});
 paintNav(curPage);
 document.getElementById("backbtn").onclick=()=>showPage("landing");
 document.getElementById("accountbtn").onclick=()=>showPage("account");

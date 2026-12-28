@@ -72,3 +72,15 @@ class Navigation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class NavigationAuditFixes(unittest.TestCase):
+    def test_audit_p1_fixes(self):
+        self.assertIn("viewport-fit=cover", HTML)
+        self.assertIn('id="paletteclose"', BODY)
+        self.assertIn("paletteSeq", SCRIPT)
+        self.assertIn("query.length<2", SCRIPT)
+        self.assertIn("#sidebar [data-page],#tabbar [data-tab]", SCRIPT)
+        self.assertIn("wasOpen", SCRIPT)
+        self.assertIn("window.innerWidth<=900", SCRIPT)
+        self.assertEqual(HTML.count("@keyframes pulse"), 1)
+        self.assertIn("body.light .navbtn", HTML)
