@@ -30,7 +30,7 @@ class Web19(unittest.TestCase):
   k=app._home_key();self.assertEqual(len(k),64)
   self.assertTrue(app._identity_key_persisted())
  def test_cache_allowlist_quota_partial_merge(self):
-  self.assertIn("wallet:st.wallet,tasks:(st.tasks||[]).slice(-50)",SRC)  # web20 expiry/bind format
+  self.assertIn("_cw=st.wallet,_ct=(st.tasks||[]).slice(-50)",SRC)  # web22 mac format
   self.assertNotIn("delete _c.scope_id",SRC)
   self.assertIn('catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}',SRC)
   self.assertIn("st.scope_id===lastState.scope_id",SRC);self.assertIn('const _ownCounts=!!(st.counts&&"artifacts"in st.counts)',SRC)

@@ -34,11 +34,11 @@ class Web21(unittest.TestCase):
  def test_pending_lock_and_recheck(self):
   self.assertIn("No kvLock across the fetch",SRC);self.assertIn("setTimeout(()=>_ac2.abort(),15000)",SRC)
   self.assertIn("if((await kvGet('session'))!==sess)return;",SRC)
-  self.assertIn("const C='devon-v5';",SRC)
+  self.assertIn("const C='devon-v6';",SRC)
  def test_cache_stale_tab_and_expiry_render(self):
-  self.assertIn("v:21,exp:Date.now()+259200000",SRC)
-  self.assertIn("const _foreign=c&&c.v===21",SRC)
-  self.assertIn("if(c&&!_foreign)localStorage.removeItem",SRC)
+  self.assertIn("const _ce=Date.now()+259200000",SRC)
+  self.assertIn("const _mine=c&&sid&&c.bind===cacheBind(sid)",SRC)
+  self.assertIn("compare-and-delete",SRC)
   self.assertIn("if(st.session_expired&&sid&&_expiredSid!==sid)",SRC)
  def test_cache_node_stale_tab(self):
   node=shutil.which("node")
@@ -48,12 +48,12 @@ class Web21(unittest.TestCase):
 let sid="auth-token-bbb";const store={};
 global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
 // current account cache, stale tab on old sid: refused, NOT deleted
-store["devon-state-cache"]=JSON.stringify({v:21,exp:Date.now()+60000,bind:cacheBind("auth-token-aaa"),wallet:7,tasks:[],notes:[],facts:[]});
+const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:22,exp:_e,bind:cacheBind("auth-token-aaa"),mac:cacheMac("auth-token-aaa",_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null&&("devon-state-cache" in store),"stale tab keeps foreign cache");
 // owner tab reads it
 sid="auth-token-aaa";console.assert(cachedState().wallet===7,"owner ok");
 // expired foreign cache is deleted
-store["devon-state-cache"]=JSON.stringify({v:21,exp:Date.now()-1,bind:cacheBind("auth-token-zzz"),wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:22,exp:Date.now()-1,bind:cacheBind("auth-token-zzz"),mac:"x",wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"expired deleted");
 console.log("stale-tab ok")"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)

@@ -1,0 +1,53 @@
+import json,os,shutil,subprocess,sys,tempfile,time,unittest
+os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app
+SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
+class Web22(unittest.TestCase):
+ def test_sunset_sidecar_survives_restore(self):
+  old=app._LEGACY_SIG_CUTOFF
+  app.HOME_FILE=tempfile.mktemp(suffix=".json")
+  try:
+   app._LEGACY_SIG_CUTOFF=time.time()-10
+   app.save_home({"scopes":{},"legacy_sig_migrated":{"ab"*32:1.0}})
+   self.assertTrue(os.path.exists(app.HOME_FILE+".sunset"))
+   # restore a pre-marker HOME (and .bak), clock rollback
+   with open(app.HOME_FILE,"w") as f: json.dump({"scopes":{}},f)
+   with open(app.HOME_FILE+".bak","w") as f: json.dump({"scopes":{}},f)
+   app._LEGACY_SIG_CUTOFF=time.time()+999999
+   self.assertEqual(app.load_home().get("legacy_sig_sunset"),1)
+   app.save_home({"scopes":{},"legacy_sig_migrated":{"cd"*32:time.time()}})
+   h=app.load_home()
+   self.assertNotIn("legacy_sig_migrated",h);self.assertEqual(h.get("legacy_sig_sunset"),1)
+  finally:app._LEGACY_SIG_CUTOFF=old
+ def test_save_failclosed_and_sw_ledger(self):
+  self.assertIn("Fail closed: a throw in marker/union logic",SRC)
+  self.assertIn("ledger={sess:sess,ids:{}}",SRC)
+  self.assertIn("if(shown[n.id])continue;",SRC)
+  self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
+  self.assertIn("const C='devon-v6';",SRC)
+ def test_cache_mac_node(self):
+  node=shutil.which("node")
+  if not node: self.skipTest("node unavailable")
+  i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
+  js=SRC[i:j]+"""
+let sid="auth-token-aaa";const store={};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
+const e=Date.now()+60000;
+store["devon-state-cache"]=JSON.stringify({v:22,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+console.assert(cachedState().wallet===7,"owner mac ok");
+// tampered wallet (exp/content integrity): refused and own-bind cleared
+const c=JSON.parse(store["devon-state-cache"]);c.wallet=999;store["devon-state-cache"]=JSON.stringify(c);
+console.assert(cachedState()===null&&!("devon-state-cache" in store),"tamper cleared");
+// foreign v20 / type-confused live record: refused, NOT deleted
+sid="auth-token-bbb";
+store["devon-state-cache"]=JSON.stringify({v:20,exp:Date.now()+60000,bind:"x",wallet:7,tasks:"no",notes:[],facts:[]});
+console.assert(cachedState()===null&&("devon-state-cache" in store),"foreign kept");
+console.log("cache-mac ok")"""
+  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-mac ok",r.stdout)
+ def test_swlock_toast_health(self):
+  self.assertIn('navigator.locks.request("devon-sw-switch",_post)',SRC)
+  self.assertIn("toast(e.message,_g0)",SRC)
+  self.assertIn("sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22",SRC)
+if __name__=="__main__":unittest.main()

@@ -5,10 +5,10 @@ import app
 SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
 class Web20(unittest.TestCase):
  def test_cache_expiry_bind_caps(self):
-  self.assertIn("v:21,exp:Date.now()+259200000,bind:cacheBind(st.session||sid)",SRC)
-  self.assertIn("tasks:(st.tasks||[]).slice(-50),notes:(st.notes||[]).slice(-20),facts:(st.facts||[]).slice(-50)",SRC)
-  self.assertIn("if(!c||c.v!==21||!sid||!(c.exp>Date.now())||c.bind!==cacheBind(sid)",SRC)
-  self.assertIn('if(c&&!_foreign)localStorage.removeItem("devon-state-cache");return null',SRC)
+  self.assertIn("v:22,exp:_ce,bind:cacheBind(_cs)",SRC)
+  self.assertIn("_ct=(st.tasks||[]).slice(-50),_cn=(st.notes||[]).slice(-20),_cf=(st.facts||[]).slice(-50)",SRC)
+  self.assertIn("if(!c||c.v!==22||!sid||!(c.exp>Date.now())||c.bind!==cacheBind(sid)",SRC)
+  self.assertIn("compare-and-delete",SRC)
  def test_cache_bind_executed_in_node(self):
   node=shutil.which("node")
   if not node: self.skipTest("node unavailable")
@@ -21,13 +21,13 @@ global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeI
 store["devon-state-cache"]=JSON.stringify({wallet:5,tasks:[],notes:[],facts:["x"]});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"legacy");
 // bound + unexpired accepted
-store["devon-state-cache"]=JSON.stringify({v:21,exp:Date.now()+60000,bind:cacheBind(sid),wallet:7,tasks:[],notes:[],facts:[]});
+const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:22,exp:_e,bind:cacheBind(sid),mac:cacheMac(sid,_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState().wallet===7,"bound ok");
 // other account sid: refused + cleared (shared device)
 sid="auth-token-bbb";console.assert(cachedState()===null&&("devon-state-cache" in store),"cross-acct refused, kept for owner (web21)");
 // expired refused + cleared
 sid="guest-token-aaa";
-store["devon-state-cache"]=JSON.stringify({v:21,exp:Date.now()-1,bind:cacheBind(sid),wallet:7});
+store["devon-state-cache"]=JSON.stringify({v:22,exp:Date.now()-1,bind:cacheBind(sid),mac:"x",wallet:7});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"expired");
 // bind is not the sid and differs per sid
 console.assert(cacheBind("a")!==cacheBind("b")&&!cacheBind(sid).includes(sid),"bind tag");
@@ -35,7 +35,7 @@ console.log("cache-bind ok")"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-bind ok",r.stdout)
  def test_tombstone_prune_after_cutoff_and_cap(self):
-  self.assertIn("d.pop(\"legacy_sig_migrated\", None); disk.pop(\"legacy_sig_migrated\", None)",SRC)
+  self.assertIn("disk.pop(\"legacy_sig_migrated\", None)",SRC)
   self.assertIn("if len(mig) >= 10000:",SRC)
   old=app._LEGACY_SIG_CUTOFF;app._home_key()
   try:
@@ -51,7 +51,7 @@ console.log("cache-bind ok")"""
   self.assertIn("function flushOutbox(){return kvLock(_flushOutbox)}",SRC)
   self.assertIn("e.waitUntil(kvLock(async()=>{",SRC)
   self.assertIn("setTimeout(()=>_ac.abort(),30000)",SRC)
-  self.assertIn("const C='devon-v5';",SRC)
+  self.assertIn("const C='devon-v6';",SRC)
  def test_toast_switch_clear(self):
   self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();",SRC)
   self.assertIn('el.textContent=String(t==null?"":t).slice(0,300)',SRC)
@@ -63,7 +63,7 @@ console.log("cache-bind ok")"""
   # web21: one legacy empty-outbox clear for old SWs, inside swSwitch
   self.assertEqual(SRC.count('postMessage({type:"outbox",outbox:outbox||[]}'),1)
   self.assertEqual(SRC.count('postMessage({type:"switch"'),1)  # web21: only swSwitch posts switch
-  self.assertIn("if(d.type==='switch'){await kvSet('session',d.session);",SRC)
+  self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
   # B2: abort covers body parse; idb always settles; notification raced
   self.assertIn("d=await r.json()}finally{if(_at)clearTimeout(_at)}",SRC)
   self.assertIn("tx.onabort=()=>res(null)",SRC);self.assertIn("r.onblocked=",SRC)
