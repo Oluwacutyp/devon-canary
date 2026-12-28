@@ -48,7 +48,7 @@ console.log("helpers-ok");"""
  def test_acct_reconcile_and_title_kind(self):
   self.assertIn('a.kind==="reply"',app.HTML)
   self.assertIn("Account changed while saving",app.HTML)
-  self.assertIn("Account changed — check the artifact in the original account",app.HTML)
+  self.assertIn("check the artifact in \"+origHome(name0)",app.HTML)
   self.assertIn("may be beyond it (full or pinned list)",app.HTML)
   self.assertIn("_acctGen++",app.HTML);self.assertIn("gen0!==_acctGen",app.HTML)
   self.assertIn('title:[...text].slice(0,60).join("")',app.HTML)

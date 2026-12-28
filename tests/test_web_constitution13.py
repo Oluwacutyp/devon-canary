@@ -47,10 +47,10 @@ console.log("helpers-ok");"""
   self.assertIn("a.title===sentTitle&&a.content===sentContent",app.HTML)
   self.assertNotIn("a.title===text.slice(0,60)",app.HTML)
   self.assertIn("saved under another kind",app.HTML)
-  self.assertIn("acctRel(name0,sid0)",app.HTML)
+  self.assertIn("acctRel(name0,sid0,home0)",app.HTML)
   self.assertNotIn('"migrated"',app.HTML)
   self.assertIn("saved under another title",app.HTML)
-  self.assertIn("Saved in the original account",app.HTML)
+  self.assertIn("origHome(name0)",app.HTML)
  def test_away_fallback_and_hero_identity(self):
   self.assertIn('lo.id==="artsearch"',app.HTML)
   self.assertIn('lo.tagName==="SUMMARY"',app.HTML)
