@@ -5631,7 +5631,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -6282,8 +6282,235 @@ self.addEventListener('message',e=>{const d=e.data||{};
  if(d.type==='outbox')kvSet('outbox',d.outbox||[])});
 """
 
+# --- Per-user Telegram bot connector (owner 2026-12-28) -----------------
+# Each account connects ITS OWN BotFather bot: token validated via getMe,
+# stored encrypted (HMAC-CTR + encrypt-then-MAC, server key file 0600 /
+# DEVON_TELEGRAM_KEY), never logged, never returned (masked last-4 only).
+# Webhook per bot with a secret_token whose SHA-256 only is stored;
+# Telegram sends it back in X-Telegram-Bot-Api-Secret-Token. A one-time
+# link code binds exactly one Telegram user id to the account; anyone
+# else talking to that bot gets the lock message, never the home.
+_TG_TOKEN_RE = re.compile(r"^(\d{5,16}):[A-Za-z0-9_-]{30,}$")
+def _tg_key():
+    env = os.environ.get("DEVON_TELEGRAM_KEY", "")
+    if env: return hashlib.sha256(("devon-tg:" + env).encode()).digest()
+    path = HOME_FILE + ".tgkey"
+    try:
+        with open(path, encoding="ascii") as f: raw = bytes.fromhex(f.read().strip())
+        if len(raw) >= 32: return hashlib.sha256(raw).digest()
+    except (OSError, ValueError): pass
+    raw = secrets.token_bytes(32)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f: f.write(raw.hex())
+    return hashlib.sha256(raw).digest()
+def _tg_encrypt(token):
+    key = _tg_key(); nonce = secrets.token_bytes(16)
+    data = token.encode()
+    stream = b"".join(hmac.new(key, nonce + i.to_bytes(4, "big"),
+                                hashlib.sha256).digest()
+                       for i in range((len(data) + 31) // 32))
+    ct = bytes(a ^ b for a, b in zip(data, stream))
+    mac = hmac.new(key, b"mac" + nonce + ct, hashlib.sha256).hexdigest()
+    return {"nonce": base64.b64encode(nonce).decode(),
+            "ct": base64.b64encode(ct).decode(), "mac": mac}
+def _tg_decrypt(enc):
+    key = _tg_key()
+    nonce = base64.b64decode(enc["nonce"]); ct = base64.b64decode(enc["ct"])
+    mac = hmac.new(key, b"mac" + nonce + ct, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(mac, enc.get("mac", "")):
+        raise ValueError("telegram token vault integrity check failed")
+    stream = b"".join(hmac.new(key, nonce + i.to_bytes(4, "big"),
+                                hashlib.sha256).digest()
+                       for i in range((len(ct) + 31) // 32))
+    return bytes(a ^ b for a, b in zip(ct, stream)).decode()
+def _tg_api(token, method, payload=None):
+    """Real Bot API call. Token rides only in the request URL path to
+    api.telegram.org; errors name the refusal, never echo the token."""
+    req = urllib.request.Request(
+        "https://api.telegram.org/bot" + token + "/" + method,
+        data=json.dumps(payload or {}).encode(),
+        headers={"content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            out = json.loads(r.read(200_000).decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try: desc = json.loads(e.read(20_000).decode()).get("description", "")
+        except Exception: desc = ""
+        raise ValueError("telegram refused: " + (desc or ("HTTP " + str(e.code))))
+    except Exception:
+        raise ValueError("telegram unreachable — try again in a moment")
+    if not out.get("ok"):
+        raise ValueError("telegram refused: " + str(out.get("description", "unknown")))
+    return out.get("result")
+def _tg_public_url():
+    url = os.environ.get("DEVON_PUBLIC_URL", "").strip().rstrip("/")
+    if url.startswith("https://"): return url
+    return "https://devon-canary-camdj.sprites.app"
+def _tg_registry(home):
+    reg = home.get("telegram_bots")
+    if not isinstance(reg, dict): reg = {}; home["telegram_bots"] = reg
+    return reg
+def _tg_status(rec, link_code=None):
+    if not rec: return {"connected": False}
+    out = {"connected": True, "bot_id": rec.get("bot_id"),
+           "bot_username": rec.get("bot_username"),
+           "token_masked": "••••" + rec.get("token_last4", ""),
+           "linked": bool(rec.get("tg_user_id")),
+           "created": rec.get("created", ""),
+           "last_message": rec.get("last_message", ""),
+           "messages": rec.get("messages", 0),
+           "webhook": rec.get("webhook", "")}
+    if link_code: out["link_code"] = link_code
+    return out
+def _tg_rec_for_scope(home, scope):
+    for rec in _tg_registry(home).values():
+        if isinstance(rec, dict) and rec.get("scope") == scope: return rec
+    return None
+def telegram_status_for(scope):
+    with _home_lock:
+        return _tg_status(_tg_rec_for_scope(load_home(), scope))
+def telegram_action(action, session="", owner_key="", token=""):
+    action = str(action or "").lower()
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); username = _username_of(home, scope)
+    if not username and not is_owner:
+        raise ValueError("create an account first — your Telegram bot "
+                         "binds to your account home, never a guest home")
+    if action == "status":
+        return {"ok": True, "telegram": telegram_status_for(scope)}
+    if action == "disconnect":
+        with _home_lock:
+            home = load_home(); rec = _tg_rec_for_scope(home, scope)
+            if not rec: return {"ok": True, "telegram": {"connected": False}}
+            try: plain = _tg_decrypt(rec["token_enc"])
+            except Exception: plain = ""
+            _tg_registry(home).pop(str(rec.get("bot_id")), None)
+            save_home(home)
+        if plain:
+            try: _tg_api(plain, "deleteWebhook", {"drop_pending_updates": True})
+            except Exception: pass  # revoked locally regardless; named in UI
+        return {"ok": True, "telegram": {"connected": False}}
+    if action == "relink":
+        with _home_lock:
+            home = load_home(); rec = _tg_rec_for_scope(home, scope)
+            if not rec: raise ValueError("no Telegram bot connected yet")
+            code = secrets.token_urlsafe(9).replace("-", "").replace("_", "")[:12].upper()
+            rec["link_code_hash"] = hashlib.sha256(code.encode()).hexdigest()
+            rec["link_exp"] = _now().timestamp() + 900
+            rec["tg_user_id"] = None
+            save_home(home)
+            return {"ok": True, "telegram": _tg_status(rec, code)}
+    if action != "connect":
+        raise ValueError("unknown telegram action")
+    token = str(token or "").strip()
+    m = _TG_TOKEN_RE.match(token)
+    if not m:
+        raise ValueError("that does not look like a BotFather token "
+                         "(digits, colon, long secret) — paste the whole token")
+    me_bot = _tg_api(token, "getMe")
+    if not isinstance(me_bot, dict) or not me_bot.get("is_bot"):
+        raise ValueError("telegram says that token is not a bot")
+    bot_id = str(me_bot.get("id") or m.group(1))
+    with _home_lock:
+        home = load_home(); reg = _tg_registry(home)
+        existing = reg.get(bot_id)
+        if existing and existing.get("scope") != scope:
+            raise ValueError("that bot is already connected to another "
+                             "Devon account — disconnect it there first")
+        old = _tg_rec_for_scope(home, scope)
+        if old and str(old.get("bot_id")) != bot_id:
+            reg.pop(str(old.get("bot_id")), None)
+        secret = secrets.token_urlsafe(32)
+        code = secrets.token_urlsafe(9).replace("-", "").replace("_", "")[:12].upper()
+        rec = {"scope": scope, "bot_id": bot_id,
+               "bot_username": me_bot.get("username", ""),
+               "token_enc": _tg_encrypt(token), "token_last4": token[-4:],
+               "secret_hash": hashlib.sha256(secret.encode()).hexdigest(),
+               "link_code_hash": hashlib.sha256(code.encode()).hexdigest(),
+               "link_exp": _now().timestamp() + 900,
+               "tg_user_id": (existing or {}).get("tg_user_id"),
+               "created": _stamp(), "last_message": "", "messages": 0,
+               "webhook": "pending"}
+        reg[bot_id] = rec; save_home(home)
+    hook_url = _tg_public_url() + "/api/telegram/webhook/" + bot_id
+    try:
+        _tg_api(token, "setWebhook", {
+            "url": hook_url, "secret_token": secret,
+            "allowed_updates": ["message"], "drop_pending_updates": True})
+        state = "live"
+    except ValueError as e:
+        state = "webhook failed: " + str(e)
+    with _home_lock:
+        home = load_home(); rec = _tg_registry(home).get(bot_id)
+        if rec: rec["webhook"] = state; save_home(home)
+        return {"ok": True, "telegram": _tg_status(rec, code)}
+def telegram_webhook(bot_id, secret, update):
+    """One Telegram update -> that account's Devon. Secret header must
+    match the stored hash; only the linked Telegram user reaches chat."""
+    bot_id = str(bot_id or "")
+    with _home_lock:
+        home = load_home(); rec = _tg_registry(home).get(bot_id)
+        if not rec: raise ValueError("unknown bot")
+        want = rec.get("secret_hash", "")
+        got = hashlib.sha256(str(secret or "").encode()).hexdigest()
+        if not want or not hmac.compare_digest(got, want):
+            raise ValueError("bad webhook secret")
+        scope = rec["scope"]; plain = _tg_decrypt(rec["token_enc"])
+        linked = rec.get("tg_user_id")
+    msg = (update or {}).get("message") or {}
+    frm = msg.get("from") or {}; chat_obj = msg.get("chat") or {}
+    tg_uid = frm.get("id"); tg_chat = chat_obj.get("id")
+    text = str(msg.get("text") or "").strip()
+    if not tg_uid or not tg_chat or not text:
+        return {"ok": True, "ignored": True}
+    def reply(t):
+        for i in range(0, max(len(t), 1), 3900):
+            _tg_api(plain, "sendMessage",
+                    {"chat_id": tg_chat, "text": t[i:i + 3900]})
+    if text.startswith("/start"):
+        parts = text.split(None, 1)
+        code = parts[1].strip().upper() if len(parts) > 1 else ""
+        with _home_lock:
+            home = load_home(); rec = _tg_registry(home).get(bot_id)
+            ok = bool(code and rec and rec.get("link_code_hash")
+                      and hmac.compare_digest(
+                          hashlib.sha256(code.encode()).hexdigest(),
+                          rec["link_code_hash"])
+                      and rec.get("link_exp", 0) > _now().timestamp())
+            if ok:
+                rec["tg_user_id"] = tg_uid; rec["link_code_hash"] = ""
+                save_home(home)
+        reply("Linked ✓ — I'm your Devon, same memory, tasks and chats "
+              "as the web app. Talk to me here." if ok else
+              "This bot belongs to a Devon account. Open Devon → Settings "
+              "→ Telegram, then send /start <your link code> here.")
+        return {"ok": True, "linked": ok}
+    if linked != tg_uid:
+        reply("🔒 This Devon is linked to its owner's Telegram only. "
+              "If that's you, send /start <link code> from Devon → "
+              "Settings → Telegram.")
+        return {"ok": True, "locked": True}
+    if not _rate_ok("tg:" + bot_id + ":" + str(tg_uid), 20, 60):
+        reply("Slow down a moment — rate limit, try again shortly.")
+        return {"ok": True, "rate_limited": True}
+    try: _tg_api(plain, "sendChatAction",
+                 {"chat_id": tg_chat, "action": "typing"})
+    except Exception: pass
+    out = _chat_locked(clean_request(text), text.lower().strip(), scope,
+                       False, "tg" + str((update or {}).get("update_id", "")),
+                       "", "")
+    reply(out.get("reply") or "…")
+    with _home_lock:
+        home = load_home(); rec = _tg_registry(home).get(bot_id)
+        if rec:
+            rec["messages"] = rec.get("messages", 0) + 1
+            rec["last_message"] = _stamp(); save_home(home)
+    return {"ok": True, "replied": True}
+
+
 HTML = r"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8"><script data-navboot>document.documentElement.dataset.boot=(location.hash.replace(/^#\//,"").split("/")[0]||"landing")</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#8b5cf6">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -6618,7 +6845,7 @@ body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
  .arc{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
  .bar{grid-template-columns:40px 40px 40px 40px minmax(0,1fr) auto;padding:7px}
 }
-</style></head><body>
+/* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}html[data-boot="chat"] #page-chat{display:block}html[data-boot="chat"] .page:not(#page-chat){display:none}html[data-boot="search"] #page-search{display:block}html[data-boot="search"] .page:not(#page-search){display:none}html[data-boot="artifacts"] #page-artifacts{display:block}html[data-boot="artifacts"] .page:not(#page-artifacts){display:none}html[data-boot="tasks"] #page-tasks{display:block}html[data-boot="tasks"] .page:not(#page-tasks){display:none}html[data-boot="memory"] #page-memory{display:block}html[data-boot="memory"] .page:not(#page-memory){display:none}html[data-boot="notes"] #page-notes{display:block}html[data-boot="notes"] .page:not(#page-notes){display:none}html[data-boot="settings"] #page-settings{display:block}html[data-boot="settings"] .page:not(#page-settings){display:none}html[data-boot="account"] #page-account{display:block}html[data-boot="account"] .page:not(#page-account){display:none}html[data-boot="browser"] #page-browser{display:block}html[data-boot="browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}</style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
@@ -6750,7 +6977,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><input id="newnote" placeholder="Write a note…" style="flex:1;padding:10px" aria-label="Write a note">
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
 <section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
-<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section></section>
+<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
 <section class="page" id="page-account"><section class="card"><h2>Account</h2>
 <div class="acct" id="acct"></div><div id="devices"></div>
 <p class="muted">Guest home, chats, memory and artifacts migrate into your account when you register — nothing is lost.</p>
@@ -6977,7 +7204,7 @@ function render(st){if(!st)return;lastState=st;applySettings(st);renderJudgeRun(
    Math.min(selK[1]??n.value.length,n.value.length))}catch(e){}}
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  account=st.account||null;
- renderArtifacts(st); renderNotes(st); renderSettings(st);
+ renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderTelegram)renderTelegram(st.telegram);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  account=st.account||null;
@@ -8203,11 +8430,121 @@ showPage=function(name,fromHash){
  _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
- const page=(location.hash||"#/landing").replace(/^#\//,"");
+ const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
  if(page!==curPage||!Object.hasOwn(PAGES,page))showPage(page,true)});
 if(location.hash&&location.hash!=="#/landing")
- showPage(location.hash.replace(/^#\//,""),true);
+ showPage(location.hash.replace(/^#\//,"").split("/")[0],true);
 else document.body.dataset.scene="landing";
+
+
+// --- Seamless navigation + Telegram connector (nav-seamless-v1) ---
+// ChatGPT-grade: instant scene switches, real back/forward, chat deep
+// links (#/chat/<id>), per-page scroll restore, focus lands where work
+// starts, shortcuts, edge-swipe drawer. Purple design untouched.
+const pageScroll={};let _navFromHash=false;
+function hashRoute(){const raw=(location.hash||"#/landing").replace(/^#\//,"");
+ const parts=raw.split("/");return{page:parts[0]||"landing",chatId:parts[1]||""}}
+const _showPageSeamless=showPage;
+showPage=function(name,fromHash){
+ if(!Object.hasOwn(PAGES,name))name="landing";
+ if(curPage&&curPage!==name){const _op=document.getElementById("page-"+curPage);if(_op)pageScroll[curPage]=_op.scrollTop}
+ _navFromHash=!!fromHash;
+ _showPageSeamless(name,true);
+ const target=name==="chat"&&activeChat?"#/chat/"+activeChat:"#/"+name;
+ if(!fromHash&&location.hash!==target)history.pushState(null,"",target);
+ requestAnimationFrame(()=>{
+  if(name==="chat"){if(chatPinned)pinChat();
+   else if(pageScroll.chatChat!==undefined)chatEl.scrollTop=pageScroll.chatChat;
+   if(matchMedia("(pointer:fine)").matches)q.focus({preventScroll:true})}
+  else{const _np=document.getElementById("page-"+name);if(_np)_np.scrollTo({top:pageScroll[name]||0,behavior:"instant"});
+   const h=document.querySelector("#page-"+name+" h2");
+   if(h&&document.activeElement&&document.activeElement.closest("#sidebar,#tabbar")){
+    h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}})};
+chatEl.addEventListener("scroll",()=>{pageScroll.chatChat=chatEl.scrollTop},{passive:true});
+document.querySelectorAll(".page").forEach(pg=>pg.addEventListener("scroll",()=>{if(pg.classList.contains("active"))pageScroll[pg.id.replace("page-","")]=pg.scrollTop},{passive:true}));
+window.addEventListener("hashchange",()=>{
+ const r=hashRoute();
+ if(r.page==="chat"&&r.chatId&&r.chatId!==activeChat){selectChat(r.chatId);return}
+ if(r.page!==curPage)showPage(r.page,true)});
+const _selectChatSeamless=selectChat;
+selectChat=async function(id){await _selectChatSeamless(id);
+ if(location.hash!=="#/chat/"+id)history.pushState(null,"","#/chat/"+id)};
+document.getElementById("backbtn").textContent="← Back";
+document.getElementById("backbtn").onclick=()=>{
+ if(history.length>1)history.back();else showPage("landing")};
+document.addEventListener("keydown",e=>{
+ if(imeKey(e))return;
+ const mod=e.ctrlKey||e.metaKey;
+ if(mod&&e.shiftKey&&e.key.toLowerCase()==="o"){e.preventDefault();
+  document.getElementById("nav-new").click();return}
+ if(e.altKey&&/^[1-9]$/.test(e.key)){e.preventDefault();
+  const pages=["landing","chat","search","artifacts","tasks","memory","notes","settings","account"];
+  showPage(pages[+e.key-1]);return}
+ if(e.key==="Escape"&&document.getElementById("sidebar").classList.contains("open"))
+  closeDrawer()});
+let _touchX=null,_touchY=null;
+document.addEventListener("touchstart",e=>{const t=e.touches[0];
+ _touchX=t.clientX;_touchY=t.clientY},{passive:true});
+document.addEventListener("touchend",e=>{if(_touchX===null)return;
+ const t=e.changedTouches[0],dx=t.clientX-_touchX,dy=Math.abs(t.clientY-_touchY);
+ const open=document.getElementById("sidebar").classList.contains("open");
+ if(dy<60&&_touchX<28&&dx>64&&!open)openDrawer();
+ else if(dy<60&&open&&dx<-64)closeDrawer();
+ _touchX=null},{passive:true});
+// Telegram connector card (Settings)
+let _tgSig="";
+window.renderTelegram=function(tg){
+ const el=document.getElementById("connectors");if(!el)return;
+ tg=tg||(lastState&&lastState.telegram)||{connected:false};
+ const sig=JSON.stringify(tg);
+ const typed=(document.getElementById("tg-token")||{}).value||"";
+ if(sig===_tgSig&&el.innerHTML)return;_tgSig=sig;
+ if(!account&&!(lastState&&lastState.scope==="owner")){
+  el.innerHTML='<p class="muted">✈️ <b>Telegram</b> — talk to your Devon from your own bot. '
+  +'Create an account first (Account page) so the bot binds to your home, then connect here.</p>'
+  +'<div class="rowbtns"><button class="mini" type="button" onclick="showPage(\'account\')">Create account →</button></div>';return}
+ if(tg.connected){
+  el.innerHTML='<p>✈️ <b>Telegram connected</b> — <a href="https://t.me/'+esc(tg.bot_username)
+  +'" target="_blank" rel="noopener">@'+esc(tg.bot_username)+'</a> · token '+esc(tg.token_masked)
+  +' · webhook '+esc(tg.webhook||"")+'</p>'
+  +'<p class="muted">'+(tg.linked?"Linked to your Telegram ✓ — same memory, tasks and chats as here."
+    :"Not linked yet: tap New link code, open your bot, send <b>/start &lt;code&gt;</b>.")
+  +(tg.messages?" · "+tg.messages+" message(s)"+(tg.last_message?", last "+esc(tg.last_message):""):"")+'</p>'
+  +'<div class="rowbtns"><button class="mini" id="tg-relink" type="button">New link code</button>'
+  +'<button class="mini" id="tg-disconnect" type="button">Disconnect bot</button></div>'
+  +'<p class="muted" id="tg-msg"></p>';
+ }else{
+  el.innerHTML='<p>✈️ <b>Telegram</b> — your own bot, your Devon. '
+  +'1) Open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, send <b>/newbot</b>, name it. '
+  +'2) Paste the token BotFather gives you. 3) Send your bot the link code we show. '
+  +'Token is encrypted on the server, never shown again.</p>'
+  +'<div class="rowbtns"><input id="tg-token" type="password" autocomplete="off" '
+  +'placeholder="123456789:AA… BotFather token" aria-label="Telegram bot token" style="flex:1;padding:10px;min-width:180px">'
+  +'<button class="mini" id="tg-connect" type="button">Connect bot</button></div>'
+  +'<p class="muted" id="tg-msg"></p>';
+  const inp=document.getElementById("tg-token");if(typed)inp.value=typed;
+ }
+ const msg=t=>{const m=document.getElementById("tg-msg");if(m)m.innerHTML=t};
+ const showCode=d=>{const c=d.telegram&&d.telegram.link_code;
+  _tgSig="";renderTelegram(d.telegram);
+  if(c)msg('Link code (15 min): <b>'+esc(c)+'</b> — open <a href="https://t.me/'
+   +esc(d.telegram.bot_username)+'" target="_blank" rel="noopener">@'+esc(d.telegram.bot_username)
+   +'</a> and send <b>/start '+esc(c)+'</b>')};
+ const cb=document.getElementById("tg-connect");
+ if(cb)cb.onclick=async()=>{const inp=document.getElementById("tg-token");
+  const tok=inp.value.trim();if(!tok){msg("Paste your BotFather token first.");return}
+  cb.disabled=true;msg("Validating with Telegram…");
+  try{const d=await apiPost("/api/telegram",{action:"connect",token:tok});
+   inp.value="";showCode(d);toast("Telegram bot connected ✈️")}
+  catch(e){msg(esc(e.message))}finally{cb.disabled=false}};
+ const rb=document.getElementById("tg-relink");
+ if(rb)rb.onclick=async()=>{try{showCode(await apiPost("/api/telegram",{action:"relink"}))}
+  catch(e){msg(esc(e.message))}};
+ const db=document.getElementById("tg-disconnect");
+ if(db)db.onclick=async()=>{if(!confirm("Disconnect your Telegram bot? Devon stops answering there; your home stays."))return;
+  try{const d=await apiPost("/api/telegram",{action:"disconnect"});
+   _tgSig="";renderTelegram(d.telegram);toast("Telegram disconnected")}
+  catch(e){msg(esc(e.message))}}};
 
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
@@ -8217,7 +8554,7 @@ else document.body.dataset.scene="landing";
  render(st);showStateChat(st);
  if(!st.account&&!_devTried&&localStorage.getItem("devon-recognize")!=="off"){_devTried=true;recognizeDevice(false)}
  if(location.hash&&location.hash!=="#/landing")
-  showPage(location.hash.replace(/^#\//,""),true);
+  showPage(location.hash.replace(/^#\//,"").split("/")[0],true);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 </script>
 </body></html>
@@ -8281,7 +8618,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13",
-                             "system_organs": "schedules+goals+calendar+import+activity-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "system_organs": "schedules+goals+calendar+import+activity-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm","background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -8344,7 +8681,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/telegram": (20, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -8447,6 +8784,15 @@ class H(BaseHTTPRequestHandler):
                     self.headers.get("x-devon-automation-key", ""),
                     d.get("nonce", ""), d.get("session"))
                 self._json(code, out)
+            elif path == "/api/telegram":
+                self._json(200, telegram_action(d.get("action", ""),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("token", "")))
+            elif path.startswith("/api/telegram/webhook/"):
+                self._json(200, telegram_webhook(
+                    path.rsplit("/", 1)[-1],
+                    self.headers.get("x-telegram-bot-api-secret-token", ""), d))
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
