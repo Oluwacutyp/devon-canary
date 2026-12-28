@@ -6562,27 +6562,30 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 </div></div></div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let _compEndAt=0,_compEndWall=0,_compEndTarget=null,_compEndId="",_compEndSig="";
+let _compEndAt=0,_compEndWall=0,_compEndTarget=null,_compEndId="",_compEndSig="";const _imeSpent=new WeakMap();let _compGen=0;
 const _imeSig=t=>t?[t.tagName||"",t.type||"",t.name||"",t.placeholder||"",t.getAttribute?t.getAttribute("aria-label")||"":""].join("|"):"";
 const _imeMemo=new WeakMap();
 const imeKey=(e,now)=>{if(!e)return false;if(_imeMemo.has(e))return _imeMemo.get(e);
  let r=!!(e.isComposing||e.keyCode===229);
- if(r&&(e.key==="Enter"||e.key==="Escape")){_compEndTarget=null;_compEndId="";_compEndSig=""}
+ if(r&&(e.key==="Enter"||e.key==="Escape")&&(!_compEndTarget||e.target===_compEndTarget)){_compEndTarget=null;_compEndId="";_compEndSig=""}
  if(!r&&(e.key==="Enter"||e.key==="Escape")&&_compEndTarget){
   const d=now!==undefined?now-_compEndAt
    :(e.timeStamp&&_compEndAt?e.timeStamp-_compEndAt:Date.now()-_compEndWall);
   const detached=!document.contains||!document.contains(_compEndTarget);
   const strong=_compEndSig.split("|").slice(2).join("");
   const same=e.target===_compEndTarget||(detached&&e.target&&(_compEndId?e.target.id===_compEndId&&(!strong||_imeSig(e.target)===_compEndSig):!!strong&&_imeSig(e.target)===_compEndSig));
-  if(same&&d>=0&&d<=50){r=true;_compEndTarget=null;_compEndId="";_compEndSig=""}}
+  if(same&&d>=0&&d<=50&&!(e.target&&_imeSpent.get(e.target)===_compGen)){r=true;
+   if(e.target===_compEndTarget){_compEndTarget=null;_compEndId="";_compEndSig=""}
+   else if(e.target)_imeSpent.set(e.target,_compGen)}}
  _imeMemo.set(e,r);return r};
 const ambigErr=e=>!!e&&(/took too long/.test(e.message||"")||e.name==="TypeError"||e.name==="AbortError"||e.name==="SyntaxError"||/failed to fetch|network|load failed/i.test(e.message||""));
-const awayWatch=btn=>{let away=false,lastOther=null;const h=e=>{let back=e.target===btn||(btn.contains&&e.target&&btn.contains(e.target));if(!back&&e.clientX!==undefined&&btn.getBoundingClientRect){const r=btn.getBoundingClientRect();back=r.width>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom&&e.target&&e.target.contains&&e.target.contains(btn)}away=!back;if(away){if(e.target&&e.target!==document.body&&e.target!==document.documentElement)lastOther=e.target}else lastOther=null};document.addEventListener("pointerdown",h,true);document.addEventListener("focusin",h,true);return{get away(){return away},get lastOther(){return lastOther},stop:()=>{document.removeEventListener("pointerdown",h,true);document.removeEventListener("focusin",h,true)}}};
-document.addEventListener("compositionend",e=>{_compEndAt=e.timeStamp||0;_compEndWall=Date.now();_compEndTarget=e.target;_compEndId=(e.target&&e.target.id)||"";_compEndSig=_imeSig(e.target)},true);
-document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!=="Escape"&&!e.isComposing&&!["Shift","Control","Alt","Meta","CapsLock"].includes(e.key)){_compEndTarget=null;_compEndId="";_compEndSig=""}},true);
-const normTitle=t=>[...String(t||"").trim().replace(/\s+/g," ")].slice(0,90).join("");
+const awayWatch=btn=>{let away=false,lastOther=null;const foc=t=>{if(!t)return null;if(t.closest){const c=t.closest("button,a,input,textarea,select,summary,[tabindex]");if(c)return c}return(/^(BUTTON|A|INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(t.tagName||"")||(typeof t.tabIndex==="number"&&t.tabIndex>=0)||(t.dataset&&Object.keys(t.dataset).some(k=>k.startsWith("art"))))?t:null};const h=e=>{let back=e.target===btn||(btn.contains&&e.target&&btn.contains(e.target));if(!back&&e.clientX!==undefined&&btn.getBoundingClientRect){const r=btn.getBoundingClientRect();back=r.width>0&&r.height>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom&&e.target&&e.target.contains&&e.target.contains(btn)}away=!back;if(away){const f=foc(e.target);if(f)lastOther=f}else lastOther=null};const sc=e=>{if(e&&e.clientX!==undefined&&btn.getBoundingClientRect){const r=btn.getBoundingClientRect();if(r.width>0&&r.height>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return}away=true};const kh=e=>{if((e.target===document.body||e.target===document.documentElement)&&["PageUp","PageDown","Home","End","ArrowUp","ArrowDown"," "].includes(e.key))away=true};document.addEventListener("pointerdown",h,true);document.addEventListener("focusin",h,true);document.addEventListener("wheel",sc,{capture:true,passive:true});document.addEventListener("touchmove",sc,{capture:true,passive:true});document.addEventListener("keydown",kh,true);return{get away(){return away},get lastOther(){return lastOther},stop:()=>{document.removeEventListener("pointerdown",h,true);document.removeEventListener("focusin",h,true);document.removeEventListener("wheel",sc,true);document.removeEventListener("touchmove",sc,true);document.removeEventListener("keydown",kh,true)}}};
+document.addEventListener("compositionend",e=>{_compEndAt=e.timeStamp||0;_compEndWall=Date.now();_compEndTarget=e.target;_compEndId=(e.target&&e.target.id)||"";_compEndSig=_imeSig(e.target);_compGen++},true);
+document.addEventListener("keydown",e=>{if(e.target===_compEndTarget&&e.key!=="Enter"&&e.key!=="Escape"&&!e.isComposing&&!["Shift","Control","Alt","Meta","CapsLock"].includes(e.key)){_compEndTarget=null;_compEndId="";_compEndSig=""}},true);
+const normTitle=t=>[...String(t||"").replace(/[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\u001c-\u001f\u0085]+/g," ").replace(/^ +| +$/g,"")].slice(0,90).join("");
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
-let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null,_acctGen=0;
+let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null,_acctGen=0,_lastAuthAction="";
+const acctRel=(name0,sid0)=>account===name0&&sid===sid0?"same":account&&name0&&account===name0?"same":"changed";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
  tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser"};
@@ -6886,7 +6889,7 @@ async function authGoInner(action){_recSeq++;if(inflight){toast("Wait for Devon 
    sid=d.state.session||"";localStorage.setItem("devon-sid",sid)}
   else{sid=d.session;localStorage.setItem("devon-auth",sid);
    localStorage.removeItem("devon-recognize")}
-  _acctGen++;render(d.state);showStateChat(d.state);scrollToChat(true);
+  _lastAuthAction=action;_acctGen++;render(d.state);showStateChat(d.state);scrollToChat(true);
   if(devBindWarn||(body.device_pub&&!d.device_bound))
    toast("Logged in, but this phone was NOT bound — tap Bind this phone on the Account page.");
   add((action==="logout"||action==="logout_all")?"Logged out — you're a guest again. Your account chats are safe."
@@ -7047,20 +7050,23 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
-  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);const acct0=String(account)+"|"+sid;
+  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);const acct0=String(account)+"|"+sid,name0=account,sid0=sid;
    try{await apiPost("/api/artifacts",{action:"create",title:[...text].slice(0,60).join(""),content:text,kind:"reply"});
-    sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";if(!aw.away&&document.activeElement===document.body)sv.focus()}
+    sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";if(acctRel(name0,sid0)==="changed")toast("Saved in the original account — account changed while saving.");if(!aw.away&&document.activeElement===document.body)sv.focus()}
    catch(e){
     if(ambigErr(e)){toast("Save may have landed — checking before you retry…");const ok=await refreshState();
-     const sameAcct=String(account)+"|"+sid===acct0;
-     const found=ok&&sameAcct&&lastState&&(lastState.artifacts||[]).some(a=>a.kind==="reply"&&(a.title===text.slice(0,60)||a.title===[...text].slice(0,60).join(""))&&a.content===[...text].slice(0,20000).join(""));
+     const rel=acctRel(name0,sid0),sameAcct=rel!=="changed";
+     const sentTitle=[...text].slice(0,60).join(""),sentContent=[...text].slice(0,20000).join("");
+     const found=ok&&sameAcct&&lastState&&(lastState.artifacts||[]).some(a=>a.kind==="reply"&&a.title===sentTitle&&a.content===sentContent);
+     const otherKind=ok&&sameAcct&&lastState&&(lastState.artifacts||[]).some(a=>a.kind!=="reply"&&a.content===sentContent);
+     const otherTitle=ok&&sameAcct&&lastState&&(lastState.artifacts||[]).some(a=>a.kind==="reply"&&a.title!==sentTitle&&a.content===sentContent);
      const beyond=ok&&sameAcct&&lastState&&lastState.counts&&lastState.counts.artifacts>(lastState.artifacts||[]).length;
      if(found){sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";
       toast("It landed — saved ✓")}
      else{sv.disabled=false;
-      toast(!ok?"Refresh failed — check your connection before saving again.":!sameAcct?"Account changed while saving — check Artifacts in the original account before saving again.":beyond?"Not in the visible list — it may be beyond it (full or pinned list); saving again will not duplicate it.":"Not visible in Artifacts — saving again will not duplicate it.")}}
+      toast(!ok?"Refresh failed — check your connection before saving again.":!sameAcct?"Account changed while saving — check Artifacts in the original account before saving again.":otherTitle?"That text is saved under another title — saving again adds another copy.":otherKind?"That text is saved under another kind — saving again adds a reply copy.":beyond?"Not in the visible list — it may be beyond it (full or pinned list); check Artifacts before saving again.":"Not visible in Artifacts — saving again will not duplicate it.")}}
     else{sv.disabled=false;toast("Save failed: "+e.message)}
-    if(!aw.away&&document.activeElement===document.body)sv.focus()}
+    if(document.activeElement===document.body&&(!aw.away||!aw.lastOther))sv.focus({preventScroll:aw.away})}
    finally{aw.stop()}};row.appendChild(sv);
   d.appendChild(row)}
 const _add=add;
@@ -7297,20 +7303,27 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   openArtifacts.delete(b.dataset.artclose);
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
- const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;const acct0=String(account)+"|"+sid;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
+ const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;const acct0=String(account)+"|"+sid,name0=account,sid0=sid;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
   window._artBusy=true;b.disabled=true;const aw=awayWatch(b);
   const refocus=()=>{const ae=document.activeElement;
-   if(aw.away){const lo=aw.lastOther;if(lo&&lo.dataset&&(ae===document.body||!document.contains(ae))){for(const k of["artpin","artdel","artren","artdl","artcont","artclose"]){if(lo.dataset[k]){const n=el.querySelector("[data-"+k+'="'+escSel(lo.dataset[k])+'"]');if(n){n.focus();break}}}}return}
+   if(aw.away){const lo=aw.lastOther;if(!lo&&(ae===document.body||!document.contains(ae))){const n=focusSel?el.querySelector(focusSel):null;if(n)n.focus({preventScroll:true});else{const as=document.getElementById("artsearch");if(as)as.focus({preventScroll:true})}}
+    if(lo&&(ae===document.body||!document.contains(ae))){let done=false;const artRel=lo.id==="artsearch"||(lo.dataset&&(lo.dataset.artid||Object.keys(lo.dataset).some(k=>k.startsWith("art"))))||lo.tagName==="SUMMARY";
+     if(lo.id==="artsearch"){const n=document.getElementById("artsearch");if(n){n.focus();done=true}}
+     if(!done&&lo.dataset)for(const k of["artpin","artdel","artren","artdl","artcont","artclose"]){if(lo.dataset[k]){const n=el.querySelector("[data-"+k+'="'+escSel(lo.dataset[k])+'"]');if(n){n.focus();done=true;break}}}
+     if(!done&&lo.tagName==="SUMMARY"&&lo.parentElement&&lo.parentElement.dataset&&lo.parentElement.dataset.artid){const d=el.querySelector('details[data-artid="'+escSel(lo.parentElement.dataset.artid)+'"] summary');if(d){d.focus();done=true}}
+     if(!done&&lo.tagName==="DETAILS"&&lo.dataset&&lo.dataset.artid){const d=el.querySelector('details[data-artid="'+escSel(lo.dataset.artid)+'"] summary');if(d){d.focus();done=true}}
+     if(!done&&document.contains(lo)&&lo.focus){lo.focus({preventScroll:true});done=true}
+     if(!done&&artRel){const as=document.getElementById("artsearch");if(as)as.focus()}}return}
    if(ae===document.body||ae===b||!document.contains(ae)){
     const n=focusSel?el.querySelector(focusSel):null;
     if(n)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}};
   try{await apiPost("/api/artifacts",body);
-   if(String(account)+"|"+sid!==acct0){toast("Account changed — that change landed in the original account.");return false}
+   if(acctRel(name0,sid0)==="changed"){toast("Account changed — that change landed in the original account.");return false}
    refocus();return true}
   catch(e){b.disabled=false;
    if(ambigErr(e)){toast("That may have landed — checking before you retry…");
     const ok=await refreshState();
-    const sameAcct=String(account)+"|"+sid===acct0;
+    const sameAcct=acctRel(name0,sid0)!=="changed";
     const landed=ok&&sameAcct&&verify?verify(lastState,beforeN):null;
     toast(!ok?"Refresh failed — check your connection before retrying."
      :!sameAcct?"Account changed — check the artifact in the original account before retrying."
@@ -7318,7 +7331,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
      :landed===false?"It did not land — safe to retry."
      :"Refreshed — check the artifact before retrying.");
     refocus()}
-   else{toast(e.message);if(!aw.away&&document.activeElement===document.body&&document.contains(b))b.focus()}
+   else{toast(e.message);if(aw.away)refocus();else if(document.activeElement===document.body&&document.contains(b))b.focus()}
    return false}
   finally{aw.stop();window._artBusy=false}};
  el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>{
@@ -7330,7 +7343,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
  el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=async()=>{
   const cur=((lastState.artifacts||[]).find(x=>String(x.id)===b.dataset.artren)||{}).title||"";
   const t=prompt("Rename artifact:",cur);if(t===null)return;
-  const nt=normTitle(t),over=[...t.trim().replace(/\s+/g," ")].length>90;
+  const nt=normTitle(t),over=[...t.replace(/[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\u001c-\u001f\u0085]+/g," ").replace(/^ +| +$/g,"")].length>90;
   if(!nt){toast("Rename needs a title — kept the old one.");return}
   if(nt===normTitle(cur)){if(over)toast("Title is already at the 90-character limit — kept it.");return}
   const ok=await artGo(b,{action:"rename",artifact_id:b.dataset.artren,title:nt},
@@ -7723,9 +7736,9 @@ document.getElementById("accountbtn").onclick=()=>showPage("account");
 document.getElementById("heroform").addEventListener("submit",async e=>{e.preventDefault();
  const v=document.getElementById("herojob").value.trim();if(!v)return;if(inflight){toast("Devon is on a job — your hero job is kept, tap Finish it when she is free.");return}
  const fb=document.getElementById("finishit");fb.disabled=true;fb.textContent="Working…";
- const hj0=document.getElementById("herojob"),seq0=hj0.dataset.touchedSeq||"0";
- try{const r=await send(v);const hj=document.getElementById("herojob");if(r&&hj.value.trim()===v&&(hj.dataset.touchedSeq||"0")===seq0)delete hj.dataset.touched}finally{fb.disabled=false;fb.textContent="Finish it →"}});
-document.getElementById("herojob").addEventListener("input",e=>{e.target.dataset.touched="1";e.target.dataset.touchedSeq=String((+e.target.dataset.touchedSeq||0)+1)});
+ const hj0=document.getElementById("herojob"),seq0=window._heroSeq||0;
+ try{const r=await send(v);const hj=document.getElementById("herojob");if(r&&hj===hj0&&hj.value.trim()===v&&(window._heroSeq||0)===seq0)delete hj.dataset.touched}finally{fb.disabled=false;fb.textContent="Finish it →"}});
+document.getElementById("herojob").addEventListener("input",e=>{e.target.dataset.touched="1";window._heroSeq=(window._heroSeq||0)+1;e.target.dataset.touchedSeq=String(window._heroSeq)});
 document.getElementById("herojob").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e))e.preventDefault()});
 window.heroExample=b=>{const hj=document.getElementById("herojob");const hv=hj.value.trim();const ex=[...document.querySelectorAll("[data-hero]")].map(x=>x.dataset.hero);const refused=authBusy||chatsBusy||(inflight&&sendQueue.length>=3);if(!refused&&(!hv||(!hj.dataset.touched&&(ex.includes(hv)||hv===(hj.defaultValue||"").trim()))))hj.value=b.dataset.hero;send(b.dataset.hero)};
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
@@ -8038,7 +8051,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13",
                              "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":

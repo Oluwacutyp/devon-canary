@@ -25,7 +25,7 @@ _compEndAt=2000;_compEndTarget=noid;_compEndId="";_compEndSig=_imeSig(noid);
 assert.strictEqual(imeKey({key:"Enter",target:noidBad},2010),false);
 assert.strictEqual(imeKey({key:"Enter",target:noid2},2020),true);
 // away: return-click coordinates on disabled button clear away; lastOther tracked
-const btn={getBoundingClientRect:()=>({left:10,right:110,top:10,bottom:50,width:100})};
+const btn={getBoundingClientRect:()=>({left:10,right:110,top:10,bottom:50,width:100,height:40})};
 const other={dataset:{artpin:"a1"}};const aw=awayWatch(btn);
 _ls.pointerdown({target:other,clientX:500,clientY:500});assert.strictEqual(aw.away,true);assert.strictEqual(aw.lastOther,other);
 _ls.pointerdown({target:{contains:t=>false},clientX:50,clientY:30});assert.strictEqual(aw.away,true);
