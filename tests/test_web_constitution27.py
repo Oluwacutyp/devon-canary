@@ -18,9 +18,9 @@ global.navigator={locks:{request:(name,fn)=>{_lockNames.push(name);
 class Web27(unittest.TestCase):
  def test_seq_window10_replay_floor(self):
   self.assertIn("d.seq>_now+10000000",SRC)
-  self.assertIn("d.seq<_now-30000000",SRC)
+  self.assertIn("d.seq<=_now-30000000",SRC)  # web31 boundary
   self.assertIn("_cur.t-_t<=10000000",SRC)
-  self.assertIn("const C='devon-v12';",SRC)
+  self.assertIn("const C='devon-v13';",SRC)
   self.assertNotIn("60000000",SRC)
   self.assertIn("devon-bk-clear",SRC)
   self.assertIn("stale tab never re-claims SW",SRC)
@@ -38,10 +38,14 @@ class Web27(unittest.TestCase):
   try:
    # tmp home: state anchor skipped (test isolation preserved)
    self.assertIsNone(app._sunset_state_anchor())
-   # non-tmp home: state anchor resolves under XDG_STATE_HOME/devon
+   # non-tmp home: XDG_STATE_HOME in tmp is not a real twin (web31)
    fake=os.path.join(os.path.expanduser("~"),"devon-web27-home.json")
+   self.assertIsNone(app._sunset_state_anchor(fake))
+   os.environ["XDG_STATE_HOME"]=os.path.join(
+       os.path.expanduser("~"),".local","state")
    self.assertEqual(app._sunset_state_anchor(fake),
-                    os.path.join(os.path.realpath(state),"devon"))
+                    os.path.join(os.path.expanduser("~"),
+                                 ".local","state","devon"))
    os.environ["DEVON_SUNSET_ANCHOR_DIR"]="off"
    self.assertIsNone(app._sunset_anchor(fake))
    self.assertIsNone(app._sunset_state_anchor(fake))

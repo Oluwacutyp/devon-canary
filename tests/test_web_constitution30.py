@@ -17,8 +17,8 @@ global.navigator={}; // no Web Locks: bakery path
 class Web30(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-borncap+sunset-cachetwin+sw-replay30-v30",SRC)
-  self.assertIn("const C='devon-v12';",SRC)
-  self.assertIn("d.seq<_now-30000000",SRC)
+  self.assertIn("const C='devon-v13';",SRC)
+  self.assertIn("d.seq<=_now-30000000",SRC)
   self.assertIn("_sunset_cache_anchor",SRC)
   self.assertIn("_sunset_tmp_anchor",SRC)
  def test_cache_twin_anchor(self):

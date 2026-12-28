@@ -1788,6 +1788,9 @@ def _sunset_state_anchor(home=None):
         base = os.path.join(os.path.expanduser("~"), ".local", "state")
     d = os.path.realpath(os.path.join(base, "devon"))
     if os.path.exists(d) and not os.path.isdir(d): return None
+    if d == tmp or d.startswith(tmp + os.sep) \
+            or d.startswith("/tmp/") \
+            or d.startswith("/private/tmp/"): return None  # XDG in tmp: not a real twin
     return d
 def _sunset_default_state_anchor(home=None):
     # XDG-independent twin of the state anchor: prune+move with a
@@ -1802,6 +1805,9 @@ def _sunset_default_state_anchor(home=None):
     d = os.path.realpath(os.path.join(os.path.expanduser("~"),
                                       ".local", "state", "devon"))
     if os.path.exists(d) and not os.path.isdir(d): return None
+    if d == tmp or d.startswith(tmp + os.sep) \
+            or d.startswith("/tmp/") \
+            or d.startswith("/private/tmp/"): return None  # ~ in tmp: not a real twin
     return d
 def _sunset_config_anchor(home=None):
     # Third twin under ~/.config: state+default share ~/.local, one
@@ -1816,6 +1822,9 @@ def _sunset_config_anchor(home=None):
     d = os.path.realpath(os.path.join(os.path.expanduser("~"),
                                       ".config", "devon"))
     if os.path.exists(d) and not os.path.isdir(d): return None
+    if d == tmp or d.startswith(tmp + os.sep) \
+            or d.startswith("/tmp/") \
+            or d.startswith("/private/tmp/"): return None  # ~ in tmp: not a real twin
     return d
 def _sunset_cache_anchor(home=None):
     # Fourth twin under ~/.cache: state/default share ~/.local and
@@ -1839,16 +1848,70 @@ def _sunset_cache_anchor(home=None):
                _sunset_default_state_anchor(home),
                _sunset_config_anchor(home)}
     if d in _others: return None
-    if (d == tmp or d.startswith(tmp + os.sep)) \
-            and not _sunset_explicit_real(): return None
+    if d == tmp or d.startswith(tmp + os.sep) \
+            or d.startswith("/tmp/") \
+            or d.startswith("/private/tmp/"): return None  # XDG in tmp: not a real twin
     return d
+def _sunset_tmp_anchors():
+    # Deterministic tmp twins: explicit tmp anchor + env removal
+    # must still find a marker on this machine (tmp clean loses
+    # all, named residual). TMPDIR-relative alone misses when
+    # TMPDIR changes with the env removal, so fixed /tmp (and
+    # /private/tmp) candidates ride along, each with a uid-suffixed
+    # sibling a planted unwritable dir cannot DoS. Read always;
+    # written only with explicit anchor, counted only owner-ok.
+    if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return []
+    out = []
+    for base in (tempfile.gettempdir(), "/tmp", "/private/tmp"):
+        base = os.path.realpath(base)
+        for name in ("devon-sunset-anchor",
+                     "devon-sunset-anchor-%d" % os.getuid()):
+            d = os.path.join(base, name)
+            if d not in out: out.append(d)
+    return out
 def _sunset_tmp_anchor():
-    # Deterministic tmp twin: explicit tmp anchor + env removal must
-    # still find a marker on this machine (tmp clean loses both,
-    # named residual). Read always; written only with explicit anchor.
-    if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return None
-    return os.path.join(os.path.realpath(tempfile.gettempdir()),
-                        "devon-sunset-anchor")
+    a = _sunset_tmp_anchors()
+    return a[0] if a else None
+def _sunset_tmp_owner_ok(d):
+    # A pre-planted dir owned by someone else must not count toward
+    # the prune quorum (and we never write into it).
+    try:
+        st = os.lstat(d)
+    except OSError:
+        return True  # absent: mkdir creates ours
+    import stat as _stat
+    return _stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid()
+def _sunset_independent_twins(dirs, home=None):
+    # Twins sharing an ancestor below the user home are one failure
+    # domain: .local/.config/.cache all symlinked to one target
+    # orphan together on a single rename+recreate. Independent =
+    # common prefix is the home dir or an ancestor of it.
+    home = os.path.realpath(home or os.path.expanduser("~"))
+    def _inos(d):
+        # Dir + ancestors below home by inode: bind mounts alias
+        # without changing realpath, so path comparison alone
+        # counts one failure domain twice.
+        out = set(); cur = d
+        while cur != home and cur != os.path.dirname(cur):
+            try:
+                st = os.stat(cur); out.add((st.st_dev, st.st_ino))
+            except OSError: pass
+            if not cur.startswith(home + os.sep): break
+            cur = os.path.dirname(cur)
+        return out
+    chosen = []; chosen_inos = []
+    for d in dirs:
+        d = os.path.realpath(d)
+        if d in chosen: continue
+        inos = _inos(d); ok = True
+        for c, ci in zip(chosen, chosen_inos):
+            common = os.path.commonpath([d, c])
+            if not (common == home
+                    or home.startswith(common + os.sep)):
+                ok = False; break
+            if inos & ci: ok = False; break  # bind alias
+        if ok: chosen.append(d); chosen_inos.append(inos)
+    return chosen
 def _sunset_anchor_dirs(home=None):
     return [a for a in (_sunset_anchor(home), _sunset_state_anchor(home),
                         _sunset_default_state_anchor(home),
@@ -1901,10 +1964,11 @@ def _sunset_paths(home_key=None, for_read=False):
         if cache_anchor:
             paths.append(os.path.join(cache_anchor,
                                       ".devon-legacy-sunset-" + k))
-        if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip() \
-                and _sunset_tmp_anchor():
-            paths.append(os.path.join(_sunset_tmp_anchor(),
-                                      ".devon-legacy-sunset-" + k))
+        if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip():
+            for _ta in _sunset_tmp_anchors():
+                if _sunset_tmp_owner_ok(_ta):
+                    paths.append(os.path.join(
+                        _ta, ".devon-legacy-sunset-" + k))
         if for_read:
             # Tmp restore must still FIND anchors written at a real
             # home (read-only here; record never writes via these).
@@ -1912,11 +1976,13 @@ def _sunset_paths(home_key=None, for_read=False):
                        _sunset_default_state_anchor(
                            os.path.expanduser("~")),
                        _sunset_config_anchor(os.path.expanduser("~")),
-                       _sunset_cache_anchor(os.path.expanduser("~")),
-                       _sunset_tmp_anchor()):
+                       _sunset_cache_anchor(os.path.expanduser("~"))):
                 if _a:
                     paths.append(os.path.join(
                         _a, ".devon-legacy-sunset-" + k))
+            for _ta in _sunset_tmp_anchors():
+                paths.append(os.path.join(
+                    _ta, ".devon-legacy-sunset-" + k))
     return list(dict.fromkeys(paths))
 def _sunset_sidecar(home_key=None):
     import stat as _stat
@@ -1930,7 +1996,7 @@ def _record_sunset(home_key=None):
     # Returns how many sidecars were durably recorded. Never truncates
     # a FIFO/hardlink/symlink: O_NONBLOCK + regular-file + nlink==1.
     import stat as _stat
-    ok = 0; keyed_ok = 0; outside_ok = 0; anchor_ok = 0; explicit_ok = 0; twin_ok = 0; real_twin_ok = 0
+    ok = 0; keyed_ok = 0; outside_ok = 0; anchor_ok = 0; explicit_ok = 0; twin_ok = 0; real_twin_ok = 0; real_twin_dirs = []
     seen_real = set()
     home_dir = os.path.dirname(os.path.realpath(HOME_FILE)) or "."
     anchor_dirs = set(_sunset_anchor_dirs())
@@ -1962,9 +2028,10 @@ def _record_sunset(home_key=None):
             return False
     for _anchor in anchor_dirs:
         _mkdirs_nofollow(_anchor)
-    if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip() \
-            and _sunset_tmp_anchor():
-        _mkdirs_nofollow(_sunset_tmp_anchor())
+    if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip():
+        for _ta in _sunset_tmp_anchors():
+            if _sunset_tmp_owner_ok(_ta):
+                _mkdirs_nofollow(_ta)
     def _open_dir_nofollow(d):
         # Walk components with O_NOFOLLOW: a dir swapped for a
         # symlink after realpath must not redirect the marker.
@@ -2028,12 +2095,14 @@ def _record_sunset(home_key=None):
             _twins = {a for a in (_sunset_state_anchor(),
                        _sunset_default_state_anchor(),
                        _sunset_config_anchor(),
-                       _sunset_cache_anchor(),
-                       _sunset_tmp_anchor()) if a}
+                       _sunset_cache_anchor()) if a}
+            _tmp_twins = set(_sunset_tmp_anchors())
             if os.path.dirname(real) in _twins:
-                twin_ok += 1
-                if os.path.dirname(real) != _sunset_tmp_anchor():
-                    real_twin_ok += 1
+                twin_ok += 1; real_twin_ok += 1
+                real_twin_dirs.append(os.path.dirname(real))
+            elif os.path.dirname(real) in _tmp_twins \
+                    and _sunset_tmp_owner_ok(os.path.dirname(real)):
+                twin_ok += 1  # tmp twin: explicit-tmp gate only
             _explicit = _sunset_anchor()
             if _explicit and os.path.dirname(real) == _explicit \
                     and (os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
@@ -2065,7 +2134,9 @@ def _record_sunset(home_key=None):
                 or _home.startswith(_tmp + os.sep)):
             # Explicit-real: tmp twin must not satisfy (tmp clean +
             # env removal re-arms); explicit-tmp: tmp twin suffices.
-            if _sunset_explicit_real() and not real_twin_ok: return 0
+            if _sunset_explicit_real() and len(
+                    _sunset_independent_twins(real_twin_dirs)) < 2:
+                return 0  # one failure domain is not a quorum
             if not _sunset_explicit_real() and not twin_ok: return 0
     return ok
 def load_home():
@@ -10470,7 +10541,7 @@ def _chart_command(me, msg, low):
     return None
 
 SW_JS = r"""
-const C='devon-v12';
+const C='devon-v13';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -10605,7 +10676,7 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
    if(typeof d.seq==='number'&&isFinite(d.seq)){
     const _now=_recv;
     if(d.seq>_now+10000000)return; // poisoned future seq (>10s skew)
-    if(d.seq<_now-30000000)return; // captured replay >30s: legit switches re-stamp fresh at post
+    if(d.seq<=_now-30000000)return; // captured replay >=30s: legit switches re-stamp fresh at post
     if(_ls!==null&&_ls>_now+10000000){
      // Floor itself poisoned (pre-v9 far-future seq): a fresh,
      // in-window switch recovers instead of being locked out until
@@ -12873,7 +12944,9 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
  // ownership is re-verified before any IDB write lands.
  return (async()=>{const _id=Date.now()+"-"+Math.random().toString(36).slice(2);
   const _ikey="devon-bk-intent-"+_id;let _t0=Date.now();
-  const _deadline=_t0+95000;let _held=false;let _legacySince=0;
+  const _deadline=_t0+140000;let _held=false;let _legacySince=0;
+  let _legacyBudget=0,_legacyLast=0; // cumulative legacy honouring cap
+  const _heldSeen=Object.create(null); // held intent id -> first seen (hborn is self-reported)
   const _cleanup=()=>{try{localStorage.removeItem(_ikey)}catch(e){}
    try{const _c=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
     if(_c&&_c.id===_id)localStorage.removeItem("devon-bk-lock")}catch(e){}};
@@ -12899,7 +12972,14 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
      // planted held dies at cap; updating born/t loses priority.
      const _hb=(typeof v.hborn==="number"&&isFinite(v.hborn))
       ?v.hborn:_born;
-     if(v.held&&_hb<_now-30000)continue; // hold cap from acquire
+     if(v.held){
+      // hborn sanity: acquire follows wait (<=95s), never future;
+      // a renewing plant refreshing hborn dies by first-seen cap
+      // (legit hold <=30s, so 35s continuous presence is plant).
+      if(_hb<_born||_hb>_now+250||_hb-_born>95000)continue;
+      if(!_heldSeen[v.id])_heldSeen[v.id]=_now;
+      if(_now-_heldSeen[v.id]>35000)continue;
+      if(_hb<_now-30000)continue} // hold cap from acquire
      if(!v.held&&_born<_now-90000)continue; // waiting priority cap
      if(_born>_now+15000||Math.abs(v.t-_born)>250)continue;
      if(v.t<_wt||(v.t===_wt&&String(v.id)<_winner)){
@@ -12912,9 +12992,14 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
       const _lb=(typeof _lc.born==="number"&&isFinite(_lc.born))
        ?_lc.born:parseInt(String(_lc.id),10);
       if(!_legacySince)_legacySince=_now;
+      // Budget shared with sliding-backdate plant (89.5s): legacy
+      // honouring caps cumulatively per attempt, so a timed legacy
+      // plant after the slide cannot push past the 140s deadline.
+      if(_legacyLast)_legacyBudget+=_now-_legacyLast;
+      _legacyLast=_now;
       if(!(isFinite(_lb)&&_lb<_now-30000)
-         &&_now-_legacySince<35000)_legacy=true}
-     else _legacySince=0;
+         &&_now-_legacySince<35000&&_legacyBudget<40000)_legacy=true}
+     else{_legacySince=0;_legacyLast=0}
      return{winner:_winner,legacy:_legacy}};
     let _st=_scan();
     if(_st.winner===_id&&!_st.legacy){
@@ -12939,11 +13024,11 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
     if(_own&&_own.id===_id&&_own.exp>Date.now())
      localStorage.setItem(_ikey,JSON.stringify(
       {id:_id,t:_t0,born:_t0,exp:Date.now()+15000}));
-    else if(_t0>Date.now()-90000)
+    else // expired/suspended: restore same t/born for the whole
+     // deadline; resetting t at 90s loses priority to a sliding
+     // backdate plant and starves past the deadline.
      localStorage.setItem(_ikey,JSON.stringify(
-      {id:_id,t:_t0,born:_t0,exp:Date.now()+15000})); // keep priority
-    else{_t0=Date.now();localStorage.setItem(_ikey,JSON.stringify(
-      {id:_id,t:_t0,born:_t0,exp:Date.now()+15000}))}
+      {id:_id,t:_t0,born:_t0,exp:Date.now()+15000}))
    }catch(e){_cleanup();return ""}
    await new Promise(r=>setTimeout(r,40+Math.random()*60))}
   if(!_held){_cleanup();return ""} // timeout: flag/load retries
@@ -14483,7 +14568,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
