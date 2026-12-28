@@ -16,7 +16,7 @@ export-controlled exclusions apply.
 - Head at packaging: <FILL:exact-landed-main-full-40> — fill with the exact landed main full-40 at
   submission time — never reuse a stale head from this file. The
   live Sprite must run that exact head (`DEVON_BUILD_SHA` full-40,
-  health `build_exact: true`, `day: today-board-v9-operator`,
+  health `build_exact: true`, `day: today-board-v10-submission`,
   `mock: false`) before demo/post/submit. Landed ≠ live.
 - Tests: <FILL:test-count-at-packaged-head> — count from `python3 -m unittest discover -s tests` at the
   packaged head; mock only behind `DEVON_MOCK=1`, always labelled.
@@ -32,6 +32,8 @@ underneath, never the pitch. The remember-only version was judged
 non-placing; do not demo that shape.
 
 ## Canonical 60s script (judge beats)
+
+Beats: teach/task/correction_rule/morning/proof.
 
 Also served as data (`demo script` / `state.demo_script`, plan not
 proof) and recorded by `tools/rehearse.py` (gate-first; blocked
@@ -56,14 +58,20 @@ dressed as fresh · entrant/billing unconfirmed.
 
 ## Hand steps, in order
 
-1. Redeploy exact head + `tools/live_walk.py`, `tools/demo_evidence.py`,
-   `tools/rehearse.py` all pass at that head. Fix anything red first.
-2. Record 60s demo on the live URL.
-3. Post publicly tagging @flydotio (verify handle on platform),
-   save post URL.
-4. Submit at https://fly.io/hackmas/ before the deadline with code
+1. Redeploy exact head; `tools/operator.py` one-command aggregate
+   pass with `demo_ready: true` at that head (live_walk +
+   demo_evidence + rehearse). Fix anything red first.
+2. Fill every FILL placeholder here and in
+   `docs/SUBMISSION-REHEARSAL.md` (post drafts + form fields) at
+   that head; record 60s demo on the live URL.
+3. Dry-run `tools/submission_rehearsal.py` (gate-first; blocked
+   stamp = zero checks, exit 3; offline can never pass).
+4. Post publicly tagging @flydotio (verify handle on platform),
+   save post URL into the form field, re-run the rehearsal; only
+   `rehearsal_pass` proceeds. Entrant/billing death/Anu hand steps.
+5. Submit at https://fly.io/hackmas/ before the deadline with code
    link, demo, short description. Save confirmation.
-5. Keep Sprite + connector alive through Jan 7; watch entrant email.
+6. Keep Sprite + connector alive through Jan 7; watch entrant email.
 
 ## Short description (paste-ready, refresh head/tests first)
 

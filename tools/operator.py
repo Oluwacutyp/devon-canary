@@ -25,7 +25,7 @@ import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v9-operator"
+DAY = "today-board-v10-submission"
 OPERATOR_VERSION = "operator-runbook-v1"
 STAGES = ("live_walk", "demo_evidence", "rehearse")
 
@@ -55,7 +55,8 @@ CHECKLIST = [
     "blockers named is the ceiling today, named not dressed. "
     "Only on aggregate pass with demo_ready true: record the "
     "60s demo in ?demo=1 fresh guest (owner key off camera), "
-    "post publicly tagging @flydotio, then submit before the "
+    "post publicly tagging @flydotio, dry-run "
+    "tools/submission_rehearsal.py, then submit before the "
     "deadline and save both URLs. Pass with blockers named is "
     "not demo_ready.",
 ]
@@ -110,7 +111,8 @@ GATE_FIELDS = {"build_stamp": "configured", "day": DAY,
                "judge_run": "judge-run-v1", "seed": "seed-honesty-v1",
                "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1",
                "rehearsal": "rehearsal-recorder-v1",
-               "operator": OPERATOR_VERSION}
+               "operator": OPERATOR_VERSION,
+               "submission": "submission-rehearsal-v1"}
 STAGE_SCHEMAS = {"live_walk": "devon-live-walk/1",
                  "demo_evidence": "devon-demo-evidence/1",
                  "rehearse": "devon-rehearsal/1"}
@@ -290,10 +292,14 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                                       health.get(k)))
                               else "invalid")
                           for k in ("ok", "mock", "build_sha",
-                                    "build_exact", "connector",
+                                    "build_exact", "build_stamp",
+                                    "connector", "connector_fresh",
                                     "model_key", "day", "proof",
+                                    "automation", "brain_contract",
+                                    "onboarding", "judge_run",
+                                    "seed", "demo_script", "a11y",
                                     "brain", "rehearsal",
-                                    "operator")},
+                                    "operator", "submission")},
                "stages": stages, "verdict": verdict,
                "stamp_stable_after_stages": stamp_stable,
                "demo_blockers": blockers,
@@ -349,6 +355,13 @@ def main(argv=None):
         return 2
     text = json.dumps(receipt, indent=2)
     if a.receipt:
+        import pathlib as _pl
+        _rp = _pl.Path(a.receipt).resolve()
+        _root = _pl.Path(__file__).resolve().parent.parent
+        if _root in _rp.parents or _rp == _root:
+            print("bad_input:receipt inside repo refused",
+                  file=sys.stderr)
+            return 2
         try:
             with open(a.receipt, "w", encoding="utf-8") as f:
                 f.write(text + "\n")

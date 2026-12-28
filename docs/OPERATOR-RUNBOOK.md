@@ -16,8 +16,9 @@ python3 tools/operator.py --checklist   # print checklist, run nothing
 ```
 
 Gate first, once: health `build_sha` == expected full-40,
-`build_exact: true`, `mock: false`, `day: today-board-v9-operator`,
-`operator: operator-runbook-v1`. Blocked stamp → verdict
+`build_exact: true`, `mock: false`, `day: today-board-v10-submission`,
+`operator: operator-runbook-v1`,
+`submission: submission-rehearsal-v1`. Blocked stamp → verdict
 `blocked_build_stamp`, exit 3, **zero stages run**. Unreachable →
 exit 1, zero stages. Only then, in order: `live_walk` →
 `demo_evidence` → `rehearse`, same base + expected build, stamp
@@ -49,13 +50,17 @@ from GitHub main at run time, never from a stale packet/receipt.
 5. Automation: `DEVON_AUTOMATION=1` + strong
    `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
    `/api/automation/wake` with header + fresh nonce.
-6. Restart; confirm `/api/health` stamp exact, mock false, v9.
+6. Restart; confirm `/api/health` stamp exact, mock false, v10.
 7. Run the one command above. Exit 3 = do not record/post/submit.
 8. Only aggregate pass + `demo_ready: true`: record 60s in
-   `?demo=1` fresh guest (owner key off camera), post publicly
-   tagging @flydotio, submit before 11:59 PM Pacific Fri
-   2027-01-01 (target Dec 31), save post + submission URLs, keep
-   the Sprite alive through Jan 7.
+   `?demo=1` fresh guest (owner key off camera), fill packet +
+   `docs/SUBMISSION-REHEARSAL.md`, dry-run
+   `tools/submission_rehearsal.py` (blocked = zero/capped checks,
+   exit 3), post publicly tagging @flydotio, save post URL,
+   re-run rehearsal, only `rehearsal_pass` then submit before
+   11:59 PM Pacific Fri 2027-01-01 (target Dec 31), save post +
+   submission URLs, keep the Sprite alive through Jan 7.
+   Entrant/billing are death/Anu hand steps.
 
 In-app surface: `operator runbook` chat / `state.operator`
 (plan only, `ran_in_app: false`, blockers named).

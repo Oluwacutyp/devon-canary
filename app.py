@@ -1693,6 +1693,7 @@ def proof_api(session="",owner_key=""):
             "demo_script": _demo_script(me, is_owner),
             "rehearsal": _rehearsal_surface(me, is_owner),
             "operator": _operator_surface(me, is_owner),
+            "submission": _submission_surface(me, is_owner),
             "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
@@ -2372,6 +2373,53 @@ def _operator_surface(me, is_owner=None):
                        "proof alone; pass with blockers named is "
                        "not demo_ready; no deploy/post/submit "
                        "from this surface")}
+def _submission_surface(me, is_owner=None):
+    """Submission rehearsal plan: final dry-run composing operator
+    receipt + packet + post/form drafts. Plan only — nothing here
+    posts/submits or claims a rehearsal ran; blockers carried from
+    the proof drawer; rehearsal_ready only from a
+    tools/submission_rehearsal.py rehearsal_pass receipt on a
+    stamp-exact build with demo_ready true."""
+    ds = _demo_script(me, is_owner)
+    return {"version": "submission-rehearsal-v1",
+            "scope": ds.get("scope", ""),
+            "dry_run": ("python3 tools/submission_rehearsal.py "
+                        "--expected-build <full-40 main head> "
+                        "--operator-receipt operator.json "
+                        "--receipt submission-rehearsal.json"),
+            "docs": ["docs/SUBMISSION-PACKET.md",
+                     "docs/SUBMISSION-REHEARSAL.md",
+                     "docs/OPERATOR-RUNBOOK.md"],
+            "checklist": [
+                "operator aggregate pass + demo_ready true at "
+                "exact head first; blockers named = stop",
+                "fill every <FILL:...> in packet + rehearsal doc "
+                "(head, tests, post URL, video URL or none)",
+                "record 60s ?demo=1 fresh guest, owner key off "
+                "camera; verify @flydotio handle on platform",
+                "dry-run submission rehearsal; exit 3 = blocked "
+                "(stamp zero checks / demo_ready / offline), "
+                "do not post/submit",
+                "only rehearsal_pass: post publicly tagging "
+                "@flydotio, save post URL, re-run rehearsal, "
+                "submit before 11:59 PM Pacific Fri 2027-01-01 "
+                "(target Dec 31), save confirmation",
+                "entrant/billing death/Anu hand steps; keep "
+                "Sprite + connector alive through Jan 7"],
+            "blockers": ds["blockers"],
+            "blockers_empty": not ds["blockers"],
+            # Plan surface never claims readiness.
+            "rehearsal_ready": False,
+            "demo_ready": False,
+            "submit_allowed": False, "post_allowed": False,
+            "live": False, "ran_in_app": False,
+            "honest": ("dry-run plan only until "
+                       "tools/submission_rehearsal.py emits a "
+                       "rehearsal_pass receipt against a "
+                       "stamp-exact build; receipt is a "
+                       "self-reported log, never proof alone; "
+                       "offline can never pass; no "
+                       "deploy/post/submit from this surface")}
 def _reset_demo_home(me, scope):
     """Purge a GUEST home back to a fresh seeded-wallet blank.
     Returns residue list. Caller enforces guest-only + confirm.
@@ -2445,6 +2493,7 @@ def demo_reset_api(session="", owner_key="", confirm=""):
                  "demo_script": _demo_script(me, False),
                  "rehearsal": _rehearsal_surface(me, False),
                  "operator": _operator_surface(me, False),
+                 "submission": _submission_surface(me, False),
                  "state": state,
                  "honest": ("PARTIAL reset: residue remains "
                             f"({', '.join(residue)}), tool registry "
@@ -3011,6 +3060,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "demo_script": _demo_script(me, is_owner),
             "rehearsal": _rehearsal_surface(me, is_owner),
             "operator": _operator_surface(me, is_owner),
+            "submission": _submission_surface(me, is_owner),
                              "seed": _seed_surface(me),
                              "today": _today_board(me),
                              "model_key": MODEL_KEY, "mock": MOCK,
@@ -3026,6 +3076,20 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.fullmatch(r"(submission rehearsal|"
+                          r"show submission rehearsal|post drafts|"
+                          r"show post drafts|submission checklist|"
+                          r"submission form fields)[.!? ]*", low):
+            sb = _submission_surface(me, is_owner); m = None
+            lines = [f"Submission rehearsal (dry-run plan, never "
+                     f"posts/submits; rehearsal_ready="
+                     f"{sb['rehearsal_ready']}; submit_allowed="
+                     f"{sb['submit_allowed']}):",
+                     "Dry-run: " + sb["dry_run"]]
+            lines += [f"{i}. {s}" for i, s in
+                      enumerate(sb["checklist"], 1)]
+            lines.append(sb["honest"])
+            reply, tool = "\n".join(lines), "demo.submission"
         elif re.match(r"(operator runbook|operator|redeploy "
                       r"checklist|runbook)\b", low):
             op = _operator_surface(me, is_owner); m = None
@@ -3852,6 +3916,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "demo_script":_demo_script(me, is_owner),
             "rehearsal":_rehearsal_surface(me, is_owner),
             "operator":_operator_surface(me, is_owner),
+               "submission":_submission_surface(me, is_owner),
                "seed":_seed_surface(me),
                "today":_today_board(me),
                "key_rejected": bool(owner_key) and not is_owner,
@@ -3880,6 +3945,7 @@ def personal_state(session="", owner_key=""):
             "demo_script":_demo_script(me, is_owner),
             "rehearsal":_rehearsal_surface(me, is_owner),
             "operator":_operator_surface(me, is_owner),
+               "submission":_submission_surface(me, is_owner),
             "seed":_seed_surface(me),
             "today":_today_board(me),
             "key_rejected": bool(owner_key) and not is_owner,
@@ -4174,11 +4240,12 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v9-operator",
+                             "memory": "provenance-v1", "day": "today-board-v10-submission",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
                              "operator": "operator-runbook-v1",
+                             "submission": "submission-rehearsal-v1",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",
@@ -4188,7 +4255,11 @@ class H(BaseHTTPRequestHandler):
                              "proof": "proof-drawer-v1",
                              "brain": ("model_key_configured" if MODEL_KEY
                                        else "deterministic_fallback_no_model_key"),
-                             "connector": connector_status()})
+                             "connector": connector_status(),
+                             "connector_fresh": bool(
+                                 _connector_fresh_at and not MOCK
+                                 and connector_status()
+                                 != "not-yet-discovered")})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}

@@ -12,9 +12,10 @@ HEAD = "a" * 40
 def health(**over):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_stamp": "configured", "build_exact": True,
-         "day": "today-board-v9-operator",
+         "day": "today-board-v10-submission",
          "demo_script": "demo-script-v1",
          "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v1",
+         "submission": "submission-rehearsal-v1",
          "judge_run": "judge-run-v1", "proof": "proof-drawer-v1",
          "connector": "gateway-cached", "model_key": False,
          "brain": "deterministic_fallback_no_model_key"}
