@@ -33,13 +33,14 @@ class JudgeRun(unittest.TestCase):
         app.chat("my name is Zzjudge", sid)
         app.chat("add task: ship it", sid)
         d = app.chat("judge run", sid)
-        self.assertEqual(d["state"]["judge_run"]["progress"], "3/5")
+        self.assertEqual(d["state"]["judge_run"]["progress"], "2/5")  # task alone does not earn morning
         app.chat("run my morning now", sid)
         d = app.chat("judge run", sid)
         steps = {s["id"]: s["done"]
                  for s in d["state"]["judge_run"]["steps"]}
         self.assertTrue(steps["teach"] and steps["task"]
-                        and steps["morning"] and steps["proof"])
+                        and steps["morning"])
+        self.assertFalse(steps["proof"])  # proof needs a receipted job
         self.assertFalse(steps["correct"])
     def test_reset_confirm_gated_then_purges_guest_only(self):
         sid, _ = self.guest()

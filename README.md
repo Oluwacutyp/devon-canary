@@ -1,32 +1,64 @@
 # Devon — your personal agent, living on a Fly Sprite
 
 **Live demo:** https://devon-canary-camdj.sprites.app
-**Hack-mas 2026 entry** (Fly.io Sprites + GitHub connector)
+**Hack-mas 2026 entry** (Fly.io Sprites + GitHub + Custom API connectors)
 
-Devon does your day from this Sprite: one screen, chat + today board +
-receipt strip. Give her a messy ask — she executes, receipts it (undoable),
-remembers corrections as standing rules she obeys next ask, and surfaces
-your next move. Memory underneath, never the pitch.
-Her memory, tasks, reminders, notes, journal and wallet persist on the
-Sprite's disk (`~/.devon_home.json`), scoped per person: the owner scope
-needs the owner key, guests get their own home, and owner memory never
-leaks to public. She learns each user — name/city/timezone/language —
-with supersession ("call me Adaeze" replaces "my name is Ada" as current,
-old value kept in history, never recalled as current); nothing about a
-user is hardcoded, and secret-shaped chat is refused, never stored/echoed. She briefs you, checks weather/news live, plays wallet
-games, and reaches GitHub through the Sprites connector (credential never
-enters the Sprite) for repos/issues/PRs. Birth-a-tool, receipt chains and
-judge-sabotage are tools she can use — not her whole personality. Honest
-brain: Gemini primary (`gemini-2.5-flash`) → Groq fallback
-(`openai/gpt-oss-120b`) is wired two-phase lock-safe with spend caps
-and receipts only on fresh real calls, but stays disabled until
-connector grants + caps + `DEVON_BRAIN=1` land — until then routing
-is deterministic + real tools, and she says so instead of faking an LLM.
+Not just coding. Devon does your day: give her a messy job and she
+gathers real evidence first (weather, news, GitHub, your memory and
+tasks), plans with a live Groq brain (`openai/gpt-oss-120b` via the
+Sprites secure connector — the key never enters the Sprite), saves
+the plan as an artifact in your home, and hands you a receipt you
+can verify plus tappable next steps. Talk, type, voice-note, or call.
 
-Try: `run my morning now` · `add task: ship the fix` · `undo` ·
-`no — rent is the 3rd, and never comment without asking` · `brief me` ·
-`birth a tool that flags stale repos` · `my tools` · `show proof` · `tamper test` · `my repos` · `weather in Ikere-Ekiti` · `news` · `daily` ·
-`slots 500` · `help`
+## Judge in 60 seconds
+
+Open the live demo as a guest — no account, no key. On the landing
+page tap **Finish it** (a messy job is prefilled), or tap the
+**60-second judge run** beats in order:
+
+1. Teach her one thing — `remember that I am testing Devon`
+2. Give her a task to hold — `add task: try the messy job below`
+3. Finish a messy job — `Do my day: plan my tomorrow around deep work`
+4. Artifact + receipt saved — `show proof`, then **Verify receipt**
+   on the result card and **Open artifact** to read the saved plan
+5. Correct her — `no — that changed, and never comment without asking`
+
+Progress is earned from your real state only; nothing is seeded
+except 2,500 play credits (named as seed, not money). Use
+**Share demo** / **Export demo** on the landing page, `?demo=1` for
+a fresh guest home, and **Reset my demo** to start over. A cold
+Sprite may take a few seconds to wake — the page says so honestly.
+
+## What she does now
+
+- **Eight doors**: Do my day, Life ops, Research desk, Money desk,
+  Health & study, Create studio, Repo rescue, Memory vault — plus a
+  general executor for unpredicted `task: …` jobs with a tool
+  registry, sandbox, and tool-birth.
+- **Per-user home**: accounts, phone-bound identity (one account per
+  phone), multi-chat, provenance memory with supersession and
+  forget, tasks/reminders/notes/journal, goals, calendar (.ics),
+  recurring schedules that run jobs, files library, artifacts.
+- **Voice + call**: voice notes transcribed by Groq Whisper, spoken
+  replies, hands-free call loop.
+- **Telegram per user**: connect your own BotFather bot in
+  Settings → Connectors and talk to your Devon from Telegram.
+- **Offline agent**: installed PWA with a local deterministic brain
+  (calc/tasks/notes/memory/games), queued AI jobs that execute on
+  reconnect with a notification.
+- **Game + image gen**: quest board (earned, never handed out),
+  Mines/slots/duel/guess/shop with honest odds; free no-key image
+  generation ladder with a labelled local fallback.
+- **Support + developer**: bug/suggestion tickets with instant
+  diagnosis; per-user API keys, signed webhooks, live-registry
+  docs, traces and insights.
+- **Settings that are real**: country/state/city, timezone, language
+  (with IP detection), currency, theme (light aurora default),
+  notifications/Web Push, background sync, export/import your data.
+
+Try: `brief me` · `what do you know about me?` · `my repos` ·
+`weather in your city` · `news` · `/game` · `generate image of a
+purple ninja` · `help`
 
 ---
 

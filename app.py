@@ -5997,11 +5997,16 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     elif re.fullmatch(r"show proof[.!]?", low):
         jobs = [j for j in me.get("jobs") or [] if isinstance(j, dict)]
         proofs = [j for j in jobs if j.get("receipt")]
-        reply = ("\n".join(
-            f"• receipt {j['receipt']} artifact {j.get('artifact_id','-')}"
+        reply = ("✅ Proof — finished jobs with verifiable receipts:\n"
+            + "\n".join(
+            f"• {str(j.get('job') or 'job')[:80]} — receipt "
+            f"{j['receipt']} · artifact {j.get('artifact_id','-')}"
             for j in proofs[-5:])
-            or "No receipt yet — finish a messy job or run your "
-               "morning, then proof is saved here.")
+            + "\nOpen Artifacts to read the saved plan, or tap "
+              "Verify receipt on the result card to recompute it."
+            if proofs else
+            "No receipt yet — tap Finish it on the landing job, "
+            "then proof is saved here with its artifact.")
         tool = "proof.show"; m = None
     elif (media_out := _media_command(me, msg, low)) is not None:
         reply, tool = media_out; m = None
@@ -6089,10 +6094,13 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             tool = "browser.watch"
         except ValueError as e:
             reply, tool = f"Can't watch that: {e}", "browser.refused"
-    elif re.match(r"(general\s+)?task[:\s]", low):
+    elif re.match(r"(general\s+)?task[:\s]", low) and not re.match(
+            r"(add task|note|remind me|remember)\b", low):
         reply,tool,job=general_job(me,re.sub(r"(?i)^(general\s+)?task[:\s]*","",msg),is_owner)
-    elif re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or \
-            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|memory vault|health & study|research .{8,}|budget|save up",low):
+    elif not re.match(r"(add task|todo|note|save note|remind me|"
+            r"remember|journal)[:\s]", low) and (
+            re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or
+            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|memory vault|health & study|research .{8,}|budget|save up",low)):
         reply,tool,job=messy_job(me,msg,is_owner)
     elif (ident := _learn_identity(me, msg)) is not None:
         field, old, new = ident; m = None
@@ -6416,7 +6424,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         _save_artifact(me, "Morning brief", reply, kind="briefing",
                        summary=reply[:200])
         ev = me.setdefault("judge_events", [])
-        for e in ("morning", "proof"):
+        for e in ("morning",):  # proof needs a receipted job
             if e not in ev: ev.append(e)
         tool="briefing"
     elif re.match(r"(hi|hello|hey|yo)\b", low):
@@ -6549,7 +6557,7 @@ def _judge_events(me):
         ev.add("teach")
     if any(isinstance(t, dict) and t.get("t")
            for t in me.get("tasks") or []):
-        ev.update(("task", "morning"))  # task held on the today board
+        ev.add("task")  # morning is earned by a job/wake, not a task
     if any(isinstance(x, dict) and x.get("t")
            for x in me.get("fact_history") or []):
         ev.add("correct")
@@ -8536,7 +8544,9 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="mini" type="button" onclick="heroExample(this)" data-hero="Research desk: brief me on one live topic with sources and unknowns named, save it">Research brief</button>
 <button class="mini" type="button" onclick="heroExample(this)" data-hero="Money desk: help me save up for a goal in 30 days — show the arithmetic and my first moves">Save-up plan</button>
 <button class="mini" type="button" onclick="heroExample(this)" data-hero="task: convert 84 kg to lb, save the answer as a note, and tell me what tool you used">Unpredicted task</button></div>
+<p class="muted" style="margin:14px 2px 6px"><b>60-second judge run</b> — tap each beat; progress is earned from your real state, nothing seeded.</p>
 <div class="arc" id="judgerun" aria-label="Judge first-run progress"></div>
+<div class="rowbtns"><button class="mini" type="button" id="sharedemo">↗ Share demo</button><button class="mini" type="button" id="exportdemo">⬇ Export demo</button></div>
 <p class="muted" id="demobanner" hidden>Demo mode (?demo=1): owner key ignored (not deleted); any account session is orphaned, not purged. <button class="mini" type="button" id="demoreset">Reset my demo</button></p>
 <p class="muted" style="margin:10px 2px 0">Real evidence first, then a saved artifact + a receipt you can verify. Wallet coins are seeded play credits, not money.</p></form>
 <div class="ctarow"><button id="startchat" type="button">Start chat →</button>
@@ -8886,7 +8896,7 @@ function render(st){if(!st)return;lastState=st;try{localStorage.setItem("devon-s
   mem.identity.map(r=>'<div class="item">• '+esc(r.field)+': '+esc(r.value)+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':"")+'</div>').join("")+
   mem.facts.map(r=>'<div class="item">• '+esc(r.text)+' <button class="mini" data-delfact="'+esc(r.text)+'" aria-label="Forget this fact">forget</button>'+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':'<div class="muted">taught before provenance stamps</div>')+'</div>').join("")+
   (mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':"")
-  :'<div class="item muted">Nothing yet — say "remember that …"</div>')
+  :'<div class="item muted">Nothing remembered yet — say "remember that …" and it lands here with provenance</div>')
   +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
  const open=(st.tasks||[]).map((t,i)=>'<div class="taskrow"><input type="checkbox" data-task="'+i+'" '+(t.done?"checked":"")+' aria-label="Complete task"><span style="flex:1;'+(t.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(t.text)+(t.due?'<div class="muted">due '+esc(t.due)+'</div>':"")+'</span><button class="mini" data-deltask="'+i+'" aria-label="Delete task">✕</button></div>').join("");
  const rem=(st.reminders||[]).map((r,i)=>'<div class="item">⏰ '+esc(r.text)+' <button class="mini" data-delrem="'+((st.reminders_offset||0)+i)+'">✕</button></div>').join("");
@@ -8894,7 +8904,7 @@ function render(st){if(!st)return;lastState=st;try{localStorage.setItem("devon-s
   keepDue=(document.getElementById("newtaskdue")||{}).value||"",
   aeK=document.activeElement,focusTask=!!(aeK&&(aeK.id==="newtask"||aeK.id==="newtaskdue"))?aeK.id:"",
   selK=focusTask==="newtask"?[aeK.selectionStart,aeK.selectionEnd]:null;
- document.getElementById("tasks").innerHTML=(open+rem||'<div class="item muted">No tasks yet.</div>')
+ document.getElementById("tasks").innerHTML=(open+rem||'<div class="item muted">No tasks yet — add one below, or say “add task: …” in chat.</div>')
   +'<div class="rowbtns"><input id="newtask" placeholder="Add a task…" style="flex:1;padding:10px" aria-label="Add a task">'
   +'<input id="newtaskdue" type="date" style="padding:10px" aria-label="Due date (optional)">'
   +'<button class="mini" id="addtask">Add</button><button class="mini" id="cleardone">Clear done</button></div>';
@@ -9954,6 +9964,22 @@ document.querySelectorAll("#sidebar .navbtn").forEach(b=>{
 paintNav(curPage);
 document.getElementById("backbtn").onclick=()=>showPage("landing");
 document.getElementById("accountbtn").onclick=()=>showPage("account");
+document.getElementById("sharedemo").onclick=async()=>{
+ const text="Devon — a personal agent on a Fly Sprite. Give her a messy job: "+location.origin+"/?demo=1";
+ try{if(navigator.share){await navigator.share({title:"Devon demo",text,url:location.origin+"/?demo=1"});toast("Shared ✓")}
+ else{await navigator.clipboard.writeText(text);toast("Demo link copied ✓")}}catch(e){if(e.name!=="AbortError")toast("Share failed — copy the address bar link.")}};
+document.getElementById("exportdemo").onclick=()=>{
+ const st=lastState||{};const jr=st.judge_run||{};
+ const lines=["# Devon demo export","",location.origin+"/?demo=1","",
+  "Judge run: "+(jr.progress||"0/5")+" beats earned from real state","",
+  "## Finished jobs"];
+ (st.jobs||[]).forEach(j=>lines.push("- "+(j.job||"job")+" — receipt "+(j.receipt||"-")+" · artifact "+(j.artifact_id||"-")));
+ if(!(st.jobs||[]).length)lines.push("- none yet — tap Finish it on the landing job");
+ lines.push("","## Artifacts");
+ (st.artifacts||[]).forEach(a=>lines.push("- "+(a.title||a.id||"artifact")));
+ const blob=new Blob([lines.join("\n")],{type:"text/markdown"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="devon-demo.md";a.click();URL.revokeObjectURL(a.href);toast("Demo exported ✓")};
 document.getElementById("heroform").addEventListener("submit",async e=>{e.preventDefault();
  const v=document.getElementById("herojob").value.trim();if(!v)return;if(inflight){toast("Devon is on a job — your hero job is kept, tap Finish it when she is free.");return}
  const fb=document.getElementById("finishit");fb.disabled=true;fb.textContent="Working…";
@@ -10702,7 +10728,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
