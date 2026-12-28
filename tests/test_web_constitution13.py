@@ -47,7 +47,7 @@ console.log("helpers-ok");"""
   self.assertIn("a.title===sentTitle&&a.content===sentContent",app.HTML)
   self.assertNotIn("a.title===text.slice(0,60)",app.HTML)
   self.assertIn("saved under another kind",app.HTML)
-  self.assertIn("acctRel(name0,sid0,home0)",app.HTML)
+  self.assertIn("acctRel(name0,sid0,home0,scope0)",app.HTML)
   self.assertNotIn('"migrated"',app.HTML)
   self.assertIn("saved under another title",app.HTML)
   self.assertIn("origHome(name0)",app.HTML)

@@ -27,12 +27,12 @@ assert.strictEqual(imeKey({key:"Enter",target:real},3010),true,"meta-a");
 for(const k of ["a"," ","Backspace","Delete","é","😀"]){
  arm(4000);clearer({key:k,target:real});
  assert.strictEqual(imeKey({key:"Enter",target:real},4010),false,k);}
-// arrows on button/summary mark away; in textarea/select/input do not
+// arrows on button/summary mark away; textarea does not (web16: select/range do)
 const btn={tagName:"BUTTON",dataset:{},getBoundingClientRect:()=>({left:0,right:10,top:0,bottom:10,width:10,height:10})};
 let aw=awayWatch(btn);let kh=_ls.keydown[_ls.keydown.length-1];
 kh({key:"ArrowDown",target:{tagName:"TEXTAREA"}});assert.strictEqual(aw.away,false);
-kh({key:"ArrowUp",target:{tagName:"SELECT"}});assert.strictEqual(aw.away,false);
-kh({key:"ArrowLeft",target:{tagName:"INPUT",type:"range"}});assert.strictEqual(aw.away,false);
+kh({key:"ArrowUp",target:{tagName:"SELECT"}});assert.strictEqual(aw.away,true);aw.stop();aw=awayWatch(btn);kh=_ls.keydown[_ls.keydown.length-1];
+kh({key:"ArrowLeft",target:{tagName:"INPUT",type:"range"}});assert.strictEqual(aw.away,true);aw.stop();aw=awayWatch(btn);kh=_ls.keydown[_ls.keydown.length-1];
 kh({key:"ArrowDown",target:{tagName:"SUMMARY"}});assert.strictEqual(aw.away,true);aw.stop();
 aw=awayWatch(btn);kh=_ls.keydown[_ls.keydown.length-1];
 kh({key:"ArrowRight",target:btn});assert.strictEqual(aw.away,true);aw.stop();
