@@ -4,7 +4,7 @@
 Composes the operator receipt + submission-rehearsal receipt +
 packet/post/form docs + explicit operator attestations (entrant,
 billing, keep-alive) + deadline. Gate first: live health stamp
-re-fetched and must equal expected full-40 at today-board-v14-evidence-bundle
+re-fetched and must equal expected full-40 at today-board-v15-doors-evidence
 with entry-readiness-v1, or blocked_build_stamp and ZERO checks
 (exit 3). Unreachable distinct (exit 1). --offline checks packet
 only and can never pass (blocked_health_unverified, exit 3).
@@ -25,7 +25,7 @@ import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
-DAY = "today-board-v14-evidence-bundle"
+DAY = "today-board-v15-doors-evidence"
 ENTRY_VERSION = "entry-readiness-v1"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"
 DEADLINE_UTC = datetime.datetime(2027, 1, 2, 7, 59,
@@ -64,7 +64,7 @@ _HEALTH_KEYS = {"ok", "mock", "build_sha", "build_exact", "day",
                 "connector_fresh", "connector_fresh_at",
                 "automation_configured", "brain_fallback",
                 "brain_chain", "brain_operator",
-                "evidence_bundle"}
+                "evidence_bundle", "doors"}
 _CONNECTOR_OK = {"gateway-cached", "gateway-env-configured"}
 # Exact ordered check names tools/submission_rehearsal.py emits;
 # invented/dressed check lists are a minted shape, refused.
@@ -172,6 +172,8 @@ def _validate_submission(receipt, expected, now):
               == "brain-operator-stage-v1"
               and health.get("evidence_bundle")
               == "evidence-bundle-v1"
+              and health.get("doors")
+              == "doors-v1-research-money-health-life"
               and _honesty_ok(health, now)):
         problems.append("submission_health")
     checks = receipt.get("checks")
@@ -365,7 +367,7 @@ def run_entry(expected_build, operator_receipt, submission_receipt,
                               "automation_configured",
                               "brain_fallback", "brain_chain",
                               "brain_operator",
-                              "evidence_bundle")},
+                              "evidence_bundle", "doors")},
         "checks": checks, "checks_run": len(checks),
         "demo_blockers": blockers if checks else None,
         "demo_ready": verdict == "entry_ready",

@@ -2,7 +2,7 @@
 """Brain fallback measurement gate (Gemini primary, Groq fallback).
 
 Gate-first: health stamp must equal expected full-40 build with the
-v14 evidence-bundle union fields, else blocked_build_stamp exit 3 and
+v15 doors+evidence-bundle union fields, else blocked_build_stamp exit 3 and
 zero checks. Then reads own-scope state (fresh guest, or owner via
 --owner-key-env NAME; value never printed/receipted) and validates
 the brain measurement surface: chain order, fresh signed provider
@@ -18,7 +18,7 @@ import argparse, datetime, hashlib, json, os, pathlib, re, secrets, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v14-evidence-bundle"
+DAY = "today-board-v15-doors-evidence"
 CHECK_NAMES = ["chain_order_gemini_groq", "legs_structure_fresh",
                "live_consistency", "blocker_consistency",
                "state_surface", "stamp_stable_after_checks"]
@@ -82,6 +82,8 @@ def _gate_ok(health, expected):
             and health.get("brain_chain") == ["gemini", "groq"]
             and health.get("brain_operator")
             == "brain-operator-stage-v1"
+            and health.get("doors")
+            == "doors-v1-research-money-health-life"
             and health.get("submission") == "submission-rehearsal-v2-brain-stage"
             and health.get("operator") == "operator-runbook-v2-brain-stage"
             and health.get("automation") == "automation-wake-v1"
@@ -246,7 +248,7 @@ def measure(base, expected, owner_key="", timeout=30, opener=None):
                                     "build_exact", "build_stamp",
                                     "day", "brain_contract",
                                     "brain_fallback", "brain_chain",
-                                    "brain_operator", "evidence_bundle",
+                                    "brain_operator", "evidence_bundle", "doors",
                                     "model_key", "connector")},
                "scope": scope,
                "checks": checks, "legs_present": sorted(

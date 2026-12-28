@@ -28,7 +28,7 @@ import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v14-evidence-bundle"
+DAY = "today-board-v15-doors-evidence"
 OPERATOR_VERSION = "operator-runbook-v2-brain-stage"
 STAGES = ("live_walk", "demo_evidence", "rehearse")
 STAGES = ("live_walk", "demo_evidence", "rehearse",
@@ -129,7 +129,8 @@ GATE_FIELDS = {"build_stamp": "configured", "day": DAY,
                "brain_fallback": "brain-fallback-measurement-v1",
                "brain_chain": ["gemini", "groq"],
                "brain_operator": "brain-operator-stage-v1",
-               "evidence_bundle": "evidence-bundle-v1"}
+               "evidence_bundle": "evidence-bundle-v1",
+               "doors": "doors-v1-research-money-health-life"}
 STAGE_SCHEMAS = {"live_walk": "devon-live-walk/1",
                  "demo_evidence": "devon-demo-evidence/1",
                  "rehearse": "devon-rehearsal/1",
@@ -308,7 +309,9 @@ def _validate_brain(receipt, base, expected, digest,
             or health.get("brain_operator")
             != "brain-operator-stage-v1"
             or health.get("evidence_bundle")
-            != "evidence-bundle-v1"):
+            != "evidence-bundle-v1"
+            or health.get("doors")
+            != "doors-v1-research-money-health-life"):
         return None
     if receipt.get("demo_ready") is not (
             verdict == "pass" and not blockers):
@@ -473,7 +476,7 @@ def run_operator(base, expected_build, opener=None, stage_fns=None,
                                     "automation_configured",
                                     "brain_fallback", "brain_chain",
                                     "brain_operator",
-                                    "evidence_bundle")},
+                                    "evidence_bundle", "doors")},
                "stages": stages, "verdict": verdict,
                "stamp_stable_after_stages": stamp_stable,
                "demo_blockers": blockers,

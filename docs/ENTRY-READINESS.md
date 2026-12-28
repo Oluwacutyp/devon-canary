@@ -16,7 +16,7 @@ explicitly — attestation is operator-attested, never proof.
 - Head at packaging: <FILL:exact-landed-main-full-40> — exact
   landed main full-40 at submission time; live Sprite must run it
   (`DEVON_BUILD_SHA` full-40, `build_exact: true`,
-  `day: today-board-v14-evidence-bundle`, `entry: entry-readiness-v1`,
+  `day: today-board-v15-doors-evidence`, `entry: entry-readiness-v1`,
   `mock: false`). Landed ≠ live.
 - Honest brain: no model key wired yet (Groq primary / Gemini
   fallback grants owed, death hand); connector gateway-cached
@@ -53,4 +53,6 @@ deadline. Receipt is a self-reported log, never proof alone.
    before deadline with code/demo/description; save confirmation.
 5. Keep alive through Jan 7; watch entrant email Jan 4–7.
 
-Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v14-evidence-bundle) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v15-doors-evidence) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+
+Doors (v15): `docs/DOORS.md` — research named-unavailable until source door granted, money/health local deterministic, reminders fire only on wake; doors waive no gate.

@@ -16,7 +16,7 @@ export-controlled exclusions apply.
 - Head at packaging: <FILL:exact-landed-main-full-40> — fill with the exact landed main full-40 at
   submission time — never reuse a stale head from this file. The
   live Sprite must run that exact head (`DEVON_BUILD_SHA` full-40,
-  health `build_exact: true`, `day: today-board-v14-evidence-bundle`,
+  health `build_exact: true`, `day: today-board-v15-doors-evidence`,
   `mock: false`) before demo/post/submit. Landed ≠ live.
 - Tests: <FILL:test-count-at-packaged-head> — count from `python3 -m unittest discover -s tests` at the
   packaged head; mock only behind `DEVON_MOCK=1`, always labelled.
@@ -95,6 +95,8 @@ brain: Gemini primary, Groq fallback, both legs required by the operator gate; n
 named on screen instead of faked. Python stdlib only, built during
 Hack-mas.
 
-Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v14-evidence-bundle) after operator + submission rehearsal; prep only, never deploys/posts/submits.
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v15-doors-evidence) after operator + submission rehearsal; prep only, never deploys/posts/submits.
 
-Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v14-evidence-bundle) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v15-doors-evidence) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+
+Doors (v15): `docs/DOORS.md` — research named-unavailable until source door granted, money/health local deterministic, reminders fire only on wake; doors waive no gate.

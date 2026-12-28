@@ -14,14 +14,14 @@ AT = NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v14-evidence-bundle",
+         "day": "today-board-v15-doors-evidence",
          "operator": "operator-runbook-v2-brain-stage",
          "submission": "submission-rehearsal-v2-brain-stage",
          "entry": "entry-readiness-v1",
          "brain_fallback": "brain-fallback-measurement-v1",
          "brain_chain": ["gemini", "groq"],
          "brain_operator": "brain-operator-stage-v1",
-         "evidence_bundle": "evidence-bundle-v1",
+         "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v1-research-money-health-life",
          "proof": "proof-drawer-v1",
          "automation": "automation-wake-v1",
          "brain_contract": "brain-seam-contract-v1",
@@ -102,7 +102,7 @@ def _sub_health():
             "model_key", "brain", "brain_live", "connector_fresh",
             "connector_fresh_at", "automation_configured",
             "brain_fallback", "brain_chain", "brain_operator",
-            "evidence_bundle")
+            "evidence_bundle", "doors")
     return {k: health()[k] for k in keys}
 
 
@@ -180,7 +180,7 @@ def brain(scope="guest", legs=("gemini", "groq"), **kw):
              "ok", "mock", "build_sha", "build_exact",
              "build_stamp", "day", "brain_contract",
              "brain_fallback", "brain_chain", "brain_operator",
-             "evidence_bundle", "model_key", "connector")},
+             "evidence_bundle", "doors", "model_key", "connector")},
          "scope": scope,
          "checks": [{"check": n, "pass": True} for n in names],
          "legs_present": sorted(legs),
@@ -429,14 +429,14 @@ class EvidenceBundle(unittest.TestCase):
     def test_health_gate_fields(self):
         src = (ROOT / "app.py").read_text()
         self.assertIn(
-            '"day": "today-board-v14-evidence-bundle"', src)
+            '"day": "today-board-v15-doors-evidence"', src)
         self.assertIn('"evidence_bundle":', src)
         for name in ("live_walk", "demo_evidence", "rehearse",
                      "operator", "submission_rehearsal",
                      "entry_readiness", "brain_measure",
                      "evidence_bundle"):
             text = (ROOT / "tools" / (name + ".py")).read_text()
-            self.assertIn("today-board-v14-evidence-bundle",
+            self.assertIn("today-board-v15-doors-evidence",
                           text, name)
             if name not in ("submission_rehearsal",):
                 self.assertIn("evidence-bundle-v1", text, name)

@@ -4,7 +4,7 @@
 Compiles operator + submission-rehearsal + entry-readiness +
 brain_measure (guest AND owner scope) receipts into one dated,
 hashed bundle. Gate first: live health stamp re-fetched and must
-equal expected full-40 at today-board-v14-evidence-bundle with
+equal expected full-40 at today-board-v15-doors-evidence with
 evidence-bundle-v1, or blocked_build_stamp and ZERO checks
 (exit 3). Unreachable distinct (exit 1). --offline checks
 receipts only and can never pass (blocked_health_unverified).
@@ -34,7 +34,7 @@ import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
-DAY = "today-board-v14-evidence-bundle"
+DAY = "today-board-v15-doors-evidence"
 EVIDENCE_VERSION = "evidence-bundle-v1"
 MAX_AGE_S = 3600
 ATTESTATIONS = ("grants_caps_confirmed",
@@ -93,7 +93,7 @@ _ENTRY_HEALTH_KEYS = {"ok", "mock", "build_sha", "build_exact",
                       "connector_fresh_at",
                       "automation_configured", "brain_fallback",
                       "brain_chain", "brain_operator",
-                      "evidence_bundle"}
+                      "evidence_bundle", "doors"}
 _BRAIN_KEYS = {"schema", "at", "base", "expected_build", "health",
                "scope", "checks", "legs_present", "legs",
                "brain_live", "demo_blockers", "demo_ready",
@@ -205,6 +205,8 @@ def _validate_entry(receipt, expected, now):
               == "brain-operator-stage-v1"
               and health.get("evidence_bundle")
               == EVIDENCE_VERSION
+              and health.get("doors")
+              == "doors-v1-research-money-health-life"
               and entry._honesty_ok(health, now)):
         problems.append("entry_health")
     checks = receipt.get("checks")
@@ -294,12 +296,13 @@ def _validate_brain(receipt, expected, now, scope):
             "ok", "mock", "build_sha", "build_exact",
             "build_stamp", "day", "brain_contract",
             "brain_fallback", "brain_chain", "brain_operator",
-            "evidence_bundle", "model_key", "connector"} \
+            "evidence_bundle", "doors", "model_key", "connector"} \
             or bhealth.get("build_stamp") != "configured" \
             or bhealth.get("brain_contract") \
             != "brain-seam-contract-v1" \
             or bhealth.get("brain_fallback") \
             != "brain-fallback-measurement-v1" \
+            or bhealth.get("doors") != "doors-v1-research-money-health-life" \
             or bhealth.get("model_key") is not True \
             or not isinstance(bhealth.get("connector"), str) \
             or not re.fullmatch(r"[A-Za-z0-9._/-]{0,80}",
@@ -577,7 +580,7 @@ def run_bundle(expected_build, receipts, attestations=(),
                               "automation_configured",
                               "brain_fallback", "brain_chain",
                               "brain_operator",
-                              "evidence_bundle")},
+                              "evidence_bundle", "doors")},
         "checks": checks, "checks_run": len(checks),
         "demo_blockers": blockers if checks else None,
         "hand_steps": hand if checks else None,

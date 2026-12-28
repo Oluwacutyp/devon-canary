@@ -1021,6 +1021,8 @@ def _blank():
             "receipts":[],"tools":[],"day":{"last_wake":"","wakes":0,"snapshot":{}},
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "onboard_pending":"","onboard_pending_at":0,"onboard_skipped":[],
+            "research":[],"money":[],"health":[],"money_floor":0,
+            "life_plan_prev":[],
             "chat_ops":[], "demo_reset_pending_at":0,
             "demo_last_reset_at":0, "born":""}
 _SECRET_RE = re.compile(
@@ -1040,6 +1042,8 @@ _SECRET_STOP = {"society", "bello", "launch", "board", "chain", "menu",
                 "without", "asking", "keeper", "question", "service"}
 def _secret_shaped(text):
     t = re.sub(r"[\u200b-\u200f\ufeff]", "", str(text))
+    if re.search(r"(?<![0-9a-fA-F])\d{9,}(?![0-9a-fA-F])", t):
+        return True  # account/card-shaped digit run
     if _SECRET_RE.search(t): return True
     for m in _SECRET_BARE_RE.finditer(t):
         val = m.group(2)
@@ -1072,7 +1076,8 @@ def _fact_row(f):
         return {"text": _fact_text(f),
                 "since": f.get("t","") if isinstance(f.get("t"), str) else "",
                 "source": f.get("source") if f.get("source") in
-                          ("taught",) else "taught (pre-provenance)"}
+                          ("taught", "research") else
+                          "taught (pre-provenance)"}
     return {"text": _fact_text(f), "since": "",
             "source": "taught (pre-provenance)"}
 def _fact_list(me):
@@ -1267,6 +1272,122 @@ def _sanitize_me(me, scope=""):
         {x for x in _os if x in ("name", "city", "timezone",
          "language", "pronouns", "currency")}) \
         if isinstance(_os, list) else []
+    # Doors state: strict shapes only; junk/secret rows dropped,
+    # never surfaced as earned door state.
+    def _door_int(v, hi=10**12):
+        return v if isinstance(v, int) and not isinstance(v, bool) \
+            and 0 <= v <= hi else 0
+    _rems = []
+    for r in me.get("reminders") or []:
+        if not isinstance(r, dict) or not isinstance(r.get("text"), str):
+            continue
+        if _secret_shaped(r["text"]): continue
+        _rems.append({"text": r["text"][:200],
+                      "t": r.get("t") if isinstance(r.get("t"), str)
+                           else "",
+                      "due_at": _door_int(r.get("due_at"), 4102444800),
+                      "due_label": str(r.get("due_label", ""))[:40]
+                           if not _secret_shaped(
+                               str(r.get("due_label", ""))) else "",
+                      "surfaced_at": _door_int(
+                          r.get("surfaced_at"), 4102444800)})
+    me["reminders"] = _rems[-100:]
+    _res = []
+    for r in me.get("research") if isinstance(
+            me.get("research"), list) else []:
+        if not isinstance(r, dict): continue
+        q = r.get("query")
+        if not isinstance(q, str) or not q.strip() \
+                or _secret_shaped(q): continue
+        srcs = []
+        for x in r.get("sources") if isinstance(
+                r.get("sources"), list) else []:
+            if not isinstance(x, dict): continue
+            url = x.get("url")
+            if not isinstance(url, str) or not url.startswith(
+                    "https://") or len(url) > 500 \
+                    or _secret_shaped(url): continue
+            qh = x.get("quote_hash"); fa = x.get("fetched_at")
+            if not isinstance(qh, str) or not re.fullmatch(
+                    r"[0-9a-f]{64}", qh): continue
+            if not isinstance(fa, str) or not fa.strip() \
+                    or _secret_shaped(fa): continue
+            srcs.append({"url": url,
+                         "title": str(x.get("title", ""))[:120]
+                             if not _secret_shaped(
+                                 str(x.get("title", ""))) else "",
+                         "fetched_at": fa[:40], "quote_hash": qh})
+        status = r.get("status")
+        if status not in ("research_unavailable_no_source_door",
+                          "sourced"): continue
+        if status == "sourced" and not srcs: continue
+        _res.append({"id": str(r.get("id", ""))[:32]
+                         if re.fullmatch(r"[0-9a-f]{8,32}",
+                                         str(r.get("id", ""))) else "",
+                     "query": q[:300], "status": status,
+                     "sources": srcs[:10],
+                     "conclusion": str(r.get("conclusion", ""))[:500]
+                         if status == "sourced"
+                         and not _secret_shaped(
+                             str(r.get("conclusion", ""))) else "",
+                     "t": r.get("t") if isinstance(r.get("t"), str)
+                          else ""})
+    me["research"] = _res[-50:]
+    _mon = []
+    for r in me.get("money") if isinstance(me.get("money"), list) else []:
+        if not isinstance(r, dict): continue
+        kind, label, amt = r.get("kind"), r.get("label"), r.get("amount")
+        if kind not in ("balance", "income", "bill", "expense"): continue
+        if not isinstance(label, str) or not label.strip() \
+                or _secret_shaped(label): continue
+        if not isinstance(amt, int) or isinstance(amt, bool) \
+                or amt < 0 or amt > 10**12 \
+                or (amt == 0 and kind != "balance"): continue
+        _mon.append({"id": str(r.get("id", ""))[:32]
+                         if re.fullmatch(r"[0-9a-f]{8,32}",
+                                         str(r.get("id", ""))) else "",
+                     "kind": kind, "label": label[:80], "amount": amt,
+                     "due_day": _door_int(r.get("due_day"), 31),
+                     "due_label": str(r.get("due_label", ""))[:40]
+                         if not _secret_shaped(
+                             str(r.get("due_label", ""))) else "",
+                     "paid": r.get("paid") is True,
+                     "future": r.get("future") is True,
+                     "t": r.get("t") if isinstance(r.get("t"), str)
+                          else ""})
+    me["money"] = _mon[-200:]
+    me["money_floor"] = _door_int(me.get("money_floor"))
+    _hea = []
+    for r in me.get("health") if isinstance(
+            me.get("health"), list) else []:
+        if not isinstance(r, dict): continue
+        kind, text = r.get("kind"), r.get("text")
+        if kind not in ("sleep", "workout", "symptom", "medication",
+                        "appointment", "note"): continue
+        if not isinstance(text, str) or not text.strip() \
+                or _secret_shaped(text): continue
+        if re.search(r"(?i)\b(diagnosis|diagnosed|prescri|"
+                     r"take ibuprofen)\b", text): continue
+        val = r.get("value")
+        _hea.append({"id": str(r.get("id", ""))[:32]
+                         if re.fullmatch(r"[0-9a-f]{8,32}",
+                                         str(r.get("id", ""))) else "",
+                     "kind": kind, "text": text[:200],
+                     "value": val if isinstance(val, (int, float))
+                         and not isinstance(val, bool)
+                         and 0 <= val <= (24 if kind == "sleep"
+                                          else 100000) else 0,
+                     "unit": str(r.get("unit", ""))[:20]
+                         if not _secret_shaped(
+                             str(r.get("unit", ""))) else "",
+                     "date": str(r.get("date", ""))[:40],
+                     "t": r.get("t") if isinstance(r.get("t"), str)
+                          else ""})
+    me["health"] = _hea[-200:]
+    _lp = me.get("life_plan_prev")
+    me["life_plan_prev"] = [str(x)[:200] for x in _lp
+                            if isinstance(x, str)][-100:] \
+        if isinstance(_lp, list) else []
     tools = me.get("tools")
     clean_tools, seen_slugs = [], set()
     if isinstance(tools, list):
@@ -1773,6 +1894,7 @@ def _proof_drawer(me):
             "tools":{"count":len(_tools_surface(me)),
                      "signed_pass":sum(1 for t in _tools_surface(me)
                                        if t.get("test")=="PASS")},
+            "doors":_doors_surface(me),
             "mock":MOCK,"demo_ready":not blockers,"blockers":blockers,
             "honest":"proof underneath: tamper caught by HMAC, stamp "
                      "compared to main by live_walk, keys never shown"}
@@ -1890,6 +2012,7 @@ def proof_api(session="",owner_key=""):
             "submission": _submission_surface(me, is_owner),
             "entry": _entry_surface(me, is_owner),
             "evidence": _evidence_surface(me, is_owner),
+            "doors": _doors_surface(me),
             "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
@@ -2233,6 +2356,312 @@ def _purge_born_tools(me, scope):
     if not residue:
         me["tools"] = []
     return slugs, sorted(set(residue))
+
+# ---- Doors: research / money / health / life-day (Anu part) -------
+# Consensus six doors; coding/design are Striker/Merlin parts, brain
+# is Merlin's. Research has NO source door granted yet: it refuses
+# by name, never brain-only dressed as researched. Money/health are
+# local own-scope deterministic records; play seed never counts as
+# real money; health is tracking, never diagnosis. Reminders fire
+# only when a wake actually surfaces them (surfaced_at), held != fired.
+DOORS_VERSION = "doors-v1-research-money-health-life"
+def _door_id(prefix, text):
+    return h({"door": prefix, "text": text, "t": _stamp(),
+              "n": secrets.token_hex(4)})[:16]
+_NUMWORDS = {"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,
+             "seven":7,"eight":8,"nine":9,"ten":10,"twenty":20,
+             "thirty":30,"forty":40,"fifty":50,"sixty":60,
+             "seventy":70,"eighty":80,"ninety":90}
+def _amount(text):
+    """Last non-ordinal amount wins (price, not count): 50k/1.5m/
+    120,000/fifty thousand/0 -> int whole units or None."""
+    t = str(text).lower()
+    ms = [m for m in re.finditer(
+        r"(\d[\d,]*(?:\.\d+)?)\s*([km])?\b", t)
+        if not re.match(r"(st|nd|rd|th)\b", t[m.end():])]
+    if ms:
+        m = ms[-1]
+        try: v = float(m.group(1).replace(",", ""))
+        except ValueError: return None
+        if m.group(2) == "k": v *= 1000
+        elif m.group(2) == "m": v *= 1000000
+        v = int(round(v))
+        return v if 0 <= v <= 10**12 else None
+    m = re.search(r"\b((?:fifty|sixty|seventy|eighty|ninety|forty|"
+                  r"thirty|twenty|ten|one|two|three|four|five|six|"
+                  r"seven|eight|nine)(?:[ -](?:one|two|three|four|"
+                  r"five|six|seven|eight|nine))?)\s+"
+                  r"(thousand|million)\b", t)
+    if m:
+        v = sum(_NUMWORDS.get(x, 0)
+                for x in re.split(r"[ -]", m.group(1)))
+        return v * (1000 if m.group(2) == "thousand" else 1000000)
+    return None
+def _money_floor(me):
+    floor = me.get("money_floor") or 0
+    for r in _rules_surface(me):
+        t = r["text"].lower()
+        if "under" in t or "floor" in t or "below" in t:
+            a = _amount(t.split("under")[-1].split("below")[-1]
+                        .split("floor")[-1])
+            if a: floor = max(floor, a)
+    return floor
+def _money_math(me):
+    rows = _rows(me, "money")
+    base, base_label = None, ""
+    for r in rows:
+        if r.get("kind") == "balance":
+            base, base_label = r["amount"], r["label"]
+    _idx = max((i for i, r in enumerate(rows)
+                if r.get("kind") == "balance"), default=-1)
+    _after = rows[_idx + 1:] if _idx >= 0 else rows
+    income = sum(r["amount"] for r in _after
+                 if r.get("kind") == "income" and not r.get("future"))
+    upcoming = sum(r["amount"] for r in _after
+                   if r.get("kind") == "income" and r.get("future"))
+    expense = sum(r["amount"] for r in _after
+                  if r.get("kind") == "expense")
+    bills = [r for r in rows if r.get("kind") == "bill"
+             and not r.get("paid")]
+    bill_total = sum(r["amount"] for r in bills)
+    current = (base + income - expense) if base is not None else None
+    return {"base": base, "base_label": base_label, "income": income,
+            "upcoming_income": upcoming,
+            "expense": expense, "bills": bills,
+            "bill_total": bill_total, "current": current,
+            "floor": _money_floor(me)}
+def _health_adjustment(me):
+    rows = _rows(me, "health")
+    sleeps = [r for r in rows if r.get("kind") == "sleep"]
+    def _recent(r):
+        try:
+            ts = datetime.datetime.strptime(
+                r.get("t", ""), "%Y-%m-%d %H:%M UTC").replace(
+                    tzinfo=datetime.timezone.utc).timestamp()
+            return time.time() - ts <= 48 * 3600
+        except Exception:
+            return True
+    symptoms = [r for r in rows if r.get("kind") == "symptom"
+                and _recent(r)]
+    light = bool((sleeps and sleeps[-1].get("value", 99) < 6)
+                 or symptoms)
+    return {"lighten_today": light,
+            "latest_sleep_hours": sleeps[-1]["value"] if sleeps else None,
+            "symptoms_logged": len(symptoms),
+            "note": ("lighten today: short sleep / symptom logged — "
+                     "tracking only, not diagnosis" if light else
+                     "no lightening signal in your log")}
+def _due_reminders(me, now=None):
+    now = int(time.time()) if now is None else now
+    due, upcoming = [], []
+    for r in _rows(me, "reminders"):
+        if not isinstance(r, dict): continue
+        row = {"text": _safe_text(r.get("text", "")),
+               "due_at": r.get("due_at") or 0,
+               "due_label": r.get("due_label", ""),
+               "surfaced_at": r.get("surfaced_at") or 0,
+               "fired": bool(r.get("surfaced_at"))}
+        if row["due_at"] and row["due_at"] <= now \
+                and not row["surfaced_at"]: due.append(row)
+        elif row["due_at"]: upcoming.append(row)
+    return due, upcoming
+def _life_conflicts(me):
+    out = []
+    due, upcoming = _due_reminders(me)
+    by_hour = {}
+    for r in due + upcoming:
+        by_hour.setdefault(r["due_at"] // 3600, []).append(r["text"])
+    for texts in by_hour.values():
+        if len(texts) > 1:
+            out.append("reminders due same hour: " + "; ".join(texts[:3]))
+    adj = _health_adjustment(me)
+    tasks = [str(t.get("text", "")) for t in _rows(me, "tasks")
+             if isinstance(t, dict) and not t.get("done")]
+    if adj["lighten_today"] and any(
+            re.search(r"\b(gym|run|workout|training)\b", t, re.I)
+            for t in tasks):
+        out.append("health log says lighten today but a workout/gym "
+                   "task is open")
+    for r in _rules_surface(me):
+        t = r["text"].lower()
+        if "physio" in t and ("run" in t or "gym" in t):
+            appts = [x for x in _rows(me, "health")
+                     if x.get("kind") == "appointment"
+                     and "physio" in x.get("text", "").lower()]
+            if appts and any(re.search(r"\b(run|gym)\b", x, re.I)
+                             for x in tasks):
+                out.append("standing rule vs plan: " + r["text"])
+        if "no meetings before" in t:
+            out.append("standing rule bounds plan: " + r["text"])
+    mm = _money_math(me)
+    if mm["current"] is not None and mm["floor"] and \
+            mm["current"] - mm["bill_total"] < mm["floor"]:
+        out.append(f"money: bills due would dip under floor "
+                   f"{mm['floor']:,}")
+    return out[:10]
+def _doors_surface(me):
+    mm = _money_math(me); adj = _health_adjustment(me)
+    due, upcoming = _due_reminders(me)
+    res = _rows(me, "research")
+    return {"version": DOORS_VERSION,
+            "research": {"available": False,
+                         "status": "research_unavailable_no_source_door",
+                         "logged": len(res),
+                         "sourced": sum(1 for r in res
+                                        if r.get("status") == "sourced"),
+                         "latest": [{"query": _safe_text(r["query"]),
+                                     "status": r["status"],
+                                     "sources": len(r.get("sources") or [])}
+                                    for r in res[-3:]],
+                         "honest": "no source/fetch door granted yet; "
+                                   "research refuses by name, never "
+                                   "brain-only dressed as researched; "
+                                   "sourced shape = url+title+"
+                                   "fetched_at+quote_hash receipt"},
+            "money": {"entries": len(_rows(me, "money")),
+                      "current": mm["current"], "base": mm["base"],
+                      "income": mm["income"], "expense": mm["expense"],
+                      "upcoming_income": mm.get("upcoming_income", 0),
+                      "bills_due_total": mm["bill_total"],
+                      "bills": [{"label": _safe_text(b["label"]),
+                                 "amount": b["amount"],
+                                 "due_day": b.get("due_day") or 0,
+                                 "due_label": b.get("due_label", "")}
+                                for b in mm["bills"][-5:]],
+                      "floor": mm["floor"],
+                      "seed_excluded": True,
+                      "honest": "local deterministic ledger; 2500 "
+                                "play-seed credits excluded from "
+                                "real-money math, named; no bank "
+                                "connector claimed; brain never "
+                                "does the arithmetic"},
+            "health": {"entries": len(_rows(me, "health")),
+                       **adj, "tracking_not_diagnosis": True,
+                       "latest": [{"kind": r["kind"],
+                                   "text": _safe_text(r["text"]),
+                                   "value": r.get("value") or 0,
+                                   "unit": r.get("unit", "")}
+                                  for r in _rows(me, "health")[-3:]],
+                       "honest": "wellness tracking + day planning "
+                                 "only; I track, I don't diagnose"},
+            "life": {"due_reminders": due, "upcoming_reminders": upcoming,
+                     "conflicts": _life_conflicts(me),
+                     "honest": "reminder fired only when a wake "
+                               "surfaces it (surfaced_at); held is "
+                               "not fired; automation cron is "
+                               "operator-configured, manual named"},
+            "coding_design": "Striker/Merlin parts (60s coding first); "
+                             "not built in this door slice",
+            "blockers": ["research_source_door_not_granted"]}
+def record_research_result(me, query, sources, conclusion):
+    """Future source-door seam (connector grant = death hand).
+    Validates source receipt shape before anything is remembered;
+    conclusion stored with provenance=research, superseding prior
+    research conclusion on same query. Returns row or None."""
+    if _secret_shaped(query) or _secret_shaped(conclusion): return None
+    clean = []
+    for x in sources or []:
+        if not isinstance(x, dict): return None
+        url = x.get("url", "")
+        if not isinstance(url, str) or not url.startswith("https://"):
+            return None
+        qh = x.get("quote_hash", "")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(qh)): return None
+        if not x.get("fetched_at"): return None
+        clean.append({"url": url[:500],
+                      "title": str(x.get("title", ""))[:120],
+                      "fetched_at": str(x["fetched_at"])[:40],
+                      "quote_hash": qh})
+    if not clean or not str(conclusion).strip(): return None
+    row = {"id": _door_id("research", query), "query": query[:300],
+           "status": "sourced", "sources": clean[:10],
+           "conclusion": str(conclusion)[:500], "t": _stamp()}
+    me["research"] = (_rows(me, "research") + [row])[-50:]
+    fact = f"research: {query[:120]} — {str(conclusion)[:200]}"
+    me["facts"] = ([f for f in _fact_list(me)
+                    if not _fact_text(f).lower().startswith(
+                        f"research: {query[:120].lower()}")]
+                   + [{"text": fact, "t": _stamp(),
+                       "source": "research"}])[-100:]
+    _add_receipt(me, "research.sourced",
+                 f"{query[:80]} sources={len(clean)}",
+                 {"kind": "research", "text": row["id"]})
+    return row
+def _parse_due(text, me):
+    """Due parse in user's timezone: tomorrow/weekday/in Nh/at HH:MM/
+    YYYY-MM-DD. Returns (epoch, label, cleaned_text)."""
+    loc, _tz = _local_now(me)
+    low = text.lower(); due, label = 0, ""
+    cleaned = text
+    def _at(dt, lab):
+        return int(dt.timestamp()), lab
+    m = re.search(r"\bin\s+(\d{1,3})\s*(days?|hours?|hrs?|h|minutes?|mins?)\b", low)
+    if m:
+        n = int(m.group(1))
+        delta = (datetime.timedelta(days=n)
+                 if m.group(2).startswith("d") else
+                 datetime.timedelta(hours=n)
+                 if m.group(2).startswith("h")
+                 else datetime.timedelta(minutes=n))
+        due, label = _at(loc + delta, f"in {n}{m.group(2)[0]}")
+        cleaned = (text[:m.start()] + text[m.end():]).strip(" ,")
+    elif re.search(r"\btomorrow\b", low):
+        _tm = re.search(r"\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b", low)
+        _hh, _mm = 9, 0
+        if _tm:
+            _hh = int(_tm.group(1)); _mm = int(_tm.group(2) or 0)
+            if _tm.group(3) == "pm" and _hh < 12: _hh += 12
+            if _tm.group(3) == "am" and _hh == 12: _hh = 0
+        d = (loc + datetime.timedelta(days=1)).replace(
+            hour=_hh, minute=_mm, second=0, microsecond=0)
+        due, label = _at(d, f"tomorrow {_hh:02d}:{_mm:02d}")
+        cleaned = re.sub(r"(?i)\btomorrow\b", "", text)
+        cleaned = re.sub(r"(?i)\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b",
+                         "", cleaned).strip(" ,")
+    else:
+        days = {"monday": 0, "tuesday": 1, "wednesday": 2,
+                "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
+        m = re.search(r"\b(" + "|".join(days) + r")\b", low)
+        m2 = re.search(r"\b(\d{4}-\d{2}-\d{2})\b", low)
+        m3 = re.search(r"\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b", low)
+        if m2:
+            try:
+                d = datetime.datetime.strptime(
+                    m2.group(1), "%Y-%m-%d").replace(
+                    hour=9, tzinfo=loc.tzinfo)
+                due, label = _at(d, m2.group(1) + " 09:00")
+                cleaned = (text[:m2.start()] + text[m2.end():]).strip(" ,")
+            except ValueError: pass
+        elif m:
+            ahead = (days[m.group(1)] - loc.weekday()) % 7 or 7
+            _tm = re.search(
+                r"\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b", low)
+            _hh, _mm = 9, 0
+            if _tm:
+                _hh = int(_tm.group(1)); _mm = int(_tm.group(2) or 0)
+                if _tm.group(3) == "pm" and _hh < 12: _hh += 12
+                if _tm.group(3) == "am" and _hh == 12: _hh = 0
+            d = (loc + datetime.timedelta(days=ahead)).replace(
+                hour=_hh, minute=_mm, second=0, microsecond=0)
+            due, label = _at(d, f"{m.group(1)} {_hh:02d}:{_mm:02d}")
+            cleaned = (text[:m.start()] + text[m.end():]).strip(" ,")
+            cleaned = re.sub(
+                r"(?i)\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b",
+                "", cleaned).strip(" ,")
+        if m3 and not due:
+            hh = int(m3.group(1)); mm_ = int(m3.group(2) or 0)
+            if m3.group(3) == "pm" and hh < 12: hh += 12
+            if m3.group(3) == "am" and hh == 12: hh = 0
+            if hh <= 23 and mm_ <= 59:
+                d = loc.replace(hour=hh, minute=mm_, second=0,
+                                microsecond=0)
+                if d <= loc: d += datetime.timedelta(days=1)
+                due, label = _at(d, f"{hh:02d}:{mm_:02d}")
+                cleaned = (cleaned[:m3.start()] + cleaned[m3.end():]) \
+                    .strip(" ,") if cleaned == text else cleaned
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,") or text
+    return due, label, cleaned
+
 def _rules_surface(me):
     return [{"text": r.get("text", ""), "since": r.get("t", ""),
              "source": "taught"} for r in _rows(me, "rules")
@@ -2283,6 +2712,9 @@ def _empty_state(me):
               "journal": len(_rows(me, "journal")),
               "rules": len(_rules_surface(me)),
               "tools": len(_tools_surface(me)),
+              "research": len(_rows(me, "research")),
+              "money": len(_rows(me, "money")),
+              "health": len(_rows(me, "health")),
               "receipts": len(_receipt_strip(me))}
     actions = {"identity": "start onboarding",
                "facts": "remember that …",
@@ -2291,6 +2723,10 @@ def _empty_state(me):
                "notes": "note: …", "journal": "journal: …",
                "rules": "set a standing rule",
                "tools": "birth a tool that flags stale repos",
+               "research": "research … (named unavailable until "
+                           "source door granted)",
+               "money": "money balance 120000",
+               "health": "slept 5 hours",
                "receipts": "add task: … (receipts appear here)"}
     return {"version": "empty_state_v1", "counts": counts,
             "is_new_home": (not any(counts.values())
@@ -2412,7 +2848,17 @@ def _judge_run(me, is_owner=None):
                         f"{len(steps)}",
             "complete": nxt is None,
             "next_step": nxt,
-            "seed": _seed_surface(me),
+            "seed": _seed_surface(me), "doors": _doors_surface(me),
+            "doors": {"version": DOORS_VERSION,
+                      "earned": {k: sum(1 for a in _acts
+                                         if a.startswith(k + "."))
+                                 for k in ("research", "money",
+                                           "health", "life")},
+                      "research_status":
+                          "research_unavailable_no_source_door",
+                      "honest": "doors extras after coding-first "
+                                "60s; research refusal named, "
+                                "money/health local deterministic"},
             "shareable_demo": "?demo=1",
             "reset": ("guest only: 'reset my demo' then "
                       "'reset my demo confirm' — own guest home "
@@ -2794,7 +3240,7 @@ def demo_reset_api(session="", owner_key="", confirm=""):
     return 200, {"reset": not residue, "partial": bool(residue),
                  "scope": "guest", "key_rejected": _key_rejected,
                  "residue": residue,
-                 "seed": _seed_surface(me),
+                 "seed": _seed_surface(me), "doors": _doors_surface(me),
                  "judge_run": _judge_run(me, False),
                  "demo_script": _demo_script(me, False),
                  "rehearsal": _rehearsal_surface(me, False),
@@ -2817,6 +3263,12 @@ def demo_reset_api(session="", owner_key="", confirm=""):
                             "retained (reset is not revoke); "
                             "owner home untouched")}
 def _next_move(me):
+    _due, _up = _due_reminders(me)
+    if _due:
+        return {"kind": "reminder_due",
+                "text": f"Due: {_due[0]['text']}",
+                "why": "reminder due " + (_due[0]["due_label"]
+                       or "now") + "; fired only when wake surfaces it"}
     open_tasks = [t for t in _rows(me, "tasks")
                   if isinstance(t, dict) and not t.get("done")]
     if open_tasks:
@@ -2854,6 +3306,7 @@ def _today_board(me):
                           for r in _rows(me, "reminders")[-5:]
                           if isinstance(r, dict)],
             "rules": _rules_surface(me),
+            "doors": _doors_surface(me),
             "tools": _tools_surface(me),
             "receipts": _receipt_strip(me),
             "wallet": (me.get("wallet") or {}).get("balance", 0),
@@ -2886,6 +3339,11 @@ def _wake(me, source="manual"):
     if not isinstance(day, dict):
         day = {"last_wake": "", "wakes": 0, "snapshot": {}}; me["day"] = day
     snap = day.get("snapshot") if isinstance(day.get("snapshot"), dict) else {}
+    _now_s = int(time.time()); _surfaced = []
+    for r in _rows(me, "reminders"):
+        if isinstance(r, dict) and r.get("due_at") \
+                and r["due_at"] <= _now_s and not r.get("surfaced_at"):
+            r["surfaced_at"] = _now_s; _surfaced.append(r["text"])
     board = _today_board(me)
     now_counts = {"open_tasks": board["open_task_count"],
                   "reminders": len(_rows(me, "reminders")),
@@ -2900,19 +3358,24 @@ def _wake(me, source="manual"):
     day["wakes"] = int(day.get("wakes", 0)) + 1
     day["snapshot"] = now_counts
     rec = _add_receipt(me, "proactive.wake",
-                 f"{source} wake; next: {board['next_move']['text']}",
+                 f"{source} wake; next: {board['next_move']['text']}"
+                 + (f"; surfaced due: {'; '.join(_surfaced[:3])}"
+                    if _surfaced else ""),
                  extra={"source": source, "wake_at": int(time.time())})
     if source == "automation":
         day["automation_wakes"] = int(day.get("automation_wakes", 0)) + 1
         day["last_automation_wake"] = day["last_wake"]
         day["last_automation_seq"] = rec["seq"]
         day["last_automation_at"] = int(time.time())
-    return _today_board(me), changed
+    _b = _today_board(me); _b["surfaced_due"] = _surfaced
+    return _b, changed
 _RULE_VERBS = ("comment", "reply", "spend", "slots", "gamble", "ship",
                "birth", "build", "create", "make", "invent", "generate",
                "run", "use", "execute", "tool", "organ",
                "forget", "delete", "ask", "send",
-               "post", "buy", "pay")
+               "post", "buy", "pay", "under", "below", "floor",
+               "afford", "schedule", "meetings", "official",
+               "sources", "diagnose")
 def _set_rule(me, text):
     text = text.strip().rstrip(".")
     low_t = text.lower()
@@ -2979,6 +3442,13 @@ def _rule_guard(me, low, confirmed=""):
         ("birth", birth_pat,
          ("birth", "build", "create", "make", "invent", "generate"),
          ("birth", "build", "create", "make", "invent", "generate")),
+        ("buy", r"\bcan i (?:afford|buy)\b|\bexpense\b|\bspent\b",
+         ("buy", "afford", "spend", "expense"),
+         ("buy", "spend", "afford")),
+        ("healthlog", r"\b(slept|knee hurts|back hurts|headache)\b",
+         ("health", "log"), ("health", "log")),
+        ("research", r"^research\b|\blook up\b",
+         ("research",), ("research",)),
         ("ship", r"\bship\b|pull request|\bpr\b",
          ("ship",), ("ship", "pull request", "pr")),
         ("run", r"\b(run|use|execute)\b.*\b(tool|organ|"
@@ -3013,7 +3483,9 @@ def _undo_last(me, target="", scope=""):
     target = (target or "").strip().lower().strip(".")
     kind_words = {"task": "task", "reminder": "reminder", "note": "note",
                   "journal": "journal", "rule": "rule", "tool": "tool",
-                  "birth": "tool", "daily": "daily"}
+                  "birth": "tool", "daily": "daily", "money": "money",
+                  "health": "health", "research": "research",
+                  "plan": "life_plan"}
     want_kind, explicit = "", target
     for w, k in kind_words.items():
         if re.search(r"\b" + w + r"\b", target):
@@ -3033,10 +3505,13 @@ def _undo_last(me, target="", scope=""):
         text = undo.get("text", "")
         if not isinstance(text, str): continue
         if want_kind and kind != want_kind and not (
-                want_kind == "task" and kind == "task_done"):
+                want_kind == "task" and kind == "task_done") and not (
+                want_kind == "money" and kind in (
+                    "money_floor", "money_check")):
             continue
         if explicit and explicit != text.lower() and \
-                explicit not in text.lower():
+                explicit not in text.lower() and \
+                explicit not in str(rec.get("detail", "")).lower():
             continue  # explicit target must match this receipt
         if explicit and want_kind == "tool" and explicit != text.lower():
             continue  # slug target is exact, never nearest-tool
@@ -3067,6 +3542,35 @@ def _undo_last(me, target="", scope=""):
                 return (f"Undo blocked: {text} files could not be "
                         f"removed ({', '.join(residue)} residue) — "
                         "registry kept so you can retry.")
+        elif kind in ("money", "health", "research"):
+            _key = {"money": "money", "health": "health",
+                    "research": "research"}[kind]
+            _lst = _rows(me, _key)
+            _keep = [r for r in _lst if r.get("id") != text]
+            if len(_keep) < len(_lst):
+                me[_key] = _keep; done = True
+                if kind == "research":
+                    me["facts"] = [f for f in _fact_list(me)
+                                   if not _fact_text(f).startswith(
+                                       "research: ")]
+                if kind == "health" and undo.get("reminder"):
+                    me["reminders"] = [
+                        r for r in _rows(me, "reminders")
+                        if r.get("text") != undo["reminder"]]
+        elif kind == "money_floor":
+            me["money_floor"] = undo.get("prev") or 0; done = True
+        elif kind == "money_check":
+            done = True  # check changed nothing; named undone
+        elif kind == "life_plan":
+            _prev = me.get("life_plan_prev") or []
+            if not _prev: done = True
+            _cur = {str(t.get("text", "")): t
+                    for t in _rows(me, "tasks") if isinstance(t, dict)}
+            if _prev and all(x in _cur for x in _prev):
+                me["tasks"] = [_cur[x] for x in _prev] + \
+                    [t for t in _rows(me, "tasks")
+                     if str(t.get("text", "")) not in _prev]
+                done = True
         elif kind == "daily":
             w = me["wallet"]
             if w.get("last_daily") == undo.get("date"):
@@ -3276,7 +3780,8 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• birth a tool that flags stale repos — born into your home on disk, tested, run now\n"
  "• my tools · run tool repo_health_30d · delete tool repo_health_30d\n"
  "• start onboarding (name/city/timezone/language/pronouns/currency; 'skip' moves on)\n"
- "• judge run (guided first-run beats, earned from real state) · reset my demo (guest only)")
+ "• judge run (guided first-run beats, earned from real state) · reset my demo (guest only)\n"
+ "• doors: research … (named unavailable until source door granted) · money balance 120000 · bill rent 80000 due 3rd · can I afford keyboard 45000 · slept 5 hours · my money/health/research · plan my day")
 def chat(message, session="", owner_key="", op_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     _orig = msg; _confirmed = ""
@@ -3372,6 +3877,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "submission": _submission_surface(me, is_owner),
             "entry": _entry_surface(me, is_owner),
             "evidence": _evidence_surface(me, is_owner),
+            "doors": _doors_surface(me),
                              "seed": _seed_surface(me),
                              "today": _today_board(me),
                              "model_key": MODEL_KEY, "mock": MOCK,
@@ -3625,8 +4131,50 @@ def chat(message, session="", owner_key="", op_id=""):
                                  f"{field} is {value}")
             else:
                 old, new_text = _correct_fact(me, subject, value)
+                _door_note = ""
+                _subj = subject.lower().strip()
+                _val_amt = _amount(value)
+                _day_m = re.search(r"(\d{1,2})(?:st|nd|rd|th)?", value)
+                for _r in _rows(me, "money"):
+                    if _r.get("kind") == "bill" and _subj in \
+                            _r.get("label", "").lower() and _day_m \
+                            and 1 <= int(_day_m.group(1)) <= 31:
+                        _r["due_day"] = int(_day_m.group(1))
+                        _r["due_label"] = f"due {_r['due_day']}"
+                        _door_note = (f" Money door updated: "
+                                      f"{_r['label']} due "
+                                      f"{_r['due_day']}.")
+                if _subj in ("balance", "my balance") \
+                        and _val_amt is not None:
+                    _row = {"id": _door_id("money", "balance"),
+                            "kind": "balance", "label": "balance",
+                            "amount": _val_amt, "due_day": 0,
+                            "due_label": "", "t": _stamp()}
+                    me["money"] = (_rows(me, "money") + [_row])[-200:]
+                    _add_receipt(me, "money.balance",
+                                 f"balance {_val_amt}",
+                                 {"kind": "money", "text": _row["id"]})
+                    _door_note = (f" Money door updated: current "
+                                  f"{_money_math(me)['current']:,}.")
+                if _subj in ("sleep", "my sleep"):
+                    _sm = re.search(r"(\d+(?:\.\d+)?)", value)
+                    if _sm and 0 < float(_sm.group(1)) <= 24:
+                        _v = float(_sm.group(1))
+                        _row = {"id": _door_id("health", "sleep"),
+                                "kind": "sleep",
+                                "text": f"slept {_v:g} hours",
+                                "value": _v, "unit": "hours",
+                                "date": "", "t": _stamp()}
+                        me["health"] = (_rows(me, "health")
+                                        + [_row])[-200:]
+                        _add_receipt(me, "health.sleep", _row["text"],
+                                     {"kind": "health",
+                                      "text": _row["id"]})
+                        _door_note = (f" Health door updated: "
+                                      f"{_health_adjustment(me)['note']}.")
                 reply = (f"Corrected: {new_text}" +
-                         (f" (was: {old} — history kept)." if old else "."))
+                         (f" (was: {old} — history kept)." if old else ".")
+                         + _door_note)
                 tool = "memory.correct"
             if rule_text:
                 _r = _set_rule(me, rule_text)
@@ -3635,7 +4183,7 @@ def chat(message, session="", owner_key="", op_id=""):
                           " Rule not stored (cap or not a rule).")
             m = None
         elif (m := re.match(r"(?:standing rule|rule)[:\s]+(.+)|"
-                            r"((?:never|always|don't|do not|ask before|ask me before)\s+.+)",
+                            r"((?:never|always|don't|do not|ask before|ask me before|only official (?:docs|sources)|no meetings before\s+\d+)\s*.*)",
                             msg, re.I)):
             rule_text = m.group(1) or m.group(2); m = None
             row = _set_rule(me, rule_text)
@@ -3702,11 +4250,389 @@ def chat(message, session="", owner_key="", op_id=""):
                      f"wallet ₦{board['wallet']:,}.\n"
                      + (f"Changed since last wake: {', '.join(changed)}.\n"
                         if changed else "Nothing changed since last wake.\n")
+                     + (f"Due surfaced now: "
+                        f"{', '.join(board.get('surfaced_due') or [])}.\n"
+                        if board.get("surfaced_due") else "")
+                     + f"Doors: money current "
+                       f"{board['doors']['money']['current']} · "
+                       f"health {board['doors']['health']['note']} · "
+                       f"research {board['doors']['research']['status']}; "
+                       f"bills due {board['doors']['money']['bills_due_total']:,} "
+                       f"({'; '.join(b['label'] for b in board['doors']['money']['bills']) or 'none'}).\n"
                      + f"Proactive: {board['proactive']['honest']} "
                        f"(automation hook, wakes: {board['proactive']['wakes']}). "
                        f"Brain: {board['brain']['mode']}. Connector: "
                        f"{board['connector']['status']} (fresh call not proven).")
             tool, m = "proactive.wake", None
+        elif re.search(r"\bforget everything\b", low) and \
+                not re.fullmatch(
+                    r"(forget everything( about me)?|forget all "
+                    r"(memory|about me))[.!? ]*", low):
+            m = None
+            reply = ("That's two asks in one — I won't half-execute "
+                     "a forget. Say 'forget everything about me' on "
+                     "its own, then the other ask separately. "
+                     "Nothing executed or stored from this message.")
+            tool = "memory.forget-compound-refused"
+        elif ((m := re.match(r"(?:research|look up|show sources(?: for)?|"
+                            r"what'?s true about)\s+(.+)", low))
+              and not re.search(r"\b(repos?|github)\b", low)) or \
+                (re.search(r"\bshow (?:your )?sources\b", low)
+                 and len(low.split()) > 3
+                 and not re.match(r"(remember|note)\b", low)
+                 and not re.search(r"\b(repos?|github)\b", low)):
+            q = (m.group(1) if m else msg).strip(" ?.!")
+            q = re.sub(r"(?i),?\s*(show (your )?sources|remember the "
+                       r"answer).*$", "", q).strip(" ?.!")
+            m = None
+            _ident_vals = [str(v).lower() for v in
+                           (me.get("identity") or {}).values()
+                           if len(str(v)) >= 3]
+            _priv_tokens = set()
+            for _v in _ident_vals:
+                _priv_tokens.update(w for w in re.split(
+                    r"[^a-z0-9]+", _v) if len(w) >= 3)
+            for _f in _fact_list(me):
+                _priv_tokens.update(w for w in re.split(
+                    r"[^a-z0-9]+", _fact_text(_f).lower())
+                    if len(w) >= 4 and w not in (
+                        "that", "with", "from", "this", "have"))
+            for _r in _rows(me, "money") + _rows(me, "health"):
+                _priv_tokens.update(w for w in re.split(
+                    r"[^a-z0-9]+",
+                    str(_r.get("label", _r.get("text", ""))).lower())
+                    if len(w) >= 4)
+                if _r.get("amount"):
+                    _priv_tokens.add(str(_r["amount"]))
+            _q_tokens = set(re.split(r"[^a-z0-9]+", q.lower()))
+            if any(v in q.lower() for v in _ident_vals) or \
+                    (_priv_tokens & _q_tokens) or _secret_shaped(q):
+                reply = ("Research refused: that query carries a "
+                         "private fact from your home "
+                         "(research_query_private_fact) — queries "
+                         "never leak owner facts. Nothing logged.")
+                tool = "research.refused-private"
+            elif len(_rows(me, "research")) >= 50:
+                reply = ("Research log cap (50) — 'forget my "
+                         "research' first; nothing evicted silently.")
+                tool = "research.refused-cap"
+            else:
+                row = {"id": _door_id("research", q), "query": q[:300],
+                       "status":
+                           "research_unavailable_no_source_door",
+                       "sources": [], "conclusion": "", "t": _stamp()}
+                me["research"] = _rows(me, "research") + [row]
+                _add_receipt(me, "research.unavailable",
+                             q[:100],
+                             {"kind": "research", "text": row["id"]})
+                _official = any("official" in r["text"].lower()
+                                for r in _rules_surface(me))
+                reply = (f"Research door: research_unavailable_"
+                         f"no_source_door — no source/fetch door is "
+                         f"granted yet, so I won't dress a brain "
+                         f"guess as researched. Logged your question "
+                         f"with a receipt ('undo research' removes "
+                         f"it); when a source door is granted the "
+                         f"answer must carry sources + fetched-at + "
+                         f"quote hashes"
+                         + ("; your only-official-docs rule will "
+                            "filter sources." if _official else "."))
+                tool = "research.unavailable"
+        elif re.fullmatch(r"(my research|research log|doors|"
+                          r"show doors)[.!? ]*", low) and \
+                not me.get("onboard_pending"):
+            ds = _doors_surface(me); m = None
+            reply = (f"Doors {ds['version']}: research "
+                     f"{ds['research']['status']} "
+                     f"(logged {ds['research']['logged']}, sourced "
+                     f"{ds['research']['sourced']}); money entries "
+                     f"{ds['money']['entries']} current "
+                     f"{ds['money']['current']} floor "
+                     f"{ds['money']['floor']:,} seed excluded; "
+                     f"health entries {ds['health']['entries']} "
+                     f"({ds['health']['note']}); life due "
+                     f"{len(ds['life']['due_reminders'])} conflicts "
+                     f"{ds['life']['conflicts'] or 'none'}. "
+                     f"Coding/design: {ds['coding_design']}.")
+            tool = "doors.read"
+        elif (m := re.match(r"(?:money floor|set (?:my )?money floor|"
+                            r"my floor is|floor is|floor)\s+(.+)", low)):
+            a = _amount(m.group(1)); m = None
+            if a:
+                _prev_floor = me.get("money_floor") or 0
+                me["money_floor"] = a
+                _add_receipt(me, "money.floor", f"floor {a}",
+                             {"kind": "money_floor", "text": "floor",
+                              "prev": _prev_floor})
+                reply = (f"Money floor set: never plan under {a:,} "
+                         f"(local ledger; play seed excluded).")
+                tool = "money.floor"
+            else:
+                reply, tool = "Name an amount: 'money floor 50000'.", \
+                    "money.refused"
+        elif (m := re.search(r"can i (?:afford|buy)\b(.+)", low)):
+            rest = m.group(1); m = None
+            a = _amount(rest)
+            _floor_m = re.search(
+                r"(?:under|below|floor(?: of)?)\s+([\d,\.]+\s*[km]?)",
+                rest)
+            floor = _amount(_floor_m.group(1)) if _floor_m \
+                else _money_floor(me)
+            # purchase amount = first amount that is not the floor
+            amounts = [x for x in re.findall(
+                r"(\d[\d,]*(?:\.\d+)?\s*[km]?)"
+                r"(?!(?:st|nd|rd|th)\b)", rest)]
+            parsed = [_amount(x) for x in amounts]
+            parsed = [x for x in parsed if x]
+            if floor and floor in parsed and len(parsed) > 1:
+                parsed.remove(floor)
+            a = parsed[-1] if parsed else None
+            mm = _money_math(me)
+            if not a:
+                reply = ("Name the price: 'can I afford keyboard "
+                         "45000' — deterministic math, never brain "
+                         "arithmetic.")
+                tool = "money.refused"
+            elif mm["current"] is None:
+                reply = ("I don't have a real balance yet, so I "
+                         "won't invent one (play seed 2500 excluded, "
+                         "named). Teach me: 'money balance 120000', "
+                         "'bill rent 80000 due 3rd', 'income salary "
+                         "200000'.")
+                tool = "money.insufficient-data"
+            else:
+                after = mm["current"] - a
+                after_bills = after - mm["bill_total"]
+                ok = after_bills >= floor
+                _add_receipt(me, "money.check",
+                             f"afford {a} current {mm['current']} "
+                             f"bills {mm['bill_total']} floor {floor} "
+                             f"ok={ok}",
+                             {"kind": "money_check",
+                              "text": f"afford {a}"})
+                reply = (f"{'Yes' if ok else 'Not safely'} — "
+                         f"deterministic: current {mm['current']:,} "
+                         f"(balance {mm['base']:,} + income "
+                         f"{mm['income']:,} − expense "
+                         f"{mm['expense']:,}; play seed excluded) "
+                         f"− purchase {a:,} = {after:,}; − bills due "
+                         f"{mm['bill_total']:,} = {after_bills:,}; "
+                         f"floor {floor:,}"
+                         + (f"; upcoming income "
+                            f"{mm.get('upcoming_income', 0):,} not "
+                            f"counted yet" if mm.get(
+                                "upcoming_income") else "")
+                         + ". Receipt on your strip.")
+                tool = "money.check"
+        elif (m := re.match(r"(?:money balance|my balance is|"
+                            r"balance is|income|salary|bill|expense|"
+                            r"spent)\b[:\s]*(.*)", low)) and \
+                _amount(low) is not None and not re.search(
+                    r"\b(wallet|slots|daily)\b", low):
+            kind = ("balance" if "balance" in low else
+                    "income" if re.match(r"(income|salary)\b", low) else
+                    "bill" if low.startswith("bill") else "expense")
+            a = _amount(m.group(1)) or _amount(low)
+            label = re.sub(r"^(money balance|my balance is|balance is|"
+                           r"income|salary|bill|expense|spent)\b[:\s]*",
+                           "", low)
+            if kind == "balance":
+                label = re.sub(r"^balance\b[:\s]*", "", label)
+            label = re.sub(r"\b(due|on|this week|today)\b.*$", "",
+                           label)
+            label = re.sub(r"(?:₦|ngn)?\s*\d[\d,]*(?:\.\d+)?\s*[km]?\b",
+                           "", label).strip(" ,:") or kind
+            due_day = 0; due_label = ""
+            dm = re.search(r"due\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b",
+                           low)
+            if dm and 1 <= int(dm.group(1)) <= 31:
+                due_day = int(dm.group(1)); due_label = f"due {due_day}"
+            elif "friday" in low:
+                due_label = "friday"
+            m = None
+            if a is None or (a == 0 and kind != "balance"):
+                reply, tool = "Name an amount, e.g. 'bill rent 80000 due 3rd'.", "money.refused"
+            elif len(_rows(me, "money")) >= 200:
+                reply, tool = "Money ledger cap (200) — forget an entry first; nothing evicted.", "money.refused"
+            else:
+                row = {"id": _door_id("money", label + str(a)),
+                       "kind": kind, "label": label[:80], "amount": a,
+                       "due_day": due_day, "due_label": due_label,
+                       "paid": False,
+                       "future": bool(kind == "income" and (
+                           due_label or re.search(
+                               r"\bdue\b|friday|tomorrow", low))),
+                       "t": _stamp()}
+                me["money"] = (_rows(me, "money") + [row])[-200:]
+                if kind == "expense":
+                    for _b in _rows(me, "money"):
+                        if _b.get("kind") == "bill" and \
+                                not _b.get("paid") and (
+                                    _b.get("label", "").lower()
+                                    in label or label in
+                                    _b.get("label", "").lower()):
+                            _b["paid"] = True
+                _add_receipt(me, "money." + kind,
+                             f"{label} {a}",
+                             {"kind": "money", "text": row["id"]})
+                mm = _money_math(me)
+                reply = (f"Money logged: {kind} "
+                         f"{label + ' ' if label != kind else ''}{a:,}"
+                         + (f" ({due_label})" if due_label else "")
+                         + f". Current {mm['current'] if mm['current'] is not None else 'unknown — teach a balance'}"
+                         f"; bills due {mm['bill_total']:,}; floor "
+                         f"{mm['floor']:,}; play seed excluded. "
+                         f"Receipt — 'undo money' reverses.")
+                tool = "money." + kind
+        elif re.fullmatch(r"(my money|money|money door|"
+                          r"what'?s due|my balance|balance)[.!? ]*",
+                          low) and not me.get("onboard_pending"):
+            mm = _money_math(me); m = None
+            reply = ("Money door (local deterministic ledger; play "
+                     "seed excluded, no bank connector claimed): "
+                     f"current {mm['current']}, income "
+                     f"{mm['income']:,}, expense {mm['expense']:,}, "
+                     f"bills due {mm['bill_total']:,} "
+                     f"({'; '.join(b['label'] + ' ' + format(b['amount'], ',') for b in mm['bills']) or 'none'}), "
+                     f"floor {mm['floor']:,}. Teach: 'money balance "
+                     "120000', 'bill rent 80000 due 3rd'.")
+            tool = "money.read"
+        elif re.search(r"\b(diagnose|what'?s wrong with|is it serious|"
+                       r"should i take|treatment for|do i have|"
+                       r"is my \w+ broken)\b", low):
+            m = None
+            reply = ("I track, I don't diagnose — here's your log "
+                     "to show a clinician: "
+                     + ("; ".join(r["text"] for r in
+                                  _rows(me, "health")[-5:])
+                        or "nothing logged yet")
+                     + ". Log it plainly: 'knee hurts', 'slept 5 hours'.")
+            tool = "health.tracking-not-diagnosis"
+        elif re.search(r"\b(slept|sleep|knee hurts|back hurts|"
+                       r"headache|workout|physio|medication|"
+                       r"appointment|adjust today)\b", low) and \
+                not re.match(r"(what|show|list|my health|add task|"
+                             r"task|todo|remind me|note|remember)\b",
+                             low):
+            m = None; logged = []
+            sm = re.search(r"(?:slept|sleep)\s+(\d+(?:\.\d+)?)\s*"
+                           r"(?:hours?|hrs?|h)\b", low)
+            if sm:
+                v = float(sm.group(1))
+                if 0 < v <= 24:
+                    row = {"id": _door_id("health", "sleep" + str(v)),
+                           "kind": "sleep", "text": f"slept {v:g} hours",
+                           "value": v, "unit": "hours", "date": "",
+                           "t": _stamp()}
+                    me["health"] = (_rows(me, "health") + [row])[-200:]
+                    _add_receipt(me, "health.sleep", row["text"],
+                                 {"kind": "health", "text": row["id"]})
+                    logged.append(row["text"])
+            for pat, kind in ((r"\b(knee hurts|back hurts|headache|"
+                               r"\w+ hurts)\b", "symptom"),
+                              (r"\b(workout[^,.]*|ran \d+[^,.]*|"
+                               r"gym session[^,.]*)", "workout"),
+                              (r"\b(physio[^,.]*|appointment[^,.]*)",
+                               "appointment"),
+                              (r"\b(medication[^,.]*|took my [^,.]*"
+                               r"(?:pill|meds)[^,.]*)", "medication")):
+                hm = re.search(pat, low)
+                if hm and kind == "symptom" and re.search(
+                        r"\b(no|not|never)\s+\w*\s*$",
+                        low[:hm.start()] + " "):
+                    hm = None
+                if hm and not (kind == "appointment"
+                               and "physio" in low
+                               and any("physio" in x for x in logged)):
+                    text = hm.group(1).strip()
+                    if any(text in x for x in logged): continue
+                    row = {"id": _door_id("health", text),
+                           "kind": kind, "text": text[:200],
+                           "value": 0, "unit": "", "date": "",
+                           "t": _stamp()}
+                    me["health"] = (_rows(me, "health") + [row])[-200:]
+                    _add_receipt(me, "health." + kind, text,
+                                 {"kind": "health", "text": row["id"],
+                                  **({"reminder": text}
+                                     if kind == "appointment"
+                                     else {})})
+                    logged.append(text)
+                    if kind == "appointment":
+                        due, due_label, _c = _parse_due(low, me)
+                        me["reminders"] = (_rows(me, "reminders") + [{
+                            "text": text, "t": _stamp(),
+                            "due_at": due, "due_label": due_label,
+                            "surfaced_at": 0}])[-100:]
+                        _add_receipt(me, "reminder.add", text,
+                                     {"kind": "reminder", "text": text})
+            adj = _health_adjustment(me)
+            reply = (("Health logged: " + "; ".join(logged) + ". "
+                      if logged else "Nothing health-shaped logged. ")
+                     + adj["note"] + ". Tracking not diagnosis; "
+                     "receipt — 'undo health' reverses latest.")
+            tool = "health.log"
+        elif re.fullmatch(r"(my health|health|health door|"
+                          r"health log)[.!? ]*", low) and \
+                not me.get("onboard_pending"):
+            adj = _health_adjustment(me); m = None
+            reply = ("Health door (tracking, not diagnosis): "
+                     + ("; ".join(f"{r['kind']}: {r['text']}"
+                                  for r in _rows(me, "health")[-5:])
+                        or "nothing logged")
+                     + f". {adj['note']}.")
+            tool = "health.read"
+        elif re.search(r"\b(plan my (?:day|tomorrow|afternoon)|"
+                       r"tomorrow'?s packed|packed tomorrow|"
+                       r"life door|day plan)\b", low):
+            m = None
+            if "remind me" in low:
+                rm = re.search(r"remind me(?:\s+to)?\s+([^,.]+)", low)
+                if rm:
+                    due, due_label, cleaned = _parse_due(
+                        rm.group(1) + (" tomorrow" if "tomorrow" in low
+                                       else ""), me)
+                    me["reminders"] = (_rows(me, "reminders") + [{
+                        "text": cleaned, "t": _stamp(), "due_at": due,
+                        "due_label": due_label,
+                        "surfaced_at": 0}])[-100:]
+                    _add_receipt(me, "reminder.add", cleaned,
+                                 {"kind": "reminder", "text": cleaned})
+            me["life_plan_prev"] = [str(t.get("text", ""))
+                                    for t in _rows(me, "tasks")
+                                    if isinstance(t, dict)]
+            # Lighten: workout/gym tasks move after others when
+            # health says lighten; conflicts named, never hidden.
+            adj = _health_adjustment(me)
+            _physio_rule = any(
+                "physio" in r["text"].lower() and (
+                    "run" in r["text"].lower()
+                    or "gym" in r["text"].lower())
+                for r in _rules_surface(me))
+            if adj["lighten_today"] or "move gym" in low or \
+                    "packed" in low or _physio_rule:
+                me["tasks"] = sorted(
+                    _rows(me, "tasks"),
+                    key=lambda t: 1 if re.search(
+                        r"\b(gym|run|workout)\b",
+                        str(t.get("text", "")), re.I) else 0)
+            plan_id = _door_id("life", low)
+            _add_receipt(me, "life.plan",
+                         "day plan; conflicts=" +
+                         str(len(_life_conflicts(me))),
+                         {"kind": "life_plan", "text": plan_id})
+            board = _today_board(me)
+            reply = (f"Day plan — next move: "
+                     f"{board['next_move']['text']} "
+                     f"({board['next_move']['why']}). Open tasks: "
+                     f"{', '.join(board['open_tasks']) or 'none'}. "
+                     f"Due reminders: "
+                     f"{[r['text'] for r in board['doors']['life']['due_reminders']] or 'none'}; "
+                     f"upcoming: "
+                     f"{[(r['text'], r['due_label']) for r in board['doors']['life']['upcoming_reminders']] or 'none'}. "
+                     f"Health: {adj['note']}. Conflicts: "
+                     f"{_life_conflicts(me) or 'none named'}. "
+                     f"Receipt — 'undo plan' restores prior order.")
+            tool = "life.plan"
         elif (_multi := _learn_identity_multi(me, msg)) is not None:
             m = None; _parts = []
             for _field, _old, _new in _multi:
@@ -3821,6 +4747,15 @@ def chat(message, session="", owner_key="", op_id=""):
                                r"(?![A-Za-z0-9])", hay, re.I)
                 ) if needle else False
             def _purge_rows(needle):
+                for k in ("research", "money", "health"):
+                    rows = _rows(me, k)
+                    keep_rows = [r for r in rows if not _wb(
+                        needle, str(r.get("text", "")) + " " +
+                        str(r.get("label", "")) + " " +
+                        str(r.get("query", "")) + " " +
+                        str(r.get("amount", "")))]
+                    if len(keep_rows) < len(rows):
+                        removed.append(k); me[k] = keep_rows
                 for k in ("notes", "journal", "tasks", "reminders",
                           "rules"):
                     rows = _rows(me, k)
@@ -3843,16 +4778,29 @@ def chat(message, session="", owner_key="", op_id=""):
                 me["chat"] = [c for c in me.get("chat", [])
                               if needle.lower() not in
                               (str(c.get("you",""))+" "+str(c.get("devon",""))).lower()]
-            if target in ("everything about me", "everything", "all memory",
+            if target in ("money", "my money", "health", "my health",
+                          "research", "my research"):
+                _dk = target.replace("my ", "")
+                if _rows(me, _dk):
+                    removed.append(_dk + " door")
+                    me[_dk] = []
+                    if _dk == "money": me["money_floor"] = 0
+                    _purge_chat(_dk)
+                    me["chat_ops"] = []
+            elif target in ("everything about me", "everything", "all memory",
                           "all about me"):
                 removed = ([r["field"] for r in _memory_surface(me)["identity"]] +
-                           [_fact_text(f) for f in _fact_list(me)])
+                           [_fact_text(f) for f in _fact_list(me)] +
+                           [k + " door" for k in
+                            ("research", "money", "health")
+                            if _rows(me, k)])
                 me["facts"], me["identity"] = [], {}
                 me["identity_since"], me["fact_history"] = {}, []
                 me["chat"] = []
                 for k in ("notes", "journal", "tasks", "reminders",
-                          "rules"):
+                          "rules", "research", "money", "health"):
                     me[k] = []  # wallet/born/scope retained, named in reply
+                me["money_floor"] = 0; me["life_plan_prev"] = []
                 _authorize_prune(me, [r.get("seq") for r in
                                       _rows(me, "receipts")])
                 me["receipts"] = []
@@ -3860,6 +4808,7 @@ def chat(message, session="", owner_key="", op_id=""):
                              "forget everything: receipts purged, "
                              "signed tombstone kept")
                 me["day"] = {"last_wake": "", "wakes": 0, "snapshot": {}}
+                me["chat_ops"] = []
                 me["onboard_pending"] = ""
                 me["onboard_skipped"] = []
                 _slugs, _residue = _purge_born_tools(me, scope)
@@ -3915,6 +4864,7 @@ def chat(message, session="", owner_key="", op_id=""):
                 if _deleted:
                     removed.append(target)
                 _purge_rows(target); _purge_chat(target)
+                me["chat_ops"] = []
             reply = (f"Forgotten ({len(removed)} item(s) removed, history "
                      "and chat purged too; wallet and home kept)."
                      if removed else "I don't have that stored.")
@@ -3951,12 +4901,23 @@ def chat(message, session="", owner_key="", op_id=""):
                               for i,t in enumerate(me["tasks"])) or "No tasks. Add one: 'add task: …'"
             tool="tasks.read"
         elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", low)):
-            me["reminders"]=(me["reminders"]+[{"text":m.group(1),"t":_stamp()}])[-100:]
-            _add_receipt(me, "reminder.add", m.group(1),
-                         {"kind": "reminder", "text": m.group(1)})
-            reply,tool = f"I'll hold that for you: {m.group(1)} (receipt — 'undo' reverses)", "reminders.write"
+            _due, _due_label, _cleaned = _parse_due(m.group(1), me)
+            me["reminders"]=(me["reminders"]+[{"text":_cleaned,"t":_stamp(),
+                "due_at":_due,"due_label":_due_label,
+                "surfaced_at":0}])[-100:]
+            _add_receipt(me, "reminder.add", _cleaned,
+                         {"kind": "reminder", "text": _cleaned})
+            reply,tool = (f"I'll hold that for you: {_cleaned}"
+                + (f" — due {_due_label}; it fires only when a wake "
+                   f"surfaces it (held is not fired)"
+                   if _due else " (no due time parsed — held, "
+                   "surfaced on wake/board)")
+                + " (receipt — 'undo' reverses)"), "reminders.write"
         elif re.match(r"(my )?reminders\b", low):
-            reply = "\n".join("• "+r["text"] for r in me["reminders"]) or "No reminders held."
+            reply = "\n".join("• "+r["text"]+(f" (due {r.get('due_label')}"
+                + (", fired/surfaced" if r.get("surfaced_at") else
+                   ", held not fired")+")" if r.get("due_at") else "")
+                for r in me["reminders"]) or "No reminders held."
             tool="reminders.read"
         elif (m := re.match(r"journal[:\s]+(.+)", low)):
             me["journal"]=(me["journal"]+[{"t":_stamp(),"text":m.group(1)}])[-200:]
@@ -4140,7 +5101,8 @@ def chat(message, session="", owner_key="", op_id=""):
             nm = (me.get("identity") or {}).get("name")
             nm = _safe_text(nm) if nm else ""
             reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
-                   f"• Wallet ₦{me['wallet']['balance']:,}\n"
+                   f"• Wallet ₦{me['wallet']['balance']:,} (play seed, not real money)\n"
+                   f"• Doors: money current {_doors_surface(me)['money']['current']} floor {_doors_surface(me)['money']['floor']:,}; health {_doors_surface(me)['health']['note']}; research {_doors_surface(me)['research']['status']}\n"
                    f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
                    f"• Reminders held: {len(me['reminders'])}\n"
                    f"• I remember {len(me['facts'])} fact(s) about you.\n"
@@ -4270,7 +5232,7 @@ def chat(message, session="", owner_key="", op_id=""):
                "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
                "entry":_entry_surface(me, is_owner),
-               "evidence":_evidence_surface(me, is_owner),
+               "evidence":_evidence_surface(me, is_owner),"doors":_doors_surface(me),
                "seed":_seed_surface(me),
                "today":_today_board(me),
                "key_rejected": bool(owner_key) and not is_owner,
@@ -4302,7 +5264,7 @@ def personal_state(session="", owner_key=""):
                "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
                "entry":_entry_surface(me, is_owner),
-               "evidence":_evidence_surface(me, is_owner),
+               "evidence":_evidence_surface(me, is_owner),"doors":_doors_surface(me),
             "seed":_seed_surface(me),
             "today":_today_board(me),
             "key_rejected": bool(owner_key) and not is_owner,
@@ -4467,6 +5429,7 @@ function render(st){if(!st)return;
   ((td.rules||[]).map(r=>'<div class="item">⚖ '+esc(r.text)+'</div>').join(""))+
   '<div class="item muted">proactive: '+esc((td.proactive||{}).honest||"automation hook")+
   ' · brain: '+esc((td.brain||{}).mode||"")+
+  '<div class="item muted">doors: research '+esc(((td.doors||{}).research||{}).status||"")+' · money current '+esc(((td.doors||{}).money||{}).current)+' floor '+esc(((td.doors||{}).money||{}).floor)+' seed excluded · health '+esc(((td.doors||{}).health||{}).note||"")+' · due '+esc((((td.doors||{}).life||{}).due_reminders||[]).length)+'</div>'+
   ' · connector: '+esc((td.connector||{}).status||"")+' (fresh call not proven)</div>';
  document.getElementById("receipts").innerHTML=((st.receipts||[]).slice().reverse().map(r=>
   '<div class="item">🧾 '+esc(r.action)+' — '+esc(r.detail)+
@@ -4597,7 +5560,7 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v14-evidence-bundle",
+                             "memory": "provenance-v1", "day": "today-board-v15-doors-evidence",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
@@ -4611,6 +5574,8 @@ class H(BaseHTTPRequestHandler):
                                  "brain-operator-stage-v1",
                              "evidence_bundle":
                                  "evidence-bundle-v1",
+                             "doors":
+                                 "doors-v1-research-money-health-life",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

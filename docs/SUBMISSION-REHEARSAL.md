@@ -19,7 +19,7 @@ by death/Anu before submitting — named hand steps, never assumed.
   the exact landed main full-40 at submission time; never reuse a
   stale head. Live Sprite must run that head (`DEVON_BUILD_SHA`
   full-40, health `build_exact: true`,
-  `day: today-board-v14-evidence-bundle`, `mock: false`) and
+  `day: today-board-v15-doors-evidence`, `mock: false`) and
   `tools/operator.py` must aggregate-pass with `demo_ready: true`
   before record/post/submit. Landed ≠ live.
 - Honest brain: Gemini primary, Groq fallback, both legs required by the operator gate; no model key wired yet, deterministic routing +
@@ -153,6 +153,8 @@ Video (encouraged, not scored; fill link or write none):
 7. Keep Sprite + connector alive through Jan 7; watch entrant
    email. Entrant/billing are death/Anu hand steps throughout.
 
-Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v14-evidence-bundle) after operator + submission rehearsal; prep only, never deploys/posts/submits.
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v15-doors-evidence) after operator + submission rehearsal; prep only, never deploys/posts/submits.
 
-Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v14-evidence-bundle) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v15-doors-evidence) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+
+Doors (v15): `docs/DOORS.md` — research named-unavailable until source door granted, money/health local deterministic, reminders fire only on wake; doors waive no gate.

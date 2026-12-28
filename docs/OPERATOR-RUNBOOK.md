@@ -16,7 +16,7 @@ python3 tools/operator.py --checklist   # print checklist, run nothing
 ```
 
 Gate first, once: health `build_sha` == expected full-40,
-`build_exact: true`, `mock: false`, `day: today-board-v14-evidence-bundle`,
+`build_exact: true`, `mock: false`, `day: today-board-v15-doors-evidence`,
 `operator: operator-runbook-v2-brain-stage`,
 `submission: submission-rehearsal-v2-brain-stage`. Blocked stamp → verdict
 `blocked_build_stamp`, exit 3, **zero stages run**. Unreachable →
@@ -53,8 +53,8 @@ from GitHub main at run time, never from a stale packet/receipt.
 5. Automation: `DEVON_AUTOMATION=1` + strong
    `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
    `/api/automation/wake` with header + fresh nonce.
-6. Restart; confirm `/api/health` stamp exact, mock false, v14-evidence-bundle brain-fallback.
-6. Restart; confirm `/api/health` stamp exact, mock false, v14 evidence-bundle.
+6. Restart; confirm `/api/health` stamp exact, mock false, v15-doors-evidence brain-fallback.
+6. Restart; confirm `/api/health` stamp exact, mock false, v15 doors+evidence-bundle.
 7. Run the one command above. Exit 3 = do not record/post/submit.
 8. Only aggregate pass + `demo_ready: true`: record 60s in
    `?demo=1` fresh guest (owner key off camera), fill packet +
@@ -69,6 +69,8 @@ from GitHub main at run time, never from a stale packet/receipt.
 In-app surface: `operator runbook` chat / `state.operator`
 (plan only, `ran_in_app: false`, blockers named).
 
-Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v14-evidence-bundle) after operator + submission rehearsal; prep only, never deploys/posts/submits.
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v15-doors-evidence) after operator + submission rehearsal; prep only, never deploys/posts/submits.
 
-Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v14-evidence-bundle) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (v15-doors-evidence) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
+
+Doors (v15): `docs/DOORS.md` — research named-unavailable until source door granted, money/health local deterministic, reminders fire only on wake; doors waive no gate.
