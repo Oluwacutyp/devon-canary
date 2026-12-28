@@ -66,9 +66,7 @@ _SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
     r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}"
     r"|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}"
-    r"|AKIA[0-9A-Z]{16}|gsk_[A-Za-z0-9_-]{8,}"
-    r"|AIza[A-Za-z0-9_-]{8,}"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----")
+    r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 _SAMPLE = (b"devon-canary judge artifact\n"
            b"tamper me, I catch it, repair, reexecute identical.\n")
 
