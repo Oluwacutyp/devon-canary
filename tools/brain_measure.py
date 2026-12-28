@@ -22,6 +22,32 @@ DAY = "today-board-v15-doors-evidence"
 CHECK_NAMES = ["chain_order_gemini_groq", "legs_structure_fresh",
                "live_consistency", "blocker_consistency",
                "state_surface", "stamp_stable_after_checks"]
+_SECRET_RE = re.compile(
+    r"(?i)(ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}"
+    r"|sk-[A-Za-z0-9]{8,}|gsk_[A-Za-z0-9]{8,}"
+    r"|AIza[A-Za-z0-9_\-]{8,}"
+    r"|(api[_-]?key|access[_-]?token|secret|password|passwd|token"
+    r"|private[_-]?key)\s*[:=]\s*\S+"
+    r"|bearer\s+\S+|://[^/@\s]+:[^/@\s]+@)")
+
+
+def _secret_shaped(value):
+    return isinstance(value, str) and bool(_SECRET_RE.search(value))
+
+
+def _safe_base(base):
+    if not isinstance(base, str) or _secret_shaped(base):
+        return "invalid"
+    parts = urllib.parse.urlsplit(base)
+    if parts.username or parts.password or parts.query \
+            or parts.fragment or "@" in parts.netloc:
+        return "invalid"
+    return base
+
+
+def _safe_expected(expected):
+    return expected if isinstance(expected, str) \
+        and re.fullmatch(r"[0-9a-f]{40}", expected) else "invalid"
 
 
 def _is_local(host):
@@ -127,7 +153,7 @@ def _leg_ok(prov, leg):
 
 
 def measure(base, expected, owner_key="", timeout=30, opener=None):
-    base = base.rstrip("/")
+    base = base.rstrip("/") if isinstance(base, str) else ""
     host_class = _base_class(base)
     # Operator stage passes its opener; standalone keeps the
     # no-redirect opener so the owner key never forwards.
@@ -235,11 +261,13 @@ def measure(base, expected, owner_key="", timeout=30, opener=None):
     receipt = {"schema": "devon-brain-measure/1",
                "at": datetime.datetime.now(datetime.timezone.utc)
                      .strftime("%Y-%m-%dT%H:%M:%SZ"),
-               "base": base, "expected_build": expected,
+               "base": _safe_base(base),
+               "expected_build": _safe_expected(expected),
                "health": {k: (health.get(k) if isinstance(
                               health.get(k), (bool, type(None)))
                               or health.get(k) == ["gemini", "groq"]
                               or (isinstance(health.get(k), str)
+                                  and not _secret_shaped(health.get(k))
                                   and re.fullmatch(
                                       r"[A-Za-z0-9._/-]{0,80}",
                                       health.get(k)))

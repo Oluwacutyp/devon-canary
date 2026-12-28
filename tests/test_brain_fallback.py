@@ -149,6 +149,96 @@ class BrainFallback(unittest.TestCase):
                                  "completion_tokens": 1},
                 HASH, True, 1000)
 
+    def test_measure_secret_shaped_never_echoed(self):
+        import copy
+        health = {"ok": True, "mock": False, "build_sha": "a" * 40,
+                  "build_exact": True, "build_stamp": "configured",
+                  "day": bm.DAY,
+                  "brain_contract": "brain-seam-contract-v1",
+                  "entry": "entry-readiness-v1",
+                  "brain_fallback":
+                      "brain-fallback-measurement-v1",
+                  "brain_chain": ["gemini", "groq"],
+                  "brain_operator": "brain-operator-stage-v1",
+                  "doors": "doors-v1-research-money-health-life",
+                  "submission":
+                      "submission-rehearsal-v2-brain-stage",
+                  "operator": "operator-runbook-v2-brain-stage",
+                  "automation": "automation-wake-v1",
+                  "onboarding": "onboarding_v1",
+                  "judge_run": "judge-run-v1",
+                  "seed": "seed-honesty-v1",
+                  "demo_script": "demo-script-v1",
+                  "a11y": "mobile-a11y-v1",
+                  "rehearsal": "rehearsal-recorder-v1",
+                  "proof": "proof-drawer-v1",
+                  "evidence_bundle": "evidence-bundle-v1"}
+        leg = {"model": "gemini-2.5-flash",
+               "chain_attempted": ["gemini"], "latency_ms": 10,
+               "age_s": 5, "seq": 1,
+               "usage": {"prompt_tokens": 1,
+                         "completion_tokens": 1}}
+        state = {"mock": False, "scope": "guest",
+                 "proof": {"version": "proof-drawer-v1",
+                           "blockers":
+                               ["brain_fallback_not_proven"]},
+                 "brain": {"live": True,
+                           "chain": [
+                               {"provider": "gemini",
+                                "connector": "gemini"},
+                               {"provider": "groq",
+                                "connector": "groq"}],
+                           "contract": {"version":
+                                        "brain-seam-contract-v1"},
+                           "measurement": {
+                               "version":
+                                   "brain-fallback-measurement-v1",
+                               "legs": {"gemini": leg},
+                               "legs_present": ["gemini"],
+                               "fallback_proven": False}}}
+
+        class Resp:
+            def __init__(self, obj, url):
+                self.obj, self.url = obj, url
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def read(self, _n):
+                return json.dumps(self.obj).encode()
+            def geturl(self):
+                return self.url
+
+        def opener(h, s):
+            def call(req, timeout=30):
+                obj = h if "/api/health" in req.full_url else s
+                return Resp(copy.deepcopy(obj), req.full_url)
+            return call
+
+        # One fresh Gemini leg: live, fallback unproven, never
+        # live_proven on a local host.
+        r = bm.measure("http://127.0.0.1:8765", "a" * 40,
+                       opener=opener(health, state))
+        self.assertEqual(r["verdict"],
+                         "blocked_fallback_not_proven")
+        self.assertFalse(r["live_proven"])
+        # Secret-shaped base/expected/health never echo.
+        secret = "gsk_" + "A" * 24
+        bad_health = dict(health, build_sha="AIza" + "B" * 24)
+        for base, expected, h in (
+                ("http://127.0.0.1:8765/?api_key=" + secret,
+                 "a" * 40, health),
+                ("http://user:hunter2@127.0.0.1:8765",
+                 "a" * 40, health),
+                ("http://127.0.0.1:8765", secret, health),
+                ("http://127.0.0.1:8765", "a" * 40, bad_health)):
+            r = bm.measure(base, expected, opener=opener(h, state))
+            blob = json.dumps(r)
+            self.assertNotIn(secret, blob)
+            self.assertNotIn("AIza", blob)
+            self.assertNotIn("hunter2", blob)
+            self.assertFalse(r["live_proven"])
+
     def test_measure_blocked_stamp_zero_checks(self):
         # Unreachable local port: distinct verdict, no legs claimed.
         r = bm.measure("http://127.0.0.1:9", "a" * 40, timeout=2)
