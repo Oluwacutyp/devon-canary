@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v17 doors3)
+# Doors — research / money / health / life-day (v18 doors4)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v17-doors3`,
-`doors: doors-v3-research-money-health-life`. State: `state.doors`,
+`day: today-board-v18-doors4`,
+`doors: doors-v4-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -68,6 +68,23 @@ tasks when health says lighten, and names conflicts (same-hour
 reminders, lighten-vs-workout, physio rule, money floor breach);
 `undo plan` restores the prior task order. Conflicts are named,
 never hidden; no calendar events are invented.
+
+## Doors4 increments
+
+Money: `deallocate 10000 from laptop` partially releases allocations
+(exact-order undo restores rows), `mark bill gym paid` (exact-or-
+ambiguous, undo restores, no expense double-count), spent-30d +
+runway months (after-bills / last-30d expense, undated counted
+recent and named; unknown when no recent expense, never invented),
+goal `months_left`/`needed_per_month` from a `by <month>` due label.
+Research: `research X by friday` holds a queue deadline (overdue/
+stale >=7d named in conflicts, queue sorted urgent then due),
+`research brief for X add only primary sources` (exact-or-ambiguous,
+private/secret refused, cap 8, undo restores brief/deadline).
+Health: `weight 70kg` with delta, `knee pain 7/10` (pain >=7
+lightens today), sleep range. Life: yearly recurrence with
+month/day anchor (Feb29 -> Feb28, anchor kept), `prioritize task X`
+(exact-or-ambiguous, plan puts urgent first, undo restores order).
 
 ## Honest blockers
 

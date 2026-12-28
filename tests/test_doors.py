@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v3-research-money-health-life")
+                         "doors-v4-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v17-doors3"', src)
-        self.assertIn('"doors-v3-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v18-doors4"', src)
+        self.assertIn('"doors-v4-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -566,3 +566,158 @@ class Doors3Breaker(unittest.TestCase):
         mm=app._money_math(app._sanitize_me(me,"guest:x"))
         self.assertEqual(mm["allocated_total"],0)
         self.assertEqual(len(mm["orphan_allocations"]),1)
+
+class Doors4(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 200000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_deallocate_partial_undo_runway_pace(self):
+        self.say("bill rent 80000 due 3rd")
+        self.say("save 120000 for laptop by december")
+        self.say("allocate 30000 to laptop"); self.say("allocate 20000 to laptop")
+        r = self.say("deallocate 40000 from laptop")
+        self.assertEqual(r["tool"], "money.deallocation")
+        g = r["state"]["doors"]["money"]["goals"][0]
+        self.assertEqual(g["allocated"], 10000)
+        self.assertIsNotNone(g["months_left"]); self.assertTrue(g["needed_per_month"])
+        u = self.say("undo money")
+        self.assertIn("money.deallocation", u["reply"])
+        self.assertEqual(u["state"]["doors"]["money"]["goals"][0]["allocated"], 50000)
+        self.assertEqual(self.say("deallocate 999999 from laptop")["tool"],
+                         "money.refused")
+        self.say("expense food 10000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["spent_30d"], 10000)
+        self.assertEqual(mm["runway_months"], 11.0)
+    def test_mark_bill_paid_undo_ambiguous(self):
+        self.say("bill rent 80000 due 3rd"); self.say("bill rent topup 5000 due 3rd")
+        self.assertEqual(self.say("mark bill rent paid")["tool"],
+                         "money.bill_paid")  # exact wins
+        r = self.say("my money")
+        self.assertEqual(r["state"]["doors"]["money"]["bills_due_total"], 5000)
+        self.say("undo money")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]
+                         ["bills_due_total"], 85000)
+        self.assertEqual(self.say("mark bill nowhere paid")["tool"],
+                         "money.refused")
+    def test_research_deadline_brief_undo(self):
+        r = self.say("research best laptops by friday")
+        q = r["state"]["doors"]["research"]["pending_queue"][0]
+        self.assertEqual(q["query"], "best laptops"); self.assertTrue(q["due_at"])
+        r = self.say("research brief for best laptops add only primary sources")
+        self.assertEqual(r["tool"], "research.brief")
+        self.assertIn("only primary sources",
+                      r["state"]["doors"]["research"]["pending_queue"][0]["brief"])
+        self.say("undo research")
+        self.assertNotIn("only primary sources",
+                         self.say("my research")["state"]["doors"]
+                         ["research"]["pending_queue"][0]["brief"])
+        self.assertEqual(self.say(
+            "research brief for best laptops add balance 200000")["tool"],
+            "research.refused-private")
+    def test_health_weight_pain_lighten(self):
+        self.say("weight 70kg"); r = self.say("weight 68.5kg")
+        h = r["state"]["doors"]["health"]
+        self.assertEqual(h["weight_latest_kg"], 68.5)
+        self.assertEqual(h["weight_delta_kg"], -1.5)
+        r = self.say("knee pain 7/10")
+        self.assertTrue(r["state"]["doors"]["health"]["lighten_today"])
+        self.assertEqual(r["state"]["doors"]["health"]["pain_latest"], 7)
+        self.say("undo health")
+        self.assertIsNone(self.say("my health")["state"]["doors"]
+                          ["health"]["pain_latest"])
+    def test_yearly_anchor_and_prioritize(self):
+        import datetime as _dt
+        feb29 = int(_dt.datetime(2024, 2, 29, tzinfo=_dt.timezone.utc).timestamp())
+        nxt = app._next_recurrence(feb29, "yearly", feb29, 29, 2)
+        d = _dt.datetime.fromtimestamp(nxt, _dt.timezone.utc)
+        self.assertEqual((d.year, d.month, d.day), (2025, 2, 28))
+        nxt2 = app._next_recurrence(nxt, "yearly", nxt, 29, 2)
+        d2 = _dt.datetime.fromtimestamp(nxt2, _dt.timezone.utc)
+        self.assertEqual((d2.year, d2.month, d2.day), (2026, 2, 28))
+        r = self.say("remind me passport renewal every year tomorrow")
+        self.assertIn("yearly", r["reply"])
+        self.say("add task: gym session"); self.say("add task: ship fix")
+        r = self.say("prioritize task ship fix")
+        self.assertEqual(r["tool"], "life.task_priority")
+        self.assertEqual(r["state"]["tasks"][0]["text"], "ship fix")
+        self.say("undo task")
+        self.assertEqual(self.say("my tasks")["state"]["tasks"][0]["text"],
+                         "gym session")
+
+class Doors4Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_deadline_invalid_time_no_crash_junk_past(self):
+        for t in ("research solar by friday at 25pm",
+                  "research solar by friday at 5:99pm",
+                  "research by friday"):
+            r = self.say(t)
+            self.assertIn(r["tool"], ("research.unavailable",
+                                      "research.refused"))
+        r = self.say("research what happened by 2020-01-01")
+        q = r["state"]["doors"]["research"]["pending_queue"][-1]
+        self.assertIn("2020-01-01", q["query"]); self.assertFalse(q["due_at"])
+    def test_mark_paid_deducts_and_expense_undo_unpays(self):
+        self.say("bill rent 80000 due 3rd")
+        r = self.say("mark bill rent paid")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 20000)
+        self.assertIn("Not safely",
+                      self.say("can i afford keyboard 90000")["reply"])
+        self.say("undo money"); self.say("undo money")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000)
+        self.assertEqual(mm["bills_due_total"], 80000)
+        self.say("expense rent 80000"); self.say("undo money")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["bills_due_total"], 80000)
+    def test_brief_private_parity_compound(self):
+        self.say("my name is Adaeze"); self.say("my city is Lagos")
+        self.say("weight 70kg"); self.say("note: my landlord is Mr Bello")
+        self.say("research solar panels")
+        for add in ("focus on Adaeze in Lagos", "weight 70kg context",
+                    "landlord Mr Bello", "context 100,000",
+                    "context 100k"):
+            self.assertEqual(self.say(
+                f"research brief for solar panels add {add}")["tool"],
+                "research.refused-private", add)
+        self.assertEqual(self.say(
+            "research brief for solar panels add only sources "
+            "and prioritize task x")["tool"],
+            "research.refused-compound")
+    def test_health_question_subject_negation_multi(self):
+        for t in ("how much is weight 70kg in pounds?",
+                  "the package weight 70kg arrived",
+                  "my brother weight 70kg"):
+            self.say(t)
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertIsNone(h["weight_latest_kg"])
+        r = self.say("weight 70kg, no pain")
+        self.assertEqual(r["state"]["doors"]["health"]
+                         ["weight_latest_kg"], 70)
+        r = self.say("knee pain 7/10 and back pain 3/10")
+        self.assertEqual(r["state"]["doors"]["health"]["pain_latest"], 3)
+        r = self.say("i weigh 154lb")
+        self.assertAlmostEqual(r["state"]["doors"]["health"]
+                               ["weight_latest_kg"], 69.85, places=1)
+    def test_undo_fallthrough_and_vocab(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.say("add task gamma"); self.say("prioritize task gamma")
+        self.say("undo task beta")
+        r = self.say("undo task")
+        self.assertIn("Undo blocked", r["reply"])
+        self.assertEqual(len(r["state"]["tasks"]), 2)
+        self.say("save 50000 for laptop"); self.say("allocate 10000 to laptop")
+        self.say("deallocate 5000 from laptop")
+        self.assertIn("money.deallocation",
+                      self.say("undo deallocation")["reply"])
+    def test_spent30_balance_order_and_yearly_annual(self):
+        self.say("expense food 50000"); self.say("money balance 200000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["spent_30d"], 50000)
+        r = self.say("remind me to file annual report tomorrow")
+        self.assertNotIn("recurring yearly", r["reply"])
+        self.assertIn("annual report", r["reply"])
