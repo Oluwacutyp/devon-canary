@@ -63,7 +63,7 @@ cards are the demo surface.
 - Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → tool-birth (born on disk with `data: connector_fresh` asserted — fixture data fails the walk, duplicate, run fresh, secret-shaped birth refused, undo deletes, delete, reborn) → proof drawer (chain valid, tamper copy caught, blockers named, no key values) → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - **Submission rehearsal dry-run** (`submission rehearsal` chat,
-  `state.submission`, health `day: today-board-v10-submission`,
+  `state.submission`, health `day: today-board-v11-brain-fallback`,
   `submission: submission-rehearsal-v1`,
   `docs/SUBMISSION-REHEARSAL.md` post drafts + form fields):
   `python3 tools/submission_rehearsal.py --expected-build
@@ -86,7 +86,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (204 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (213 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -171,13 +171,19 @@ restarts) in the Sprite env, then just `python3 app.py`.
   blocker (automation wakes the owner home; a guest scope has no
   signed automation receipt) — `demo_ready` is judged on the owner
   board.
-- **Brain seam contract** (`brain-seam-contract-v1`, prep only — Merlin
-  owns the brain build): input/output shape + must-prove list
-  (fresh provider receipt, spend cap, timeout→named fallback, write
-  confirm, standing-rule guard, secret redaction, per-user scope) in
-  `state.proof.brain.contract`. A model key alone or this contract
-  earns nothing: `brain.live` stays false and `brain_not_live` stays
-  a `demo_ready` blocker until a live brain proves it.
+- **Brain fallback measurement** (`brain status` chat, `state.brain`,
+  health `brain_fallback: brain-fallback-measurement-v1`,
+  `brain_chain: ["gemini", "groq"]`, `docs/BRAIN-FALLBACK.md`):
+  death order Gemini primary, Groq fallback, secure connector
+  grants (keys off-Sprite); Merlin owns the brain build, this lane
+  owns measurement/redaction/contract (`gsk_`/`AIza`/`GROQ_API_KEY`
+  redacted). `brain.live` is earned per-scope only by a fresh
+  signed `brain.provider` receipt (chain/latency/usage/cap,
+  <=3600s); key/contract/fallback earns nothing and
+  `brain_not_live` blocks until then. Measure gate-first:
+  `python3 tools/brain_measure.py --expected-build <full-40>
+  --receipt brain.json` (blocked stamp/brain/fallback = exit 3;
+  pass needs both legs).
 
 ## 60-second demo script
 
@@ -262,7 +268,7 @@ fixture sample content is labelled `fixture: true`.
 ## Demo polish — onboarding, empty states, unscripted robustness
 
 - **Onboarding** (`start onboarding`, health `day:
-  today-board-v10-submission`, `onboarding: onboarding_v1`): one
+  today-board-v11-brain-fallback`, `onboarding: onboarding_v1`): one
   question at a time — name/city/timezone/language/pronouns/currency —
   bare answers learned with provenance + receipt, `skip` moves on
   (skipped named, never re-asked as missing), `stop onboarding`
@@ -292,7 +298,7 @@ fixture sample content is labelled `fixture: true`.
 ## Judge first-run, shareable reset, seed honesty
 
 - **Judge first-run** (`judge run`, `state.judge_run`, health
-  `day: today-board-v10-submission`, `judge_run: judge-run-v1`): five
+  `day: today-board-v11-brain-fallback`, `judge_run: judge-run-v1`): five
   guided beats — teach → task+receipt → correction/rule → morning
   wake → proof — each earned only from real own-scope state
   (sanitized identity/facts, tasks, rules/history, recorded wakes,
@@ -317,7 +323,7 @@ fixture sample content is labelled `fixture: true`.
   run a judge-reset beat.
 
 - **Demo evidence script + mobile/a11y** (`demo script` chat,
-  `state.demo_script`, health `day: today-board-v10-submission`,
+  `state.demo_script`, health `day: today-board-v11-brain-fallback`,
   `demo_script: demo-script-v1`, `a11y: mobile-a11y-v1`): the
   60-second judge script as data — five timed beats with exact
   say-lines, evidence to show, honest fallback per beat, preflight
@@ -331,7 +337,7 @@ fixture sample content is labelled `fixture: true`.
   v7 + script/a11y versions; demo_evidence runs a demo_script beat.
 
 - **Rehearsal recorder + submission packet** (`rehearsal` chat,
-  `state.rehearsal`, health `day: today-board-v10-submission`,
+  `state.rehearsal`, health `day: today-board-v11-brain-fallback`,
   `rehearsal: rehearsal-recorder-v1`): canonical say-lines with
   per-beat execution ceilings (12/12/14/12/10s, not video duration) and the gate-first
   recorder command. `python3 tools/rehearse.py --expected-build
@@ -348,7 +354,7 @@ fixture sample content is labelled `fixture: true`.
   prep only, never auto-submits/posts).
 
 - **Operator runbook + one-command gate** (`operator runbook` chat,
-  `state.operator`, health `day: today-board-v10-submission`,
+  `state.operator`, health `day: today-board-v11-brain-fallback`,
   `operator: operator-runbook-v1`, `docs/OPERATOR-RUNBOOK.md`):
   `python3 tools/operator.py --expected-build <full-40 main head>
   --receipt operator.json` gates once on the exact stamp (blocked

@@ -219,6 +219,7 @@ def video_preflight(expected_build=None):
 _PACKET_BEATS = ["teach", "task", "correction_rule", "morning", "proof"]
 _PACKET_SECRET_RE = re.compile(
     r"(?i)(ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|sk-[A-Za-z0-9]{8,}"
+    r"|gsk_[A-Za-z0-9]{8,}|AIza[A-Za-z0-9_\-]{8,}"
     r"|(api[_-]?key|secret|password|passwd|token|private[_-]?key)\s*[:=]\s*\S+"
     r"|CANARY-OWNER-ONLY-[A-Za-z0-9]+)")
 
@@ -247,8 +248,12 @@ def submission_packet(expected_build=None, packet=None):
         if not isinstance(v, str) or not v.strip() or len(v) > cap \
                 or any(ord(c) < 32 for c in v):
             raise ValueError(f"bad_input:{field}")
-        if _PACKET_SECRET_RE.search(v) or CANARY in v \
-                or (OWNER_KEY and OWNER_KEY in v):
+        _exact = [OWNER_KEY, CANARY] + [os.environ.get(k, "") for k in
+                ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
+                 "GROQ_API_KEY", "DEVON_OWNER_KEY", "DEVON_CANARY",
+                 "DEVON_RECEIPT_KEY", "DEVON_AUTOMATION_KEY")]
+        if _PACKET_SECRET_RE.search(v) or any(
+                x and len(x) >= 4 and x in v for x in _exact):
             raise ValueError(f"bad_input:{field}")
         return v.strip()
     title = _text("title", 120)
@@ -989,7 +994,8 @@ def judge_api(d, write=True):
 import ast, datetime, random
 HOME_FILE = os.environ.get("DEVON_HOME") or os.path.expanduser("~/.devon_home.json")
 MODEL_KEY = any(os.environ.get(k) for k in
-                ("OPENAI_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY"))
+                ("OPENAI_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY",
+                 "GROQ_API_KEY"))
 _home_lock = threading.Lock()
 def _blank():
     return {"facts":[],"identity":{},"identity_since":{},
@@ -1005,6 +1011,7 @@ _SECRET_RE = re.compile(
     r"\s*(?:[:=]|is)\s*\S+"
     r"|ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}"
     r"|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}"
+    r"|gsk_[A-Za-z0-9_\-]{8,}|AIza[A-Za-z0-9_\-]{8,}"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
     r"|CANARY-OWNER-ONLY-[0-9a-f]{8,}")
 _SECRET_BARE_RE = re.compile(
@@ -1015,7 +1022,7 @@ _SECRET_STOP = {"society", "bello", "launch", "board", "chain", "menu",
                 "manager", "recipe", "garden", "santa", "sharing",
                 "without", "asking", "keeper", "question", "service"}
 def _secret_shaped(text):
-    t = str(text)
+    t = re.sub(r"[\u200b-\u200f\ufeff]", "", str(text))
     if _SECRET_RE.search(t): return True
     for m in _SECRET_BARE_RE.finditer(t):
         val = m.group(2)
@@ -1027,6 +1034,7 @@ def _secret_shaped(text):
     exact = [OWNER_KEY, CANARY, _RECEIPT_KEY.decode("utf-8", "ignore")]
     exact += [os.environ.get(k, "") for k in
               ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
+               "GROQ_API_KEY",
                "DEVON_OWNER_KEY", "DEVON_CANARY", "DEVON_RECEIPT_KEY",
                "DEVON_AUTOMATION_KEY")]
     return any(v and len(v) >= 4 and v in t for v in exact)
@@ -1099,6 +1107,7 @@ def _safe_text(v):
                    os.environ.get("OPENAI_API_KEY", ""),
                    os.environ.get("ANTHROPIC_API_KEY", ""),
                    os.environ.get("GEMINI_API_KEY", ""),
+                   os.environ.get("GROQ_API_KEY", ""),
                    os.environ.get("DEVON_AUTOMATION_KEY", "")]
     if _secret_shaped(t) or any(x and x in t for x in secrets_now):
         return "[redacted]"
@@ -1348,7 +1357,7 @@ def _add_receipt(me, action, detail, undo=None, undoes_seq=None, extra=None):
     if undoes_seq is not None: core["undoes_seq"] = undoes_seq
     if isinstance(extra, dict):
         for _k, _v in extra.items():
-            if _k in ("source", "wake_at"): core[_k] = _v
+            if _k in ("source", "wake_at", "brain"): core[_k] = _v
     rec = {**core, "hash": sign(core)}
     rows = rows + [rec]
     if len(rows) > 500:
@@ -1356,8 +1365,14 @@ def _add_receipt(me, action, detail, undo=None, undoes_seq=None, extra=None):
         _auto = [r for r in rows if isinstance(r, dict)
                  and r.get("action") == "proactive.wake"
                  and r.get("source") == "automation"]
+        _probe = {**me, "receipts": rows,
+                  "receipt_seq": me.get("receipt_seq", len(rows))}
+        _leg_seqs = {v["seq"] for v in _brain_legs(_probe).values()}
+        _brain = [r for r in rows if isinstance(r, dict)
+                  and r.get("seq") in _leg_seqs]
         pinned = undoable + (_auto[-1:] if _auto
-                             and _auto[-1] not in undoable else [])
+                             and _auto[-1] not in undoable else []) \
+            + [r for r in _brain if r not in undoable]
         rest = [r for r in rows if r not in pinned]
         rows = sorted(pinned + rest[-(500 - len(pinned)):],
                       key=lambda r: r.get("seq", 0)) \
@@ -1449,9 +1464,20 @@ def _automation_surface(me):
                        if rec else
                        "not yet automation-woken — endpoint prep only, "
                        "cron + key are operator hand steps")}
-# Brain seam CONTRACT only (Merlin owns the brain build): what a live
-# brain must prove before demo_ready can ever clear brain_not_live.
-# A model key alone, a fallback reply, or this contract earns nothing.
+# Brain seam CONTRACT + fallback measurement (Merlin owns the brain
+# build; death order: Gemini primary, Groq fallback, secure grants).
+# A model key, contract, or fallback reply earns nothing: brain.live
+# is earned per-scope only by a fresh signed provider receipt
+# (brain.provider, HMAC + scope-bound, <=3600s, cap enforced).
+BRAIN_CHAIN = [
+    {"provider": "gemini", "role": "primary",
+     "connector": "gemini", "model_env": "GEMINI_MODEL",
+     "default_model": "gemini-2.5-flash",
+     "base": "https://generativelanguage.googleapis.com/v1beta/openai/"},
+    {"provider": "groq", "role": "fallback",
+     "connector": "groq", "model_env": "GROQ_MODEL",
+     "default_model": "openai/gpt-oss-120b",
+     "base": "https://api.groq.com/openai/v1"}]
 BRAIN_CONTRACT = {
     "version": "brain-seam-contract-v1",
     "owner": "merlin_brain_seam_not_built_here",
@@ -1465,12 +1491,156 @@ BRAIN_CONTRACT = {
                    "secret_redaction_in_out",
                    "per_user_scope_isolation"],
     "fallback": "deterministic_routing_named_never_dressed_as_model",
+    "chain": BRAIN_CHAIN,
+    "measurement": {"version": "brain-fallback-measurement-v1",
+                    "tool": "python3 tools/brain_measure.py "
+                            "--expected-build <full-40 main head> "
+                            "--receipt brain.json",
+                    "receipt_action": "brain.provider",
+                    "receipt_fields": ["provider", "model",
+                                       "chain_attempted", "latency_ms",
+                                       "usage", "request_id_hash",
+                                       "fresh_at", "cap_enforced",
+                                       "timeout_ms"],
+                    "fresh_window_s": 3600,
+                    "legs_required": ["gemini_primary",
+                                      "groq_fallback_after_gemini"],
+                    "live_only_fresh_signed_provider_receipt": True},
+    "grants": ["death: Groq+Gemini keys only into Sprites dashboard "
+               "Custom API connectors (Bearer attached by gateway, "
+               "keys never on Sprite/chat/repo)",
+               "grant both connectors only to devon-canary Sprite; "
+               "path policy POST chat/completions (+GET models probe)",
+               "provider spend/rate caps through Jan 7; daily budget "
+               "+ guest allowance decided by death",
+               "redeploy exact main + DEVON_BUILD_SHA full-40, then "
+               "brain_measure gate-first"],
     "live": False}
-def _brain_surface():
+def _brain_receipt_ok(me, r):
+    """Validate one signed brain.provider receipt; returns brain dict
+    or None. Forged/legacy/cross-scope/stale/future/mock earns none."""
+    if MOCK or not isinstance(r, dict) \
+            or r.get("action") != "brain.provider" \
+            or r.get("scope_id") != me.get("scope_id", "") \
+            or not _receipt_hmac_ok(r):
+        return None
+    b = r.get("brain")
+    if not isinstance(b, dict) or set(b) != {
+            "provider", "model", "chain_attempted", "latency_ms",
+            "usage", "request_id_hash", "fresh_at", "cap_enforced",
+            "timeout_ms"}:
+        return None
+    prov = b.get("provider")
+    want_chain = {"gemini": ["gemini"],
+                  "groq": ["gemini", "groq"]}.get(prov)
+    model = b.get("model")
+    if want_chain is None or b.get("chain_attempted") != want_chain \
+            or not isinstance(model, str) or _secret_shaped(model) \
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{2,79}", model) \
+            or (prov == "gemini" and not re.fullmatch(
+                    r"gemini-[0-9][A-Za-z0-9._-]*", model)) \
+            or (prov == "groq" and ("/" not in model
+                    or model.startswith("gemini-"))) \
+            or b.get("cap_enforced") is not True:
+        return None
+    lat, tout, fresh = (b.get("latency_ms"), b.get("timeout_ms"),
+                        b.get("fresh_at"))
+    if any(not isinstance(x, int) or isinstance(x, bool)
+           for x in (lat, tout, fresh)) \
+            or not 1 <= lat <= 30000 or not 100 <= tout <= 30000 \
+            or lat > tout:
+        return None
+    age = int(time.time()) - fresh
+    if not 0 <= age <= 3600:
+        return None
+    usage = b.get("usage")
+    if not isinstance(usage, dict) or set(usage) != {
+            "prompt_tokens", "completion_tokens"} or any(
+            not isinstance(v, int) or isinstance(v, bool)
+            or not 1 <= v <= 200000 for v in usage.values()):
+        return None
+    if not isinstance(b.get("request_id_hash"), str) or not re.fullmatch(
+            r"[0-9a-f]{64}", b["request_id_hash"]):
+        return None
+    return {**b, "seq": r.get("seq"), "age_s": age}
+def _brain_legs(me):
+    """Latest valid leg per provider, chain-aware: seq monotonic +
+    within receipt_seq, prev linkage, not authorized-pruned, not
+    undone. Reversed/duplicated/pruned rows earn nothing."""
+    legs = {}
+    if not isinstance(me, dict) or not me.get("scope_id"):
+        return legs
+    pruned, undone = _pruned_authorized(me), _undone_seqs(me)
+    receipt_seq = me.get("receipt_seq") if isinstance(
+        me.get("receipt_seq"), int) else 0
+    prev_hash, prev_seq = None, 0
+    for r in _rows(me, "receipts"):
+        if not isinstance(r, dict):
+            prev_hash = None; continue
+        seq = r.get("seq")
+        linked = (isinstance(seq, int) and not isinstance(seq, bool)
+                  and seq > prev_seq and seq <= receipt_seq
+                  and (r.get("prev") == "GENESIS" if prev_hash is None
+                       else r.get("prev") == prev_hash))
+        b = _brain_receipt_ok(me, r) if linked else None
+        if b and seq not in pruned and seq not in undone:
+            legs[b["provider"]] = b
+        if isinstance(seq, int) and seq > prev_seq:
+            prev_seq = seq
+        prev_hash = r.get("hash")
+    # Same request hash for both legs = one call dressed as two.
+    if len(legs) == 2 and len({v["request_id_hash"]
+                               for v in legs.values()}) == 1:
+        legs = {"gemini": legs["gemini"]}
+    return legs
+def record_brain_provider_receipt(me, provider, model, chain_attempted,
+                                  latency_ms, usage, request_id_hash,
+                                  cap_enforced, timeout_ms,
+                                  fresh_at=None):
+    """Merlin brain seam entry point: record a fresh provider call.
+    Validates before signing; invalid/mock raises, records nothing.
+    Never pass key material or prompt text here."""
+    if not isinstance(me, dict) or not me.get("scope_id"):
+        raise ValueError("bad_input:brain_scope")
+    brain = {"provider": provider, "model": model,
+             "chain_attempted": chain_attempted,
+             "latency_ms": latency_ms, "usage": usage,
+             "request_id_hash": request_id_hash,
+             "fresh_at": int(time.time()) if fresh_at is None
+                         else fresh_at,
+             "cap_enforced": cap_enforced, "timeout_ms": timeout_ms}
+    probe = {"action": "brain.provider",
+             "scope_id": me.get("scope_id", ""), "brain": brain}
+    probe["hash"] = sign({k: v for k, v in probe.items()})
+    if _brain_receipt_ok(me, probe) is None:
+        raise ValueError("bad_input:brain_receipt")
+    return _add_receipt(me, "brain.provider",
+                        f"{provider} {model} {latency_ms}ms",
+                        extra={"brain": brain})
+def _brain_surface(me=None):
+    legs = _brain_legs(me) if isinstance(me, dict) else {}
+    live = bool(legs)
     return {"model_key": MODEL_KEY,
-            "mode": "model_key_configured_no_model_wired" if MODEL_KEY
-                    else "deterministic_fallback_no_model_key",
-            "live": False, "contract": json.loads(json.dumps(BRAIN_CONTRACT))}
+            "mode": ("provider_receipt_fresh" if live else
+                     "model_key_configured_no_model_wired" if MODEL_KEY
+                     else "deterministic_fallback_no_model_key"),
+            "live": live, "chain": json.loads(json.dumps(BRAIN_CHAIN)),
+            "measurement": {
+                "version": "brain-fallback-measurement-v1",
+                "legs": {k: {"model": v["model"],
+                             "chain_attempted": v["chain_attempted"],
+                             "latency_ms": v["latency_ms"],
+                             "usage": v["usage"], "age_s": v["age_s"],
+                             "seq": v["seq"]}
+                         for k, v in sorted(legs.items())},
+                "legs_present": sorted(legs),
+                "fallback_proven": "groq" in legs,
+                "fresh_window_s": 3600,
+                "honest": ("fresh signed provider receipt in own "
+                           "scope" if live else
+                           "no fresh signed provider receipt; "
+                           "key/contract/fallback earns nothing")},
+            "contract": json.loads(json.dumps(BRAIN_CONTRACT))}
 
 # ---- Proof drawer (beat 5: proof underneath, not the face) ----------
 def _receipt_chain_status(me):
@@ -1545,7 +1715,8 @@ def _proof_drawer(me):
     blockers=[]
     if MOCK: blockers.append("mock_mode")
     if not stamp["build_exact"]: blockers.append("build_stamp_not_exact_full40")
-    blockers.append("brain_not_live")  # contract/fallback/key earns nothing
+    if not _brain_surface(me)["live"]:
+        blockers.append("brain_not_live")  # key/contract earns nothing
     if not fresh: blockers.append("connector_fresh_call_not_proven")
     _auto=_automation_surface(me)
     if not _auto["configured"]:
@@ -1560,7 +1731,7 @@ def _proof_drawer(me):
     return {"version":"proof-drawer-v1",
             "build":{**stamp,"compare":"live_walk_compares_full40_to_main; "
                      "drawer_alone_does_not_prove_main"},
-            "brain":_brain_surface(),"automation":_auto,
+            "brain":_brain_surface(me),"automation":_auto,
             "connector":{"status":connector_status(),
                          "fresh_call_proven":fresh,
                          "fresh_at":_connector_fresh_at if fresh else "",
@@ -1675,7 +1846,7 @@ def automation_wake_api(key="", nonce="", session=None):
                                       "action": "proactive.wake"},
                      "changed_count": len(changed),
                      "automation": _automation_surface(me),
-                     "brain": _brain_surface(),
+                     "brain": _brain_surface(me),
                      "demo_ready": pf["demo_ready"],
                      "blockers": pf["blockers"]}
 def proof_api(session="",owner_key=""):
@@ -1693,6 +1864,7 @@ def proof_api(session="",owner_key=""):
             "demo_script": _demo_script(me, is_owner),
             "rehearsal": _rehearsal_surface(me, is_owner),
             "operator": _operator_surface(me, is_owner),
+            "brain": _brain_surface(me),
             "submission": _submission_surface(me, is_owner),
             "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
@@ -2348,8 +2520,10 @@ def _operator_surface(me, is_owner=None):
                 "env names only: DEVON_BUILD_SHA=<full-40>, "
                 "DEVON_OWNER_KEY, DEVON_RECEIPT_KEY, DEVON_CANARY "
                 "(values never in chat/receipts)",
-                "brain/connector grants scoped + spend cap, "
-                "credential off-Sprite (death/Merlin hand)",
+                "brain grants: Gemini primary + Groq fallback "
+                "Custom API connectors scoped to this Sprite, "
+                "spend caps, keys off-Sprite (death/Merlin hand); "
+                "then tools/brain_measure.py gate-first",
                 "DEVON_AUTOMATION=1 + strong DEVON_AUTOMATION_KEY "
                 "+ Sprites cron wake (operator hand)",
                 "restart; health build_sha==main full-40, "
@@ -2561,7 +2735,7 @@ def _today_board(me):
                                      "manual wake recorded; automation "
                                      "not yet recorded — say "
                                      "'run my morning now'")},
-            "brain": _brain_surface(),
+            "brain": _brain_surface(me),
             "connector": {"status": connector_status(),
                           "fresh_call_proven": bool(_connector_fresh_at)
                           and not MOCK,
@@ -3060,6 +3234,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "demo_script": _demo_script(me, is_owner),
             "rehearsal": _rehearsal_surface(me, is_owner),
             "operator": _operator_surface(me, is_owner),
+            "brain": _brain_surface(me),
             "submission": _submission_surface(me, is_owner),
                              "seed": _seed_surface(me),
                              "today": _today_board(me),
@@ -3076,6 +3251,18 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.fullmatch(r"(brain status|brain fallback|"
+                          r"show brain|brain measurement)[.!? ]*", low):
+            bs = _brain_surface(me); m = None
+            reply = ("Brain: Gemini primary, Groq fallback "
+                     "(secure connector grants, keys off-Sprite). "
+                     f"live={bs['live']}; legs="
+                     f"{bs['measurement']['legs_present'] or 'none'}; "
+                     + bs["measurement"]["honest"] + ". Measure: "
+                     "python3 tools/brain_measure.py --expected-build "
+                     "<full-40 main head> --receipt brain.json "
+                     "(gate-first; blocked stamp/brain = exit 3).")
+            tool = "demo.brain"
         elif re.fullmatch(r"(submission rehearsal|"
                           r"show submission rehearsal|post drafts|"
                           r"show post drafts|submission checklist|"
@@ -3320,7 +3507,8 @@ def chat(message, session="", owner_key="", op_id=""):
                    f"{_pd['receipts']['chain_valid']} · head #{_pd['receipts']['head_hash'] or '—'}.\n"
                    f"Tamper test: flipped copy caught={_td['caught']} "
                    "(original untouched).\n"
-                   f"Brain: {_pd['brain']['mode']} (live=False). Connector: "
+                   f"Brain: {_pd['brain']['mode']} "
+                   f"(live={_pd['brain']['live']}). Connector: "
                    f"{_pd['connector']['status']} fresh_proven="
                    f"{_pd['connector']['fresh_call_proven']}.\n"
                    f"Keys: GitHub credential {_pd['keys']['github_credential']}; "
@@ -3916,6 +4104,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "demo_script":_demo_script(me, is_owner),
             "rehearsal":_rehearsal_surface(me, is_owner),
             "operator":_operator_surface(me, is_owner),
+               "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
                "seed":_seed_surface(me),
                "today":_today_board(me),
@@ -3945,6 +4134,7 @@ def personal_state(session="", owner_key=""):
             "demo_script":_demo_script(me, is_owner),
             "rehearsal":_rehearsal_surface(me, is_owner),
             "operator":_operator_surface(me, is_owner),
+               "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
             "seed":_seed_surface(me),
             "today":_today_board(me),
@@ -4240,12 +4430,15 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v10-submission",
+                             "memory": "provenance-v1", "day": "today-board-v11-brain-fallback",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
                              "operator": "operator-runbook-v1",
                              "submission": "submission-rehearsal-v1",
+                             "brain_fallback":
+                                 "brain-fallback-measurement-v1",
+                             "brain_chain": ["gemini", "groq"],
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",

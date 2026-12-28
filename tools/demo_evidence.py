@@ -123,7 +123,7 @@ def run_demo(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v10-submission"
+            and health.get("day") == "today-board-v11-brain-fallback"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
@@ -134,7 +134,9 @@ def run_demo(base, expected_build, opener=None, nonce=None):
             and health.get("a11y") == "mobile-a11y-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
             and health.get("operator") == "operator-runbook-v1"
-            and health.get("submission") == "submission-rehearsal-v1")
+            and health.get("submission") == "submission-rehearsal-v1"
+            and health.get("brain_fallback") == "brain-fallback-measurement-v1"
+            and health.get("brain_chain") == ["gemini", "groq"])
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} "
@@ -311,8 +313,9 @@ def run_demo(base, expected_build, opener=None, nonce=None):
                     and all(b.get("say") and b.get("show")
                             and b.get("fallback") for b in beats_ds)
                     and jr.get("progress") == "5/5"
-                    and "brain_not_live" in (pf.get("blockers") or [])
-                    and pf.get("demo_ready") is False
+                    and (("brain_not_live" in (pf.get("blockers") or []))
+                         == (not (pf.get("brain") or {}).get("live")))
+                    and pf.get("demo_ready") == (not pf.get("blockers"))
                     and "plan, not proof" in (ds.get("honest") or "")
                     and "?demo=1" in json.dumps(ds.get("preflight"))
                     and 'class="skip"' in html

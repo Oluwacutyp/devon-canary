@@ -25,7 +25,7 @@ import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v10-submission"
+DAY = "today-board-v11-brain-fallback"
 OPERATOR_VERSION = "operator-runbook-v1"
 STAGES = ("live_walk", "demo_evidence", "rehearse")
 
@@ -37,9 +37,10 @@ CHECKLIST = [
     "3. Set env on the Sprite, DEVON_MOCK unset (names only, values never in "
     "chat/receipts): DEVON_BUILD_SHA=<full-40 main head>, "
     "DEVON_OWNER_KEY, DEVON_RECEIPT_KEY, DEVON_CANARY.",
-    "4. Brain/connector grants (death/Merlin hand): scoped "
-    "OpenRouter + GitHub connector access with spend cap; "
-    "credential stays off-Sprite in the connector control plane.",
+    "4. Brain grants (death/Merlin hand): Gemini primary + "
+    "Groq fallback Custom API connectors + GitHub, scoped to "
+    "this Sprite, spend caps, keys off-Sprite "
+    "(docs/BRAIN-FALLBACK.md); then tools/brain_measure.py.",
     "5. Automation: DEVON_AUTOMATION=1 + strong "
     "DEVON_AUTOMATION_KEY (>=32 mixed) + Sprites cron POSTing "
     "/api/automation/wake with header + fresh nonce.",
@@ -112,7 +113,9 @@ GATE_FIELDS = {"build_stamp": "configured", "day": DAY,
                "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1",
                "rehearsal": "rehearsal-recorder-v1",
                "operator": OPERATOR_VERSION,
-               "submission": "submission-rehearsal-v1"}
+               "submission": "submission-rehearsal-v1",
+               "brain_fallback": "brain-fallback-measurement-v1",
+               "brain_chain": ["gemini", "groq"]}
 STAGE_SCHEMAS = {"live_walk": "devon-live-walk/1",
                  "demo_evidence": "devon-demo-evidence/1",
                  "rehearse": "devon-rehearsal/1"}
@@ -286,6 +289,7 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                "base": base, "expected_build": expected,
                "health": {k: (health.get(k) if isinstance(
                               health.get(k), (bool, type(None)))
+                              or health.get(k) == ["gemini", "groq"]
                               or (isinstance(health.get(k), str)
                                   and re.fullmatch(
                                       r"[A-Za-z0-9._/-]{0,80}",
@@ -299,7 +303,7 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                                     "onboarding", "judge_run",
                                     "seed", "demo_script", "a11y",
                                     "brain", "rehearsal",
-                                    "operator", "submission")},
+                                    "operator", "submission", "brain_fallback", "brain_chain")},
                "stages": stages, "verdict": verdict,
                "stamp_stable_after_stages": stamp_stable,
                "demo_blockers": blockers,

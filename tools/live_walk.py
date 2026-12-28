@@ -92,7 +92,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v10-submission"
+            and health.get("day") == "today-board-v11-brain-fallback"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
@@ -103,7 +103,9 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("a11y") == "mobile-a11y-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
             and health.get("operator") == "operator-runbook-v1"
-            and health.get("submission") == "submission-rehearsal-v1")
+            and health.get("submission") == "submission-rehearsal-v1"
+            and health.get("brain_fallback") == "brain-fallback-measurement-v1"
+            and health.get("brain_chain") == ["gemini", "groq"])
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -281,7 +283,9 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                         == "automation-wake-v1"
                     and ((pf.get("brain") or {}).get("contract") or {})
                         .get("version") == "brain-seam-contract-v1"
-                    and (pf.get("brain") or {}).get("live") is False), \
+                    and ((pf.get("brain") or {}).get("live") is True)
+                    == ("brain_not_live" not in (pf.get("blockers")
+                                                 or []))), \
                    f"automation unauth refused code={code} err={err}"
         def forget():
             d = chat(f"forget {nonce}", sid["a"])

@@ -100,11 +100,13 @@ def run_rehearsal(base, expected_build, opener=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v10-submission"
+            and health.get("day") == "today-board-v11-brain-fallback"
             and health.get("demo_script") == "demo-script-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
             and health.get("operator") == "operator-runbook-v1"
             and health.get("submission") == "submission-rehearsal-v1"
+            and health.get("brain_fallback") == "brain-fallback-measurement-v1"
+            and health.get("brain_chain") == ["gemini", "groq"]
             and health.get("judge_run") == "judge-run-v1"
             and health.get("proof") == "proof-drawer-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),

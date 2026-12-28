@@ -19,9 +19,9 @@ REHEARSAL = (ROOT / "docs/SUBMISSION-REHEARSAL.md").read_text()
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v10-submission",
+         "day": "today-board-v11-brain-fallback",
          "operator": "operator-runbook-v1",
-         "submission": "submission-rehearsal-v1",
+         "submission": "submission-rehearsal-v1", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"],
          "proof": "proof-drawer-v1",
          "automation": "automation-wake-v1",
          "brain_contract": "brain-seam-contract-v1",
