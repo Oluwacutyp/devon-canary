@@ -75,11 +75,16 @@ def _key_authorized(owner_key):
     return any(hmac.compare_digest(c.encode("utf-8"), want)
                for c in candidates)
 CANARY = os.environ.get("DEVON_CANARY") or "CANARY-OWNER-ONLY-" + secrets.token_hex(8)
-_RECEIPT_KEY = (os.environ.get("DEVON_RECEIPT_KEY") or secrets.token_hex(32)).encode("utf-8")
-# Identity key for home_id + guest session sig: receipt key if set
-# (unchanged values), else a random key persisted in HOME_FILE (see
-# _home_key). Never OWNER_KEY: client-visible HMACs would become an
-# offline dictionary oracle for a human-chosen owner key.
+_RECEIPT_KEY_ENV = os.environ.get("DEVON_RECEIPT_KEY") or ""
+_RECEIPT_KEY = (_RECEIPT_KEY_ENV or secrets.token_hex(32)).encode("utf-8")
+def _receipt_key_strong():
+    k = _RECEIPT_KEY_ENV
+    return len(k.encode("utf-8")) >= 32 and len(set(k)) >= 8 and k.strip() == k and bool(k.strip())
+# Identity key for home_id/scope_id + guest session sig: always a
+# random key persisted in HOME_FILE (see _home_key), never the
+# receipt key and never OWNER_KEY: client-visible HMACs would
+# otherwise become an offline dictionary oracle for a human-chosen
+# key, and receipt-key rotation would rotate identity too.
 MEMORY = {"owner": [CANARY, "owner prefers proof over claims"],
           "public": ["public: Devon composes tools with receipts"]}
 MAX_BODY = 262144
@@ -286,11 +291,17 @@ def video_preflight(expected_build=None):
     if not connector_ready: missing.append("connector_ready")
     warnings = []
     if not OWNER_KEY: warnings.append("owner_key_not_configured")
+    _home_key()  # mint+persist on first use so preflight judges truth
     identity_persisted = _identity_key_persisted()
-    if not os.environ.get("DEVON_RECEIPT_KEY"):
+    receipt_key = _RECEIPT_KEY_ENV
+    if not receipt_key:
         warnings.append("receipt_key_ephemeral_signed_artifacts"
                         if identity_persisted
                         else "receipt_and_identity_key_ephemeral")
+    elif not _receipt_key_strong():
+        warnings.append("receipt_key_weak_signed_artifacts_oracle")
+    if receipt_key and not identity_persisted:
+        warnings.append("identity_key_ephemeral")
     if not os.environ.get("DEVON_CANARY"):
         warnings.append("canary_ephemeral")
     ready = not missing
@@ -301,8 +312,8 @@ def video_preflight(expected_build=None):
             "missing": missing, "warnings": warnings, "errors": errors,
             "owner_key_configured": bool(OWNER_KEY),
             "identity_key_persisted": identity_persisted,
-            "receipt_key_configured": bool(
-                os.environ.get("DEVON_RECEIPT_KEY")),
+            "receipt_key_configured": bool(receipt_key),
+            "receipt_key_strong": _receipt_key_strong(),
             "canary_configured": bool(os.environ.get("DEVON_CANARY")),
             "sprite": sprite_name(),
             "beats": ["memory", "secret_refusal", "judge_sabotage",
@@ -1435,13 +1446,15 @@ def save_home(d):
     except OSError: pass
 _HOME_KEY_CACHE = None
 def _home_key():
-    """Stable identity key: DEVON_RECEIPT_KEY if set (web15 values
-    unchanged), else a random 32-byte key persisted in HOME_FILE so
-    guest sessions + home_id survive reboots. Ephemeral cached
+    """Stable identity key: a random 32-byte key persisted in
+    HOME_FILE so guest sessions + home_id/scope_id survive reboots
+    and receipt-key rotation. Never DEVON_RECEIPT_KEY (weak values
+    would be dictionary-crackable from owner home_id known
+    plaintext) and never OWNER_KEY. Deployments that had a receipt
+    key rotate identity once on upgrade (guest sessions re-mint,
+    acctRel reads changed once: safe direction). Ephemeral cached
     fallback only if the home file is unwritable (false-changed)."""
     global _HOME_KEY_CACHE
-    if os.environ.get("DEVON_RECEIPT_KEY"):
-        return os.environ["DEVON_RECEIPT_KEY"].encode("utf-8")
     if _HOME_KEY_CACHE: return _HOME_KEY_CACHE
     with _home_lock:
         if _HOME_KEY_CACHE: return _HOME_KEY_CACHE
@@ -1453,10 +1466,9 @@ def _home_key():
         _HOME_KEY_CACHE = k.encode("utf-8")
         return _HOME_KEY_CACHE
 def _identity_key_persisted():
-    """True only if identity HMAC key survives reboot: receipt env
-    key set, or persisted home_key on disk matching the live cache.
-    Unwritable HOME_FILE ephemeral fallback reads False."""
-    if os.environ.get("DEVON_RECEIPT_KEY"): return True
+    """True only if identity HMAC key survives reboot: persisted
+    home_key on disk matching the live cache. Unwritable HOME_FILE
+    ephemeral fallback reads False, receipt key or not."""
     k = load_home().get("home_key")
     if not (isinstance(k, str) and re.fullmatch(r"[0-9a-f]{64}", k)):
         return False
@@ -1489,6 +1501,17 @@ def scope_of(session, owner_key):
     token, dot, sig = raw.rpartition(".")
     if dot and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token) and \
             hmac.compare_digest(sig, _session_sig(token)):
+        return "guest:"+token, False
+    # web18 migration: pre-decoupling guest sessions were signed with
+    # DEVON_RECEIPT_KEY. Accept that sig once per existing home so the
+    # guest home is not orphaned; state.session reissues the new sig.
+    if dot and _RECEIPT_KEY_ENV and \
+            re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token) and \
+            hmac.compare_digest(sig, hmac.new(
+                _RECEIPT_KEY_ENV.encode("utf-8"),
+                ("guest-session:"+token).encode(),
+                hashlib.sha256).hexdigest()[:32]) and \
+            ("guest:"+token) in (load_home().get("scopes") or {}):
         return "guest:"+token, False
     return "guest:"+secrets.token_urlsafe(18), False
 
@@ -9074,7 +9097,7 @@ function wireResultCard(row){row.querySelectorAll("[data-rc-open]").forEach(b=>b
   b.disabled=false});
  row.querySelectorAll("[data-rc-copy]").forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.rcCopy);b.textContent="Copied ✓"}catch(e){b.textContent="Copy failed"}})}
-function render(st){if(!st)return;lastState=st;try{localStorage.setItem("devon-state-cache",JSON.stringify(st))}catch(e){}applySettings(st);renderJudgeRun(st);
+function render(st){if(!st)return;lastState=st;if(st.counts)try{const _c={...st};delete _c.scope_id;delete _c.home_id;delete _c.session;delete _c.account;localStorage.setItem("devon-state-cache",JSON.stringify(_c))}catch(e){}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
@@ -9156,7 +9179,7 @@ async function recognizeDevice(manual){
  const seq=_recSeq;
  try{const d=await deviceApi("recognize");
   if(seq!==_recSeq)return;
-  sid=d.session;localStorage.setItem("devon-auth",sid);render(d.state);showStateChat(d.state);
+  sid=d.session;localStorage.setItem("devon-auth",sid);_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}render(d.state);showStateChat(d.state);
   toast("Welcome back, "+d.username+" — this phone recognized you");renderDevices(true);
  }catch(e){if(manual)toast(e.message)}}
 let _devAccount="\0",_devSeq=0;
@@ -9243,7 +9266,7 @@ async function authGoInner(action){_recSeq++;if(inflight){toast("Wait for Devon 
    sid=d.state.session||"";localStorage.setItem("devon-sid",sid)}
   else{sid=d.session;localStorage.setItem("devon-auth",sid);
    localStorage.removeItem("devon-recognize")}
-  _lastAuthAction=action;_acctGen++;render(d.state);showStateChat(d.state);scrollToChat(true);
+  _lastAuthAction=action;_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}render(d.state);showStateChat(d.state);scrollToChat(true);
   if(devBindWarn||(body.device_pub&&!d.device_bound))
    toast("Logged in, but this phone was NOT bound — tap Bind this phone on the Account page.");
   add((action==="logout"||action==="logout_all")?"Logged out — you're a guest again. Your account chats are safe."
@@ -9310,11 +9333,12 @@ function renderThreads(threads){const el=document.getElementById("chatside");
    const cur=(threads.find(x=>x.id===b.dataset.ren)||{}).title||"";const t=prompt("Rename this chat:",cur);if(t&&t.trim()&&t.trim()!==cur)await chatsGo("rename",b.dataset.ren,t.trim())});
  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
    if(confirm("Delete this chat thread?"))await chatsGo("delete",b.dataset.del,"")})}
-let chatsBusy=false;async function chatsGo(action,chatId,title){if(authBusy){toast("Account action running — wait for it first.");return}if(inflight){toast("Wait for Devon to finish this reply first.");return}if(chatsBusy){toast("Chat action already running — wait a moment.");return}chatsBusy=true;try{
+let chatsBusy=false;async function chatsGo(action,chatId,title){if(authBusy){toast("Account action running — wait for it first.");return}if(inflight){toast("Wait for Devon to finish this reply first.");return}if(chatsBusy){toast("Chat action already running — wait a moment.");return}chatsBusy=true;const gen0=_acctGen;try{
   const st=await fetchJsonTimeout("/api/chats",{method:"POST",
    headers:{"content-type":"application/json"},
    body:JSON.stringify({action,session:sid,chat_id:chatId||"",title:title||""})},20000);
   if(st.error)throw new Error(st.error);
+  if(gen0!==_acctGen)return null;
   render(st);showStateChat(st);return st;
  }catch(e){add(e.message,"devon","chats")}finally{chatsBusy=false}}
 async function selectChat(id){const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
@@ -9346,11 +9370,12 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
   inflight=false;btns.forEach(b=>{b.style.opacity=""});
   if(sendQueue.length)send(sendQueue.shift());return}
  const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
- const wait=startThinking(idem);
+ const gen0=_acctGen;const wait=startThinking(idem);
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   const d=await fetchJsonTimeout("/api/chat",{method:"POST",headers,
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})},90000);
   if(d.error)throw new Error(d.error);
+  if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   wait.settle(d.reply,d.suggestions,d.thinking,d.job);render(d.state);scrollToChat();return d;
  }catch(e){if(!navigator.onLine&&typeof queueOffline==="function"){
    queueOffline(msg);
@@ -9412,6 +9437,7 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
   sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);const acct0=String(account)+"|"+sid,name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;
    try{await apiPost("/api/artifacts",{action:"create",title:[...text].slice(0,60).join(""),content:text,kind:"reply"});
+    if(!home0&&!scopeId0)await refreshState();
     if(acctRel(name0,sid0,home0,scope0,scopeId0)==="changed"){const okR=await refreshState();const sentT=[...text].slice(0,60).join(""),sentC=[...text].slice(0,20000).join("");
      const here=okR&&lastState&&(lastState.artifacts||[]).some(a=>a.kind==="reply"&&a.title===sentT&&a.content===sentC);
      if(here){sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";toast("Saved ✓ — it is in this account.")}
@@ -9442,12 +9468,12 @@ add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,sugg
 function blobB64(blob){return new Promise((res,rej)=>{const r=new FileReader();
  r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;
  r.readAsDataURL(blob)})}
-async function postVoice(blob){const headers={"content-type":"application/json"};
+async function postVoice(blob){const gen0=_acctGen,sid0=sid,chat0=activeChat;const headers={"content-type":"application/json"};
  if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/voice",{method:"POST",headers,body:JSON.stringify({
-  audio_b64:await blobB64(blob),mime:blob.type||"audio/webm",session:sid,chat_id:activeChat,
+  audio_b64:await blobB64(blob),mime:blob.type||"audio/webm",session:sid0,chat_id:chat0,
   idempotency_key:(crypto.randomUUID?crypto.randomUUID():"v-"+Date.now())})});
- const d=await r.json();if(d.error)throw new Error(d.error);return d}
+ const d=await r.json();if(d.error)throw new Error(d.error);d._genStale=gen0!==_acctGen;return d}
 let recorder=null,recChunks=[];
 const micBtn=document.getElementById("mic");
 async function toggleMic(){if(recorder&&recorder.state==="recording"){recorder.stop();return}
@@ -9465,6 +9491,7 @@ async function toggleMic(){if(recorder&&recorder.state==="recording"){recorder.s
   au.src=URL.createObjectURL(blob);note.appendChild(au);
   chatEl.scrollTop=chatEl.scrollHeight;
   try{const d=await postVoice(blob);
+   if(d._genStale){note.childNodes[0].textContent="🎙 Voice note";toast("Account changed — that voice reply landed in your original home.");return}
    note.childNodes[0].textContent="🎙 "+d.transcript;
    add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);
    speak(d.spoken||d.reply);
@@ -9491,6 +9518,7 @@ async function callTurn(text){const gen=callGen;
  if(!callOn||callPhase!=="listening"||!text)return;
  setPhase("thinking");callState("Devon is thinking…",text);
  const d=await send(text);if(!callOn||gen!==callGen)return;
+ if(d&&d._genStale){callState("Account changed","That reply landed in your original home.");if(callMuted)setPhase("muted");else listen();return}
  setPhase("speaking");
  callState("Devon is speaking…",cleanSpoken(d&&d.reply).slice(0,220));
  await speak(d&&d.reply);if(!callOn||gen!==callGen)return;
@@ -9564,6 +9592,7 @@ async function recordCallTurn(){const gen=callGen;
   setPhase("thinking");callState("Devon is thinking…","");
   try{const d=await postVoice(blob);
    if(!callOn||gen!==callGen)return;
+   if(d._genStale){callState("Account changed","That reply landed in your original home.");setPhase("listening");recordCallTurn();return}
    add("🎙 "+d.transcript,"you");add(d.reply,"devon",null,d.suggestions,d.thinking);render(d.state);
    setPhase("speaking");
    callState("Devon is speaking…",cleanSpoken(d.reply).slice(0,220));
@@ -9624,9 +9653,12 @@ async function apiPost(path,body){
   throw new Error("Account action running — wait for it, then retry.");
  const headers={"content-type":"application/json"};const gen0=_acctGen;
  if(k.value)headers["x-devon-owner-key"]=k.value;
- const d=await fetchJsonTimeout(path,{method:"POST",headers,body:JSON.stringify({session:sid,...body})},30000);
+ const _sid0=body&&body._sid0;if(body)delete body._sid0;
+ const d=await fetchJsonTimeout(path,{method:"POST",headers,body:JSON.stringify({session:_sid0||sid,...body})},30000);
  if(d.error)throw new Error(d.error);
- if(gen0===_acctGen&&(d.artifacts||d.settings||d.tasks))render(d);return d}
+ d._genStale=gen0!==_acctGen;
+ if(!d._genStale&&(d.artifacts||d.settings||d.tasks))render(d);return d}
+const renderFresh=d=>{if(d&&!d._genStale)render(d)};
 function download(name,text,type){const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([text],{type:type||"text/markdown"}));
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -9685,6 +9717,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
     const n=focusSel?el.querySelector(focusSel):null;
     if(preferBtn&&document.contains(b)&&!b.disabled)b.focus();else if(n&&!n.disabled)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}};
   try{await apiPost("/api/artifacts",body);
+   if(!home0&&!scopeId0)await refreshState();
    if(acctRel(name0,sid0,home0,scope0,scopeId0)==="changed"){b.disabled=false;toast(!name0&&account?"Account changed — that change landed before the switch; check Artifacts.":"Account changed — that change landed in "+origHome(name0)+".");refocus(true);return false}
    refocus();return true}
   catch(e){b.disabled=false;
@@ -9871,6 +9904,7 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
       timezone:document.getElementById("set-tz").value,
       language:document.getElementById("set-lang").value,
       currency:document.getElementById("set-currency").value}};
+    saveBody._sid0=sid;
     if(notify&&"Notification" in window&&Notification.permission==="default")
      await Notification.requestPermission();
     saveBody.settings.notifications=notify&&("Notification" in window)&&Notification.permission==="granted";
@@ -10681,7 +10715,7 @@ window.renderMedia=function(st){
    +'<button class="mini" type="button" data-media-del="'+esc(r.id)+'">Delete</button></div></div>'}).join("")
   +imgs.slice().reverse().map(g=>'<div class="item"><b>image</b> · '+esc(g.prompt)+'<br><span class="muted">'+esc(g.source)+'</span><img class="genimg" alt="" src="'+g.data_uri+'"></div>').join("");
  el.querySelectorAll("[data-media-del]").forEach(b=>b.onclick=async()=>{
-  try{const d=await apiPost("/api/media",{action:"delete",media_id:b.dataset.mediaDel});render(d.state);toast("Deleted")}catch(e){toast(e.message)}})};
+  try{const d=await apiPost("/api/media",{action:"delete",media_id:b.dataset.mediaDel});if(!d._genStale)render(d.state);toast("Deleted")}catch(e){toast(e.message)}})};
 (function(){
  const go=document.getElementById("media-go");if(!go)return;
  const msg=t=>{document.getElementById("media-msg").textContent=t};
@@ -10689,17 +10723,17 @@ window.renderMedia=function(st){
   const kind=document.getElementById("media-kind").value;
   if(!prompt){msg("Type a prompt first.");return}
   go.disabled=true;msg("Generating… free tiers can take a few seconds.");
-  try{const d=await apiPost("/api/media",{action:kind,prompt});render(d.state);msg("Done ✓ saved to gallery below.");toast("Media ready 🎬")}
+  try{const d=await apiPost("/api/media",{action:kind,prompt});if(!d._genStale)render(d.state);msg("Done ✓ saved to gallery below.");toast("Media ready 🎬")}
   catch(e){msg(e.message)}finally{go.disabled=false}};
  const tr=document.getElementById("media-transcribe");
- tr.onclick=async()=>{const f=document.getElementById("media-audio").files[0];
+ tr.onclick=async()=>{const sid0=sid;const f=document.getElementById("media-audio").files[0];
   if(!f){msg("Pick an audio file first.");return}
   tr.disabled=true;msg("Transcribing with Whisper…");
   try{const buf=await f.arrayBuffer();let bin="";const bytes=new Uint8Array(buf);
    for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-   const d=await apiPost("/api/media",{action:"transcribe",audio_b64:btoa(bin),mime:f.type||"audio/webm"});
+   const d=await apiPost("/api/media",{action:"transcribe",audio_b64:btoa(bin),mime:f.type||"audio/webm",_sid0:sid0});
    document.getElementById("media-out").innerHTML='<div class="item"><b>Transcript</b><p>'+esc(d.transcript)+'</p></div>';
-   render(d.state);msg("Transcript saved as artifact ✓")}
+   if(!d._genStale)render(d.state);msg("Transcript saved as artifact ✓")}
   catch(e){msg(e.message)}finally{tr.disabled=false}};
 })();
 
@@ -10715,8 +10749,8 @@ window.renderOrgans=function(st){
    +'<button class="mini" data-fdl="'+f.id+'" type="button">Download</button>'
    +'<button class="mini" data-fdel="'+f.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No files yet — upload one above.</div>';
-  fl.querySelectorAll("[data-fattach]").forEach(b=>b.onclick=async()=>{try{render(await apiPost("/api/files",{action:"attach",file_id:b.dataset.fattach}));toast("Attached — in Artifacts, Devon can read it");showPage("chat")}catch(e){toast(e.message)}});
-  fl.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this file?"))return;try{render(await apiPost("/api/files",{action:"delete",file_id:b.dataset.fdel}))}catch(e){toast(e.message)}});
+  fl.querySelectorAll("[data-fattach]").forEach(b=>b.onclick=async()=>{try{renderFresh(await apiPost("/api/files",{action:"attach",file_id:b.dataset.fattach}));toast("Attached — in Artifacts, Devon can read it");showPage("chat")}catch(e){toast(e.message)}});
+  fl.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this file?"))return;try{renderFresh(await apiPost("/api/files",{action:"delete",file_id:b.dataset.fdel}))}catch(e){toast(e.message)}});
   fl.querySelectorAll("[data-fdl]").forEach(b=>b.onclick=async()=>{try{const d=await apiPost("/api/files",{action:"download",file_id:b.dataset.fdl});
    const a=document.createElement("a");a.href="data:"+(d.file.mime||"application/octet-stream")+";base64,"+d.data_b64;a.download=d.file.name;a.click()}catch(e){toast(e.message)}})}
  const sl=document.getElementById("scheduleslist");
@@ -10727,8 +10761,8 @@ window.renderOrgans=function(st){
    +'<button class="mini" data-sdel="'+r.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No schedules yet.</div>';
   sl.querySelectorAll("[data-spause]").forEach(b=>b.onclick=async()=>{const r=(lastState.schedules||[]).find(x=>x.id===b.dataset.spause);
-   try{render(await apiPost("/api/schedules",{action:r&&r.active?"pause":"resume",schedule_id:b.dataset.spause}))}catch(e){toast(e.message)}});
-  sl.querySelectorAll("[data-sdel]").forEach(b=>b.onclick=async()=>{try{render(await apiPost("/api/schedules",{action:"delete",schedule_id:b.dataset.sdel}))}catch(e){toast(e.message)}})}
+   try{renderFresh(await apiPost("/api/schedules",{action:r&&r.active?"pause":"resume",schedule_id:b.dataset.spause}))}catch(e){toast(e.message)}});
+  sl.querySelectorAll("[data-sdel]").forEach(b=>b.onclick=async()=>{try{renderFresh(await apiPost("/api/schedules",{action:"delete",schedule_id:b.dataset.sdel}))}catch(e){toast(e.message)}})}
  const gl=document.getElementById("goalslist");
  if(gl){gl.innerHTML=(st.goals||[]).length?st.goals.map(g=>'<div class="item"><b>'+esc2(g.text)+'</b> <span class="muted">'
    +g.progress+"/"+g.target+" "+esc2(g.unit||"")+" · "+(g.pct||0)+"% · streak "+(g.streak||0)+(g.done?" · done ✓":"")+'</span>'
@@ -10737,7 +10771,7 @@ window.renderOrgans=function(st){
    +'<button class="mini" data-gcheck="'+g.id+'" type="button">Check in</button>'
    +'<button class="mini" data-gdel="'+g.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No goals yet.</div>';
-  const wire=(sel,fn)=>gl.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{try{render(await fn(b))}catch(e){toast(e.message)}});
+  const wire=(sel,fn)=>gl.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{try{renderFresh(await fn(b))}catch(e){toast(e.message)}});
   wire("[data-gprog]",b=>apiPost("/api/goals",{action:"progress",goal_id:b.dataset.gprog,amount:1}));
   wire("[data-gcheck]",b=>apiPost("/api/goals",{action:"checkin",goal_id:b.dataset.gcheck,text:"checked in"}));
   wire("[data-gdel]",b=>apiPost("/api/goals",{action:"delete",goal_id:b.dataset.gdel}))}
@@ -10745,7 +10779,7 @@ window.renderOrgans=function(st){
  if(cl){cl.innerHTML=(st.events||[]).length?st.events.map(e=>'<div class="item"><b>'+esc2(e.text)+'</b> <span class="muted">'
    +esc2(e.start)+(e.place?" · "+esc2(e.place):"")+'</span><div class="rowbtns"><button class="mini" data-edel="'+e.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No events yet.</div>';
-  cl.querySelectorAll("[data-edel]").forEach(b=>b.onclick=async()=>{try{render(await apiPost("/api/calendar",{action:"delete",event_id:b.dataset.edel}))}catch(e){toast(e.message)}})}
+  cl.querySelectorAll("[data-edel]").forEach(b=>b.onclick=async()=>{try{renderFresh(await apiPost("/api/calendar",{action:"delete",event_id:b.dataset.edel}))}catch(e){toast(e.message)}})}
  const al=document.getElementById("activitylist");
  if(al){al.innerHTML=(st.activity||[]).length?[...st.activity].reverse().map(a=>'<div class="item"><span class="muted">'+esc2(a.t)+'</span> <b>'+esc2(a.kind)+'</b> '+esc2(a.text)+'</div>').join("")
    :'<div class="item muted">Nothing yet — Devon activity lands here.</div>'}
@@ -10759,43 +10793,44 @@ window.renderOrgans=function(st){
    out.textContent="Testing…";try{const d=await apiPost("/api/connectors",{action:"test",name:b.dataset.ctest});
    out.textContent=(d.ok?"✓ ":"✗ ")+"HTTP "+d.status+" — "+d.detail}catch(e){out.textContent="✗ "+e.message}});
   cn.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete connector "+b.dataset.cdel+"? Its key is destroyed."))return;
-   try{render(await apiPost("/api/connectors",{action:"delete",name:b.dataset.cdel}))}catch(e){toast(e.message)}})}
+   try{renderFresh(await apiPost("/api/connectors",{action:"delete",name:b.dataset.cdel}))}catch(e){toast(e.message)}})}
 };
 (function(){
  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
- on("fileupbtn",async()=>{const inp=document.getElementById("fileup");const f=inp.files&&inp.files[0];
+ on("fileupbtn",async()=>{const sid0=sid;const inp=document.getElementById("fileup");const f=inp.files&&inp.files[0];
   if(!f){toast("Pick a file first");return}
   if(f.size>2000000){toast("File too large — 2 MB max");return}
   const buf=await f.arrayBuffer();let bin="";const bytes=new Uint8Array(buf);
   for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
-  try{render(await apiPost("/api/files",{action:"upload",name:f.name,mime:f.type,data_b64:btoa(bin)}));inp.value="";toast("Uploaded 📁")}
+  try{renderFresh(await apiPost("/api/files",{action:"upload",name:f.name,mime:f.type,data_b64:btoa(bin),_sid0:sid0}));inp.value="";toast("Uploaded 📁")}
   catch(e){toast(e.message)}});
  const fs=document.getElementById("filesearch");
  if(fs)fs.addEventListener("input",()=>{if(lastState)renderOrgans(lastState)});
- on("sched-add",async()=>{try{render(await apiPost("/api/schedules",{action:"add",
+ on("sched-add",async()=>{try{renderFresh(await apiPost("/api/schedules",{action:"add",
    text:document.getElementById("sched-text").value,cadence:document.getElementById("sched-cadence").value,
    at:document.getElementById("sched-at").value||"09:00",kind:document.getElementById("sched-kind").value}));
    toast("Schedule added 🔁")}catch(e){toast(e.message)}});
- on("goal-add",async()=>{try{render(await apiPost("/api/goals",{action:"add",
+ on("goal-add",async()=>{try{renderFresh(await apiPost("/api/goals",{action:"add",
    text:document.getElementById("goal-text").value,target:+document.getElementById("goal-target").value,
    unit:document.getElementById("goal-unit").value}));toast("Goal added 🎯")}catch(e){toast(e.message)}});
  on("cal-add",async()=>{const v=document.getElementById("cal-start").value;
-  try{render(await apiPost("/api/calendar",{action:"add",text:document.getElementById("cal-text").value,
+  try{renderFresh(await apiPost("/api/calendar",{action:"add",text:document.getElementById("cal-text").value,
    start:v?v.replace("T"," "):"",place:document.getElementById("cal-place").value}));toast("Event added 📅")}catch(e){toast(e.message)}});
  on("cal-ics",async()=>{try{const d=await apiPost("/api/calendar",{action:"ics"});
   const a=document.createElement("a");a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(d.ics);
   a.download="devon-calendar.ics";a.click()}catch(e){toast(e.message)}});
  on("conn-add",async()=>{const val=document.getElementById("conn-value");
-  try{render(await apiPost("/api/connectors",{action:"add",name:document.getElementById("conn-name").value,
+  try{renderFresh(await apiPost("/api/connectors",{action:"add",name:document.getElementById("conn-name").value,
    base_url:document.getElementById("conn-base").value,auth_header:document.getElementById("conn-header").value,
    auth_value:val.value,test_path:document.getElementById("conn-test").value||"/"}));
    val.value="";toast("Connector vaulted 🔌")}catch(e){toast(e.message)}});
 })();
 
 
-(async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
+(async()=>{const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();
+ if(gen0!==_acctGen)return;
  if(st.session_expired){localStorage.removeItem("devon-auth");
   toast("Session expired — log in again, your account home is safe.")}
  render(st);showStateChat(st);
@@ -10913,7 +10948,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
