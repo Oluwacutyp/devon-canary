@@ -1,10 +1,41 @@
 # Brain fallback — Gemini primary, Groq fallback
 
 Death order: both providers, Gemini primary, Groq fallback, secure
-grants, wire live. Merlin owns the brain build (chat insertion,
-two-phase lock-safe call, write-confirm/rule guard); this lane owns
-measurement/redaction/contract. No keys in this repo, chat, env
-values in receipts, or on the Sprite.
+grants, wire live. Brain build landed (chat insertion, two-phase
+lock-safe call, write-confirm/rule guard, spend cap, redaction,
+fake-transport tests); grants/caps/deploy/live proof remain
+operator steps — landed is not live. No keys in this repo, chat,
+env values in receipts, or on the Sprite.
+
+## Runtime (health `brain_runtime: brain-runtime-v1`)
+
+- Doors: `brain probe` (Gemini leg), `brain probe fallback`
+  (forced Groq leg: Gemini really attempted with an invalid probe
+  model, provider rejects, then Groq — `chain_attempted` honest),
+  `ask brain <text>`, plus unscripted chat fallback when enabled.
+  Deterministic doors always win first; brain is reply-only and
+  executes no writes.
+- Two-phase lock-safe: reserve per-scope daily spend + build
+  redacted own-scope context under the home lock → provider call
+  with no lock held → settle spend + record receipt under lock.
+  A slow provider never blocks other scopes.
+- Caps: default 50 calls / 200k tokens per scope per day
+  (`DEVON_BRAIN_DAILY_CALL_CAP` / `DEVON_BRAIN_DAILY_TOKEN_CAP`),
+  `DEVON_BRAIN_TIMEOUT_MS` (default 15000), `DEVON_BRAIN_MAX_TOKENS`
+  (default 512). Cap check is before any call; failed legs keep
+  the reservation spent (provider may bill); usage-missing fails
+  the leg — usage is never estimated into a receipt.
+- Transport: OpenAI-compatible `POST chat/completions` via the
+  Sprites Custom API connector gateway (`sprite-env connectors
+  find gemini|groq`, credential attached by gateway), or
+  `GEMINI_GATEWAY`/`GROQ_GATEWAY` env, or env key direct to the
+  provider base (named fallback). No redirects; provider error
+  bodies discarded, named status only (`gemini_http_503` etc.).
+- Enable: `DEVON_BRAIN=1` only after grants + caps land. Env keys
+  alone never enable spend. Mock mode never calls or receipts;
+  fake transport is refused unless `DEVON_BRAIN_FAKE=1`
+  (test-only). Secret-shaped input is refused before any call;
+  secret-shaped model output is redacted whole.
 
 ## Chain (health `brain_chain: ["gemini", "groq"]`, day
 `today-board-v31-doors17`)
@@ -28,7 +59,9 @@ grants exist; do not guess ids from guides.
 - Grant both connectors only to the devon-canary Sprite; path
   policy `POST chat/completions` (+ `GET models` for probing).
 - Provider spend/rate caps through Jan 7; daily budget + guest
-  allowance decided by death. Env keys on the Sprite are the
+  allowance decided by death, then set `DEVON_BRAIN=1` (+ cap env
+  if defaults differ) and redeploy the exact head. Env keys on
+  the Sprite are the
   not-recommended fallback (proof drawer names env-held honestly;
   `GROQ_API_KEY`/`gsk_`/`AIza` shapes are redacted everywhere).
 
@@ -70,4 +103,7 @@ way. Proof drawer: one leg clears `brain_not_live` but adds
 Residuals: HMAC verified server-side (external tool rechecks
 structure/freshness/consistency only); guest-scope pass needs
 a guest provider call (owner scope via `--owner-key-env`);
-cap_enforced/fresh_at caller-asserted in the signed receipt.
+cap_enforced is now runtime-enforced (reservation gate) but the
+signed field itself remains caller-asserted to external tools;
+connector gateway path shape (`<gateway>/chat/completions`) is
+unproven until grants land and a live probe succeeds.

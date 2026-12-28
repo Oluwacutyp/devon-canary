@@ -17,8 +17,11 @@ user is hardcoded, and secret-shaped chat is refused, never stored/echoed. She b
 games, and reaches GitHub through the Sprites connector (credential never
 enters the Sprite) for repos/issues/PRs. Birth-a-tool, receipt chains and
 judge-sabotage are tools she can use — not her whole personality. Honest
-brain: no model API key is configured on the Sprite, so routing is
-deterministic + real tools, and she says so instead of faking an LLM.
+brain: Gemini primary (`gemini-2.5-flash`) → Groq fallback
+(`openai/gpt-oss-120b`) is wired two-phase lock-safe with spend caps
+and receipts only on fresh real calls, but stays disabled until
+connector grants + caps + `DEVON_BRAIN=1` land — until then routing
+is deterministic + real tools, and she says so instead of faking an LLM.
 
 Try: `run my morning now` · `add task: ship the fix` · `undo` ·
 `no — rent is the 3rd, and never comment without asking` · `brief me` ·
@@ -125,7 +128,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (479 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (492 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -210,19 +213,32 @@ restarts) in the Sprite env, then just `python3 app.py`.
   blocker (automation wakes the owner home; a guest scope has no
   signed automation receipt) — `demo_ready` is judged on the owner
   board.
-- **Brain fallback measurement** (`brain status` chat, `state.brain`,
-  health `brain_fallback: brain-fallback-measurement-v1`,
-  `brain_chain: ["gemini", "groq"]`, `docs/BRAIN-FALLBACK.md`):
-  death order Gemini primary, Groq fallback, secure connector
-  grants (keys off-Sprite); Merlin owns the brain build, this lane
-  owns measurement/redaction/contract (`gsk_`/`AIza`/`GROQ_API_KEY`
-  redacted). `brain.live` is earned per-scope only by a fresh
-  signed `brain.provider` receipt (chain/latency/usage/cap,
-  <=3600s); key/contract/fallback earns nothing and
-  `brain_not_live` blocks until then. Measure gate-first:
-  `python3 tools/brain_measure.py --expected-build <full-40>
-  --receipt brain.json` (blocked stamp/brain/fallback = exit 3;
-  pass needs both legs).
+- **Brain runtime + fallback measurement** (`brain status`,
+  `brain probe`, `brain probe fallback`, `ask brain …` chat,
+  `state.brain` incl. `runtime`, health `brain_runtime:
+  brain-runtime-v1`, `brain_chain: ["gemini", "groq"]`,
+  `docs/BRAIN-FALLBACK.md`): Gemini primary `gemini-2.5-flash` →
+  Groq fallback `openai/gpt-oss-120b` (model env overrides
+  validated), OpenAI-compatible via Sprites Custom API connector
+  gateways (keys off-Sprite; env key named fallback). Two-phase
+  lock-safe: reserve per-scope daily spend (default 50 calls /
+  200k tokens, `DEVON_BRAIN_DAILY_*_CAP`, timeout/max-tokens env)
+  under the home lock → provider call with no lock held → settle +
+  receipt under lock. Reply-only (no model-executed writes),
+  standing-rule guard + secret redaction in/out, own-scope context
+  only, provider error bodies discarded (named status only),
+  usage-missing fails the leg (never estimated). Forced fallback
+  really attempts Gemini with an invalid probe model, then Groq,
+  so `chain_attempted` stays honest. Enabled only by
+  `DEVON_BRAIN=1` after grants+caps; env keys alone never enable
+  spend; mock/fake earns nothing. `brain.live` is earned
+  per-scope only by a fresh signed `brain.provider` receipt
+  (chain/latency/usage/cap, <=3600s); enabled/configured earns
+  nothing and `brain_not_live` blocks until then. Measure
+  gate-first: `python3 tools/brain_measure.py --expected-build
+  <full-40> --receipt brain.json` (blocked stamp/brain/fallback =
+  exit 3; pass needs both legs: `brain probe` then
+  `brain probe fallback` in the measured scope).
 
 ## 60-second demo script
 

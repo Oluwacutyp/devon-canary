@@ -1024,6 +1024,8 @@ def _blank():
             "research":[],"money":[],"health":[],"money_floor":0,
             "life_plan_prev":[],"capacity_minutes":0,
             "chat_ops":[], "demo_reset_pending_at":0,
+            "brain_spend":{"day":"","calls":0,"tokens":0,
+                           "reserved_tokens":0},
             "demo_last_reset_at":0, "born":""}
 _SECRET_RE = re.compile(
     r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
@@ -1219,6 +1221,18 @@ def _sanitize_me(me, scope=""):
                    if isinstance(rules, list) else [])
     me["rules"] = [r for r in me["rules"]
                    if isinstance(r.get("text"), str)]
+    _bs = me.get("brain_spend") if isinstance(
+        me.get("brain_spend"), dict) else {}
+    def _bs_int(k):
+        v = _bs.get(k)
+        return v if isinstance(v, int) and not isinstance(v, bool) \
+            and 0 <= v <= 10**9 else 0
+    me["brain_spend"] = {
+        "day": _bs.get("day") if isinstance(_bs.get("day"), str)
+               and re.fullmatch(r"\d{4}-\d{2}-\d{2}", _bs["day"])
+               else "",
+        "calls": _bs_int("calls"), "tokens": _bs_int("tokens"),
+        "reserved_tokens": _bs_int("reserved_tokens")}
     recs = me.get("receipts")
     me["receipts"] = [r for r in recs if isinstance(r, dict)] \
         if isinstance(recs, list) else []
@@ -1966,7 +1980,7 @@ BRAIN_CHAIN = [
      "base": "https://api.groq.com/openai/v1"}]
 BRAIN_CONTRACT = {
     "version": "brain-seam-contract-v1",
-    "owner": "merlin_brain_seam_not_built_here",
+    "owner": "merlin_brain_built_grants_caps_deploy_owed",
     "input": ["message", "own_scope_memory_surface", "standing_rules",
               "today_board", "tool_registry"],
     "output": ["reply", "plan_steps", "tool_calls", "receipt_ids"],
@@ -2103,13 +2117,342 @@ def record_brain_provider_receipt(me, provider, model, chain_attempted,
     return _add_receipt(me, "brain.provider",
                         f"{provider} {model} {latency_ms}ms",
                         extra={"brain": brain})
+# ---- Brain runtime: Gemini primary -> Groq fallback -----------------
+# Two-phase lock-safe: (1) under _home_lock reserve spend + build
+# redacted own-scope context, (2) provider call with NO lock held,
+# (3) under lock settle spend + record receipt. Receipts only on a
+# fresh real provider success via record_brain_provider_receipt;
+# key/grant/enabled-flag/fake earns nothing (fake transport is
+# refused unless DEVON_BRAIN_FAKE=1, a test-only gate, and mock mode
+# never records). Brain is reply-only: it executes no writes, so
+# write-confirm + standing-rule guard stay deterministic doors.
+# Enabled only by operator DEVON_BRAIN=1 after grants+caps land;
+# env keys alone never enable spend.
+_BRAIN_TRANSPORT = None        # test injection point (see gate)
+_brain_gateways = {}
+_brain_gateway_lock = threading.Lock()
+class _BrainLegError(Exception):
+    """Named leg failure; provider bodies are never carried/echoed."""
+def _brain_env_int(name, default, lo, hi):
+    try: v = int(os.environ.get(name, ""))
+    except (TypeError, ValueError): return default
+    return v if lo <= v <= hi else default
+def _brain_caps():
+    return {"daily_calls": _brain_env_int(
+                "DEVON_BRAIN_DAILY_CALL_CAP", 50, 1, 100000),
+            "daily_tokens": _brain_env_int(
+                "DEVON_BRAIN_DAILY_TOKEN_CAP", 200000, 1000, 10**8),
+            "timeout_ms": _brain_env_int(
+                "DEVON_BRAIN_TIMEOUT_MS", 15000, 100, 30000),
+            "max_tokens": _brain_env_int(
+                "DEVON_BRAIN_MAX_TOKENS", 512, 16, 2048)}
+def _brain_fake_ok():
+    return _BRAIN_TRANSPORT is not None and \
+        os.environ.get("DEVON_BRAIN_FAKE") == "1"
+def _brain_enabled():
+    return os.environ.get("DEVON_BRAIN") == "1" or _brain_fake_ok()
+def _brain_model(cfg):
+    raw = os.environ.get(cfg["model_env"], "").strip()
+    if raw and not _secret_shaped(raw) and re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9._/-]{2,79}", raw) and (
+            re.fullmatch(r"gemini-[0-9][A-Za-z0-9._-]*", raw)
+            if cfg["provider"] == "gemini"
+            else "/" in raw and not raw.startswith("gemini-")):
+        return raw
+    return cfg["default_model"]
+def _brain_leg_configured(cfg):
+    """Booleans only, no discovery on read, no values echoed."""
+    p = cfg["provider"].upper()
+    if _brain_fake_ok(): return "fake_transport_test_only"
+    if os.environ.get(p + "_GATEWAY"): return "gateway_env"
+    if p in _brain_gateways: return "connector_discovered"
+    if os.environ.get(p + "_API_KEY"): return "env_key_named"
+    return "not_configured_discovery_on_call"
+def _brain_gateway(cfg):
+    p = cfg["provider"].upper()
+    url = os.environ.get(p + "_GATEWAY", "").strip()
+    if url:
+        if not _gateway_url_ok(url):
+            raise _BrainLegError(cfg["provider"] + "_gateway_invalid")
+        return url.rstrip("/")
+    with _brain_gateway_lock:
+        if p in _brain_gateways: return _brain_gateways[p]
+        try:
+            out = subprocess.run(
+                ["sprite-env", "connectors", "find", cfg["connector"]],
+                capture_output=True, text=True, timeout=10)
+            d = json.loads(out.stdout)
+            url = d["connector"]["gateway_base_url"] \
+                if d.get("match") == "connected" else ""
+        except Exception:
+            url = ""
+        if url and _gateway_url_ok(url):
+            _brain_gateways[p] = url.rstrip("/")
+            return _brain_gateways[p]
+    return ""
+def _brain_http(cfg, model, messages, timeout_ms, max_tokens):
+    """One real OpenAI-compatible call. Connector gateway attaches
+    the credential (key never on Sprite); env key is the named
+    fallback. No redirects; error bodies discarded, status only."""
+    prov = cfg["provider"]
+    gateway = _brain_gateway(cfg)
+    headers = {"Content-Type": "application/json",
+               "User-Agent": "devon-brain"}
+    if gateway:
+        url = gateway + "/chat/completions"
+    elif os.environ.get(prov.upper() + "_API_KEY"):
+        url = cfg["base"].rstrip("/") + "/chat/completions"
+        headers["Authorization"] = "Bearer " + \
+            os.environ[prov.upper() + "_API_KEY"]
+    else:
+        raise _BrainLegError(prov + "_not_configured")
+    body = json.dumps({"model": model, "messages": messages,
+                       "max_tokens": max_tokens,
+                       "temperature": 0.7}).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers=headers,
+                                 method="POST")
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            raise _BrainLegError(prov + "_redirect_refused")
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(req, timeout=timeout_ms / 1000) as r:
+            raw = r.read(1_000_001)
+    except _BrainLegError:
+        raise
+    except urllib.error.HTTPError as e:
+        raise _BrainLegError(f"{prov}_http_{e.code}")
+    except Exception as e:
+        name = "timeout" if "timed out" in str(e).lower() \
+            or isinstance(e, TimeoutError) else "unavailable"
+        raise _BrainLegError(f"{prov}_{name}")
+    if len(raw) > 1_000_000:
+        raise _BrainLegError(prov + "_response_too_large")
+    try: d = json.loads(raw.decode("utf-8"))
+    except Exception:
+        raise _BrainLegError(prov + "_bad_response")
+    return _brain_parse(prov, model, d)
+def _brain_parse(prov, model, d):
+    if not isinstance(d, dict):
+        raise _BrainLegError(prov + "_bad_response")
+    try:
+        content = d["choices"][0]["message"]["content"]
+    except Exception:
+        raise _BrainLegError(prov + "_bad_response")
+    if isinstance(content, list):
+        content = "".join(x.get("text", "") for x in content
+                          if isinstance(x, dict))
+    usage = d.get("usage") if isinstance(d.get("usage"), dict) else {}
+    pt, ct = usage.get("prompt_tokens"), usage.get("completion_tokens")
+    if not isinstance(content, str) or not content.strip() \
+            or not isinstance(pt, int) or isinstance(pt, bool) \
+            or not isinstance(ct, int) or isinstance(ct, bool) \
+            or not 1 <= pt <= 200000 or not 1 <= ct <= 200000:
+        # No usage = no honest receipt; fail the leg, never estimate.
+        raise _BrainLegError(prov + "_usage_or_text_missing")
+    returned = d.get("model")
+    return {"text": content,
+            "model": returned if isinstance(returned, str)
+                     and returned else model,
+            "usage": {"prompt_tokens": pt, "completion_tokens": ct},
+            "request_id": str(d.get("id", ""))[:200]}
+def _brain_leg(cfg, model, messages, timeout_ms, max_tokens):
+    if _BRAIN_TRANSPORT is not None:
+        if not _brain_fake_ok():
+            raise _BrainLegError("fake_transport_refused")
+        out = _BRAIN_TRANSPORT(cfg["provider"], model, messages,
+                               timeout_ms, max_tokens)
+        if not isinstance(out, dict):
+            raise _BrainLegError(cfg["provider"] + "_bad_response")
+        return _brain_parse(cfg["provider"], model, {
+            "choices": [{"message": {"content": out.get("text")}}],
+            "usage": out.get("usage"), "id": out.get("request_id", ""),
+            "model": out.get("model", model)})
+    return _brain_http(cfg, model, messages, timeout_ms, max_tokens)
+def _brain_spend_today(me):
+    spend = me.get("brain_spend") if isinstance(
+        me.get("brain_spend"), dict) else {}
+    today = _now().strftime("%Y-%m-%d")
+    if spend.get("day") != today:
+        spend = {"day": today, "calls": 0, "tokens": 0,
+                 "reserved_tokens": 0}
+        me["brain_spend"] = spend
+    return spend
+def _brain_context(me, message):
+    rules = [_safe_text(r.get("text", "")) for r in
+             _rows(me, "rules") if isinstance(r, dict)][:10]
+    system = ("You are Devon, a personal agent living on a Fly "
+              "Sprite. Answer helpfully and briefly. You are "
+              "reply-only in this door: you cannot execute writes, "
+              "send, pay, book, delete or change state — say the "
+              "deterministic door is needed instead of claiming "
+              "you did it. Never invent balances, sources or "
+              "receipts. Standing rules you must obey: "
+              + ("; ".join(r for r in rules if r) or "none")
+              + ". Own-scope memory (redacted): "
+              + _safe_text(_memory_text(me))[:1500])
+    return [{"role": "system", "content": system[:4000]},
+            {"role": "user", "content": message[:2000]}]
+def brain_call(message, session="", owner_key="",
+               force_fallback=False, confirmed=""):
+    """Public brain door; resolves scope once, then two-phase."""
+    scope, is_owner = scope_of(session, owner_key)
+    return _brain_call_scope(message, scope, is_owner,
+                             force_fallback, confirmed)
+def _brain_call_scope(message, scope, is_owner,
+                      force_fallback=False, confirmed=""):
+    msg = clean_request(message)
+    caps = _brain_caps()
+    # Phase 1 (lock): guard, reserve spend, build context.
+    with _home_lock:
+        home = load_home()
+        if not isinstance(home.get("scopes"), dict):
+            home["scopes"] = {}
+        me = _sanitize_me(home["scopes"].get(scope) or _blank(), scope)
+        home["scopes"][scope] = me
+        if not me.get("born"): me["born"] = _stamp()
+        if MOCK:
+            return {"reply": "Brain is off in mock mode — "
+                    "deterministic routing only, no model call, "
+                    "no receipt.", "tool": "brain.mock",
+                    "provider": None, "errors": ["brain_mock"]}
+        if not _brain_enabled():
+            return {"reply": "Brain not enabled yet (grants + caps "
+                    "+ DEVON_BRAIN=1 are operator steps) — "
+                    "deterministic routing only, nothing called, "
+                    "no receipt.", "tool": "brain.not_enabled",
+                    "provider": None, "errors": ["brain_not_enabled"]}
+        if _secret_shaped(msg):
+            return {"reply": "That looks secret-shaped, so I won't "
+                    "send it to a model or store it.",
+                    "tool": "brain.refused-secret", "provider": None,
+                    "errors": ["secret_shaped_refused"]}
+        guard = _rule_guard(me, msg.lower().strip(), confirmed)
+        if guard is not None:
+            return {"reply": guard, "tool": "rules.blocked",
+                    "provider": None, "errors": ["standing_rule"]}
+        messages = _brain_context(me, msg)
+        est = sum(len(m["content"]) for m in messages) // 4 \
+            + caps["max_tokens"] + 64
+        spend = _brain_spend_today(me)
+        if spend["calls"] + 1 > caps["daily_calls"] or \
+                spend["tokens"] + spend["reserved_tokens"] + est \
+                > caps["daily_tokens"]:
+            return {"reply": "Brain daily spend cap reached for "
+                    "your scope — no model call made, no receipt. "
+                    "Deterministic doors still work.",
+                    "tool": "brain.cap_exceeded", "provider": None,
+                    "errors": ["brain_cap_exceeded"],
+                    "spend": dict(spend), "caps": caps}
+        spend["calls"] += 1
+        spend["reserved_tokens"] += est
+        save_home(home)
+    # Phase 2 (NO lock): Gemini primary, Groq only after Gemini
+    # attempted. force_fallback really attempts Gemini with an
+    # invalid probe model (provider rejects, no completion spend),
+    # so chain_attempted stays honest while proving the Groq leg.
+    errors, result, provider, chain = [], None, None, []
+    for cfg in BRAIN_CHAIN:
+        chain.append(cfg["provider"])
+        model = _brain_model(cfg)
+        if force_fallback and cfg["provider"] == "gemini":
+            model = "gemini-0-force-fallback-probe"
+        started = time.monotonic()
+        try:
+            out = _brain_leg(cfg, model, messages,
+                             caps["timeout_ms"], caps["max_tokens"])
+        except _BrainLegError as e:
+            errors.append(str(e)); continue
+        except Exception:
+            errors.append(cfg["provider"] + "_unavailable"); continue
+        latency = max(1, int((time.monotonic() - started) * 1000))
+        if latency > caps["timeout_ms"]:
+            errors.append(cfg["provider"] + "_timeout"); continue
+        result, provider = out, cfg["provider"]
+        result["latency_ms"] = latency
+        break
+    # Phase 3 (lock): settle + receipt only on fresh real success.
+    with _home_lock:
+        home = load_home()
+        if not isinstance(home.get("scopes"), dict):
+            home["scopes"] = {}
+        me = _sanitize_me(home["scopes"].get(scope) or _blank(), scope)
+        home["scopes"][scope] = me
+        spend = _brain_spend_today(me)
+        spend["reserved_tokens"] = max(
+            0, spend["reserved_tokens"] - est)
+        receipt_seq = None
+        if result is not None:
+            actual = result["usage"]["prompt_tokens"] \
+                + result["usage"]["completion_tokens"]
+            spend["tokens"] += actual
+            rid_hash = h({"provider": provider,
+                          "request_id": result["request_id"],
+                          "model": result["model"],
+                          "usage": result["usage"],
+                          "nonce": secrets.token_hex(8)})
+            try:
+                rec = record_brain_provider_receipt(
+                    me, provider, result["model"], chain,
+                    result["latency_ms"], result["usage"], rid_hash,
+                    cap_enforced=True,
+                    timeout_ms=caps["timeout_ms"])
+                receipt_seq = rec["seq"]
+            except ValueError:
+                errors.append("brain_receipt_refused")
+                result = None
+        else:
+            # Attempted legs may still bill; keep reservation spent.
+            spend["tokens"] += est
+        save_home(home)
+        spend_out = dict(spend)
+    if result is None:
+        return {"reply": "Brain unavailable right now ("
+                + ", ".join(errors or ["no_leg"])
+                + ") — deterministic routing only, no receipt "
+                "earned.", "tool": "brain.unavailable",
+                "provider": None, "chain_attempted": chain,
+                "errors": errors, "spend": spend_out, "caps": caps}
+    reply = _safe_text(result["text"].strip())[:2000]
+    if reply == "[redacted]":
+        reply = "[model reply redacted: secret-shaped output]"
+    return {"reply": reply, "tool": "brain." + provider,
+            "provider": provider, "model": result["model"],
+            "chain_attempted": chain, "errors": errors,
+            "receipt_seq": receipt_seq, "usage": result["usage"],
+            "latency_ms": result["latency_ms"],
+            "spend": spend_out, "caps": caps}
+def _brain_runtime_surface(me=None):
+    caps = _brain_caps()
+    spend = {}
+    if isinstance(me, dict):
+        raw = me.get("brain_spend") if isinstance(
+            me.get("brain_spend"), dict) else {}
+        spend = {k: raw.get(k) for k in
+                 ("day", "calls", "tokens", "reserved_tokens")}
+    return {"version": "brain-runtime-v1",
+            "enabled": _brain_enabled(),
+            "enable": "DEVON_BRAIN=1 after grants+caps",
+            "legs": {c["provider"]: {
+                "model": _brain_model(c),
+                "configured": _brain_leg_configured(c)}
+                for c in BRAIN_CHAIN},
+            "caps": caps, "spend_today": spend,
+            "doors": ["brain probe", "brain probe fallback",
+                      "ask brain <text>"],
+            "honest": "enabled/configured earns nothing; live "
+                      "only on fresh signed provider receipt"}
 def _brain_surface(me=None):
     legs = _brain_legs(me) if isinstance(me, dict) else {}
     live = bool(legs)
     return {"model_key": MODEL_KEY,
             "mode": ("provider_receipt_fresh" if live else
-                     "model_key_configured_no_model_wired" if MODEL_KEY
-                     else "deterministic_fallback_no_model_key"),
+                     "brain_wired_enabled_no_fresh_receipt"
+                     if _brain_enabled() else
+                     "brain_wired_not_enabled_grants_caps_owed"
+                     if MODEL_KEY else
+                     "deterministic_fallback_brain_not_enabled"),
+            "runtime": _brain_runtime_surface(me),
             "live": live, "chain": json.loads(json.dumps(BRAIN_CHAIN)),
             "measurement": {
                 "version": "brain-fallback-measurement-v1",
@@ -6849,6 +7192,67 @@ def chat(message, session="", owner_key="", op_id=""):
     msg = clean_request(message); low = msg.lower().strip()
     _orig = msg; _confirmed = ""
     scope, is_owner = scope_of(session, owner_key)
+    # Brain doors run BEFORE the home lock: brain_call is two-phase
+    # lock-safe (reserve -> call unlocked -> settle+receipt), so a
+    # slow provider never blocks other scopes' deterministic turns.
+    _bm = re.fullmatch(r"brain probe( fallback)?[.!? ]*", low)
+    _ba = re.match(r"(?:ask brain|brain ask)\s+(.+)$", msg,
+                   re.I | re.S)
+    if _bm or _ba:
+        _prompt = _ba.group(1).strip() if _ba else \
+            "Reply with one short sentence: Devon brain probe OK."
+        # Idempotent retry: same op_id + same message replays the
+        # stored brain reply, never re-calls/re-spends.
+        _op_h = h({"op": str(op_id)}) if op_id and \
+            re.fullmatch(r"[A-Za-z0-9_\-]{8,80}", str(op_id)) else ""
+        _msg_h = h({"m": _orig})
+        if _op_h:
+            _replay = None
+            with _home_lock:
+                _home = load_home()
+                _sc = _home.get("scopes") if isinstance(
+                    _home.get("scopes"), dict) else {}
+                _me = _sanitize_me(_sc.get(scope) or _blank(), scope)
+                for _r in _me.get("chat_ops") or []:
+                    if _r.get("h") == _op_h and \
+                            _r.get("mh") == _msg_h:
+                        _replay = (_r["reply"], _r["tool"])
+            if _replay:
+                return {"reply": _replay[0], "tool": _replay[1],
+                        "state": personal_state(
+                            _signed_session(scope), owner_key),
+                        "replayed": True}
+        _out = _brain_call_scope(_prompt, scope, is_owner,
+                                 force_fallback=bool(_bm
+                                                     and _bm.group(1)))
+        with _home_lock:
+            _home = load_home()
+            if not isinstance(_home.get("scopes"), dict):
+                _home["scopes"] = {}
+            _me = _sanitize_me(_home["scopes"].get(scope)
+                               or _blank(), scope)
+            _home["scopes"][scope] = _me
+            if not _me.get("born"): _me["born"] = _stamp()
+            _shown = ("[secret-shaped message refused, not stored]"
+                      if _secret_shaped(_orig) else _orig)
+            _me["chat"] = (_me["chat"] + [{
+                "t": _stamp(), "you": _shown,
+                "devon": _out["reply"], "tool": _out["tool"]}])[-100:]
+            if _op_h:
+                _me["chat_ops"] = ([r for r in
+                                    _me.get("chat_ops") or []
+                                    if r.get("h") != _op_h] +
+                                   [{"h": _op_h, "mh": _msg_h,
+                                     "reply": _safe_text(
+                                         _out["reply"])[:2000],
+                                     "tool": _out["tool"]}])[-64:]
+            save_home(_home)
+        return {"reply": _out["reply"], "tool": _out["tool"],
+                "brain": {k: _out.get(k) for k in (
+                    "provider", "model", "chain_attempted", "errors",
+                    "receipt_seq", "usage", "latency_ms")},
+                "state": personal_state(_signed_session(scope),
+                                        owner_key)}
     with _home_lock:
         home = load_home()
         if not isinstance(home.get("scopes"), dict): home["scopes"] = {}
@@ -7001,8 +7405,11 @@ def chat(message, session="", owner_key="", op_id=""):
         elif re.fullmatch(r"(brain status|brain fallback|"
                           r"show brain|brain measurement)[.!? ]*", low):
             bs = _brain_surface(me); m = None
-            reply = ("Brain: Gemini primary, Groq fallback "
-                     "(secure connector grants, keys off-Sprite). "
+            reply = ("Brain: Gemini primary, Groq fallback, wired "
+                     f"(enabled={bs['runtime']['enabled']}; grants/"
+                     "caps/DEVON_BRAIN=1 operator steps, keys "
+                     "off-Sprite). Try 'brain probe' / 'brain probe "
+                     "fallback' / 'ask brain …'. "
                      f"live={bs['live']}; legs="
                      f"{bs['measurement']['legs_present'] or 'none'}; "
                      + bs["measurement"]["honest"] + ". Measure: "
@@ -13722,11 +14129,15 @@ def chat(message, session="", owner_key="", op_id=""):
                    "journal and wallet persist on this Sprite's disk. Tools: GitHub via the "
                    "Sprites connector (credential never touches this box), weather, news, "
                    "calc, games, and I can birth missing tools. Honest bit: "
-                   + ("a model key is configured but no model is wired "
-                      "yet, so routing is still deterministic + real tools."
-                      if MODEL_KEY else
-                      "no model API key is configured on this Sprite, so my brain is "
-                      "deterministic routing + real tools — I won't fake being an LLM."))
+                   + ("my brain is wired (Gemini primary, Groq fallback) "
+                      "and enabled; live is earned only by a fresh "
+                      "signed provider receipt in your scope."
+                      if _brain_enabled() else
+                      "my brain is wired (Gemini primary, Groq "
+                      "fallback) but not enabled yet — grants, caps "
+                      "and DEVON_BRAIN=1 are operator steps, so "
+                      "routing is deterministic + real tools and I "
+                      "won't fake being an LLM."))
             tool="identity"
         elif re.match(r"help\b|what can you do", low):
             reply,tool = HELP, "help"
@@ -13784,11 +14195,36 @@ def chat(message, session="", owner_key="", op_id=""):
             words={w for w in re.findall(r"[a-z]{4,}", low)}
             hits=[_fact_text(f) for f in _fact_list(me)
                   if words & set(re.findall(r"[a-z]{4,}", _fact_text(f).lower()))]
-            reply=(("From my memory of you:\n"+"\n".join("• "+x for x in hits)) if hits else
-                   "I don't have a tool or memory for that yet — and no model wired here to "
-                   "improvise with, so nothing was executed or stored. Try: " +
-                   " · ".join(_suggestions(me)[:5]) + ".")
-            tool="fallback"
+            if hits:
+                reply="From my memory of you:\n"+"\n".join(
+                    "• "+x for x in hits)
+                tool="fallback"
+            elif _brain_enabled() and not MOCK:
+                # Unscripted ask, brain enabled: release the home
+                # lock for the provider call (two-phase inside
+                # brain_call), then reload fresh scope state so a
+                # concurrent turn is never clobbered by stale me.
+                _home_lock.release()
+                try:
+                    _out = _brain_call_scope(msg, scope, is_owner,
+                                             confirmed=_confirmed)
+                finally:
+                    _home_lock.acquire()
+                home = load_home()
+                if not isinstance(home.get("scopes"), dict):
+                    home["scopes"] = {}
+                me = _sanitize_me(home["scopes"].get(scope)
+                                  or _blank(), scope)
+                home["scopes"][scope] = me
+                if not me.get("born"): me["born"] = _stamp()
+                reply, tool = _out["reply"], _out["tool"]
+            else:
+                reply=("I don't have a tool or memory for that yet — "
+                       "and the brain is not enabled here (grants + "
+                       "caps + DEVON_BRAIN=1 owed), so nothing was "
+                       "executed or stored. Try: " +
+                       " · ".join(_suggestions(me)[:5]) + ".")
+                tool="fallback"
         shown = ("[secret-shaped message refused, not stored]"
                  if _secret_shaped(_orig) else
                  "[forget request — purged from memory]"
@@ -14175,8 +14611,11 @@ class H(BaseHTTPRequestHandler):
                              "automation_configured": _automation_configured(),
                              "brain_contract": BRAIN_CONTRACT["version"],
                              "proof": "proof-drawer-v1",
-                             "brain": ("model_key_configured" if MODEL_KEY
-                                       else "deterministic_fallback_no_model_key"),
+                             "brain": ("brain_wired_enabled"
+                                       if _brain_enabled() else
+                                       "brain_wired_not_enabled"),
+                             "brain_runtime": "brain-runtime-v1",
+                             "brain_enabled": _brain_enabled(),
                              "brain_live": bool(
                                  BRAIN_CONTRACT.get("live")),
                              "connector": connector_status(),
