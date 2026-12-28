@@ -1090,7 +1090,6 @@ def brain_status():
             "live": brain_live()}
 def groq_chat(me, msg, max_tokens=800):
     gw = brain_gateway()
-    if not gw: raise RuntimeError("groq connector not connected")
     facts = [_fact_text(f) for f in _fact_list(me)][:20]
     ident = {k: v for k, v in (me.get("identity") or {}).items()
              if not _secret_shaped(str(v))}
@@ -1108,10 +1107,13 @@ def groq_chat(me, msg, max_tokens=800):
                for turn in me.get("chat", [])[-6:]
                for r, c in (("user", turn.get("you", "")),
                             ("assistant", turn.get("devon", ""))) if c]
+    messages = ([{"role": "system", "content": system}] + history
+                + [{"role": "user", "content": msg}])
+    byok_reply = _byok_chat(me, messages, max_tokens)
+    if byok_reply: return byok_reply
+    if not gw: raise RuntimeError("groq connector not connected")
     payload = {"model": BRAIN_MODEL, "max_tokens": max_tokens,
-               "reasoning_effort": "low",
-               "messages": [{"role": "system", "content": system}]
-                           + history + [{"role": "user", "content": msg}]}
+               "reasoning_effort": "low", "messages": messages}
     req = urllib.request.Request(
         gw + "/openai/v1/chat/completions",
         data=json.dumps(payload).encode(), method="POST",
@@ -1130,6 +1132,211 @@ def groq_chat(me, msg, max_tokens=800):
     reply = (d["choices"][0]["message"]["content"] or "").strip()
     if not reply: raise RuntimeError("empty brain reply")
     return reply
+
+
+# --- BYOK: per-user API key vault (owner 2026-12-28) -------------------
+# Each account may bring its own paid/free keys (Groq, Gemini, OpenAI,
+# Anthropic, OpenRouter, or any OpenAI-compatible custom endpoint).
+# Keys are encrypted at rest (same HMAC-CTR+MAC vault as Telegram),
+# masked last-4 in every surface, never in state/export/logs. The model
+# ladder tries the user's enabled keys first (their order), then the
+# system Groq connector. Usage + honest estimated cost per provider.
+_BYOK_CATALOG = {
+    "groq": {"label": "Groq", "base": "https://api.groq.com/openai/v1",
+             "model": "openai/gpt-oss-120b", "style": "openai",
+             "price": (0.15, 0.60), "key_hint": "gsk_…"},
+    "gemini": {"label": "Google Gemini",
+               "base": "https://generativelanguage.googleapis.com/v1beta/openai",
+               "model": "gemini-2.5-flash", "style": "openai",
+               "price": (0.30, 2.50), "key_hint": "AIza…"},
+    "openai": {"label": "OpenAI", "base": "https://api.openai.com/v1",
+               "model": "gpt-4o-mini", "style": "openai",
+               "price": (0.15, 0.60), "key_hint": "sk-…"},
+    "anthropic": {"label": "Anthropic", "base": "https://api.anthropic.com/v1",
+                  "model": "claude-sonnet-4-5", "style": "anthropic",
+                  "price": (3.00, 15.00), "key_hint": "sk-ant-…"},
+    "openrouter": {"label": "OpenRouter", "base": "https://openrouter.ai/api/v1",
+                   "model": "openai/gpt-4o-mini", "style": "openai",
+                   "price": (0.15, 0.60), "key_hint": "sk-or-…"},
+    "custom": {"label": "Custom endpoint", "base": "", "model": "",
+               "style": "openai", "price": None, "key_hint": "your key"},
+}
+def _byok_http(url, headers, payload):
+    """One POST, no redirects (key must never bounce hosts)."""
+    opener = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+        method="POST", headers={"Content-Type": "application/json",
+                                "User-Agent": "Devon-BYOK/1.0", **headers})
+    try:
+        with opener.open(req, timeout=45) as r:
+            return r.status, json.loads(r.read(500_000).decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        try: return e.code, json.loads(e.read(20_000).decode("utf-8", "replace"))
+        except Exception: return e.code, {}
+def _byok_order(me):
+    vault = me.get("byok") or {}
+    order = [p for p in (me.get("byok_order") or []) if p in vault]
+    return order + [p for p in vault if p not in order]
+def _byok_public(me):
+    vault = me.get("byok") or {}
+    rows = []
+    for i, prov in enumerate(_byok_order(me)):
+        r = vault[prov]; cat = _BYOK_CATALOG.get(prov, {})
+        rows.append({"provider": prov, "label": cat.get("label", prov),
+                     "model": r.get("model", ""), "base_url": r.get("base_url", ""),
+                     "masked": "••••" + r.get("last4", ""),
+                     "enabled": bool(r.get("enabled", True)),
+                     "primary": i == 0, "created": r.get("created", ""),
+                     "last_test": r.get("last_test", ""),
+                     "last_status": r.get("last_status", ""),
+                     "usage": r.get("usage") or {"calls": 0, "prompt_tokens": 0,
+                        "completion_tokens": 0, "est_cost_usd": 0.0,
+                        "cost_known": cat.get("price") is not None,
+                        "last_used": ""}})
+    return {"providers": rows,
+            "catalog": [{"provider": k, "label": v["label"],
+                         "model": v["model"], "base_url": v["base"],
+                         "key_hint": v["key_hint"]}
+                        for k, v in _BYOK_CATALOG.items()],
+            "ladder": "your keys first (top = primary), then Devon system Groq"}
+def _byok_call(me, prov, messages, max_tokens):
+    rec = (me.get("byok") or {})[prov]
+    cat = _BYOK_CATALOG[prov]
+    key = _tg_decrypt(rec["key_enc"])
+    base = (rec.get("base_url") or cat["base"]).rstrip("/")
+    model = rec.get("model") or cat["model"]
+    if cat["style"] == "anthropic":
+        system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+        turns = [m for m in messages if m["role"] != "system"] or \
+                [{"role": "user", "content": "hi"}]
+        url = base + "/messages"
+        headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
+        payload = {"model": model, "max_tokens": max_tokens,
+                   "system": system, "messages": turns}
+    else:
+        url = base + "/chat/completions"
+        headers = {"Authorization": "Bearer " + key}
+        payload = {"model": model, "max_tokens": max_tokens, "messages": messages}
+    if prov == "custom": _public_url_guard(url)
+    status, d = _byok_http(url, headers, payload)
+    if status != 200 or not isinstance(d, dict):
+        msg = ""
+        try: msg = str(d.get("error", {}).get("message", ""))[:160]
+        except Exception: pass
+        raise RuntimeError(f"{prov} HTTP {status}" + (": " + msg if msg else ""))
+    usage = d.get("usage") or {}
+    if cat["style"] == "anthropic":
+        reply = "".join(b.get("text", "") for b in d.get("content") or []
+                        if isinstance(b, dict)).strip()
+        pt, ct = int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)
+    else:
+        reply = (d["choices"][0]["message"]["content"] or "").strip()
+        pt = int(usage.get("prompt_tokens") or 0)
+        ct = int(usage.get("completion_tokens") or 0)
+    if not reply: raise RuntimeError(f"{prov} empty reply")
+    u = rec.setdefault("usage", {"calls": 0, "prompt_tokens": 0,
+        "completion_tokens": 0, "est_cost_usd": 0.0,
+        "cost_known": cat["price"] is not None, "last_used": ""})
+    u["calls"] = int(u.get("calls") or 0) + 1
+    u["prompt_tokens"] = int(u.get("prompt_tokens") or 0) + pt
+    u["completion_tokens"] = int(u.get("completion_tokens") or 0) + ct
+    if cat["price"]:
+        u["est_cost_usd"] = round(float(u.get("est_cost_usd") or 0)
+            + (pt * cat["price"][0] + ct * cat["price"][1]) / 1_000_000, 6)
+        u["cost_known"] = True
+    u["last_used"] = _stamp()
+    rec["last_status"] = "ok"
+    return reply
+def _byok_chat(me, messages, max_tokens):
+    """User keys first, in their order; failure falls to next key, then
+    None -> system Groq. Errors named in last_status, key never echoed."""
+    for prov in _byok_order(me):
+        rec = (me.get("byok") or {}).get(prov) or {}
+        if not rec.get("enabled", True) or not rec.get("key_enc"): continue
+        try:
+            return _byok_call(me, prov, messages, max_tokens)
+        except Exception as e:
+            rec["last_status"] = str(e)[:180]
+    return None
+def byok_action(action, session="", owner_key="", provider="", api_key="",
+                model="", base_url=""):
+    scope, is_owner = scope_of(session, owner_key)
+    action = str(action or "").lower(); prov = str(provider or "").lower()
+    with _home_lock:
+        home = load_home(); username = _username_of(home, scope)
+    if not username and not is_owner:
+        raise ValueError("create an account first — your API keys bind to your account home")
+    if action == "list":
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            return {"ok": True, "byok": _byok_public(me)}
+    if prov not in _BYOK_CATALOG:
+        raise ValueError("provider must be one of: " + ", ".join(_BYOK_CATALOG))
+    if action in ("add", "rotate"):
+        key = str(api_key or "").strip()
+        if len(key) < 8: raise ValueError("paste your full API key")
+        cat = _BYOK_CATALOG[prov]
+        base = str(base_url or "").strip().rstrip("/") or cat["base"]
+        mdl = str(model or "").strip()[:120] or cat["model"]
+        if prov == "custom":
+            if not base.startswith("https://"):
+                raise ValueError("custom endpoint base URL must be https")
+            if not mdl: raise ValueError("custom endpoint needs a model name")
+            _public_url_guard(base + "/", resolve=False)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            vault = me.setdefault("byok", {})
+            old = vault.get(prov) or {}
+            vault[prov] = {"key_enc": _tg_encrypt(key), "last4": key[-4:],
+                "model": mdl, "base_url": base if prov == "custom" else cat["base"],
+                "enabled": True, "created": old.get("created") or _stamp(),
+                "last_test": old.get("last_test", ""), "last_status": "",
+                "usage": old.get("usage") or {"calls": 0, "prompt_tokens": 0,
+                    "completion_tokens": 0, "est_cost_usd": 0.0,
+                    "cost_known": cat["price"] is not None, "last_used": ""}}
+            order = me.setdefault("byok_order", [])
+            if prov not in order: order.append(prov)
+            _activity(me, "byok", f"{'rotated' if action == 'rotate' else 'added'} {prov} key ({mdl})")
+            save_home(home)
+            return _state_of(me, scope, is_owner, username)
+    if action in ("revoke", "primary", "toggle"):
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            vault = me.get("byok") or {}
+            if prov not in vault: raise ValueError("no key there for " + prov)
+            if action == "revoke":
+                del vault[prov]
+                me["byok_order"] = [p for p in me.get("byok_order") or [] if p != prov]
+                _activity(me, "byok", f"revoked {prov} key")
+            elif action == "primary":
+                me["byok_order"] = [prov] + [p for p in _byok_order(me) if p != prov]
+                _activity(me, "byok", f"{prov} is now your primary model key")
+            else:
+                vault[prov]["enabled"] = not vault[prov].get("enabled", True)
+            save_home(home)
+            return _state_of(me, scope, is_owner, username)
+    if action == "test":
+        with _home_lock:
+            home = load_home(); me = copy.deepcopy(_me_of(home, scope))
+        if prov not in (me.get("byok") or {}): raise ValueError("no key there for " + prov)
+        try:
+            reply = _byok_call(me, prov,
+                [{"role": "user", "content": "Reply with exactly: ok"}], 16)
+            ok, detail = True, reply[:80]
+        except Exception as e:
+            ok, detail = False, str(e)[:200]
+        with _home_lock:
+            home = load_home(); me2 = _me_of(home, scope)
+            rec = (me2.get("byok") or {}).get(prov)
+            if rec:
+                rec["last_test"] = _stamp()
+                rec["last_status"] = "ok" if ok else detail
+                if ok: rec["usage"] = me["byok"][prov].get("usage", rec.get("usage"))
+            _activity(me2, "byok", f"tested {prov} key: {'ok' if ok else 'failed'}")
+            save_home(home)
+        return {"ok": ok, "provider": prov, "detail": detail,
+                "byok": _byok_public(me2)}
+    raise ValueError("unknown byok action")
 
 # --- Voice: mic voice-notes (Groq Whisper STT via the same secure
 # connector gateway; key never on the Sprite) + browser TTS reply +
@@ -1311,7 +1518,7 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],"schedules":[],"goals":[],"events":[],"activity":[],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
-            "jobs":[],"artifacts":[],"files":[],"connectors":{},"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
+            "jobs":[],"artifacts":[],"files":[],"connectors":{},"byok":{},"byok_order":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"honoraria":[],"methodology":None,
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
@@ -2809,7 +3016,7 @@ def export_data(session="", owner_key=""):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
-        clean = {k: v for k, v in me.items() if k not in ("idem", "connectors")}
+        clean = {k: v for k, v in me.items() if k not in ("idem", "connectors", "byok", "byok_order")}
         return {"exported": _stamp(), "account": _username_of(home, scope),
                 "scope": "owner" if is_owner else "user" if _username_of(home, scope) else "guest",
                 "home": clean}
@@ -8408,7 +8615,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -10525,7 +10732,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div id="media-out"></div>
 <h3>Gallery</h3><div id="medialist"></div></section></section>
 <section class="page" id="page-office"><section class="card"><h2>🏢 3D agent office</h2><p class="muted" id="office-status">Loading live status…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="3D office: desks for Devon, Vrede, Anu, Merlin and striker"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk (WASD / joystick)</button></div><p class="muted" id="office-note">Orbit: drag to look around, scroll to zoom, tap a desk to open it. Screens show real jobs, tasks and activity from your home.</p><div id="office-desks"></div></section></section>
-<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
+<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔑 Your API keys (BYOK)</h2><div id="byok"><p class="muted">Loading…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
 <section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
 <div id="devout"><p class="muted">Loading your developer home…</p></div></section></section>
@@ -10775,7 +10982,7 @@ function render(st){if(!st)return;
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  const gs=document.getElementById("gamestate");if(gs&&st.game)gs.textContent="Level "+st.game.level+" · "+st.game.xp+" XP · streak "+st.game.streak+"d · jackpot 🪙"+Number(st.game.jackpot).toLocaleString()+" · quests "+st.game.quests.map(q=>q.have+"/"+q.need).join(" · ");
  if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
- renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);
+ renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);if(window.renderByok)renderByok(st);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
@@ -12617,6 +12824,68 @@ window.renderTelegram=function(tg){
 
 
 
+
+// --- BYOK: your API keys (Settings) ---
+let _byokSig="";
+window.renderByok=function(st){
+ const el=document.getElementById("byok");if(!el)return;
+ const byok=(st&&st.byok)||{providers:[],catalog:[]};
+ const sig=JSON.stringify(byok)+(account?"a":"g");
+ const typed=(document.getElementById("byok-key")||{}).value||"";
+ if(sig===_byokSig&&el.innerHTML)return;_byokSig=sig;
+ if(!account&&!(st&&st.scope==="owner")){
+  el.innerHTML='<p class="muted">🔑 Bring your own API keys — Groq, Gemini, OpenAI, Anthropic, OpenRouter or any OpenAI-compatible endpoint, paid or free. Create an account first so keys bind to your home.</p>'
+  +'<div class="rowbtns"><button class="mini" type="button" onclick="showPage(\'account\')">Create account →</button></div>';return}
+ const rows=byok.providers.map(r=>{
+  const u=r.usage||{};
+  const cost=u.cost_known?(" · ~$"+Number(u.est_cost_usd||0).toFixed(4)+" est."):" · cost unknown (custom)";
+  return '<div class="item"><b>'+esc(r.label)+'</b>'+(r.primary?' <span class="muted">★ primary</span>':"")
+   +' <span class="muted">'+esc(r.model)+' · key '+esc(r.masked)+(r.enabled?"":" · paused")
+   +(r.last_status?' · '+esc(r.last_status):"")+'</span>'
+   +'<div class="muted">'+(u.calls||0)+' call(s) · '+((u.prompt_tokens||0)+(u.completion_tokens||0))+' tokens'+cost
+   +(u.last_used?' · last '+esc(u.last_used):"")+'</div>'
+   +'<div class="rowbtns"><button class="mini" type="button" data-byok-test="'+esc(r.provider)+'">Test connection</button>'
+   +(r.primary?"":'<button class="mini" type="button" data-byok-primary="'+esc(r.provider)+'">Make primary</button>')
+   +'<button class="mini" type="button" data-byok-toggle="'+esc(r.provider)+'">'+(r.enabled?"Pause":"Resume")+'</button>'
+   +'<button class="mini" type="button" data-byok-revoke="'+esc(r.provider)+'">Revoke</button></div>'
+   +'<div class="muted" id="byok-out-'+esc(r.provider)+'"></div></div>'}).join("");
+ const opts=byok.catalog.map(c=>'<option value="'+esc(c.provider)+'">'+esc(c.label)+'</option>').join("");
+ el.innerHTML='<p class="muted">Your keys run first — top key is primary, failures fall to the next, then Devon\'s system Groq. Keys are encrypted on the server, shown masked only, never exported. Usage cost is an honest estimate from provider list prices; your provider bill is truth.</p>'
+  +(rows||'<div class="item muted">No keys yet — add one below and Devon thinks with your model.</div>')
+  +'<div class="setgrid"><label>Provider<select id="byok-provider">'+opts+'</select></label>'
+  +'<label>API key<input id="byok-key" type="password" autocomplete="off" placeholder="paste your key"></label>'
+  +'<label>Model (blank = default)<input id="byok-model" placeholder="e.g. gpt-4o-mini"></label>'
+  +'<label>Custom base URL (custom only)<input id="byok-base" placeholder="https://…/v1"></label></div>'
+  +'<div class="rowbtns"><button class="mini" id="byok-add" type="button">Add / rotate key</button></div>'
+  +'<p class="muted" id="byok-msg"></p>';
+ const inp=document.getElementById("byok-key");if(typed)inp.value=typed;
+ const msg=t=>{const m=document.getElementById("byok-msg");if(m)m.textContent=t};
+ document.getElementById("byok-add").onclick=async()=>{
+  const key=inp.value.trim();if(!key){msg("Paste your API key first.");return}
+  try{const d=await apiPost("/api/byok",{action:"add",
+   provider:document.getElementById("byok-provider").value,api_key:key,
+   model:document.getElementById("byok-model").value,
+   base_url:document.getElementById("byok-base").value});
+   inp.value="";_byokSig="";renderFresh(d);toast("Key vaulted 🔑")}
+  catch(e){msg(e.message)}};
+ el.querySelectorAll("[data-byok-test]").forEach(b=>b.onclick=async()=>{
+  const out=document.getElementById("byok-out-"+b.dataset.byokTest);
+  out.textContent="Testing with your key…";
+  try{const d=await apiPost("/api/byok",{action:"test",provider:b.dataset.byokTest});
+   out.textContent=d.ok?("✓ connected — model replied: "+d.detail):("✗ "+d.detail);
+   _byokSig=""}catch(e){out.textContent="✗ "+e.message}});
+ el.querySelectorAll("[data-byok-primary]").forEach(b=>b.onclick=async()=>{
+  try{_byokSig="";renderFresh(await apiPost("/api/byok",{action:"primary",provider:b.dataset.byokPrimary}))}
+  catch(e){toast(e.message)}});
+ el.querySelectorAll("[data-byok-toggle]").forEach(b=>b.onclick=async()=>{
+  try{_byokSig="";renderFresh(await apiPost("/api/byok",{action:"toggle",provider:b.dataset.byokToggle}))}
+  catch(e){toast(e.message)}});
+ el.querySelectorAll("[data-byok-revoke]").forEach(b=>b.onclick=async()=>{
+  if(!confirm("Revoke this key? It is destroyed on the server; Devon falls back to the next key / system Groq."))return;
+  try{_byokSig="";renderFresh(await apiPost("/api/byok",{action:"revoke",provider:b.dataset.byokRevoke}));toast("Key revoked")}
+  catch(e){toast(e.message)}});
+};
+
 // --- Media studio UI ---
 window.renderMedia=function(st){
  const el=document.getElementById("medialist");if(!el)return;
@@ -13152,7 +13421,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28",
-                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -13215,7 +13484,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/media": (20, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -13283,6 +13552,11 @@ class H(BaseHTTPRequestHandler):
                            self.headers.get("x-devon-owner-key", ""), d.get("name", ""),
                            d.get("base_url", ""), d.get("auth_header", "Authorization"),
                            d.get("auth_value", ""), d.get("test_path", "/"), d.get("path", "")))
+            elif path == "/api/byok":
+                self._json(200, byok_action(d.get("action", ""), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("provider", ""), d.get("api_key", ""),
+                           d.get("model", ""), d.get("base_url", "")))
             elif path == "/api/schedules":
                 self._json(200, schedules_action(d.get("action", ""), d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
