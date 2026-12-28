@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v15)
+# Doors — research / money / health / life-day (v16 doors2)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v15-doors-evidence`,
-`doors: doors-v1-research-money-health-life`. State: `state.doors`,
+`day: today-board-v16-doors2`,
+`doors: doors-v2-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -77,3 +77,18 @@ demo_ready blocker — the 60s demo is coding-first). Brain live
 (both Gemini/Groq legs), GitHub fresh call, automation cron,
 redeploy stamp == main, entrant/post/submit remain owed exactly as
 before; doors waive no gate. Landed ≠ live.
+
+## Doors2 additions
+
+Money goal (`save 200000 for laptop by march`) with after-bills
+progress/remaining/pct, after-bills + headroom-above-floor
+projection, spent-by-label, bills due within 3 days named in
+surface/conflicts/next-moves; afford checks name goal gap. Health
+steps/water logging, sleep average + debt vs 8h trends. Recurring
+daily/weekly reminders reschedule on wake surfacing (never
+double-fire), `snooze <name> 2 hours`, `done reminder <name>`;
+physio/appointment reminders also create the health appointment
+entry. Research rows carry priority (urgent) + brief (answer,
+citation shape, official-source filter, provenance supersession)
+and a pending queue surface. `state.doors.life.next_moves` ranks
+cross-door moves with reasons; plan/wake name them.

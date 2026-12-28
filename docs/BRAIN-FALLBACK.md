@@ -7,7 +7,7 @@ measurement/redaction/contract. No keys in this repo, chat, env
 values in receipts, or on the Sprite.
 
 ## Chain (health `brain_chain: ["gemini", "groq"]`, day
-`today-board-v15-doors-evidence`)
+`today-board-v16-doors2`)
 
 1. Gemini (primary) — Custom API connector `gemini`, base
    `https://generativelanguage.googleapis.com/v1beta/openai/`,

@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v1-research-money-health-life")
+                         "doors-v2-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v15-doors-evidence"', src)
-        self.assertIn('"doors-v1-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v16-doors2"', src)
+        self.assertIn('"doors-v2-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -247,3 +247,148 @@ class DoorsBreaker(unittest.TestCase):
         self.assertEqual(me["health"][0]["value"], 0)
         self.assertEqual(me["health"][0]["unit"], "")
         self.assertEqual(me["money"][0]["due_label"], "")
+
+class Doors2(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+    def test_money_goal_projection_categories(self):
+        sid = app.chat("money balance 120000")["state"]["session"]
+        app.chat("bill rent 20000 due 3rd", sid)
+        app.chat("expense food 5000", sid)
+        r = app.chat("save 200000 for laptop by march", sid)
+        self.assertEqual(r["tool"], "money.goal")
+        g = r["state"]["doors"]["money"]["goal"]
+        self.assertEqual(g["label"], "laptop")
+        self.assertEqual(g["saved_toward"], 95000)
+        self.assertEqual(g["remaining"], 105000)
+        self.assertEqual(r["state"]["doors"]["money"]["after_bills"], 95000)
+        self.assertEqual(r["state"]["doors"]["money"]["spent_by_label"],
+                         {"food": 5000})
+        u = app.chat("undo money", sid)
+        self.assertIn("Undone: money.goal", u["reply"])
+        self.assertIsNone(u["state"]["doors"]["money"]["goal"])
+    def test_health_steps_water_trends(self):
+        sid = app.chat("slept 5 hours")["state"]["session"]
+        app.chat("slept 7 hours", sid)
+        r = app.chat("walked 8000 steps and drank 2 litres water", sid)
+        self.assertEqual(r["tool"], "health.log")
+        h = r["state"]["doors"]["health"]
+        self.assertEqual(h["sleep_avg_recent"], 6.0)
+        self.assertEqual(h["sleep_debt_hours"], 4.0)
+        self.assertEqual(h["steps_latest"], 8000)
+        self.assertEqual(h["water_latest"], 2.0)
+    def test_recurring_snooze_complete_physio(self):
+        sid = app.chat("remind me to take medication every day at 8am")["state"]["session"]
+        rem = app.personal_state(sid)["reminders"][0]
+        self.assertEqual(rem["recurrence"], "daily")
+        # force due, wake reschedules not final-fires
+        home = app.load_home()
+        scope = [k for k in home["scopes"] if k.startswith("guest:")][0]
+        home["scopes"][scope]["reminders"][0]["due_at"] = int(time.time()) - 60
+        app.save_home(home)
+        w = app.chat("run my morning now", sid)
+        rem2 = w["state"]["reminders"][0]
+        self.assertGreater(rem2["due_at"], int(time.time()))
+        self.assertEqual(rem2["surfaced_at"], 0)
+        home = app.load_home()
+        home["scopes"][scope]["reminders"][0]["due_at"] = int(time.time()) - 60
+        app.save_home(home)
+        s = app.chat("snooze medication 2 hours", sid)
+        self.assertEqual(s["tool"], "life.snooze")
+        d = app.chat("done reminder medication", sid)
+        self.assertEqual(d["tool"], "life.reminder_done")
+        p = app.chat("remind me physio Thursday", sid)
+        kinds = [x["kind"] for x in p["state"]["doors"]["health"]["latest"]]
+        self.assertIn("appointment", kinds)
+    def test_research_brief_queue_and_next_moves(self):
+        sid = app.chat("money balance 50000")["state"]["session"]
+        app.chat("only official sources", sid)
+        r = app.chat("research urgent Fly pricing", sid)
+        q = r["state"]["doors"]["research"]["pending_queue"]
+        self.assertEqual(q[-1]["priority"], "urgent")
+        self.assertTrue(any("official" in b for b in q[-1]["brief"]))
+        moves = r["state"]["doors"]["life"]["next_moves"]
+        self.assertTrue(any("research pending" in m["move"] for m in moves))
+        plan = app.chat("plan my day", sid)
+        self.assertIn("Next moves", plan["reply"])
+    def test_junk_goal_recurrence_sanitized(self):
+        me = app._sanitize_me({"money": [{"kind": "goal", "label": "x",
+            "amount": 100, "id": "abcd1234"}],
+            "reminders": [{"text": "x", "recurrence": "hourly",
+                           "snoozes": -1}],
+            "health": [{"kind": "steps", "text": "9 steps", "value": 9,
+                        "id": "abcd5678"}]}, "guest:j")
+        self.assertEqual(me["money"][0]["kind"], "goal")
+        self.assertEqual(me["reminders"][0]["recurrence"], "")
+        self.assertEqual(me["health"][0]["kind"], "steps")
+
+class Doors2Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+    def test_undo_snooze_done_and_match(self):
+        sid = app.chat("remind me to call mum tomorrow")["state"]["session"]
+        app.chat("remind me to pay rent tomorrow", sid)
+        r = app.chat("done reminder a", sid)
+        self.assertEqual(r["tool"], "life.refused")
+        self.assertEqual(len(r["state"]["reminders"]), 2)
+        home = app.load_home()
+        scope = [k for k in home["scopes"] if k.startswith("guest:")][0]
+        for r in home["scopes"][scope]["reminders"]:
+            if "mum" in r["text"]: r["due_at"] = int(time.time()) - 60
+        app.save_home(home)
+        app.chat("snooze mum 1 hour", sid)
+        u = app.chat("undo", sid)
+        self.assertIn("life.snooze", u["reply"])
+        self.assertEqual(len(u["state"]["reminders"]), 2)
+        app.chat("done reminder mum", sid)
+        u2 = app.chat("undo", sid)
+        self.assertTrue(any("mum" in x["text"]
+                            for x in u2["state"]["reminders"]))
+    def test_recurring_done_keeps_series_and_no_accelerate(self):
+        sid = app.chat("remind me to take medication every day at 8am")["state"]["session"]
+        r = app.chat("done reminder medication", sid)
+        self.assertIn("series kept", r["reply"])
+        self.assertEqual(len(r["state"]["reminders"]), 1)
+        sid2 = app.chat("remind me to call mum in 7 days")["state"]["session"]
+        s = app.chat("snooze mum 1 hour", sid2)
+        self.assertEqual(s["tool"], "life.refused")
+    def test_forget_door_purges_receipts_facts_reminders(self):
+        sid = app.chat("money balance 90000")["state"]["session"]
+        app.chat("save 200000 for laptop", sid)
+        f = app.chat("forget my money", sid)
+        acts = [x["action"] for x in f["state"]["receipts"]]
+        self.assertFalse(any(a.startswith("money.") for a in acts))
+        app.chat("remind me physio Thursday", sid)
+        f2 = app.chat("forget my health", sid)
+        self.assertFalse(any("physio" in x["text"]
+                             for x in f2["state"]["reminders"]))
+    def test_goal_hijack_compound_and_bill_pay(self):
+        r = app.chat("save 2 hours for coding")
+        self.assertEqual(r["tool"], "money.refused")
+        sid = app.chat("bill rent 80000 due 3rd")["state"]["session"]
+        app.chat("expense parental gift 5000", sid)
+        app.chat("expense rent 1", sid)
+        st = app.personal_state(sid)
+        self.assertEqual(st["doors"]["money"]["bills_due_total"], 80000)
+        g = app.chat("save 200000 for laptop by march 15", sid)
+        self.assertEqual(g["state"]["doors"]["money"]["goal"]["amount"],
+                         200000)
+    def test_health_negation_and_cancel(self):
+        sid = app.chat("didn't walk 8000 steps")["state"]["session"]
+        st = app.personal_state(sid)
+        self.assertIsNone(st["doors"]["health"]["steps_latest"])
+        r = app.chat("remind me to cancel physio appointment Thursday", sid)
+        kinds = [x["kind"] for x in r["state"]["doors"]["health"]["latest"]]
+        self.assertNotIn("appointment", kinds)
+    def test_fired_not_upcoming_and_weekly_text(self):
+        sid = app.chat("remind me to call mum every monday at 5pm")["state"]["session"]
+        rem = app.personal_state(sid)["reminders"][0]
+        self.assertNotIn("every", rem["text"])
+        home = app.load_home()
+        scope = [k for k in home["scopes"] if k.startswith("guest:")][0]
+        home["scopes"][scope]["reminders"][0]["recurrence"] = ""
+        home["scopes"][scope]["reminders"][0]["due_at"] = int(time.time()) - 60
+        app.save_home(home)
+        app.chat("run my morning now", sid)
+        plan = app.chat("plan my day", sid)
+        self.assertNotIn("upcoming: [('call mum'", plan["reply"])
