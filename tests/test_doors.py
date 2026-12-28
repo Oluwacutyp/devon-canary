@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v15-research-money-health-life")
+                         "doors-v16-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v29-doors15"', src)
-        self.assertIn('"doors-v15-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v30-doors16"', src)
+        self.assertIn('"doors-v16-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -2619,7 +2619,7 @@ class Doors14Breaker(unittest.TestCase):
             {"kind": "cashback", "label": "received", "amount": 100, "id": "abcd3456"}],
             "health": [{"kind": "waist", "text": "waist 84cm", "value": 84, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
                        {"kind": "waist", "text": "waist 85cm", "value": 85, "id": "abcd1234"}]}, "guest:x")
-        self.assertEqual(len(me["money"]), 1)
+        self.assertEqual(len(me["money"]), 2)  # distinct ids = distinct rows
         self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
         self.assertEqual(me["health"][0]["date"], "")
         self.assertEqual(self.say("cashback apikey 100")["tool"], "money.refused")
@@ -2775,7 +2775,7 @@ class Doors15Breaker(unittest.TestCase):
             {"kind": "reimbursement", "label": "received", "amount": 100, "id": "abcd3456"}],
             "health": [{"kind": "hip", "text": "hip 95cm", "value": 95, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
                        {"kind": "hip", "text": "hip 96cm", "value": 96, "id": "abcd1234"}]}, "guest:x")
-        self.assertEqual(len(me["money"]), 1)
+        self.assertEqual(len(me["money"]), 2)  # distinct ids = distinct rows
         self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
         self.assertEqual(me["health"][0]["date"], "")
         self.assertEqual(self.say("reimbursement apikey 100")["tool"], "money.refused")
@@ -2801,3 +2801,217 @@ class Doors15Breaker(unittest.TestCase):
             self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
         self.assertEqual(self.say("hip 95.55cm")["tool"], "doors.refused-compound")
         self.assertEqual(self.say("hip 95.5cm tomorrow")["tool"], "doors.refused-compound")
+
+
+class Doors16(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_deposit_lifecycle(self):
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "money.deposit")
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "money.dedupe")
+        r = self.say("received deposit travel 2000")
+        self.assertEqual(r["tool"], "money.deposit_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received deposit travel 19000")["tool"], "money.refused")
+        self.say("received deposit travel")
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "money.deposit")
+        self.say("undo deposit travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["deposit_remaining_total"], 0)
+        self.say("forget deposit travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["deposits"], []); self.assertEqual(mm["current"], 100000)
+    def test_research_tone(self):
+        self.say("research solar")
+        r = self.say("research solar tone technical")
+        self.assertEqual(r["tool"], "research.tone")
+        self.assertEqual(r["state"]["doors"]["research"]["research_tones"], {"technical": 1})
+        self.assertEqual(self.say("research solar tone technical")["tool"], "research.dedupe")
+        self.say("research solar clear tone")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_tones"], {})
+        self.say("undo tone")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_tones"], {"technical": 1})
+        self.say("forget tone technical")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_tones"], {})
+    def test_chest(self):
+        self.assertEqual(self.say("chest 95cm")["tool"], "health.chest")
+        self.assertEqual(self.say("chest 95cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("chest 30cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["chest_latest_cm"], 95.0)
+        self.say("undo chest")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["chest_latest_cm"])
+    def test_task_context(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha context home")["tool"], "life.task_context")
+        self.say("task beta context home")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["context_counts"], {"home": 2})
+        self.assertTrue(any("home context first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear context")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["context_counts"], {"home": 1})
+        self.say("undo task context alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["context_counts"], {"home": 2})
+        self.say("forget context home")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["context_counts"], {})
+    def test_rule_guards_doors16(self):
+        self.say("never deposit")
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm deposit deposit travel 20000")["tool"], "money.deposit")
+        self.say("never received")
+        self.assertEqual(self.say("received deposit travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received deposit travel")["tool"], "money.deposit_received")
+        self.say("research solar"); self.say("never tone")
+        self.assertEqual(self.say("research solar tone technical")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm tone research solar tone technical")["tool"], "research.tone")
+        self.say("never chest")
+        self.assertEqual(self.say("chest 95cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm chest chest 95cm")["tool"], "health.chest")
+        self.say("add task alpha"); self.say("never context")
+        self.assertEqual(self.say("task alpha context home")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm context task alpha context home")["tool"], "life.task_context")
+    def test_sanitize_doors16_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "chest", "text": "chest 95cm", "value": 96, "id": "abcd1234"},
+                       {"kind": "chest", "text": "chest 95cm", "value": 95, "id": "abcd5678"},
+                       {"kind": "chest", "text": "chest 95cm", "value": 95, "id": "abcd9012"}],
+            "money": [{"kind": "deposit", "label": "travel", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "deposit", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "tone": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "context": "huge"}, {"text": "beta", "context": "home"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["deposits"]), 1)
+        self.assertEqual(mm["deposits"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["tone"], "")
+        self.assertEqual(me["tasks"][0]["context"], ""); self.assertEqual(me["tasks"][1]["context"], "home")
+    def test_compound_doors16_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("deposit travel 20000 and expense x 5", "deposit travel",
+                    "research solar tone huge", "research solar tone technical and cancel it",
+                    "chest 95cm and slept 5 hours", "task alpha context huge",
+                    "task alpha context home tomorrow", "received deposit travel tomorrow"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_deposit_guard(self):
+        self.say("deposit travel 20000"); self.say("never deposit")
+        self.assertEqual(self.say("drop deposit travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm deposit drop deposit travel")["tool"], "money.deposit_drop")
+        self.say("undo deposit")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["deposit_remaining_total"], 20000)
+
+class Doors16Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_amount_qualified_no_overreach(self):
+        self.say("deposit travel 20000"); self.say("received deposit travel")
+        self.say("deposit travel 12000"); self.say("received deposit travel 1000")
+        self.say("forget deposit travel 20000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 101000)
+        self.assertEqual(mm["deposits"][0]["remaining"], 11000)
+        self.say("undo received deposit travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 100000)
+    def test_forget_after_drop_and_received_form(self):
+        self.say("deposit travel 20000"); self.say("received deposit travel 2000")
+        self.say("drop deposit travel"); self.say("forget deposit travel 20000")
+        self.say("undo deposit travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["deposits"], []); self.assertEqual(mm["current"], 100000)
+        self.say("deposit market 12000"); self.say("received deposit market 1000")
+        self.say("forget received deposit market")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["deposits"], []); self.assertEqual(mm["current"], 100000)
+    def test_decimal_chest_and_muscle(self):
+        self.assertEqual(self.say("chest 95.5cm")["tool"], "health.chest")
+        self.assertEqual(self.say("muscle mass 32.5kg")["tool"], "health.muscle_mass")
+        self.assertEqual(self.say("chest 96.5cm and waist 84cm")["tool"], "doors.refused-compound")
+        self.assertEqual(self.say("waist 84.5cm and slept 5 hours")["tool"], "doors.refused-compound")
+        self.say("forget chest 95.5")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["chest_latest_cm"])
+    def test_never_clear_and_cross_door_verbs(self):
+        self.say("research solar"); self.say("research solar tone technical")
+        self.say("add task alpha"); self.say("task alpha context home")
+        self.say("never clear")
+        self.assertEqual(self.say("research solar clear tone")["tool"], "rules.blocked")
+        self.assertEqual(self.say("task alpha clear context")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm tone research solar clear tone")["tool"], "research.tone")
+    def test_confirm_deadlock_and_value_undo(self):
+        self.say("add task alpha"); self.say("never task"); self.say("never context")
+        self.assertEqual(self.say("confirm context task alpha context home")["tool"], "life.task_context")
+        self.say("research solar"); self.say("research solar tone technical")
+        self.say("undo tone technical")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_tones"], {})
+        self.say("undo context home")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["context_counts"], {})
+    def test_sanitize_dup_active_and_reserved(self):
+        me = app._sanitize_me({"money": [
+            {"kind": "deposit", "label": "travel", "amount": 5000, "id": "abcd1234"},
+            {"kind": "deposit", "label": "travel", "amount": 5000, "id": "abcd5678"},
+            {"kind": "deposit", "label": "apikey", "amount": 100, "id": "abcd9012"},
+            {"kind": "deposit", "label": "received", "amount": 100, "id": "abcd3456"}],
+            "health": [{"kind": "chest", "text": "chest 95cm", "value": 95, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
+                       {"kind": "chest", "text": "chest 96cm", "value": 96, "id": "abcd1234"}]}, "guest:x")
+        self.assertEqual(len(me["money"]), 2)  # distinct ids = distinct deposits
+        self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"][0]["date"], "")
+        self.assertEqual(self.say("deposit apikey 100")["tool"], "money.refused")
+    def test_breaker16_forget_received_amount_no_orphan(self):
+        self.say("deposit travel 20000"); self.say("received deposit travel 2000")
+        self.say("forget deposit travel 2000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 102000); self.assertEqual(mm["deposits"][0]["remaining"], 18000)
+        self.say("undo received deposit travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["deposits"][0]["remaining"], 20000)
+    def test_breaker16_undo_received_after_drop_blocked(self):
+        self.say("deposit travel 20000"); self.say("received deposit travel 2000")
+        self.say("drop deposit travel")
+        r = self.say("undo received deposit travel")
+        self.assertIn("Undo blocked", r["reply"])
+        self.say("undo deposit travel"); self.say("undo received deposit travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["deposits"][0]["remaining"], 20000)
+    def test_breaker16_reserved_cross_door_labels(self):
+        for ask in ("deposit refund 5000", "deposit cashback 5000",
+                    "refund deposit 5000", "cashback deposit 5000"):
+            self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
+        self.assertEqual(self.say("chest 95.55cm")["tool"], "doors.refused-compound")
+        self.assertEqual(self.say("chest 95.5cm tomorrow")["tool"], "doors.refused-compound")
+
+
+class Doors16Breaker2(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, text):
+        return app.chat(text, self.sid)
+    def test_undo_received_out_of_order_subtracts(self):
+        self.say("deposit travel 20000"); self.say("received deposit travel 2000")
+        self.say("received deposit travel 3000")
+        self.say("undo received deposit travel 2000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["deposits"][0]["remaining"], 17000)
+        self.say("undo received deposit travel 3000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["deposits"][0]["remaining"], 20000)
+        self.assertEqual(mm["current"], 100000)
+    def test_renewal_undo_twice_no_silent_collapse(self):
+        self.say("deposit travel 20000"); self.say("received deposit travel")
+        self.say("deposit travel 20000"); self.say("received deposit travel")
+        self.say("undo received deposit travel"); self.say("undo received deposit travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(len(mm["deposits"]), 2)
+        self.assertEqual(mm["deposit_remaining_total"], 40000)
+    def test_stale_tone_context_undo_blocked(self):
+        self.say("research solar"); self.say("research solar tone technical")
+        self.say("research solar tone formal")
+        r = self.say("undo tone technical")
+        self.assertIn("newer tone", r["reply"])
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_tones"], {"formal": 1})
+        self.say("add task alpha"); self.say("task alpha context home")
+        self.say("task alpha context work")
+        r = self.say("undo context home")
+        self.assertIn("newer context", r["reply"])
