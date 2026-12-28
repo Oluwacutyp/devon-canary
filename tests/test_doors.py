@@ -150,7 +150,7 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v32-doors18"', src)
+        self.assertIn('"day": "today-board-v33-doors18"', src)
         self.assertIn('"doors-v18-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
@@ -3267,3 +3267,286 @@ class Doors17Breaker2(unittest.TestCase):
         r = self.say("undo urgency low")
         self.assertIn("newer urgency", r["reply"])
         self.assertEqual(self.say("my money")["state"]["doors"]["life"]["urgency_counts"], {"high": 1})
+
+class Doors18(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_grant_lifecycle(self):
+        self.assertEqual(self.say("grant travel 20000")["tool"], "money.grant")
+        self.assertEqual(self.say("grant travel 20000")["tool"], "money.dedupe")
+        r = self.say("received grant travel 2000")
+        self.assertEqual(r["tool"], "money.grant_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received grant travel 19000")["tool"], "money.refused")
+        self.say("received grant travel")
+        self.assertEqual(self.say("received grant travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("grant travel 20000")["tool"], "money.grant")
+        self.say("undo grant travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["grant_remaining_total"], 0)
+        self.say("forget grant travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["grants"], []); self.assertEqual(mm["current"], 100000)
+    def test_grant_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("grant travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase grant travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("grant pending while under floor" in c for c in life["conflicts"]))
+    def test_research_method(self):
+        self.say("research solar")
+        r = self.say("research solar method experiment")
+        self.assertEqual(r["tool"], "research.method")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_methods"], {"experiment": 1})
+        self.assertEqual(self.say("research solar method experiment")["tool"], "research.dedupe")
+        self.say("research solar clear method")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_methods"], {})
+        self.say("undo method")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_methods"], {"experiment": 1})
+        self.say("research solar method clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_methods"], {})
+        self.say("undo method experiment")
+        self.say("forget method experiment")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_methods"], {})
+    def test_method_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "method": "interview", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["method"], "interview")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["method"], "interview")
+    def test_calf(self):
+        self.assertEqual(self.say("calf 38cm")["tool"], "health.calf")
+        self.assertEqual(self.say("calf 38cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("calf 38.5cm")["tool"], "health.calf")
+        self.assertEqual(self.say("calf 10cm")["tool"], "health.refused")
+        self.assertEqual(self.say("calf 90cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["calf_latest_cm"], 38.5); self.assertEqual(h["calf_avg_recent_cm"], 38.2)
+        self.say("undo calf 38.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["calf_latest_cm"], 38.0)
+        self.say("forget calf")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["calf_latest_cm"])
+    def test_task_window(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha window morning")["tool"], "life.task_window")
+        self.say("task beta window evening")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["window_counts"], {"morning": 1, "evening": 1})
+        self.assertTrue(any("morning window first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear window")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["window_counts"], {"evening": 1})
+        self.say("undo task window alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["window_counts"], {"morning": 1, "evening": 1})
+        self.say("forget window morning")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["window_counts"], {"evening": 1})
+    def test_rule_guards_doors18(self):
+        self.say("never grant")
+        self.assertEqual(self.say("grant travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm grant grant travel 20000")["tool"], "money.grant")
+        self.say("never received")
+        self.assertEqual(self.say("received grant travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received grant travel")["tool"], "money.grant_received")
+        self.say("research solar"); self.say("never method")
+        self.assertEqual(self.say("research solar method experiment")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm method research solar method experiment")["tool"], "research.method")
+        self.say("never calf")
+        self.assertEqual(self.say("calf 38cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm calf calf 38cm")["tool"], "health.calf")
+        self.say("add task alpha"); self.say("never window")
+        self.assertEqual(self.say("task alpha window morning")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm window task alpha window morning")["tool"], "life.task_window")
+    def test_sanitize_doors18_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "calf", "text": "calf 38cm", "value": 39, "id": "abcd1234"},
+                       {"kind": "calf", "text": "calf 38cm", "value": 38, "id": "abcd5678"},
+                       {"kind": "calf", "text": "calf 38cm", "value": 38, "id": "abcd9012"},
+                       {"kind": "calf", "text": "calf 10cm", "value": 10, "id": "abcd3456"}],
+            "money": [{"kind": "grant", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "grant", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "method": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "window": "huge"}, {"text": "beta", "window": "morning"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["grants"]), 1)
+        self.assertEqual(mm["grants"][0]["label"], "travel")
+        self.assertEqual(mm["grants"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["method"], "")
+        self.assertEqual(me["tasks"][0]["window"], ""); self.assertEqual(me["tasks"][1]["window"], "morning")
+    def test_compound_doors18_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("grant travel 20000 and expense x 5", "grant travel",
+                    "research solar method huge", "research solar method experiment and cancel it",
+                    "calf 38cm and slept 5 hours", "task alpha window huge",
+                    "task alpha window morning tomorrow", "received grant travel tomorrow",
+                    "calf 38.55cm", "calf 38.5cm tomorrow", "she calf 38cm",
+                    "research solar not method experiment", "task alpha not window morning",
+                    "grant travel 20000?", "research solar method experiment?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_grant_guard(self):
+        self.say("grant travel 20000"); self.say("never grant")
+        self.assertEqual(self.say("drop grant travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm grant drop grant travel")["tool"], "money.grant_drop")
+        self.say("undo grant")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["grant_remaining_total"], 20000)
+
+
+class Doors18Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_amount_qualified_no_overreach(self):
+        self.say("grant travel 20000"); self.say("received grant travel")
+        self.say("grant travel 12000"); self.say("received grant travel 1000")
+        self.say("forget grant travel 20000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 101000)
+        self.assertEqual(mm["grants"][0]["remaining"], 11000)
+        self.say("undo received grant travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 100000)
+    def test_forget_after_drop_and_received_form(self):
+        self.say("grant travel 20000"); self.say("received grant travel 2000")
+        self.say("drop grant travel"); self.say("forget grant travel 20000")
+        self.say("undo grant travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["grants"], []); self.assertEqual(mm["current"], 100000)
+        self.say("grant market 12000"); self.say("received grant market 1000")
+        self.say("forget received grant market")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["grants"], []); self.assertEqual(mm["current"], 100000)
+    def test_never_clear_and_cross_door_verbs(self):
+        self.say("research solar"); self.say("research solar method experiment")
+        self.say("add task alpha"); self.say("task alpha window morning")
+        self.say("never clear")
+        self.assertEqual(self.say("research solar clear method")["tool"], "rules.blocked")
+        self.assertEqual(self.say("task alpha clear window")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm method research solar clear method")["tool"], "research.method")
+        self.assertEqual(self.say("research solar method survey")["tool"], "research.method")
+    def test_cross_door_money_bleed(self):
+        self.say("never grant")
+        self.assertEqual(self.say("deposit travel 20000")["tool"], "money.deposit")
+        self.assertEqual(self.say("refund keyboard 5000")["tool"], "money.refund")
+        self.say("never deposit")
+        self.assertEqual(self.say("grant market 5000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm grant grant market 5000")["tool"], "money.grant")
+        self.say("never received grant")
+        self.assertEqual(self.say("received refund keyboard")["tool"], "money.refund_received")
+        self.assertEqual(self.say("received grant market")["tool"], "rules.blocked")
+    def test_confirm_deadlock_and_value_undo(self):
+        self.say("add task alpha"); self.say("never task"); self.say("never window")
+        self.assertEqual(self.say("confirm window task alpha window morning")["tool"], "life.task_window")
+        self.say("research solar"); self.say("research solar method experiment")
+        self.say("undo method experiment")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_methods"], {})
+        self.say("undo window morning")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["window_counts"], {})
+    def test_sanitize_dup_active_and_reserved(self):
+        me = app._sanitize_me({"money": [
+            {"kind": "grant", "label": "travel", "amount": 5000, "id": "abcd1234"},
+            {"kind": "grant", "label": "travel", "amount": 5000, "id": "abcd5678"},
+            {"kind": "grant", "label": "apikey", "amount": 100, "id": "abcd9012"},
+            {"kind": "grant", "label": "received", "amount": 100, "id": "abcd3456"}],
+            "health": [{"kind": "calf", "text": "calf 38cm", "value": 38, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
+                       {"kind": "calf", "text": "calf 39cm", "value": 39, "id": "abcd1234"}]}, "guest:x")
+        self.assertEqual(len(me["money"]), 2)
+        self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"][0]["date"], "")
+        self.assertEqual(self.say("grant apikey 100")["tool"], "money.refused")
+    def test_reserved_cross_door_labels_and_ambiguous(self):
+        for ask in ("grant refund 5000", "grant deposit 5000", "grant cashback 5000",
+                    "grant reimbursement 5000", "grant advance 5000", "grant never 5000",
+                    "refund grant 5000", "deposit grant 5000"):
+            self.assertEqual(self.say(ask)["tool"], "money.refused", ask)
+        self.say("grant travel hotel 20000"); self.say("grant travel flight 12000")
+        self.assertEqual(self.say("received grant travel")["tool"], "money.refused-ambiguous")
+        self.assertEqual(self.say("received grant travel hotel 1000")["tool"], "money.grant_received")
+    def test_undo_received_after_drop_blocked(self):
+        self.say("grant travel 20000"); self.say("received grant travel 2000")
+        r = self.say("undo grant travel 20000")
+        self.assertIn("grant income exists", r["reply"])
+        self.say("drop grant travel")
+        r = self.say("undo received grant travel")
+        self.assertIn("Undo blocked", r["reply"])
+        self.say("undo grant travel"); self.say("undo received grant travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 100000); self.assertEqual(mm["grants"][0]["remaining"], 20000)
+    def test_generic_confirm_and_undo(self):
+        self.say("never money"); self.say("grant travel 20000")
+        self.say("research solar"); self.say("never research")
+        self.assertEqual(self.say("confirm research research solar method experiment")["tool"], "research.method")
+        self.say("never health")
+        self.assertEqual(self.say("confirm health calf 38cm")["tool"], "health.calf")
+        self.say("add task alpha"); self.say("never task")
+        self.assertEqual(self.say("confirm task task alpha window morning")["tool"], "life.task_window")
+        self.say("undo money")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["grants"], [])
+
+
+class Doors18Breaker2(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, text): return app.chat(text, self.sid)
+    def test_undo_received_out_of_order_subtracts(self):
+        self.say("grant travel 20000"); self.say("received grant travel 2000")
+        self.say("received grant travel 3000")
+        self.say("undo received grant travel 2000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["grants"][0]["remaining"], 17000)
+        self.say("undo received grant travel 3000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["grants"][0]["remaining"], 20000)
+        self.assertEqual(mm["current"], 100000)
+    def test_renewal_undo_twice_no_silent_collapse(self):
+        self.say("grant travel 20000"); self.say("received grant travel")
+        self.say("grant travel 20000"); self.say("received grant travel")
+        self.say("undo received grant travel"); self.say("undo received grant travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(len(mm["grants"]), 2)
+        self.assertEqual(mm["grant_remaining_total"], 40000)
+    def test_stale_method_window_undo_blocked(self):
+        self.say("research solar"); self.say("research solar method survey")
+        self.say("research solar method experiment")
+        r = self.say("undo method survey")
+        self.assertIn("newer method", r["reply"])
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_methods"], {"experiment": 1})
+        self.say("add task alpha"); self.say("task alpha window evening")
+        self.say("task alpha window morning")
+        r = self.say("undo window evening")
+        self.assertIn("newer window", r["reply"])
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["window_counts"], {"morning": 1})
+
+
+class Doors18Breaker3(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_value_no_undo_resurrection(self):
+        self.say("research solar"); self.say("research solar method experiment")
+        self.say("research solar method survey"); self.say("forget method experiment")
+        self.say("undo method survey")
+        self.assertEqual(self.say("my research")["state"]["doors"]["research"]["research_methods"], {"survey": 1})
+        self.say("add task alpha"); self.say("task alpha window morning")
+        self.say("task alpha window evening"); self.say("add task beta")
+        self.say("task beta window morning"); self.say("forget window morning")
+        self.say("undo window evening")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["window_counts"], {"evening": 1})
+    def test_confirm_generic_specific_symmetric(self):
+        self.say("research solar"); self.say("never research")
+        self.assertEqual(self.say("confirm method research solar method survey")["tool"], "research.method")
+        self.setUp(); self.say("add task alpha"); self.say("never window")
+        self.assertEqual(self.say("confirm task task alpha window morning")["tool"], "life.task_window")
+        self.setUp(); self.say("research solar"); self.say("research solar method survey")
+        self.say("add task alpha"); self.say("task alpha window morning"); self.say("never clear")
+        self.assertEqual(self.say("confirm clear research solar clear method")["tool"], "research.method")
+        self.assertEqual(self.say("confirm clear task alpha clear window")["tool"], "life.task_window")
+        self.setUp(); self.say("grant travel 20000"); self.say("never received")
+        self.assertEqual(self.say("confirm grant received grant travel 1000")["tool"], "money.grant_received")
+    def test_calf_range_reply_exact(self):
+        r = self.say("calf 75cm")
+        self.assertEqual(r["tool"], "health.refused"); self.assertIn("Calf 20-70cm", r["reply"])
+        self.assertEqual(self.say("calf 70cm")["tool"], "health.calf")

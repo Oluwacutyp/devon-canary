@@ -18,7 +18,7 @@ import argparse, datetime, hashlib, json, os, pathlib, re, secrets, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v32-doors18"
+DAY = "today-board-v33-doors18"
 CHECK_NAMES = ["chain_order_gemini_groq", "legs_structure_fresh",
                "live_consistency", "blocker_consistency",
                "state_surface", "stamp_stable_after_checks"]

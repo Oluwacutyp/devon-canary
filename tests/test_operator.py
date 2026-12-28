@@ -16,7 +16,7 @@ BASE = "https://devon-canary-camdj.sprites.app"
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "connector": "gateway-cached",
-         "model_key": False, "day": "today-board-v32-doors18",
+         "model_key": False, "day": "today-board-v33-doors18",
          "proof": "proof-drawer-v1", "brain": "fallback",
          "rehearsal": "rehearsal-recorder-v1",
          "operator": "operator-runbook-v2-brain-stage",
@@ -105,7 +105,7 @@ def stage(name="live_walk", verdict="pass", blockers=None, ready=True,
              "base": base, "expected_build": build,
              "health": {"ok": True, "mock": False,
                         "build_sha": build, "build_exact": True,
-                        "day": "today-board-v32-doors18",
+                        "day": "today-board-v33-doors18",
                         "brain_chain": ["gemini", "groq"],
                         "brain_operator":
                             "brain-operator-stage-v1",
@@ -131,7 +131,7 @@ def stage(name="live_walk", verdict="pass", blockers=None, ready=True,
          "base": base, "expected_build": build,
          "health": {"ok": True, "mock": False, "build_sha": build,
                     "build_exact": True,
-                    "day": "today-board-v32-doors18"}}
+                    "day": "today-board-v33-doors18"}}
     r["receipt_sha256"] = hashlib.sha256(json.dumps(
         r, sort_keys=True).encode()).hexdigest()
     return r

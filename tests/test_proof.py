@@ -95,7 +95,7 @@ class FakeSprite:
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": True, "build_stamp": "configured",
                     "connector": "gateway", "model_key": False,
-                    "day": "today-board-v32-doors18", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage",
+                    "day": "today-board-v33-doors18", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage",
          "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "a11y": "mobile-a11y-v1",
          "submission": "submission-rehearsal-v2-brain-stage", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"], "a11y": "mobile-a11y-v1",
          "submission": "submission-rehearsal-v2-brain-stage", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"], "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1",

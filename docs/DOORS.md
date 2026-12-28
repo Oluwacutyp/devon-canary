@@ -1,11 +1,16 @@
-# Doors — coding / design / research / money / health / life-day (v32 doors18)
+# Doors — research / money / health / life-day (v33 doors18)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
+This slice is Anu's part only: research + money + health
+measurement/receipts and life/day integration. Coding/design doors
+are Striker/Merlin parts; the brain is Merlin's. Health:
+`day: today-board-v33-doors18`,
+`doors: doors-v18-coding-design-research-money-health-life`. State: `state.doors`,
+# Doors — coding / design / research / money / health / life-day (v33 doors18)
 Research + money + health measurement/receipts and life/day are
 Anu's part; coding/design doors and the brain are Merlin's parts
 (doors18). Health:
-`day: today-board-v32-doors18`,
 `doors: doors-v18-coding-design-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
@@ -410,8 +415,32 @@ blocks clears; generic confirm + value-qualified undo;
 compound/question/negation/subject/future/malformed guards;
 help/weekly/my-money/my-health readbacks updated.
 
-## Doors18 coding + design (Merlin)
+## Doors18 increments
 
+Money grant lifecycle: `grant travel 20000`,
+`received grant travel [amt]` (partial, income once,
+over-receive refused, renewal after full), `drop/cancel/remove
+grant`; not cash until received, chase-grant next move,
+pending-under-floor conflict, undo subtracts income amount,
+distinct ids distinct rows, sanitize label strip, undo/forget
+income-precise incl. amount-qualified and received form.
+Research method: `research X method survey|interview|experiment`,
+`clear method` / `method clear`, pending+sourced inherited,
+`research_methods` counts incl. sourced, still
+`research_unavailable_no_source_door`, never faked. Health
+calf: `calf 38cm` / `calf 38.5cm`, 20-70cm, latest + 48h avg,
+same-day dedupe, tracking not diagnosis, sanitize enforced.
+Life task window: `task alpha window morning|afternoon|evening`,
+`clear window`, ready-only `window_counts` (no zero entries),
+morning-window-ready-first next move, stale undo blocked
+named. Rule splits grant/received/drop (cross-door verb bleed
+vs refund/cashback/reimbursement/deposit/advance fixed),
+method/research, calf/health, window/task; `never clear`
+blocks clears; generic confirm + value-qualified undo;
+compound/question/negation/subject/future/malformed guards
+(incl. two-decimal calf); help/weekly/my-money/my-health
+readbacks updated.
+## Doors18 coding + design (Merlin)
 Coding: `code task: build a python cli that …` (also `coding
 task:`, `write code for …`, `plan code …`) parses kind
 (cli/api/web/script/bugfix/feature/refactor/test), language
@@ -430,7 +459,6 @@ task, cap 50 named, `drop coding X` exact-or-ambiguous with undo
 restore, `undo coding`, `forget my coding`, forget-everything
 purges rows+receipts. Question/compound/too-short briefs refused
 named, nothing stored. State `state.doors.coding`.
-
 Design: `design brief: landing page, dark, no gradients` (also
 `design a …`, `redesign …`) parses surface
 (landing/dashboard/mobile/poster/brand/logo/page/app), theme

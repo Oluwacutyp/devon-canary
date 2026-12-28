@@ -16,7 +16,7 @@ python3 tools/operator.py --checklist   # print checklist, run nothing
 ```
 
 Gate first, once: health `build_sha` == expected full-40,
-`build_exact: true`, `mock: false`, `day: today-board-v32-doors18`,
+`build_exact: true`, `mock: false`, `day: today-board-v33-doors18`,
 `operator: operator-runbook-v2-brain-stage`,
 `submission: submission-rehearsal-v2-brain-stage`. Blocked stamp → verdict
 `blocked_build_stamp`, exit 3, **zero stages run**. Unreachable →
@@ -54,7 +54,7 @@ from GitHub main at run time, never from a stale packet/receipt.
    `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
    `/api/automation/wake` with header + fresh nonce.
 6. Restart; confirm `/api/health` stamp exact, mock false,
-   `day: today-board-v32-doors18`.
+   `day: today-board-v33-doors18`.
 7. Run the one command above. Exit 3 = do not record/post/submit.
 8. Only aggregate pass + `demo_ready: true`: record 60s in
    `?demo=1` fresh guest (owner key off camera), fill packet +

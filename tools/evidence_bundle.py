@@ -4,7 +4,7 @@
 Compiles operator + submission-rehearsal + entry-readiness +
 brain_measure (guest AND owner scope) receipts into one dated,
 hashed bundle. Gate first: live health stamp re-fetched and must
-equal expected full-40 at today-board-v32-doors18 with
+equal expected full-40 at today-board-v33-doors18 with
 evidence-bundle-v1, or blocked_build_stamp and ZERO checks
 (exit 3). Unreachable distinct (exit 1). --offline checks
 receipts only and can never pass (blocked_health_unverified).
@@ -34,7 +34,7 @@ import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
-DAY = "today-board-v32-doors18"
+DAY = "today-board-v33-doors18"
 EVIDENCE_VERSION = "evidence-bundle-v1"
 MAX_AGE_S = 3600
 ATTESTATIONS = ("grants_caps_confirmed",

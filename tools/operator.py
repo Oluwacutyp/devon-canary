@@ -28,7 +28,7 @@ import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v32-doors18"
+DAY = "today-board-v33-doors18"
 OPERATOR_VERSION = "operator-runbook-v2-brain-stage"
 STAGES = ("live_walk", "demo_evidence", "rehearse")
 STAGES = ("live_walk", "demo_evidence", "rehearse",

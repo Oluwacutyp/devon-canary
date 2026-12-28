@@ -14,7 +14,7 @@ AT = NOW.strftime("%Y-%m-%dT%H:%M:%SZ")
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v32-doors18",
+         "day": "today-board-v33-doors18",
          "operator": "operator-runbook-v2-brain-stage",
          "submission": "submission-rehearsal-v2-brain-stage",
          "entry": "entry-readiness-v1",
@@ -429,14 +429,14 @@ class EvidenceBundle(unittest.TestCase):
     def test_health_gate_fields(self):
         src = (ROOT / "app.py").read_text()
         self.assertIn(
-            '"day": "today-board-v32-doors18"', src)
+            '"day": "today-board-v33-doors18"', src)
         self.assertIn('"evidence_bundle":', src)
         for name in ("live_walk", "demo_evidence", "rehearse",
                      "operator", "submission_rehearsal",
                      "entry_readiness", "brain_measure",
                      "evidence_bundle"):
             text = (ROOT / "tools" / (name + ".py")).read_text()
-            self.assertIn("today-board-v32-doors18",
+            self.assertIn("today-board-v33-doors18",
                           text, name)
             if name not in ("submission_rehearsal",):
                 self.assertIn("evidence-bundle-v1", text, name)
