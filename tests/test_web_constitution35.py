@@ -1,0 +1,152 @@
+import os,shutil,subprocess,sys,tempfile,unittest
+os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                      "app.py")).read()
+IDB_FAKE="""
+const _idbStore={};
+function _req(v){const q={result:v};queueMicrotask(()=>q.onsuccess&&q.onsuccess());return q}
+global.indexedDB={open:(name,v)=>{const r={result:{createObjectStore:()=>{},
+ transaction:(s,mode)=>({objectStore:()=>({get:k=>_req(_idbStore[k]),
+  put:(val,k)=>{if(global._failPut===k){global._failPut=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(_idbStore[k]=val)},delete:k=>_req(delete _idbStore[k])})})}};
+ queueMicrotask(()=>{r.onupgradeneeded&&r.onupgradeneeded();r.onsuccess&&r.onsuccess()});return r}};
+global.window={addEventListener:()=>{}};global.document={addEventListener:()=>{},hidden:false};
+Object.defineProperty(global,"navigator",{value:{onLine:true},configurable:true});
+const _handlers={};
+global.self={addEventListener:(t,f)=>_handlers[t]=f,
+ registration:{showNotification:async()=>{}},clients:{matchAll:async()=>[]},
+ skipWaiting:()=>{}};
+global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
+ keys:async()=>[],delete:async()=>true,match:async()=>null};
+"""
+class Web35(unittest.TestCase):
+ def test_strings(self):
+  self.assertIn("bk-heldcont+queue-snapshot+legacy-clear-v35",SRC)
+  self.assertIn("const C='devon-v17';",SRC)
+  self.assertIn("_hb-_born>86400000",SRC)
+  self.assertIn("_now-_heldSince>100000",SRC)  # rotating held continuous cap
+  self.assertIn("_swOb=outboxSnapshotStrict()",SRC)  # queue valid+pending
+  self.assertIn("_swOb2=outboxSnapshotStrict()",SRC)
+  self.assertIn("!Array.isArray(outbox))_ob2=outbox",SRC)  # retry repair
+  self.assertIn("legacy flip w/o outbox leg: checked clear",SRC)
+  self.assertIn("missing/short results: keep",SRC)
+  self.assertIn("dup across stores: main owns retention",SRC)
+ def test_whole_script_parses(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  import re
+  scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
+  sw=SRC[SRC.index("const C='devon-v17';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
+   with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
+    f.write(js);path=f.name
+   r=subprocess.run([node,"--check",path],capture_output=True,text=True,timeout=30)
+   self.assertEqual(r.returncode,0,name+": "+r.stderr[:500])
+ def test_execution(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  i=SRC.index("function outboxOps()");j=SRC.index("function _sha256Bytes")
+  k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
+  n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
+  q=SRC.index("async function offlineBrain")
+  sw=SRC[SRC.index("const C='devon-v17';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  js=IDB_FAKE+SRC[i:j]+"""
+let sid="tok-aaa";let _acctGen=0;const store={};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,
+ removeItem:k=>delete store[k],
+ get length(){return Object.keys(store).length},
+ key:i=>Object.keys(store)[i]||null};store["devon-auth"]=sid;
+const _timers=[];const _realST=setTimeout;
+global.setTimeout=(fn,ms)=>{_timers.push(fn);return _timers.length};
+function paintOffline(){}
+let _fetchRes={results:[]};
+async function fetchJsonTimeout(){return _fetchRes}
+function toast(){}function add(){}
+const _msgs=[];const _w={postMessage:d=>_msgs.push(d)};
+async function swReady(){return{active:_w}}
+"""+SRC[k:m]+SRC[n:o]+SRC[o:q]+sw+"""
+(async()=>{
+ const assert=(c,msg)=>{if(!c)throw new Error(msg)};
+ // snapshot dedupe: corrupt pending [p,p] -> append [p]; valid dup across stores once
+ store["devon-outbox"]="{corrupt";
+ store["devon-outbox-pending"]=JSON.stringify([{op_id:"p"},{op_id:"p"}]);
+ let snap=outboxSnapshotStrict();
+ assert(snap.append.length===1,"corrupt pending deduped");
+ store["devon-outbox"]=JSON.stringify([{op_id:"x"},{op_id:"p"}]);
+ snap=outboxSnapshotStrict();
+ assert(snap.map(m=>m.op_id).join()==="x,p","valid+pending deduped "+JSON.stringify(snap));
+ // queue valid main + pending: SW snapshot includes pending once
+ _msgs.length=0;
+ await queueOp({op_id:"new",kind:"chat",text:"hi"});
+ let swm=_msgs.filter(d=>d.type==="switch").pop();
+ assert(swm.outbox.map(m=>m.op_id).join()==="x,p,new",
+  "queue snapshot includes pending "+JSON.stringify(swm.outbox));
+ // flush missing results: keep unconfirmed; dup across stores retained in main only
+ store["devon-outbox"]=JSON.stringify([{op_id:"y"}]);
+ store["devon-outbox-pending"]=JSON.stringify([{op_id:"y"},{op_id:"p"}]);
+ _fetchRes={results:[]};
+ await flushOutboxPage();
+ assert(store["devon-outbox"]==='[{"op_id":"y"}]',"missing results keep main");
+ assert(store["devon-outbox-pending"]==='[{"op_id":"p"}]',
+  "dup retention main only "+store["devon-outbox-pending"]);
+ // retry after LS repair: orig append survives repaired [] snapshot
+ _msgs.length=0;_timers.length=0;
+ store["devon-outbox"]="{corrupt";
+ swSwitch(_w,sid,{append:[{op_id:"a"}]});
+ store["devon-outbox"]="[]";store["devon-outbox-pending"]="[]";
+ while(_timers.length)_timers.shift()();
+ const switches=_msgs.filter(d=>d.type==="switch");
+ assert(switches.length===4,"initial+3 retries "+switches.length);
+ assert(switches.every(d=>d.outboxAppend&&d.outboxAppend[0].op_id==="a"&&!("outbox" in d)),
+  "retry repair keeps append, never [] "+JSON.stringify(switches));
+ global.setTimeout=_realST;
+ // SW legacy session flip without outbox leg clears old ops
+ const send=async d=>{let p;_handlers.message({data:d,
+  source:{postMessage:()=>{}},waitUntil:x=>p=x});await p};
+ let seq=Date.now()*1000;
+ await send({type:"switch",session:"A",seq:seq,outbox:[{op_id:"a-secret"}]});
+ assert(_idbStore.session==="A"&&_idbStore.outbox.length===1,"sw A set");
+ await send({type:"session",session:"B",seq:seq+=1000});
+ assert(_idbStore.session==="B"&&_idbStore.outbox.length===0,
+  "legacy flip clears old ops "+JSON.stringify(_idbStore.outbox));
+ // legit triple retains: outbox leg, session leg, switch
+ await send({type:"outbox",session:"C",seq:seq+=1000,outbox:[{op_id:"x"}]});
+ await send({type:"session",session:"C",seq:seq});
+ await send({type:"switch",session:"C",seq:seq,outbox:[{op_id:"x"}]});
+ assert(_idbStore.session==="C"&&_idbStore.outbox.length===1&&
+  _idbStore.outbox[0].op_id==="x","legit triple retained");
+ // B-1: legacy clear put fails -> session must not flip; retry same seq works
+ await send({type:"switch",session:"A",seq:seq+=1000,outbox:[{op_id:"a-secret"}]});
+ global._failPut="outbox";
+ await send({type:"session",session:"B",seq:seq+=1000});
+ assert(_idbStore.session==="A"&&_idbStore.outbox.length===1,
+  "clear fail: no flip "+_idbStore.session);
+ await send({type:"session",session:"B",seq:seq});
+ assert(_idbStore.session==="B"&&_idbStore.outbox.length===0,"clear retry flips clean");
+ // B-1: outbox-leg put fails -> un-recorded, session leg clears
+ await send({type:"switch",session:"A",seq:seq+=1000,outbox:[{op_id:"a2"}]});
+ global._failPut="outbox";
+ await send({type:"outbox",session:"C",seq:seq+=1000,outbox:[]});
+ await send({type:"session",session:"C",seq:seq});
+ assert(_idbStore.session==="C"&&_idbStore.outbox.length===0,
+  "failed outbox leg: session leg clears "+JSON.stringify(_idbStore.outbox));
+ // B-1: empty prev session + ops -> clear on flip
+ _idbStore.session="";_idbStore.outbox=[{op_id:"orphan"}];
+ await send({type:"session",session:"B",seq:seq+=1000});
+ assert(_idbStore.session==="B"&&_idbStore.outbox.length===0,"empty prev clears");
+ // holder queued 700s blocks (24h cap), acquires after removal
+ const now=Date.now();
+ store["devon-bk-intent-holder7"]=JSON.stringify(
+  {id:"holder7",t:now-700000,born:now-700000,held:1,hborn:now,exp:now+15000});
+ let done=false;
+ const p=cacheWrite(sid,Date.now()+60000,7,[],[],[]).then(()=>done=true);
+ await new Promise(r=>setTimeout(r,1200));
+ assert(!done,"queued-700s holder blocks");
+ delete store["devon-bk-intent-holder7"];
+ await p;assert(done&&cachedState().wallet===7,"acquires after holder");
+ console.log("web35 ok")})().catch(e=>{console.error(e);process.exit(1)})"""
+  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  self.assertEqual(r.returncode,0,r.stderr+r.stdout);self.assertIn("web35 ok",r.stdout)
+if __name__=="__main__":unittest.main()

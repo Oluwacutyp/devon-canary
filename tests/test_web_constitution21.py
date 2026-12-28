@@ -35,7 +35,7 @@ class Web21(unittest.TestCase):
  def test_pending_lock_and_recheck(self):
   self.assertIn("No kvLock across the fetch",SRC);self.assertIn("setTimeout(()=>_ac2.abort(),15000)",SRC)
   self.assertIn("if((await kvGet('session'))!==sess)return;",SRC)
-  self.assertIn("const C='devon-v16';",SRC)
+  self.assertIn("const C='devon-v17';",SRC)
  def test_cache_stale_tab_and_expiry_render(self):
   self.assertIn("const _ce=Date.now()+259200000",SRC)
   self.assertIn("const _mine=c&&sid&&c.bind===cacheBind(sid)",SRC)
