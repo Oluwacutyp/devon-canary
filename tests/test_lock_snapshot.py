@@ -97,6 +97,23 @@ class LockSnapshot(unittest.TestCase):
         self.assertNotIn("snowglobe", str(st["chat"]).lower()
                          .replace("forget request", ""))
 
+    def test_fresh_home_concurrent_first_chats_both_survive(self):
+        # No prior write: each concurrent snapshot seeds its own blank
+        # thread; the slow save must not drop its turn/thread.
+        a = self.guest()
+        t, _box = self.slow_chat(a)
+        app.chat("add task: first write", a)
+        self.release.set()
+        t.join(5)
+        st = app.personal_state(a)
+        self.assertIn("first write", [x["text"] for x in st["tasks"]])
+        home = app.load_home()
+        scope = next(k for k in home["scopes"]
+                     if k.startswith("guest:"))
+        turns = [c["devon"] for th in home["scopes"][scope]["chats"]
+                 for c in th["messages"]]
+        self.assertIn("Slow answer done.", turns)
+
 
 if __name__ == "__main__":
     unittest.main()

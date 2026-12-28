@@ -1161,7 +1161,12 @@ def _merge3(base, new, cur):
         for row in new:
             k = _item_key(row)
             if k:
-                if k not in bk and all(_item_key(r) != k for r in out):
+                # Append rows cur lacks: brand-new rows, and rows we
+                # changed that cur never had (fresh home created
+                # concurrently) or deleted under us -- losing the
+                # computed turn would be worse than resurrecting it.
+                if all(_item_key(r) != k for r in out) and \
+                        (k not in bk or nk[k] != bk[k]):
                     out.append(row)
             elif row not in base and row not in out:
                 out.append(row)
