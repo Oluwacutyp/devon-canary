@@ -100,14 +100,21 @@ def run_rehearsal(base, expected_build, opener=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v11-brain-fallback"
+            and health.get("day") == "today-board-v12-entry"
             and health.get("demo_script") == "demo-script-v1"
             and health.get("rehearsal") == "rehearsal-recorder-v1"
             and health.get("operator") == "operator-runbook-v1"
             and health.get("submission") == "submission-rehearsal-v1"
+            and health.get("entry") == "entry-readiness-v1"
             and health.get("brain_fallback") == "brain-fallback-measurement-v1"
             and health.get("brain_chain") == ["gemini", "groq"]
             and health.get("judge_run") == "judge-run-v1"
+            and health.get("automation") == "automation-wake-v1"
+            and health.get("brain_contract")
+            == "brain-seam-contract-v1"
+            and health.get("onboarding") == "onboarding_v1"
+            and health.get("seed") == "seed-honesty-v1"
+            and health.get("a11y") == "mobile-a11y-v1"
             and health.get("proof") == "proof-drawer-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
@@ -230,7 +237,15 @@ def run_rehearsal(base, expected_build, opener=None):
         # TOCTOU: stamp must be identical after beats.
         try:
             h2 = _call(opener, "GET", base + "/api/health")
-            same = h2.get("build_sha") == expected
+            same = (h2.get("build_sha") == expected
+                    and h2.get("build_stamp") == "configured"
+                    and h2.get("build_exact") is True
+                    and h2.get("mock") is False
+                    and h2.get("ok") is True
+                    and h2.get("day") == health.get("day")
+                    and h2.get("entry") == "entry-readiness-v1"
+                    and h2.get("submission")
+                    == "submission-rehearsal-v1")
         except Exception:
             same = False
         beats.append({"beat": "stamp_stable_after_beats",

@@ -137,6 +137,23 @@ def _gateway_url_ok(url):
             and not parts.query and not parts.fragment
             and "@" not in parts.netloc)
 
+def _now():
+    import datetime as _dt
+    return _dt.datetime.now(_dt.timezone.utc)
+
+def _connector_fresh():
+    import datetime as _dt
+    if not _connector_fresh_at or MOCK \
+            or connector_status() == "not-yet-discovered":
+        return False
+    try:
+        age = (_now() - _dt.datetime.strptime(
+            _connector_fresh_at, "%Y-%m-%d %H:%M UTC").replace(
+            tzinfo=_dt.timezone.utc)).total_seconds()
+        return 0 <= age <= 3600
+    except Exception:
+        return False
+
 def connector_status():
     if MOCK: return "mock"
     if _gateway: return "gateway-cached"
@@ -1866,6 +1883,7 @@ def proof_api(session="",owner_key=""):
             "operator": _operator_surface(me, is_owner),
             "brain": _brain_surface(me),
             "submission": _submission_surface(me, is_owner),
+            "entry": _entry_surface(me, is_owner),
             "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
@@ -2594,6 +2612,53 @@ def _submission_surface(me, is_owner=None):
                        "self-reported log, never proof alone; "
                        "offline can never pass; no "
                        "deploy/post/submit from this surface")}
+def _entry_surface(me, is_owner=None):
+    """Entry readiness plan: final composition gate. Plan only —
+    entry_ready only from tools/entry_readiness.py receipt on
+    stamp-exact pinned build with demo_ready true, rehearsal_pass,
+    attestations, before deadline. Never deploys/posts/submits."""
+    ds = _demo_script(me, is_owner)
+    return {"version": "entry-readiness-v1",
+            "scope": ds.get("scope", ""),
+            "dry_run": ("python3 tools/entry_readiness.py "
+                        "--expected-build <full-40 main head> "
+                        "--operator-receipt operator.json "
+                        "--submission-receipt "
+                        "submission-rehearsal.json "
+                        "--entrant-confirmed --billing-confirmed "
+                        "--keep-alive-through-jan7 "
+                        "--receipt entry-readiness.json"),
+            "docs": ["docs/ENTRY-READINESS.md",
+                     "docs/SUBMISSION-PACKET.md",
+                     "docs/SUBMISSION-REHEARSAL.md",
+                     "docs/OPERATOR-RUNBOOK.md"],
+            "deadline": "11:59 PM Pacific, Friday 2027-01-01",
+            "checklist": [
+                "operator demo_ready true + submission "
+                "rehearsal_pass at exact pinned head; blockers "
+                "named = stop",
+                "packet/post/form filled (head, tests, post URL "
+                "tagging @flydotio, video or none)",
+                "entrant/billing/keep-alive through Jan 7 "
+                "attested by death/Anu (attestation, not proof)",
+                "entry dry-run; exit 3 blocked (stamp zero "
+                "checks / attestation / deadline / offline), "
+                "do not submit",
+                "only entry_ready: human submits before "
+                "11:59 PM Pacific Fri 2027-01-01 (target "
+                "Dec 31), saves confirmation, alive Jan 7"],
+            "blockers": ds["blockers"],
+            "blockers_empty": not ds["blockers"],
+            "entry_ready": False, "demo_ready": False,
+            "submit_allowed": False, "post_allowed": False,
+            "live": False, "ran_in_app": False,
+            "honest": ("plan only until tools/entry_readiness.py "
+                       "emits entry_ready against stamp-exact "
+                       "pinned build; receipt self-reported log, "
+                       "attestations operator-attested not proof; "
+                       "offline can never pass; no "
+                       "deploy/post/submit from this surface")}
+
 def _reset_demo_home(me, scope):
     """Purge a GUEST home back to a fresh seeded-wallet blank.
     Returns residue list. Caller enforces guest-only + confirm.
@@ -2668,6 +2733,7 @@ def demo_reset_api(session="", owner_key="", confirm=""):
                  "rehearsal": _rehearsal_surface(me, False),
                  "operator": _operator_surface(me, False),
                  "submission": _submission_surface(me, False),
+                 "entry": _entry_surface(me, False),
                  "state": state,
                  "honest": ("PARTIAL reset: residue remains "
                             f"({', '.join(residue)}), tool registry "
@@ -3236,6 +3302,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "operator": _operator_surface(me, is_owner),
             "brain": _brain_surface(me),
             "submission": _submission_surface(me, is_owner),
+            "entry": _entry_surface(me, is_owner),
                              "seed": _seed_surface(me),
                              "today": _today_board(me),
                              "model_key": MODEL_KEY, "mock": MOCK,
@@ -3251,6 +3318,20 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.fullmatch(r"(entry readiness|show entry readiness|"
+                          r"entry checklist|hackmas entry|"
+                          r"hack-mas entry)[.!? ]*", low):
+            eb = _entry_surface(me, is_owner); m = None
+            lines = [f"Entry readiness (prep plan, never "
+                     f"deploys/posts/submits; entry_ready="
+                     f"{eb['entry_ready']}; submit_allowed="
+                     f"{eb['submit_allowed']}; deadline "
+                     f"{eb['deadline']}):",
+                     "Dry-run: " + eb["dry_run"]]
+            lines += [f"{i}. {s}" for i, s in
+                      enumerate(eb["checklist"], 1)]
+            lines.append(eb["honest"])
+            reply, tool = "\n".join(lines), "demo.entry"
         elif re.fullmatch(r"(brain status|brain fallback|"
                           r"show brain|brain measurement)[.!? ]*", low):
             bs = _brain_surface(me); m = None
@@ -4106,6 +4187,7 @@ def chat(message, session="", owner_key="", op_id=""):
             "operator":_operator_surface(me, is_owner),
                "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
+               "entry":_entry_surface(me, is_owner),
                "seed":_seed_surface(me),
                "today":_today_board(me),
                "key_rejected": bool(owner_key) and not is_owner,
@@ -4136,6 +4218,7 @@ def personal_state(session="", owner_key=""):
             "operator":_operator_surface(me, is_owner),
                "brain":_brain_surface(me),
                "submission":_submission_surface(me, is_owner),
+               "entry":_entry_surface(me, is_owner),
             "seed":_seed_surface(me),
             "today":_today_board(me),
             "key_rejected": bool(owner_key) and not is_owner,
@@ -4430,12 +4513,13 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v11-brain-fallback",
+                             "memory": "provenance-v1", "day": "today-board-v12-entry",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
                              "rehearsal": "rehearsal-recorder-v1",
                              "operator": "operator-runbook-v1",
                              "submission": "submission-rehearsal-v1",
+                             "entry": "entry-readiness-v1",
                              "brain_fallback":
                                  "brain-fallback-measurement-v1",
                              "brain_chain": ["gemini", "groq"],
@@ -4448,11 +4532,13 @@ class H(BaseHTTPRequestHandler):
                              "proof": "proof-drawer-v1",
                              "brain": ("model_key_configured" if MODEL_KEY
                                        else "deterministic_fallback_no_model_key"),
+                             "brain_live": bool(
+                                 BRAIN_CONTRACT.get("live")),
                              "connector": connector_status(),
-                             "connector_fresh": bool(
-                                 _connector_fresh_at and not MOCK
-                                 and connector_status()
-                                 != "not-yet-discovered")})
+                             "connector_fresh_at": (
+                                 _connector_fresh_at
+                                 if not MOCK else ""),
+                             "connector_fresh": _connector_fresh()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}

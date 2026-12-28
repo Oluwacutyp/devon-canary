@@ -7,7 +7,7 @@ measurement/redaction/contract. No keys in this repo, chat, env
 values in receipts, or on the Sprite.
 
 ## Chain (health `brain_chain: ["gemini", "groq"]`, day
-`today-board-v11-brain-fallback`)
+`today-board-v12-entry`)
 
 1. Gemini (primary) — Custom API connector `gemini`, base
    `https://generativelanguage.googleapis.com/v1beta/openai/`,
@@ -50,7 +50,7 @@ python3 tools/brain_measure.py --expected-build <full-40 main head> \
   --receipt brain.json [--owner-key-env DEVON_OWNER_KEY]
 ```
 
-Gate-first (stamp exact full-40 + v11 union fields; blocked =
+Gate-first (stamp exact full-40 + v12 union fields; blocked =
 exit 3, zero checks; unreachable = exit 1). Pass needs both legs
 (Gemini primary + Groq fallback-after-Gemini) fresh in the measured
 scope; no legs = `blocked_brain_not_live`, one leg =

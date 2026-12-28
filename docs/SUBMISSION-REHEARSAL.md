@@ -19,7 +19,7 @@ by death/Anu before submitting — named hand steps, never assumed.
   the exact landed main full-40 at submission time; never reuse a
   stale head. Live Sprite must run that head (`DEVON_BUILD_SHA`
   full-40, health `build_exact: true`,
-  `day: today-board-v11-brain-fallback`, `mock: false`) and
+  `day: today-board-v12-entry`, `mock: false`) and
   `tools/operator.py` must aggregate-pass with `demo_ready: true`
   before record/post/submit. Landed ≠ live.
 - Honest brain: no model key wired yet, deterministic routing +
@@ -152,3 +152,5 @@ Video (encouraged, not scored; fill link or write none):
    link, demo, short description. Save confirmation.
 7. Keep Sprite + connector alive through Jan 7; watch entrant
    email. Entrant/billing are death/Anu hand steps throughout.
+
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v12-entry) after operator + submission rehearsal; prep only, never deploys/posts/submits.

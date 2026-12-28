@@ -109,6 +109,7 @@ class BrainFallback(unittest.TestCase):
                   "day": bm.DAY,
                   "brain_contract": "brain-seam-contract-v1",
                   "brain_fallback": "brain-fallback-measurement-v1",
+         "entry": "entry-readiness-v1",
                   "brain_chain": ["gemini", "groq"],
                   "submission": "submission-rehearsal-v1",
                   "operator": "operator-runbook-v1",

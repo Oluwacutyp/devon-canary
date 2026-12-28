@@ -25,7 +25,7 @@ import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v11-brain-fallback"
+DAY = "today-board-v12-entry"
 OPERATOR_VERSION = "operator-runbook-v1"
 STAGES = ("live_walk", "demo_evidence", "rehearse")
 
@@ -114,6 +114,7 @@ GATE_FIELDS = {"build_stamp": "configured", "day": DAY,
                "rehearsal": "rehearsal-recorder-v1",
                "operator": OPERATOR_VERSION,
                "submission": "submission-rehearsal-v1",
+               "entry": "entry-readiness-v1",
                "brain_fallback": "brain-fallback-measurement-v1",
                "brain_chain": ["gemini", "groq"]}
 STAGE_SCHEMAS = {"live_walk": "devon-live-walk/1",
@@ -303,7 +304,11 @@ def run_operator(base, expected_build, opener=None, stage_fns=None):
                                     "onboarding", "judge_run",
                                     "seed", "demo_script", "a11y",
                                     "brain", "rehearsal",
-                                    "operator", "submission", "brain_fallback", "brain_chain")},
+                                    "operator", "submission", "entry", "brain",
+                                    "brain_live", "connector_fresh",
+                                    "connector_fresh_at",
+                                    "automation_configured",
+                                    "brain_fallback", "brain_chain")},
                "stages": stages, "verdict": verdict,
                "stamp_stable_after_stages": stamp_stable,
                "demo_blockers": blockers,

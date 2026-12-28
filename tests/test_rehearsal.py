@@ -12,11 +12,19 @@ HEAD = "a" * 40
 def health(**over):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_stamp": "configured", "build_exact": True,
-         "day": "today-board-v11-brain-fallback",
+         "day": "today-board-v12-entry",
+         "demo_script": "demo-script-v1",
+         "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v1",
+         "submission": "submission-rehearsal-v1", "entry": "entry-readiness-v1",
+         "day": "today-board-v12-entry",
          "demo_script": "demo-script-v1",
          "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v1",
          "submission": "submission-rehearsal-v1", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"],
          "judge_run": "judge-run-v1", "proof": "proof-drawer-v1",
+         "automation": "automation-wake-v1",
+         "brain_contract": "brain-seam-contract-v1",
+         "onboarding": "onboarding_v1", "seed": "seed-honesty-v1",
+         "a11y": "mobile-a11y-v1",
          "connector": "gateway-cached", "model_key": False,
          "brain": "deterministic_fallback_no_model_key"}
     h.update(over)

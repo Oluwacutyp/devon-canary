@@ -16,7 +16,7 @@ export-controlled exclusions apply.
 - Head at packaging: <FILL:exact-landed-main-full-40> — fill with the exact landed main full-40 at
   submission time — never reuse a stale head from this file. The
   live Sprite must run that exact head (`DEVON_BUILD_SHA` full-40,
-  health `build_exact: true`, `day: today-board-v11-brain-fallback`,
+  health `build_exact: true`, `day: today-board-v12-entry`,
   `mock: false`) before demo/post/submit. Landed ≠ live.
 - Tests: <FILL:test-count-at-packaged-head> — count from `python3 -m unittest discover -s tests` at the
   packaged head; mock only behind `DEVON_MOCK=1`, always labelled.
@@ -94,3 +94,5 @@ landed is not live and her live-walk refuses stale builds. Honest
 brain: no model key wired yet, deterministic routing + real tools,
 named on screen instead of faked. Python stdlib only, built during
 Hack-mas.
+
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v12-entry) after operator + submission rehearsal; prep only, never deploys/posts/submits.

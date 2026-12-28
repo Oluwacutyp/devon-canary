@@ -16,7 +16,7 @@ python3 tools/operator.py --checklist   # print checklist, run nothing
 ```
 
 Gate first, once: health `build_sha` == expected full-40,
-`build_exact: true`, `mock: false`, `day: today-board-v11-brain-fallback`,
+`build_exact: true`, `mock: false`, `day: today-board-v12-entry`,
 `operator: operator-runbook-v1`,
 `submission: submission-rehearsal-v1`. Blocked stamp → verdict
 `blocked_build_stamp`, exit 3, **zero stages run**. Unreachable →
@@ -51,7 +51,7 @@ from GitHub main at run time, never from a stale packet/receipt.
 5. Automation: `DEVON_AUTOMATION=1` + strong
    `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
    `/api/automation/wake` with header + fresh nonce.
-6. Restart; confirm `/api/health` stamp exact, mock false, v11 brain-fallback.
+6. Restart; confirm `/api/health` stamp exact, mock false, v12-entry brain-fallback.
 7. Run the one command above. Exit 3 = do not record/post/submit.
 8. Only aggregate pass + `demo_ready: true`: record 60s in
    `?demo=1` fresh guest (owner key off camera), fill packet +
@@ -65,3 +65,5 @@ from GitHub main at run time, never from a stale packet/receipt.
 
 In-app surface: `operator runbook` chat / `state.operator`
 (plan only, `ran_in_app: false`, blockers named).
+
+Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (v12-entry) after operator + submission rehearsal; prep only, never deploys/posts/submits.

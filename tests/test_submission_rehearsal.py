@@ -19,8 +19,10 @@ REHEARSAL = (ROOT / "docs/SUBMISSION-REHEARSAL.md").read_text()
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v11-brain-fallback",
+         "day": "today-board-v12-entry",
          "operator": "operator-runbook-v1",
+         "submission": "submission-rehearsal-v1", "entry": "entry-readiness-v1",
+         "day": "today-board-v12-entry",
          "submission": "submission-rehearsal-v1", "brain_fallback": "brain-fallback-measurement-v1", "brain_chain": ["gemini", "groq"],
          "proof": "proof-drawer-v1",
          "automation": "automation-wake-v1",
@@ -30,7 +32,9 @@ def health(**kw):
          "demo_script": "demo-script-v1",
          "a11y": "mobile-a11y-v1",
          "rehearsal": "rehearsal-recorder-v1",
-         "brain": "deterministic_fallback_no_model_key",
+         "brain": "live_model", "brain_live": True,
+         "connector_fresh_at": "2026-12-30 00:00 UTC",
+         "automation_configured": True,
          "connector": "gateway-cached", "connector_fresh": True,
          "model_key": True}
     h.update(kw)
@@ -81,7 +85,7 @@ def operator(blockers=None, verdict="pass", base=BASE, at=None):
          "base": base, "expected_build": HEAD,
          "health": health(),
          "wall_ms": 1, "run_nonce": "0" * 16,
-         "honest": "self-reported",
+         "honest": "SELF-REPORTED LOG",
          "stages": stages, "verdict": verdict,
          "stamp_stable_after_stages": verdict == "pass",
          "demo_blockers": list(blockers),

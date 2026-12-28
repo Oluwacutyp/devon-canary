@@ -92,7 +92,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v11-brain-fallback"
+            and health.get("day") == "today-board-v12-entry"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
@@ -104,6 +104,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("rehearsal") == "rehearsal-recorder-v1"
             and health.get("operator") == "operator-runbook-v1"
             and health.get("submission") == "submission-rehearsal-v1"
+            and health.get("entry") == "entry-readiness-v1"
             and health.get("brain_fallback") == "brain-fallback-measurement-v1"
             and health.get("brain_chain") == ["gemini", "groq"])
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),

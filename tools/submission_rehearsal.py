@@ -5,7 +5,7 @@ Composes the operator receipt (tools/operator.py) with the packet
 (docs/SUBMISSION-PACKET.md) and the post/form drafts
 (docs/SUBMISSION-REHEARSAL.md). Gate first: the live health stamp is
 re-fetched and must equal the expected full-40 head at
-today-board-v11-brain-fallback, or verdict is blocked_build_stamp and
+today-board-v12-entry, or verdict is blocked_build_stamp and
 ZERO packet checks run (exit 3). Unreachable is distinct (exit 1,
 zero checks). --offline runs packet checks but can never pass:
 verdict is capped at blocked_health_unverified (exit 3).
@@ -28,14 +28,14 @@ human posts first (tagging @flydotio), saves the post URL, then
 submits. This tool never deploys, posts, or submits.
 Exit 0 rehearsal_pass, 1 fail/unreachable, 3 blocked, 2 bad input.
 """
-import argparse, datetime, hashlib, importlib.util, json, pathlib
+import argparse, datetime, hashlib, importlib.util, json, os, pathlib
 import re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
 REPO_URL = "https://github.com/Oluwacutyp/devon-canary"
-DAY = "today-board-v11-brain-fallback"
+DAY = "today-board-v12-entry"
 SUBMISSION_VERSION = "submission-rehearsal-v1"
 OPERATOR_VERSION = "operator-runbook-v1"
 DEADLINE = "11:59 PM Pacific, Friday 2027-01-01"
@@ -137,7 +137,10 @@ _HEALTH_KEYS = {"ok", "mock", "build_sha", "build_exact",
                 "model_key", "day", "proof", "automation",
                 "brain_contract", "onboarding", "judge_run",
                 "seed", "demo_script", "a11y", "brain",
-                "rehearsal", "operator", "submission", "brain_fallback", "brain_chain"}
+                "rehearsal", "operator", "submission", "entry",
+                "brain_live", "connector_fresh",
+                "connector_fresh_at", "automation_configured",
+                "brain_fallback", "brain_chain"}
 _BEAT_TOTALS = {"live_walk": 15, "demo_evidence": 10,
                 "rehearse": 10}
 
@@ -254,9 +257,20 @@ def _validate_operator(receipt, expected, now=None,
     live_health = health_now if isinstance(health_now, dict) \
         and health_now else health if isinstance(health, dict) \
         else {}
-    if live_health.get("model_key") is not True \
+    if (live_health.get("model_key") is not True
+            or live_health.get("brain_live") is not True) \
             and "brain_not_live" not in blockers:
         problems.append("brain_blocker_missing")
+    if live_health.get("automation_configured") is not True \
+            and not any(b.startswith("proactive_automation")
+                        for b in blockers):
+        problems.append("automation_blocker_missing")
+    if not isinstance(receipt.get("wall_ms"), int) \
+            or isinstance(receipt.get("wall_ms"), bool) \
+            or receipt.get("wall_ms", -1) < 0:
+        problems.append("operator_wall_ms")
+    if "SELF-REPORTED" not in str(receipt.get("honest") or ""):
+        problems.append("operator_honest")
     if isinstance(health_now, dict) and health_now \
             and live_health.get("connector_fresh") is not True \
             and "connector_fresh_call_not_proven" not in blockers:
@@ -424,18 +438,26 @@ def _packet_checks(packet, rehearsal, operator_text, expected,
     overclaim = []
     if re.search(r"(?i)(model key wired|llm[- ]powered|"
                  r"gpt[- ]powered|brain is live|live brain|"
-                 r"brain live|live model)", scrubbed):
+                 r"brain live|live model|live llm|powered by a|"
+                 r"llm brain|ai brain is)", scrubbed):
         overclaim.append("brain_live_dressed")
     if "no model key" not in re.sub(r"\s+", " ", both.lower()):
         overclaim.append("honest_brain_line_missing")
     if re.search(r"(?i)(connector fresh|fresh connector call|"
                  r"cron running|automation recorded|"
-                 r"proactive wake (is )?live)", scrubbed):
+                 r"proactive wake (is )?live|connector is fresh|"
+                 r"automation is running|automation running)", scrubbed):
         overclaim.append("connector_or_cron_dressed")
     if re.search(r"(?i)(\b(we|i) (have )?(submitted|posted)\b|"
                  r"submission complete|posted publicly|"
-                 r"entry submitted)", scrubbed):
+                 r"entry submitted|we'?ve submitted|"
+                 r"we'?ve posted|already submitted)", scrubbed):
         overclaim.append("claimed_posted_or_submitted")
+    m = re.search(r"(?m)^- Tests: (\d+)", packet)
+    add("tests_count_sane", bool(m) and int(m.group(1)) >= 100,
+        "tests count >=100 at packaged head"
+        if m and int(m.group(1)) >= 100
+        else "tests count missing/implausible")
     add("no_overclaim", not overclaim,
         "no brain/connector/cron dressing, no claimed post/submit"
         if not overclaim else ",".join(overclaim))
@@ -540,6 +562,7 @@ def run_rehearsal(expected_build, operator_receipt, packet_text,
         "expected_build": expected,
         "health": {k: (health.get(k) if isinstance(
                         health.get(k), (bool, type(None)))
+                        or health.get(k) == ["gemini", "groq"]
                         or (isinstance(health.get(k), str)
                             and re.fullmatch(
                                 r"[A-Za-z0-9._/-]{0,80}",
@@ -547,8 +570,12 @@ def run_rehearsal(expected_build, operator_receipt, packet_text,
                         else "invalid")
                     for k in ("ok", "mock", "build_sha",
                               "build_exact", "day", "operator",
-                              "submission", "connector",
-                              "model_key")},
+                              "submission", "entry", "connector",
+                              "model_key", "brain", "brain_live",
+                              "connector_fresh",
+                              "connector_fresh_at",
+                              "automation_configured",
+                              "brain_fallback", "brain_chain")},
         "checks": checks,
         "checks_run": len(checks),
         "operator_verdict": operator_verdict,
@@ -630,7 +657,14 @@ def main(argv=None):
         rp = pathlib.Path(a.receipt).resolve()
         inputs = {pathlib.Path(x).resolve() for x in
                   (a.operator_receipt, a.packet, a.rehearsal_doc)}
-        if rp in inputs or root.resolve() in rp.parents:
+        def _same_file(a, b):
+            try:
+                sa, sb = os.stat(a), os.stat(b)
+                return (sa.st_dev, sa.st_ino) == (sb.st_dev, sb.st_ino)
+            except OSError:
+                return False
+        if rp in inputs or root.resolve() in rp.parents \
+                or any(_same_file(rp, x) for x in inputs):
             print("bad_input:receipt would overwrite input/repo",
                   file=sys.stderr)
             return 2

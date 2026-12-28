@@ -18,7 +18,7 @@ import argparse, datetime, hashlib, json, os, re, secrets, sys, time
 import urllib.error, urllib.parse, urllib.request
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
-DAY = "today-board-v11-brain-fallback"
+DAY = "today-board-v12-entry"
 
 
 def _is_local(host):
@@ -73,6 +73,7 @@ def _gate_ok(health, expected):
             and health.get("ok") is True
             and health.get("day") == DAY
             and health.get("brain_contract") == "brain-seam-contract-v1"
+            and health.get("entry") == "entry-readiness-v1"
             and health.get("brain_fallback")
             == "brain-fallback-measurement-v1"
             and health.get("brain_chain") == ["gemini", "groq"]
