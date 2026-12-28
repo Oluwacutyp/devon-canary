@@ -1,7 +1,7 @@
 # Evidence bundle — final compiler + grants hand-step verifier
 
 Prep only. This tool never deploys, posts, submits, or handles
-keys. Health: `day: today-board-v39-doors24`,
+keys. Health: `day: today-board-v40-doors25`,
 `evidence_bundle: evidence-bundle-v1`. In-app: `evidence bundle`
 chat / `state.evidence` (plan only, `bundle_ready: false`,
 `ran_in_app: false`).
@@ -30,7 +30,7 @@ key env. `--checklist` prints the hand steps and runs nothing.
 ## Gate and verdicts
 
 Gate first: live health stamp re-fetched, must equal the expected
-full-40 at `today-board-v39-doors24` with
+full-40 at `today-board-v40-doors25` with
 `evidence-bundle-v1`, else `blocked_build_stamp`, exit 3, zero
 checks. Unreachable is distinct (exit 1). `--offline` checks
 receipts only and can never pass

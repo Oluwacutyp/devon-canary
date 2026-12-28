@@ -13,14 +13,14 @@ REHEARSAL = (ROOT / "docs/SUBMISSION-REHEARSAL.md").read_text()
 def health(**kw):
     h = {"ok": True, "mock": False, "build_sha": HEAD,
          "build_exact": True, "build_stamp": "configured",
-         "day": "today-board-v39-doors24",
+         "day": "today-board-v40-doors25",
          "operator": "operator-runbook-v2-brain-stage",
          "submission": "submission-rehearsal-v2-brain-stage",
          "entry": "entry-readiness-v1",
          "brain_fallback": "brain-fallback-measurement-v1",
          "brain_chain": ["gemini", "groq"],
          "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1",
-        "doors": "doors-v24-coding-design-research-money-health-life",
+        "doors": "doors-v25-coding-design-research-money-health-life",
          "proof": "proof-drawer-v1",
          "automation": "automation-wake-v1",
          "brain_contract": "brain-seam-contract-v1",
@@ -112,14 +112,14 @@ def submission(**kw):
          "base": BASE, "expected_build": HEAD,
          "health": {"ok": True, "mock": False, "build_sha": HEAD,
                     "build_exact": True,
-                    "day": "today-board-v39-doors24",
+                    "day": "today-board-v40-doors25",
                     "operator": "operator-runbook-v2-brain-stage",
                     "submission": "submission-rehearsal-v2-brain-stage",
                     "entry": "entry-readiness-v1",
          "brain_fallback": "brain-fallback-measurement-v1",
          "brain_chain": ["gemini", "groq"],
                     "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1",
-        "doors": "doors-v24-coding-design-research-money-health-life",
+        "doors": "doors-v25-coding-design-research-money-health-life",
                     "connector": "gateway-cached", "model_key": True,
                     "brain": "live_model", "brain_live": True,
                     "connector_fresh": True,
@@ -306,13 +306,13 @@ class EntryReadiness(unittest.TestCase):
 
     def test_health_gate_fields(self):
         src = (ROOT / "app.py").read_text()
-        self.assertIn('"day": "today-board-v39-doors24"', src)
+        self.assertIn('"day": "today-board-v40-doors25"', src)
         self.assertIn('"entry": "entry-readiness-v1"', src)
         for name in ("live_walk", "demo_evidence", "rehearse",
                      "operator", "submission_rehearsal",
                      "entry_readiness"):
             text = (ROOT / "tools" / (name + ".py")).read_text()
-            self.assertIn("today-board-v39-doors24", text, name)
+            self.assertIn("today-board-v40-doors25", text, name)
 
 
 if __name__ == "__main__":
