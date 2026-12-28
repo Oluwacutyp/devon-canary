@@ -181,17 +181,28 @@ def _connector_call(name, fn, retries=1, backoff=0.4):
         except Exception as e:
             last = e
             code = getattr(e, "code", None)
-            transient = isinstance(e, (TimeoutError, ConnectionError,
-                                       OSError)) or code in (429, 500, 502, 503, 504)
-            with _connectors_lock:
-                row["failures"] += 1
-                row["last_error"] = type(e).__name__ + (f":{code}" if code else "")
-                if row["failures"] >= _CIRCUIT_FAILS:
-                    row["state"] = "open"; row["opened_at"] = time.time()
-            if name == "github":
-                globals()["_gateway"] = None  # rediscover next call
-            if name == "groq":
-                _brain_gw["url"] = None; _brain_gw["checked"] = 0.0
+            # Only real dependency ill-health counts: timeout/conn,
+            # 429, 5xx. Guard refusals (ValueError), 404/422 etc. are
+            # caller/shape errors — counting them lets any guest open
+            # the circuit for everyone.
+            transient = not isinstance(e, ValueError) and (
+                code is None or code in (429, 500, 502, 503, 504))
+            if transient:
+                with _connectors_lock:
+                    row["failures"] += 1
+                    row["last_error"] = type(e).__name__ + \
+                        (f":{code}" if code else "")
+                    if row["failures"] >= _CIRCUIT_FAILS:
+                        row["state"] = "open"
+                        row["opened_at"] = time.time()
+                # Gateway invalidation only on connection/auth-shaped
+                # failure, never on 429/404 (discovery stampede).
+                if code in (401, 403) or code is None:
+                    if name == "github":
+                        globals()["_gateway"] = None
+                    if name == "groq" and "_brain_gw" in globals():
+                        _brain_gw["url"] = None
+                        _brain_gw["checked"] = 0.0
             if transient and attempt < retries:
                 if backoff: time.sleep(backoff * (attempt + 1))
                 continue
@@ -1045,7 +1056,7 @@ def brain_gateway():
                 c = d.get("connector") or {}
                 url = c.get("gateway_base_url") or ""
                 host = str(c.get("upstream_host") or "")
-                if d.get("match") == "connected" and url.startswith("http") \
+                if d.get("match") == "connected" and _gateway_url_ok(url) \
                         and (q != "custom_api" or "groq" in host):
                     _brain_gw["url"] = url.rstrip("/")
                     break
@@ -2569,11 +2580,14 @@ def _sandbox_check(code):
     except SyntaxError as e: raise ValueError(f"sandbox code doesn't parse: {e.msg}")
     for node in _ast.walk(tree):
         if isinstance(node, (_ast.Import, _ast.ImportFrom)):
-            mods = [a.name.split(".")[0] for a in node.names] \
+            mods = [a.name for a in node.names] \
                 if isinstance(node, _ast.Import) else \
-                [(node.module or "").split(".")[0]]
+                [(node.module or "")]
             if any(m not in _SANDBOX_IMPORTS for m in mods):
                 raise ValueError("sandbox refuses import: " + ", ".join(mods))
+        if isinstance(node, _ast.Constant) and isinstance(node.value, str) \
+                and re.search(r"\{[^}]*\.[_A-Za-z]", node.value):
+            raise ValueError("sandbox refuses format attribute traversal")
         if isinstance(node, _ast.Attribute) and node.attr.startswith("_"):
             raise ValueError("sandbox refuses private attribute access")
         if isinstance(node, _ast.Name) and node.id in (
@@ -2588,7 +2602,7 @@ allowed = {"math","json","datetime","statistics","re","fractions",
            "decimal","itertools","collections"}
 real_import = builtins.__import__
 def guarded(name, *a, **k):
-    if name.split(".")[0] not in allowed:
+    if name not in allowed:
         raise ImportError("import refused: " + name)
     return real_import(name, *a, **k)
 safe = {n: getattr(builtins, n) for n in
@@ -2598,6 +2612,14 @@ safe = {n: getattr(builtins, n) for n in
          "zip","isinstance","ValueError","TypeError","KeyError",
          "ZeroDivisionError","Exception")}
 safe["__import__"] = guarded
+_budget = [20000]
+_real_print = print
+def _capped_print(*a, **k):
+    text = " ".join(str(x) for x in a)
+    _budget[0] -= len(text)
+    if _budget[0] < 0: raise ValueError("sandbox output limit")
+    _real_print(*a, **k)
+safe["print"] = _capped_print
 env = {"__builtins__": safe}
 exec(payload["code"], env)
 if payload.get("call"):
@@ -2622,6 +2644,8 @@ def sandbox_python(code, call="", arg=None, timeout=4):
                            input=json.dumps({"code": str(code),
                                              "call": call, "arg": arg}),
                            capture_output=True, text=True, timeout=timeout,
+                           env={"PATH": "/usr/bin:/bin",
+                                "PYTHONHASHSEED": "0"},
                            preexec_fn=_limits)
     except subprocess.TimeoutExpired:
         raise ValueError("sandbox timed out — code ran too long")
@@ -2637,20 +2661,22 @@ def _public_url_guard(url):
         raise ValueError("fetch needs a public http(s) URL")
     if u.username or u.password:
         raise ValueError("fetch refused: credentials in URL")
+    if u.port and u.port not in (80, 443):
+        raise ValueError("fetch refused: non-standard port")
     try:
         infos = _socket.getaddrinfo(u.hostname, None)
     except OSError:
         raise ValueError("that host doesn't resolve")
     for info in infos:
         ip = _ip.ip_address(info[4][0])
-        if ip.is_private or ip.is_loopback or ip.is_link_local or \
-                ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+        if not ip.is_global:
             raise ValueError("fetch refused: non-public address")
     return str(url)
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
 def _fetch_once(url, timeout=10):
-    opener = urllib.request.build_opener(_NoRedirect)
+    opener = urllib.request.build_opener(
+        _NoRedirect, urllib.request.ProxyHandler({}))
     req = urllib.request.Request(url, headers={"User-Agent": "Devon/1.0"})
     try:
         with opener.open(req, timeout=timeout) as r:
@@ -2671,8 +2697,10 @@ def tool_fetch_url(url):
                 loc = headers.get("Location") or headers.get("location")
                 if not loc:
                     raise ValueError("fetch redirect without location")
-                cur = _public_url_guard(
-                    urllib.parse.urljoin(cur, loc))
+                nxt = urllib.parse.urljoin(cur, loc)
+                if cur.startswith("https://") and nxt.startswith("http://"):
+                    raise ValueError("fetch refused: https downgrade redirect")
+                cur = _public_url_guard(nxt)
                 continue
             if len(raw_b) > 200_000:
                 raw_b = raw_b[:200_000]
@@ -2847,8 +2875,8 @@ def general_job(me, msg, is_owner):
                                    "status": "deduped",
                                    "ms": round((time.time() - t0) * 1000)})
                     outputs.append(evidence[name]); continue
-                seen_writes.add(sig)
             out = str(registry[tool][1](args))[:2000]
+            if kind == "write": seen_writes.add(sig)
             evidence[name] = out; steps.append(f"✓ {name}")
             outputs.append(out); ok_count += 1
             ledger.append({"step": i + 1, "tool": tool, "status": "ok",
@@ -2863,7 +2891,9 @@ def general_job(me, msg, is_owner):
             # Recovery only for read steps: a failed write is not
             # "recovered" by searching the web about it.
             if _TOOL_META.get(tool, ("read", {}))[0] == "read" \
-                    and tool != "research":
+                    and tool != "research" \
+                    and not re.search(r"refused|unknown tool|must be|"
+                                      r"no output yet", str(e)):
                 try:
                     out = str(tool_research(msg[:120]))[:1500]
                     evidence[name + " (recovery)"] = out
@@ -6542,14 +6572,18 @@ class H(BaseHTTPRequestHandler):
                        "<text x='50' y='68' font-size='54' text-anchor='middle'>D</text></svg>",
                        "image/svg+xml")
         elif path == "/api/health":
-            self._json(200, {"ok": True, "mock": MOCK, **build_stamp(),
+            _arch = architecture_status()
+            self._json(200, {"ok": True, "ready": brain_live() and all(
+                                 c["state"] != "open"
+                                 for c in _arch["connectors"].values()),
+                             "mock": MOCK, **build_stamp(),
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth-v6",
                              "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
-                             "architecture": architecture_status()})
+                             "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}

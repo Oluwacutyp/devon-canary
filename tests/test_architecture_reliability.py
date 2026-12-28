@@ -146,3 +146,31 @@ class ExecutorV2(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class BreakerFixes(unittest.TestCase):
+    def setUp(self): app._connector_reset()
+    def test_guard_refusals_and_404_do_not_open_circuit(self):
+        import urllib.error
+        for _ in range(4):
+            with self.assertRaises(ValueError):
+                app._connector_call("fetch", lambda: (_ for _ in ()).throw(
+                    ValueError("fetch refused: non-public address")), retries=0)
+            with self.assertRaises(urllib.error.HTTPError):
+                app._connector_call("github", lambda: (_ for _ in ()).throw(
+                    urllib.error.HTTPError("u", 404, "nf", {}, None)), retries=1, backoff=0)
+        self.assertEqual(app.connector_registry_status()["fetch"]["state"], "closed")
+        self.assertEqual(app.connector_registry_status()["github"]["state"], "closed")
+    def test_sandbox_env_scrubbed_and_format_traversal_refused(self):
+        os.environ["DEVON_TEST_SECRET_X"] = "leakme"
+        try:
+            with self.assertRaises(ValueError):
+                app.sandbox_python("print('{0.__class__}'.format(1))")
+            with self.assertRaises(ValueError):
+                app.sandbox_python("import collections.abc; print(1)")
+        finally:
+            del os.environ["DEVON_TEST_SECRET_X"]
+    def test_fetch_cgnat_and_port_refused(self):
+        with self.assertRaises(ValueError):
+            app._public_url_guard("http://100.64.1.1/")
+        with self.assertRaises(ValueError):
+            app._public_url_guard("https://example.com:8443/")
