@@ -23,16 +23,16 @@ class Web39(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-deadline+sw-sent3+legguard+noid-canon-v39",SRC)
   self.assertIn("outboxblocked3",SRC)  # sentinel3 fallback
-  self.assertIn("legguard: sentinel on before snapshot",SRC)
+  self.assertIn("guardhold: no guard put lands",SRC)
   self.assertIn("deadline recheck",SRC)
   self.assertIn("noid-canon",SRC)
   self.assertIn("dup append at cap: no phantom drop",SRC)
   self.assertIn("outboxblocked2",SRC)  # sentinel-put fallback
   self.assertIn("blocked get",SRC)  # get-fail fail closed
-  self.assertIn("deadline-aware last-70s",SRC)
+  self.assertIn("deadline-aware last-40s",SRC)
   self.assertIn("drop counted only after write lands",SRC)
-  self.assertIn("const C='devon-v21';",SRC)
-  self.assertIn("_heldAccum>=(_now>_deadline-70000?10000:100000)",SRC)  # cumulative rotating-held cap
+  self.assertIn("const C='devon-v22';",SRC)
+  self.assertIn("_heldAccum>=(_now>_deadline-40000?10000:100000)",SRC)  # cumulative rotating-held cap
   self.assertIn("Math.min(_now-_heldLast,30000)",SRC)  # gap>5s accumulates
   self.assertIn("invisible held must not refresh cap",SRC)
   self.assertIn("capped holder must not refresh cap",SRC)
@@ -46,7 +46,7 @@ class Web39(unittest.TestCase):
   if not node:self.skipTest("node unavailable")
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v21';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v22';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -60,7 +60,7 @@ class Web39(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v21';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v22';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -168,7 +168,7 @@ async function swReady(){return{active:_w}}
  delete _idbStore.outboxblocked;delete _idbStore.outboxblocked2;delete _idbStore.outboxblocked3;
  const _seq=Date.now()*1000;let _w1,_w2;
  _handlers.message({data:{type:"outbox",session:"B",outbox:[{op_id:"b-legit"}],seq:_seq},source:{postMessage:()=>{}},waitUntil:p=>_w1=p});await _w1;
- assert(_idbStore.outbox[0].op_id==="b-legit"&&!_idbStore.outboxblocked,"legguard spent "+JSON.stringify(_idbStore));
+ assert(_idbStore.outbox[0].op_id==="b-legit"&&_idbStore.outboxblocked,"guardhold kept "+JSON.stringify(_idbStore));
  _handlers.message({data:{type:"session",session:"B",seq:_seq},source:{postMessage:()=>{}},waitUntil:p=>_w2=p});await _w2;
  assert(_idbStore.session==="B"&&_idbStore.outbox[0].op_id==="b-legit","session leg no wipe "+JSON.stringify(_idbStore));
 
