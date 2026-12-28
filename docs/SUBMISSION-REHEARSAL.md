@@ -19,7 +19,7 @@ by death/Anu before submitting — named hand steps, never assumed.
   the exact landed main full-40 at submission time; never reuse a
   stale head. Live Sprite must run that head (`DEVON_BUILD_SHA`
   full-40, health `build_exact: true`,
-  `day: today-board-v27-doors13`, `mock: false`) and
+  `day: today-board-v28-doors14`, `mock: false`) and
   `tools/operator.py` must aggregate-pass with `demo_ready: true`
   before record/post/submit. Landed ≠ live.
 - Honest brain: Gemini primary, Groq fallback, both legs required by the operator gate; no model key wired yet, deterministic routing +

@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v13-research-money-health-life")
+                         "doors-v14-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v27-doors13"', src)
-        self.assertIn('"doors-v13-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v28-doors14"', src)
+        self.assertIn('"doors-v14-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -2469,3 +2469,157 @@ class Doors13Breaker(unittest.TestCase):
         self.say("forget task size small")
         life = self.say("my money")["state"]["doors"]["life"]
         self.assertEqual(life["size_counts"], {"small": 1})
+
+class Doors14(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_cashback_lifecycle(self):
+        self.assertEqual(self.say("cashback groceries 5000")["tool"], "money.cashback")
+        self.assertEqual(self.say("cashback groceries 5000")["tool"], "money.dedupe")
+        r = self.say("received cashback groceries 2000")
+        self.assertEqual(r["tool"], "money.cashback_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received cashback groceries 4000")["tool"], "money.refused")
+        self.say("received cashback groceries")
+        self.assertEqual(self.say("cashback groceries 5000")["tool"], "money.cashback")
+        self.say("undo cashback groceries")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["cashback_remaining_total"], 0)
+        self.say("forget cashback groceries")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["cashbacks"], []); self.assertEqual(mm["current"], 100000)
+    def test_research_language(self):
+        self.say("research solar")
+        r = self.say("research solar language es")
+        self.assertEqual(r["tool"], "research.language")
+        self.assertEqual(r["state"]["doors"]["research"]["research_languages"], {"es": 1})
+        self.assertEqual(self.say("research solar language es")["tool"], "research.dedupe")
+        self.say("research solar clear language")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_languages"], {})
+        self.say("undo language")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_languages"], {"es": 1})
+        self.say("forget language es")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_languages"], {})
+    def test_waist(self):
+        self.assertEqual(self.say("waist 84cm")["tool"], "health.waist")
+        self.assertEqual(self.say("waist 84cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("waist 30cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["waist_latest_cm"], 84.0)
+        self.say("undo waist")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["waist_latest_cm"])
+    def test_task_impact(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha impact high")["tool"], "life.task_impact")
+        self.say("task beta impact high")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["impact_counts"], {"high": 2})
+        self.assertTrue(any("high impact first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear impact")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["impact_counts"], {"high": 1})
+        self.say("undo task impact alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["impact_counts"], {"high": 2})
+        self.say("forget impact high")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["impact_counts"], {})
+    def test_rule_guards_doors14(self):
+        self.say("never cashback")
+        self.assertEqual(self.say("cashback groceries 5000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm cashback cashback groceries 5000")["tool"], "money.cashback")
+        self.say("never received")
+        self.assertEqual(self.say("received cashback groceries")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received cashback groceries")["tool"], "money.cashback_received")
+        self.say("research solar"); self.say("never language")
+        self.assertEqual(self.say("research solar language es")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm language research solar language es")["tool"], "research.language")
+        self.say("never waist")
+        self.assertEqual(self.say("waist 84cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm waist waist 84cm")["tool"], "health.waist")
+        self.say("add task alpha"); self.say("never impact")
+        self.assertEqual(self.say("task alpha impact high")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm impact task alpha impact high")["tool"], "life.task_impact")
+    def test_sanitize_doors14_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "waist", "text": "waist 84cm", "value": 85, "id": "abcd1234"},
+                       {"kind": "waist", "text": "waist 84cm", "value": 84, "id": "abcd5678"},
+                       {"kind": "waist", "text": "waist 84cm", "value": 84, "id": "abcd9012"}],
+            "money": [{"kind": "cashback", "label": "groceries", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "cashback", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "language": "xx", "sources": []}],
+            "tasks": [{"text": "alpha", "impact": "huge"}, {"text": "beta", "impact": "high"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["cashbacks"]), 1)
+        self.assertEqual(mm["cashbacks"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["language"], "")
+        self.assertEqual(me["tasks"][0]["impact"], ""); self.assertEqual(me["tasks"][1]["impact"], "high")
+    def test_compound_doors14_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("cashback groceries 5000 and expense x 5", "cashback groceries",
+                    "research solar language xx", "research solar language es and cancel it",
+                    "waist 84cm and slept 5 hours", "task alpha impact huge",
+                    "task alpha impact high tomorrow", "received cashback groceries tomorrow"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_cashback_guard(self):
+        self.say("cashback groceries 5000"); self.say("never cashback")
+        self.assertEqual(self.say("drop cashback groceries")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm cashback drop cashback groceries")["tool"], "money.cashback_drop")
+        self.say("undo cashback")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["cashback_remaining_total"], 5000)
+
+class Doors14Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_forget_amount_qualified_no_overreach(self):
+        self.say("cashback groceries 5000"); self.say("received cashback groceries")
+        self.say("cashback groceries 3000"); self.say("received cashback groceries 1000")
+        self.say("forget cashback groceries 5000")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["current"], 101000)
+        self.assertEqual(mm["cashbacks"][0]["remaining"], 2000)
+        self.say("undo received cashback groceries")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 100000)
+    def test_forget_after_drop_and_received_form(self):
+        self.say("cashback groceries 5000"); self.say("received cashback groceries 2000")
+        self.say("drop cashback groceries"); self.say("forget cashback groceries 5000")
+        self.say("undo cashback groceries")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["cashbacks"], []); self.assertEqual(mm["current"], 100000)
+        self.say("cashback market 3000"); self.say("received cashback market 1000")
+        self.say("forget received cashback market")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["cashbacks"], []); self.assertEqual(mm["current"], 100000)
+    def test_decimal_waist_and_muscle(self):
+        self.assertEqual(self.say("waist 84.5cm")["tool"], "health.waist")
+        self.assertEqual(self.say("muscle mass 32.5kg")["tool"], "health.muscle_mass")
+        self.say("forget waist 84.5")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["waist_latest_cm"])
+    def test_never_clear_and_cross_door_verbs(self):
+        self.say("research solar"); self.say("research solar language es")
+        self.say("add task alpha"); self.say("task alpha impact high")
+        self.say("never clear")
+        self.assertEqual(self.say("research solar clear language")["tool"], "rules.blocked")
+        self.assertEqual(self.say("task alpha clear impact")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm language research solar clear language")["tool"], "research.language")
+    def test_confirm_deadlock_and_value_undo(self):
+        self.say("add task alpha"); self.say("never task"); self.say("never impact")
+        self.assertEqual(self.say("confirm impact task alpha impact high")["tool"], "life.task_impact")
+        self.say("research solar"); self.say("research solar language es")
+        self.say("undo language es")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_languages"], {})
+        self.say("undo impact high")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["impact_counts"], {})
+    def test_sanitize_dup_active_and_reserved(self):
+        me = app._sanitize_me({"money": [
+            {"kind": "cashback", "label": "groceries", "amount": 5000, "id": "abcd1234"},
+            {"kind": "cashback", "label": "groceries", "amount": 5000, "id": "abcd5678"},
+            {"kind": "cashback", "label": "apikey", "amount": 100, "id": "abcd9012"},
+            {"kind": "cashback", "label": "received", "amount": 100, "id": "abcd3456"}],
+            "health": [{"kind": "waist", "text": "waist 84cm", "value": 84, "unit": "secret token", "date": "diagnosis", "id": "abcd1234"},
+                       {"kind": "waist", "text": "waist 85cm", "value": 85, "id": "abcd1234"}]}, "guest:x")
+        self.assertEqual(len(me["money"]), 1)
+        self.assertEqual(me["health"][1]["id"], ""); self.assertEqual(me["health"][0]["unit"], "")
+        self.assertEqual(me["health"][0]["date"], "")
+        self.assertEqual(self.say("cashback apikey 100")["tool"], "money.refused")

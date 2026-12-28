@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v27 doors13)
+# Doors — research / money / health / life-day (v28 doors14)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v27-doors13`,
-`doors: doors-v13-research-money-health-life`. State: `state.doors`,
+`day: today-board-v28-doors14`,
+`doors: doors-v14-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -326,3 +326,23 @@ only size counts, small-ready-first next move. Rule splits
 refund/received/drop, audience/research, muscle/health, size/task;
 compound/question/negation/subject/future/malformed guards;
 help/weekly/my-money/my-health readbacks updated.
+
+## Doors14 increments
+
+Money cashback lifecycle: `cashback groceries 5000`,
+`received cashback groceries [amt]` (partial allowed, income logged
+once, over-receive refused, fully-received dedupe, renewal after
+full receipt), `drop/cancel/remove cashback`; not cash until
+received, seed excluded, chase-cashback next move, pending-under-
+floor conflict, undo/forget purge income by exact income_id.
+Research language: `research X language en|es|fr|de|pt|ar|hi|yo`,
+`clear language`, pending+sourced (inherited by sourced row),
+`research_languages` counts, still
+`research_unavailable_no_source_door` unless sourced, never faked.
+Health waist: `waist 84cm`, 40-200cm, latest + 48h avg, same-day
+exact dedupe, tracking not diagnosis. Life task impact:
+`task alpha impact low|medium|high`, `clear impact`, ready-only
+impact counts, high-ready-first next move. Rule splits
+cashback/received/drop, language/research, waist/health,
+impact/task; compound/question/negation/subject/future/malformed
+guards; help/weekly/my-money/my-health readbacks updated.
