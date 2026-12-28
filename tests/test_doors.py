@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v21-coding-design-research-money-health-life")
+                         "doors-v22-coding-design-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v36-doors21"', src)
-        self.assertIn('"doors-v21-coding-design-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v37-doors22"', src)
+        self.assertIn('"doors-v22-coding-design-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -4490,3 +4490,153 @@ class Doors21Breaker6(unittest.TestCase):
         self.assertEqual(self.say("confirm clear task alpha pace slow")["tool"], "rules.blocked")
         self.say("confirm pace task alpha pace slow")
         self.assertEqual(self.say("confirm clear task alpha clear pace")["tool"], "life.task_pace")
+
+
+class Doors22(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_commission_lifecycle(self):
+        self.assertEqual(self.say("commission travel 20000")["tool"], "money.commission")
+        self.assertEqual(self.say("commission travel 20000")["tool"], "money.dedupe")
+        r = self.say("received commission travel 2000")
+        self.assertEqual(r["tool"], "money.commission_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 102000)
+        self.assertEqual(self.say("received commission travel 19000")["tool"], "money.refused")
+        self.say("received commission travel")
+        self.assertEqual(self.say("received commission travel")["tool"], "money.dedupe")
+        self.assertEqual(self.say("commission travel 20000")["tool"], "money.commission")
+        self.say("undo commission travel")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["commission_remaining_total"], 0)
+        self.say("forget commission travel")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["commissions"], []); self.assertEqual(mm["current"], 100000)
+    def test_commission_chase_and_floor_conflict(self):
+        self.say("money floor 150000"); self.say("commission travel 20000")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertTrue(any("chase commission travel" in m["move"] for m in life["next_moves"]))
+        self.assertTrue(any("commission pending while under floor" in c for c in life["conflicts"]))
+    def test_research_recency(self):
+        self.say("research solar")
+        r = self.say("research solar recency any")
+        self.assertEqual(r["tool"], "research.recency")
+        self.assertIn("research_unavailable_no_source_door", r["reply"])
+        self.assertEqual(r["state"]["doors"]["research"]["research_recencies"], {"any": 1})
+        self.assertEqual(self.say("research solar recency any")["tool"], "research.dedupe")
+        self.say("research solar clear recency")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_recencies"], {})
+        self.say("undo recency")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_recencies"], {"any": 1})
+        self.say("research solar recency clear")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_recencies"], {})
+        self.say("undo recency any")
+        self.say("forget recency any")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_recencies"], {})
+    def test_recency_sourced_inheritance_no_owner_collision(self):
+        me = app._sanitize_me({"research": [{"query": "solar", "status": "research_unavailable_no_source_door", "recency": "classic", "sources": []}]}, "owner")
+        qh = hashlib.sha256(b"quote").hexdigest()
+        row = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t", "quote_hash": qh}], "c")
+        self.assertEqual(row["recency"], "classic")
+        self.assertEqual(me["scope_id"], app.h("owner")[:16])
+        row2 = app.record_research_result(me, "solar", [{"url": "https://x.example", "title": "X", "fetched_at": "t2", "quote_hash": qh}], "c2")
+        self.assertEqual(row2["recency"], "classic")
+    def test_wrist(self):
+        self.assertEqual(self.say("wrist 18cm")["tool"], "health.wrist")
+        self.assertEqual(self.say("wrist 18cm")["tool"], "health.dedupe")
+        self.assertEqual(self.say("wrist 18.5cm")["tool"], "health.wrist")
+        self.assertEqual(self.say("wrist 8cm")["tool"], "health.refused")
+        self.assertEqual(self.say("wrist 30cm")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["wrist_latest_cm"], 18.5); self.assertEqual(h["wrist_avg_recent_cm"], 18.2)
+        self.say("undo wrist 18.5")
+        self.assertEqual(self.say("my health")["state"]["doors"]["health"]["wrist_latest_cm"], 18.0)
+        self.say("forget wrist")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["wrist_latest_cm"])
+    def test_task_focus(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha focus deep")["tool"], "life.task_focus")
+        self.say("task beta focus admin")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["focus_counts"], {"deep": 1, "admin": 1})
+        self.assertTrue(any("deep focus first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear focus")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["focus_counts"], {"admin": 1})
+        self.say("undo task focus alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["focus_counts"], {"deep": 1, "admin": 1})
+        self.say("forget focus deep")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["focus_counts"], {"admin": 1})
+    def test_rule_guards_doors22(self):
+        self.say("never commission")
+        self.assertEqual(self.say("commission travel 20000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm commission commission travel 20000")["tool"], "money.commission")
+        self.say("never received")
+        self.assertEqual(self.say("received commission travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received commission travel")["tool"], "money.commission_received")
+        self.say("research solar"); self.say("never recency")
+        self.assertEqual(self.say("research solar recency any")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm recency research solar recency any")["tool"], "research.recency")
+        self.say("never wrist")
+        self.assertEqual(self.say("wrist 18cm")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm wrist wrist 18cm")["tool"], "health.wrist")
+        self.say("add task alpha"); self.say("never focus")
+        self.assertEqual(self.say("task alpha focus deep")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm focus task alpha focus deep")["tool"], "life.task_focus")
+    def test_sanitize_doors22_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "wrist", "text": "wrist 18cm", "value": 19, "id": "abcd1234"},
+                       {"kind": "wrist", "text": "wrist 18cm", "value": 18, "id": "abcd5678"},
+                       {"kind": "wrist", "text": "wrist 18cm", "value": 18, "id": "abcd9012"},
+                       {"kind": "wrist", "text": "wrist 8cm", "value": 8, "id": "abcd3456"}],
+            "money": [{"kind": "commission", "label": "travel ", "amount": 5000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "commission", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "recency": "huge", "sources": []}],
+            "tasks": [{"text": "alpha", "focus": "huge"}, {"text": "beta", "focus": "deep"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["commissions"]), 1)
+        self.assertEqual(mm["commissions"][0]["label"], "travel")
+        self.assertEqual(mm["commissions"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["recency"], "")
+        self.assertEqual(me["tasks"][0]["focus"], ""); self.assertEqual(me["tasks"][1]["focus"], "deep")
+    def test_compound_doors22_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("commission travel 20000 and expense x 5", "commission travel",
+                    "research solar recency huge", "research solar recency any and cancel it",
+                    "wrist 18cm and slept 5 hours", "task alpha focus huge",
+                    "task alpha focus deep tomorrow", "received commission travel tomorrow",
+                    "wrist 18.55cm", "wrist 18.5cm tomorrow", "she wrist 18cm",
+                    "research solar not recency any", "task alpha not focus deep",
+                    "commission travel 20000?", "research solar recency any?"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_commission_guard(self):
+        self.say("commission travel 20000"); self.say("never commission")
+        self.assertEqual(self.say("drop commission travel")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm commission drop commission travel")["tool"], "money.commission_drop")
+        self.say("undo commission")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["commission_remaining_total"], 20000)
+
+
+
+
+class Doors22Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_stipend_persists_and_commission_royalty_label_refused(self):
+        self.assertEqual(self.say("stipend travel 12000")["tool"], "money.stipend")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["stipend_remaining_total"], 12000)
+        self.assertEqual(self.say("received stipend travel 1000")["tool"], "money.stipend_received")
+        self.assertEqual(self.say("commission royalty 5000")["tool"], "money.refused")
+        self.assertEqual(self.say("commission travel royalty 5000")["tool"], "money.refused")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["commissions"], [])
+    def test_forget_received_commission(self):
+        self.say("commission market 12000"); self.say("received commission market 1000")
+        r = self.say("forget received commission market")
+        self.assertEqual(r["tool"], "memory.forget")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["commissions"], []); self.assertEqual(mm["current"], 100000)
+    def test_confirm_health_wrist(self):
+        self.say("never health")
+        self.assertEqual(self.say("confirm health wrist 18cm")["tool"], "health.wrist")
