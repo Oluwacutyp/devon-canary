@@ -42,7 +42,7 @@ console.log("helpers-ok");"""
  def test_focus_away(self):
   self.assertIn("const aw=awayWatch(b)",app.HTML)
   self.assertIn("const aw=awayWatch(sv)",app.HTML)
-  self.assertIn("if(aw.away)return",app.HTML)
+  self.assertIn("if(aw.away){const lo=aw.lastOther",app.HTML)
  def test_hero_touched_and_refused(self):
   self.assertIn('e.target.dataset.touched="1"',app.HTML)
   self.assertIn("!refused&&(!hv||(!hj.dataset.touched",app.HTML)

@@ -45,7 +45,7 @@ console.log("helpers-ok");"""
   self.assertIn("saving again will not duplicate it",app.HTML)
  def test_hero_accept_only(self):
   self.assertIn("const r=await send(v)",app.HTML)
-  self.assertIn("if(r&&hj.value.trim()===v)delete hj.dataset.touched",app.HTML)
+  self.assertIn("if(r&&hj.value.trim()===v&&(hj.dataset.touchedSeq||\"0\")===seq0)delete hj.dataset.touched",app.HTML)
  def test_health_v11(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
   self.assertIn("compend-oneshot+reconcile-verify+hero-accept-v11",src)
