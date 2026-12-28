@@ -7,7 +7,7 @@ import app
 class ThinkingSeam(unittest.TestCase):
     def test_wait_row_settled_in_place_exactly_once(self):
         h = app.HTML
-        self.assertIn("function startThinking()", h)
+        self.assertIn("function startThinking(turnId)", h)
         self.assertIn("row.dataset.settled", h)
         self.assertIn("wait.settle(d.reply,d.suggestions,d.thinking)", h)
         self.assertIn("wait.fail(", h)
@@ -20,12 +20,12 @@ class CallSeam(unittest.TestCase):
     def test_call_state_machine(self):
         h = app.HTML
         for ph in ("connecting", "greeting", "listening", "thinking",
-                   "speaking", "muted", "error", "idle"):
+                   "speaking", "muted", "ended"):
             self.assertIn('setPhase("%s")' % ph, h)
         self.assertIn("callGen++", h)  # stale async turns cannot resurrect
     def test_mic_fail_closes_call(self):
         h = app.HTML
-        self.assertIn('callOn=false;setPhase("error")', h)
+        self.assertIn('callOn=false;setPhase("ended")', h)
         self.assertIn('callEl.classList.remove("open")', h)
     def test_greeting_before_listen_no_overlap(self):
         h = app.HTML
@@ -34,7 +34,7 @@ class CallSeam(unittest.TestCase):
     def test_recog_stall_watchdog_and_restart(self):
         h = app.HTML
         self.assertIn("recogWatch=setTimeout", h)
-        self.assertIn("recogRetries>3", h)
+        self.assertIn("recogRetries<1", h)
         self.assertIn("r.onend=", h)
     def test_mute_stops_capture_unmute_only_when_safe(self):
         h = app.HTML

@@ -39,7 +39,7 @@ class WebConstitution(unittest.TestCase):
     def test_health_advertises_web_surface(self):
         src = open(os.path.join(os.path.dirname(os.path.dirname(
             os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact-v2"', src)
+        self.assertIn('"web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races-v3"', src)
 
     def test_no_fake_scene_claims(self):
         # thinking/call/artifact seams are Merlin's lane; UI must not claim them done
