@@ -17,7 +17,7 @@ global.navigator={}; // no Web Locks: bakery path
 class Web31(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31",SRC)
-  self.assertIn("const C='devon-v20';",SRC)
+  self.assertIn("const C='devon-v21';",SRC)
   self.assertIn("d.seq<=_now-30000000",SRC)  # exactly-30s replay rejected
   self.assertIn("_heldSeen",SRC);self.assertIn("_sunset_tmp_anchors",SRC)
   self.assertIn("_sunset_independent_twins",SRC)
