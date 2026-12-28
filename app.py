@@ -6186,6 +6186,48 @@ body.light .tabbtn{color:#4338ca}
  .msg{max-width:94%}
  #send{padding:8px 10px}
 }
+
+/* grid-proportions-v1: owner 08:59 — keep purple Devon identity/cards/glow,
+   fix only grid proportions: oversized/stretched cells, gaps, padding.
+   ChatGPT compared for spacing proportions only. Equal auto-fit cells,
+   align-items:start (no tall stretch), composer textarea full row with
+   controls balanced under it, one-row chip grid, compact foot row. */
+.chathead{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px;margin-bottom:8px}
+.chathead h2{text-align:center;margin:0}
+#chat{gap:10px;padding:8px 2px}
+.msg{max-width:min(88%,640px);padding:11px 14px}
+.suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
+.suggest{min-height:40px;height:auto;padding:8px 10px;text-align:center;line-height:1.3}
+.chips{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:6px;overflow-x:auto;margin:8px 0 0;padding-bottom:2px;scrollbar-width:none}
+.chip{min-height:36px;padding:6px 10px;font-size:12px;line-height:1.25;text-align:center}
+.bar{display:grid;grid-template-columns:40px 40px 40px 40px minmax(0,1fr) auto;grid-template-areas:"q q q q q q" "attach mic call tts . send";gap:6px;align-items:center;margin-top:8px;padding:8px;border-radius:20px;background:rgba(139,92,246,.12);border:1px solid rgba(196,181,253,.45)}
+#q{grid-area:q;width:100%;min-width:0;min-height:44px;height:44px;max-height:120px;padding:10px 12px;border-radius:14px}
+#attachbtn{grid-area:attach}#mic{grid-area:mic}#callbtn{grid-area:call}#ttsbtn{grid-area:tts}
+#send{grid-area:send;min-height:40px;height:40px;padding:8px 16px}
+.vbtn{width:40px;height:40px;min-width:40px;min-height:40px}
+.chatfoot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;margin-top:6px}
+.chatfoot .muted{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+.chatfoot .mini{min-height:36px;padding:5px 10px;font-size:12px}
+.msgactions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.msgactions .mini{min-height:36px;padding:6px 4px;font-size:12px;white-space:nowrap}
+details.think summary{min-height:36px;padding:5px 11px}
+.doors{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
+.door{height:auto;padding:14px}
+.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:start}
+.proof button{height:auto;padding:12px}
+.arc{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;align-items:start}
+.arc button{height:auto;min-height:40px;padding:8px 10px}
+.setgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:start}
+body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
+@media(max-width:600px){
+ .chathead{grid-template-columns:auto auto auto;justify-content:space-between}
+ .msg{max-width:94%}
+ .doors{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+ .door{padding:12px}
+ .proof{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+ .arc{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+ .bar{grid-template-columns:40px 40px 40px 40px minmax(0,1fr) auto;padding:7px}
+}
 </style></head><body>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -6292,9 +6334,9 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button id="ttsbtn" class="vbtn on" type="button" title="Devon speaks replies" aria-label="Toggle spoken replies">🔊</button>
 <button id="send" type="button">Send →</button>
 </div>
-<p class="muted"><span id="brain"></span> · <span id="qcount">0/2000</span></p>
-<div class="rowbtns"><button class="mini" id="exportchat" type="button">Export this chat (.md)</button>
-<button class="mini" id="clearbtn" type="button">Clear composer draft</button></div>
+<div class="chatfoot"><p class="muted"><span id="brain"></span> · <span id="qcount">0/2000</span></p>
+<button class="mini" id="exportchat" type="button">Export (.md)</button>
+<button class="mini" id="clearbtn" type="button">Clear draft</button></div>
 </div></div>
 </section>
 </section>
@@ -6838,7 +6880,7 @@ function speak(text){const gen=++speakGen;return new Promise(done=>{
   u.onend=u.onerror=next;speechSynthesis.speak(u)};
  next();setTimeout(fin,Math.min(90000,2500+t.length*90))})}
 function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.actions="1";
-  const row=document.createElement("div");row.className="rowbtns";
+  const row=document.createElement("div");row.className="rowbtns msgactions";
   const b=document.createElement("button");b.type="button";b.className="mini";b.textContent="🔊 Hear it";
   b.onclick=()=>{ttsOn=true;paintTts();speak(text)};row.appendChild(b);
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
@@ -7035,7 +7077,7 @@ document.getElementById("callmute").onclick=e=>{if(!callOn)return;
  else if(callPhase==="muted"||listenPending){listenPending=false;listen()}};
 q.value=localStorage.getItem("devon-draft")||"";
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
- q.style.height="40px";q.style.height=Math.min(120,Math.max(40,q.scrollHeight))+"px";
+ q.style.height="44px";q.style.height=Math.min(120,Math.max(44,q.scrollHeight))+"px";
  localStorage.setItem("devon-draft",q.value)}
 q.addEventListener("input",qPaint);qPaint();
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e)){e.preventDefault();return}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
@@ -7835,7 +7877,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12",
                              "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
