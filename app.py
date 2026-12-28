@@ -1506,7 +1506,13 @@ def extract_suggestions(reply):
         if t and t.lower() not in [o.lower() for o in opts]: opts.append(t)
     if len(opts)<2: return reply,[]
     drop={i for i,_ in run}
-    display="\n".join(l for i,l in enumerate(lines) if i not in drop).strip()
+    kept=[l for i,l in enumerate(lines) if i not in drop]
+    dedup=[]
+    for l in kept:  # brain sometimes repeats the lead-in line
+        if l.strip() and dedup and dedup[-1].strip()==l.strip(): continue
+        if not l.strip() and dedup and not dedup[-1].strip(): continue
+        dedup.append(l)
+    display="\n".join(dedup).strip()
     return display,opts
 
 def chat(message, session="", owner_key="", idem=""):
