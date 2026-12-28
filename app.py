@@ -368,8 +368,9 @@ def gh(path):
         raw = r.read(1_000_001)
     if len(raw) > 1_000_000:
         raise RuntimeError("connector response too large")
-    globals()["_connector_fresh_at"] = _stamp() if "_stamp" in globals() else "fresh"
-    return json.loads(raw.decode("utf-8"))
+    data = json.loads(raw.decode("utf-8"))  # garbage-200 is not fresh
+    globals()["_connector_fresh_at"] = _stamp()
+    return data
 
 def gh_req(method, path, payload=None):
     """Write through the Sprites gateway (credential attached there)."""
@@ -1036,7 +1037,7 @@ _IDENTITY_PATTERNS = [
 def _fact_text(f):
     t = f.get("text","") if isinstance(f, dict) else f
     t = t if isinstance(t, str) else ""
-    return "[secret-shaped legacy fact redacted]" if _secret_shaped(t) else t
+    return "[secret-shaped legacy fact redacted]" if _safe_text(t)=="[redacted]" else t
 def _fact_row(f):
     if isinstance(f, dict):
         return {"text": _fact_text(f),
@@ -1058,16 +1059,17 @@ def _memory_surface(me):
     ident = me.get("identity"); ident = ident if isinstance(ident, dict) else {}
     hist = me.get("fact_history"); hist = hist if isinstance(hist, list) else []
     return {"identity": [{"field": k,
-                           "value": ("[redacted]" if _secret_shaped(str(v))
-                                     else v),
+                           "value": _safe_text(str(v)),
                            "since": since.get(k,"") if isinstance(
                                since.get(k), str) else "",
                            "source": "taught"}
                           for k, v in sorted(ident.items())
                           if isinstance(k, str) and isinstance(v, str)],
             "facts": [_fact_row(f) for f in _fact_list(me) if _fact_text(f)],
-            "history": [{"field": x.get("field"), "was": x.get("was"),
-                         "now": x.get("now"), "t": x.get("t","")}
+            "history": [{"field": x.get("field"),
+                         "was": _safe_text(str(x.get("was",""))),
+                         "now": _safe_text(str(x.get("now",""))),
+                         "t": x.get("t","")}
                         for x in hist if isinstance(x, dict)][-20:]}
 def _memory_text(me):
     surf = _memory_surface(me); lines = []
@@ -1088,7 +1090,23 @@ def _memory_text(me):
 
 def _safe_text(v):
     t = v if isinstance(v, str) else ""
-    return "[redacted]" if _secret_shaped(t) else t
+    secrets_now = [CANARY, OWNER_KEY,
+                   os.environ.get("DEVON_RECEIPT_KEY", ""),
+                   os.environ.get("OPENAI_API_KEY", ""),
+                   os.environ.get("ANTHROPIC_API_KEY", ""),
+                   os.environ.get("GEMINI_API_KEY", "")]
+    if _secret_shaped(t) or any(x and x in t for x in secrets_now):
+        return "[redacted]"
+    return t
+def _safe_rows(rows):
+    return [{**r, "text": _safe_text(r.get("text", ""))}
+            if isinstance(r, dict) else r for r in rows]
+def _safe_chat(rows):
+    return [{**r, "you": _safe_text(r.get("you", "")),
+             "devon": _safe_text(r.get("devon", ""))}
+            if isinstance(r, dict) else r for r in rows]
+def _safe_identity(ident):
+    return {k: _safe_text(v) for k, v in (ident or {}).items()}
 def _sanitize_me(me, scope=""):
     if not isinstance(me, dict): me = _blank()
     for k, v in _blank().items(): me.setdefault(k, v)
@@ -1134,9 +1152,23 @@ def _sanitize_me(me, scope=""):
                  and not isinstance(wakes, bool) else 0,
                  "snapshot": day.get("snapshot")
                  if isinstance(day.get("snapshot"), dict) else {}}
-    if not isinstance(me.get("receipt_seq"), int) or \
-            isinstance(me.get("receipt_seq"), bool):
-        me["receipt_seq"] = len(me["receipts"])
+    _seqs = [r["seq"] for r in me["receipts"]
+             if isinstance(r.get("seq"), int)
+             and not isinstance(r.get("seq"), bool)]
+    _stored = me.get("receipt_seq")
+    me["receipt_seq"] = max(
+        _stored if isinstance(_stored, int)
+        and not isinstance(_stored, bool) and 0 <= _stored <= 10**9
+        else 0, max(_seqs, default=0))
+    if scope: me["scope_id"] = h(scope)[:16]
+    elif not isinstance(me.get("scope_id"), str): me["scope_id"] = ""
+    _pruned = me.get("receipt_pruned_seqs")
+    me["receipt_pruned_seqs"] = sorted(
+        {x for x in _pruned if isinstance(x, int)
+         and not isinstance(x, bool) and 0 < x <= 10**9})[:5000] \
+        if isinstance(_pruned, list) else []
+    if not isinstance(me.get("receipt_pruned_sig"), str):
+        me["receipt_pruned_sig"] = ""
     tools = me.get("tools")
     clean_tools, seen_slugs = [], set()
     if isinstance(tools, list):
@@ -1202,7 +1234,33 @@ def _sanitize_me(me, scope=""):
 def _rows(me, key):
     v = me.get(key)
     return v if isinstance(v, list) else []
-def _add_receipt(me, action, detail, undo=None):
+def _receipt_hmac_ok(r):
+    if not isinstance(r, dict) or not isinstance(r.get("hash"), str):
+        return False
+    core = {k: v for k, v in r.items() if k != "hash"}
+    return hmac.compare_digest(sign(core), r["hash"])
+def _undone_seqs(me):
+    return {r.get('undoes_seq') for r in _rows(me,'receipts')
+            if isinstance(r,dict) and r.get('action')=='undo'
+            and isinstance(r.get('undoes_seq'),int)
+            and _receipt_hmac_ok(r)}
+def _authorize_prune(me, seqs):
+    """Authorized receipt removal (forget purge / cap eviction):
+    signed pruned-seq set, so privacy purge != tamper deletion."""
+    cur = set(me.get("receipt_pruned_seqs") or [])
+    cur |= {x for x in seqs if isinstance(x, int)
+            and not isinstance(x, bool)}
+    me["receipt_pruned_seqs"] = sorted(cur)[:5000]
+    me["receipt_pruned_sig"] = sign(
+        {"pruned": me["receipt_pruned_seqs"],
+         "scope_id": me.get("scope_id", "")})
+def _pruned_authorized(me):
+    seqs = me.get("receipt_pruned_seqs") or []
+    if not seqs: return set()
+    want = sign({"pruned": seqs, "scope_id": me.get("scope_id", "")})
+    return set(seqs) if hmac.compare_digest(
+        want, str(me.get("receipt_pruned_sig", ""))) else set()
+def _add_receipt(me, action, detail, undo=None, undoes_seq=None):
     """Execution receipt strip: hash-chained, own-scope, undo where the
     existing tool can really reverse. Detail is secret-guarded."""
     detail = str(detail)[:200]
@@ -1210,10 +1268,12 @@ def _add_receipt(me, action, detail, undo=None):
     rows = _rows(me, "receipts")
     me["receipt_seq"] = int(me.get("receipt_seq", len(rows))) + 1
     core = {"seq": me["receipt_seq"], "t": _stamp(), "action": action,
+            "scope_id": me.get("scope_id", ""),
             "detail": detail, "undoable": bool(undo),
             "prev": rows[-1].get("hash", "GENESIS") if rows
                     and isinstance(rows[-1], dict) else "GENESIS"}
     if undo: core["undo"] = undo
+    if undoes_seq is not None: core["undoes_seq"] = undoes_seq
     rec = {**core, "hash": sign(core)}
     rows = rows + [rec]
     if len(rows) > 500:
@@ -1222,19 +1282,175 @@ def _add_receipt(me, action, detail, undo=None):
         rows = sorted(undoable + rest[-(500 - len(undoable)):],
                       key=lambda r: r.get("seq", 0)) \
             if len(undoable) < 500 else undoable[-500:]
+        _kept = {id(r) for r in rows}
+        _authorize_prune(me, [r.get("seq") for r in
+                              _rows(me, "receipts") + [rec]
+                              if id(r) not in _kept])
     me["receipts"] = rows
     return rec
 def _receipt_strip(me):
     all_rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)]
     rows = all_rows[-8:]
+    undone = _undone_seqs(me)
     latest = next((r.get("seq") for r in reversed(all_rows)
-                   if isinstance(r.get("undo"), dict)), None)
+                   if isinstance(r.get("undo"), dict)
+                   and r.get("seq") not in undone), None)
     return [{"seq": r.get("seq"), "t": r.get("t", ""),
              "action": r.get("action", ""),
              "detail": _safe_text(r.get("detail", "")),
-             "undoable": isinstance(r.get("undo"), dict),
+             "undoable": isinstance(r.get("undo"), dict)
+             and r.get("seq") not in undone and _receipt_hmac_ok(r),
              "latest_undoable": r.get("seq") == latest,
              "hash": str(r.get("hash", ""))[:12]} for r in rows]
+
+
+# ---- Proof drawer (beat 5: proof underneath, not the face) ----------
+def _receipt_chain_status(me):
+    """Verify own-scope strip: HMAC, scope binding, seq monotonic,
+    continuity. Deletion/rollback breaks validity unless the missing
+    seqs are in the signed authorized-prune set (forget/eviction).
+    Residual: resetting receipt_seq + deleting tail together is
+    undetectable without an external anchor — named, not hidden."""
+    rows=[r for r in _rows(me,"receipts") if isinstance(r,dict)]
+    broken=[]; gaps=0; prev_hash=None; prev_seq=None; legacy=0
+    scope_id=me.get("scope_id","")
+    for r in rows:
+        seq=r.get("seq")
+        ok=isinstance(seq,int) and not isinstance(seq,bool) \
+            and _receipt_hmac_ok(r)
+        if "scope_id" not in r: legacy+=1
+        elif scope_id and r.get("scope_id")!=scope_id: ok=False
+        if prev_seq is not None and isinstance(seq,int) and seq<=prev_seq:
+            ok=False
+        if prev_hash is not None and r.get("prev")!=prev_hash:
+            gaps+=1
+        if not ok: broken.append(seq if isinstance(seq,int) else "?")
+        prev_hash=r.get("hash"); prev_seq=seq if isinstance(seq,int) else prev_seq
+    present={r["seq"] for r in rows if isinstance(r.get("seq"),int)}
+    receipt_seq=me.get("receipt_seq") if isinstance(
+        me.get("receipt_seq"),int) else 0
+    authorized=_pruned_authorized(me)
+    missing=sorted(set(range(1,receipt_seq+1))-present) \
+        if 0<receipt_seq<=100000 else []
+    unauthorized=[x for x in missing if x not in authorized]
+    head_seq=rows[-1].get("seq") if rows else None
+    continuity_ok=not unauthorized and (
+        head_seq==receipt_seq or receipt_seq==0
+        or all(x in authorized for x in
+               range((head_seq or 0)+1,receipt_seq+1)))
+    if rows and rows[0].get("prev")!="GENESIS" and not (
+            isinstance(rows[0].get("seq"),int)
+            and all(x in authorized
+                    for x in range(1,rows[0]["seq"]))):
+        continuity_ok=False
+    return {"count":len(rows),
+            "chain_valid":not broken and continuity_ok,
+            "hmac_valid":not broken,"continuity_ok":continuity_ok,
+            "broken_at":broken[:8],"pruned_gaps":gaps,
+            "missing_seqs":missing[:8],
+            "unauthorized_missing":unauthorized[:8],
+            "authorized_pruned":len(authorized),
+            "legacy_unscoped":legacy,
+            "head_seq":head_seq,"receipt_seq":receipt_seq,
+            "head_hash":str(rows[-1].get("hash",""))[:12] if rows else "",
+            "undoable":sum(1 for r in rows
+                           if isinstance(r.get("undo"),dict)
+                           and r.get("seq") not in _undone_seqs(me)
+                           and _receipt_hmac_ok(r)),
+            "residual":"receipt_seq reset + tail delete needs "
+                       "external anchor to detect"}
+def _proof_drawer(me):
+    """Demo evidence drawer: stamp/brain/connector/keys/chain, every
+    blocker named. Drawer alone never proves stamp==main (live_walk
+    compares full-40), brain live, or fresh connector — demo_ready is
+    false until each is actually earned. No key values, ever."""
+    stamp=build_stamp(); chain=_receipt_chain_status(me)
+    fresh=False
+    if _connector_fresh_at and not MOCK \
+            and connector_status()!="not-yet-discovered":
+        try:
+            _age=(_now()-datetime.datetime.strptime(
+                _connector_fresh_at,"%Y-%m-%d %H:%M UTC").replace(
+                tzinfo=datetime.timezone.utc)).total_seconds()
+            fresh=0<=_age<=3600
+        except Exception: fresh=False
+    blockers=[]
+    if MOCK: blockers.append("mock_mode")
+    if not stamp["build_exact"]: blockers.append("build_stamp_not_exact_full40")
+    blockers.append("brain_not_live")  # fallback or key-no-model-wired
+    if not fresh: blockers.append("connector_fresh_call_not_proven")
+    _day=me.get("day") if isinstance(me.get("day"),dict) else {}
+    if os.environ.get("DEVON_AUTOMATION")!="1" \
+            or _day.get("last_source")!="automation":
+        blockers.append("proactive_automation_not_configured")
+    if not chain["chain_valid"]: blockers.append("receipt_chain_broken")
+    if chain["legacy_unscoped"]:
+        blockers.append("receipt_chain_legacy_unscoped")
+    return {"version":"proof-drawer-v1",
+            "build":{**stamp,"compare":"live_walk_compares_full40_to_main; "
+                     "drawer_alone_does_not_prove_main"},
+            "brain":{"model_key":MODEL_KEY,
+                     "mode":"model_key_configured_no_model_wired" if MODEL_KEY
+                            else "deterministic_fallback_no_model_key",
+                     "live":False},
+            "connector":{"status":connector_status(),
+                         "fresh_call_proven":fresh,
+                         "fresh_at":_connector_fresh_at if fresh else "",
+                         "fresh_window_s":3600},
+            "keys":{"github_credential":"mock_no_credential" if MOCK else
+                    "connector_gateway_attaches_never_on_sprite",
+                    "owner_key_configured":bool(OWNER_KEY),
+                    "receipt_key":"configured" if os.environ.get(
+                        "DEVON_RECEIPT_KEY") else "ephemeral_per_boot",
+                    "canary":"configured" if os.environ.get("DEVON_CANARY")
+                             else "ephemeral_per_boot",
+                    "model_key_location":"env_on_sprite_named_not_connector"
+                    if MODEL_KEY else "none_configured",
+                    "values_shown":False},
+            "receipts":chain,
+            "tools":{"count":len(_tools_surface(me)),
+                     "signed_pass":sum(1 for t in _tools_surface(me)
+                                       if t.get("test")=="PASS")},
+            "mock":MOCK,"demo_ready":not blockers,"blockers":blockers,
+            "honest":"proof underneath: tamper caught by HMAC, stamp "
+                     "compared to main by live_walk, keys never shown"}
+def _proof_tamper_demo(me):
+    """Flip a COPY (synthetic + own latest if present); originals
+    untouched. Caught only if HMAC verification actually fails."""
+    core={"seq":0,"t":_stamp(),"action":"proof.demo",
+          "detail":"proof drawer tamper demo","undoable":False,
+          "prev":"GENESIS"}
+    demo={**core,"hash":sign(core)}
+    flipped={**demo,"detail":"proof drawer tamper demo TAMPERED"}
+    def _valid(r):
+        c={k:v for k,v in r.items() if k!="hash"}
+        return hmac.compare_digest(sign(c),str(r.get("hash","")))
+    rows=[r for r in _rows(me,"receipts") if isinstance(r,dict)]
+    own=None
+    if rows:
+        latest=dict(rows[-1]); before=latest.get("hash")
+        tampered={**latest,"detail":str(latest.get("detail",""))+" TAMPERED"}
+        own={"seq":latest.get("seq"),"original_valid":_valid(latest),
+             "tampered_valid":_valid(tampered),
+             "original_untouched":rows[-1].get("hash")==before}
+    return {"caught":_valid(demo) and not _valid(flipped)
+            and (own is None or (own["original_valid"]
+                                 and not own["tampered_valid"])),
+            "already_broken":bool(own and not own["original_valid"]),
+            "synthetic":{"original_valid":_valid(demo),
+                         "tampered_valid":_valid(flipped)},
+            "own_latest":own,
+            "method":"HMAC over receipt core; flipped copy fails, "
+                     "original never mutated"}
+def proof_api(session="",owner_key=""):
+    scope,is_owner=scope_of(session,owner_key)
+    with _home_lock:
+        _h=load_home()
+        _sc=_h.get("scopes") if isinstance(_h.get("scopes"),dict) else {}
+        me=_sanitize_me(_sc.get(scope) or _blank(),scope)
+    return {"scope":"owner" if is_owner else "guest",
+            "session":_signed_session(scope),
+            "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
 # ---- Born tools on her own disk ---------------------------------------
 # Tool-birth beat: Devon generates a supported organ, runs its own test
@@ -1585,12 +1801,12 @@ def _next_move(me):
     open_tasks = [t for t in _rows(me, "tasks")
                   if isinstance(t, dict) and not t.get("done")]
     if open_tasks:
-        return {"kind": "task", "text": f"Do: {open_tasks[0].get('text','')}",
+        return {"kind": "task", "text": f"Do: {_safe_text(open_tasks[0].get('text',''))}",
                 "why": f"{len(open_tasks)} open task(s), oldest first"}
     rems = _rows(me, "reminders")
     if rems:
         return {"kind": "reminder",
-                "text": f"Remember: {rems[-1].get('text','')}",
+                "text": f"Remember: {_safe_text(rems[-1].get('text',''))}",
                 "why": "latest reminder you asked me to hold"}
     if not (me.get("identity") or {}).get("name"):
         return {"kind": "onboard", "text": "Tell me your name",
@@ -1641,6 +1857,7 @@ def _today_board(me):
                           "fresh_call_proven": bool(_connector_fresh_at)
                           and not MOCK,
                           "fresh_at": _connector_fresh_at if not MOCK else ""},
+            "proof":_proof_drawer(me),
             "session_honest": ("guest homes survive restart"
                                if os.environ.get("DEVON_RECEIPT_KEY") else
                                "guest session key ephemeral — restart "
@@ -1783,7 +2000,8 @@ def _undo_last(me, target="", scope=""):
     for i in range(len(rows) - 1, -1, -1):
         rec = rows[i]
         if not isinstance(rec, dict) or \
-                not isinstance(rec.get("undo"), dict): continue
+                not isinstance(rec.get("undo"), dict) or \
+                rec.get("seq") in _undone_seqs(me): continue
         core = {k: v for k, v in rec.items() if k != "hash"}
         if rec.get("hash") != sign(core):
             continue  # tampered/planted/legacy receipt never executes
@@ -1816,11 +2034,9 @@ def _undo_last(me, target="", scope=""):
             entry = next((t for t in _rows(me, "tools")
                           if t.get("slug") == text), None)
             if entry is None:
-                rec.pop("undo", None); rec["undoable"] = False
-                continue
+                continue  # never mutate a signed receipt
             if undo.get("incarnation") and \
                     entry.get("incarnation") != undo.get("incarnation"):
-                rec.pop("undo", None); rec["undoable"] = False
                 continue  # stale receipt, newer incarnation untouched
             done, residue = _delete_born_tool(me, scope, text)
             if not done:
@@ -1832,8 +2048,8 @@ def _undo_last(me, target="", scope=""):
             if w.get("last_daily") == undo.get("date"):
                 w["balance"] -= 2500; w["last_daily"] = ""; done = True
         if done:
-            rec.pop("undo", None); rec["undoable"] = False
-            _add_receipt(me, "undo", f"undid {rec.get('action')}: {text}")
+            _add_receipt(me, "undo", f"undid {rec.get('action')}: {text}",
+                         undoes_seq=rec.get("seq"))
             out = f"Undone: {rec.get('action')} — {text}"
             if kind == "tool" and any(
                     isinstance(r, dict) and r.get("action") == "tool.ship"
@@ -1844,7 +2060,6 @@ def _undo_last(me, target="", scope=""):
             if residue:
                 out += f" (residue: {', '.join(residue)})"
             return out
-        rec.pop("undo", None); rec["undoable"] = False
     return None
 def _learn_identity(me, text):
     """Learn one identity field, superseding the prior value for that
@@ -2072,6 +2287,25 @@ def chat(message, session="", owner_key=""):
             reply = (f"Rule removed ({_before - len(me['rules'])})."
                      if len(me["rules"]) < _before else "No matching rule.")
             tool = "rules.forget"
+        elif re.match(r"(show )?(proof|proof drawer|demo evidence|"
+                      r"verify receipts|tamper test)\b", low):
+            _pd=_proof_drawer(me); _td=_proof_tamper_demo(me)
+            reply=(f"Proof drawer — build {_pd['build']['build_sha'] or 'unstamped'} "
+                   f"({ _pd['build']['build_stamp']}, exact={_pd['build']['build_exact']}; "
+                   "live_walk compares full-40 to main).\n"
+                   f"Receipts: {_pd['receipts']['count']} · chain_valid="
+                   f"{_pd['receipts']['chain_valid']} · head #{_pd['receipts']['head_hash'] or '—'}.\n"
+                   f"Tamper test: flipped copy caught={_td['caught']} "
+                   "(original untouched).\n"
+                   f"Brain: {_pd['brain']['mode']} (live=False). Connector: "
+                   f"{_pd['connector']['status']} fresh_proven="
+                   f"{_pd['connector']['fresh_call_proven']}.\n"
+                   f"Keys: GitHub credential {_pd['keys']['github_credential']}; "
+                   "no key values shown.\n"
+                   f"Demo ready: {_pd['demo_ready']}"
+                   + (f" — blockers: {', '.join(_pd['blockers'])}."
+                      if _pd['blockers'] else "."))
+            tool, m = "proof.drawer", None
         elif (m := re.match(r"undo\b\s*(.*)", low)):
             _t = m.group(1).strip(); m = None
             if _t == "everything":
@@ -2195,7 +2429,10 @@ def chat(message, session="", owner_key=""):
                     str((r.get("undo") or {}).get("text", "")
                         if isinstance(r.get("undo"), dict) else ""))]
                 if len(keep_recs) < len(recs):
-                    removed.append("receipts"); me["receipts"] = keep_recs
+                    removed.append("receipts")
+                    _authorize_prune(me, [r.get("seq") for r in recs
+                                          if r not in keep_recs])
+                    me["receipts"] = keep_recs
             def _purge_chat(needle):
                 if not needle: return
                 me["chat"] = [c for c in me.get("chat", [])
@@ -2209,8 +2446,14 @@ def chat(message, session="", owner_key=""):
                 me["identity_since"], me["fact_history"] = {}, []
                 me["chat"] = []
                 for k in ("notes", "journal", "tasks", "reminders",
-                          "rules", "receipts"):
+                          "rules"):
                     me[k] = []  # wallet/born/scope retained, named in reply
+                _authorize_prune(me, [r.get("seq") for r in
+                                      _rows(me, "receipts")])
+                me["receipts"] = []
+                _add_receipt(me, "memory.purge",
+                             "forget everything: receipts purged, "
+                             "signed tombstone kept")
                 me["day"] = {"last_wake": "", "wakes": 0, "snapshot": {}}
                 _slugs, _residue = _purge_born_tools(me, scope)
                 removed += _slugs
@@ -2447,6 +2690,18 @@ def chat(message, session="", owner_key=""):
                 reply = f"Birth failed honestly: {e}"
                 tool = "tool.birth.failed"
             m = None
+        elif re.match(r"(please |can you |could you |i want you to |"
+                      r"i need you to )?(comment|reply|post|send|email|"
+                      r"pay|book|buy|order|transfer|merge|close|ship|"
+                      r"delete|wipe|erase)\b", low) and not re.match(
+                      r"(delete|remove) (my )?(born )?tool\b|"
+                      r"delete rule\b", low):
+            reply=("I won't execute that write — no such tool is wired "
+                   "here and irreversible actions need a named gate, "
+                   "not a guess. Nothing was sent, paid, booked, "
+                   "commented, merged, shipped, or deleted. I can read "
+                   "instead: 'my repos', 'open issues', 'brief me'.")
+            tool, m = "write.refused-named", None
         elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
             try: reply=tool_weather(m.group(1).strip(" ?"))
             except Exception: reply="Weather feed unreachable right now — I won't invent a forecast."
@@ -2522,13 +2777,13 @@ def chat(message, session="", owner_key=""):
         save_home(home)
         state={"scope":"owner" if is_owner else "guest","since":me["born"],
                "session":_signed_session(scope),
-               "identity":me.get("identity",{}),
-               "facts":[_fact_text(f) for f in _fact_list(me)],
-               "memory":_memory_surface(me),"notes":me["notes"][-5:],
-               "tasks":me["tasks"],"reminders":me["reminders"][-5:],
-               "journal":me["journal"][-5:],"wallet":me["wallet"]["balance"],
+               "identity":_safe_identity(me.get("identity",{})),
+               "facts":[_safe_text(_fact_text(f)) for f in _fact_list(me)],
+               "memory":_memory_surface(me),"notes":_safe_rows(me["notes"][-5:]),
+               "tasks":_safe_rows(me["tasks"]),"reminders":_safe_rows(me["reminders"][-5:]),
+               "journal":_safe_rows(me["journal"][-5:]),"wallet":me["wallet"]["balance"],
                "rules":_rules_surface(me),"receipts":_receipt_strip(me),
-               "tools":_tools_surface(me),
+               "tools":_tools_surface(me),"proof":_proof_drawer(me),
                "today":_today_board(me),
                "model_key":MODEL_KEY,"mock":MOCK}
         return {"reply":reply,"tool":tool,"state":state}
@@ -2540,14 +2795,14 @@ def personal_state(session="", owner_key=""):
         me=_sanitize_me(_sc.get(scope) or _blank(), scope)
     return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
             "session":_signed_session(scope),
-            "identity":me.get("identity",{}),
-            "facts":[_fact_text(f) for f in _fact_list(me)],
+            "identity":_safe_identity(me.get("identity",{})),
+            "facts":[_safe_text(_fact_text(f)) for f in _fact_list(me)],
             "memory":_memory_surface(me),
-            "tasks":me["tasks"],"notes":me["notes"][-5:],
-            "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
-            "wallet":me["wallet"]["balance"],"chat":me["chat"][-20:],
+            "tasks":_safe_rows(me["tasks"]),"notes":_safe_rows(me["notes"][-5:]),
+            "reminders":_safe_rows(me["reminders"][-5:]),"journal":_safe_rows(me["journal"][-5:]),
+            "wallet":me["wallet"]["balance"],"chat":_safe_chat(me["chat"][-20:]),
             "rules":_rules_surface(me),"receipts":_receipt_strip(me),
-            "tools":_tools_surface(me),
+            "tools":_tools_surface(me),"proof":_proof_drawer(me),
             "today":_today_board(me),
             "model_key":MODEL_KEY,"mock":MOCK}
 
@@ -2626,6 +2881,7 @@ Memory underneath, never the pitch. Honest brain named below.</p>
 <aside class="side">
 <section class="card"><h2>Today board</h2><div id="today"></div></section>
 <section class="card"><h2>Receipt strip</h2><div id="receipts"></div></section>
+<section class="card"><h2>Proof drawer</h2><div id="proof"></div><div class="bar" style="margin-top:10px"><button onclick="proofGo()">Re-verify</button><button onclick="proofGo()">Tamper test</button></div><div id="proofout" class="muted" style="margin-top:10px"></div></section>
 <section class="card"><h2>Born tools</h2><div id="tools"></div></section>
 <section class="card"><h2>What Devon remembers</h2><div id="facts"></div></section>
 <section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
@@ -2684,6 +2940,21 @@ function render(st){if(!st)return;
   ' · data '+esc(t.data_source||"—")+' · sha '+esc(t.code_sha256)+
   ' · say "run tool '+esc(t.slug)+'"</div></div>').join("")
   ||'<div class="item muted">None yet — "birth a tool that flags stale repos"</div>');
+ const pf=st.proof||{};
+ document.getElementById("proof").innerHTML=
+  '<div class="item">build '+esc((pf.build||{}).build_sha||"unstamped")+
+  ' · exact '+esc((pf.build||{}).build_exact)+
+  '<div class="muted">live_walk compares full-40 to main</div></div>'+
+  '<div class="item">receipts '+esc((pf.receipts||{}).count??0)+
+  ' · chain_valid '+esc((pf.receipts||{}).chain_valid)+
+  ' · head #'+esc((pf.receipts||{}).head_hash||"—")+'</div>'+
+  '<div class="item muted">brain '+esc((pf.brain||{}).mode||"")+
+  ' · connector '+esc((pf.connector||{}).status||"")+
+  ' fresh '+esc((pf.connector||{}).fresh_call_proven)+'</div>'+
+  '<div class="item muted">keys: '+esc((pf.keys||{}).github_credential||"")+
+  ' · values shown: false</div>'+
+  '<div class="item">demo ready: '+esc(pf.demo_ready)+
+  ((pf.blockers||[]).length?'<div class="muted">blockers: '+esc(pf.blockers.join(", "))+'</div>':"")+'</div>';
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  document.getElementById("brain").innerHTML=st.mock?'<span class="pill warn">MOCK MODE</span>'
@@ -2697,6 +2968,16 @@ async function send(text){const msg=(text||q.value).trim();if(!msg)return;q.valu
   const d=await r.json();if(d.error)throw new Error(d.error);
   add(d.reply,"devon",d.tool);render(d.state);
  }catch(e){add("I hit a wall: "+e.message,"devon","error")}}
+async function proofGo(){const o=document.getElementById("proofout");
+ o.textContent="Verifying chain, flipping a copy…";
+ try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
+  const r=await fetch("/api/proof",{method:"POST",headers,body:JSON.stringify({session:sid})});
+  const d=await r.json();
+  o.textContent="chain_valid="+d.proof.receipts.chain_valid+
+   " · tamper caught="+d.tamper_demo.caught+
+   " · demo_ready="+d.proof.demo_ready+
+   ((d.proof.blockers||[]).length?" · blockers: "+d.proof.blockers.join(", "):"");
+ }catch(e){o.textContent="Failed: "+e.message}}
 async function judgeGo(){const jout=document.getElementById("jout");
  jout.textContent="Sealing, sabotaging, checking…";
  try{const r=await fetch("/api/judge",{method:"POST",headers:{"content-type":"application/json"},
@@ -2710,7 +2991,7 @@ async function judgeGo(){const jout=document.getElementById("jout");
 document.getElementById("send").onclick=()=>send();
 q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 ["run my morning now","add task: ship the fix","no — rent is the 3rd, and never comment without asking",
- "birth a tool that flags stale repos","my tools","undo","brief me","what do you know about me?","my repos","help"].forEach(c=>{
+ "birth a tool that flags stale repos","my tools","show proof","tamper test","undo","brief me","what do you know about me?","my repos","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
@@ -2747,7 +3028,8 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v2-toolbirth",
+                             "memory": "provenance-v1", "day": "today-board-v3-proof",
+                             "proof": "proof-drawer-v1",
                              "brain": ("model_key_configured" if MODEL_KEY
                                        else "deterministic_fallback_no_model_key"),
                              "connector": connector_status()})
@@ -2759,6 +3041,10 @@ class H(BaseHTTPRequestHandler):
         elif path == "/api/state":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, personal_state((qs.get("session") or [""])[0],
+                       self.headers.get("x-devon-owner-key", "")))
+        elif path == "/api/proof":
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            self._json(200, proof_api((qs.get("session") or [""])[0],
                        self.headers.get("x-devon-owner-key", "")))
         elif path == "/api/catalog":
             self._json(200, {"catalog": [],
@@ -2822,6 +3108,9 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, judge_api(d, write=True))
             elif path == "/api/repair":
                 self._json(200, sabotage_repair(d.get("bundle", d)))
+            elif path == "/api/proof":
+                self._json(200, proof_api(d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", "")))
             elif path == "/api/verify":
                 ok, reason = verify_bundle(d)
                 self._json(200, {"valid": ok, "reason": reason})

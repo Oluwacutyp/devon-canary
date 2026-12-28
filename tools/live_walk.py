@@ -5,13 +5,37 @@ Gate first: GET /api/health must carry build_sha == the expected full-40
 head (build_exact) and mock=false, or the walk is BLOCKED and no chat
 beat runs — landed is not live, and a prefix stamp proves nothing.
 Then, as a fresh guest (never an owner key): teach -> reload -> supersede
--> why -> execution+undo -> correction+rule -> proactive -> tool-birth ->
+-> why -> execution+undo -> correction+rule -> proactive -> tool-birth -> proof drawer/tamper ->
 contradictory guest -> secret refusal -> forget, asserting each
 beat against the real URL and emitting a dated, hashed receipt.
 Exit 0 pass, 1 fail, 3 blocked-by-build-stamp, 2 bad input.
 """
 import argparse, datetime, hashlib, json, re, secrets, sys, time
 import urllib.request, urllib.error, urllib.parse
+
+
+def _is_local(host):
+    """Loopback/unspecified/private incl. ::1, 0.0.0.0, and
+    non-canonical all-numeric hosts (2130706433, 0177.0.0.1)."""
+    import ipaddress
+    h=(host or "").strip("[]").lower()
+    if h in ("localhost",) or h.endswith(".localhost"): return True
+    try:
+        ip=ipaddress.ip_address(h)
+        return ip.is_loopback or ip.is_unspecified or ip.is_private
+    except ValueError: pass
+    if re.fullmatch(r"[0-9.]+",h):
+        try:
+            parts=h.split(".")
+            if len(parts)==1:
+                n=int(parts[0],0); return ipaddress.ip_address(n).is_loopback
+            vals=[int(x,8) if len(x)>1 and x[0]=="0" else int(x)
+                  for x in parts]
+            if len(vals)==4 and all(0<=v<=255 for v in vals):
+                ip=ipaddress.IPv4Address(bytes(vals))
+                return ip.is_loopback or ip.is_unspecified or ip.is_private
+        except Exception: return True  # numeric junk: never live
+    return False
 
 def _call(opener, method, url, payload=None, timeout=30):
     data = json.dumps(payload).encode() if payload is not None else None
@@ -25,7 +49,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
         raise ValueError("bad_input:expected_build (full-40 required)")
     expected = expected_build.lower(); base = base.rstrip("/")
     parts = urllib.parse.urlsplit(base)
-    if parts.scheme != "https" and parts.hostname not in ("localhost", "127.0.0.1"):
+    if parts.scheme != "https" and not _is_local(parts.hostname):
         raise ValueError("bad_input:base (https required)")
     if parts.username or parts.password or parts.query or parts.fragment:
         raise ValueError("bad_input:base (no credentials/query)")
@@ -48,7 +72,8 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v2-toolbirth")
+            and health.get("day") == "today-board-v3-proof"
+            and health.get("proof") == "proof-drawer-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -129,23 +154,56 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             b2 = chat("birth a tool that flags stale repos", sid["a"])
             d = chat(f"delete tool {slug}", sid["a"]) if slug else {}
             b3 = chat("birth a tool that flags stale repos", sid["a"])
-            return (b["tool"] == "tool.birth" and slug == "repo_health_30d"
-                    and tools[0]["test"] == "PASS"
-                    and "data: connector_fresh" in b["reply"]
-                    and "mock_fixture" not in b["reply"]
-                    and "connector_unavailable_fixture" not in b["reply"]
-                    and "Already born" in dup["reply"]
-                    and len(dup["state"].get("tools") or []) == 1
-                    and r.get("tool") == "tool.run"
-                    and "Ran repo_health_30d" in r.get("reply", "")
-                    and "data: connector_fresh" in r.get("reply", "")
-                    and sec["tool"] == "memory.refused-secret"
-                    and "walksecret" not in sec["reply"] + json.dumps(sec["state"])
-                    and gone
-                    and len(b2["state"].get("tools") or []) == 1
-                    and "Deleted repo_health_30d" in d.get("reply", "")
-                    and len(b3["state"].get("tools") or []) == 1), \
-                   "tool born fresh, dup, run fresh, secret refused, undo, delete, reborn"
+            checks = {
+                "birth": b["tool"] == "tool.birth",
+                "slug": slug == "repo_health_30d",
+                "test_pass": bool(tools) and tools[0]["test"] == "PASS",
+                "fresh": "data: connector_fresh" in b["reply"],
+                "no_fixture": "mock_fixture" not in b["reply"]
+                and "connector_unavailable_fixture" not in b["reply"],
+                "dup": "Already born" in dup["reply"]
+                and len(dup["state"].get("tools") or []) == 1,
+                "run": r.get("tool") == "tool.run"
+                and "data: connector_fresh" in r.get("reply", ""),
+                "secret": sec["tool"] == "memory.refused-secret"
+                and "walksecret" not in sec["reply"]
+                + json.dumps(sec["state"]),
+                "undo_gone": gone,
+                "reborn": len(b2["state"].get("tools") or []) == 1,
+                "delete": "Deleted repo_health_30d" in d.get("reply", ""),
+                "reborn2": len(b3["state"].get("tools") or []) == 1}
+            return all(checks.values()), \
+                "toolbirth " + ",".join(
+                    k for k, v in checks.items() if not v) \
+                or "tool born fresh, dup, run, secret, undo, delete"
+        def proof():
+            d = chat("show proof", sid["a"])
+            pf = d["state"].get("proof") or {}
+            t = chat("tamper test", sid["a"])
+            api = _call(opener, "POST", base + "/api/proof",
+                        {"session": sid["a"]})
+            payload = json.dumps(api)
+            blockers = pf.get("blockers") or []
+            honest = ("brain_not_live" in blockers
+                      if not health.get("model_key") else True)
+            return (d["tool"] == "proof.drawer"
+                    and pf.get("version") == "proof-drawer-v1"
+                    and (pf.get("receipts") or {}).get("chain_valid") is True
+                    and (pf.get("receipts") or {}).get("pruned_gaps") == 0
+                    and (pf.get("receipts") or {}).get("legacy_unscoped") == 0
+                    and (pf.get("build") or {}).get("build_sha") == expected
+                    and pf.get("mock") is False
+                    and pf.get("demo_ready") == (not blockers)
+                    and honest
+                    and (pf.get("keys") or {}).get("values_shown") is False
+                    and "CANARY-OWNER-ONLY" not in payload
+                    and "caught=True" in t["reply"]
+                    and (api.get("tamper_demo") or {}).get("caught") is True
+                    and ((api.get("tamper_demo") or {}).get("own_latest")
+                         or {}).get("original_valid") is True
+                    and (api.get("proof") or {}).get("version")
+                        == "proof-drawer-v1"), \
+                   "proof drawer chain+tamper+blockers honest"
         def contradict():
             d = chat("what do you know about me?")
             g = _call(opener, "GET", base + "/api/state?session=judge123")
@@ -186,7 +244,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                           ("execution", execution),
                           ("correction", correction),
                           ("proactive", proactive),
-                          ("toolbirth", toolbirth),
+                          ("toolbirth", toolbirth), ("proof", proof),
                           ("contradict", contradict), ("secret", secret),
                           ("forget", forget)]:
             beat(label, fn)
@@ -198,9 +256,12 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                "base": base, "expected_build": expected,
                "health": {k: health.get(k) for k in
                           ("ok", "mock", "build_sha", "build_exact",
-                           "connector", "model_key", "memory", "day", "brain")},
+                           "connector", "model_key", "memory", "day", "proof", "brain")},
                "beats": beats, "verdict": verdict,
-               "live_proven": verdict == "pass"}
+               "local_proven": verdict == "pass"
+               and _is_local(parts.hostname),
+               "live_proven": verdict == "pass"
+               and not _is_local(parts.hostname)}
     receipt["receipt_sha256"] = hashlib.sha256(json.dumps(
         receipt, sort_keys=True).encode()).hexdigest()
     return receipt

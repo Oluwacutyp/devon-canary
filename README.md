@@ -22,7 +22,7 @@ deterministic + real tools, and she says so instead of faking an LLM.
 
 Try: `run my morning now` · `add task: ship the fix` · `undo` ·
 `no — rent is the 3rd, and never comment without asking` · `brief me` ·
-`birth a tool that flags stale repos` · `my tools` · `my repos` · `weather in Ikere-Ekiti` · `news` · `daily` ·
+`birth a tool that flags stale repos` · `my tools` · `show proof` · `tamper test` · `my repos` · `weather in Ikere-Ekiti` · `news` · `daily` ·
 `slots 500` · `help`
 
 ---
@@ -60,7 +60,7 @@ cards are the demo surface.
   Owner demo: also enter the owner key.
 - `GET /api/health` → `{"ok": true, "mock": false, "build_sha": "<deployed commit>", "build_stamp": "configured", "build_exact": true, "memory": "provenance-v1", ...}` (set `DEVON_BUILD_SHA` to the full-40 deployed commit at redeploy; a short stamp is `build_exact: false` and preflight names it `prefix`, never `exact`; garbage is named `invalid`, never echoed)
 - Memory surface: "what do you know about me?" lists identity + facts with since/source, "why do you know my city?" answers provenance, "forget my city" / "forget <fact>" / "forget everything about me" purges current + history + chat replay in your scope only. State carries `memory:{identity,facts,history}` beside legacy `facts:[text]`.
-- Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → tool-birth (born on disk with `data: connector_fresh` asserted — fixture data fails the walk, duplicate, run fresh, secret-shaped birth refused, undo deletes, delete, reborn) → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
+- Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → tool-birth (born on disk with `data: connector_fresh` asserted — fixture data fails the walk, duplicate, run fresh, secret-shaped birth refused, undo deletes, delete, reborn) → proof drawer (chain valid, tamper copy caught, blockers named, no key values) → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - `POST /api/run` `{"request": "...", "audience": "owner"|"public"}`
   (+ `X-Devon-Owner-Key` header for owner)
@@ -68,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (95 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (114 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -113,6 +113,29 @@ restarts) in the Sprite env, then just `python3 app.py`.
   birth hash, test hash, and regenerated template, and executes in a
   subprocess with timeout — tampered/planted tools refused. Undo
   targets are exact (kind + slug + incarnation).
+- **Proof drawer** (`state.proof`, `GET|POST /api/proof`, chat
+  `show proof` / `tamper test`): build stamp (drawer alone does not
+  prove stamp==main — live_walk compares full-40), brain/connector
+  honesty, keys-never-shown (GitHub credential is gateway-attached;
+  owner/receipt/canary/model are configured booleans/locations only),
+  own-scope receipt chain re-verified by HMAC (planted/tampered
+  receipt breaks it; undo appends an `undoes_seq` receipt and never
+  mutates a signed receipt), tamper demo flips a copy and catches it
+  with the original untouched, and `demo_ready` stays false with
+  named blockers (mock, stamp not exact, brain not live, connector
+  fresh call not proven, automation not configured, chain broken)
+  until each is actually earned. Irreversible write asks with no
+  wired tool (`pay…`, `book…`, `send…`, `comment on…`,
+  `delete everything…`) are refused by name, nothing executed.
+- **Demo evidence**: `python3 tools/demo_evidence.py
+  --expected-build <full-40 main head> --receipt demo.json` — gate
+  first (blocked stamp = no beats), then five beats as a fresh guest
+  (proactive wake → messy execution+receipt/undo → correction+rule
+  obeyed → tool-birth fresh → proof drawer/tamper) plus an
+  unscripted-sentence battery (graceful reply, write asks refused,
+  secret refused/no echo). Localhost pass is `local_proven` only;
+  `live_proven` needs https non-localhost; harness pass with named
+  `demo_blockers` is not `demo_ready`.
 - **Proactive**: `run my morning now` wakes from real state, names what
   changed since last wake, receipts it. Automation hook: Sprites cron
   wakes the Sprite (`DEVON_AUTOMATION=1` once operator-configured);

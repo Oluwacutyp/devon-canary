@@ -41,7 +41,7 @@ class MemorySurface(unittest.TestCase):
         app.chat("forget everything about me", sid)
         st = app.personal_state(sid)
         self.assertEqual(st["facts"], []); self.assertEqual(st["identity"], {})
-        self.assertNotIn("legacy", str(st))
+        self.assertNotIn("legacy bare fact", str(st))
     def test_why_unknown_honest(self):
         r = app.chat("why do you know my city?")
         self.assertIn("don't have that stored", r["reply"])
@@ -56,7 +56,10 @@ class FakeSprite:
         if url.endswith("/api/health"):
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": self.exact, "build_stamp": "configured", "connector": "gateway",
-                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v2-toolbirth"}
+                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v3-proof", "proof": "proof-drawer-v1"}
+        elif url.endswith("/api/proof"):
+            d = json.loads(req.data.decode()) if req.data else {}
+            body = app.proof_api(d.get("session", ""))
         elif "/api/state" in url:
             body = app.personal_state(url.split("session=")[1])
         elif url.endswith("/api/chat"):
@@ -75,9 +78,13 @@ class LiveWalk(unittest.TestCase):
         # repo data (fixture data must fail the walk, not pass it).
         old_mock, old_gh = app.MOCK, app.gh
         app.MOCK = False
+        os.environ["DEVON_BUILD_SHA"] = SHA
+        app._gateway = "http://stub.invalid"
         import datetime as _dt
         _now = _dt.datetime.now(_dt.timezone.utc).isoformat()
-        app.gh = lambda path: [
+        def _gh(path):
+            app._connector_fresh_at = app._stamp()
+            return [
             {"full_name": "a/fresh", "language": "Python",
              "pushed_at": _now, "open_issues_count": 0,
              "stargazers_count": 5, "forks_count": 1, "private": False},
@@ -85,11 +92,14 @@ class LiveWalk(unittest.TestCase):
              "pushed_at": "2020-01-01T00:00:00+00:00",
              "open_issues_count": 9, "stargazers_count": 0,
              "forks_count": 0, "private": False}]
+        app.gh = _gh
         try:
             r = live_walk.run_walk("https://sprite.example", SHA,
                                    opener=FakeSprite(), nonce="t1")
         finally:
             app.MOCK, app.gh = old_mock, old_gh
+            os.environ.pop("DEVON_BUILD_SHA", None)
+            app._gateway = None; app._connector_fresh_at = ""
         self.assertEqual(r["verdict"], "pass", r["beats"])
         self.assertTrue(r["live_proven"]); self.assertEqual(len(r["receipt_sha256"]), 64)
     def test_walk_blocked_on_stale_or_prefix_stamp_no_beats(self):
