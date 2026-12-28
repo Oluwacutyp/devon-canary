@@ -95,7 +95,7 @@ class FakeSprite:
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": True, "build_stamp": "configured",
                     "connector": "gateway", "model_key": False,
-                    "day": "today-board-v7-demo-evidence", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1",
+                    "day": "today-board-v8-rehearsal", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "rehearsal": "rehearsal-recorder-v1", "a11y": "mobile-a11y-v1",
                     "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1",
                     "brain": "deterministic_fallback_no_model_key"}
         elif url.endswith("/api/proof"):

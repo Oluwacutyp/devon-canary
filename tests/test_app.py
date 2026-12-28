@@ -268,7 +268,8 @@ class SubmissionPacketTests(unittest.TestCase):
     PACKET = {"title": "Devon on a Sprite",
               "description": "Memory, secret refusal, judge sabotage, connector last.",
               "repo": "Oluwacutyp/devon-canary",
-              "video_url": "https://example.com/devon-demo"}
+              "video_url": "https://example.com/devon-demo",
+              "beats": ["teach", "task", "correction_rule", "morning", "proof"]}
     def _ready_env(self):
         old_mock, old_gw = app.MOCK, app._gateway
         old = {k: os.environ.get(k) for k in ("DEVON_BUILD_SHA", "GITHUB_GATEWAY")}

@@ -68,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (160 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (173 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -169,7 +169,7 @@ head with `DEVON_BUILD_SHA=<deployed commit>` in the Sprite env, then
 `build_stamp: "configured"` and `mock: false` — `unconfigured`/`invalid`
 means the redeploy is not proven, do not record a live claim. Run
 `GET /api/preflight?expected_build=<deployed commit>` must show `expected_build_match: exact`, `mock: false`, `operator_status: ready`, `missing: []`, `connector_ready: true`, `record_live_claim: true` (garbage expected build → `bad_input:expected_build`, never echoed; credential-bearing gateway URLs refused `bad_input:connector_gateway`; connector not-yet-discovered or invalid gateway ⇒ `operator_status: incomplete`, `record_live_claim: false`; owner/receipt/canary are configured booleans only, ephemeral receipt/canary named in `warnings`; secret-shaped `SPRITE_NAME` is `invalid`, never echoed in health/preflight). Then `GET /api/rehearse` once; if the connector is unavailable, record the
-memory + judge beats only and say the connector beat is down, never
+canonical judge beats only and say the connector beat is down, never
 fake it. Owner key stays off camera; use a fresh guest home.
 
 **Submission packet (prep only, never auto-submits):**
@@ -182,7 +182,7 @@ named (`bad_input:<field>`, never echoed). Packet-ready is not live proof.
 
 **Redesign gate (consensus: built thing, redesign sourced, deploy, prove
 live; no submit/post until proven):**
-`GET /api/redesign-gate?expected_build=<full-40>&title=…&description=…&repo=Oluwacutyp/devon-canary&video_url=https://…&source_name=…&source_url=https://…&source_license=…&checklist=redeploy_exact_build,health_exact_build,preflight_ready,rehearse_once,beats_memory_secret_judge_connector&taps=health,preflight,teach_reload,private_absent,secret_refused,judge_flip,connector_last`
+`GET /api/redesign-gate?expected_build=<full-40>&title=…&description=…&repo=Oluwacutyp/devon-canary&video_url=https://…&source_name=…&source_url=https://…&source_license=…&checklist=redeploy_exact_build,health_exact_build,preflight_ready,rehearse_once,beats_teach_task_correction_morning_proof&taps=teach,task,correction_rule,morning,proof`
 must show `redesign_ready: true`, `missing: []`, `submit_allowed: false`,
 `post_allowed: false`, `live: false`. Missing source attribution, deploy
 checklist, or prove-live taps is incomplete named; garbage/secret source
@@ -195,7 +195,7 @@ Canonical 60s script = judge beats, also served as data by `demo script` / `stat
 notifications off, one clean take per beat (cut, don't speed-ramp past
 a refusal), captions name each verdict (`caught_repaired_identical`,
 secret refused, private-window absent). Fallback order if a live beat
-fails: memory → secret refusal → judge sabotage → connector last.
+fails: teach → task → correction/rule → morning → proof (canonical judge beats).
 
 ## Births-and-ships + sabotage-repair
 
@@ -244,7 +244,7 @@ fixture sample content is labelled `fixture: true`.
 ## Demo polish — onboarding, empty states, unscripted robustness
 
 - **Onboarding** (`start onboarding`, health `day:
-  today-board-v7-demo-evidence`, `onboarding: onboarding_v1`): one
+  today-board-v8-rehearsal`, `onboarding: onboarding_v1`): one
   question at a time — name/city/timezone/language/pronouns/currency —
   bare answers learned with provenance + receipt, `skip` moves on
   (skipped named, never re-asked as missing), `stop onboarding`
@@ -274,7 +274,7 @@ fixture sample content is labelled `fixture: true`.
 ## Judge first-run, shareable reset, seed honesty
 
 - **Judge first-run** (`judge run`, `state.judge_run`, health
-  `day: today-board-v7-demo-evidence`, `judge_run: judge-run-v1`): five
+  `day: today-board-v8-rehearsal`, `judge_run: judge-run-v1`): five
   guided beats — teach → task+receipt → correction/rule → morning
   wake → proof — each earned only from real own-scope state
   (sanitized identity/facts, tasks, rules/history, recorded wakes,
@@ -295,11 +295,11 @@ fixture sample content is labelled `fixture: true`.
   name). Reset purges that guest home only — identity/facts/tasks/
   rules/tools+files/receipts/chat, wallet back to the named 2,500
   seed; pre-reset idempotent retries replay a purged notice, never
-  re-execute. Harnesses gate on day-v7 + judge/seed/script/a11y versions and
+  re-execute. Harnesses gate on day-v8 + judge/seed/script/a11y versions and
   run a judge-reset beat.
 
 - **Demo evidence script + mobile/a11y** (`demo script` chat,
-  `state.demo_script`, health `day: today-board-v7-demo-evidence`,
+  `state.demo_script`, health `day: today-board-v8-rehearsal`,
   `demo_script: demo-script-v1`, `a11y: mobile-a11y-v1`): the
   60-second judge script as data — five timed beats with exact
   say-lines, evidence to show, honest fallback per beat, preflight
@@ -311,3 +311,20 @@ fixture sample content is labelled `fixture: true`.
   prefers-reduced-motion, mobile layout (compact hero, sub/eyebrow hidden,
   38dvh chat, sticky composer only, 16px inputs; not viewport-measured). Harnesses gate on
   v7 + script/a11y versions; demo_evidence runs a demo_script beat.
+
+- **Rehearsal recorder + submission packet** (`rehearsal` chat,
+  `state.rehearsal`, health `day: today-board-v8-rehearsal`,
+  `rehearsal: rehearsal-recorder-v1`): canonical say-lines with
+  per-beat execution ceilings (12/12/14/12/10s, not video duration) and the gate-first
+  recorder command. `python3 tools/rehearse.py --expected-build
+  <full-40 main head> --receipt rehearsal.json` refuses a stale
+  stamp (zero beats, exit 3), else executes the exact say-lines as
+  a fresh guest, times execution ms per beat vs ceiling, semantic state assertions + rule-block probe + tamper verdict, session-stable guest scope, asserts judge 5/5 +
+  chain valid + blockers named, purges the guest home, and emits a
+  dated self-reported log receipt (unkeyed hash detects accidental edits only, not signer authenticity; live_proven only for the pinned Sprite host) with no session id. Execution ms is
+  not video duration; rehearsal pass with blockers is not
+  `demo_ready`; localhost is `local_proven` only. Submission
+  packet refreshed in `docs/SUBMISSION-PACKET.md` (canonical judge
+  beats teach/task/correction_rule/morning/proof in the packet
+  gate; head/tests filled at packaging, never stale-reused;
+  prep only, never auto-submits/posts).

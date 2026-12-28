@@ -1,0 +1,88 @@
+# Hack-mas submission packet — Devon does your day
+
+Prep only. This repo file is the packet source of truth;
+the goal-folder copy is refreshed from it at packaging and must
+not drift. Nothing here has been posted, submitted, signed up for, or
+paid for. Every hand step is death/Anu. Packet-ready is not live
+proof; `submit_allowed`/`live` stay false in the packet gate.
+
+**Deadline: submit before 11:59 PM Pacific, Friday 2027-01-01**
+(target Dec 31). Keep the Sprite alive through Jan 7 (prizes
+announced Jan 4–7 by email). One entry per developer; sanctioned /
+export-controlled exclusions apply.
+
+- Live: https://devon-canary-camdj.sprites.app
+- Repo: https://github.com/Oluwacutyp/devon-canary
+- Head at packaging: <FILL:exact-landed-main-full-40> — fill with the exact landed main full-40 at
+  submission time — never reuse a stale head from this file. The
+  live Sprite must run that exact head (`DEVON_BUILD_SHA` full-40,
+  health `build_exact: true`, `day: today-board-v8-rehearsal`,
+  `mock: false`) before demo/post/submit. Landed ≠ live.
+- Tests: <FILL:test-count-at-packaged-head> — count from `python3 -m unittest discover -s tests` at the
+  packaged head; mock only behind `DEVON_MOCK=1`, always labelled.
+
+## Concept
+
+Devon does your day: one screen, chat + today board + receipt strip
++ born tools. Messy ask → executes → receipt you can undo →
+correction becomes a standing rule obeyed next ask → proactive next
+move → tool born on her own disk and used → proof drawer (tamper
+catch, build stamp) as a 5-second beat, not her face. Memory
+underneath, never the pitch. The remember-only version was judged
+non-placing; do not demo that shape.
+
+## Canonical 60s script (judge beats)
+
+Also served as data (`demo script` / `state.demo_script`, plan not
+proof) and recorded by `tools/rehearse.py` (gate-first; blocked
+stamp = zero beats, exit 3; receipt ms is execution time, not video
+duration). Fresh guest via `?demo=1`, never owner home, owner key
+off camera.
+
+0–12s teach name+rent · 12–24s add task, receipt shown · 24–38s
+correction supersedes + never-comment rule blocks next comment ask ·
+38–50s run my morning, next move from real state · 50–60s show
+proof, tamper copy caught, blockers named. Tool-birth/sabotage are
+optional extras after the 60s; fixture data never called fresh.
+
+## Blockers before submitting (any one = don't post as winner)
+
+Redeploy stamp ≠ main · brain not live and dressed as live (Merlin
+brain + connector grants, death hand) · GitHub cached/read-only
+claimed fresh · automation cron not recorded and proactive faked ·
+correction disobeyed or cross-user leak · unscripted sentence breaks
+her · demo needs owner key / fake seed unnamed · born-tool fixture
+dressed as fresh · entrant/billing unconfirmed.
+
+## Hand steps, in order
+
+1. Redeploy exact head + `tools/live_walk.py`, `tools/demo_evidence.py`,
+   `tools/rehearse.py` all pass at that head. Fix anything red first.
+2. Record 60s demo on the live URL.
+3. Post publicly tagging @flydotio (verify handle on platform),
+   save post URL.
+4. Submit at https://fly.io/hackmas/ before the deadline with code
+   link, demo, short description. Save confirmation.
+5. Keep Sprite + connector alive through Jan 7; watch entrant email.
+
+## Short description (paste-ready, refresh head/tests first)
+
+Devon does your day from a Fly Sprite. One screen: chat, today
+board, receipt strip, born tools. Give her a messy ask — she plans
+and executes, receipts it hash-chained, and undo reverses it for
+real. Correct her ("no — rent is the 3rd, and never comment without
+asking") and she supersedes the fact and obeys the standing rule on
+the next ask. She surfaces your next move from real state (manual morning wake
+until the automation cron is recorded — named, not faked), and when a tool doesn't exist she births it: generates the
+organ, runs its own test on the Sprite, writes code+test+catalog
+into your scope on disk, registers it, and executes it immediately
+with the data source named honestly. GitHub work runs through the
+Sprites connector, credential never entering the Sprite (fresh-call
+proof owed while the connector reports gateway-cached — named); guests
+never see private repos, owner scope needs the owner key. Memory
+underneath: per-user, provenance, supersession, secret-shaped chat
+refused. Proof drawer: tamper catch + repair, build-stamp gate —
+landed is not live and her live-walk refuses stale builds. Honest
+brain: no model key wired yet, deterministic routing + real tools,
+named on screen instead of faked. Python stdlib only, built during
+Hack-mas.

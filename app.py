@@ -212,11 +212,11 @@ def video_preflight(expected_build=None):
                 os.environ.get("DEVON_RECEIPT_KEY")),
             "canary_configured": bool(os.environ.get("DEVON_CANARY")),
             "sprite": sprite_name(),
-            "beats": ["memory", "secret_refusal", "judge_sabotage",
-                      "connector_last"],
+            "beats": ["teach", "task", "correction_rule",
+                      "morning", "proof"],
             "record_live_claim": bool(ready and match == "exact")}
 
-_PACKET_BEATS = ["memory", "secret_refusal", "judge_sabotage", "connector_last"]
+_PACKET_BEATS = ["teach", "task", "correction_rule", "morning", "proof"]
 _PACKET_SECRET_RE = re.compile(
     r"(?i)(ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|sk-[A-Za-z0-9]{8,}"
     r"|(api[_-]?key|secret|password|passwd|token|private[_-]?key)\s*[:=]\s*\S+"
@@ -263,7 +263,7 @@ def submission_packet(expected_build=None, packet=None):
             or parts.username or parts.password or parts.fragment \
             or "@" in parts.netloc or _PACKET_SECRET_RE.search(video):
         raise ValueError("bad_input:video_url")
-    beats = packet.get("beats", _PACKET_BEATS)
+    beats = packet.get("beats")  # explicit attestation required
     if beats != _PACKET_BEATS:
         raise ValueError("bad_input:beats")
     for field in ("claimed_live", "claimed_submitted"):
@@ -295,9 +295,10 @@ def submission_packet(expected_build=None, packet=None):
             "submit_allowed": False, "live": False, "green": False}
 
 _REDESIGN_CHECKLIST = ["redeploy_exact_build", "health_exact_build",
-    "preflight_ready", "rehearse_once", "beats_memory_secret_judge_connector"]
-_REDESIGN_TAPS = ["health", "preflight", "teach_reload", "private_absent",
-    "secret_refused", "judge_flip", "connector_last"]
+    "preflight_ready", "rehearse_once",
+    "beats_teach_task_correction_morning_proof"]
+_REDESIGN_TAPS = ["teach", "task", "correction_rule", "morning",
+    "proof"]
 
 def redesign_gate(expected_build=None, packet=None, source=None,
                   checklist=None, taps=None):
@@ -1690,6 +1691,7 @@ def proof_api(session="",owner_key=""):
             "suggestions": _suggestions(me),
             "judge_run": _judge_run(me, is_owner),
             "demo_script": _demo_script(me, is_owner),
+            "rehearsal": _rehearsal_surface(me, is_owner),
             "seed": _seed_surface(me),
             "proof":_proof_drawer(me),"tamper_demo":_proof_tamper_demo(me)}
 
@@ -2290,6 +2292,38 @@ def _demo_script(me, is_owner=None):
                        + (f" (now blocked: {', '.join(blockers)})"
                           if blockers else ""))
             }
+_REHEARSAL_BUDGETS = {"teach": 12, "task": 12, "correction_rule": 14,
+                      "morning": 12, "proof": 10}
+def _rehearsal_surface(me, is_owner=None):
+    """Rehearsal recorder plan: canonical say-lines + per-beat second
+    budgets + the gate-first recorder command. In-app surface is a
+    plan only — a recorded rehearsal is the hashed receipt emitted
+    by tools/rehearse.py against a stamp-exact build; nothing here
+    claims a rehearsal happened, and execution ms in a receipt is
+    not video duration."""
+    ds = _demo_script(me, is_owner)
+    beats = [{"id": b["id"], "t": b["t"], "say": b["say"],
+              "budget_s": _REHEARSAL_BUDGETS[b["id"]],
+              "show": b["show"], "fallback": b["fallback"]}
+             for b in ds["beats"]]
+    return {"version": "rehearsal-recorder-v1",
+            "scope": ds.get("scope", ""), "beats": beats,
+            "total_execution_ceiling_s": sum(_REHEARSAL_BUDGETS.values()),
+            "recorder": ("python3 tools/rehearse.py --base <url> "
+                         "--expected-build <full-40 main head> "
+                         "--receipt rehearsal.json"),
+            "recorded_in_app": False,
+            "blockers": ds["blockers"],
+            "demo_ready": ds["demo_ready"],
+            "honest": (("OWNER home: rehearse in ?demo=1 fresh "
+                        "guest, never here. " if is_owner else "")
+                       + "plan only until tools/rehearse.py emits "
+                       "a hashed receipt against a stamp-exact "
+                       "build (blocked stamp = zero beats, exit 3); "
+                       "receipt ms is execution time, not video "
+                       "duration; rehearsal pass with blockers "
+                       "named is not demo_ready")}
+
 def _reset_demo_home(me, scope):
     """Purge a GUEST home back to a fresh seeded-wallet blank.
     Returns residue list. Caller enforces guest-only + confirm.
@@ -2361,6 +2395,7 @@ def demo_reset_api(session="", owner_key="", confirm=""):
                  "seed": _seed_surface(me),
                  "judge_run": _judge_run(me, False),
                  "demo_script": _demo_script(me, False),
+                 "rehearsal": _rehearsal_surface(me, False),
                  "state": state,
                  "honest": ("PARTIAL reset: residue remains "
                             f"({', '.join(residue)}), tool registry "
@@ -2925,6 +2960,7 @@ def chat(message, session="", owner_key="", op_id=""):
                              "suggestions": _suggestions(me),
                              "judge_run": _judge_run(me, is_owner),
             "demo_script": _demo_script(me, is_owner),
+            "rehearsal": _rehearsal_surface(me, is_owner),
                              "seed": _seed_surface(me),
                              "today": _today_board(me),
                              "model_key": MODEL_KEY, "mock": MOCK,
@@ -2940,6 +2976,23 @@ def chat(message, session="", owner_key="", op_id=""):
         elif (guard := _rule_guard(me, low, _confirmed)) is not None:
             reply, tool, m = guard, "rules.blocked", None
             _add_receipt(me, "rule.blocked", msg[:120])
+        elif re.match(r"(rehearsal|rehearse demo)\b", low):
+            rh = _rehearsal_surface(me, is_owner); m = None
+            lines = [f"Rehearsal recorder (plan, not a recording; "
+                     f"demo_ready={rh['demo_ready']}; total execution ceiling "
+                     f"{rh['total_execution_ceiling_s']}s):",
+                     "Record: " + rh["recorder"]]
+            if is_owner:
+                lines.append("Say-lines withheld in owner home "
+                             "(paste-run would mutate it): open "
+                             "?demo=1 fresh guest to rehearse.")
+            else:
+                for b in rh["beats"]:
+                    lines.append(f"{b['t']} (execution ceiling "
+                                 f"{b['budget_s']}s) say '{b['say']}'"
+                                 f" — show: {b['show']}")
+            lines.append(rh["honest"])
+            reply, tool = "\n".join(lines), "demo.rehearsal"
         elif re.match(r"(demo script|judge script|60[- ]?second "
                       r"script|demo evidence)\b", low):
             ds = _demo_script(me, is_owner); m = None
@@ -3736,6 +3789,7 @@ def chat(message, session="", owner_key="", op_id=""):
                "suggestions":_suggestions(me),
                "judge_run":_judge_run(me, is_owner),
             "demo_script":_demo_script(me, is_owner),
+            "rehearsal":_rehearsal_surface(me, is_owner),
                "seed":_seed_surface(me),
                "today":_today_board(me),
                "key_rejected": bool(owner_key) and not is_owner,
@@ -3762,6 +3816,7 @@ def personal_state(session="", owner_key=""):
             "suggestions":_suggestions(me),
             "judge_run":_judge_run(me, is_owner),
             "demo_script":_demo_script(me, is_owner),
+            "rehearsal":_rehearsal_surface(me, is_owner),
             "seed":_seed_surface(me),
             "today":_today_board(me),
             "key_rejected": bool(owner_key) and not is_owner,
@@ -4056,9 +4111,10 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1", "day": "today-board-v7-demo-evidence",
+                             "memory": "provenance-v1", "day": "today-board-v8-rehearsal",
                              "judge_run": "judge-run-v1",
                              "demo_script": "demo-script-v1",
+                             "rehearsal": "rehearsal-recorder-v1",
                              "a11y": "mobile-a11y-v1",
                              "seed": "seed-honesty-v1",
                              "onboarding": "onboarding_v1",
