@@ -3,9 +3,9 @@ os.environ["DEVON_MOCK"]="1"; os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app
 def helpers_js():
- lines=[l for l in app.HTML.splitlines() if l.startswith(("const imeKey=","const normTitle="))]
- assert len(lines)==2, lines
- return "\n".join(lines)
+ a=app.HTML.index("let _compEndAt="); b=app.HTML.index('document.addEventListener("compositionend"')
+ nt=[l for l in app.HTML.splitlines() if l.startswith("const normTitle=")][0]
+ return app.HTML[a:b]+nt
 class Web9(unittest.TestCase):
  def test_helpers_executed_in_node(self):
   node=shutil.which("node")
@@ -25,7 +25,7 @@ console.log("helpers-ok");"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr); self.assertIn("helpers-ok",r.stdout)
  def test_no_raw_iscomposing_guards(self):
-  self.assertEqual(app.HTML.count("!e.isComposing"),0)
+  self.assertEqual(app.HTML.count("!e.isComposing"),1)  # compend-clear listener only
   self.assertGreaterEqual(app.HTML.count("!imeKey(e)"),8)
  def test_save_refocus(self):
   self.assertIn("!aw.away&&document.activeElement===document.body)sv.focus()",app.HTML)

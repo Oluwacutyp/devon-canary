@@ -3,9 +3,8 @@ os.environ["DEVON_MOCK"]="1"; os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app
 def helpers_js():
- lines=[l for l in app.HTML.splitlines() if l.startswith(("let _compEndAt=","const imeKey=","const ambigErr=","const awayWatch="))]
- assert len(lines)==4, lines
- return "\n".join(lines)
+ a=app.HTML.index("let _compEndAt="); b=app.HTML.index("document.addEventListener(\"compositionend\"")
+ return app.HTML[a:b]
 class Web10(unittest.TestCase):
  def test_helpers_executed_in_node(self):
   node=shutil.which("node")
@@ -16,7 +15,7 @@ const tgt={id:"q"},other={id:"x"};
 assert.strictEqual(imeKey({key:"Enter",keyCode:13,target:tgt},1000),false);
 _compEndAt=1000;_compEndTarget=tgt;
 assert.strictEqual(imeKey({key:"Enter",keyCode:13,target:tgt},1030),true);
-assert.strictEqual(imeKey({key:"Escape",target:tgt},1050),true);
+_compEndAt=1000;_compEndTarget=tgt;assert.strictEqual(imeKey({key:"Escape",target:tgt},1050),true);
 assert.strictEqual(imeKey({key:"Enter",keyCode:13,target:tgt},1051),false);
 assert.strictEqual(imeKey({key:"Enter",keyCode:13,target:other},1030),false);
 assert.strictEqual(imeKey({key:"a",target:tgt},1030),false);

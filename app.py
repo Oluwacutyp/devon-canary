@@ -6154,11 +6154,20 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 </div></div></div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let _compEndAt=0,_compEndTarget=null;
-const imeKey=(e,now)=>!!(e&&(e.isComposing||e.keyCode===229||((e.key==="Enter"||e.key==="Escape")&&_compEndTarget&&e.target===_compEndTarget&&(now??Date.now())-_compEndAt>=0&&(now??Date.now())-_compEndAt<=50)));
+let _compEndAt=0,_compEndWall=0,_compEndTarget=null,_compEndId="";
+const _imeMemo=new WeakMap();
+const imeKey=(e,now)=>{if(!e)return false;if(_imeMemo.has(e))return _imeMemo.get(e);
+ let r=!!(e.isComposing||e.keyCode===229);
+ if(!r&&(e.key==="Enter"||e.key==="Escape")&&_compEndTarget){
+  const d=now!==undefined?now-_compEndAt
+   :(e.timeStamp&&_compEndAt?e.timeStamp-_compEndAt:Date.now()-_compEndWall);
+  const same=e.target===_compEndTarget||(!!_compEndId&&e.target&&e.target.id===_compEndId);
+  if(same&&d>=0&&d<=50){r=true;_compEndTarget=null;_compEndId=""}}
+ _imeMemo.set(e,r);return r};
 const ambigErr=e=>!!e&&(/took too long/.test(e.message||"")||e.name==="TypeError"||e.name==="AbortError"||e.name==="SyntaxError"||/failed to fetch|network|load failed/i.test(e.message||""));
-const awayWatch=btn=>{let away=false;const h=e=>{if(e.target!==btn)away=true};document.addEventListener("pointerdown",h,true);document.addEventListener("focusin",h,true);return{get away(){return away},stop:()=>{document.removeEventListener("pointerdown",h,true);document.removeEventListener("focusin",h,true)}}};
-document.addEventListener("compositionend",e=>{_compEndAt=Date.now();_compEndTarget=e.target},true);
+const awayWatch=btn=>{let away=false;const h=e=>{away=!(e.target===btn||(btn.contains&&e.target&&btn.contains(e.target)))};document.addEventListener("pointerdown",h,true);document.addEventListener("focusin",h,true);return{get away(){return away},stop:()=>{document.removeEventListener("pointerdown",h,true);document.removeEventListener("focusin",h,true)}}};
+document.addEventListener("compositionend",e=>{_compEndAt=e.timeStamp||0;_compEndWall=Date.now();_compEndTarget=e.target;_compEndId=(e.target&&e.target.id)||""},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!=="Escape"&&!e.isComposing){_compEndTarget=null;_compEndId=""}},true);
 const normTitle=t=>[...String(t||"").trim().replace(/\s+/g," ")].slice(0,90).join("");
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
 let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null;
@@ -6629,8 +6638,12 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
    try{await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
     sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";if(!aw.away&&document.activeElement===document.body)sv.focus()}
    catch(e){
-    if(ambigErr(e)){toast("Save may have landed — checking before you retry…");const ok=await refreshState();sv.disabled=false;
-     toast(ok?"Refreshed — check Artifacts before saving again.":"Refresh failed — check your connection before saving again.")}
+    if(ambigErr(e)){toast("Save may have landed — checking before you retry…");const ok=await refreshState();
+     const found=ok&&lastState&&(lastState.artifacts||[]).some(a=>a.content===[...text].slice(0,20000).join(""));
+     if(found){sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";
+      toast("It landed — saved ✓")}
+     else{sv.disabled=false;
+      toast(ok?"Not visible in Artifacts — saving again will not duplicate it.":"Refresh failed — check your connection before saving again.")}}
     else{sv.disabled=false;toast("Save failed: "+e.message)}
     if(!aw.away&&document.activeElement===document.body)sv.focus()}
    finally{aw.stop()}};row.appendChild(sv);
@@ -6868,7 +6881,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   openArtifacts.delete(b.dataset.artclose);
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
- const artGo=async(b,body,focusSel)=>{if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
+ const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
   window._artBusy=true;b.disabled=true;const aw=awayWatch(b);
   const refocus=()=>{if(aw.away)return;const ae=document.activeElement;
    if(ae===document.body||ae===b||!document.contains(ae)){
@@ -6878,15 +6891,21 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   catch(e){b.disabled=false;
    if(ambigErr(e)){toast("That may have landed — checking before you retry…");
     const ok=await refreshState();
-    toast(ok?"Refreshed — check the artifact before retrying.":"Refresh failed — check your connection before retrying.");
+    const landed=ok&&verify?verify(lastState,beforeN):null;
+    toast(!ok?"Refresh failed — check your connection before retrying."
+     :landed===true?"It landed ✓ — no need to retry."
+     :landed===false?"It did not land — safe to retry."
+     :"Refreshed — check the artifact before retrying.");
     refocus()}
    else{toast(e.message);if(!aw.away&&document.activeElement===document.body&&document.contains(b))b.focus()}
    return false}
   finally{aw.stop();window._artBusy=false}};
- el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>artGo(b,
-  {action:"pin",artifact_id:b.dataset.artpin},'[data-artpin="'+escSel(b.dataset.artpin)+'"]'));
+ el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>{
+  artGo(b,{action:"pin",artifact_id:b.dataset.artpin},'[data-artpin="'+escSel(b.dataset.artpin)+'"]',
+   ()=>null)});
  el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))
-  artGo(b,{action:"delete",artifact_id:b.dataset.artdel},"")});
+  artGo(b,{action:"delete",artifact_id:b.dataset.artdel},"",
+   st=>(st.artifacts||[]).some(x=>String(x.id)===b.dataset.artdel)?false:null)});
  el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=async()=>{
   const cur=((lastState.artifacts||[]).find(x=>String(x.id)===b.dataset.artren)||{}).title||"";
   const t=prompt("Rename artifact:",cur);if(t===null)return;
@@ -6894,7 +6913,9 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   if(!nt){toast("Rename needs a title — kept the old one.");return}
   if(nt===normTitle(cur)){if(over)toast("Title is already at the 90-character limit — kept it.");return}
   const ok=await artGo(b,{action:"rename",artifact_id:b.dataset.artren,title:nt},
-   '[data-artren="'+escSel(b.dataset.artren)+'"]');
+   '[data-artren="'+escSel(b.dataset.artren)+'"]',
+   st=>{const a=(st.artifacts||[]).find(x=>String(x.id)===b.dataset.artren);
+    return a?a.title===nt:null});
   if(ok&&over)toast("Title trimmed to 90 characters.")});
  el.querySelectorAll("[data-artdl]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artdl);
   if(a)download(a.title.replace(/[^\w-]+/g,"-")+".md","# "+a.title+"\n\n"+a.content)});
@@ -7279,9 +7300,9 @@ paintNav(curPage);
 document.getElementById("backbtn").onclick=()=>showPage("landing");
 document.getElementById("accountbtn").onclick=()=>showPage("account");
 document.getElementById("heroform").addEventListener("submit",async e=>{e.preventDefault();
- const v=document.getElementById("herojob").value.trim();if(!v||inflight)return;
+ const v=document.getElementById("herojob").value.trim();if(!v)return;if(inflight){toast("Devon is on a job — your hero job is kept, tap Finish it when she is free.");return}
  const fb=document.getElementById("finishit");fb.disabled=true;fb.textContent="Working…";
- try{await send(v);const hj=document.getElementById("herojob");if(hj.value.trim()===v)delete hj.dataset.touched}finally{fb.disabled=false;fb.textContent="Finish it →"}});
+ try{const r=await send(v);const hj=document.getElementById("herojob");if(r&&hj.value.trim()===v)delete hj.dataset.touched}finally{fb.disabled=false;fb.textContent="Finish it →"}});
 document.getElementById("herojob").addEventListener("input",e=>{e.target.dataset.touched="1"});
 document.getElementById("herojob").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e))e.preventDefault()});
 window.heroExample=b=>{const hj=document.getElementById("herojob");const hv=hj.value.trim();const ex=[...document.querySelectorAll("[data-hero]")].map(x=>x.dataset.hero);const refused=authBusy||chatsBusy||(inflight&&sendQueue.length>=3);if(!refused&&(!hv||(!hj.dataset.touched&&(ex.includes(hv)||hv===(hj.defaultValue||"").trim()))))hj.value=b.dataset.hero;send(b.dataset.hero)};
@@ -7595,7 +7616,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11",
                              "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
