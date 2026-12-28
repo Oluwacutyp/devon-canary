@@ -4245,7 +4245,7 @@ def _research_quality(report, sources):
     """Gate: structured, cited, synthesized — not pasted. Returns
     (ok, reasons). Verbatim 8-gram overlap with sources is the paste
     detector; quoting a short phrase is fine, lifting lines is not."""
-    text = str(report or "")
+    text = re.sub(r"[\u2010-\u2015]", "-", str(report or ""))
     reasons = []
     low = text.lower()
     for sec in _REPORT_SECTIONS:
@@ -4325,8 +4325,9 @@ def _research_synthesize(me, topic, sources):
         raw = groq_chat(me, _research_prompt(
             topic, sources, reasons if attempt else None),
             max_tokens=4200)
-        report = re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
-                        str(raw or "")).strip()
+        report = re.sub(r"[\u2010-\u2015]", "-",
+                        re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
+                               str(raw or ""))).strip()
         report = re.sub(r"^```(?:markdown)?\s*|\s*```$", "", report,
                         flags=re.I | re.M).strip()
         # Deterministic Sources appendix if brain omitted/shortened it:
