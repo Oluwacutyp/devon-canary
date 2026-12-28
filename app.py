@@ -12244,7 +12244,7 @@ def _chart_command(me, msg, low):
     return None
 
 SW_JS = r"""
-const C='devon-v22';
+const C='devon-v23';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -12332,6 +12332,10 @@ self.addEventListener('sync',e=>{if(e.tag==='devon-outbox')e.waitUntil(flushOutb
 let _kvChain=Promise.resolve();
 function kvLock(fn){const run=_kvChain.then(fn,fn);_kvChain=run.catch(()=>{});return run}
 function flushOutbox(){return kvLock(_flushOutbox)}
+const _canonG=v=>{const _out=[],_st=[{t:0,v}],_anc=new Set();while(_st.length){const _f=_st.pop();if(_f.t===1){_out.push(_f.s);continue}if(_f.t===2){_anc.delete(_f.v);_out.push(_f.s);continue}const _x=_f.v;if(!_x||typeof _x!=='object'){_out.push(typeof _x+':'+JSON.stringify(_x));continue}if(_anc.has(_x))throw new Error('canon circular');_anc.add(_x);const _arr=Array.isArray(_x),_ks=_arr?_x.map((_,_i)=>_i):Object.keys(_x).sort();_st.push({t:2,v:_x,s:_arr?']':'}'});for(let _i=_ks.length-1;_i>=0;_i--){_st.push({t:0,v:_x[_ks[_i]]});_st.push({t:1,s:(_i?',':'')+(_arr?'':JSON.stringify(_ks[_i])+':')})}_st.push({t:1,s:_arr?'[':'{'})}return _out.join('')} // itercanon: iterative, deep canon never stack-throws below stringify depth; circular throws;
+const _ckG=m=>{try{return'j:'+_canonG(m)}catch(e){return null}}; // objid: object op_id canon-keyed, never [object Object] collision
+const _idkG=m=>m.op_id&&typeof m.op_id==='object'?'i:object:'+(_ckG(m.op_id)||'null'):'i:'+typeof m.op_id+':'+m.op_id;
+const _serG=m=>{try{JSON.stringify(m);return true}catch(e){return false}}; // opquar probe
 async function _flushOutbox(){
  const _bg1=await kvGetE('outboxblocked'),_bg2=await kvGetE('outboxblocked2'),_bg3=await kvGetE('outboxblocked3');
  if(_bg1[0]||_bg2[0]||_bg3[0])throw new Error('outbox blocked get'); // get-fail: fail closed, never POST possibly-cross ops
@@ -12339,8 +12343,10 @@ async function _flushOutbox(){
   if(await kvSet('outbox',[])||await kvDel('outbox')){
    await kvDel('outboxblocked');await kvDel('outboxblocked2');await kvDel('outboxblocked3')}
   throw new Error('outbox blocked')}
- const box=(await kvGet('outbox'))||[];const sess=await kvGet('session');
- if(!box.length)return;
+ const _rawBox=(await kvGet('outbox'))||[];const sess=await kvGet('session');
+ if(!_rawBox.length)return;
+ const box=_rawBox.filter(_serG); // opquar: unserializable crafted ops (deep/circular/BigInt) quarantined+dropped, legit never wedges at stringify
+ if(!box.length){await kvSet('outbox',[]);return}
  const ops=box.map((m,i)=>typeof m==='string'?{op_id:'sw-'+i+'-'+m.length+'-'+[...m].reduce((h,c)=>((h*31+c.charCodeAt(0))>>>0),7).toString(36),kind:'chat',text:m}:m); // distinct strings, distinct ids
  const _ac=('AbortController' in self)?new AbortController():null;
  const _at=_ac?setTimeout(()=>_ac.abort(),30000):0;
@@ -12349,10 +12355,10 @@ async function _flushOutbox(){
   body:JSON.stringify({session:sess||'',ops})});
   if(!r.ok)throw new Error('sync failed');
   d=await r.json()}finally{if(_at)clearTimeout(_at)}
- const left=[];const _lids=new Set();const _canon=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(_canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+_canon(v[k])).join(',')+'}'):typeof v+':'+JSON.stringify(v);const _ck=m=>{try{return'j:'+_canon(m)}catch(e){return null}}; // canonsafe: deep crafted op never wedges flush
+ const left=[];const _lids=new Set();const _canon=_canonG;const _ck=_ckG; // canonsafe+itercanon: deep crafted op never wedges flush
  box.forEach((m,i)=>{const res=(d.results||[])[i];
   if(!res||(res.status!=='done'&&res.status!=='duplicate')){
-   const _lk=m&&m.op_id?'i:'+typeof m.op_id+':'+m.op_id:(typeof m==='string'?null:_ck(m)); // idtype: op_id 5 vs "5" vs j:<canon> never collide; strings multiset
+   const _lk=m&&m.op_id?_idkG(m):(typeof m==='string'?null:_ck(m)); // idtype+objid: op_id 5 vs "5" vs j:<canon> vs {x:1}/{y:2} never collide; strings multiset
    if(_lk){if(_lids.has(_lk))return;_lids.add(_lk)} // retention dedupe like page
    left.push(m)}}); // missing/short results: keep, never clear unconfirmed
  await kvSet('outbox',left);
@@ -12450,8 +12456,8 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
      // Merge by op_id into surviving copy; changed session starts
      // empty (old account ops never ride under new session).
      const _base=(_prevSess===d.session&&Array.isArray(_prevOb))?_prevOb:[];
-     const _idk=m=>'i:'+typeof m.op_id+':'+m.op_id;const _ids=new Set(_base.filter(m=>m&&m.op_id).map(_idk)); // idtype merge
-     _newOb=_base.concat(d.outboxAppend.filter(m=>{
+     const _idk=_idkG;const _ids=new Set(_base.filter(m=>m&&m.op_id).map(_idk)); // idtype+objid merge
+     _newOb=_base.concat(d.outboxAppend.filter(_serG).filter(m=>{ // opquar append: circular/BigInt append quarantined, no null-key collision
       if(m&&m.op_id){if(_ids.has(_idk(m)))return false;_ids.add(_idk(m))}
       return true}))}
     else if(_newOb===undefined&&(_prevSess!==d.session||(_fam.includes('session')&&!_fam.includes('outbox'))))_newOb=[]; // legacy-leg-first: session flipped w/o outbox leg, old ops must not ride
@@ -12504,6 +12510,8 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
        await kvSet('switchapplied',JSON.stringify(_ap8))}}catch(e){}
      return} // flip cleared above: sentinel spent; same-session keeps it for flush
     if(!await kvSet('session',d.session)){
+     if(_ps!==d.session&&!await kvSet('outboxblocked','1')&&!await kvSet('outboxblocked2','1')&&!await kvSet('outboxblocked3','1')) // reguard: flip-put fail after guard spend re-guards (flush clears, switch recovers, never A/b-legit)
+      if(!await kvSet('outbox',[]))await kvDel('outbox'); // reguard triple-put fail: clear fallback
      const _ea5=await kvGetE('switchapplied');
      try{const _ap5=JSON.parse(_ea5[1]||'null');
       if(_ap5&&_ap5.seq===d.seq){_ap5.types=_ap5.types.filter(t=>t!=='session');
@@ -14888,7 +14896,7 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
   const _heldSeen=Object.create(null); // held intent id -> first seen (hborn is self-reported)
   let _heldAccum=0,_heldLast=0; // cumulative held presence (rotating ids, throttled scans)
   const _intentSeen=Object.create(null); // id -> {t,seen,first}: t frozen at first sight
-  let _scanned=false;
+  let _scanned=false;let _gap=0,_lastScan=0; // bksettle observed scan gap (timer throttling)
   const _cleanup=()=>{try{localStorage.removeItem(_ikey)}catch(e){}
    try{const _c=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
     if(_c&&_c.id===_id)localStorage.removeItem("devon-bk-lock")}catch(e){}};
@@ -14989,6 +14997,7 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
          &&(!_blockedSince||_now-_blockedSince<100000))_legacy=true}
      else{_legacySince=0;_legacyLast=0}
      return{winner:_winner,legacy:_legacy}};
+    const _scanNow=Date.now();if(_lastScan)_gap=Math.max(_gap,_scanNow-_lastScan);_lastScan=_scanNow; // bksettle gap measure
     let _st=_scan();_scanned=true;
     if((_st.winner!==_id||_st.legacy)&&!_blockedSince)
      _blockedSince=Date.now();
@@ -14997,14 +15006,15 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
      // arrivals during settle must not double-hold.
      for(let _try=0;_try<3&&!_held;_try++){
       if(Date.now()>_deadline)break; // deadline recheck: throttled settle wake past deadline must not double-hold
-      await new Promise(r=>setTimeout(r,60));
+      const _tight=_gap>1000&&_deadline-Date.now()<=_gap*2.5; // bksettle: throttled settle sleeps eat deadline, fast-settle when budget tight (rescan still guards)
+      if(!_tight)await new Promise(r=>setTimeout(r,60)); // bksettle tight: no timer await (0ms timers throttle too)
       if(Date.now()>_deadline)break; // settle wake past deadline: fail closed, caller retries
       _st=_scan();
       const _back=JSON.parse(localStorage.getItem(_ikey)||"null");
       if(_st.winner===_id&&!_st.legacy&&_back&&_back.id===_id){
        localStorage.setItem("devon-bk-lock",
         JSON.stringify({id:_id,born:Date.now(),exp:Date.now()+5000}));
-       await new Promise(r=>setTimeout(r,40)); // legacy race settle
+       if(!_tight)await new Promise(r=>setTimeout(r,40)); // legacy race settle (bksettle tight: no timer await)
        let _lc2=null;try{_lc2=JSON.parse(localStorage.getItem("devon-bk-lock")||"null")}catch(e){} // replanted malformed legacy must not kill attempt
        _st=_scan();
        if(_lc2&&_lc2.id===_id&&_st.winner===_id&&Date.now()<=_deadline){
@@ -15184,24 +15194,33 @@ async function queueOp(op){const gen0=_acctGen;op.op_id=op.op_id||("op-"+Date.no
  return op}
 async function flushOutboxPage(){const _strict=outboxOpsStrict();
  const _pend=outboxPending();
- const _sids=new Set();const _idk=m=>'i:'+typeof m.op_id+':'+m.op_id; // idtype page
- const box=(_strict||[]).concat(_pend).filter(m=>{if(m&&m.op_id){
+ const _sids=new Set();
+ const _canon0=v=>{const _out=[],_st=[{t:0,v}],_anc=new Set();while(_st.length){const _f=_st.pop();if(_f.t===1){_out.push(_f.s);continue}if(_f.t===2){_anc.delete(_f.v);_out.push(_f.s);continue}const _x=_f.v;if(!_x||typeof _x!=='object'){_out.push(typeof _x+':'+JSON.stringify(_x));continue}if(_anc.has(_x))throw new Error('canon circular');_anc.add(_x);const _arr=Array.isArray(_x),_ks=_arr?_x.map((_,_i)=>_i):Object.keys(_x).sort();_st.push({t:2,v:_x,s:_arr?']':'}'});for(let _i=_ks.length-1;_i>=0;_i--){_st.push({t:0,v:_x[_ks[_i]]});_st.push({t:1,s:(_i?',':'')+(_arr?'':JSON.stringify(_ks[_i])+':')})}_st.push({t:1,s:_arr?'[':'{'})}return _out.join('')} // itercanon: iterative, deep canon never stack-throws below stringify depth; circular throws;
+ const _ck0=m=>{try{return _canon0(m)}catch(e){return null}};
+ const _idk=m=>m.op_id&&typeof m.op_id==='object'?'i:object:'+(_ck0(m.op_id)||'null'):'i:'+typeof m.op_id+':'+m.op_id; // idtype+objid page
+ const _ser=m=>{try{JSON.stringify(m);return true}catch(e){return false}}; // opquar page probe
+ const _allBox=(_strict||[]).concat(_pend);
+ const _quar=_allBox.filter(m=>!_ser(m)); // opquar: deep crafted LS ops quarantined, legit POSTs
+ const _quarIds=new Set(_quar.filter(m=>m&&m.op_id).map(_idk));
+ let _quarNoId=_quar.filter(m=>!(m&&m.op_id)&&typeof m!=="string").length;
+ let _quarNoIdX=_quarNoId; // opquar extra-side counter: quarantined cannot resurrect via mid-flush extra
+ const box=_allBox.filter(m=>_ser(m)).filter(m=>{if(m&&m.op_id){
    if(_sids.has(_idk(m)))return false;_sids.add(_idk(m))}return true});
- if(!box.length||!navigator.onLine)return;const gen0=_acctGen,sid0=sid;
+ if(!navigator.onLine)return;if(!box.length){if(_quar.length){try{if(_strict)localStorage.setItem("devon-outbox",JSON.stringify((_strict||[]).filter(m=>_ser(m))));localStorage.setItem("devon-outbox-pending",JSON.stringify(_pend.filter(m=>_ser(m))))}catch(e){}paintOffline()}return}const gen0=_acctGen,sid0=sid; // opquar all-quarantined write-back
  try{const d=await fetchJsonTimeout("/api/offline",{method:"POST",headers:{"content-type":"application/json"},
    body:JSON.stringify({session:sid0,ops:box.map((m,i)=>typeof m==="string"?{op_id:"pg-"+i+"-"+m.length+"-"+[...m].reduce((h,c)=>((h*31+c.charCodeAt(0))>>>0),7).toString(36),kind:"chat",text:m}:m)})},60000); // distinct strings, distinct ids
   if(gen0!==_acctGen)return;
   const left=box.filter((m,i)=>{const r=d.results&&d.results[i];
    return !r||(r.status!=="done"&&r.status!=="duplicate")}); // missing/short: keep unconfirmed
   const _leftIds=new Set(left.filter(m=>m&&m.op_id).map(_idk));
-  const _mainIds=new Set((_strict||[]).filter(m=>m&&m.op_id).map(_idk));
-  const _boxIds=new Set(box.filter(m=>m&&m.op_id).map(_idk));
+  const _mainIds=new Set((_strict||[]).filter(m=>m&&m.op_id&&_ser(m)).map(_idk)); // opquar main-owns only if serializable: quar main must not drop legit pending same-id
+  const _boxIds=new Set(box.filter(m=>m&&m.op_id).map(_idk)); // opquar extra ser-checked: quar id does not block legit extra same-id
   const _strict2=outboxOpsStrict(),_pend2=outboxPending(); // ops queued mid-flush survive write-back
   const _boxStr=Object.create(null);box.forEach(m=>{if(typeof m==="string")_boxStr[m]=(_boxStr[m]||0)+1});
-  const _canon=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(_canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+_canon(v[k])).join(',')+'}'):typeof v+':'+JSON.stringify(v); // noid-canon page twin
+  const _canon=_canon0; // noid-canon+itercanon page twin
   const _ck=m=>{try{return _canon(m)}catch(e){return null}}; // canonsafe page: deep crafted op survives, never wedges
   const _boxCanon=Object.create(null);box.forEach(m=>{if(!(m&&m.op_id)&&typeof m!=="string"){const _k=_ck(m);if(_k!==null)_boxCanon[_k]=(_boxCanon[_k]||0)+1}});
-  const _extra=m=>m&&m.op_id?!_boxIds.has(_idk(m)):(typeof m==="string"?(_boxStr[m]>0?(_boxStr[m]--,false):true):(()=>{const _k=_ck(m);return _k!==null&&_boxCanon[_k]>0?(_boxCanon[_k]--,false):true})()); // mid-flush equal string/no-id survives once
+  const _extra=m=>m&&m.op_id?(_ser(m)&&!_boxIds.has(_idk(m))):(typeof m==="string"?(_boxStr[m]>0?(_boxStr[m]--,false):true):(()=>{const _k=_ck(m);if(!_ser(m))return false;return _k!==null&&_boxCanon[_k]>0?(_boxCanon[_k]--,false):true})()); // mid-flush equal string/no-id survives once; opquar no resurrect
   const _dedupe=a=>{const _i=new Set();return a.filter(m=>{const _k=m&&m.op_id?_idk(m):(typeof m==='string'?null:(()=>{const _c=_ck(m);return _c===null?null:'j:'+_c})());if(_k){if(_i.has(_k))return false;_i.add(_k)}return true})}; // retention dedupe within store idtype+canonsafe
   const _leftMain=Object.create(null),_leftPend=Object.create(null); // string retention by per-store multiset: [aa,aa] done+missing keeps one, in its own store
   const _mainStrN=(_strict||[]).filter(m=>typeof m==="string").length;let _strI=0;
@@ -15209,11 +15228,17 @@ async function flushOutboxPage(){const _strict=outboxOpsStrict();
    if(!_r||(_r.status!=="done"&&_r.status!=="duplicate")){
     const _bag=_strI<_mainStrN?_leftMain:_leftPend;_bag["s:"+m]=(_bag["s:"+m]||0)+1}_strI++});
   const _take=(bag,m)=>{const _k="s:"+m;if(bag[_k]>0){bag[_k]--;return true}return false};
+  const _leftCanonMain=Object.create(null),_leftCanonPend=Object.create(null); // noidleft: no-id retention by per-store canon multiset, done no-id never re-POSTs
+  const _mainNoIdN=(_strict||[]).filter(m=>!(m&&m.op_id)&&typeof m!=="string"&&_ser(m)).length;let _noIdI=0;
+  box.forEach((m,i)=>{if((m&&m.op_id)||typeof m==="string")return;const _r=d.results&&d.results[i];
+   if(!_r||(_r.status!=="done"&&_r.status!=="duplicate")){const _k=_ck(m);
+    if(_k!==null){const _bag=_noIdI<_mainNoIdN?_leftCanonMain:_leftCanonPend;_bag[_k]=(_bag[_k]||0)+1}}_noIdI++});
+  const _takeCanon=(bag,m)=>{const _k=_ck(m);if(_k!==null&&bag[_k]>0){bag[_k]--;return true}return false};
   if(_strict2)localStorage.setItem("devon-outbox",
-   JSON.stringify(_dedupe((_strict||[]).filter(m=>m&&m.op_id?_leftIds.has(_idk(m)):(typeof m==="string"?_take(_leftMain,m):true))
+   JSON.stringify(_dedupe((_strict||[]).filter(m=>m&&m.op_id?(_ser(m)&&_leftIds.has(_idk(m))):(typeof m==="string"?_take(_leftMain,m):(_ser(m)&&_takeCanon(_leftCanonMain,m)))) // opquar+noidleft write-back: ser+result-checked retention
     .concat(_strict2.filter(_extra)))));
   localStorage.setItem("devon-outbox-pending",
-   JSON.stringify(_dedupe(_pend.filter(m=>m&&m.op_id?(_leftIds.has(_idk(m))&&!_mainIds.has(_idk(m))):(typeof m==="string"?_take(_leftPend,m):true))
+   JSON.stringify(_dedupe(_pend.filter(m=>m&&m.op_id?(_ser(m)&&_leftIds.has(_idk(m))&&!_mainIds.has(_idk(m))):(typeof m==="string"?_take(_leftPend,m):(_ser(m)&&_takeCanon(_leftCanonPend,m))))
     .concat(_pend2.filter(_extra))))); // dup across stores: main owns retention
   paintOffline();
   const done=(d.results||[]).filter(r=>r&&r.status==="done");
@@ -16754,7 +16779,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

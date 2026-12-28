@@ -35,7 +35,7 @@ class Web40(unittest.TestCase):
   self.assertIn("blocked get",SRC)  # get-fail fail closed
   self.assertIn("deadline-aware last-40s",SRC)
   self.assertIn("drop counted only after write lands",SRC)
-  self.assertIn("const C='devon-v22';",SRC)
+  self.assertIn("const C='devon-v23';",SRC)
   self.assertIn("_heldAccum>=(_now>_deadline-40000?10000:100000)",SRC)  # cumulative rotating-held cap
   self.assertIn("Math.min(_now-_heldLast,30000)",SRC)  # gap>5s accumulates
   self.assertIn("invisible held must not refresh cap",SRC)
@@ -50,7 +50,7 @@ class Web40(unittest.TestCase):
   if not node:self.skipTest("node unavailable")
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v22';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v23';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -64,7 +64,7 @@ class Web40(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v22';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v23';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -210,7 +210,7 @@ async function swReady(){return{active:_w}}
  _idbStore.outbox=[{op_id:5},{op_id:"5"},{op_id:'j:{"a":number:1}'},{a:1},_deep,_deep];_idbStore.session="B";
  global.fetch=async()=>({ok:true,json:async()=>({results:[]})});
  try{await flushOutbox()}catch(e){}
- assert(_idbStore.outbox.length===6,"sw idtype+canonsafe retained "+_idbStore.outbox.length);
+ assert(_idbStore.outbox.length===4,"sw idtype retained, deep quarantined "+_idbStore.outbox.length); // opquar web41
  // idtype page: 5 vs "5" both survive retention
  store["devon-outbox"]=JSON.stringify([{op_id:5},{op_id:"5"}]);
  store["devon-outbox-pending"]="[]";_fetchRes={results:[]};
