@@ -1432,7 +1432,23 @@ def load_home():
         except (ValueError, OSError): continue
     return {"scopes":{}}
 def save_home(d):
-    tmp = HOME_FILE + ".tmp"
+    # Stale whole-home snapshot from a peer process must not erase the
+    # identity key or legacy-sig tombstones minted since it loaded.
+    try:
+        disk = load_home()
+        if disk.get("home_key") and not d.get("home_key"):
+            d["home_key"] = disk["home_key"]
+        dm = disk.get("legacy_sig_migrated")
+        if isinstance(dm, dict) and dm:
+            m = d.setdefault("legacy_sig_migrated", {})
+            if isinstance(m, dict):
+                for h, t in dm.items():
+                    if h not in m or (isinstance(t,(int,float))
+                                      and isinstance(m[h],(int,float))
+                                      and t < m[h]):
+                        m[h] = t
+    except Exception: pass
+    tmp = HOME_FILE + ".tmp%d.%d" % (os.getpid(), threading.get_ident())
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False); f.flush(); os.fsync(f.fileno())
@@ -1445,6 +1461,8 @@ def save_home(d):
         os.fsync(dfd); os.close(dfd)
     except OSError: pass
 _HOME_KEY_CACHE = None
+_LEGACY_SIG_GRACE = 600  # seconds from first legacy migration
+_LEGACY_SIG_CUTOFF = 1798588800  # 2026-12-30 UTC deploy sunset, dormant or not
 def _home_key():
     """Stable identity key: a random 32-byte key persisted in
     HOME_FILE so guest sessions + home_id/scope_id survive reboots
@@ -1458,13 +1476,45 @@ def _home_key():
     if _HOME_KEY_CACHE: return _HOME_KEY_CACHE
     with _home_lock:
         if _HOME_KEY_CACHE: return _HOME_KEY_CACHE
-        home = load_home(); k = home.get("home_key")
-        if not (isinstance(k, str) and re.fullmatch(r"[0-9a-f]{64}", k)):
-            k = secrets.token_hex(32); home["home_key"] = k
-            try: save_home(home)
-            except OSError: pass
-        _HOME_KEY_CACHE = k.encode("utf-8")
-        return _HOME_KEY_CACHE
+        # Multi-process first boot: flock the mint so two processes
+        # cannot each mint+persist a different key (last-writer-wins
+        # would orphan the loser's sessions). Unwritable lockfile
+        # falls back to in-process behaviour.
+        lock_fd = None
+        try:
+            import fcntl
+            lock_fd = os.open(HOME_FILE + ".keylock",
+                              os.O_WRONLY | os.O_CREAT, 0o600)
+            deadline = time.time() + 2
+            while True:
+                try:
+                    fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.time() >= deadline: break
+                    time.sleep(0.02)
+        except (OSError, ImportError):
+            if lock_fd is not None:
+                try: os.close(lock_fd)
+                except OSError: pass
+            lock_fd = None
+        try:
+            home = load_home(); k = home.get("home_key")
+            if not (isinstance(k, str) and re.fullmatch(r"[0-9a-f]{64}", k)):
+                k = secrets.token_hex(32); home["home_key"] = k
+                try: save_home(home)
+                except OSError: pass
+                # Adopt the on-disk key if a peer won despite the lock
+                # (e.g. lockfile on a filesystem without flock).
+                disk = load_home().get("home_key")
+                if isinstance(disk, str) and re.fullmatch(r"[0-9a-f]{64}", disk):
+                    k = disk
+            _HOME_KEY_CACHE = k.encode("utf-8")
+            return _HOME_KEY_CACHE
+        finally:
+            if lock_fd is not None:
+                try: os.close(lock_fd)
+                except OSError: pass
 def _identity_key_persisted():
     """True only if identity HMAC key survives reboot: persisted
     home_key on disk matching the live cache. Unwritable HOME_FILE
@@ -1502,17 +1552,42 @@ def scope_of(session, owner_key):
     if dot and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token) and \
             hmac.compare_digest(sig, _session_sig(token)):
         return "guest:"+token, False
-    # web18 migration: pre-decoupling guest sessions were signed with
-    # DEVON_RECEIPT_KEY. Accept that sig once per existing home so the
-    # guest home is not orphaned; state.session reissues the new sig.
+    # web18 migration + web19 sunset: pre-decoupling guest sessions
+    # were signed with DEVON_RECEIPT_KEY. Accept that sig for an
+    # existing home only inside a grace window from its first
+    # migration (state.session reissues the new sig meanwhile), then
+    # refuse it forever — a weak receipt key must not stay a forge
+    # oracle for a known token. Only the token hash is recorded.
     if dot and _RECEIPT_KEY_ENV and \
             re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token) and \
             hmac.compare_digest(sig, hmac.new(
                 _RECEIPT_KEY_ENV.encode("utf-8"),
                 ("guest-session:"+token).encode(),
-                hashlib.sha256).hexdigest()[:32]) and \
-            ("guest:"+token) in (load_home().get("scopes") or {}):
-        return "guest:"+token, False
+                hashlib.sha256).hexdigest()[:32]):
+        if time.time() > _LEGACY_SIG_CUTOFF:
+            return "guest:"+secrets.token_urlsafe(18), False
+        with _home_lock:
+            home = load_home()
+            if ("guest:"+token) in (home.get("scopes") or {}):
+                mig = home.setdefault("legacy_sig_migrated", {})
+                if not isinstance(mig, dict): mig = home["legacy_sig_migrated"] = {}
+                th = hashlib.sha256(token.encode()).hexdigest()
+                now = time.time()
+                # Tombstones are kept forever: pruning an expired
+                # record would let the same legacy sig re-migrate.
+                first = mig.get(th)
+                if first is None:
+                    mig[th] = now
+                    try: save_home(home)
+                    except OSError:
+                        return "guest:"+secrets.token_urlsafe(18), False
+                    return "guest:"+token, False
+                # Corrupt/future/inf tombstone: fail closed, never re-arm.
+                if isinstance(first, (int, float)) and \
+                        first == first and abs(first) != float("inf") and \
+                        first <= now + 60 and \
+                        now - first <= _LEGACY_SIG_GRACE:
+                    return "guest:"+token, False
     return "guest:"+secrets.token_urlsafe(18), False
 
 # --- Accounts + per-account multi-chat ---
@@ -9097,7 +9172,7 @@ function wireResultCard(row){row.querySelectorAll("[data-rc-open]").forEach(b=>b
   b.disabled=false});
  row.querySelectorAll("[data-rc-copy]").forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.rcCopy);b.textContent="Copied ✓"}catch(e){b.textContent="Copy failed"}})}
-function render(st){if(!st)return;lastState=st;if(st.counts)try{const _c={...st};delete _c.scope_id;delete _c.home_id;delete _c.session;delete _c.account;localStorage.setItem("devon-state-cache",JSON.stringify(_c))}catch(e){}applySettings(st);renderJudgeRun(st);
+function render(st){if(!st)return;const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts)try{localStorage.setItem("devon-state-cache",JSON.stringify({wallet:st.wallet,tasks:st.tasks,notes:st.notes,facts:st.facts}))}catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
@@ -9176,12 +9251,12 @@ async function deviceApi(action,extra){const pub=await Promise.race([devicePub()
  if(d.error)throw new Error(d.error);return d}
 async function recognizeDevice(manual){
  if(authBusy||inflight||chatsBusy){if(manual)toast("Wait for the current action to finish first.");return}
- const seq=_recSeq;
+ const seq=_recSeq,draft0=q.value,prevAcct=account;authBusy=true;
  try{const d=await deviceApi("recognize");
   if(seq!==_recSeq)return;
-  sid=d.session;localStorage.setItem("devon-auth",sid);_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}render(d.state);showStateChat(d.state);
+  sid=d.session;localStorage.setItem("devon-auth",sid);_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}acctSwitchClear(prevAcct&&prevAcct===d.username,prevAcct&&prevAcct===d.username,draft0);render(d.state);showStateChat(d.state);
   toast("Welcome back, "+d.username+" — this phone recognized you");renderDevices(true);
- }catch(e){if(manual)toast(e.message)}}
+ }catch(e){if(manual)toast(e.message)}finally{authBusy=false}}
 let _devAccount="\0",_devSeq=0;
 async function renderDevices(force){const el=document.getElementById("devices");if(!el)return;
  if(!force&&curPage!=="account"&&_devAccount===String(account))return;
@@ -9252,7 +9327,7 @@ async function refreshState(){const gen0=_acctGen;try{const headers={};if(k.valu
  if(st&&!st.error){render(st);return true}}catch(e){}return false}
 let authBusy=false;async function authGo(action){if(authBusy){toast("Account action already running — wait for it to finish.");return}authBusy=true;try{return await authGoInner(action)}finally{authBusy=false}}
 let _recSeq=0;
-async function authGoInner(action){_recSeq++;if(inflight){toast("Wait for Devon to finish this reply first.");return}
+async function authGoInner(action){_recSeq++;const draft0=q.value,prevAcct=account;if(inflight){toast("Wait for Devon to finish this reply first.");return}
  if(chatsBusy){toast("Chat action running — wait for it first.");return}const msg=document.getElementById("acctmsg");
  const body={action,session:sid};let devBindWarn=false;
  if(action!=="logout"&&action!=="logout_all"){body.username=document.getElementById("au").value.trim();
@@ -9266,7 +9341,7 @@ async function authGoInner(action){_recSeq++;if(inflight){toast("Wait for Devon 
    sid=d.state.session||"";localStorage.setItem("devon-sid",sid)}
   else{sid=d.session;localStorage.setItem("devon-auth",sid);
    localStorage.removeItem("devon-recognize")}
-  _lastAuthAction=action;_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}render(d.state);showStateChat(d.state);scrollToChat(true);
+  _lastAuthAction=action;_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username),action==="register"||(prevAcct&&prevAcct===d.username),draft0);render(d.state);showStateChat(d.state);scrollToChat(true);
   if(devBindWarn||(body.device_pub&&!d.device_bound))
    toast("Logged in, but this phone was NOT bound — tap Bind this phone on the Account page.");
   add((action==="logout"||action==="logout_all")?"Logged out — you're a guest again. Your account chats are safe."
@@ -9351,6 +9426,8 @@ document.getElementById("chatsbtn").onclick=()=>{
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 let inflight=false;const sendQueue=[];
+function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;if(!keepLocal){sendQueue.length=0;try{if(q.value===(draft0||"")||!q.value){q.value="";localStorage.removeItem("devon-draft")}else localStorage.setItem("devon-draft",q.value);qPaint()}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox")}catch(e){}}try{const _ob=keepOutbox?outboxOps():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);if(w){w.postMessage({type:"session",session:sid});w.postMessage({type:"outbox",outbox:_ob})}})}catch(e){}try{paintOffline()}catch(e){}}
+window.addEventListener("storage",e=>{if(e.key==="devon-auth"||e.key==="devon-sid")location.reload()});
 async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.value=text;qPaint()}
   toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.");return}
  const msg=(text||q.value).trim();
@@ -9435,8 +9512,8 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
-  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);const acct0=String(account)+"|"+sid,name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;
-   try{await apiPost("/api/artifacts",{action:"create",title:[...text].slice(0,60).join(""),content:text,kind:"reply"});
+  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);let name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;
+   try{if(!home0&&!scopeId0){const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid){sv.disabled=false;toast("Account changed — tap Save again in this account.");return}name0=account;sid0=sid;home0=_homeId;scope0=_scope;scopeId0=_scopeId}await apiPost("/api/artifacts",{action:"create",title:[...text].slice(0,60).join(""),content:text,kind:"reply"});
     if(!home0&&!scopeId0)await refreshState();
     if(acctRel(name0,sid0,home0,scope0,scopeId0)==="changed"){const okR=await refreshState();const sentT=[...text].slice(0,60).join(""),sentC=[...text].slice(0,20000).join("");
      const here=okR&&lastState&&(lastState.artifacts||[]).some(a=>a.kind==="reply"&&a.title===sentT&&a.content===sentC);
@@ -9702,7 +9779,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   openArtifacts.delete(b.dataset.artclose);
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
- const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;const acct0=String(account)+"|"+sid,name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
+ const artGo=async(b,body,focusSel,verify)=>{const beforeN=lastState&&lastState.counts?lastState.counts.artifacts:null;let name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
   window._artBusy=true;b.disabled=true;const aw=awayWatch(b);
   const refocus=preferBtn=>{const ae=document.activeElement;
    if(aw.away){const lo=aw.lastOther;if(!lo&&(ae===document.body||!document.contains(ae))){const n=focusSel?el.querySelector(focusSel):null;if(n&&!n.disabled)n.focus({preventScroll:true});else{const as=document.getElementById("artsearch");if(as)as.focus({preventScroll:true})}}
@@ -9716,7 +9793,7 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
    if(ae===document.body||ae===b||!document.contains(ae)){
     const n=focusSel?el.querySelector(focusSel):null;
     if(preferBtn&&document.contains(b)&&!b.disabled)b.focus();else if(n&&!n.disabled)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}};
-  try{await apiPost("/api/artifacts",body);
+  try{if(!home0&&!scopeId0){const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid){b.disabled=false;toast("Account changed — try that artifact action again.");refocus(true);return false}name0=account;sid0=sid;home0=_homeId;scope0=_scope;scopeId0=_scopeId}await apiPost("/api/artifacts",body);
    if(!home0&&!scopeId0)await refreshState();
    if(acctRel(name0,sid0,home0,scope0,scopeId0)==="changed"){b.disabled=false;toast(!name0&&account?"Account changed — that change landed before the switch; check Artifacts.":"Account changed — that change landed in "+origHome(name0)+".");refocus(true);return false}
    refocus();return true}
@@ -9926,7 +10003,7 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
   if(da)da.onclick=async()=>{if(!confirm("Delete your account and home permanently? Export first if unsure."))return;
    const pw=prompt("Confirm your password to delete:");if(!pw)return;
    try{await apiPost("/api/auth",{action:"delete_account",username:account,password:pw});
-    localStorage.removeItem("devon-auth");location.reload()}catch(e){msg(e.message)}};
+    acctSwitchClear(false);try{localStorage.removeItem("devon-state-cache");localStorage.removeItem("devon-auth");localStorage.removeItem("devon-sid");localStorage.removeItem("devon-chat")}catch(e){}location.reload()}catch(e){msg(e.message)}};
   const rp=document.getElementById("resetpw");
   if(rp)rp.onclick=async()=>{const u=prompt("Username:");if(!u)return;
    const code=prompt("Recovery code:");if(!code)return;
@@ -10110,15 +10187,16 @@ document.getElementById("clearbtn").onclick=()=>{if(!q.value){toast("Composer al
 // --- Offline agent: deterministic local brain + queued sync ---
 function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
 function cachedState(){try{return JSON.parse(localStorage.getItem("devon-state-cache")||"null")}catch(e){return null}}
-async function queueOp(op){op.op_id=op.op_id||("op-"+Date.now()+"-"+Math.random().toString(36).slice(2,8));
+async function queueOp(op){const gen0=_acctGen;op.op_id=op.op_id||("op-"+Date.now()+"-"+Math.random().toString(36).slice(2,8));
  const box=outboxOps();box.push(op);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-50)));
  paintOffline();
- try{const reg=await swReady();if(reg){if(reg.active)reg.active.postMessage({type:"outbox",outbox:box});
+ try{const reg=await swReady();if(gen0!==_acctGen)return op;if(reg){const w=reg.active||reg.waiting||reg.installing;if(w)w.postMessage({type:"outbox",outbox:box});
   if("sync" in reg)await reg.sync.register("devon-outbox")}}catch(e){}
  return op}
-async function flushOutboxPage(){const box=outboxOps();if(!box.length||!navigator.onLine)return;
+async function flushOutboxPage(){const box=outboxOps();if(!box.length||!navigator.onLine)return;const gen0=_acctGen,sid0=sid;
  try{const d=await fetchJsonTimeout("/api/offline",{method:"POST",headers:{"content-type":"application/json"},
-   body:JSON.stringify({session:sid,ops:box.map(m=>typeof m==="string"?{op_id:"pg-"+m.length,kind:"chat",text:m}:m)})},60000);
+   body:JSON.stringify({session:sid0,ops:box.map(m=>typeof m==="string"?{op_id:"pg-"+m.length,kind:"chat",text:m}:m)})},60000);
+  if(gen0!==_acctGen)return;
   const left=box.filter((m,i)=>d.results&&d.results[i]&&d.results[i].status==="failed");
   localStorage.setItem("devon-outbox",JSON.stringify(left));paintOffline();
   const done=(d.results||[]).filter(r=>r.status==="done");
@@ -10341,7 +10419,7 @@ async function renderPerms(){const el=document.getElementById("perms");if(!el)re
     ?await navigator.storage.persist():false;
    msg(ok?"Persistent storage granted ✓":"Browser declined — installing the app usually grants it");
    renderPerms()}catch(e){msg(e.message)}}}
-async function queueOffline(text){try{const reg=await swReady();
+async function queueOffline(text){const gen0=_acctGen;try{const reg=await swReady();if(gen0!==_acctGen)return false;
  const box=JSON.parse(localStorage.getItem("devon-outbox")||"[]");
  box.push(text);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-10)));
  if(reg){if(reg.active)reg.active.postMessage({type:"outbox",outbox:box});
@@ -10831,7 +10909,7 @@ window.renderOrgans=function(st){
  const r=await fetch("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers});
  const st=await r.json();
  if(gen0!==_acctGen)return;
- if(st.session_expired){localStorage.removeItem("devon-auth");
+ if(st.session_expired){acctSwitchClear(false,true);try{localStorage.removeItem("devon-state-cache");localStorage.removeItem("devon-auth")}catch(e){}
   toast("Session expired — log in again, your account home is safe.")}
  render(st);showStateChat(st);
  if(!st.account&&!_devTried&&localStorage.getItem("devon-recognize")!=="off"){_devTried=true;recognizeDevice(false)}
@@ -10948,7 +11026,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

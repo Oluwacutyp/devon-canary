@@ -109,6 +109,6 @@ console.log("helpers-ok");"""
    os.path.abspath(__file__))),"app.py")).read()
   self.assertIn("away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16",src)
   self.assertEqual(src.count("_scope=st.scope"),2)
-  self.assertEqual(src.count("scope0=_scope"),2)
+  self.assertEqual(src.count("scope0=_scope"),4)  # web19 recapture x2
   self.assertEqual(src.count("acctRel(name0,sid0,home0,scope0,scopeId0)"),4)
 if __name__=="__main__": unittest.main()

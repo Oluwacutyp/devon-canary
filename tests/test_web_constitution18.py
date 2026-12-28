@@ -40,7 +40,8 @@ class Web18(unittest.TestCase):
    app.HOME_FILE,app._HOME_KEY_CACHE=old_file,old_cache
    app._RECEIPT_KEY_ENV=old or ""
  def test_stale_render_gen_guards(self):
-  self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}render(d.state)',SRC)  # recognize+auth
+  self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}acctSwitchClear(prevAcct&&prevAcct===d.username,prevAcct&&prevAcct===d.username,draft0);render(d.state)',SRC)  # recognize (web19 clear)
+  self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username),action==="register"||(prevAcct&&prevAcct===d.username),draft0);render(d.state)',SRC)  # auth
   self.assertEqual(SRC.count("d._genStale=gen0!==_acctGen"),2)  # apiPost+postVoice
   self.assertEqual(SRC.count("if(!d._genStale)render(d.state)"),3)  # media x3
   self.assertIn('if(d._genStale){note.childNodes[0]',SRC)
@@ -48,7 +49,7 @@ class Web18(unittest.TestCase):
   self.assertIn("if(gen0!==_acctGen)return null;",SRC)  # chatsGo
   self.assertIn('wait.fail("Account changed',SRC)  # send
  def test_cache_identity_strip_and_empty_capture(self):
-  self.assertIn("if(st.counts)try{const _c={...st};delete _c.scope_id;delete _c.home_id;delete _c.session;delete _c.account;",SRC)
+  self.assertIn("JSON.stringify({wallet:st.wallet,tasks:st.tasks,notes:st.notes,facts:st.facts})",SRC)  # web19 allowlist supersedes strip
   self.assertEqual(SRC.count("if(!home0&&!scopeId0)await refreshState();"),2)
   self.assertIn("identity-key-decoupled+stale-render-gen+cache-identity-strip-v18",SRC)
   self.assertEqual(SRC.count("renderFresh(await"),12)

@@ -1,0 +1,62 @@
+import hashlib,hmac,os,sys,tempfile,time,unittest
+os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app
+SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
+class Web19(unittest.TestCase):
+ def _legacy(self,token,key="hunter2"):
+  return token+"."+hmac.new(key.encode(),("guest-session:"+token).encode(),hashlib.sha256).hexdigest()[:32]
+ def test_legacy_sig_sunset_after_grace(self):
+  old=app._RECEIPT_KEY_ENV
+  try:
+   app._RECEIPT_KEY_ENV="hunter2"
+   g=app.personal_state();token=g["session"].rpartition(".")[0]
+   home=app.load_home();home.setdefault("scopes",{})["guest:"+token]=app._blank();app.save_home(home)
+   scope,_=app.scope_of(self._legacy(token),"");self.assertEqual(scope,"guest:"+token)
+   # first migration recorded by token hash only, raw token absent
+   home=app.load_home();mig=home.get("legacy_sig_migrated") or {}
+   th=hashlib.sha256(token.encode()).hexdigest();self.assertIn(th,mig);self.assertNotIn(token,str(mig))
+   # inside grace: still accepted (concurrent pre-update requests)
+   scope,_=app.scope_of(self._legacy(token),"");self.assertEqual(scope,"guest:"+token)
+   # past grace: refused forever, fresh guest instead
+   mig[th]=time.time()-app._LEGACY_SIG_GRACE-10;home["legacy_sig_migrated"]=mig;app.save_home(home)
+   scope,_=app.scope_of(self._legacy(token),"");self.assertNotEqual(scope,"guest:"+token)
+   # new-sig session unaffected by sunset
+   scope,_=app.scope_of(g["session"],"");self.assertEqual(scope,"guest:"+token)
+  finally:app._RECEIPT_KEY_ENV=old
+ def test_home_key_flock_mint(self):
+  self.assertIn('os.open(HOME_FILE + ".keylock"',SRC)
+  self.assertIn("fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)",SRC)
+  k=app._home_key();self.assertEqual(len(k),64)
+  self.assertTrue(app._identity_key_persisted())
+ def test_cache_allowlist_quota_partial_merge(self):
+  self.assertIn('JSON.stringify({wallet:st.wallet,tasks:st.tasks,notes:st.notes,facts:st.facts})',SRC)
+  self.assertNotIn("delete _c.scope_id",SRC)
+  self.assertIn('catch(e){try{localStorage.removeItem("devon-state-cache")}catch(_){}}',SRC)
+  self.assertIn("st.scope_id===lastState.scope_id",SRC);self.assertIn('const _ownCounts=!!(st.counts&&"artifacts"in st.counts)',SRC)
+ def test_switch_clear_queue_draft_outbox(self):
+  self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;",SRC)
+  self.assertIn('localStorage.removeItem("devon-draft")',SRC)
+  self.assertIn('acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username)',SRC)
+  self.assertIn("acctSwitchClear(prevAcct&&prevAcct===d.username",SRC)  # recognize
+  self.assertIn('w.postMessage({type:"session",session:sid});w.postMessage({type:"outbox",outbox:_ob})',SRC)
+ def test_empty_capture_baseline_before_dispatch(self):
+  self.assertEqual(SRC.count("const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid)"),2)
+  self.assertIn("legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19",SRC)
+ def test_breaker19_incorporated(self):
+  self.assertIn("_LEGACY_SIG_CUTOFF = 1798588800",SRC)
+  self.assertIn('window.addEventListener("storage"',SRC)
+  self.assertIn("if(gen0!==_acctGen)return;",SRC)  # flushOutboxPage guard
+  old=app._RECEIPT_KEY_ENV
+  try:
+   app._RECEIPT_KEY_ENV="hunter2"
+   g=app.personal_state();token=g["session"].rpartition(".")[0]
+   home=app.load_home();home.setdefault("scopes",{})["guest:"+token]=app._blank()
+   th=hashlib.sha256(token.encode()).hexdigest()
+   home["legacy_sig_migrated"]={th:float("inf")};app.save_home(home)
+   scope,_=app.scope_of(self._legacy(token),"");self.assertNotEqual(scope,"guest:"+token)
+   # stale peer save cannot erase home_key/tombstone
+   stale={"scopes":{}};app.save_home(stale);disk=app.load_home()
+   self.assertTrue(disk.get("home_key"));self.assertIn(th,disk.get("legacy_sig_migrated") or {})
+  finally:app._RECEIPT_KEY_ENV=old
+if __name__=="__main__":unittest.main()
