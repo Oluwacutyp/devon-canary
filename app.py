@@ -1302,7 +1302,7 @@ def _blank():
             "settings":{"theme":"auto","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
-            "born":""}
+            "born":"","judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
                         r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
@@ -4023,7 +4023,8 @@ def _parse_reminder(raw, me):
         due = when.strftime("%Y-%m-%d %H:%M")
     return text or str(raw or "").strip(), due
 
-def chat(message, session="", owner_key="", idem="", chat_id=""):
+def chat(message, session="", owner_key="", idem="", chat_id="", op_id=""):
+    idem = idem or op_id
     msg = clean_request(message); low = msg.lower().strip()
     scope, is_owner = scope_of(session, owner_key)
     idem = re.sub(r"[^A-Za-z0-9_-]", "", str(idem or ""))[:64]
@@ -4065,6 +4066,13 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                     "tool": prev["tool"] + "+idempotent-replay",
                     "state": state, "job": prev.get("job"),
                     "chat_id": thread0["id"]}
+        if idem and idem in (me0.get("op_tombstones") or []):
+            return {"reply": "That operation was purged by demo reset "
+                    "— it will not resurrect. Send it fresh if you "
+                    "still want it.", "suggestions": [],
+                    "thinking": "", "tool": "demo.reset.tombstone",
+                    "state": _state_of(me0, scope, is_owner, username),
+                    "job": None, "chat_id": thread0["id"]}
         base = copy.deepcopy(me0)
         me = copy.deepcopy(me0)
     thread = _active_chat(me, str(chat_id or ""))
@@ -4075,8 +4083,90 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                        "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
         m = None
+    elif re.fullmatch(r"judge run[.!]?", low):
+        jr = _judge_run(me, is_owner,
+                        "user" if username else "guest")
+        nxt = jr["next_step"]
+        reply = (f"Judge run {jr['progress']} — beats earned from "
+                 "real state only. Seed honesty: nothing seeded but "
+                 "2500 seeded play credits (not money, not earned). "
+                 + (f"Next: {nxt['label']} — say '{nxt['prompt']}'."
+                    if nxt else "All five beats earned."))
+        tool = "judge.run"; m = None
+    elif re.fullmatch(r"reset my demo( confirm)?[.!]?", low):
+        m = None
+        if is_owner:
+            reply, tool = ("Demo reset is guest-only — the owner home "
+                           "is never purged by it."), "demo.reset.refused-owner"
+        elif not scope.startswith("guest:"):
+            reply, tool = ("Demo reset is guest-only — account homes "
+                           "use account deletion in Settings."), "demo.reset.refused-guest-only"
+        elif _never_delete_rule(me):
+            reply, tool = ("Blocked by your rule: never delete. "
+                           "Remove that rule first if you mean it."), "rules.blocked"
+        elif low.startswith("reset my demo confirm"):
+            if not me.get("demo_reset_pending"):
+                me["demo_reset_pending"] = _stamp()
+                reply, tool = ("Confirm first: this purges only this "
+                               "guest demo home. Say 'reset my demo "
+                               "confirm' again to do it."), "demo.reset.confirm-required"
+            else:
+                keep_thread = thread
+                purged = _demo_purge(me)
+                me.clear(); me.update(purged)
+                me["_demo_reset_force"] = True
+                thread = _active_chat(me, "")
+                reply, tool = ("Demo reset done — this guest home is "
+                               "fresh: nothing seeded but 2500 seeded "
+                               "play credits. Daily-claim date kept, "
+                               "so reset cannot farm it."), "demo.reset"
+        else:
+            me["demo_reset_pending"] = _stamp()
+            reply, tool = ("This purges only this guest demo home "
+                           "(memory, tasks, jobs, chats; wallet back "
+                           "to the 2500 seed). Say 'reset my demo "
+                           "confirm' to do it."), "demo.reset.confirm-required"
+    elif re.fullmatch(r"show proof[.!]?", low):
+        jobs = [j for j in me.get("jobs") or [] if isinstance(j, dict)]
+        proofs = [j for j in jobs if j.get("receipt")]
+        reply = ("\n".join(
+            f"• receipt {j['receipt']} artifact {j.get('artifact_id','-')}"
+            for j in proofs[-5:])
+            or "No receipt yet — finish a messy job or run your "
+               "morning, then proof is saved here.")
+        tool = "proof.show"; m = None
     elif (facet := _facet_chat(me, msg, low)) is not None:
         reply, tool = facet; m = None
+    elif (m := re.match(r"never\s+(.+?)[.!]?$", low)):
+        rule = m.group(1).strip(); m = None
+        rules = me.setdefault("facets", {}).setdefault("rules", [])
+        if rule not in [str(r.get("text", "")) for r in rules
+                        if isinstance(r, dict)]:
+            rules.append({"text": rule, "t": _stamp()})
+        ev = me.setdefault("judge_events", [])
+        if "correct" not in ev: ev.append("correct")
+        reply, tool = f"Rule held: never {rule}.", "rules.write"
+    elif re.match(r"(no|actually|correction)\b", low) and \
+            re.search(r"\bis\b|never\s+", low):
+        m = None
+        never = re.search(r"never\s+(.+?)[.!]?$", low)
+        if never:
+            rules = me.setdefault("facets", {}).setdefault("rules", [])
+            if never.group(1).strip() not in [
+                    str(r.get("text", "")) for r in rules
+                    if isinstance(r, dict)]:
+                rules.append({"text": never.group(1).strip(),
+                              "t": _stamp()})
+        fact = re.sub(r"^(no|actually|correction)[\s,—-]+", "", msg,
+                      flags=re.I).strip()
+        me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
+                        "source": "correction"}])[-100:]
+        me.setdefault("fact_history", []).append(
+            {"field": "correction", "was": "prior", "now": fact,
+             "t": _stamp()})
+        ev = me.setdefault("judge_events", [])
+        if "correct" not in ev: ev.append("correct")
+        reply, tool = (f"Corrected — superseded: {fact}"), "memory.correct"
     elif re.match(r"(my )?jobs\b|job history", low):
         jobs=me.get("jobs",[])
         reply=("\n\n".join(
@@ -4409,6 +4499,11 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                f"• Reminders held: {len(me['reminders'])}\n"
                f"• I remember {len(me['facts'])} fact(s) about you.\n"
                "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
+        _save_artifact(me, "Morning brief", reply, kind="briefing",
+                       summary=reply[:200])
+        ev = me.setdefault("judge_events", [])
+        for e in ("morning", "proof"):
+            if e not in ev: ev.append(e)
         tool="briefing"
     elif re.match(r"(hi|hello|hey|yo)\b", low):
         name = (me.get("identity") or {}).get("name", "")
@@ -4461,7 +4556,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     if thread.get("title") in ("", "New chat") and shown and not shown.startswith("["):
         thread["title"] = shown[:48]
     me["chat"] = list(thread["messages"])
-    if idem and job:
+    if idem:
+        ops = me.setdefault("op_ids", [])
+        if idem not in ops: ops.append(idem)
+        me["op_ids"] = ops[-100:]
         rec = me.setdefault("idem", {})
         rec[idem] = {"reply": reply, "tool": tool, "job": job,
                      "thinking": thinking, "t": _stamp()}
@@ -4483,7 +4581,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                     "state": _state_of(cur, scope, is_owner,
                                        _username_of(home, scope)),
                     "job": prev.get("job"), "chat_id": thread["id"]}
-        merged = me if cur is None else _merge3(base, me, cur)
+        force = me.pop("_demo_reset_force", False)
+        merged = me if (cur is None or force) else _merge3(base, me, cur)
         for k, cap in (("chat",100),("facts",100),("notes",100),
                        ("tasks",100),("reminders",100),("journal",200),
                        ("jobs",20),("chats",50)):
@@ -4499,32 +4598,126 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     return {"reply":disp,"suggestions":opts,"thinking":thinking,
             "tool":tool, "state":state,
             "job":job, "chat_id":thread["id"]}
-def _judge_run(me, is_owner=False):
-    """First-60-seconds arc, beats earned from real state only."""
-    jobs = [j for j in me.get("jobs", []) if isinstance(j, dict)]
-    steps = [
-        {"id": "teach", "label": "Teach her one thing",
-         "prompt": "remember that I am testing Devon for the first time",
-         "done": bool(me.get("identity") or _fact_list(me))},
-        {"id": "task", "label": "Give her a task to hold",
-         "prompt": "add task: try the messy job below",
-         "done": bool(me.get("tasks"))},
-        {"id": "job", "label": "Finish a messy job",
-         "prompt": "Do my day: plan my tomorrow around deep work and rest",
-         "done": bool(jobs)},
-        {"id": "proof", "label": "Artifact + receipt saved",
-         "prompt": "my jobs",
-         "done": any(j.get("receipt") and j.get("artifact_id")
-                     for j in jobs)},
-        {"id": "correct", "label": "Correct her — she supersedes",
-         "prompt": "my city is Ikere-Ekiti",
-         "done": bool(me.get("fact_history"))},
+def _seed_surface(me):
+    w = me.get("wallet") or {}
+    touched = bool(me.get("seed_touched") or w.get("last_daily")
+                   or w.get("history") or w.get("balance", 2500) != 2500)
+    return {"version": "seed-honesty-v1", "data_seeded": False,
+            "wallet_untouched_seed": not touched,
+            "seeded": [{"kind": "wallet", "amount": 2500,
+                        "earned": False,
+                        "label": "seeded play credits, not money"}]}
+
+def _sanitize_me(me, scope=""):
+    """Untrusted home shape -> safe blank-defaulted copy. Planted
+    identity/tasks/history earn no judge beats: only provenance-
+    stamped real actions count, and claimed judge_events are dropped."""
+    out = _blank()
+    if isinstance(me, dict):
+        for k, v in me.items():
+            if k in out and k not in ("judge_events", "op_tombstones"):
+                out[k] = copy.deepcopy(v)
+    if not isinstance(out.get("identity"), dict): out["identity"] = {}
+    for k in ("facts", "fact_history", "notes", "tasks", "reminders",
+              "journal", "jobs", "artifacts", "chats"):
+        if not isinstance(out.get(k), list): out[k] = _blank()[k]
+    if not isinstance(out.get("wallet"), dict):
+        out["wallet"] = _blank()["wallet"]
+    return out
+
+def _judge_events(me):
+    ev = {e for e in (me.get("judge_events") or [])
+          if e in ("teach", "task", "correct", "morning", "proof")}
+    # Provenance-stamped real state earns beats (migration for homes
+    # created before judge_events); unstamped planted junk earns none.
+    if me.get("identity_since") or any(
+            isinstance(f, dict) and f.get("t") for f in _fact_list(me)):
+        ev.add("teach")
+    if any(isinstance(t, dict) and t.get("t")
+           for t in me.get("tasks") or []):
+        ev.update(("task", "morning"))  # task held on the today board
+    if any(isinstance(x, dict) and x.get("t")
+           for x in me.get("fact_history") or []):
+        ev.add("correct")
+    jobs = [j for j in me.get("jobs") or [] if isinstance(j, dict)]
+    if jobs: ev.add("morning")
+    if any(j.get("receipt") and j.get("artifact_id") for j in jobs):
+        ev.add("proof")
+    return ev
+
+def _judge_run(me, is_owner=False, scope="guest"):
+    """First-60-seconds arc, beats earned from real state only.
+    Canonical beats teach/task/correct/morning/proof; job and
+    correction_rule rows are aliases of morning/correct."""
+    ev = _judge_events(me)
+    rows = [
+        ("teach", "Teach her one thing",
+         "remember that I am testing Devon for the first time"),
+        ("task", "Give her a task to hold",
+         "add task: try the messy job below"),
+        ("morning", "Run my morning / finish a messy job",
+         "run my morning now"),
+        ("job", "Finish a messy job",
+         "Do my day: plan my tomorrow around deep work and rest"),
+        ("proof", "Artifact + receipt saved", "show proof"),
+        ("correct", "Correct her — she supersedes",
+         "no — that changed, and never comment without asking"),
+        ("correction_rule", "Correction + rule held",
+         "never comment without asking"),
     ]
-    done = sum(1 for s in steps if s["done"])
-    nxt = next((s for s in steps if not s["done"]), None)
-    return {"steps": steps, "progress": f"{done}/5",
+    alias = {"job": "morning", "correction_rule": "correct"}
+    steps = [{"id": i, "label": label, "prompt": prompt,
+              "done": alias.get(i, i) in ev} for i, label, prompt in rows]
+    done = len(ev)
+    nxt = next((s for s in steps
+                if s["id"] in ("teach", "task", "morning", "proof",
+                               "correct") and not s["done"]), None)
+    return {"version": "judge-run-v1",
+            "scope": "owner" if is_owner else scope,
+            "steps": steps, "progress": f"{done}/5",
             "next_step": ({"id": nxt["id"], "label": nxt["label"],
                            "prompt": nxt["prompt"]} if nxt else None)}
+
+def _demo_purge(me):
+    """Fresh guest home; daily-claim date, seed-touched honesty and
+    op tombstones survive so reset cannot farm or resurrect."""
+    fresh = _blank()
+    w = me.get("wallet") or {}
+    fresh["wallet"]["last_daily"] = w.get("last_daily", "")
+    fresh["seed_touched"] = bool(me.get("seed_touched")
+                                 or w.get("last_daily") or w.get("history"))
+    fresh["op_tombstones"] = list(dict.fromkeys(
+        list(me.get("op_tombstones") or [])
+        + list(me.get("op_ids") or [])
+        + list((me.get("idem") or {}).keys()))) [-100:]
+    fresh["born"] = me.get("born", "")
+    return fresh
+
+def demo_reset_api(session="", owner_key="", confirm=""):
+    if owner_key and _key_authorized(owner_key):
+        return 403, {"error": "demo_reset_guest_only"}
+    if not session:
+        return 400, {"error": "demo_reset_session_required"}
+    scope, is_owner = scope_of(session, "")
+    if is_owner or not scope.startswith("guest:"):
+        return 403, {"error": "demo_reset_guest_only"}
+    if confirm != "reset-my-demo":
+        return 400, {"error": "demo_reset_confirm_required"}
+    with _home_lock:
+        home = load_home(); scopes = home.setdefault("scopes", {})
+        me = scopes.get(scope) or _blank()
+        if _never_delete_rule(me):
+            return 403, {"error": "rules_blocked_never_delete"}
+        scopes[scope] = _demo_purge(me)
+        save_home(home)
+        return 200, {"ok": True, "tool": "demo.reset",
+                     "state": _state_of(scopes[scope], scope, False)}
+
+def _never_delete_rule(me):
+    rules = ((me.get("facets") or {}).get("rules") or [])
+    return any("delete" in str(r.get("text", r) if isinstance(r, dict)
+                                else r).lower() for r in rules)
+
 def verify_receipt_api(session="", owner_key="", receipt=""):
     """Recompute a job receipt in the caller's own home only."""
     scope, _ = scope_of(session, owner_key)
@@ -4565,7 +4758,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "journal":me["journal"][-20:],
             "counts":{"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
-            "judge_run":_judge_run(me, is_owner),
+            "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
             "wallet":me["wallet"]["balance"],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
@@ -5442,6 +5635,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="mini" type="button" onclick="heroExample(this)" data-hero="Money desk: help me save up for a goal in 30 days — show the arithmetic and my first moves">Save-up plan</button>
 <button class="mini" type="button" onclick="heroExample(this)" data-hero="task: convert 84 kg to lb, save the answer as a note, and tell me what tool you used">Unpredicted task</button></div>
 <div class="arc" id="judgerun" aria-label="Judge first-run progress"></div>
+<p class="muted" id="demobanner" hidden>Demo mode (?demo=1): owner key ignored (not deleted); any account session is orphaned, not purged. <button class="mini" type="button" id="demoreset">Reset my demo</button></p>
 <p class="muted" style="margin:10px 2px 0">Real evidence first, then a saved artifact + a receipt you can verify. Wallet coins are seeded play credits, not money.</p></form>
 <div class="ctarow"><button id="startchat" type="button">Start chat →</button>
 <button class="smallbtn" id="startcall" type="button">📞 Voice call</button>
@@ -5606,6 +5800,9 @@ chatEl.addEventListener("scroll",()=>{const gap=chatEl.scrollHeight-chatEl.scrol
  chatPinned=gap<80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}},{passive:true});
 document.getElementById("newmsg").onclick=()=>{pinChat();q.focus({preventScroll:true})};
 const k={value:""};sessionStorage.removeItem("devon-owner");
+const DEMO=new URLSearchParams(location.search).get("demo")==="1";
+if(DEMO){document.body.classList.add("devon-demo");k.value="";const b=document.getElementById("demobanner");if(b)b.hidden=false}
+document.getElementById("demoreset")?.addEventListener("click",()=>send("reset my demo"));
 function md(t){return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
  .map(l=>l.replace(/^\s*#{1,4}\s*/,"").replace(/\|/g," · ")
  .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")).join("\n")
@@ -6916,9 +7113,9 @@ class H(BaseHTTPRequestHandler):
         self.send_header("cache-control", "no-store")
         if ctype.startswith("text/html"):
             self.send_header("content-security-policy",
-                             "default-src 'self'; script-src 'unsafe-inline'; "
+                             "default-src 'self'; script-src 'self' 'unsafe-inline'; "
                              "style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; "
-                             "connect-src 'self'; worker-src 'self'; manifest-src 'self'")
+                             "connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'")
         self.end_headers()
         self.wfile.write(b)
     def _json(self, code, obj):
@@ -6950,7 +7147,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth-v7",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth-v7",
                              "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
@@ -7101,6 +7298,12 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),
                                     self.headers.get("x-devon-owner-key", "")))
+            elif path == "/api/demo/reset":
+                code, out = demo_reset_api(
+                    d.get("session", ""),
+                    self.headers.get("x-devon-owner-key", ""),
+                    d.get("confirm", ""))
+                self._json(code, out)
             elif path == "/api/receipt":
                 self._json(200, verify_receipt_api(
                     d.get("session", ""),
