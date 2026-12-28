@@ -140,6 +140,83 @@ def connector_status():
     if MOCK: return "mock"
     return "gateway-cached" if _gateway else "not-yet-discovered"
 
+# ---- Connector resilience: circuit breaker + transient retry + stats --
+# Every external dependency (GitHub/Groq/weather/news/research/fetch)
+# goes through one gate: failures are counted, a dead connector opens
+# its circuit instead of stalling every request, half-open probe after
+# cooldown, cached gateways invalidated on failure so rediscovery runs.
+_CONNECTORS = ("github", "groq", "weather", "news", "research", "fetch")
+_connectors = {}
+_connectors_lock = threading.Lock()
+_CIRCUIT_FAILS = 3
+_CIRCUIT_COOLDOWN = 60.0
+def _connector_reset():
+    with _connectors_lock:
+        _connectors.clear()
+        for n in _CONNECTORS:
+            _connectors[n] = {"state": "closed", "failures": 0,
+                              "successes": 0, "attempts": 0,
+                              "opened_at": 0.0, "last_error": "",
+                              "last_ok_at": 0.0, "latency_ms": None}
+_connector_reset()
+def _connector_call(name, fn, retries=1, backoff=0.4):
+    """Run fn through connector `name`'s circuit. Transient errors
+    (timeout/connection/5xx/429) retry with backoff; other errors fail
+    fast. Open circuit refuses by name until cooldown, then one probe."""
+    row = _connectors.setdefault(name, {"state": "closed", "failures": 0,
+        "successes": 0, "attempts": 0, "opened_at": 0.0,
+        "last_error": "", "last_ok_at": 0.0, "latency_ms": None})
+    with _connectors_lock:
+        if row["state"] == "open":
+            if time.time() - row["opened_at"] < _CIRCUIT_COOLDOWN:
+                raise ValueError(f"{name} connector circuit open — "
+                                 "cooling down, try again shortly")
+            row["state"] = "half-open"
+    last = None
+    for attempt in range(retries + 1):
+        t0 = time.time()
+        with _connectors_lock: row["attempts"] += 1
+        try:
+            out = fn()
+        except Exception as e:
+            last = e
+            code = getattr(e, "code", None)
+            transient = isinstance(e, (TimeoutError, ConnectionError,
+                                       OSError)) or code in (429, 500, 502, 503, 504)
+            with _connectors_lock:
+                row["failures"] += 1
+                row["last_error"] = type(e).__name__ + (f":{code}" if code else "")
+                if row["failures"] >= _CIRCUIT_FAILS:
+                    row["state"] = "open"; row["opened_at"] = time.time()
+            if name == "github":
+                globals()["_gateway"] = None  # rediscover next call
+            if name == "groq":
+                _brain_gw["url"] = None; _brain_gw["checked"] = 0.0
+            if transient and attempt < retries:
+                if backoff: time.sleep(backoff * (attempt + 1))
+                continue
+            raise
+        with _connectors_lock:
+            row["successes"] += 1; row["failures"] = 0
+            row["state"] = "closed"; row["last_error"] = ""
+            row["last_ok_at"] = time.time()
+            row["latency_ms"] = round((time.time() - t0) * 1000)
+        return out
+    raise last  # pragma: no cover
+def connector_registry_status():
+    with _connectors_lock:
+        return {n: {"state": r["state"], "failures": r["failures"],
+                    "successes": r["successes"], "attempts": r["attempts"],
+                    "last_error": r["last_error"] or None,
+                    "latency_ms": r["latency_ms"]}
+                for n, r in _connectors.items()}
+def architecture_status():
+    return {"executor": "general-v2",
+            "connectors": connector_registry_status(),
+            "fetch_guard": "redirect-revalidated-ssrf-v2",
+            "job_ledger": "per-user status+steps, partial named",
+            "brain": brain_status() if "_brain_gw" in globals() else None}
+
 def sprite_name():
     """Health sprite label: validated name only, secret-shaped/garbage
     env is named invalid and never echoed."""
@@ -348,7 +425,7 @@ def redesign_gate(expected_build=None, packet=None, source=None,
             "submit_allowed": False, "post_allowed": False,
             "live": False, "green": False}
 
-def gh(path):
+def _gh_raw(path):
     if MOCK:
         return {"mock": True, "path": path,
                 "login": "Oluwacutyp", "public_repos": 13} if path == "/user" else \
@@ -367,7 +444,7 @@ def gh(path):
         raise RuntimeError("connector response too large")
     return json.loads(raw.decode("utf-8"))
 
-def gh_req(method, path, payload=None):
+def _gh_req_raw(method, path, payload=None):
     """Write through the Sprites gateway (credential attached there)."""
     if MOCK:
         if path.endswith("/pulls") and method == "POST":
@@ -389,6 +466,14 @@ def gh_req(method, path, payload=None):
         e.read(400)  # drain; upstream body never echoed (may carry secrets)
         raise RuntimeError(f"github {method} {path} -> {e.code}")
     return json.loads(raw.decode("utf-8")) if raw.strip() else {}
+
+def gh(path):
+    return _connector_call("github", lambda: _gh_raw(path), retries=1)
+def gh_req(method, path, payload=None):
+    # Writes are not retried (not idempotent); circuit still guards.
+    return _connector_call("github",
+                           lambda: _gh_req_raw(method, path, payload),
+                           retries=1 if method == "GET" else 0)
 
 # ---- Devon births tools -------------------------------------------------
 # Missing tool = birth event. Devon selects a real organ template from the
@@ -1001,10 +1086,12 @@ def groq_chat(me, msg, max_tokens=800):
         data=json.dumps(payload).encode(), method="POST",
         headers={"Content-Type": "application/json",
                  "User-Agent": "devon-groq/1.0"})  # no auth: gateway attaches it
+    def _once():
+        with urllib.request.urlopen(req, timeout=45) as r:
+            return json.loads(r.read().decode())
     for attempt in range(2):
         try:
-            with urllib.request.urlopen(req, timeout=45) as r:
-                d = json.loads(r.read().decode())
+            d = _connector_call("groq", _once, retries=0)
             break
         except urllib.error.HTTPError as e:
             if e.code != 429 or attempt: raise
@@ -2126,18 +2213,20 @@ def export_data(session="", owner_key=""):
 
 def _now(): return datetime.datetime.now(datetime.timezone.utc)
 def _stamp(): return _now().strftime("%Y-%m-%d %H:%M UTC")
-def fetch_json(url, timeout=10):
-    req = urllib.request.Request(url, headers={"User-Agent":"devon-personal"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read(500_000).decode("utf-8"))
+def fetch_json(url, timeout=10, connector="research"):
+    def _once():
+        req = urllib.request.Request(url, headers={"User-Agent":"devon-personal"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read(500_000).decode("utf-8"))
+    return _connector_call(connector, _once, retries=1)
 def tool_weather(place):
     g = fetch_json("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
-                   + urllib.parse.quote(place))
+                   + urllib.parse.quote(place), connector="weather")
     if not g.get("results"): return f"I couldn't find '{place}' on the map."
     r0 = g["results"][0]
     w = fetch_json("https://api.open-meteo.com/v1/forecast?current="
                    "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"
-                   f"&latitude={r0['latitude']}&longitude={r0['longitude']}")
+                   f"&latitude={r0['latitude']}&longitude={r0['longitude']}", connector="weather")
     c = w["current"]
     codes={0:"clear sky",1:"mostly clear",2:"partly cloudy",3:"overcast",
            45:"fog",48:"rime fog",51:"light drizzle",53:"drizzle",55:"dense drizzle",
@@ -2152,7 +2241,7 @@ def tool_weather(place):
             f"humidity {c['relative_humidity_2m']}%, wind {c['wind_speed_10m']} km/h. "
             f"(Open-Meteo, live)")
 def tool_news():
-    d = fetch_json("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=5")
+    d = fetch_json("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=5", connector="news")
     lines = [f"• {h['title']} ({h.get('points',0)} pts)" for h in d["hits"]]
     return "Top of Hacker News right now:\n" + "\n".join(lines)
 def tool_github(kind, owner):
@@ -2539,12 +2628,14 @@ def sandbox_python(code, call="", arg=None, timeout=4):
         tail = (p.stderr or "").strip().splitlines()
         raise ValueError("sandbox error: " + (tail[-1][:200] if tail else "?"))
     return p.stdout.strip()[:4000]
-def tool_fetch_url(url):
-    """Fetch a public page as evidence. SSRF guard: http(s) only, host
-    must resolve to public addresses only (no loopback/private/metadata)."""
+def _public_url_guard(url):
+    """SSRF guard for one hop: http(s), no credentials, host resolves
+    to public addresses only. Called again on every redirect hop."""
     u = urllib.parse.urlsplit(str(url or ""))
     if u.scheme not in ("http", "https") or not u.hostname:
         raise ValueError("fetch needs a public http(s) URL")
+    if u.username or u.password:
+        raise ValueError("fetch refused: credentials in URL")
     try:
         infos = _socket.getaddrinfo(u.hostname, None)
     except OSError:
@@ -2554,12 +2645,42 @@ def tool_fetch_url(url):
         if ip.is_private or ip.is_loopback or ip.is_link_local or \
                 ip.is_reserved or ip.is_multicast or ip.is_unspecified:
             raise ValueError("fetch refused: non-public address")
+    return str(url)
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+def _fetch_once(url, timeout=10):
+    opener = urllib.request.build_opener(_NoRedirect)
     req = urllib.request.Request(url, headers={"User-Agent": "Devon/1.0"})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        raw = r.read(200_000).decode("utf-8", "replace")
-    text = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)
-    text = re.sub(r"<[^>]+>", " ", text)
-    return re.sub(r"\s+", " ", text).strip()[:3000]
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.status, dict(r.headers), r.read(200_001)
+    except urllib.error.HTTPError as e:
+        if e.code in (301, 302, 303, 307, 308):
+            return e.code, dict(e.headers or {}), b""
+        raise
+def tool_fetch_url(url):
+    """Fetch a public page as evidence. Redirects are followed manually
+    (max 3) and every hop re-runs the SSRF guard, so a public URL
+    cannot bounce Devon into loopback/private/metadata space."""
+    def _run():
+        cur = _public_url_guard(url)
+        for _hop in range(4):
+            status, headers, raw_b = _fetch_once(cur, timeout=10)
+            if status in (301, 302, 303, 307, 308):
+                loc = headers.get("Location") or headers.get("location")
+                if not loc:
+                    raise ValueError("fetch redirect without location")
+                cur = _public_url_guard(
+                    urllib.parse.urljoin(cur, loc))
+                continue
+            if len(raw_b) > 200_000:
+                raw_b = raw_b[:200_000]
+            raw = raw_b.decode("utf-8", "replace")
+            text = re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)
+            text = re.sub(r"<[^>]+>", " ", text)
+            return re.sub(r"\s+", " ", text).strip()[:3000]
+        raise ValueError("fetch refused: too many redirects")
+    return _connector_call("fetch", _run, retries=0)
 def _birth_tool(me, name, purpose, sample):
     """No tool fits -> birth one: brain writes solve(x), whitelist +
     sandbox test on the sample, saved per-user for reuse."""
@@ -2626,10 +2747,53 @@ def _tool_registry(me, is_owner):
         "born": ("run a previously born tool, args {name,arg}",
                  lambda a: _run_born(me, a.get("name"), a.get("arg"))),
     }
+_TOOL_META = {  # kind drives dedupe/recovery law; arg types validated
+    "calc": ("read", {"expr": str}), "weather": ("read", {"place": str}),
+    "news": ("read", {}), "research": ("read", {"topic": str}),
+    "github.repos": ("read", {}), "github.issues": ("read", {}),
+    "fetch": ("read", {"url": str}), "memory": ("read", {}),
+    "tasks.add": ("write", {"text": str}),
+    "notes.add": ("write", {"text": str}),
+    "artifact.save": ("write", {"title": str, "content": str}),
+    "sandbox": ("read", {"code": str}),
+    "birth": ("write", {"name": str, "purpose": str}),
+    "born": ("read", {"name": str}),
+}
+def _validate_step(st, registry):
+    if not isinstance(st, dict):
+        raise ValueError("plan step is not an object")
+    tool = st.get("tool")
+    if not isinstance(tool, str) or tool not in registry:
+        raise ValueError(f"unknown tool {tool!r}")
+    args = st.get("args") or {}
+    if not isinstance(args, dict):
+        raise ValueError(f"{tool} args must be an object")
+    for field, typ in _TOOL_META.get(tool, ("read", {}))[1].items():
+        if field in args and not isinstance(args[field], typ):
+            raise ValueError(f"{tool}.{field} must be {typ.__name__}")
+    return tool, args
+def _chain_args(args, outputs):
+    """{{stepN}} / {{prev}} in string args = earlier step output."""
+    def sub(v):
+        if isinstance(v, str):
+            def rep(m):
+                key = m.group(1)
+                idx = len(outputs) if key == "prev" else int(key[4:])
+                if not (1 <= idx <= len(outputs)):
+                    raise ValueError(f"step reference {key} has no output yet")
+                return outputs[idx - 1][:500]
+            return re.sub(r"\{\{(step\d+|prev)\}\}", rep, v)
+        if isinstance(v, dict):
+            return {k: sub(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [sub(x) for x in v]
+        return v
+    return sub(args)
 def general_job(me, msg, is_owner):
-    """Unpredicted task -> decompose -> execute tools -> evidence ->
-    artifact + receipt. Blocked step recovers via research fallback,
-    named honestly; nothing is faked when the brain is down."""
+    """Unpredicted task -> decompose -> validated, chained execution ->
+    evidence ledger -> artifact + receipt. Status is complete only if
+    every step ran; partial/blocked is named in the reply, never
+    dressed as success. Duplicate write steps execute once."""
     loc, tzn = _local_now(me)
     registry = _tool_registry(me, is_owner)
     catalog = "\n".join(f"- {k}: {v[0]}" for k, v in registry.items())
@@ -2639,15 +2803,21 @@ def general_job(me, msg, is_owner):
               "You are Devon's general executor. Decompose this task "
               "into at most 6 tool steps. Tools:\n" + catalog +
               f"\nBorn tools already saved: {born} (run via 'born').\n"
+              "Later steps may reference earlier output as {{step1}} "
+              "or {{prev}} inside string args. "
               "If no tool can do a step, use 'birth' to create one. "
               "Reply ONLY one JSON object: {\"summary\": str, \"steps\": "
               "[{\"tool\": str, \"args\": {}, \"why\": str}], "
               "\"next_actions\": [str]}. summary: 1-2 plain sentences.")
     steps, evidence, brain = [], {}, ""
+    started = _stamp(); job_id = secrets.token_hex(8)
     try:
         raw = groq_chat(me, prompt, max_tokens=1200)
         blob = raw[raw.find("{"):raw.rfind("}") + 1]
         plan = json.loads(blob)
+        if not isinstance(plan, dict) or not isinstance(
+                plan.get("steps"), list):
+            raise ValueError("planner returned no steps list")
         brain = "groq.brain+general-planner"
     except Exception as e:
         brain = "deterministic-fallback:" + type(e).__name__
@@ -2656,30 +2826,70 @@ def general_job(me, msg, is_owner):
                 "steps": [{"tool": "research", "args": {"topic": msg[:120]},
                            "why": "gather evidence without the brain"}],
                 "next_actions": ["Ask again when the brain is back"]}
-    results = []
+    outputs, ledger, seen_writes = [], [], set()
+    ok_count = 0
     for i, st in enumerate((plan.get("steps") or [])[:6]):
-        tool = str(st.get("tool", "")); args = st.get("args") or {}
+        tool = str(st.get("tool", "?")) if isinstance(st, dict) else "?"
         name = f"{i + 1}. {tool}"
+        t0 = time.time()
         try:
-            if tool not in registry:
-                raise ValueError(f"unknown tool {tool}")
+            tool, args = _validate_step(st, registry)
+            args = _chain_args(args, outputs)
+            kind = _TOOL_META.get(tool, ("read", {}))[0]
+            if kind == "write":
+                sig = tool + ":" + json.dumps(args, sort_keys=True,
+                                              default=str)
+                if sig in seen_writes:
+                    evidence[name] = "duplicate write step — executed once"
+                    steps.append(f"= {name} duplicate, skipped")
+                    ledger.append({"step": i + 1, "tool": tool,
+                                   "status": "deduped",
+                                   "ms": round((time.time() - t0) * 1000)})
+                    outputs.append(evidence[name]); continue
+                seen_writes.add(sig)
             out = str(registry[tool][1](args))[:2000]
             evidence[name] = out; steps.append(f"✓ {name}")
-            results.append(out)
+            outputs.append(out); ok_count += 1
+            ledger.append({"step": i + 1, "tool": tool, "status": "ok",
+                           "ms": round((time.time() - t0) * 1000)})
         except Exception as e:
             evidence[name] = f"blocked ({e})"
-            steps.append(f"↻ {name} blocked, recovered via research")
-            try:
-                out = str(tool_research(msg[:120]))[:1500]
-                evidence[name + " (recovery)"] = out; results.append(out)
-            except Exception:
-                evidence[name + " (recovery)"] = "unavailable — named, not faked"
-    summary = _clean_text(plan.get("summary") or
+            steps.append(f"✗ {name} blocked: {e}")
+            outputs.append("")
+            ledger.append({"step": i + 1, "tool": tool,
+                           "status": "blocked", "error": str(e)[:200],
+                           "ms": round((time.time() - t0) * 1000)})
+            # Recovery only for read steps: a failed write is not
+            # "recovered" by searching the web about it.
+            if _TOOL_META.get(tool, ("read", {}))[0] == "read" \
+                    and tool != "research":
+                try:
+                    out = str(tool_research(msg[:120]))[:1500]
+                    evidence[name + " (recovery)"] = out
+                    steps.append(f"↻ {name} recovered via research")
+                except Exception:
+                    evidence[name + " (recovery)"] = \
+                        "unavailable — named, not faked"
+    total = len(ledger)
+    status = ("complete" if total and ok_count == total else
+              "partial" if ok_count else "blocked")
+    planned = _clean_text(plan.get("summary") or
                           "Worked the task through tools.", 300)
-    thinking = ("General task — steps:\n" + "\n".join(steps) +
-                "\n\nEvidence:\n" + "\n".join(
+    if status == "complete":
+        summary = planned
+    elif status == "partial":
+        summary = (f"Partial — {ok_count}/{total} steps finished; "
+                   "the blocked step is named in Thinking and the "
+                   "finished work is saved.")
+    else:
+        summary = ("Blocked — no step could run; the exact guard is "
+                   "named in Thinking, nothing was faked.")
+    thinking = ("General task (" + status + ") — steps:\n"
+                + "\n".join(steps) + "\n\nEvidence:\n" + "\n".join(
                     f"• {k}: {str(v)[:300]}" for k, v in evidence.items()))
-    artifact = {"t": _stamp(), "door": "general", "job": msg[:200],
+    artifact = {"id": job_id, "t": started, "started_at": started,
+                "finished_at": _stamp(), "status": status,
+                "ledger": ledger, "door": "general", "job": msg[:200],
                 "steps": steps, "evidence": sorted(evidence),
                 "evidence_detail": [{"name": k,
                                      "ok": not str(v).startswith("blocked"),
@@ -2690,7 +2900,8 @@ def general_job(me, msg, is_owner):
                               "next_actions": [{"title": str(a)[:120]}
                                                for a in
                                                (plan.get("next_actions")
-                                                or [])[:3]]},
+                                                or [])[:3]
+                                               if isinstance(a, str)]},
                 "brain": brain, "thinking": thinking[:4000],
                 "summary": summary}
     receipt = hashlib.sha256(json.dumps(
@@ -4431,10 +4642,13 @@ def _browser_fetch(url, cookies=None, data=None):
     jar in/out. Returns (final_url, html, set_cookies, status)."""
     url = _browser_guard(url)
     jar = dict(cookies or {})
+    jar_host = urllib.parse.urlsplit(url).hostname
     for _hop in range(6):
         headers = {"User-Agent": "DevonBrowser/1.0 (+personal agent)",
                    "Accept": "text/html,application/xhtml+xml"}
-        if jar:
+        # Cookies are host-scoped: a redirect to another host must not
+        # carry this site's session cookies with it.
+        if jar and urllib.parse.urlsplit(url).hostname == jar_host:
             headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in jar.items())
         req = urllib.request.Request(url, data=data, headers=headers,
                                      method="POST" if data else "GET")
@@ -4448,7 +4662,9 @@ def _browser_fetch(url, cookies=None, data=None):
             status, hdrs = e.code, e.headers
             raw = e.read(600_000).decode("utf-8", "replace") \
                 if e.fp else ""
-        for sc in hdrs.get_all("Set-Cookie") or []:
+        for sc in (hdrs.get_all("Set-Cookie") or []
+                   if urllib.parse.urlsplit(url).hostname == jar_host
+                   else []):
             pair = sc.split(";")[0]
             if "=" in pair:
                 k, v = pair.split("=", 1)
@@ -6249,7 +6465,8 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth-v5",
-                             "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status()})
+                             "background": background_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "architecture": architecture_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
