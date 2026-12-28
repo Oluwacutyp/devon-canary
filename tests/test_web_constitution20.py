@@ -5,9 +5,9 @@ import app
 SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
 class Web20(unittest.TestCase):
  def test_cache_expiry_bind_caps(self):
-  self.assertIn("v:23,exp:_ce,bind:cacheBind(_cs)",SRC)
+  self.assertIn("v:24,exp:_ce,bind:cacheBind(_cs)",SRC)
   self.assertIn("_ct=(st.tasks||[]).slice(-50).map",SRC)
-  self.assertIn("if(!c||c.v!==23||!sid||typeof c.exp!==\"number\"",SRC)
+  self.assertIn("if(!c||c.v!==24||!sid||!_bk||typeof c.exp!==\"number\"",SRC)
   self.assertIn("compare-and-delete",SRC)
  def test_cache_bind_executed_in_node(self):
   node=shutil.which("node")
@@ -16,18 +16,18 @@ class Web20(unittest.TestCase):
   helpers=SRC[i:j]
   js=helpers+"""
 let sid="guest-token-aaa";const store={};
-global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};store["devon-cache-bind"]="bk";
 // legacy unbound plaintext cache refused + cleared
 store["devon-state-cache"]=JSON.stringify({wallet:5,tasks:[],notes:[],facts:["x"]});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"legacy");
 // bound + unexpired accepted
-const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:23,exp:_e,bind:cacheBind(sid),mac:cacheMac(sid,_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:24,exp:_e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState().wallet===7,"bound ok");
 // other account sid: refused + cleared (shared device)
 sid="auth-token-bbb";console.assert(cachedState()===null&&("devon-state-cache" in store),"cross-acct refused, kept for owner (web21)");
 // expired refused + cleared
 sid="guest-token-aaa";
-store["devon-state-cache"]=JSON.stringify({v:23,exp:Date.now()-1,bind:cacheBind(sid),mac:"x",wallet:7});
+store["devon-state-cache"]=JSON.stringify({v:24,exp:Date.now()-1,bind:cacheBind(sid),mac:"x",wallet:7});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"expired");
 // bind is not the sid and differs per sid
 console.assert(cacheBind("a")!==cacheBind("b")&&!cacheBind(sid).includes(sid),"bind tag");
@@ -51,7 +51,7 @@ console.log("cache-bind ok")"""
   self.assertIn("function flushOutbox(){return kvLock(_flushOutbox)}",SRC)
   self.assertIn("e.waitUntil(kvLock(async()=>{",SRC)
   self.assertIn("setTimeout(()=>_ac.abort(),30000)",SRC)
-  self.assertIn("const C='devon-v7';",SRC)
+  self.assertIn("const C='devon-v8';",SRC)
  def test_toast_switch_clear(self):
   self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();",SRC)
   self.assertIn('el.textContent=String(t==null?"":t).slice(0,300)',SRC)
@@ -61,7 +61,7 @@ console.log("cache-bind ok")"""
   # web21: legacy session post only inside swSwitch, after outbox
   self.assertEqual(SRC.count('postMessage({type:"session",session:session,seq:_seq})'),1)
   # web21: one legacy empty-outbox clear for old SWs, inside swSwitch
-  self.assertEqual(SRC.count('postMessage({type:"outbox",outbox:outbox||[],seq:_seq}'),1)
+  self.assertEqual(SRC.count('postMessage({type:"outbox",session:session,outbox:outbox||[],seq:_seq}'),1)
   self.assertEqual(SRC.count('postMessage({type:"switch"'),1)  # web21: only swSwitch posts switch
   self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
   # B2: abort covers body parse; idb always settles; notification raced

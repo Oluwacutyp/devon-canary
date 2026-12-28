@@ -34,7 +34,7 @@ class Web21(unittest.TestCase):
  def test_pending_lock_and_recheck(self):
   self.assertIn("No kvLock across the fetch",SRC);self.assertIn("setTimeout(()=>_ac2.abort(),15000)",SRC)
   self.assertIn("if((await kvGet('session'))!==sess)return;",SRC)
-  self.assertIn("const C='devon-v7';",SRC)
+  self.assertIn("const C='devon-v8';",SRC)
  def test_cache_stale_tab_and_expiry_render(self):
   self.assertIn("const _ce=Date.now()+259200000",SRC)
   self.assertIn("const _mine=c&&sid&&c.bind===cacheBind(sid)",SRC)
@@ -46,20 +46,20 @@ class Web21(unittest.TestCase):
   i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
   js=SRC[i:j]+"""
 let sid="auth-token-bbb";const store={};
-global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};store["devon-cache-bind"]="bk";
 // current account cache, stale tab on old sid: refused, NOT deleted
-const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:23,exp:_e,bind:cacheBind("auth-token-aaa"),mac:cacheMac("auth-token-aaa",_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+const _e=Date.now()+60000;store["devon-state-cache"]=JSON.stringify({v:24,exp:_e,bind:cacheBind("auth-token-aaa"),mac:cacheMac("auth-token-aaa","bk",_e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null&&("devon-state-cache" in store),"stale tab keeps foreign cache");
 // owner tab reads it
 sid="auth-token-aaa";console.assert(cachedState().wallet===7,"owner ok");
 // expired foreign cache is deleted
-store["devon-state-cache"]=JSON.stringify({v:23,exp:Date.now()-1,bind:cacheBind("auth-token-zzz"),mac:"x",wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:24,exp:Date.now()-1,bind:cacheBind("auth-token-zzz"),mac:"x",wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState()===null&&!("devon-state-cache" in store),"expired deleted");
 console.log("stale-tab ok")"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("stale-tab ok",r.stdout)
  def test_oldsw_clear_and_toast_gen(self):
-  self.assertIn('w.postMessage({type:"outbox",outbox:outbox||[],seq:_seq})',SRC)
+  self.assertIn('w.postMessage({type:"outbox",session:session,outbox:outbox||[],seq:_seq})',SRC)
   self.assertIn('w.postMessage({type:"session",session:session,seq:_seq})',SRC)
   self.assertIn("_expiredSid=sid;_acctGen++;",SRC)
   self.assertIn('toast("Connector vaulted 🔌",gen0)',SRC)

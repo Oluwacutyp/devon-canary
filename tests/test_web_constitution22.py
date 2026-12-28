@@ -25,16 +25,16 @@ class Web22(unittest.TestCase):
   self.assertIn("ledger={sess:sess,ids:{}}",SRC)
   self.assertIn("if(shown[n.id])continue;",SRC)
   self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
-  self.assertIn("const C='devon-v7';",SRC)
+  self.assertIn("const C='devon-v8';",SRC)
  def test_cache_mac_node(self):
   node=shutil.which("node")
   if not node: self.skipTest("node unavailable")
   i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
   js=SRC[i:j]+"""
 let sid="auth-token-aaa";const store={};
-global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};store["devon-cache-bind"]="bk";
 const e=Date.now()+60000;
-store["devon-state-cache"]=JSON.stringify({v:23,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
+store["devon-state-cache"]=JSON.stringify({v:24,exp:e,bind:cacheBind(sid),mac:cacheMac(sid,"bk",e,7,[],[],[]),wallet:7,tasks:[],notes:[],facts:[]});
 console.assert(cachedState().wallet===7,"owner mac ok");
 // tampered wallet (exp/content integrity): refused and own-bind cleared
 const c=JSON.parse(store["devon-state-cache"]);c.wallet=999;store["devon-state-cache"]=JSON.stringify(c);
