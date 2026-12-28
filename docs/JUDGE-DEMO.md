@@ -24,7 +24,7 @@ deploys, posts, submits, or pays.
    `DEVON_AUTOMATION=1` + strong key + Sprites cron wake.
 4. Confirm `GET /api/health`: `build_sha` == main full-40,
    `build_exact: true`, `mock: false`,
-   `day: today-board-v45-doors30`.
+   `day: today-board-v46-doors31`.
 5. One command, exit 3 = stop, zero stages ran:
    `python3 tools/operator.py --base https://devon-canary-camdj.sprites.app --expected-build <full-40> --receipt operator.json`
    (live_walk → demo_evidence → rehearse → brain_measure both
