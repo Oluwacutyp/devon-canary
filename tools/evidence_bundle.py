@@ -4,7 +4,7 @@
 Compiles operator + submission-rehearsal + entry-readiness +
 brain_measure (guest AND owner scope) receipts into one dated,
 hashed bundle. Gate first: live health stamp re-fetched and must
-equal expected full-40 at today-board-v35-doors20 with
+equal expected full-40 at today-board-v36-doors21 with
 evidence-bundle-v1, or blocked_build_stamp and ZERO checks
 (exit 3). Unreachable distinct (exit 1). --offline checks
 receipts only and can never pass (blocked_health_unverified).
@@ -34,7 +34,7 @@ import urllib.request, urllib.error, urllib.parse
 
 PINNED_LIVE_HOST = "devon-canary-camdj.sprites.app"
 LIVE_URL = "https://" + PINNED_LIVE_HOST
-DAY = "today-board-v35-doors20"
+DAY = "today-board-v36-doors21"
 EVIDENCE_VERSION = "evidence-bundle-v1"
 MAX_AGE_S = 3600
 ATTESTATIONS = ("grants_caps_confirmed",
@@ -206,7 +206,7 @@ def _validate_entry(receipt, expected, now):
               and health.get("evidence_bundle")
               == EVIDENCE_VERSION
               and health.get("doors")
-              == "doors-v20-coding-design-research-money-health-life"
+              == "doors-v21-coding-design-research-money-health-life"
               and entry._honesty_ok(health, now)):
         problems.append("entry_health")
     checks = receipt.get("checks")
@@ -302,7 +302,7 @@ def _validate_brain(receipt, expected, now, scope):
             != "brain-seam-contract-v1" \
             or bhealth.get("brain_fallback") \
             != "brain-fallback-measurement-v1" \
-            or bhealth.get("doors") != "doors-v20-coding-design-research-money-health-life" \
+            or bhealth.get("doors") != "doors-v21-coding-design-research-money-health-life" \
             or bhealth.get("model_key") is not True \
             or not isinstance(bhealth.get("connector"), str) \
             or not re.fullmatch(r"[A-Za-z0-9._/-]{0,80}",
