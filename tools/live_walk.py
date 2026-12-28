@@ -5,7 +5,8 @@ Gate first: GET /api/health must carry build_sha == the expected full-40
 head (build_exact) and mock=false, or the walk is BLOCKED and no chat
 beat runs — landed is not live, and a prefix stamp proves nothing.
 Then, as a fresh guest (never an owner key): teach -> reload -> supersede
--> why -> contradictory guest -> secret refusal -> forget, asserting each
+-> why -> execution+undo -> correction+rule -> proactive ->
+contradictory guest -> secret refusal -> forget, asserting each
 beat against the real URL and emitting a dated, hashed receipt.
 Exit 0 pass, 1 fail, 3 blocked-by-build-stamp, 2 bad input.
 """
@@ -46,7 +47,8 @@ def run_walk(base, expected_build, opener=None, nonce=None):
     gate = (health.get("build_sha") == expected
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
-            and health.get("mock") is False and health.get("ok") is True)
+            and health.get("mock") is False and health.get("ok") is True
+            and health.get("day") == "today-board-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} mock={health.get('mock')}",
@@ -79,6 +81,40 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             d = chat("why do you know my city?", sid["a"])
             return (d["tool"] == "memory.why" and city2 in d["reply"]
                     and "taught me" in d["reply"]), "why + since"
+
+        def execution():
+            d = chat(f"add task: walk task {nonce}", sid["a"])
+            td = d["state"].get("today") or {}
+            strip = d["state"].get("receipts") or []
+            u = chat("undo", sid["a"])
+            return (td.get("next_move", {}).get("kind") == "task"
+                    and nonce in td["next_move"]["text"]
+                    and strip and strip[-1]["action"] == "task.add"
+                    and strip[-1]["undoable"]
+                    and "Undone" in u["reply"]
+                    and not u["state"]["tasks"]), "today+receipt+undo"
+        def correction():
+            chat("remember that rent is the 1st", sid["a"])
+            c = chat("no \u2014 rent is the 3rd, and never comment "
+                     "without asking", sid["a"])
+            b = chat("comment on that issue please", sid["a"])
+            facts = c["state"].get("facts") or []
+            return (any("rent is 3rd" in f for f in facts)
+                    and not any("rent is the 1st" in f for f in facts)
+                    and len(c["state"].get("rules") or []) == 1
+                    and b["tool"] == "rules.blocked"), "correction+rule"
+        def proactive():
+            chat(f"add task: morning {nonce}", sid["a"])
+            w = chat("run my morning now", sid["a"])
+            td = w["state"].get("today") or {}
+            honest = ((td.get("connector") or {}).get(
+                        "fresh_call_proven") is False)
+            if not health.get("model_key"):
+                honest = honest and "fallback" in (td.get("brain") or {}).get("mode", "")
+            return (w["tool"] == "proactive.wake"
+                    and "Next move" in w["reply"]
+                    and (td.get("proactive") or {}).get("wakes", 0) >= 1
+                    and honest), "proactive wake honest"
         def contradict():
             d = chat("what do you know about me?")
             g = _call(opener, "GET", base + "/api/state?session=judge123")
@@ -98,13 +134,23 @@ def run_walk(base, expected_build, opener=None, nonce=None):
             w = chat("who am i", sid["a"])
             st = _call(opener, "GET", base + "/api/state?session=" + sid["a"])
             payload = json.dumps(st)
+            e = chat("forget everything about me", sid["a"])
+            st2 = _call(opener, "GET",
+                        base + "/api/state?session=" + sid["a"])
+            payload2 = json.dumps(st2)
             return ("Forgotten" in d["reply"] and "walk marker" not in r["reply"]
+                    and "Forgotten" in e["reply"]
+                    and nonce not in payload2 and name not in payload2
+                    and "never comment" not in payload2
                     and "Forgotten" in d2["reply"] and city2 not in w["reply"]
                     and "walk marker" not in payload and city1 not in payload
                     and city2 not in payload), \
                    "forget fact+city absent from state/chat/history"
         for label, fn in [("teach", teach), ("reload", reload_),
                           ("supersede", supersede), ("why", why),
+                          ("execution", execution),
+                          ("correction", correction),
+                          ("proactive", proactive),
                           ("contradict", contradict), ("secret", secret),
                           ("forget", forget)]:
             beat(label, fn)
@@ -116,7 +162,7 @@ def run_walk(base, expected_build, opener=None, nonce=None):
                "base": base, "expected_build": expected,
                "health": {k: health.get(k) for k in
                           ("ok", "mock", "build_sha", "build_exact",
-                           "connector", "model_key", "memory")},
+                           "connector", "model_key", "memory", "day", "brain")},
                "beats": beats, "verdict": verdict,
                "live_proven": verdict == "pass"}
     receipt["receipt_sha256"] = hashlib.sha256(json.dumps(

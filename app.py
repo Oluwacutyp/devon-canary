@@ -107,6 +107,7 @@ def sign(core):
                     hashlib.sha256).hexdigest()
 
 _gateway = None
+_connector_fresh_at = ""
 _gateway_lock = threading.Lock()
 def gateway():
     global _gateway
@@ -138,7 +139,9 @@ def _gateway_url_ok(url):
 
 def connector_status():
     if MOCK: return "mock"
-    return "gateway-cached" if _gateway else "not-yet-discovered"
+    if _gateway: return "gateway-cached"
+    if os.environ.get("GITHUB_GATEWAY"): return "gateway-env-configured"
+    return "not-yet-discovered"
 
 def sprite_name():
     """Health sprite label: validated name only, secret-shaped/garbage
@@ -365,6 +368,7 @@ def gh(path):
         raw = r.read(1_000_001)
     if len(raw) > 1_000_000:
         raise RuntimeError("connector response too large")
+    globals()["_connector_fresh_at"] = _stamp() if "_stamp" in globals() else "fresh"
     return json.loads(raw.decode("utf-8"))
 
 def gh_req(method, path, payload=None):
@@ -572,7 +576,7 @@ def birth_organ(request, repos, issues):
         output = ns["run"](data)
     entry = {"organ": slug, "kind": kind, "desc": spec["desc"],
              "code_sha256": code_hash, "test": "PASS", "test_ms": test_ms,
-             "born_from": request[:160]}
+             "born_from_sha256": h(request)}
     with _birth_lock:
         if slug not in [c["organ"] for c in CATALOG]:
             CATALOG.append(entry)
@@ -929,11 +933,14 @@ _home_lock = threading.Lock()
 def _blank():
     return {"facts":[],"identity":{},"identity_since":{},
             "fact_history":[],"notes":[],"tasks":[],
-            "reminders":[],"journal":[],"chat":[],
+            "reminders":[],"journal":[],"chat":[],"rules":[],
+            "receipts":[],"day":{"last_wake":"","wakes":0,"snapshot":{}},
             "wallet":{"balance":2500,"last_daily":"","history":[]},
             "born":""}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
-                        r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
+                        r"\s*(?:[:=]|is)\s*\S+"
+                        r"|(?i:\b(?:token|password|passwd)\s+(?!(?:society|bello|launch|board|chain|menu)\b)\S{6,})"
+                        r"|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
                         r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 def _secret_shaped(text): return bool(_SECRET_RE.search(str(text)))
 _IDENTITY_PATTERNS = [
@@ -996,13 +1003,315 @@ def _memory_text(me):
                   f"({x.get('t','')})" for x in surf["history"][-5:]]
     return "\n".join(lines) if lines else \
         "nothing yet — teach me: 'my name is …', 'remember that …'"
+
+def _safe_text(v):
+    t = v if isinstance(v, str) else ""
+    return "[redacted]" if _secret_shaped(t) else t
+def _sanitize_me(me):
+    if not isinstance(me, dict): me = _blank()
+    for k, v in _blank().items(): me.setdefault(k, v)
+    if not isinstance(me.get("identity"), dict): me["identity"] = {}
+    me["identity"] = {k: v for k, v in me["identity"].items()
+                      if isinstance(k, str) and isinstance(v, str)}
+    if not isinstance(me.get("identity_since"), dict):
+        me["identity_since"] = {}
+    for k in ("notes", "tasks", "reminders", "journal", "chat",
+              "fact_history"):
+        rows = me.get(k)
+        me[k] = [r for r in rows if isinstance(r, dict)] \
+            if isinstance(rows, list) else []
+    for k in ("notes", "tasks", "reminders", "journal"):
+        me[k] = [r for r in me[k] if isinstance(r.get("text"), str)]
+    rules = me.get("rules")
+    me["rules"] = ([{"text": r, "t": "", "source": "taught"}
+                    if isinstance(r, str) else r for r in rules
+                    if isinstance(r, (str, dict))] 
+                   if isinstance(rules, list) else [])
+    me["rules"] = [r for r in me["rules"]
+                   if isinstance(r.get("text"), str)]
+    recs = me.get("receipts")
+    me["receipts"] = [r for r in recs if isinstance(r, dict)] \
+        if isinstance(recs, list) else []
+    w = me.get("wallet")
+    if not isinstance(w, dict): w = {}
+    bal = w.get("balance")
+    me["wallet"] = {"balance": bal if isinstance(bal, (int, float))
+                    and not isinstance(bal, bool) else 2500,
+                    "last_daily": w.get("last_daily")
+                    if isinstance(w.get("last_daily"), str) else "",
+                    "history": w.get("history")
+                    if isinstance(w.get("history"), list) else []}
+    day = me.get("day")
+    if not isinstance(day, dict): day = {}
+    wakes = day.get("wakes")
+    me["day"] = {"last_wake": day.get("last_wake")
+                 if isinstance(day.get("last_wake"), str) else "",
+                 "last_source": day.get("last_source")
+                 if isinstance(day.get("last_source"), str) else "",
+                 "wakes": wakes if isinstance(wakes, int)
+                 and not isinstance(wakes, bool) else 0,
+                 "snapshot": day.get("snapshot")
+                 if isinstance(day.get("snapshot"), dict) else {}}
+    if not isinstance(me.get("receipt_seq"), int):
+        me["receipt_seq"] = len(me["receipts"])
+    return me
+def _rows(me, key):
+    v = me.get(key)
+    return v if isinstance(v, list) else []
+def _add_receipt(me, action, detail, undo=None):
+    """Execution receipt strip: hash-chained, own-scope, undo where the
+    existing tool can really reverse. Detail is secret-guarded."""
+    detail = str(detail)[:200]
+    if _secret_shaped(detail): detail = "[redacted]"
+    rows = _rows(me, "receipts")
+    me["receipt_seq"] = int(me.get("receipt_seq", len(rows))) + 1
+    core = {"seq": me["receipt_seq"], "t": _stamp(), "action": action,
+            "detail": detail, "undoable": bool(undo),
+            "prev": rows[-1].get("hash", "GENESIS") if rows
+                    and isinstance(rows[-1], dict) else "GENESIS"}
+    if undo: core["undo"] = undo
+    rec = {**core, "hash": h(core)}
+    me["receipts"] = (rows + [rec])[-100:]
+    return rec
+def _receipt_strip(me):
+    rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)][-8:]
+    latest = next((r.get("seq") for r in reversed(rows)
+                   if r.get("undo")), None)
+    return [{"seq": r.get("seq"), "t": r.get("t", ""),
+             "action": r.get("action", ""),
+             "detail": _safe_text(r.get("detail", "")),
+             "undoable": bool(r.get("undo")),
+             "latest_undoable": r.get("seq") == latest,
+             "hash": str(r.get("hash", ""))[:12]} for r in rows]
+def _rules_surface(me):
+    return [{"text": r.get("text", ""), "since": r.get("t", ""),
+             "source": "taught"} for r in _rows(me, "rules")
+            if isinstance(r, dict) and r.get("text")
+            and not _secret_shaped(str(r.get("text")))]
+def _next_move(me):
+    open_tasks = [t for t in _rows(me, "tasks")
+                  if isinstance(t, dict) and not t.get("done")]
+    if open_tasks:
+        return {"kind": "task", "text": f"Do: {open_tasks[0].get('text','')}",
+                "why": f"{len(open_tasks)} open task(s), oldest first"}
+    rems = _rows(me, "reminders")
+    if rems:
+        return {"kind": "reminder",
+                "text": f"Remember: {rems[-1].get('text','')}",
+                "why": "latest reminder you asked me to hold"}
+    if not (me.get("identity") or {}).get("name"):
+        return {"kind": "onboard", "text": "Tell me your name",
+                "why": "I don't know you yet"}
+    w = me.get("wallet") if isinstance(me.get("wallet"), dict) else {}
+    if w.get("last_daily") != _local_now(me)[0].strftime("%Y-%m-%d"):
+        return {"kind": "wallet", "text": "Claim your daily",
+                "why": "today's daily is unclaimed"}
+    return {"kind": "plan", "text": "Give me one messy ask",
+            "why": "board is clear; I'll plan and execute"}
+def _today_board(me):
+    """Today board from real own-scope state only. Proactive is an
+    automation hook (Sprites cron wakes the Sprite; operator configures
+    it) — until a wake is recorded it is named not-yet-woken, never
+    faked. Brain/connector honesty rides the board."""
+    loc, tzn = _local_now(me)
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    open_tasks = [_safe_text(t.get("text", "")) for t in _rows(me, "tasks")
+                  if isinstance(t, dict) and not t.get("done")]
+    return {"date": loc.strftime("%A %d %B %Y"), "time": loc.strftime("%H:%M"),
+            "timezone": tzn,
+            "name": _safe_text((me.get("identity") or {}).get("name", "")),
+            "next_move": _next_move(me),
+            "open_tasks": open_tasks[:5], "open_task_count": len(open_tasks),
+            "reminders": [_safe_text(r.get("text", ""))
+                          for r in _rows(me, "reminders")[-5:]
+                          if isinstance(r, dict)],
+            "rules": _rules_surface(me),
+            "receipts": _receipt_strip(me),
+            "wallet": (me.get("wallet") or {}).get("balance", 0),
+            "facts": len(_fact_list(me)),
+            "proactive": {"mode": "automation_hook",
+                          "configured": os.environ.get("DEVON_AUTOMATION") == "1",
+                          "last_wake": day.get("last_wake", ""),
+                          "wakes": day.get("wakes", 0),
+                          "last_source": day.get("last_source", ""),
+                          "honest": (f"{day.get('last_source') or 'manual'} "
+                                     "wake recorded from real state"
+                                     if day.get("last_wake") else
+                                     "not yet woken — automation hook only, "
+                                     "say 'run my morning now'")},
+            "brain": {"model_key": MODEL_KEY,
+                      "mode": "model_key_configured_no_model_wired"
+                              if MODEL_KEY else
+                              "deterministic_fallback_no_model_key"},
+            "connector": {"status": connector_status(),
+                          "fresh_call_proven": bool(_connector_fresh_at)
+                          and not MOCK,
+                          "fresh_at": _connector_fresh_at if not MOCK else ""},
+            "session_honest": ("guest homes survive restart"
+                               if os.environ.get("DEVON_RECEIPT_KEY") else
+                               "guest session key ephemeral — restart "
+                               "orphans guest homes")}
+def _wake(me, source="manual"):
+    """Proactive wake: recompute board from real state, name what changed
+    since last wake snapshot, receipt it. Source manual/automation."""
+    day = me.setdefault("day", {"last_wake": "", "wakes": 0, "snapshot": {}})
+    if not isinstance(day, dict):
+        day = {"last_wake": "", "wakes": 0, "snapshot": {}}; me["day"] = day
+    snap = day.get("snapshot") if isinstance(day.get("snapshot"), dict) else {}
+    board = _today_board(me)
+    now_counts = {"open_tasks": board["open_task_count"],
+                  "reminders": len(_rows(me, "reminders")),
+                  "facts": board["facts"], "rules": len(board["rules"]),
+                  "next_move": board["next_move"]["text"],
+                  "wallet": board["wallet"],
+                  "identity": h(me.get("identity") or {}),
+                  "rules_hash": h([r["text"] for r in board["rules"]])}
+    changed = [f"{k} {snap.get(k, 0)}→{v}" for k, v in now_counts.items()
+               if snap.get(k, 0) != v]
+    day["last_wake"] = _stamp(); day["last_source"] = source
+    day["wakes"] = int(day.get("wakes", 0)) + 1
+    day["snapshot"] = now_counts
+    _add_receipt(me, "proactive.wake",
+                 f"{source} wake; next: {board['next_move']['text']}")
+    return _today_board(me), changed
+_RULE_VERBS = ("comment", "reply", "spend", "slots", "gamble", "ship",
+               "birth", "build", "forget", "delete", "ask", "send",
+               "post", "buy", "pay")
+def _set_rule(me, text):
+    text = text.strip().rstrip(".")
+    low_t = text.lower()
+    if (not text or _secret_shaped(text)
+            or low_t in ("never mind", "always mind")
+            or not any(v in low_t for v in _RULE_VERBS)):
+        return None
+    if len(_rows(me, "rules")) >= 50 and not any(
+            isinstance(r, dict)
+            and str(r.get("text", "")).lower() == low_t
+            for r in _rows(me, "rules")):
+        return "cap"
+    for r in _rows(me, "rules"):
+        if isinstance(r, dict) and str(r.get("text", "")).lower() == text.lower():
+            return r
+    row = {"text": text, "t": _stamp(), "source": "taught"}
+    me["rules"] = _rows(me, "rules") + [row]
+    _add_receipt(me, "rule.set", text,
+                 {"kind": "rule", "text": text})
+    return row
+def _correct_fact(me, subject, value):
+    """Correction supersedes same-subject fact; old kept in history."""
+    subject = re.sub(r"^(?:my|the)\s+", "", subject.strip(), flags=re.I)
+    value = value.strip().rstrip(".")
+    new_text = f"{subject} is {value}"
+    keep, olds = [], []
+    for f in _fact_list(me):
+        t = _fact_text(f)
+        norm = re.sub(r"^(?:my|the)\s+", "", t, flags=re.I)
+        if norm.lower().startswith(subject.lower() + " is "):
+            olds.append(t)
+        else: keep.append(f)
+    old = olds[-1] if olds else None
+    for o in olds:
+        if o.lower() != new_text.lower():
+            me.setdefault("fact_history", []).append(
+                {"field": subject, "was": o, "now": new_text,
+                 "t": _stamp()})
+    me["fact_history"] = me.get("fact_history", [])[-100:]
+    me["facts"] = (keep + [{"text": new_text, "t": _stamp(),
+                            "source": "taught"}])[-100:]
+    _add_receipt(me, "memory.correct", new_text)
+    return old, new_text
+def _rule_guard(me, low, confirmed=""):
+    """Standing rules obeyed next ask. Only prohibitive rules guard
+    (never/don't/ask before); 'always comment' never inverts. Confirm
+    bypasses only its own action category. Reading/correcting/forgetting
+    a rule is never trapped."""
+    if re.match(r"(what|my|show|list)\b.*\brules?\b|"
+                r"(forget|remove|delete) (my )?rule\b", low):
+        return None
+    cats = [("comment", r"\b(comment|reply on|respond on|post on)\b",
+             ("comment", "reply", "respond", "post")),
+            ("spend", r"\bslots?\s*\d|\bslot\d|\bspend\b|\bgamble\b",
+             ("slots", "slot", "spend", "gamble")),
+            ("forget", r"\b(forget|delete)\b|^undo\b",
+             ("forget", "delete", "undo")),
+            ("ship", r"\b(ship|birth)\b|\b(build|create|make)\b.*\btool\b",
+             ("ship", "birth", "build", "create"))]
+    for r in _rules_surface(me):
+        rule = r["text"].lower()
+        prohibitive = rule.startswith(("never ", "don't ", "do not ",
+                                       "ask before", "ask me before"))
+        if not prohibitive: continue
+        for cat, pat, words in cats:
+            if cat == "spend":
+                relevant = any(w in rule for w in
+                               ("spend", "slots", "gamble", "money"))
+            elif cat == "forget":
+                relevant = any(w in rule for w in ("forget", "delete"))
+            elif cat == "ship":
+                relevant = any(w in rule for w in
+                               ("ship", "birth", "build"))
+            else:
+                relevant = any(w in rule for w in
+                               ("comment", "reply", "post"))
+            if relevant and re.search(pat, low):
+                if confirmed and confirmed.split()[0] in words:
+                    continue
+                return (f"Your standing rule says: {r['text']}. Say "
+                        f"'confirm {words[0]} …' to override once.")
+    return None
+def _undo_last(me, target=""):
+    rows = _rows(me, "receipts")
+    want_kind = ""
+    for k in ("task", "reminder", "note", "journal", "rule"):
+        if target and k in target: want_kind = k
+    for i in range(len(rows) - 1, -1, -1):
+        rec = rows[i]
+        if not isinstance(rec, dict) or not rec.get("undo"): continue
+        core = {k: v for k, v in rec.items() if k != "hash"}
+        if rec.get("hash") != h(core):
+            continue  # tampered/planted receipt never executes
+        undo = rec["undo"]; kind = undo.get("kind"); text = undo.get("text", "")
+        if want_kind and kind != want_kind and not (
+                want_kind == "task" and kind == "task_done"):
+            continue
+        if target and want_kind and text.lower() not in target \
+                and not target.endswith(want_kind):
+            # explicit text target must match
+            if len(target.split()) > 2: continue
+        done = False
+        if kind in ("task", "reminder", "note", "journal", "rule"):
+            key = {"task": "tasks", "reminder": "reminders", "note": "notes",
+                   "journal": "journal", "rule": "rules"}[kind]
+            lst = _rows(me, key)
+            for j in range(len(lst) - 1, -1, -1):
+                if isinstance(lst[j], dict) and lst[j].get("text") == text:
+                    del lst[j]; me[key] = lst; done = True; break
+        elif kind == "task_done":
+            lst = _rows(me, "tasks")
+            for j in range(len(lst) - 1, -1, -1):
+                if isinstance(lst[j], dict) and lst[j].get("text") == text \
+                        and lst[j].get("done"):
+                    lst[j]["done"] = False; done = True; break
+        elif kind == "daily":
+            w = me["wallet"]
+            if w.get("last_daily") == undo.get("date"):
+                w["balance"] -= 2500; w["last_daily"] = ""; done = True
+        if done:
+            rec.pop("undo", None); rec["undoable"] = False
+            _add_receipt(me, "undo", f"undid {rec.get('action')}: {text}")
+            return f"Undone: {rec.get('action')} — {text}"
+        rec.pop("undo", None); rec["undoable"] = False
+    return None
 def _learn_identity(me, text):
     """Learn one identity field, superseding the prior value for that
     field only; old value moves to fact_history, never recalled current."""
     for field, pat in _IDENTITY_PATTERNS:
         m = pat.match(text.strip().rstrip("."))
         if not m: continue
-        new = m.group(1).strip()
+        new = re.split(r"\s+and\s+(?:i\s|my\s)", m.group(1).strip(),
+                       flags=re.I)[0].strip()
+        if field == "name" and new.lower() in ("maybe", "later", "you"):
+            return None
         if field == "timezone":
             try:
                 from zoneinfo import ZoneInfo; ZoneInfo(new)
@@ -1130,20 +1439,24 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• remind me to drink water tomorrow\n"
  "• note: Septorch floor is the benchmark\n"
  "• journal: shipped the personal rebuild today\n"
- "• brief me  ·  weather in Ikere-Ekiti  ·  news  ·  time\n"
+ "• brief me  ·  run my morning now  ·  undo  ·  weather in Ikere-Ekiti  ·  news  ·  time\n"
+ "• no — rent is the 3rd, and never comment without asking (correction + standing rule)\n"
  "• my repos / open issues / open PRs  (live via GitHub connector)\n"
  "• wallet  ·  daily  ·  slots 500  ·  flip\n"
  "• calc 15% of 240000 → calc 0.15*240000\n"
  "• birth a tool that flags stale repos (one of my tools, not my whole personality)")
 def chat(message, session="", owner_key=""):
     msg = clean_request(message); low = msg.lower().strip()
+    _confirmed = low[8:].strip() if low.startswith("confirm ") else ""
+    if _confirmed:  # explicit one-time rule override, action-bound
+        msg = msg[8:].lstrip(); low = msg.lower().strip()
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
-        home = load_home(); scopes = home.setdefault("scopes",{})
-        if len(scopes) > 300 and scope not in scopes:
-            for k in [k for k in scopes if k.startswith("guest:")][:50]: del scopes[k]
-        me = scopes.setdefault(scope, _blank())
-        for k, v in _blank().items(): me.setdefault(k, v)
+        home = load_home()
+        if not isinstance(home.get("scopes"), dict): home["scopes"] = {}
+        scopes = home["scopes"]
+        me = _sanitize_me(scopes.get(scope) or _blank())
+        scopes[scope] = me
         if not me.get("born"): me["born"] = _stamp()
         reply, tool = None, "brain"
         def facts_text(): return _memory_text(me)
@@ -1151,6 +1464,96 @@ def chat(message, session="", owner_key=""):
             reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                            "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
             m = None
+        elif (guard := _rule_guard(me, low, _confirmed)) is not None:
+            reply, tool, m = guard, "rules.blocked", None
+            _add_receipt(me, "rule.blocked", msg[:120])
+        elif (m := re.match(r"(?:no|correction)[\s,—:-]+(.+?)\s+is\s+"
+                            r"(?:the\s+)?(.+?)(?:,?\s+and\s+((?:never|always|don't|ask before)\s+.+))?\.?$",
+                            msg, re.I)) and len(m.group(1).split()) <= 4 \
+                and not re.search(r"\b(she|he|they|worries|thanks|problem)\b",
+                                  m.group(1), re.I):
+            subject, value, rule_text = m.group(1), m.group(2), m.group(3)
+            _idf = {"my name": "name", "name": "name", "my city": "city",
+                    "city": "city", "my timezone": "timezone",
+                    "timezone": "timezone", "my language": "language",
+                    "language": "language", "my pronouns": "pronouns",
+                    "pronouns": "pronouns", "my currency": "currency",
+                    "currency": "currency"}
+            if subject.lower().strip() in _idf:
+                field = _idf[subject.lower().strip()]
+                ident = _learn_identity(me, f"my {field} is {value}")
+                if ident and ident[0] == "timezone-invalid":
+                    reply = f"'{value}' isn't a timezone I know — unchanged."
+                    tool = "identity.refused"
+                else:
+                    reply = f"Updated: your {field} is {value}."
+                    tool = "identity.supersede"
+                    _add_receipt(me, "identity.correct",
+                                 f"{field} is {value}")
+            else:
+                old, new_text = _correct_fact(me, subject, value)
+                reply = (f"Corrected: {new_text}" +
+                         (f" (was: {old} — history kept)." if old else "."))
+                tool = "memory.correct"
+            if rule_text:
+                _r = _set_rule(me, rule_text)
+                reply += (f" Standing rule set: {rule_text.rstrip('.')} — I'll obey it next ask."
+                          if _r and _r != "cap" else
+                          " Rule not stored (cap or not a rule).")
+            m = None
+        elif (m := re.match(r"(?:standing rule|rule)[:\s]+(.+)|"
+                            r"((?:never|always|don't|do not|ask before|ask me before)\s+.+)",
+                            msg, re.I)):
+            rule_text = m.group(1) or m.group(2); m = None
+            row = _set_rule(me, rule_text)
+            reply = ("Rule cap reached (50) — forget a rule first; "
+                     "nothing evicted." if row == "cap" else
+                     f"Standing rule set: {row['text']} — I'll obey it next ask."
+                     if row else "I can't store that as a rule — name an "
+                     "action, e.g. 'never comment without asking'.")
+            tool = "rules.set" if row and row != "cap" else "rules.refused"
+        elif re.match(r"(my )?(standing )?rules\b|what rules", low):
+            rules = _rules_surface(me)
+            reply = ("Your standing rules:\n" + "\n".join(
+                f"• {r['text']} (since {r['since']})" for r in rules)
+                if rules else "No standing rules yet — say 'never comment without asking'.")
+            tool, m = "rules.read", None
+        elif (m := re.match(r"(?:forget|remove|delete) (?:my )?rule[:\s]*(.*)",
+                            low)):
+            _t = m.group(1).strip(); m = None
+            _before = len(_rows(me, "rules"))
+            me["rules"] = [r for r in _rows(me, "rules")
+                           if not _t or _t not in str(r.get("text", "")).lower()]
+            reply = (f"Rule removed ({_before - len(me['rules'])})."
+                     if len(me["rules"]) < _before else "No matching rule.")
+            tool = "rules.forget"
+        elif (m := re.match(r"undo\b\s*(.*)", low)):
+            _t = m.group(1).strip(); m = None
+            if _t == "everything":
+                reply = ("Undo is one action at a time — say 'undo' "
+                         "repeatedly, latest first.")
+            else:
+                reply = _undo_last(me, _t) or \
+                    "Nothing undoable matching that on your receipt strip."
+            tool, m = "undo", None
+        elif re.match(r"(run my morning( now)?|wake up|proactive|"
+                      r"what changed|today board|my today)\b", low):
+            board, changed = _wake(me, "manual")
+            nm = board["name"]
+            reply = (f"{'Morning, ' + nm if nm else 'Morning'} — "
+                     f"{board['date']} {board['time']} {board['timezone']}.\n"
+                     f"Next move: {board['next_move']['text']} "
+                     f"({board['next_move']['why']}).\n"
+                     f"Open tasks: {board['open_task_count']} · reminders: "
+                     f"{len(board['reminders'])} · rules: {len(board['rules'])} · "
+                     f"wallet ₦{board['wallet']:,}.\n"
+                     + (f"Changed since last wake: {', '.join(changed)}.\n"
+                        if changed else "Nothing changed since last wake.\n")
+                     + f"Proactive: {board['proactive']['honest']} "
+                       f"(automation hook, wakes: {board['proactive']['wakes']}). "
+                       f"Brain: {board['brain']['mode']}. Connector: "
+                       f"{board['connector']['status']} (fresh call not proven).")
+            tool, m = "proactive.wake", None
         elif (ident := _learn_identity(me, msg)) is not None:
             field, old, new = ident; m = None
             if field == "timezone-invalid":
@@ -1161,6 +1564,8 @@ def chat(message, session="", owner_key=""):
                                f"(was {old} — kept in history, no longer current)."), "identity.supersede"
             else:
                 reply, tool = f"Locked in: your {field} is {new}.", "identity.learn"
+            if field != "timezone-invalid":
+                _add_receipt(me, "identity.learn", f"{field} is {new}")
         elif (m := re.match(r"(?:why|how) do you know (.+?)\??$|"
                             r"since when (?:do you know )?(.+?)\??$|"
                             r"where did you learn (.+?)\??$", low)):
@@ -1208,6 +1613,7 @@ def chat(message, session="", owner_key=""):
             else:
                 me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
                                 "source": "taught"}])[-100:]
+                _add_receipt(me, "memory.write", fact)
                 reply = f"Locked in. I now remember: {fact}"
             tool = "memory.write"
         elif re.search(r"what do you (remember|know) about me|show (?:me )?"
@@ -1215,7 +1621,28 @@ def chat(message, session="", owner_key=""):
             reply, tool = ("Here's what I know about you:\n"+facts_text()+
                            "\nAsk 'why do you know …?' or 'forget …'."), "memory.recall"
         elif (m := re.match(r"forget\s+(.+?)\.?$", low)):
-            target = m.group(1).strip(); m = None; removed = []
+            target = re.sub(r"\s+please$", "", m.group(1).strip())
+            m = None; removed = []
+            _wb = lambda needle, hay: bool(
+                needle.lower() in hay.lower() if len(needle) >= 6
+                else re.search(r"(?<![A-Za-z0-9])" + re.escape(needle) +
+                               r"(?![A-Za-z0-9])", hay, re.I)
+                ) if needle else False
+            def _purge_rows(needle):
+                for k in ("notes", "journal", "tasks", "reminders",
+                          "rules"):
+                    rows = _rows(me, k)
+                    keep_rows = [r for r in rows
+                                 if not _wb(needle, str(r.get("text", "")))]
+                    if len(keep_rows) < len(rows):
+                        removed.append(k); me[k] = keep_rows
+                recs = _rows(me, "receipts")
+                keep_recs = [r for r in recs if not _wb(
+                    needle, str(r.get("detail", "")) + " " +
+                    str((r.get("undo") or {}).get("text", "")
+                        if isinstance(r.get("undo"), dict) else ""))]
+                if len(keep_recs) < len(recs):
+                    removed.append("receipts"); me["receipts"] = keep_recs
             def _purge_chat(needle):
                 if not needle: return
                 me["chat"] = [c for c in me.get("chat", [])
@@ -1228,13 +1655,21 @@ def chat(message, session="", owner_key=""):
                 me["facts"], me["identity"] = [], {}
                 me["identity_since"], me["fact_history"] = {}, []
                 me["chat"] = []
-                for k in ("notes", "journal", "tasks", "reminders"):
+                for k in ("notes", "journal", "tasks", "reminders",
+                          "rules", "receipts"):
                     me[k] = []  # wallet/born/scope retained, named in reply
+                me["day"] = {"last_wake": "", "wakes": 0, "snapshot": {}}
             elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
                                      r"pronouns|currency)", target)):
                 field = fm.group(1)
                 if field in (me.get("identity") or {}):
-                    removed.append(field); _purge_chat(str(me["identity"][field]))
+                    removed.append(field)
+                    _purge_chat(str(me["identity"][field]))
+                    _purge_rows(str(me["identity"][field]))
+                    for x in me.get("fact_history", []):
+                        if isinstance(x, dict) and x.get("field") == field:
+                            _purge_rows(str(x.get("was", "")))
+                            _purge_rows(str(x.get("now", "")))
                     for x in me.get("fact_history", []):
                         if isinstance(x, dict) and x.get("field") == field:
                             _purge_chat(str(x.get("was","")))
@@ -1243,10 +1678,17 @@ def chat(message, session="", owner_key=""):
                     (me.get("identity_since") or {}).pop(field, None)
                     me["fact_history"] = [x for x in me.get("fact_history", [])
                                           if x.get("field") != field]
+            elif target in [str(v).lower() for v in
+                            (me.get("identity") or {}).values()]:
+                for field, val in list((me.get("identity") or {}).items()):
+                    if str(val).lower() == target:
+                        removed.append(field); _purge_chat(str(val))
+                        _purge_rows(str(val)); del me["identity"][field]
+                        (me.get("identity_since") or {}).pop(field, None)
             else:
                 keep = []
                 for f in _fact_list(me):
-                    if target in _fact_text(f).lower():
+                    if _wb(target, _fact_text(f)):
                         removed.append(_fact_text(f)); _purge_chat(_fact_text(f))
                     else: keep.append(f)
                 me["facts"] = keep
@@ -1256,37 +1698,40 @@ def chat(message, session="", owner_key=""):
                             str(x.get("now","")).lower()):
                         _purge_chat(str(x.get("was","")))
                         _purge_chat(str(x.get("now","")))
+                        _purge_rows(str(x.get("was","")))
+                        _purge_rows(str(x.get("now","")))
                 hist = [x for x in me.get("fact_history", [])
                         if not isinstance(x, dict) or
                         (target not in str(x.get("was","")).lower()
                          and target not in str(x.get("now","")).lower())]
                 if len(hist) < len(me.get("fact_history", [])):
                     removed.append("history"); me["fact_history"] = hist
-                for k in ("notes", "journal", "tasks", "reminders"):
-                    rows = me.get(k) if isinstance(me.get(k), list) else []
-                    keep_rows = [r for r in rows if target not in
-                                 str(r.get("text","") if isinstance(r, dict)
-                                     else r).lower()]
-                    if len(keep_rows) < len(rows):
-                        removed.append(k); me[k] = keep_rows
+                _purge_rows(target); _purge_chat(target)
             reply = (f"Forgotten ({len(removed)} item(s) removed, history "
                      "and chat purged too; wallet and home kept)."
                      if removed else "I don't have that stored.")
             tool = "memory.forget"
         elif (m := re.match(r"(?:note|save note)[:\s]+(.+)", low)):
             me["notes"]=(me["notes"]+[{"t":_stamp(),"text":m.group(1)}])[-100:]
-            reply,tool = f"Noted: {m.group(1)}", "notes.write"
+            _add_receipt(me, "note.add", m.group(1),
+                         {"kind": "note", "text": m.group(1)})
+            reply,tool = f"Noted: {m.group(1)} (receipt on your strip — 'undo' reverses)", "notes.write"
         elif re.match(r"(my )?notes\b", low):
             reply = "\n".join(f"• {n['text']} ({n['t']})" for n in me["notes"]) or "No notes yet."
             tool="notes.read"
         elif (m := re.match(r"(?:add task|task|todo)[:\s]+(.+)", low)):
             me["tasks"]=(me["tasks"]+[{"text":m.group(1),"done":False,"t":_stamp()}])[-100:]
-            reply,tool = f"Task added: {m.group(1)}", "tasks.write"
+            _add_receipt(me, "task.add", m.group(1),
+                         {"kind": "task", "text": m.group(1)})
+            reply,tool = f"Task added: {m.group(1)} (receipt on your strip — 'undo' reverses)", "tasks.write"
         elif (m := re.match(r"(?:done|complete|finish)\s+(\d+)", low)):
             i=int(m.group(1))-1
             if 0<=i<len(me["tasks"]):
                 me["tasks"][i]["done"]=True
-                reply=f"Done: {me['tasks'][i]['text']} ✔"
+                _add_receipt(me, "task.done", me["tasks"][i]["text"],
+                             {"kind": "task_done",
+                              "text": me["tasks"][i]["text"]})
+                reply=f"Done: {me['tasks'][i]['text']} ✔ (receipt — 'undo' reopens)"
             else: reply="No task with that number."
             tool="tasks.done"
         elif re.match(r"(my )?tasks\b|what.*to do", low):
@@ -1295,25 +1740,32 @@ def chat(message, session="", owner_key=""):
             tool="tasks.read"
         elif (m := re.match(r"remind me(?:\s+to)?\s+(.+)", low)):
             me["reminders"]=(me["reminders"]+[{"text":m.group(1),"t":_stamp()}])[-100:]
-            reply,tool = f"I'll hold that for you: {m.group(1)}", "reminders.write"
+            _add_receipt(me, "reminder.add", m.group(1),
+                         {"kind": "reminder", "text": m.group(1)})
+            reply,tool = f"I'll hold that for you: {m.group(1)} (receipt — 'undo' reverses)", "reminders.write"
         elif re.match(r"(my )?reminders\b", low):
             reply = "\n".join("• "+r["text"] for r in me["reminders"]) or "No reminders held."
             tool="reminders.read"
         elif (m := re.match(r"journal[:\s]+(.+)", low)):
             me["journal"]=(me["journal"]+[{"t":_stamp(),"text":m.group(1)}])[-200:]
-            reply,tool = "Journaled. Future-you will thank present-you.", "journal.write"
+            _add_receipt(me, "journal.add", m.group(1),
+                         {"kind": "journal", "text": m.group(1)})
+            reply,tool = "Journaled. Future-you will thank present-you. (receipt — 'undo' reverses)", "journal.write"
         elif re.match(r"(my )?journal\b", low):
             reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
             tool="journal.read"
         elif re.search(r"\b(wallet|balance)\b", low):
             w=me["wallet"]; reply,tool = f"Wallet: ₦{w['balance']:,}. Say 'daily' to claim, 'slots 500' to play.", "wallet"
         elif re.match(r"daily\b|claim\b", low):
-            w=me["wallet"]; today=_now().strftime("%Y-%m-%d")
+            w=me["wallet"]; today=_local_now(me)[0].strftime("%Y-%m-%d")
             if w["last_daily"]==today: reply="Daily already claimed today. Come back tomorrow."
             else:
                 w["last_daily"]=today; w["balance"]+=2500
                 w["history"]=(w["history"]+[f"+2500 daily {today}"])[-50:]
-                reply=f"Daily claimed: +₦2,500 → ₦{w['balance']:,}"
+                _add_receipt(me, "wallet.daily", "+2500",
+                             {"kind": "daily", "date": today,
+                              "text": "daily"})
+                reply=f"Daily claimed: +₦2,500 → ₦{w['balance']:,} (receipt — 'undo' reverses)"
             tool="wallet.daily"
         elif (m := re.match(r"slots?\s*(\d+)?", low)):
             w=me["wallet"]; bet=min(int(m.group(1) or 100), w["balance"])
@@ -1322,13 +1774,37 @@ def chat(message, session="", owner_key=""):
                 reels=[random.choice("🍒🍋🔔💎7️⃣") for _ in range(3)]
                 mult=10 if len(set(reels))==1 else 2 if len(set(reels))==2 else 0
                 delta=bet*mult-bet; w["balance"]+=delta
-                reply=f"{' '.join(reels)} — {'WIN ₦'+format(bet*mult,',') if mult else 'no match'} · wallet ₦{w['balance']:,}"
+                _add_receipt(me, "game.slots",
+                             f"bet {bet} delta {delta} (irreversible)")
+                reply=f"{' '.join(reels)} — {'WIN ₦'+format(bet*mult,',') if mult else 'no match'} · wallet ₦{w['balance']:,} (receipt, irreversible)"
             tool="game.slots"
         elif re.match(r"flip\b|coin", low):
             reply,tool = random.choice(["Heads 🪙","Tails 🪙"]), "game.flip"
         elif re.match(r"(what.*)?(time|date|day is it)", low):
             loc, tzn = _local_now(me)
             reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
+        elif _BIRTH_RE.search(msg):
+            if not is_owner:
+                reply, tool = ("Tool-birth ships through the owner's "
+                               "connector, so it's owner-only — guests "
+                               "can't birth or ship on someone else's "
+                               "account."), "devon.birth.refused-guest"
+            else:
+                try:
+                    b=run(msg, "owner", owner_key)
+                    born=b["results"].get("devon.birth",{})
+                    ship=b["results"].get("github.ship",{})
+                    reply=(f"Born: {born.get('slug','organ')} — test "
+                           f"{born.get('test_result')} on this Sprite, "
+                           f"registered. Shipped: "
+                           f"{ship.get('pr_url','(no PR)')}"
+                           + (" [MOCK]" if MOCK else ""))
+                    _add_receipt(me, "devon.birth",
+                                 str(born.get("slug", "organ")))
+                except Exception as e:
+                    reply=f"Birth failed honestly: {type(e).__name__}"
+                tool="devon.birth"
+            m = None
         elif (m := re.search(r"weather(?:\s+in)?\s+(.+)", low)):
             try: reply=tool_weather(m.group(1).strip(" ?"))
             except Exception: reply="Weather feed unreachable right now — I won't invent a forecast."
@@ -1338,29 +1814,21 @@ def chat(message, session="", owner_key=""):
             except Exception: reply="News feed unreachable right now."
             tool="news"
         elif re.search(r"pull requests|\bprs?\b", low):
-            try: reply=tool_github("prs", is_owner)
+            try: reply=tool_github("prs", is_owner) + ("\n[MOCK]" if MOCK else "")
             except Exception: reply="GitHub connector unreachable right now."
             tool="github.prs"
         elif re.search(r"\bissues?\b|bugs?\b", low):
-            try: reply=tool_github("issues", is_owner)
+            try: reply=tool_github("issues", is_owner) + ("\n[MOCK]" if MOCK else "")
             except Exception: reply="GitHub connector unreachable right now."
             tool="github.issues"
         elif re.search(r"\brepos?\b|github|projects", low):
-            try: reply=tool_github("repos", is_owner)
+            try: reply=tool_github("repos", is_owner) + ("\n[MOCK]" if MOCK else "")
             except Exception: reply="GitHub connector unreachable right now."
             tool="github.repos"
         elif (m := re.match(r"(?:calc|calculate)\s+(.+)", low)):
             try: reply=tool_calc(m.group(1))
             except Exception: reply="I can do + - * / ** % — try: calc 0.15*240000"
             tool="calc"
-        elif _BIRTH_RE.search(msg):
-            try:
-                b=run(msg, "owner" if is_owner else "public", owner_key)
-                born=b["results"].get("devon.birth",{}); ship=b["results"].get("github.ship",{})
-                reply=(f"Born: {born.get('slug','organ')} — test {born.get('test_result')} "
-                       f"on this Sprite, registered. Shipped: {ship.get('pr_url','(no PR)')}")
-            except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
-            tool="devon.birth"
         elif re.search(r"brief|my day|morning|status", low):
             loc, tzn = _local_now(me)
             open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
@@ -1370,6 +1838,8 @@ def chat(message, session="", owner_key=""):
                    f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
                    f"• Reminders held: {len(me['reminders'])}\n"
                    f"• I remember {len(me['facts'])} fact(s) about you.\n"
+                   f"• Next move: {_next_move(me)['text']}\n"
+                   f"• Standing rules: {len(_rules_surface(me))} · receipts: {len(_receipt_strip(me))}\n"
                    "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
             tool="briefing"
         elif re.match(r"(hi|hello|hey|yo)\b", low):
@@ -1385,7 +1855,9 @@ def chat(message, session="", owner_key=""):
                    "journal and wallet persist on this Sprite's disk. Tools: GitHub via the "
                    "Sprites connector (credential never touches this box), weather, news, "
                    "calc, games, and I can birth missing tools. Honest bit: "
-                   + ("a model key is configured." if MODEL_KEY else
+                   + ("a model key is configured but no model is wired "
+                      "yet, so routing is still deterministic + real tools."
+                      if MODEL_KEY else
                       "no model API key is configured on this Sprite, so my brain is "
                       "deterministic routing + real tools — I won't fake being an LLM."))
             tool="identity"
@@ -1396,7 +1868,7 @@ def chat(message, session="", owner_key=""):
             hits=[_fact_text(f) for f in _fact_list(me)
                   if words & set(re.findall(r"[a-z]{4,}", _fact_text(f).lower()))]
             reply=(("From my memory of you:\n"+"\n".join("• "+x for x in hits)) if hits else
-                   "I don't have a tool or memory for that yet — and no model key here to "
+                   "I don't have a tool or memory for that yet — and no model wired here to "
                    "improvise with. Teach me ('remember that …'), give me a task, or say "
                    "'help' for everything I can actually do.")
             tool="fallback"
@@ -1413,13 +1885,16 @@ def chat(message, session="", owner_key=""):
                "memory":_memory_surface(me),"notes":me["notes"][-5:],
                "tasks":me["tasks"],"reminders":me["reminders"][-5:],
                "journal":me["journal"][-5:],"wallet":me["wallet"]["balance"],
+               "rules":_rules_surface(me),"receipts":_receipt_strip(me),
+               "today":_today_board(me),
                "model_key":MODEL_KEY,"mock":MOCK}
         return {"reply":reply,"tool":tool,"state":state}
 def personal_state(session="", owner_key=""):
     scope,is_owner=scope_of(session,owner_key)
     with _home_lock:
-        me=load_home().get("scopes",{}).get(scope) or _blank()
-        for k, v in _blank().items(): me.setdefault(k, v)
+        _h = load_home()
+        _sc = _h.get("scopes") if isinstance(_h.get("scopes"), dict) else {}
+        me=_sanitize_me(_sc.get(scope) or _blank())
     return {"scope":"owner" if is_owner else "guest","since":me.get("born",""),
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
@@ -1428,6 +1903,8 @@ def personal_state(session="", owner_key=""):
             "tasks":me["tasks"],"notes":me["notes"][-5:],
             "reminders":me["reminders"][-5:],"journal":me["journal"][-5:],
             "wallet":me["wallet"]["balance"],"chat":me["chat"][-20:],
+            "rules":_rules_surface(me),"receipts":_receipt_strip(me),
+            "today":_today_board(me),
             "model_key":MODEL_KEY,"mock":MOCK}
 
 
@@ -1485,10 +1962,10 @@ a{color:#67e8f9}
 <nav><span class="logo"><i></i>DEVON</span><span class="live">living on a Fly Sprite · GitHub connector · memory on disk</span></nav>
 <header class="hero">
 <span class="eyebrow">Fly Hack-mas · a personal agent that lives here</span>
-<h1>Hi, I'm Devon.<br><span class="grad">I remember you.</span></h1>
-<p class="sub">Teach me something, reload the page — I still know it. My memory, tasks,
-journal and wallet persist on this Sprite's disk. I check your GitHub through the
-Sprites connector, brief you, play, and birth tools I don't have yet.</p>
+<h1>Hi, I'm Devon.<br><span class="grad">I do your day.</span></h1>
+<p class="sub">Give me a messy ask — I plan, execute, show a receipt you can undo,
+remember your corrections as standing rules, and surface your next move.
+Memory underneath, never the pitch. Honest brain named below.</p>
 </header>
 <div class="layout">
 <section class="card">
@@ -1503,6 +1980,8 @@ Sprites connector, brief you, play, and birth tools I don't have yet.</p>
 <p class="muted" id="brain"></p>
 </section>
 <aside class="side">
+<section class="card"><h2>Today board</h2><div id="today"></div></section>
+<section class="card"><h2>Receipt strip</h2><div id="receipts"></div></section>
 <section class="card"><h2>What Devon remembers</h2><div id="facts"></div></section>
 <section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">₦—</div>
@@ -1540,6 +2019,20 @@ function render(st){if(!st)return;
  const open=(st.tasks||[]).map((t,i)=>'<div class="item">'+(i+1)+'. '+(t.done?"✔":"○")+" "+esc(t.text)+'</div>').join("");
  const rem=(st.reminders||[]).map(r=>'<div class="item">⏰ '+esc(r.text)+'</div>').join("");
  document.getElementById("tasks").innerHTML=(open+rem)||'<div class="item muted">No tasks yet — "add task: …"</div>';
+ const td=st.today||{};
+ document.getElementById("today").innerHTML=
+  '<div class="item"><b>Next move:</b> '+esc((td.next_move||{}).text||"—")+
+  '<div class="muted">'+esc((td.next_move||{}).why||"")+'</div></div>'+
+  '<div class="item muted">'+esc(td.date||"")+' '+esc(td.time||"")+' '+esc(td.timezone||"")+
+  ' · open tasks '+(td.open_task_count??0)+' · rules '+((td.rules||[]).length)+'</div>'+
+  ((td.rules||[]).map(r=>'<div class="item">⚖ '+esc(r.text)+'</div>').join(""))+
+  '<div class="item muted">proactive: '+esc((td.proactive||{}).honest||"automation hook")+
+  ' · brain: '+esc((td.brain||{}).mode||"")+
+  ' · connector: '+esc((td.connector||{}).status||"")+' (fresh call not proven)</div>';
+ document.getElementById("receipts").innerHTML=((st.receipts||[]).slice().reverse().map(r=>
+  '<div class="item">🧾 '+esc(r.action)+' — '+esc(r.detail)+
+  '<div class="muted">'+esc(r.t)+' · #'+esc(r.hash)+(r.undoable?' · say "undo"':"")+'</div></div>').join("")
+  ||'<div class="item muted">No receipts yet — add a task.</div>');
  document.getElementById("wallet").textContent="₦"+Number(st.wallet||0).toLocaleString();
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  document.getElementById("brain").innerHTML=st.mock?'<span class="pill warn">MOCK MODE</span>'
@@ -1565,15 +2058,15 @@ async function judgeGo(){const jout=document.getElementById("jout");
  }catch(e){jout.textContent="Failed: "+e.message}}
 document.getElementById("send").onclick=()=>send();
 q.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-["brief me","remember that I am building Devon and GoldenSwing","what do you know about me?","why do you know my city?",
- "my repos","weather in Ikere-Ekiti","news","daily","help"].forEach(c=>{
+["run my morning now","add task: ship the fix","no — rent is the 3rd, and never comment without asking",
+ "comment on that issue","undo","brief me","what do you know about me?","my repos","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
 (async()=>{try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const r=await fetch("/api/state?session="+encodeURIComponent(sid),{headers});
  const st=await r.json();render(st);
  (st.chat||[]).slice(-8).forEach(c=>{add(c.you,"you");add(c.devon,"devon",c.tool)});
- if(!st.chat||!st.chat.length)add("Hey, I'm Devon — I live on this Sprite. Teach me something about you, then reload: I'll still know it. Or say 'brief me'.","devon","greet");
+ if(!st.chat||!st.chat.length)add("Hey, I'm Devon — I do your day from this Sprite. Say 'run my morning now', give me a task, or correct me: 'no — rent is the 3rd, and never comment without asking'.","devon","greet");
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 </script></body></html>
 """
@@ -1603,7 +2096,9 @@ class H(BaseHTTPRequestHandler):
                              "sprite": sprite_name(),
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": MODEL_KEY,
-                             "memory": "provenance-v1",
+                             "memory": "provenance-v1", "day": "today-board-v1",
+                             "brain": ("model_key_configured" if MODEL_KEY
+                                       else "deterministic_fallback_no_model_key"),
                              "connector": connector_status()})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in

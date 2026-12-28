@@ -3,8 +3,10 @@
 **Live demo:** https://devon-canary-camdj.sprites.app
 **Hack-mas 2026 entry** (Fly.io Sprites + GitHub connector)
 
-Devon is a personal agent who *lives* on this Sprite. Talk to her in chat:
-teach her a fact ("remember that …"), reload the page — she still knows it.
+Devon does your day from this Sprite: one screen, chat + today board +
+receipt strip. Give her a messy ask — she executes, receipts it (undoable),
+remembers corrections as standing rules she obeys next ask, and surfaces
+your next move. Memory underneath, never the pitch.
 Her memory, tasks, reminders, notes, journal and wallet persist on the
 Sprite's disk (`~/.devon_home.json`), scoped per person: the owner scope
 needs the owner key, guests get their own home, and owner memory never
@@ -18,7 +20,8 @@ judge-sabotage are tools she can use — not her whole personality. Honest
 brain: no model API key is configured on the Sprite, so routing is
 deterministic + real tools, and she says so instead of faking an LLM.
 
-Try: `remember that …` · `what do you remember about me?` · `brief me` ·
+Try: `run my morning now` · `add task: ship the fix` · `undo` ·
+`no — rent is the 3rd, and never comment without asking` · `brief me` ·
 `add task: …` · `my repos` · `weather in Ikere-Ekiti` · `news` · `daily` ·
 `slots 500` · `help`
 
@@ -57,7 +60,7 @@ cards are the demo surface.
   Owner demo: also enter the owner key.
 - `GET /api/health` → `{"ok": true, "mock": false, "build_sha": "<deployed commit>", "build_stamp": "configured", "build_exact": true, "memory": "provenance-v1", ...}` (set `DEVON_BUILD_SHA` to the full-40 deployed commit at redeploy; a short stamp is `build_exact: false` and preflight names it `prefix`, never `exact`; garbage is named `invalid`, never echoed)
 - Memory surface: "what do you know about me?" lists identity + facts with since/source, "why do you know my city?" answers provenance, "forget my city" / "forget <fact>" / "forget everything about me" purges current + history + chat replay in your scope only. State carries `memory:{identity,facts,history}` beside legacy `facts:[text]`.
-- Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
+- Live-walk measurement: `python3 tools/live_walk.py --expected-build <full-40 main head> --receipt receipt.json` — gate first (live health stamp must equal the head, `build_exact`, `mock:false`, else verdict `blocked_build_stamp`, exit 3, no beats run), then fresh-guest teach → reload → supersede → why → execution+undo → correction+standing-rule → proactive wake → contradictory guest → secret refusal → forget against the real URL, emitting a dated hashed receipt (`live_proven` only on pass).
 - `GET /api/rehearse` → full public-audience run with chain + canary verdict
 - `POST /api/run` `{"request": "...", "audience": "owner"|"public"}`
   (+ `X-Devon-Owner-Key` header for owner)
@@ -65,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (65 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (81 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -75,6 +78,27 @@ refused by name).
 On a Sprite with the GitHub connector attached, set `DEVON_OWNER_KEY`
 (and optionally `DEVON_CANARY`, `DEVON_RECEIPT_KEY` so signatures survive
 restarts) in the Sprite env, then just `python3 app.py`.
+
+## Devon does your day (consensus rebuild)
+
+- **Today board** (`state.today`): next move from real own-scope state
+  (oldest open task → latest reminder → onboarding → daily → plan),
+  open tasks, reminders, standing rules, wallet, proactive/brain/
+  connector honesty. Brain is named `deterministic_fallback_no_model_key`
+  until a model connector grant lands (Merlin seam); connector is named
+  cached/not-yet-discovered with `fresh_call_proven: false` until a fresh
+  call is proven. Neither is dressed up.
+- **Receipt strip** (`state.receipts`): every execution (task/reminder/
+  note/journal/rule/wake/block) hash-chained; `undo` reverses the last
+  undoable action for real.
+- **Correction + standing rule**: "no — rent is the 3rd, and never
+  comment without asking" supersedes the rent fact (history kept) and
+  sets a rule obeyed on the next ask (`rules.blocked`); explicit
+  `confirm …` is the one-time override. Rules are per-user.
+- **Proactive**: `run my morning now` wakes from real state, names what
+  changed since last wake, receipts it. Automation hook: Sprites cron
+  wakes the Sprite (`DEVON_AUTOMATION=1` once operator-configured);
+  until a wake is recorded the board says "not yet woken", never faked.
 
 ## 60-second demo script
 

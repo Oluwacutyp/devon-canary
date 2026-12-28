@@ -56,7 +56,7 @@ class FakeSprite:
         if url.endswith("/api/health"):
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": self.exact, "build_stamp": "configured", "connector": "gateway",
-                    "model_key": False, "memory": "provenance-v1"}
+                    "model_key": False, "memory": "provenance-v1", "day": "today-board-v1"}
         elif "/api/state" in url:
             body = app.personal_state(url.split("session=")[1])
         elif url.endswith("/api/chat"):
