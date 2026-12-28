@@ -11505,7 +11505,7 @@ def _chart_command(me, msg, low):
     return None
 
 SW_JS = r"""
-const C='devon-v14';
+const C='devon-v15';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -11641,14 +11641,14 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
     const _now=_recv;
     if(d.seq>_now+10000000)return; // poisoned future seq (>10s skew)
     if(d.seq<=_now-30000000)return; // captured replay >=30s: legit switches re-stamp fresh at post
-    if(_ls!==null&&_ls>_now+2000000&&d.seq<_ls){
+    if(_ls!==null&&_ls>=_now+2000000&&d.seq<_ls){ // exactly +2s floor recovers too
      // Floor itself poisoned (crafted future seq up to the 10s
      // skew allowance): a fresh, in-window switch below the
      // poisoned floor recovers instead of being locked out ~9s;
      // a stale replay does not, and the equal-seq family of a
      // legit future-seq switch (d.seq===_ls) takes the normal
      // path so applied-once is never reset by recovery.
-     if(d.seq<_now-5000000)return; // recovery: fresh only, no stale replay
+     if(d.seq<_now-1000000)return; // recovery: <=1s fresh, captured replay dies
      if(typeof d.session!=='string')return; // no sessionless claim
      if(!await kvSet('switchseq',d.seq))return;
      const _ds0=(typeof d.session==='string')?d.session:null;
@@ -11691,6 +11691,7 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
     // Outbox first + checked: a failed write must not leave the old
     // account's ops queued under the new session; retry stays open
     // by un-recording this type from applied on failure.
+    const _prevOb=await kvGet('outbox');
     if(!await kvSet('outbox',d.outbox||[])){
      const _ea2=await kvGetE('switchapplied');
      try{const _ap2=JSON.parse(_ea2[1]||'null');
@@ -11698,7 +11699,13 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
        await kvSet('switchapplied',JSON.stringify(_ap2))}}catch(e){}
      return}
     if((await kvGet('session'))!==d.session)await kvDel('shown');
-    await kvSet('session',d.session)}
+    if(!await kvSet('session',d.session)){
+     await kvSet('outbox',Array.isArray(_prevOb)?_prevOb:[]); // rollback: no new ops under old session
+     const _ea3=await kvGetE('switchapplied');
+     try{const _ap3=JSON.parse(_ea3[1]||'null');
+      if(_ap3&&_ap3.seq===d.seq){_ap3.types=_ap3.types.filter(t=>t!=='switch');
+       await kvSet('switchapplied',JSON.stringify(_ap3))}}catch(e){}
+     return}}
    else if(d.type==='session')await kvSet('session',d.session);
    else await kvSet('outbox',d.outbox||[]);
    // Ack applied switches: a switch delivered after SW
@@ -13080,9 +13087,12 @@ function swSwitch(w,session,outbox,_retry){if(!w)return;
    // message was dropped): re-post fresh once, only if this
    // switch is still the current intent for the current session.
    if(_swAckSeq===_seq||session!==sid)return;
-   const _cur2=JSON.parse(localStorage.getItem("devon-sw-intent")||"null");
-   if(!_cur2||_cur2.seq!==_seq)return;
-   swSwitch(w,session,outbox,1)}catch(e){}},4000)}catch(e){}};
+   let _cur2=null;try{_cur2=JSON.parse(localStorage.getItem("devon-sw-intent")||"null")}catch(e){}
+   if(_cur2&&(typeof _cur2!=="object"||typeof _cur2.seq!=="number"))_cur2=null; // shape-corrupt = deleted class
+   if(_cur2&&_cur2.seq!==_seq)return;
+   if(!_cur2&&!_storedSidOk(session))return;
+   let _ob2=outbox;try{_ob2=outboxOps()}catch(e){} // fresh snapshot, no resurrection
+   swSwitch(w,session,_ob2,1)}catch(e){}},4000)}catch(e){}};
  try{if(navigator.locks&&navigator.locks.request){
    navigator.locks.request("devon-sw-switch",_post).catch(()=>{if(!_posted)_post()});return}}catch(e){}
  _post()}
@@ -14002,16 +14012,22 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
   while(Date.now()<_deadline){
    try{
     const _scan=()=>{const _now=Date.now();
-     let _winner=_id,_wt=_t0,_legacy=false;const _present=Object.create(null);
+     let _winner=_id,_wt=_t0,_legacy=false,_wheld=false;const _present=Object.create(null);
      const _keys=[];for(let i=0;i<localStorage.length;i++)
       _keys.push(localStorage.key(i)); // snapshot vs index-shift
      for(const k of _keys){
      if(!k||k.indexOf("devon-bk-intent-")!==0)continue;
      let v=null;try{v=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+     // Present before stale filters: a queued intent crossing the
+     // 90s t-floor must keep its frozen seen entry, else flip-to-
+     // held re-adds demoted and waiters jump the live holder.
+     if(v&&v.id!==undefined&&v.id!==null)_present[String(v.id)]=1;
      if(!v||typeof v.exp!=="number"||!isFinite(v.exp)
         ||v.exp<_now||v.exp>_now+15000
         ||typeof v.t!=="number"||!isFinite(v.t)
-        ||v.t>_now+15000||v.t<_now-90000)continue; // planted/stale
+        ||v.t>_now+15000
+        ||(!v.held&&v.t<_now-90000))continue; // planted/stale; held
+     // holder who queued >90s stays visible via sane hborn below
      const _born=(typeof v.born==="number"&&isFinite(v.born))?v.born:v.t;
      _present[String(v.id)]=1;
      // t/born are self-reported: freeze priority at first sight.
@@ -14029,6 +14045,12 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
       :Math.max(_seen.t,_seen.seen));
      if(String(v.id)!==_id&&_seen.first&&!v.held
         &&_now-_seen.t>90000)continue; // frozen waiting t stale
+     // Near-now maintained waiting plant blocks 89.6s, flip 123s:
+     // cap waiting presence 45s from first sight (near-now only;
+     // legit deep-queue head t far before us stays visible, and
+     // held-beats-waiting below excludes us once it holds).
+     if(String(v.id)!==_id&&!v.held&&_now-_seen.seen>45000
+        &&_seen.t>_t0-15000)continue;
      // Held intent caps at 30s; waiting intent keeps priority up
      // to 90s (rotating successors have newer t and lose). Renewing
      // planted held dies at cap; updating born/t loses priority.
@@ -14038,19 +14060,21 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
       // hborn sanity: acquire follows wait (<=95s), never future;
       // a renewing plant refreshing hborn dies by first-seen cap
       // (legit hold <=30s, so 35s continuous presence is plant).
-      if(_hb<_born||_hb>_now+250||_hb-_born>95000)continue;
+      if(_hb<_born||_hb>_now+250||_hb-_born>145000)continue; // queue<=deadline
       if(!_heldSeen[v.id])_heldSeen[v.id]=_now;
       if(_now-_heldSeen[v.id]>35000)continue;
       if(_hb<_now-30000)continue} // hold cap from acquire
      if(!v.held&&_born<_now-90000)continue; // waiting priority cap
      if(_born>_now+15000||Math.abs(v.t-_born)>250)continue;
-     if(_et<_wt||(_et===_wt&&String(v.id)<_winner)){
-      _winner=String(v.id);_wt=_et}}
+     // Held beats waiting regardless of et (settle race at release).
+     if((v.held&&!_wheld)||(!!v.held===_wheld
+        &&(_et<_wt||(_et===_wt&&String(v.id)<_winner)))){
+      _winner=String(v.id);_wt=_et;_wheld=!!v.held}}
      // Prune seen-maps to live ids: fast id rotation must not grow
      // them unbounded during a long wait (re-added ids demote).
      for(const _k in _intentSeen)if(!_present[_k])delete _intentSeen[_k];
      for(const _k in _heldSeen)if(!_present[_k])delete _heldSeen[_k];
-     const _lc=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+     let _lc=null;try{_lc=JSON.parse(localStorage.getItem("devon-bk-lock")||"null")}catch(e){} // malformed legacy: no honour, no DoS throw
      if(_lc&&_lc.id!==_id&&typeof _lc.exp==="number"
         &&isFinite(_lc.exp)&&_lc.exp>_now&&_lc.exp<=_now+15000){
       // Legacy born from field or id timestamp: renewing old lock
@@ -14088,7 +14112,7 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
        localStorage.setItem("devon-bk-lock",
         JSON.stringify({id:_id,born:Date.now(),exp:Date.now()+5000}));
        await new Promise(r=>setTimeout(r,40)); // legacy race settle
-       const _lc2=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+       let _lc2=null;try{_lc2=JSON.parse(localStorage.getItem("devon-bk-lock")||"null")}catch(e){} // replanted malformed legacy must not kill attempt
        _st=_scan();
        if(_lc2&&_lc2.id===_id&&_st.winner===_id){
         _held=true;break}
@@ -15687,7 +15711,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
