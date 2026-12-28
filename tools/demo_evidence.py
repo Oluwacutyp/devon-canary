@@ -104,13 +104,15 @@ def run_demo(base, expected_build, opener=None, nonce=None):
             and health.get("build_stamp") == "configured"
             and health.get("build_exact") is True
             and health.get("mock") is False and health.get("ok") is True
-            and health.get("day") == "today-board-v6-judge-run"
+            and health.get("day") == "today-board-v7-demo-evidence"
             and health.get("proof") == "proof-drawer-v1"
             and health.get("automation") == "automation-wake-v1"
             and health.get("brain_contract") == "brain-seam-contract-v1"
             and health.get("onboarding") == "onboarding_v1"
             and health.get("judge_run") == "judge-run-v1"
-            and health.get("seed") == "seed-honesty-v1")
+            and health.get("seed") == "seed-honesty-v1"
+            and health.get("demo_script") == "demo-script-v1"
+            and health.get("a11y") == "mobile-a11y-v1")
     beats.append({"beat": "build_stamp_gate", "pass": bool(gate),
                   "detail": f"live={health.get('build_sha')} exact="
                             f"{health.get('build_exact')} "
@@ -259,6 +261,43 @@ def run_demo(base, expected_build, opener=None, nonce=None):
                     and st.get("wallet") == 2500), \
                    "judge first-run seed honest, guest reset purged"
         beat("judge_reset", judge_reset)
+        def demo_script_beat():
+            d = chat("demo script")  # fresh guest home
+            fsid = d["state"]["session"]
+            ds = d["state"].get("demo_script") or {}
+            beats_ds = ds.get("beats") or []
+            for say in ("my name is Ada, remember that rent is "
+                        "the 1st", "add task: ship the fix",
+                        "no \u2014 rent is the 3rd, and never "
+                        "comment without asking",
+                        "run my morning now", "show proof"):
+                last = chat(say, fsid)
+            jr = last["state"].get("judge_run") or {}
+            pf = last["state"].get("proof") or {}
+            html = ""
+            try:
+                req = urllib.request.Request(base + "/")
+                with opener(req, timeout=30) as r:
+                    html = r.read(2_000_001).decode("utf-8", "replace")
+            except Exception:
+                html = ""
+            return (d["tool"] == "demo.script"
+                    and ds.get("version") == "demo-script-v1"
+                    and ds.get("seconds") == 60
+                    and len(beats_ds) == 5
+                    and all(b.get("say") and b.get("show")
+                            and b.get("fallback") for b in beats_ds)
+                    and jr.get("progress") == "5/5"
+                    and "brain_not_live" in (pf.get("blockers") or [])
+                    and pf.get("demo_ready") is False
+                    and "plan, not proof" in (ds.get("honest") or "")
+                    and "?demo=1" in json.dumps(ds.get("preflight"))
+                    and 'class="skip"' in html
+                    and "prefers-reduced-motion" in html
+                    and 'role="log"' in html), \
+                   "fresh script earns judge 5/5, blockers named, HTML a11y"
+        beat("demo_script", demo_script_beat)
+
     verdict = ("blocked_build_stamp" if not gate else
                "pass" if all(b["pass"] for b in beats) else "fail")
     local = _is_local(parts.hostname)

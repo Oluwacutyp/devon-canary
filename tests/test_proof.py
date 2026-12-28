@@ -95,7 +95,7 @@ class FakeSprite:
             body = {"ok": True, "mock": self.mock, "build_sha": self.build,
                     "build_exact": True, "build_stamp": "configured",
                     "connector": "gateway", "model_key": False,
-                    "day": "today-board-v6-judge-run", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1",
+                    "day": "today-board-v7-demo-evidence", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1",
                     "proof": "proof-drawer-v1", "automation": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1",
                     "brain": "deterministic_fallback_no_model_key"}
         elif url.endswith("/api/proof"):
@@ -107,6 +107,8 @@ class FakeSprite:
             self.chats += 1
             d = json.loads(req.data.decode())
             body = app.chat(d["message"], d.get("session", ""))
+        elif url.endswith("sprite.example/") or url.endswith(":8080/"):
+            return io.BytesIO(app.HTML.encode())
         else: raise AssertionError(url)
         return io.BytesIO(json.dumps(body).encode())
 
@@ -144,7 +146,7 @@ class DemoEvidence(unittest.TestCase):
         self.assertEqual(labels[1:], ["beat1_proactive",
                          "beat2_messy_execution", "beat3_correction",
                          "beat4_toolbirth", "beat5_proof",
-                         "unscripted_battery", "cleanup_verified", "judge_reset"])
+                         "unscripted_battery", "cleanup_verified", "judge_reset", "demo_script"])
     def test_localhost_is_local_not_live(self):
         old_mock, old_gh = app.MOCK, app.gh
         app.MOCK, app.gh = False, self._fresh_gh()

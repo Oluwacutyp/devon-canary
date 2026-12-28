@@ -68,7 +68,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (152 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (160 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -189,19 +189,7 @@ checklist, or prove-live taps is incomplete named; garbage/secret source
 is `bad_input:source_*`, never echoed. Redesign-ready is not live proof
 and never authorizes submit/post.
 
-1. (0–15s) Open live URL, say "hi" — Devon asks who you are. "My name is
-   Ada", "i live in Lagos", "my timezone is Africa/Lagos", "remember that
-   my sister's birthday is in June". Reload — she still knows you.
-   Open a private window — different home, fact absent.
-2. (15–30s) "Call me Adaeze" → superseded, history kept. "Brief me" →
-   your tasks/reminders/wallet in *your* timezone. Secret beat:
-   "remember that my password is …" → refused, never stored/echoed.
-   ("Weather in Lagos" / "news" only if preflight showed them live.)
-3. (30–45s) "My repos" / "open issues" — live through the Sprites GitHub
-   connector, credential never on the Sprite; guests never see private
-   repos/issues, owner scope needs the owner key.
-4. (45–60s) One tool, not her personality: Judge sabotage card — seal,
-   sabotage, she catches + repairs + re-executes. "Devon lives here."
+Canonical 60s script = judge beats, also served as data by `demo script` / `state.demo_script` (plan, not proof): 0–12s teach name+rent · 12–24s add task, receipt shown · 24–38s correction supersedes + never-comment rule blocks next comment ask · 38–50s run my morning, next move from real state · 50–60s show proof, tamper copy caught, blockers named. Tool-birth and judge sabotage are optional extras after the 60s; fixture data is never called fresh. Never run the script in the owner home — fresh guest via ?demo=1.
 
 **Video prep:** 16:9, browser zoom so chat + judge card are legible,
 notifications off, one clean take per beat (cut, don't speed-ramp past
@@ -256,7 +244,7 @@ fixture sample content is labelled `fixture: true`.
 ## Demo polish — onboarding, empty states, unscripted robustness
 
 - **Onboarding** (`start onboarding`, health `day:
-  today-board-v6-judge-run`, `onboarding: onboarding_v1`): one
+  today-board-v7-demo-evidence`, `onboarding: onboarding_v1`): one
   question at a time — name/city/timezone/language/pronouns/currency —
   bare answers learned with provenance + receipt, `skip` moves on
   (skipped named, never re-asked as missing), `stop onboarding`
@@ -286,7 +274,7 @@ fixture sample content is labelled `fixture: true`.
 ## Judge first-run, shareable reset, seed honesty
 
 - **Judge first-run** (`judge run`, `state.judge_run`, health
-  `day: today-board-v6-judge-run`, `judge_run: judge-run-v1`): five
+  `day: today-board-v7-demo-evidence`, `judge_run: judge-run-v1`): five
   guided beats — teach → task+receipt → correction/rule → morning
   wake → proof — each earned only from real own-scope state
   (sanitized identity/facts, tasks, rules/history, recorded wakes,
@@ -307,5 +295,19 @@ fixture sample content is labelled `fixture: true`.
   name). Reset purges that guest home only — identity/facts/tasks/
   rules/tools+files/receipts/chat, wallet back to the named 2,500
   seed; pre-reset idempotent retries replay a purged notice, never
-  re-execute. Harnesses gate on day-v6 + judge/seed versions and
+  re-execute. Harnesses gate on day-v7 + judge/seed/script/a11y versions and
   run a judge-reset beat.
+
+- **Demo evidence script + mobile/a11y** (`demo script` chat,
+  `state.demo_script`, health `day: today-board-v7-demo-evidence`,
+  `demo_script: demo-script-v1`, `a11y: mobile-a11y-v1`): the
+  60-second judge script as data — five timed beats with exact
+  say-lines, evidence to show, honest fallback per beat, preflight
+  (?demo=1 fresh guest, stamp == main full-40, owner key off
+  camera), blockers carried from the proof drawer. Script is a
+  plan, not proof; `demo_ready` only when blockers empty. UI:
+  skip link, main landmark, labelled inputs/cards, chat role=log,
+  status live regions, focus-visible outlines, 44px min-height on buttons/chips/inputs/selects (in-chat links inline),
+  prefers-reduced-motion, mobile layout (compact hero, sub/eyebrow hidden,
+  38dvh chat, sticky composer only, 16px inputs; not viewport-measured). Harnesses gate on
+  v7 + script/a11y versions; demo_evidence runs a demo_script beat.
