@@ -140,7 +140,7 @@ class Doors(unittest.TestCase):
         self.assertEqual(me["research"], [])
         st = app.personal_state()
         self.assertEqual(st["proof"]["doors"]["version"],
-                         "doors-v12-research-money-health-life")
+                         "doors-v13-research-money-health-life")
         self.assertIn("research_source_door_not_granted",
                       st["proof"]["doors"]["blockers"])
         self.assertNotIn("research_source_door_not_granted",
@@ -150,8 +150,8 @@ class Doors(unittest.TestCase):
     def test_health_version_v15_doors(self):
         src = open(os.path.join(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))), "app.py")).read()
-        self.assertIn('"day": "today-board-v26-doors12"', src)
-        self.assertIn('"doors-v12-research-money-health-life"', src)
+        self.assertIn('"day": "today-board-v27-doors13"', src)
+        self.assertIn('"doors-v13-research-money-health-life"', src)
 
 if __name__ == "__main__":
     unittest.main()
@@ -2334,3 +2334,138 @@ class Doors12Breaker(unittest.TestCase):
         self.assertEqual(len(me["health"]), 1)
         self.assertEqual([t["waiting_on"] for t in me["tasks"]],
                          ["ada", "ada"])
+
+class Doors13(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_refund_lifecycle(self):
+        self.assertEqual(self.say("refund keyboard 45000")["tool"], "money.refund")
+        self.assertEqual(self.say("refund keyboard 45000")["tool"], "money.dedupe")
+        r = self.say("received refund keyboard 20000")
+        self.assertEqual(r["tool"], "money.refund_received")
+        self.assertEqual(r["state"]["doors"]["money"]["current"], 120000)
+        self.assertEqual(self.say("received refund keyboard 30000")["tool"], "money.refused")
+        self.say("received refund keyboard")
+        self.assertEqual(self.say("refund keyboard 45000")["tool"], "money.refund")
+        self.say("undo refund keyboard")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["refund_remaining_total"], 0)
+        self.say("forget refund keyboard")
+        mm = self.say("my money")["state"]["doors"]["money"]
+        self.assertEqual(mm["refunds"], []); self.assertEqual(mm["current"], 100000)
+    def test_research_audience(self):
+        self.say("research solar")
+        r = self.say("research solar audience investors")
+        self.assertEqual(r["tool"], "research.audience")
+        self.assertEqual(r["state"]["doors"]["research"]["research_audiences"], {"investors": 1})
+        self.assertEqual(self.say("research solar audience investors")["tool"], "research.dedupe")
+        self.say("research solar clear audience")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_audiences"], {})
+        self.say("undo audience")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_audiences"], {"investors": 1})
+        self.say("forget audience investors")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_audiences"], {})
+    def test_muscle_mass(self):
+        self.assertEqual(self.say("muscle mass 32kg")["tool"], "health.muscle_mass")
+        self.assertEqual(self.say("muscle mass 32kg")["tool"], "health.dedupe")
+        self.assertEqual(self.say("muscle mass 9kg")["tool"], "health.refused")
+        h = self.say("my health")["state"]["doors"]["health"]
+        self.assertEqual(h["muscle_mass_latest_kg"], 32.0)
+        self.say("undo muscle mass")
+        self.assertIsNone(self.say("my health")["state"]["doors"]["health"]["muscle_mass_latest_kg"])
+    def test_task_size(self):
+        self.say("add task alpha"); self.say("add task beta")
+        self.assertEqual(self.say("task alpha size small")["tool"], "life.task_size")
+        self.say("task beta size small")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["size_counts"], {"small": 2})
+        self.assertTrue(any("small task first" in m["move"] for m in life["next_moves"]))
+        self.say("task alpha clear size")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["size_counts"], {"small": 1})
+        self.say("undo task size alpha")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["size_counts"], {"small": 2})
+        self.say("forget size small")
+        self.assertEqual(self.say("my money")["state"]["doors"]["life"]["size_counts"], {})
+    def test_rule_guards_doors13(self):
+        self.say("never refund")
+        self.assertEqual(self.say("refund keyboard 45000")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm refund refund keyboard 45000")["tool"], "money.refund")
+        self.say("never received")
+        self.assertEqual(self.say("received refund keyboard")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm received received refund keyboard")["tool"], "money.refund_received")
+        self.say("research solar"); self.say("never audience")
+        self.assertEqual(self.say("research solar audience team")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm audience research solar audience team")["tool"], "research.audience")
+        self.say("never muscle")
+        self.assertEqual(self.say("muscle mass 32kg")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm muscle muscle mass 32kg")["tool"], "health.muscle_mass")
+        self.say("add task alpha"); self.say("never size")
+        self.assertEqual(self.say("task alpha size small")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm size task alpha size small")["tool"], "life.task_size")
+    def test_sanitize_doors13_junk(self):
+        me = app._sanitize_me({
+            "health": [{"kind": "muscle_mass", "text": "muscle mass 32kg", "value": 33, "id": "abcd1234"},
+                       {"kind": "muscle_mass", "text": "muscle mass 32kg", "value": 32, "id": "abcd5678"},
+                       {"kind": "muscle_mass", "text": "muscle mass 32kg", "value": 32, "id": "abcd9012"}],
+            "money": [{"kind": "refund", "label": "keyboard", "amount": 45000, "paid_amount": 999999, "id": "abcd3456"},
+                      {"kind": "refund", "label": "api key", "amount": 100, "id": "abcd7890"}],
+            "research": [{"query": "solar", "status": "research_unavailable_no_source_door", "audience": "aliens", "sources": []}],
+            "tasks": [{"text": "alpha", "size": "huge"}, {"text": "beta", "size": "small"}]}, "guest:x")
+        self.assertEqual(len(me["health"]), 1)
+        mm = app._money_math(me); self.assertEqual(len(mm["refunds"]), 1)
+        self.assertEqual(mm["refunds"][0]["remaining"], 0)
+        self.assertEqual(me["research"][0]["audience"], "")
+        self.assertEqual(me["tasks"][0]["size"], ""); self.assertEqual(me["tasks"][1]["size"], "small")
+    def test_compound_doors13_refused(self):
+        self.say("research solar"); self.say("add task alpha")
+        for ask in ("refund keyboard 45000 and expense x 5", "refund keyboard",
+                    "research solar audience aliens", "research solar audience team and cancel it",
+                    "muscle mass 32kg and slept 5 hours", "task alpha size huge",
+                    "task alpha size small tomorrow", "received refund keyboard tomorrow"):
+            self.assertEqual(self.say(ask)["tool"], "doors.refused-compound", ask)
+    def test_drop_refund_guard(self):
+        self.say("refund keyboard 45000"); self.say("never refund")
+        self.assertEqual(self.say("drop refund keyboard")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm refund drop refund keyboard")["tool"], "money.refund_drop")
+        self.say("undo refund")
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["refund_remaining_total"], 45000)
+
+class Doors13Breaker(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(app.HOME_FILE): os.remove(app.HOME_FILE)
+        self.sid = app.chat("money balance 100000")["state"]["session"]
+    def say(self, t): return app.chat(t, self.sid)
+    def test_confirm_audience_and_splits(self):
+        self.say("research solar"); self.say("never research audience")
+        self.assertEqual(self.say("research solar audience team")["tool"], "rules.blocked")
+        self.assertEqual(self.say("confirm audience research solar audience team")["tool"], "research.audience")
+        self.say("never received")
+        self.say("refund keyboard 45000")
+        self.assertEqual(self.say("received refund keyboard")["tool"], "rules.blocked")
+    def test_undo_refund_create_orphan_guard(self):
+        self.say("refund keyboard 45000"); self.say("received refund keyboard 10000")
+        r = self.say("undo refund keyboard 45000")
+        self.assertIn("Undo blocked", r["reply"])
+        self.assertEqual(self.say("my money")["state"]["doors"]["money"]["current"], 110000)
+    def test_forget_audience_no_resurrect(self):
+        self.say("research solar"); self.say("research solar audience investors")
+        self.say("research solar clear audience"); self.say("forget audience solar")
+        self.say("undo audience")
+        self.assertEqual(self.say("my money")["state"]["doors"]["research"]["research_audiences"], {})
+    def test_reserved_and_compound(self):
+        for ask in ("refund received 45000", "refund keyboard not 45000",
+                    "muscle mass 32kg then weight 70kg"):
+            self.assertIn(self.say(ask)["tool"], ("money.refused", "doors.refused-compound"), ask)
+    def test_sanitize_muscle_and_renewal(self):
+        me = app._sanitize_me({"health": [{"kind": "muscle_mass", "text": "muscle mass 999kg", "value": 999, "id": "abcd1234"}],
+            "money": [{"kind": "refund", "label": "keyboard", "amount": 45000, "paid_amount": 45000, "id": "abcd5678"},
+                      {"kind": "refund", "label": "keyboard", "amount": 45000, "paid_amount": 45000, "id": "abcd9012"}]}, "guest:x")
+        self.assertEqual(me["health"], []); self.assertEqual(len(me["money"]), 2)
+    def test_forget_name_value_collision(self):
+        self.say("add task small"); self.say("add task alpha")
+        self.say("task small size large"); self.say("task alpha size small")
+        self.say("forget task size small")
+        life = self.say("my money")["state"]["doors"]["life"]
+        self.assertEqual(life["size_counts"], {"small": 1})

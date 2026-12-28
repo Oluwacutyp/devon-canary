@@ -1,12 +1,12 @@
-# Doors — research / money / health / life-day (v26 doors12)
+# Doors — research / money / health / life-day (v27 doors13)
 
 Consensus six doors (Striker YES, 60s coding first, part
 Breaker/demo + coding/design; Merlin clear conditional consensus).
 This slice is Anu's part only: research + money + health
 measurement/receipts and life/day integration. Coding/design doors
 are Striker/Merlin parts; the brain is Merlin's. Health:
-`day: today-board-v26-doors12`,
-`doors: doors-v12-research-money-health-life`. State: `state.doors`,
+`day: today-board-v27-doors13`,
+`doors: doors-v13-research-money-health-life`. State: `state.doors`,
 `state.today.doors`, `state.proof.doors`, `state.judge_run.doors`.
 Every door action is receipted (hash-chained, HMAC) with real undo;
 forget-everything purges all door state; scopes are isolated.
@@ -306,3 +306,23 @@ waiting on ada` / `task alpha not waiting`, `waiting_tasks` +
 waiting-plus-deadline conflict, undo/forget precise. Rule guard
 splits installment vs paid and format vs research; compound/
 question/negation/subject/future guards extended for all four.
+
+## Doors13 increments
+
+Money refund lifecycle: `refund keyboard 45000`,
+`received refund keyboard [amt]` (partial allowed, income logged
+once, over-receive refused, fully-received dedupe, renewal after
+full receipt), `drop/cancel/remove refund`; not cash until
+received, seed excluded, chase-refund next move, pending-under-
+floor conflict, undo/forget purge income by exact income_id.
+Research audience: `research X audience
+self|team|investors|clients|public`, `clear audience`, pending+
+sourced, `research_audiences` counts, still
+`research_unavailable_no_source_door` unless sourced, never faked.
+Health muscle mass: `muscle mass 32kg`, 10-100kg, latest + 48h
+avg, same-day exact dedupe, tracking not diagnosis. Life task
+size: `task alpha size small|medium|large`, `clear size`, ready-
+only size counts, small-ready-first next move. Rule splits
+refund/received/drop, audience/research, muscle/health, size/task;
+compound/question/negation/subject/future/malformed guards;
+help/weekly/my-money/my-health readbacks updated.
