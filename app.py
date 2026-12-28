@@ -5816,6 +5816,200 @@ def personal_state(session="", owner_key="", chat_id=""):
         return st
 
 
+
+# --- Offline agent + Support system (owner 2026-12-28) ---
+# Offline: shell/state cached on device, deterministic local brain in the
+# page, queued ops sync here idempotently on reconnect (SW background
+# sync or page online event) and execute for real, with a notification.
+# Support: bug/suggestion tickets with captured context, instant known-fix
+# diagnosis, status/replies for the reporter, owner-gated admin triage.
+_SUPPORT_CATS = ("bug", "suggestion", "question", "account", "other")
+_SUPPORT_KNOWN = [
+    (("mic", "voice", "call", "microphone"),
+     "Voice/mic: allow microphone permission for this site (browser site settings), use Chrome for call recognition, and check Settings > Phone permissions > mic test. Voice notes work even where call recognition does not."),
+    (("offline", "no internet", "connection", "network"),
+     "Offline: Devon keeps working locally (calc, memory, tasks, notes, games) and queues AI jobs in the outbox; they run automatically on reconnect and notify you. Install the app for background sync."),
+    (("login", "log in", "password", "account", "sign in"),
+     "Account: use Account page to log in; a bound phone auto-recognizes you. Password reset needs your recovery code from registration."),
+    (("notification", "push", "alert"),
+     "Notifications: install Devon, then Settings > Phone permissions > Enable notifications, and send the test notification. Denied permission means in-app only."),
+    (("install", "home screen", "app icon"),
+     "Install: tap Install app when offered, or browser menu > Add to Home screen. Installed Devon gets offline shell, background sync and push."),
+    (("slow", "loading", "stuck", "freeze"),
+     "Slow/stuck: first load after sleep can take a few seconds while the Sprite wakes. If a reply hangs, your message returns to the composer for retry; queued taps are never dropped."),
+    (("telegram",),
+     "Telegram: Settings/connectors lets each user attach their own BotFather bot and talk to their Devon from Telegram."),
+]
+def _support_diagnose(title, body, category):
+    blob = (title + " " + body).lower()
+    for keys, fix in _SUPPORT_KNOWN:
+        if any(k in blob for k in keys):
+            return "Instant diagnosis (known fix): " + fix
+    if category == "suggestion":
+        return ("Instant diagnosis: logged as a suggestion for triage. "
+                "Suggestions that unblock many users ship first; you will "
+                "see status changes and replies here.")
+    return ("Instant diagnosis: no known fix matched yet — ticket triaged "
+            "with your page/build/device context attached so it can be "
+            "reproduced. Add a screenshot or exact steps if you can.")
+def _support_row(t, admin=False):
+    row = {k: t.get(k) for k in ("id", "category", "title", "body",
+           "status", "priority", "diagnosis", "context", "replies",
+           "created", "updated")}
+    row["has_screenshot"] = bool(t.get("screenshot"))
+    if admin:
+        row["scope_kind"] = str(t.get("scope", "")).split(":")[0]
+        row["username"] = t.get("username")
+    return row
+def support_action(action, session="", owner_key="", payload=None):
+    payload = payload if isinstance(payload, dict) else {}
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        tickets = home.setdefault("support_tickets", [])
+        def mine(tid):
+            for t in tickets:
+                if t.get("id") == tid and t.get("scope") == scope:
+                    return t
+            raise ValueError("ticket not found")
+        if action == "create":
+            title = str(payload.get("title") or "").strip()[:120]
+            body = str(payload.get("body") or "").strip()[:4000]
+            if not title and not body:
+                raise ValueError("describe the bug or suggestion first")
+            if not title: title = body[:60]
+            shot = str(payload.get("screenshot") or "")
+            if shot and not (shot.startswith("data:image/") and len(shot) <= 900000):
+                raise ValueError("screenshot must be an image under ~650KB")
+            cat = str(payload.get("category") or "").lower()
+            blob = (title + " " + body).lower()
+            if cat not in _SUPPORT_CATS:
+                cat = ("suggestion" if any(w in blob for w in
+                       ("suggestion", "please add", "feature request", "add a", "add an"))
+                       else "account" if any(w in blob for w in ("login", "password", "account"))
+                       else "question" if blob.strip().endswith("?") else "bug")
+            for t in tickets:  # duplicate merge, same reporter+title open
+                if (t.get("scope") == scope and t.get("title", "").lower() == title.lower()
+                        and t.get("status") not in ("closed", "resolved")):
+                    t["replies"].append({"from": "user", "text": body or title,
+                                         "t": _stamp()})
+                    t["updated"] = _stamp(); save_home(home)
+                    return {"ok": True, "ticket": _support_row(t), "merged": True}
+            ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
+            ctx = {k: str(ctx.get(k, ""))[:200] for k in
+                   ("page", "build", "ua", "viewport", "online", "lang")}
+            prio = ("high" if any(w in blob for w in
+                    ("crash", "cannot", "can't", "broken", "data loss", "lost"))
+                    else "normal")
+            t = {"id": "SUP-" + secrets.token_hex(3).upper(), "scope": scope,
+                 "username": _username_of(home, scope), "category": cat,
+                 "title": title, "body": body, "status": "triaged",
+                 "priority": prio, "context": ctx, "screenshot": shot,
+                 "diagnosis": _support_diagnose(title, body, cat),
+                 "replies": [{"from": "ai", "text": _support_diagnose(title, body, cat),
+                              "t": _stamp()}],
+                 "created": _stamp(), "updated": _stamp()}
+            tickets.append(t); home["support_tickets"] = tickets[-500:]
+            save_home(home)
+            return {"ok": True, "ticket": _support_row(t)}
+        if action == "list":
+            return {"ok": True, "tickets": [_support_row(t) for t in reversed(tickets)
+                                            if t.get("scope") == scope][:50]}
+        if action in ("reply", "close"):
+            t = mine(str(payload.get("id") or ""))
+            if action == "close": t["status"] = "closed"
+            else:
+                text = str(payload.get("text") or "").strip()[:2000]
+                if not text: raise ValueError("reply needs text")
+                t["replies"].append({"from": "user", "text": text, "t": _stamp()})
+                if t["status"] in ("answered", "resolved", "closed"):
+                    t["status"] = "open"
+            t["updated"] = _stamp(); save_home(home)
+            return {"ok": True, "ticket": _support_row(t)}
+        if action in ("admin_list", "admin_reply", "admin_status"):
+            if not is_owner:
+                raise ValueError("support admin is owner-gated")
+            if action == "admin_list":
+                return {"ok": True, "tickets": [_support_row(t, admin=True)
+                                                for t in reversed(tickets)][:200]}
+            t = next((x for x in tickets if x.get("id") == str(payload.get("id") or "")),
+                     None)
+            if not t: raise ValueError("ticket not found")
+            if action == "admin_reply":
+                text = str(payload.get("text") or "").strip()[:2000]
+                if not text: raise ValueError("reply needs text")
+                t["replies"].append({"from": "support", "text": text, "t": _stamp()})
+                t["status"] = str(payload.get("status") or "answered")
+                # notify reporter in their home
+                rme = _me_of(home, t["scope"])
+                rme.setdefault("notifications", []).append(
+                    {"id": secrets.token_urlsafe(6), "title": "Support replied " + t["id"],
+                     "body": text[:160], "url": "/#/support", "read": False,
+                     "t": _stamp()})
+            else:
+                st = str(payload.get("status") or "")
+                if st not in ("open", "triaged", "answered", "resolved", "closed"):
+                    raise ValueError("unknown status")
+                t["status"] = st
+            t["updated"] = _stamp(); save_home(home)
+            return {"ok": True, "ticket": _support_row(t, admin=True)}
+        raise ValueError("unknown support action")
+def offline_sync(session="", owner_key="", ops=None):
+    """Execute queued offline ops idempotently; AI/chat ops run for real
+    on reconnect and leave a notification. Replays are duplicates."""
+    scope, is_owner = scope_of(session, owner_key)
+    ops = ops if isinstance(ops, list) else []
+    if len(ops) > 50: raise ValueError("too many queued ops")
+    results = []
+    for op in ops:
+        if not isinstance(op, dict): continue
+        op_id = str(op.get("op_id") or "")[:64]
+        kind = str(op.get("kind") or "chat")
+        text = str(op.get("text") or "")[:2000]
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            seen = me.setdefault("offline_op_ids", [])
+            if op_id and op_id in seen:
+                results.append({"op_id": op_id, "status": "duplicate"}); continue
+            if op_id: me["offline_op_ids"] = (seen + [op_id])[-200:]
+            save_home(home)
+        try:
+            if kind == "task":
+                tasks_action("add", session, owner_key, -1, text)
+                results.append({"op_id": op_id, "status": "done", "kind": kind})
+            elif kind == "note":
+                notes_action("add", session, owner_key, -1, text)
+                results.append({"op_id": op_id, "status": "done", "kind": kind})
+            elif kind == "memory":
+                memory_action("add_fact", session, owner_key, text)
+                results.append({"op_id": op_id, "status": "done", "kind": kind})
+            elif kind == "support":
+                r = support_action("create", session, owner_key,
+                                   {"title": op.get("title") or text[:60],
+                                    "body": op.get("body") or text,
+                                    "category": op.get("category") or "",
+                                    "context": op.get("context") or {}})
+                results.append({"op_id": op_id, "status": "done", "kind": kind,
+                                "ticket": r["ticket"]["id"]})
+            else:  # chat / AI job queued offline
+                out = chat(text, session, owner_key, op_id or "")
+                reply = str(out.get("reply", "")) if isinstance(out, dict) else ""
+                with _home_lock:
+                    home = load_home(); me = _me_of(home, scope)
+                    me.setdefault("notifications", []).append(
+                        {"id": secrets.token_urlsafe(6),
+                         "title": "Devon finished your offline job",
+                         "body": reply[:160], "url": "/#/chat",
+                         "read": False, "t": _stamp()})
+                    save_home(home)
+                results.append({"op_id": op_id, "status": "done", "kind": "chat",
+                                "reply": reply[:500]})
+        except Exception as e:
+            results.append({"op_id": op_id, "status": "failed",
+                            "error": str(e)[:160]})
+    return {"ok": True, "results": results, "synced_at": _stamp()}
+
+
 # --- Phone permissions, background work, Devon's own browser ----------
 # Push: real Web Push (VAPID ES256, stdlib P-256 sign). Payload is a
 # tickle (no body): the service worker wakes, reads the session it holds
@@ -6717,10 +6911,12 @@ def manifest():
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]},
                 {"name": "Tasks & reminders", "url": "/#/tasks",
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]},
+                {"name": "Support", "url": "/#/support",
+                 "icons": [{"src": "/icon.svg", "sizes": "any"}]},
                 {"name": "Devon browser", "url": "/#/browser",
                  "icons": [{"src": "/icon.svg", "sizes": "any"}]}]}
 SW_JS = r"""
-const C='devon-v2';
+const C='devon-v3';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -6734,7 +6930,7 @@ async function kvDel(k){const db=await idb();return new Promise(res=>{
  const q=db.transaction('kv','readwrite').objectStore('kv').delete(k);
  q.onsuccess=()=>res(1);q.onerror=()=>res(0)})}
 self.addEventListener('install',e=>{e.waitUntil(
- caches.open(C).then(c=>c.addAll(['/','/icon.svg'])).then(()=>self.skipWaiting()))});
+ caches.open(C).then(c=>c.addAll(['/','/icon.svg','/manifest.webmanifest'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(
  caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
  .then(()=>self.clients.claim()))});
@@ -6767,17 +6963,19 @@ self.addEventListener('notificationclick',e=>{e.notification.close();
 self.addEventListener('sync',e=>{if(e.tag==='devon-outbox')e.waitUntil(flushOutbox())});
 async function flushOutbox(){
  const box=(await kvGet('outbox'))||[];const sess=await kvGet('session');
- const left=[];
- for(const msg of box){try{
-   const r=await fetch('/api/chat',{method:'POST',
-    headers:{'content-type':'application/json'},
-    body:JSON.stringify({message:msg,session:sess||''})});
-   if(!r.ok)throw new Error('bad');
-   const d=await r.json();
-   await self.registration.showNotification('Devon replied',
-    {body:(d.reply||'Done.').slice(0,180),icon:'/icon.svg',data:{url:'/#/chat'}});
-  }catch(e){left.push(msg)}}
+ if(!box.length)return;
+ const ops=box.map((m,i)=>typeof m==='string'?{op_id:'sw-'+i+'-'+m.length,kind:'chat',text:m}:m);
+ const r=await fetch('/api/offline',{method:'POST',
+  headers:{'content-type':'application/json'},
+  body:JSON.stringify({session:sess||'',ops})});
+ if(!r.ok)throw new Error('sync failed');
+ const d=await r.json();const left=[];
+ (d.results||[]).forEach((res,i)=>{if(res.status==='failed')left.push(box[i])});
  await kvSet('outbox',left);
+ const done=(d.results||[]).filter(x=>x.status==='done');
+ if(done.length)await self.registration.showNotification('Devon synced offline work',
+  {body:done.length+' queued item(s) finished. '+(done[0].reply||'').slice(0,140),
+   icon:'/icon.svg',data:{url:'/#/chat'}});
  if(left.length)throw new Error('outbox not flushed')}
 self.addEventListener('periodicsync',e=>{
  if(e.tag==='devon-check')e.waitUntil(showPending())});
@@ -7396,6 +7594,7 @@ html[data-boot="files"] #page-files,html[data-boot="schedules"] #page-schedules,
 <button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
 <button class="navbtn" data-page="account" type="button">👤 <span class="nl">Account</span></button>
+<button class="navbtn" data-page="support" type="button">🛟 <span class="nl">Support</span></button>
 </div>
 <div id="navfoot">
 <div class="muted" id="nav-account" style="padding:4px 8px">Guest</div>
@@ -7500,6 +7699,16 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><input id="newnote" placeholder="Write a note…" style="flex:1;padding:10px" aria-label="Write a note">
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
 <section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
+<section class="page" id="page-support"><section class="card"><h2>🛟 Support — report a bug or suggest</h2>
+<p class="muted">Instant diagnosis first, ticket tracked here, replies land in your notifications. Page, build and device context attach automatically. Works offline — reports queue and send on reconnect.</p>
+<div class="bar" style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:8px"><select id="support-cat" style="min-height:44px" aria-label="Category"><option value="">Auto-detect</option><option value="bug">Bug</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="account">Account</option><option value="other">Other</option></select>
+<input id="support-title" placeholder="Short title…" style="width:100%;min-height:44px" aria-label="Title"></div>
+<textarea id="support-body" rows="4" placeholder="What happened? Steps to reproduce, or the idea…" style="width:100%" aria-label="Details"></textarea>
+<div class="rowbtns"><label class="mini">📎 Screenshot <input id="support-screenshot" type="file" accept="image/*" hidden></label><span class="muted" id="support-shot-name"></span>
+<button class="mini" id="support-send" type="button">Send report</button>
+<button class="mini" id="support-refresh" type="button">My tickets</button>
+<button class="mini" id="support-admin" type="button">Admin triage (owner)</button></div>
+<div id="support-out"><p class="muted">No tickets loaded yet.</p></div></section></section>
 <section class="page" id="page-files"><section class="card"><h2>📁 Files library</h2>
 <p class="muted">Your files, per account. Upload, search, download, or attach one to chat work — Devon can read it in tasks.</p>
 <input class="searchbox" id="filesearch" placeholder="Search files…" aria-label="Search files">
@@ -7609,7 +7818,7 @@ let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devo
 const acctRel=(name0,sid0)=>account===name0&&sid===sid0?"same":account&&name0&&account===name0?"same":"changed";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
- tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors"};
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors"};
 let lastFocus=null;
 function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
  document.getElementById("sidebar").classList.remove("open");
@@ -7742,7 +7951,7 @@ function wireResultCard(row){row.querySelectorAll("[data-rc-open]").forEach(b=>b
   b.disabled=false});
  row.querySelectorAll("[data-rc-copy]").forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.rcCopy);b.textContent="Copied ✓"}catch(e){b.textContent="Copy failed"}})}
-function render(st){if(!st)return;lastState=st;applySettings(st);renderJudgeRun(st);
+function render(st){if(!st)return;lastState=st;try{localStorage.setItem("devon-state-cache",JSON.stringify(st))}catch(e){}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
@@ -8006,6 +8215,12 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
  add(msg,"you");
+ if(!navigator.onLine){const local=offlineBrain(msg);
+  if(local)add(local,"devon");
+  else{queueOp({kind:"chat",text:msg});
+   add("Offline — this needs my full brain, so it's queued. It runs automatically on reconnect and I'll notify you.","devon")}
+  inflight=false;btns.forEach(b=>{b.style.opacity=""});
+  if(sendQueue.length)send(sendQueue.shift());return}
  const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
  const wait=startThinking(idem);
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
@@ -8727,8 +8942,57 @@ document.getElementById("exportchat").onclick=()=>{
  toast("Exporting "+rows.length+" of "+total+" turns"+(total>rows.length?" (only the latest "+rows.length+" are loaded here).":"."));
  download("devon-chat.md",rows.map(c=>"**You:** "+c.you+"\n\n**Devon:** "+c.devon).join("\n\n---\n\n"))};
 document.getElementById("clearbtn").onclick=()=>{if(!q.value){toast("Composer already empty.");return}q.value="";localStorage.removeItem("devon-draft");qPaint();q.focus();toast("Draft cleared.")};
-function paintOffline(){document.getElementById("offline").style.display=navigator.onLine?"none":"block"}
-window.addEventListener("online",paintOffline);window.addEventListener("offline",paintOffline);paintOffline();
+// --- Offline agent: deterministic local brain + queued sync ---
+function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
+function cachedState(){try{return JSON.parse(localStorage.getItem("devon-state-cache")||"null")}catch(e){return null}}
+async function queueOp(op){op.op_id=op.op_id||("op-"+Date.now()+"-"+Math.random().toString(36).slice(2,8));
+ const box=outboxOps();box.push(op);localStorage.setItem("devon-outbox",JSON.stringify(box.slice(-50)));
+ paintOffline();
+ try{const reg=await swReady();if(reg){if(reg.active)reg.active.postMessage({type:"outbox",outbox:box});
+  if("sync" in reg)await reg.sync.register("devon-outbox")}}catch(e){}
+ return op}
+async function flushOutboxPage(){const box=outboxOps();if(!box.length||!navigator.onLine)return;
+ try{const d=await fetchJsonTimeout("/api/offline",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({session:sid,ops:box.map(m=>typeof m==="string"?{op_id:"pg-"+m.length,kind:"chat",text:m}:m)})},60000);
+  const left=box.filter((m,i)=>d.results&&d.results[i]&&d.results[i].status==="failed");
+  localStorage.setItem("devon-outbox",JSON.stringify(left));paintOffline();
+  const done=(d.results||[]).filter(r=>r.status==="done");
+  if(done.length){toast("Back online — "+done.length+" offline item(s) synced ✓");
+   done.forEach(r=>{if(r.reply)add(r.reply,"devon")});
+   if(typeof refreshState==="function")refreshState()}}catch(e){}}
+function offlineBrain(msg){const low=msg.toLowerCase().trim();const st=cachedState()||{};
+ const m=low.match(/^(?:calc|calculate)\s+([\d\s+\-*/().%]+)$/);
+ if(m){try{const v=Function('"use strict";return('+m[1]+')')();
+   return "Offline calc: "+m[1].trim()+" = "+v+" (local brain, no network needed)"}catch(e){return "Offline calc couldn't parse that — try calc 12*8"}}
+ if(/^(time|what time|date|today)/.test(low))return "Offline: it's "+new Date().toLocaleString()+" on this device.";
+ if(low.includes("wallet")||low.includes("balance"))return "Offline wallet: "+(st.wallet!=null?st.wallet+" coins (last synced)":"unknown — never synced yet")+".";
+ if(low.includes("my tasks")||low==="tasks"){const t=(st.tasks||[]).filter(x=>!x.done);
+   return t.length?"Offline tasks ("+t.length+" open, last synced):\n"+t.map(x=>"• "+x.text).join("\n"):"No open tasks in last synced state."}
+ if(low.includes("my notes")||low==="notes"){const n=st.notes||[];
+   return n.length?"Offline notes:\n"+n.slice(-5).map(x=>"• "+(x.text||x)).join("\n"):"No notes in last synced state."}
+ if(low.includes("what do you know")||low.includes("remember about me")){const f=st.facts||[];
+   return f.length?"Offline memory (last synced):\n"+f.map(x=>"• "+x).join("\n"):"Nothing remembered in last synced state yet."}
+ let mm=msg.match(/^remember that\s+(.+)/i);
+ if(mm){queueOp({kind:"memory",text:mm[1]});return "Offline — remembered locally, will sync to your Devon home on reconnect ✓"}
+ mm=msg.match(/^(?:add task|task:)\s+(.+)/i);
+ if(mm){queueOp({kind:"task",text:mm[1]});return "Offline — task queued, syncs on reconnect ✓"}
+ mm=msg.match(/^(?:note:|add note)\s+(.+)/i);
+ if(mm){queueOp({kind:"note",text:mm[1]});return "Offline — note queued, syncs on reconnect ✓"}
+ if(/dice|roll/.test(low))return "🎲 Offline dice: "+(1+Math.floor(Math.random()*6));
+ if(/coin ?flip/.test(low))return "🪙 Offline coin: "+(Math.random()<.5?"Heads":"Tails");
+ if(/slot|spin/.test(low)){const sym=["🍒","🍋","💎","⭐","🔔"];const r=[0,0,0].map(()=>sym[Math.floor(Math.random()*sym.length)]);
+   return "🎰 Offline slots: "+r.join(" ")+(r[0]===r[1]&&r[1]===r[2]?" — JACKPOT (play coins settle on reconnect)":"")}
+ if(/^(hi|hello|hey)\b/.test(low))return "Hey — I'm offline right now, but my local brain works: calc, time, wallet, tasks, notes, memory, dice/slots, and anything else queues and runs on reconnect.";
+ if(low==="help")return "Offline help: calc 12*8 · my tasks · my notes · wallet · what do you know about me · remember that … · add task … · note: … · dice · coin flip · slots. AI jobs queue and execute on reconnect with a notification.";
+ return null}
+function paintOffline(){const el=document.getElementById("offline");if(!el)return;
+ const n=outboxOps().length;
+ if(navigator.onLine){el.style.display=n?"block":"none";
+  el.textContent=n?("Back online — syncing "+n+" queued offline item(s)…"):""}
+ else{el.style.display="block";
+  el.textContent="You are offline — local brain active (calc, memory, tasks, notes, games). "+(n?n+" item(s) queued; ":"")+"AI jobs queue and run on reconnect."}}
+window.addEventListener("online",()=>{paintOffline();flushOutboxPage()});
+window.addEventListener("offline",paintOffline);paintOffline();
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;
  document.getElementById("installbtn").hidden=false});
@@ -8902,6 +9166,55 @@ async function queueOffline(text){try{const reg=await swReady();
  if(reg){if(reg.active)reg.active.postMessage({type:"outbox",outbox:box});
   if("sync" in reg)await reg.sync.register("devon-outbox")}
  return true}catch(e){return false}}
+// --- Support page ---
+let supportShot="";
+document.getElementById("support-screenshot").onchange=e=>{const f=e.target.files[0];if(!f)return;
+ if(f.size>650000){toast("Screenshot too big — under 650KB please");return}
+ const r=new FileReader();r.onload=()=>{supportShot=r.result;
+  document.getElementById("support-shot-name").textContent=f.name+" attached ✓"};r.readAsDataURL(f)};
+function supportContext(){return{page:curPage||location.hash,build:document.title,
+ ua:navigator.userAgent,viewport:innerWidth+"x"+innerHeight,
+ online:String(navigator.onLine),lang:navigator.language}}
+function renderTickets(rows,admin){const el=document.getElementById("support-out");
+ if(!rows||!rows.length){el.innerHTML='<p class="muted">No tickets yet — report above and it tracks here.</p>';return}
+ el.innerHTML=rows.map(t=>'<div class="item"><b>'+esc(t.id)+'</b> · '+esc(t.category)+' · <b>'+esc(t.status)+'</b> · '+esc(t.priority)+
+  (admin&&t.username?' · '+esc(t.username):'')+'<br><b>'+esc(t.title)+'</b><br>'+esc(t.body||"")+
+  (t.has_screenshot?'<br><span class="muted">📎 screenshot attached</span>':'')+
+  '<br><span class="muted">'+esc(t.diagnosis||"")+'</span>'+
+  (t.replies||[]).map(r=>'<div class="muted">'+esc(r.from)+': '+esc(r.text)+'</div>').join("")+
+  '<div class="rowbtns"><input placeholder="Reply…" data-supreply="'+esc(t.id)+'" style="flex:1;padding:8px" aria-label="Reply to '+esc(t.id)+'">'+
+  '<button class="mini" data-supsend="'+esc(t.id)+'" type="button">Reply</button>'+
+  (admin?'<button class="mini" data-supresolve="'+esc(t.id)+'" type="button">Resolve</button>'
+        :'<button class="mini" data-supclose="'+esc(t.id)+'" type="button">Close</button>')+'</div></div>').join("");
+ el.querySelectorAll("[data-supsend]").forEach(b=>b.onclick=async()=>{
+  const inp=el.querySelector('[data-supreply="'+b.dataset.supsend+'"]');
+  await supportGo(admin?"admin_reply":"reply",{id:b.dataset.supsend,text:inp.value});loadSupport(admin)});
+ el.querySelectorAll("[data-supclose]").forEach(b=>b.onclick=async()=>{
+  await supportGo("close",{id:b.dataset.supclose});loadSupport(false)});
+ el.querySelectorAll("[data-supresolve]").forEach(b=>b.onclick=async()=>{
+  await supportGo("admin_status",{id:b.dataset.supresolve,status:"resolved"});loadSupport(true)})}
+async function supportGo(action,extra){const headers={"content-type":"application/json"};
+ if(k.value)headers["x-devon-owner-key"]=k.value;
+ const d=await fetchJsonTimeout("/api/support",{method:"POST",headers,
+  body:JSON.stringify(Object.assign({action,session:sid},extra||{}))},30000);
+ if(d.error)throw new Error(d.error);return d}
+async function loadSupport(admin){try{const d=await supportGo(admin?"admin_list":"list",{});
+ renderTickets(d.tickets,admin)}catch(e){toast(e.message)}}
+document.getElementById("support-refresh").onclick=()=>loadSupport(false);
+document.getElementById("support-admin").onclick=()=>loadSupport(true);
+document.getElementById("support-send").onclick=async()=>{
+ const title=document.getElementById("support-title").value.trim();
+ const body=document.getElementById("support-body").value.trim();
+ if(!title&&!body){toast("Describe it first — title or details");return}
+ const payload={category:document.getElementById("support-cat").value,title,body,
+  context:supportContext(),screenshot:supportShot};
+ if(!navigator.onLine){queueOp({kind:"support",title,body,category:payload.category,context:payload.context});
+  toast("Offline — report queued, sends on reconnect ✓");return}
+ try{const d=await supportGo("create",payload);
+  toast("Ticket "+d.ticket.id+" — "+d.ticket.status+(d.merged?" (merged with your open ticket)":""));
+  document.getElementById("support-title").value="";document.getElementById("support-body").value="";
+  supportShot="";document.getElementById("support-shot-name").textContent="";
+  loadSupport(false)}catch(e){toast(e.message)}};
 // Devon's own browser page
 let browserPage=null;
 function renderBrowserPage(page){browserPage=page;
@@ -9057,7 +9370,7 @@ window.addEventListener("unhandledrejection",e=>{
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1};
+ notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -9366,7 +9679,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13",
-                             "system_organs": "schedules+goals+calendar+import+activity-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -9429,13 +9742,13 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
             return self._json(400, {"error": "content-type must be application/json"})
         try:
-            d = self._body(4_500_000 if path in ("/api/voice", "/api/files") else MAX_BODY)
+            d = self._body(4_500_000 if path in ("/api/voice", "/api/files") else 1_200_000 if path == "/api/support" else MAX_BODY)
             if path == "/api/voice":
                 self._json(200, voice_chat(d.get("audio_b64", ""), d.get("mime", "audio/webm"),
                            d.get("session", ""),
@@ -9542,6 +9855,14 @@ class H(BaseHTTPRequestHandler):
                     self.headers.get("x-devon-automation-key", ""),
                     d.get("nonce", ""), d.get("session"))
                 self._json(code, out)
+            elif path == "/api/support":
+                self._json(200, support_action(d.get("action", ""),
+                           d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""), d))
+            elif path == "/api/offline":
+                self._json(200, offline_sync(d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("ops")))
             elif path == "/api/telegram":
                 self._json(200, telegram_action(d.get("action", ""),
                            d.get("session", ""),
