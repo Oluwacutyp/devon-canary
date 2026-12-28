@@ -14,7 +14,7 @@ class Web3(unittest.TestCase):
   self.assertIn("if(el.value.trim()===v)el.value=",h)
  def test_health_v3(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
-  self.assertIn("control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth-v8",src)
+  self.assertIn("control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9",src)
  def test_call_overlay_above_fullscreen_effective(self):
   h=app.HTML; self.assertNotIn("#call{position:fixed;inset:0;z-index:50",h)
   self.assertIn("#call{position:fixed;inset:0;z-index:70",h)

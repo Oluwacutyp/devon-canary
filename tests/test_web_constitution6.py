@@ -44,5 +44,5 @@ class Web6(unittest.TestCase):
  def test_health_v6(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(
       os.path.abspath(__file__))),"app.py")).read()
-  self.assertIn("focus-truth+typed-truth+ime-enter+artifact-truth-v8",src)
+  self.assertIn("focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9",src)
 if __name__=="__main__": unittest.main()

@@ -5994,6 +5994,8 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 </div></div></div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const imeKey=e=>!!(e&&(e.isComposing||e.keyCode===229));
+const normTitle=t=>[...String(t||"").trim().replace(/\s+/g," ")].slice(0,90).join("");
 let sid=localStorage.getItem("devon-auth")||localStorage.getItem("devon-sid")||"";
 let threadFilter="";let lastState=null;let activeChat=localStorage.getItem("devon-chat")||"",account=null;
 let curPage="landing";let chatPinned=true;
@@ -6270,7 +6272,7 @@ function renderAccount(){const el=document.getElementById("acct");
    Math.min(selA[1]??n.value.length,n.value.length))}catch(e){}}
  document.getElementById("login").onclick=()=>authGo("login");
  document.getElementById("register").onclick=()=>authGo("register");
- document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)authGo("login")})}
+ document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))authGo("login")})}
 function showStateChat(st){chatEl.innerHTML="";
  (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",null,null,c.thinking)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — give me a messy job, or tap a door in the menu. I gather real evidence, plan it, and save it to your home.","devon");
@@ -6329,7 +6331,7 @@ function renderThreads(threads){const el=document.getElementById("chatside");
   ts0.addEventListener("compositionstart",()=>composing=true);
   ts0.addEventListener("compositionend",()=>{composing=false;threadFilter=ts0.value;renderThreads(lastThreads)});
   ts0.oninput=()=>{if(composing)return;threadFilter=ts0.value;renderThreads(lastThreads)};
-  ts0.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.isComposing&&ts0.value){e.preventDefault();e.stopPropagation();ts0.value="";threadFilter="";renderThreads(lastThreads)}});
+  ts0.addEventListener("keydown",e=>{if(e.key==="Escape"&&!imeKey(e)&&ts0.value){e.preventDefault();e.stopPropagation();ts0.value="";threadFilter="";renderThreads(lastThreads)}});
   listEl=document.getElementById("threadlist")}
  lastThreads=threads;
  if(lastThreadAccount!==null&&lastThreadAccount!==(account||"")){threadFilter="";
@@ -6422,7 +6424,7 @@ let judgeBusy=false;async function judgeGo(){if(judgeBusy){toast("Judge already 
  }catch(e){jout.textContent="Failed: "+e.message}finally{judgeBusy=false;jb.disabled=false}}
 document.getElementById("send").onclick=()=>send();
 document.getElementById("judgebtn").onclick=judgeGo;
-document.getElementById("jcontent").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)judgeGo()});
+document.getElementById("jcontent").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))judgeGo()});
 // --- Voice: notes (mic -> Whisper) + spoken replies + call loop ---
 let speakGen=0;
 let ttsOn=localStorage.getItem("devon-tts")!=="off";
@@ -6459,9 +6461,9 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
   const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
-  sv.onclick=async()=>{if(sv.disabled)return;sv.disabled=true;
+  sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;
    try{await apiPost("/api/artifacts",{action:"create",title:text.slice(0,60),content:text,kind:"reply"});
-    sv.textContent="Saved ✓"}catch(e){sv.disabled=false;toast("Save failed: "+e.message)}};row.appendChild(sv);
+    sv.dataset.saved="1";sv.disabled=false;sv.setAttribute("aria-disabled","true");sv.textContent="Saved ✓";if(document.activeElement===document.body)sv.focus()}catch(e){sv.disabled=false;toast("Save failed: "+e.message);if(document.activeElement===document.body)sv.focus()}};row.appendChild(sv);
   d.appendChild(row)}
 const _add=add;
 add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,suggestions,thinking);
@@ -6640,7 +6642,7 @@ q.value=localStorage.getItem("devon-draft")||"";
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
  localStorage.setItem("devon-draft",q.value)}
 q.addEventListener("input",qPaint);qPaint();
-q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!imeKey(e)){e.preventDefault();send()}});
 ["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","daily","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
  document.getElementById("chips").appendChild(b)});
@@ -6696,33 +6698,40 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   openArtifacts.delete(b.dataset.artclose);
   const d=el.querySelector('details[data-artid="'+CSS.escape(b.dataset.artclose)+'"]');
   if(d){d.open=false;d.querySelector("summary")?.focus()}});
- const artGo=async(b,body,focusSel)=>{if(window._artBusy){toast("Artifact change running — wait a moment.");return}
+ const artGo=async(b,body,focusSel)=>{if(window._artBusy){toast("Artifact change running — wait a moment.");return false}
   window._artBusy=true;b.disabled=true;
-  try{await apiPost("/api/artifacts",body);
-   const ae=document.activeElement;
+  const refocus=()=>{const ae=document.activeElement;
    if(ae===document.body||ae===b||!document.contains(ae)){
     const n=focusSel?el.querySelector(focusSel):null;
-    if(n)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}}
-  catch(e){b.disabled=false;toast(e.message);
-   if(document.activeElement===document.body)b.focus()}
+    if(n)n.focus();else{const as=document.getElementById("artsearch");if(as)as.focus()}}};
+  try{await apiPost("/api/artifacts",body);refocus();return true}
+  catch(e){b.disabled=false;
+   if(/took too long/.test(e.message)){toast("That may have landed — checking before you retry…");
+    const ok=await refreshState();
+    toast(ok?"Refreshed — check the artifact before retrying.":"Refresh failed — check your connection before retrying.");
+    refocus()}
+   else{toast(e.message);if(document.activeElement===document.body&&document.contains(b))b.focus()}
+   return false}
   finally{window._artBusy=false}};
  el.querySelectorAll("[data-artpin]").forEach(b=>b.onclick=()=>artGo(b,
   {action:"pin",artifact_id:b.dataset.artpin},'[data-artpin="'+escSel(b.dataset.artpin)+'"]'));
  el.querySelectorAll("[data-artdel]").forEach(b=>b.onclick=()=>{if(confirm("Delete this artifact?"))
   artGo(b,{action:"delete",artifact_id:b.dataset.artdel},"")});
- el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=()=>{
+ el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=async()=>{
   const cur=((lastState.artifacts||[]).find(x=>String(x.id)===b.dataset.artren)||{}).title||"";
   const t=prompt("Rename artifact:",cur);if(t===null)return;
-  if(!t.trim()){toast("Rename needs a title — kept the old one.");return}
-  if(t.trim()===cur)return;
-  artGo(b,{action:"rename",artifact_id:b.dataset.artren,title:t.trim()},
-   '[data-artren="'+escSel(b.dataset.artren)+'"]')});
+  const nt=normTitle(t),over=[...t.trim().replace(/\s+/g," ")].length>90;
+  if(!nt){toast("Rename needs a title — kept the old one.");return}
+  if(nt===normTitle(cur)){if(over)toast("Title is already at the 90-character limit — kept it.");return}
+  const ok=await artGo(b,{action:"rename",artifact_id:b.dataset.artren,title:nt},
+   '[data-artren="'+escSel(b.dataset.artren)+'"]');
+  if(ok&&over)toast("Title trimmed to 90 characters.")});
  el.querySelectorAll("[data-artdl]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artdl);
   if(a)download(a.title.replace(/[^\w-]+/g,"-")+".md","# "+a.title+"\n\n"+a.content)});
  el.querySelectorAll("[data-artcont]").forEach(b=>b.onclick=()=>{const a=(lastState.artifacts||[]).find(x=>x.id===b.dataset.artcont);
   if(a)send("Continue this artifact and finish the next step: "+a.title+" — "+(a.summary||a.content.slice(0,300)))})}
 document.getElementById("artsearch").addEventListener("input",()=>{if(lastState)renderArtifacts(lastState)});
-document.getElementById("artsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.isComposing&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";if(lastState)renderArtifacts(lastState)}});
+document.getElementById("artsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!imeKey(e)&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";if(lastState)renderArtifacts(lastState)}});
 function renderNotes(st){const el=document.getElementById("notes");if(!el)return;
  el.innerHTML=(st.notes&&st.notes.length)?st.notes.slice().reverse().map((n,i)=>'<div class="item">'+esc(n.text)
   +' <button class="mini" data-delnote="'+((st.notes_offset||0)+st.notes.length-1-i)+'" aria-label="Delete note">✕</button>'
@@ -6743,7 +6752,7 @@ function wireTasks(){paintMut();const once=(el,fn)=>()=>mutGo(fn);
    const n=document.getElementById("newtask");if(n&&n.value.trim()===v)n.value=""}
   catch(err){toast(err.message)}finally{delete el.dataset.busy}};
  if(add){add.onclick=addTask;
-  document.getElementById("newtask").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addTask()})}
+  document.getElementById("newtask").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addTask()})}
  const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>mutGo(()=>apiPost("/api/tasks",{action:"clear_done"}));
  document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=once(b,()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact})))}
 let localeCat=null;
@@ -6755,11 +6764,14 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
  if(el.dataset.dirty==="1"&&document.getElementById("set-save"))return;
  const set=st.settings||{},id=st.identity||{},seq=++_setSeq;
  const aeS=document.activeElement,focusS=aeS&&el.contains(aeS)&&aeS.id?aeS.id:"";
+ let setPtr=false;const onSetPtr=()=>{setPtr=true};
+ document.addEventListener("pointerdown",onSetPtr);
  if(!document.getElementById("set-save"))el.innerHTML='<p class="muted">Loading locale lists…</p>';
  loadLocale().then(cat=>{
+  document.removeEventListener("pointerdown",onSetPtr);
   if(seq!==_setSeq||el.dataset.dirty==="1")return;
   const aeR=document.activeElement;
-  const focusR=aeR&&el.contains(aeR)&&aeR.id?aeR.id:(aeR===document.body?focusS:"");
+  const focusR=aeR&&el.contains(aeR)&&aeR.id?aeR.id:(aeR===document.body&&!setPtr?focusS:"");
   const selR=focusR&&aeR&&aeR.id===focusR?[aeR.selectionStart,aeR.selectionEnd]:null;
   const country=cat.countries.find(c=>c.code===id.country);
   const states=country?country.states:[];
@@ -6895,7 +6907,9 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
    const pw=prompt("New password (8+):");if(!pw)return;
    try{await apiPost("/api/auth",{action:"reset_password",username:u,password:pw,recovery_code:code});
     msg("Password reset ✓ — log in on the Account page.")}catch(e){msg(e.message)}}
- }).catch(e=>{el.innerHTML='<p class="muted">Locale lists failed to load: '+esc(e.message)+'</p>'})}
+ }).catch(e=>{document.removeEventListener("pointerdown",onSetPtr);
+  if(seq!==_setSeq)return;
+  el.innerHTML='<p class="muted">Locale lists failed to load: '+esc(e.message)+'</p>'})}
 function paintHits(boxId,attr,hits,inputId){const box=document.getElementById(boxId);
  const ae=document.activeElement,hadFocus=!!(ae&&box.contains(ae));
  const keepKey=hadFocus&&ae.dataset?ae.dataset.hkey:null;
@@ -6905,7 +6919,7 @@ function paintHits(boxId,attr,hits,inputId){const box=document.getElementById(bo
   :'<div class="item muted">No hits \u2014 try fewer words, or ask Devon in chat.</div>';
  if(hadFocus){const n=keepKey?[...box.querySelectorAll(".hitbtn")].find(b=>b.dataset.hkey===keepKey):null;
   if(n)n.focus();else if(inputId)document.getElementById(inputId).focus()}}
-function hitKeys(e,boxId,inputId){if(e.isComposing)return;const box=document.getElementById(boxId);
+function hitKeys(e,boxId,inputId){if(imeKey(e))return;const box=document.getElementById(boxId);
  const btns=[...box.querySelectorAll(".hitbtn")];if(!btns.length)return;
  const i=btns.indexOf(document.activeElement);
  if(e.key==="ArrowDown"){e.preventDefault();(btns[i+1]||btns[0]).focus()}
@@ -6915,7 +6929,7 @@ function openPalette(){lastFocus=document.activeElement;paletteSeq++;clearTimeou
  document.getElementById("palettehits").innerHTML='<div class="item muted">Type at least 2 characters — tap a hit to open it. Esc closes.</div>';
  document.getElementById("palette").classList.add("open");
  const pq=document.getElementById("paletteq");pq.value="";pq.focus()}
-function closePalette(){document.getElementById("palette").classList.remove("open");
+function closePalette(){paletteSeq++;clearTimeout(paletteTimer);document.getElementById("palette").classList.remove("open");
  if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true})}
 document.getElementById("searchbtn").onclick=openPalette;
 document.getElementById("paletteclose").onclick=closePalette;
@@ -6959,7 +6973,7 @@ let locateSeq=0,locateEl=null;function locateHit(title){const seq=++locateSeq;if
   if(aeNow===startFocus||aeNow===document.body)try{foc.focus({preventScroll:true})}catch(e){}
   setTimeout(()=>{if(seq===locateSeq){best.style.outline="";locateEl=null}},2500);return}
  toast("Found it in search, but it is not in the items shown here — ask Devon in chat to recall it.")},60)}
-document.addEventListener("keydown",e=>{if(e.isComposing)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
+document.addEventListener("keydown",e=>{if(imeKey(e))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
  e.preventDefault();openPalette()}
  if(e.key==="Escape"){const t=document.getElementById("talk");
   if(document.getElementById("palette").classList.contains("open")){closePalette();return}
@@ -6970,7 +6984,7 @@ document.addEventListener("keydown",e=>{if(e.isComposing)return;if((e.ctrlKey||e
    localStorage.setItem("devon-onboard","done");
    document.getElementById("onboard").classList.remove("open")}}}); // Esc never ends a call
 let searchTimer=null,searchSeq=0;
-document.getElementById("globalsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.isComposing&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";searchSeq++;document.getElementById("searchhits").innerHTML="";return}hitKeys(e,"searchhits","globalsearch")});
+document.getElementById("globalsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!imeKey(e)&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";searchSeq++;clearTimeout(searchTimer);document.getElementById("searchhits").innerHTML="";return}hitKeys(e,"searchhits","globalsearch")});
 document.getElementById("searchhits").addEventListener("keydown",e=>hitKeys(e,"searchhits","globalsearch"));
 document.getElementById("globalsearch").addEventListener("input",e=>{
  const query=e.target.value.trim(),seq=++searchSeq;
@@ -7098,7 +7112,7 @@ document.getElementById("heroform").addEventListener("submit",async e=>{e.preven
  const v=document.getElementById("herojob").value.trim();if(!v||inflight)return;
  const fb=document.getElementById("finishit");fb.disabled=true;fb.textContent="Working…";
  try{await send(v)}finally{fb.disabled=false;fb.textContent="Finish it →"}});
-window.heroExample=b=>{const hj=document.getElementById("herojob");if(!hj.value.trim()||hj.value.trim()===b.dataset.hero)hj.value=b.dataset.hero;send(b.dataset.hero)};
+window.heroExample=b=>{const hj=document.getElementById("herojob");const hv=hj.value.trim();const ex=[...document.querySelectorAll("[data-hero]")].map(x=>x.dataset.hero);if(!hv||ex.includes(hv)||hv===(hj.defaultValue||"").trim())hj.value=b.dataset.hero;send(b.dataset.hero)};
 document.getElementById("startchat").onclick=()=>{showPage("chat");q.focus()};
 document.getElementById("startcall").onclick=startCall;
 document.getElementById("startaccount").onclick=()=>showPage("account");
@@ -7109,19 +7123,19 @@ const addNote=async()=>{const el=document.getElementById("newnote"),v=el.value.t
  try{await apiPost("/api/notes",{action:"add",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addnote").onclick=addNote;
-document.getElementById("newnote").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addNote()});
+document.getElementById("newnote").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addNote()});
 const addFact=async()=>{const el=document.getElementById("newfact"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/memory",{action:"add_fact",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addfact").onclick=addFact;
-document.getElementById("newfact").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addFact()});
+document.getElementById("newfact").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addFact()});
 const addJournal=async()=>{const el=document.getElementById("newjournal"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/notes",{action:"journal_add",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addjournal").onclick=addJournal;
-document.getElementById("newjournal").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)addJournal()});
+document.getElementById("newjournal").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addJournal()});
 document.getElementById("nav-new").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 document.getElementById("nav-search").onclick=()=>showPage("search");
@@ -7282,7 +7296,7 @@ document.getElementById("browser-go").onclick=()=>{
  if(u&&!/^https?:\/\//.test(u))u="https://"+u;
  if(u)browserGo(u)};
 document.getElementById("browser-url").addEventListener("keydown",e=>{
- if(e.key==="Enter")document.getElementById("browser-go").click()});
+ if(e.key==="Enter"&&!imeKey(e))document.getElementById("browser-go").click()});
 document.getElementById("browser-history").onclick=async()=>{
  try{const d=await apiPost("/api/browser",{action:"history"});
   const el=document.getElementById("browserout");
@@ -7323,7 +7337,7 @@ fullBtn.onclick=toggleFull;
 document.addEventListener("fullscreenchange",()=>{
  if(!document.fullscreenElement)talkEl.classList.remove("fullscreen");paintFull()});
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"&&talkEl.classList.contains("fullscreen")&&
+ if(e.key==="Escape"&&!imeKey(e)&&talkEl.classList.contains("fullscreen")&&
    !document.fullscreenElement){talkEl.classList.remove("fullscreen");paintFull()}});
 const _showPage=showPage;
 showPage=function(name,fromHash){
@@ -7409,7 +7423,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth-v8",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9",
                              "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "architecture": _arch})
         elif path == "/api/judge":
