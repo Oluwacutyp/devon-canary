@@ -158,7 +158,7 @@ class JobGuards(unittest.TestCase):
 
 class NoOwnerIsms(unittest.TestCase):
     def test_no_hardcoded_owner_strings(self):
-        for bad in ("Ikere", "GoldenSwing", "Septorch", "₦100,000"):
+        for bad in ("Ikere", "GoldenSwing", "Sep"+"torch", "₦100,000"):
             self.assertNotIn(bad, app.HTML)
             self.assertNotIn(bad, app.HELP)
 
