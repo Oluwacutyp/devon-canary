@@ -22,8 +22,8 @@ global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
 class Web35(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-heldcont+queue-snapshot+legacy-clear-v35",SRC)
-  self.assertIn("const C='devon-v17';",SRC)
-  self.assertIn("_hb-_born>86400000",SRC)
+  self.assertIn("const C='devon-v18';",SRC)
+  self.assertIn("_hb-_born>604800000",SRC)
   self.assertIn("_now-_heldSince>100000",SRC)  # rotating held continuous cap
   self.assertIn("_swOb=outboxSnapshotStrict()",SRC)  # queue valid+pending
   self.assertIn("_swOb2=outboxSnapshotStrict()",SRC)
@@ -36,7 +36,7 @@ class Web35(unittest.TestCase):
   if not node:self.skipTest("node unavailable")
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v17';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v18';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -50,7 +50,7 @@ class Web35(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v17';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v18';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -121,8 +121,8 @@ async function swReady(){return{active:_w}}
  await send({type:"switch",session:"A",seq:seq+=1000,outbox:[{op_id:"a-secret"}]});
  global._failPut="outbox";
  await send({type:"session",session:"B",seq:seq+=1000});
- assert(_idbStore.session==="A"&&_idbStore.outbox.length===1,
-  "clear fail: no flip "+_idbStore.session);
+ assert(_idbStore.session==="A"&&(!_idbStore.outbox||_idbStore.outbox.length===0),
+  "clear fail: no flip, delete fallback "+_idbStore.session);
  await send({type:"session",session:"B",seq:seq});
  assert(_idbStore.session==="B"&&_idbStore.outbox.length===0,"clear retry flips clean");
  // B-1: outbox-leg put fails -> un-recorded, session leg clears
