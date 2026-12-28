@@ -2388,11 +2388,93 @@ def _ensure_artifact_ids(me):
             a["id"] = secrets.token_urlsafe(9)
         seen.add(a["id"])
 def _artifact_rows(me):
-    _ensure_artifact_ids(me)
+    _ensure_artifact_ids(me); _repair_artifacts(me)
     rows = [a for a in me.get("artifacts", []) if isinstance(a, dict)]
     return sorted(rows, key=lambda a: (not a.get("pinned"), a.get("created","")), reverse=False)[::-1] if False else \
         sorted(rows, key=lambda a: (bool(a.get("pinned")), str(a.get("created",""))), reverse=True)
-def _save_artifact(me, title, content, kind="note", summary=""):
+_INSTR_VERBS = ("document|research|investigate|write|create|make|"
+                "build|plan|prepare|produce|draft|find|get|give me|"
+                "tell me about|explain|summarize|summarise|compare|"
+                "analyse|analyze|review|check")
+def _artifact_title(goal, deliverable="", door=""):
+    """Document title, never the truncated instruction. Prefer the
+    deliverable's own heading; else strip instruction verbs/clauses
+    from the goal and cut on a word boundary."""
+    m = re.search(r"(?m)^#\s+(.{3,90})$", str(deliverable or ""))
+    t = (m.group(1).strip() if m else str(goal or ""))
+    for _ in range(3):  # nested prefixes: "task: Research desk: …"
+        t2 = re.sub(r"(?i)^\s*(?:research desk|do my day|life ops|"
+                    r"money desk|health & study|create studio|"
+                    r"repo rescue|memory vault|task)\s*:\s*", "", t)
+        if t2 == t: break
+        t = t2
+    t = re.split(r"(?i),\s*(?:cite|highlight|include|with sources|"
+                 r"and outline|outline)\b", t)[0]
+    t = re.sub(r"(?i)^\s*(?:" + _INSTR_VERBS + r")\s+"
+               r"(?:the\s+|a\s+|an\s+|me\s+)?", "", t).strip(" .:-")
+    if t: t = t[0].upper() + t[1:]
+    if len(t) > 80:
+        t = t[:80].rsplit(" ", 1)[0].strip(" ,:-") + "…"
+    return t or "Untitled deliverable"
+def _deliverable_from_evidence(door, msg, evidence, summary=""):
+    """Actual result document built from evidence VALUES (findings +
+    sources), used when the brain returns no deliverable body.
+    Never the plan, never evidence names alone."""
+    label = (DOORS.get(door) or {}).get("label", door or "Job")
+    title = _artifact_title(msg, "", door)
+    lines = [f"# {title}", ""]
+    if summary: lines += [str(summary).strip(), ""]
+    lines += ["## Findings" if door == "research" else "## Result", ""]
+    sources, gaps = [], []
+    for name, val in (evidence or {}).items():
+        v = str(val or "").strip()
+        if not v: continue
+        if v.startswith("unavailable") or "no city known" in v:
+            gaps.append(f"- {name}: {v}"); continue
+        lines += [f"### {name}", v[:3000], ""]
+        for u in re.findall(r"https?://[^\s)\"]+", v):
+            if u not in sources: sources.append(u)
+        for src in ("Wikipedia", "Hacker News", "GitHub"):
+            if src.lower() in v.lower() and src not in sources:
+                sources.append(src + " (live)")
+    if gaps: lines += ["## Gaps / unavailable", ""] + gaps + [""]
+    if sources:
+        lines += ["## Sources", ""] + [f"- {x}" for x in sources] + [""]
+    lines.append(f"_Produced by Devon ({label}) from live evidence; "
+                 "the plan is kept separately under Plan & thinking._")
+    return "\n".join(lines)[:16000]
+_PLAN_BODY_RE = re.compile(
+    r"(?s)^Goal: .*?\n(?:Already done: .*?\n)?Plan:\n")
+def _repair_artifacts(me):
+    """Legacy artifacts recorded the plan as the body. Move the plan
+    to folded metadata and rebuild the body from the matching job's
+    evidence (or the summary), once, idempotently."""
+    jobs = {j.get("artifact_id"): j for j in me.get("jobs", [])
+            if isinstance(j, dict) and j.get("artifact_id")}
+    for a in me.get("artifacts", []):
+        if not isinstance(a, dict) or a.get("plan"): continue
+        content = str(a.get("content") or "")
+        if not _PLAN_BODY_RE.search(content): continue
+        body, _, tail = content.partition("\n\nEvidence:")
+        a["plan"] = body[:6000]
+        job = jobs.get(a.get("id")) or {}
+        evidence = {d.get("name", "evidence"): d.get("detail", "")
+                    for d in job.get("evidence_detail", [])
+                    if isinstance(d, dict) and d.get("ok", True)}
+        door = job.get("door") or a.get("kind") or ""
+        a["content"] = _deliverable_from_evidence(
+            door, a.get("title", ""), evidence,
+            a.get("summary", "")) if evidence else (
+            (a.get("summary") or "Recovered artifact.") +
+            "\n\n_The original record held only the plan; it is "
+            "kept under Plan & thinking. Re-run the job for the "
+            "full deliverable._")
+        a["title"] = _artifact_title(a.get("title", ""), a["content"],
+                                     door)
+        a["version"] = int(a.get("version") or 1) + 1
+        a["updated"] = _stamp()
+def _save_artifact(me, title, content, kind="note", summary="",
+                   plan="", thinking=""):
     _ensure_artifact_ids(me)
     digest = hashlib.sha256((str(kind or "note")+"\0"+str(title or "Untitled")[:90]
                              +"\0"+str(content or "")[:20000]).encode()).hexdigest()
@@ -2401,7 +2483,10 @@ def _save_artifact(me, title, content, kind="note", summary=""):
             a["updated"] = _stamp(); return a  # same artifact, same identity
     art = {"digest": digest,"id": secrets.token_urlsafe(9), "title": str(title or "Untitled")[:90],
            "kind": str(kind or "note")[:24], "content": str(content or "")[:20000],
-           "summary": str(summary or "")[:400], "pinned": False, "version": 1,
+           "summary": str(summary or "")[:400],
+           "plan": str(plan or "")[:6000],
+           "thinking": str(thinking or "")[:6000],
+           "pinned": False, "version": 1,
            "created": _stamp(), "updated": _stamp()}
     me["artifacts"] = (me.get("artifacts", []) + [art])[-100:]
     return art
@@ -3248,6 +3333,9 @@ def validate_plan(obj, now):
             "next_actions": _plan_items(obj.get("next_actions")
                                         or obj.get("next"), now,
                                         repairs, 3),
+            "deliverable": re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
+                                  str(obj.get("deliverable") or "")
+                                  ).strip()[:16000],
             "risks": [], "done_already": [], "repairs": repairs}
     for field, cap in (("risks", 5), ("done_already", 5)):
         seen = set()
@@ -3313,6 +3401,7 @@ def _plan_from_fields(text, now):
     rm = re.search(r'"risks"\s*:\s*\[([^\]]*)', text)
     if rm: risks = re.findall(r'"((?:[^"\\]|\\.)*)"', rm.group(1))
     return validate_plan({"summary": field("summary"),
+                          "deliverable": field("deliverable"),
                           "goal": field("goal"), "steps": items,
                           "next_actions": items[:3], "risks": risks}, now)
 def parse_planner(raw, now):
@@ -3789,9 +3878,13 @@ def general_job(me, msg, is_owner):
                                                if isinstance(a, str)]},
                 "brain": brain, "thinking": thinking[:4000],
                 "summary": summary}
-    saved = _save_artifact(me, msg[:90],
-                   summary + "\n\n" + thinking, kind="general",
-                   summary=summary)
+    _ev = {k: v for k, v in evidence.items()
+           if not str(v).startswith("blocked")}
+    saved = _save_artifact(
+        me, _artifact_title(msg, "", "general"),
+        _deliverable_from_evidence("general", msg, _ev, summary),
+        kind="general", summary=summary,
+        plan=thinking, thinking=thinking)
     artifact["artifact_id"] = saved.get("id", "")
     receipt = hashlib.sha256(json.dumps(
         artifact, sort_keys=True).encode()).hexdigest()[:16]
@@ -3830,11 +3923,19 @@ def messy_job(me,msg,is_owner):
       f"REAL EVIDENCE gathered by tools:\n{json.dumps(evidence)[:4200]}\n"
       f"Finish it as Devon. Deliverable: {spec['deliver']}. "
       "Reply with ONLY one JSON object, no markdown, no prose: "
-      '{"summary": str, "goal": str, "steps": [{"title": str, "due": "YYYY-MM-DD HH:MM", '
+      '{"summary": str, "goal": str, "deliverable": str, "steps": [{"title": str, "due": "YYYY-MM-DD HH:MM", '
       '"detail": str}], "next_actions": [{"title": str, "due": '
       '"YYYY-MM-DD"}], "risks": [str], "done_already": [str]}. '
       "summary: 1-2 plain sentences for the user, the outcome and "
       "the shape of the plan, no internal terms. "
+      "deliverable: THE ACTUAL RESULT document in markdown, starting "
+      "with a '# Title' heading that is a document title, not the "
+      "instruction. For research: findings first with inline source "
+      "citations like [Wikipedia], then disagreements/gaps, then a "
+      "Sources list. For other doors: the finished brief/pack/plan "
+      "itself with real numbers from evidence. The deliverable is "
+      "the product; steps are only what happens next. Never put "
+      "Goal:/Plan: scaffolding in the deliverable. "
       "steps: at most 8, sequenced; next_actions: exactly 3. "
       "Every due date must be today or later, and a time today must be "
       f"after {loc.strftime('%H:%M')} {tzn} — never schedule the past; "
@@ -3871,9 +3972,14 @@ def messy_job(me,msg,is_owner):
               "plan":plan[:4000],"plan_json":plan_obj,"brain":brain,
               "thinking":thinking[:4000],
               "summary":plan_summary(plan_obj)}
-    saved=_save_artifact(me, (plan_obj.get("goal") or msg)[:90],
-                   plan + "\n\nEvidence: " + ", ".join(sorted(evidence)),
-                   kind=door, summary=plan_summary(plan_obj))
+    deliverable = plan_obj.get("deliverable") or \
+        _deliverable_from_evidence(door, msg, evidence,
+                                   plan_summary(plan_obj))
+    saved=_save_artifact(me, _artifact_title(
+                       plan_obj.get("goal") or msg, deliverable, door),
+                   deliverable, kind=door,
+                   summary=plan_summary(plan_obj),
+                   plan=plan, thinking=thinking)
     artifact["artifact_id"]=saved.get("id","")
     receipt=hashlib.sha256(json.dumps(artifact,sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"]=receipt
@@ -11280,7 +11386,9 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
  el.innerHTML=rows.length?rows.map(a=>'<details class="item job" data-artid="'+esc(a.id)+'" data-artversion="'+esc(a.version||1)+'"'+(openArtifacts.has(a.id)?" open":"")+'><summary><b>'+(a.pinned?"📌 ":"")+esc(a.title)
   +'</b><div class="muted">'+esc(a.kind)+' · v'+esc(a.version||1)+' · '+esc(a.created)+'</div></summary>'
   +(a.summary?'<div class="item">'+esc(a.summary)+'</div>':"")+(a.kind==="image"&&st.gallery?(()=>{const g=st.gallery.find(x=>(a.content||"").includes(x.id));return g?'<img class="genimg" alt="Generated image" src="'+g.data_uri+'">':""})():"")
-  +'<div class="jobplan">'+esc(a.content)+'</div><div class="rowbtns">'
+  +'<div class="jobplan">'+esc(a.content)+'</div>'
+  +((a.plan||a.thinking)?'<details class="item"><summary>▸ Plan & thinking</summary><div class="jobplan">'+esc(a.plan||a.thinking)+'</div></details>':"")
+  +'<div class="rowbtns">'
   +'<button class="mini" data-artpin="'+esc(a.id)+'">'+(a.pinned?"Unpin":"Pin")+'</button>'
   +'<button class="mini" data-artren="'+esc(a.id)+'">Rename</button>'
   +'<button class="mini" data-artdl="'+esc(a.id)+'">Download .md</button>'
@@ -13039,7 +13147,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28",
                              "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
