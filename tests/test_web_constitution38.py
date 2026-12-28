@@ -1,0 +1,142 @@
+import os,shutil,subprocess,sys,tempfile,unittest
+os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                      "app.py")).read()
+IDB_FAKE="""
+const _idbStore={};
+function _req(v){const q={result:v};queueMicrotask(()=>q.onsuccess&&q.onsuccess());return q}
+global.indexedDB={open:(name,v)=>{const r={result:{createObjectStore:()=>{},
+ transaction:(s,mode)=>({objectStore:()=>({get:k=>{if(global._failGet===k){global._failGet=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(_idbStore[k])},
+  put:(val,k)=>{if(global._failPut===k){global._failPut=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(_idbStore[k]=val)},delete:k=>{if(global._failDel===k){global._failDel=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(delete _idbStore[k])}})})}};
+ queueMicrotask(()=>{r.onupgradeneeded&&r.onupgradeneeded();r.onsuccess&&r.onsuccess()});return r}};
+global.window={addEventListener:()=>{}};global.document={addEventListener:()=>{},hidden:false};
+Object.defineProperty(global,"navigator",{value:{onLine:true},configurable:true});
+const _handlers={};
+global.self={addEventListener:(t,f)=>_handlers[t]=f,
+ registration:{showNotification:async()=>{}},clients:{matchAll:async()=>[]},
+ skipWaiting:()=>{}};
+global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
+ keys:async()=>[],delete:async()=>true,match:async()=>null};
+"""
+class Web38(unittest.TestCase):
+ def test_strings(self):
+  self.assertIn("bk-gapcap+sw-sentclear+drop-exact-v38",SRC)
+  self.assertIn("outboxblocked2",SRC)  # sentinel-put fallback
+  self.assertIn("blocked get",SRC)  # get-fail fail closed
+  self.assertIn("deadline-aware last-70s",SRC)
+  self.assertIn("drop counted only after write lands",SRC)
+  self.assertIn("const C='devon-v20';",SRC)
+  self.assertIn("_heldAccum>=(_now>_deadline-70000?10000:100000)",SRC)  # cumulative rotating-held cap
+  self.assertIn("Math.min(_now-_heldLast,30000)",SRC)  # gap>5s accumulates
+  self.assertIn("invisible held must not refresh cap",SRC)
+  self.assertIn("capped holder must not refresh cap",SRC)
+  self.assertIn("string retention by per-store multiset",SRC)
+  self.assertIn("outboxblocked",SRC)  # quadruple-fail sentinel
+  self.assertIn("never POST possibly-cross ops",SRC)
+  self.assertIn("_outboxDropped",SRC)  # cap-50 drop surfaced
+  self.assertIn("oldest dropped at queue cap",SRC)
+ def test_whole_script_parses(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  import re
+  scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
+  sw=SRC[SRC.index("const C='devon-v20';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
+   with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
+    f.write(js);path=f.name
+   r=subprocess.run([node,"--check",path],capture_output=True,text=True,timeout=30)
+   self.assertEqual(r.returncode,0,name+": "+r.stderr[:500])
+ def test_execution(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  i=SRC.index("function outboxOps()");j=SRC.index("function _sha256Bytes")
+  k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
+  n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
+  q=SRC.index("async function offlineBrain")
+  sw=SRC[SRC.index("const C='devon-v20';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  js=IDB_FAKE+SRC[i:j]+"""
+let sid="tok-aaa";let _acctGen=0;const store={};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,
+ removeItem:k=>delete store[k],
+ get length(){return Object.keys(store).length},
+ key:i=>Object.keys(store)[i]||null};store["devon-auth"]=sid;
+function paintOffline(){}
+let _fetchRes={results:[]};
+async function fetchJsonTimeout(){return _fetchRes}
+function toast(){}function add(){}
+const _msgs=[];const _w={postMessage:d=>_msgs.push(d)};
+async function swReady(){return{active:_w}}
+"""+SRC[k:m]+SRC[n:o]+SRC[o:q]+sw+"""
+(async()=>{
+ const assert=(c,msg)=>{if(!c)throw new Error(msg)};
+ // string multiset: [aa,aa] done+missing retains exactly one
+ store["devon-outbox"]=JSON.stringify(["aa","aa"]);
+ store["devon-outbox-pending"]="[]";
+ _fetchRes={results:[{status:"done"},null]};
+ await flushOutboxPage();
+ assert(store["devon-outbox"]==='["aa"]',"multiset keeps one "+store["devon-outbox"]);
+ // cross-store strings: main aa done, pending aa missing -> pending keeps one, main empty
+ store["devon-outbox"]=JSON.stringify(["aa"]);
+ store["devon-outbox-pending"]=JSON.stringify(["aa"]);
+ _fetchRes={results:[{status:"done"},null]};
+ await flushOutboxPage();
+ assert(store["devon-outbox"]==="[]","main string done cleared "+store["devon-outbox"]);
+ assert(store["devon-outbox-pending"]==='["aa"]',"pending string retained "+store["devon-outbox-pending"]);
+ // cap-50 drop counted
+ store["devon-outbox"]=JSON.stringify(Array.from({length:50},(_,i)=>({op_id:"m"+i})));
+ store["devon-outbox-pending"]="[]";
+ await queueOp({op_id:"new",kind:"chat",text:"hi"});
+ assert(_outboxDropped===1,"drop counted "+_outboxDropped);
+ assert(JSON.parse(store["devon-outbox"]).length===50,"cap held");
+ // SW blocked sentinel: flush clears, never POSTs
+ _idbStore.session="B";_idbStore.outbox=[{op_id:"a-secret"}];
+ _idbStore.outboxblocked="1";
+ let _posted=0;global.fetch=async()=>{_posted++;return{ok:true,json:async()=>({results:[]})}};
+ let _threw=false;try{await flushOutbox()}catch(e){_threw=true}
+ assert(_threw&&_posted===0,"blocked flush no POST");
+ assert(Array.isArray(_idbStore.outbox)&&_idbStore.outbox.length===0,"blocked flush cleared");
+ assert(!_idbStore.outboxblocked,"sentinel spent after clear");
+ // SW retention dedupe: dup op_id missing results retained once
+ _idbStore.outbox=[{op_id:"y"},{op_id:"y"}];_idbStore.session="B";
+ global.fetch=async()=>({ok:true,json:async()=>({results:[]})});
+ try{await flushOutbox()}catch(e){}
+ assert(_idbStore.outbox.length===1,"sw dup retained once "+JSON.stringify(_idbStore.outbox));
+
+ // stale sentinel spent by successful switch: legit ops survive flush
+ _idbStore.session="A";_idbStore.outbox=[{op_id:"a-old"}];_idbStore.outboxblocked="1";
+ delete _idbStore.switchseq;delete _idbStore.switchsession;delete _idbStore.switchapplied;
+ let _ack=0,_wp;_handlers.message({data:{type:"switch",session:"B",
+  outbox:[{op_id:"b-legit"}],seq:Date.now()*1000},
+  source:{postMessage:()=>_ack++},waitUntil:p=>_wp=p});await _wp;
+ assert(_ack===1,"switch acked "+_ack);
+ assert(!_idbStore.outboxblocked,"sentinel spent on switch");
+ let _posted2=null;global.fetch=async(u,o)=>{_posted2=JSON.parse(o.body);
+  return{ok:true,json:async()=>({results:[{status:"done"}]})}};
+ await flushOutbox();
+ assert(_posted2&&_posted2.ops[0].op_id==="b-legit","legit op flushed "+JSON.stringify(_posted2));
+ // blocked-get failure: flush fail-closed, no POST
+ _idbStore.outbox=[{op_id:"x"}];_idbStore.session="B";global._failGet="outboxblocked";
+ let _p3=0;global.fetch=async()=>{_p3++;return{ok:true,json:async()=>({results:[]})}};
+ let _t3=false;try{await flushOutbox()}catch(e){_t3=true}
+ assert(_t3&&_p3===0,"blocked-get no POST");
+ assert(_idbStore.outbox.length===1,"blocked-get ops kept");
+ // drop count exact: quota failure does not count main drop
+ const _d0=_outboxDropped;
+ store["devon-outbox"]=JSON.stringify(Array.from({length:50},(_,i)=>({op_id:"q"+i})));
+ store["devon-outbox-pending"]="[]";
+ const _origSet=localStorage.setItem;
+ localStorage.setItem=(k,v)=>{if(k==="devon-outbox")throw new Error("quota");store[k]=v};
+ await queueOp({op_id:"quota-new",kind:"chat",text:"hi"});
+ localStorage.setItem=_origSet;
+ assert(_outboxDropped===_d0,"quota no phantom drop "+_outboxDropped+" vs "+_d0);
+ // pending cap drop counted
+ store["devon-outbox-pending"]=JSON.stringify(Array.from({length:50},(_,i)=>({op_id:"p"+i})));
+ outboxAppendPending({op_id:"p-new"});
+ assert(_outboxDropped===_d0+1,"pending drop counted "+_outboxDropped);
+ console.log("web38 ok")})().catch(e=>{console.error(e);process.exit(1)})"""
+  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  self.assertEqual(r.returncode,0,r.stderr+r.stdout);self.assertIn("web38 ok",r.stdout)
+if __name__=="__main__":unittest.main()
