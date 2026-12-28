@@ -3903,6 +3903,264 @@ def _game_surface(me):
                        for it in q["items"]],
             "mines_active": bool(g.get("mines"))}
 
+
+# ---- Media system: video/music/voice/image-edit/gallery/transcribe ----
+# Free no-key ladder verified live 2026-12-28: Pollinations image works
+# no-key; Pollinations gen audio/video = HTTP 401 key required (named,
+# never faked); Google Translate TTS works no-key (mp3); HuggingFace
+# inference no-key dead. Fallbacks are real local synthesis/motion art,
+# labelled as such: procedural WAV music, animated SVG motion.
+import io as _io, struct as _struct, wave as _wave
+class MediaError(Exception):
+    pass
+_TTS_LANGS = {"english": "en", "spanish": "es", "french": "fr", "german": "de",
+              "portuguese": "pt", "italian": "it", "yoruba": "yo", "hausa": "ha",
+              "igbo": "ig", "arabic": "ar", "hindi": "hi", "japanese": "ja",
+              "korean": "ko", "chinese": "zh-CN", "russian": "ru", "dutch": "nl",
+              "turkish": "tr", "swahili": "sw", "pidgin": "en-NG", "nigerian": "en-NG"}
+def media_status():
+    return {"ladder": "media: image=pollinations-nokey+svg, voice=google-tts-nokey, "
+            "music=local-synthesis, video=pollinations-key-required+animated-svg-fallback, "
+            "transcribe=groq-whisper", "gallery": "unified-media+artifacts-v1"}
+def _media_save(me, kind, prompt, source, data_uri, note=""):
+    row = {"id": secrets.token_urlsafe(9), "t": _stamp(), "kind": kind,
+           "prompt": str(prompt)[:200], "source": source, "note": note[:200],
+           "data_uri": data_uri[:900000]}
+    me["media"] = (me.get("media") or [])[-24:] + [row]
+    _save_artifact(me, f"{kind.title()}: " + str(prompt)[:60],
+                   f"Kind: {kind}\nPrompt: {prompt}\nSource: {source}\nMedia id: {row['id']}"
+                   + (f"\nNote: {note}" if note else ""),
+                   kind=kind, summary=f"{source} · {kind}")
+    return row
+def _video_fetch(prompt):
+    url = "https://gen.pollinations.ai/video/" + urllib.parse.quote(prompt)
+    req = urllib.request.Request(url, headers={"User-Agent": "DevonCanary/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = r.read(3_000_000)
+            ctype = r.headers.get_content_type() or ""
+            if not ctype.startswith("video/") or not data:
+                raise MediaError("video endpoint returned no video")
+            return f"data:{ctype};base64," + base64.b64encode(data).decode()
+    except urllib.error.HTTPError as e:
+        raise MediaError(f"free video endpoint HTTP {e.code} (API key required on that tier)")
+    except MediaError:
+        raise
+    except Exception as e:
+        raise MediaError(f"video endpoint unreachable ({type(e).__name__})")
+def _motion_svg(prompt, seed):
+    hsh = hashlib.sha256((prompt + str(seed)).encode()).digest()
+    hues = [hsh[i] % 360 for i in range(5)]
+    shapes = "".join(
+        f'<circle cx="{60 + hsh[i] % 400}" cy="{60 + hsh[i+5] % 300}" r="{26 + hsh[i+10] % 70}" '
+        f'fill="hsl({hues[i % 5]},85%,62%)" opacity="0.6">'
+        f'<animate attributeName="cx" values="{60 + hsh[i] % 400};{420 - hsh[i] % 300};{60 + hsh[i] % 400}" dur="{3 + i}s" repeatCount="indefinite"/>'
+        f'<animate attributeName="cy" values="{60 + hsh[i+5] % 300};{300 - hsh[i+5] % 200};{60 + hsh[i+5] % 300}" dur="{4 + i}s" repeatCount="indefinite"/></circle>'
+        for i in range(6))
+    words = re.sub(r"[^A-Za-z0-9 ]", "", prompt)[:44]
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">'
+           f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+           f'<stop offset="0" stop-color="hsl({hues[0]},75%,24%)"/>'
+           f'<stop offset="1" stop-color="hsl({hues[1]},75%,14%)"/></linearGradient></defs>'
+           f'<rect width="640" height="400" fill="url(#g)"/>{shapes}'
+           f'<text x="320" y="372" font-family="sans-serif" font-size="22" fill="#fff" '
+           f'text-anchor="middle">{words}</text></svg>')
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+def _music_wav(prompt):
+    low = prompt.lower()
+    bpm = 90
+    m = re.search(r"(\d{2,3})\s*bpm", low)
+    if m: bpm = max(50, min(180, int(m.group(1))))
+    genre = next((g for g in ("lofi", "afrobeats", "amapiano", "trap", "jazz", "chill", "piano", "drill") if g in low), "chill")
+    if genre == "afrobeats" and not m: bpm = 105
+    if genre == "amapiano" and not m: bpm = 112
+    if genre == "trap" and not m: bpm = 140
+    seed = int(hashlib.sha256(prompt.encode()).hexdigest()[:8], 16)
+    rng = random.Random(seed)
+    sr, beats, spb = 22050, 16, 60.0 / bpm
+    n = int(sr * beats * spb)
+    roots = [220.0, 174.61, 196.0, 164.81]  # Am F G E-ish progression
+    scale = [0, 3, 5, 7, 10, 12, 15]
+    samples = [0.0] * n
+    def add_tone(freq, start, dur, amp, decay=3.0):
+        s0, s1 = int(start * sr), min(n, int((start + dur) * sr))
+        for i in range(s0, s1):
+            t = (i - s0) / sr
+            samples[i] += amp * _math.sin(2 * _math.pi * freq * t) * _math.exp(-decay * t)
+    for bar in range(4):
+        root = roots[bar % 4]; t0 = bar * 4 * spb
+        for semi in (0, 3, 7):
+            add_tone(root * 2 ** (semi / 12), t0, 4 * spb, 0.10, 0.7)
+        add_tone(root / 2, t0, spb, 0.28, 2.0)
+        add_tone(root / 2, t0 + 2 * spb, spb, 0.24, 2.0)
+        for beat in range(4):
+            bt = t0 + beat * spb
+            if genre not in ("piano", "jazz"):
+                add_tone(58, bt, 0.18, 0.5, 14)  # kick
+                if beat in (1, 3): add_tone(190, bt, 0.09, 0.22, 30)  # snare-ish
+            if rng.random() < 0.85:
+                semi = rng.choice(scale)
+                add_tone(root * 2 * 2 ** (semi / 12), bt + rng.choice([0, spb / 2]), spb, 0.16, 2.5)
+    peak = max(0.01, max(abs(s) for s in samples))
+    buf = _io.BytesIO()
+    with _wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(b"".join(_struct.pack("<h", int(max(-1, min(1, s / peak * 0.9)) * 32767)) for s in samples))
+    return buf.getvalue(), genre, bpm
+def _tts_fetch(text, lang):
+    chunks, cur = [], ""
+    for word in text.split():
+        if len(cur) + len(word) + 1 > 180:
+            chunks.append(cur); cur = word
+        else:
+            cur = (cur + " " + word).strip()
+    if cur: chunks.append(cur)
+    out = b""
+    for chunk in chunks[:6]:
+        url = ("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="
+               + urllib.parse.quote(lang) + "&q=" + urllib.parse.quote(chunk))
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read(600000)
+        except Exception as e:
+            raise MediaError(f"free TTS endpoint unreachable ({type(e).__name__})")
+        if not data or data[:1] not in (b"\xff", b"I"):
+            raise MediaError("free TTS endpoint returned no audio")
+        out += data
+    return out
+def _media_command(me, msg, low):
+    t = low.strip().rstrip(".!")
+    if t in ("media", "media studio", "my media", "media gallery"):
+        rows = me.get("media") or []
+        imgs = me.get("gallery") or []
+        if not rows and not imgs:
+            return ("🎬 Media studio — generate video, music, voice and images, all free. "
+                    "Try 'generate music lofi beat', 'generate video of a purple robot', "
+                    "'say \"hello\" in spanish', or open the Media page to upload audio for transcription."
+                    + _next(["generate music lofi beat at 90 bpm", "generate video of a purple robot waving",
+                             "generate image of a golden city, poster style"]), "media.hub")
+        lines = [f"🎬 Media gallery: {len(rows)} media item(s), {len(imgs)} image(s). Latest:"]
+        for r in rows[-5:]:
+            lines.append(f"• {r['kind']} — {r['prompt']} ({r['source']})")
+        return "\n".join(lines) + _next(["generate music afrobeats groove", "media studio"]), "media.gallery"
+    if (m := re.match(r"(?i)(?:/video|generate video|make (?:me )?a video|create video|video[:\s])\s*(?:of\s+)?(.+)", msg)):
+        prompt = m.group(1).strip().rstrip(".")
+        if len(prompt) < 3:
+            return ("Tell me the scene — e.g. 'generate video of a purple robot waving'. "
+                    + _next(["generate video of a purple robot waving"]), "media.video.help")
+        try:
+            uri = _video_fetch(prompt)
+            row = _media_save(me, "video", prompt, "Pollinations video (free tier)", uri)
+            return (f"🎬 {prompt} — via Pollinations video.\n[video]({uri})\nSaved to Media gallery."
+                    + _next(["generate music lofi beat", "my media"]), "media.video")
+        except MediaError as e:
+            uri = _motion_svg(prompt, random.randint(1, 999999))
+            _media_save(me, "video", prompt, "local animated motion art fallback", uri, str(e))
+            return (f"🎬 {prompt}\nHonest note: {e}, so this is local animated motion art, "
+                    f"not AI video — it moves, it's yours, and it's labelled.\n![{prompt}]({uri})\n"
+                    "Saved to Media gallery. When a free video tier opens, this same command upgrades."
+                    + _next(["generate music lofi beat at 90 bpm", "generate image of " + prompt + ", poster style",
+                             "my media"]), "media.video")
+    if (m := re.match(r"(?i)(?:/music|generate music|make (?:me )?(?:a )?(?:song|beat|music|track)|create music|compose)\s*(.*)", msg)):
+        prompt = (m.group(1) or "chill groove").strip().rstrip(".") or "chill groove"
+        wav, genre, bpm = _music_wav(prompt)
+        uri = "data:audio/wav;base64," + base64.b64encode(wav).decode()
+        _media_save(me, "music", prompt, f"local synthesis ({genre}, {bpm}bpm)", uri)
+        return (f"🎵 {prompt} — {genre}, {bpm}bpm, 16 beats. Made by local synthesis "
+                f"(chords, bass, drums, melody composed on the Sprite — not an AI music model, "
+                f"no free no-key music endpoint verified).\n[audio]({uri})\nSaved to Media gallery."
+                + _next(["generate music afrobeats groove", "generate music amapiano at 112 bpm",
+                         "my media"]), "media.music")
+    if (m := re.match(r"(?i)(?:say|speak|voice[:\s])\s*[\"“](.+?)[\"”](?:\s+in\s+(\w+))?", msg)) or \
+       (m := re.match(r"(?i)(?:say|speak)\s+(.+?)(?:\s+in\s+(english|spanish|french|german|portuguese|italian|yoruba|hausa|igbo|arabic|hindi|japanese|korean|chinese|russian|dutch|turkish|swahili|pidgin))?$", msg)):
+        text = m.group(1).strip()[:600]
+        lang_name = (m.group(2) or "english").lower()
+        lang = _TTS_LANGS.get(lang_name, "en")
+        try:
+            mp3 = _tts_fetch(text, lang)
+        except MediaError as e:
+            return (f"Voice studio: {e}. Browser spoken replies still work — tap 🔊 Hear it on any reply."
+                    + _next(["media studio"]), "media.voice")
+        uri = "data:audio/mpeg;base64," + base64.b64encode(mp3).decode()
+        _media_save(me, "voice", text[:80], f"Google TTS free no-key ({lang_name})", uri)
+        return (f"🗣 \"{text}\" — {lang_name} voice via free no-key TTS.\n[audio]({uri})\n"
+                "Saved to Media gallery."
+                + _next([f'say "Devon is live" in yoruba', "generate music lofi beat", "my media"]),
+                "media.voice")
+    if (m := re.match(r"(?i)edit (?:last |my )?image\s*(.*)", msg)):
+        rows = me.get("gallery") or []
+        if not rows:
+            return ("Generate an image first, then tell me the edit."
+                    + _next(["generate image of a purple robot ninja, anime style"]), "media.image.edit")
+        edit = (m.group(1) or "a new variation").strip()
+        last = rows[-1]
+        new_prompt = f"{last['prompt']}, {edit}"
+        uri, source, enhanced, note, seed = _gen_image(
+            me, new_prompt, last.get("style") if last.get("style") != "auto" else "", last.get("size", "square"))
+        row = {"id": secrets.token_urlsafe(9), "t": _stamp(), "prompt": new_prompt,
+               "style": last.get("style", "auto"), "size": last.get("size", "square"),
+               "source": source, "seed": seed, "data_uri": uri[:400000]}
+        me["gallery"] = (rows + [row])[-24:]
+        _media_save(me, "image", new_prompt, source, uri, note)
+        lines = [f"🖼 Edited: {edit} — new version of \"{last['prompt']}\" via {source}."]
+        if note:
+            lines.append(f"Honest note: free endpoint said {note}; local SVG fallback shown, not AI.")
+        lines.append("Free tiers don't offer true img2img editing, so Devon re-generates from the "
+                     "edited prompt — same scene direction, new render.")
+        lines.append(f"![{new_prompt}]({uri})")
+        return "\n".join(lines) + _next(["edit last image make it golden hour", "my gallery", "my media"]), "media.image.edit"
+    if t in ("transcribe", "transcription", "transcribe audio"):
+        return ("🎙 Transcription: open the Media page and upload an audio file (mp3/wav/webm, "
+                "under ~3MB), or send a voice note in chat — Devon transcribes with Whisper and "
+                "saves the transcript as an artifact."
+                + _next(["media studio"]), "media.transcribe.help")
+    return None
+def media_action(action, session="", owner_key="", prompt="", kind="",
+                 audio_b64="", mime="audio/webm", media_id=""):
+    scope, is_owner = scope_of(session, owner_key)
+    if action == "transcribe":
+        mime = str(mime or "audio/webm").split(";")[0].strip().lower()
+        if not mime.startswith("audio/"):
+            raise ValueError("upload must be audio")
+        try:
+            audio = base64.b64decode(str(audio_b64 or ""), validate=True)
+        except Exception:
+            raise ValueError("audio must be base64")
+        if len(audio) < 500:
+            raise ValueError("audio file too small")
+        if len(audio) > VOICE_MAX:
+            raise ValueError("audio too large — keep it under about 3MB")
+        text = transcribe(audio, mime)
+        if not text:
+            raise ValueError("no speech heard in that file")
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            _media_save(me, "transcript", text[:80], "Groq Whisper transcription", "", text[:400])
+            _save_artifact(me, "Transcript: " + text[:60], text, kind="transcript",
+                           summary=f"{len(text.split())} words")
+            save_home(home)
+            return {"transcript": text, "media": (me.get("media") or [])[-12:],
+                    "state": _state_of(me, scope, is_owner, _username_of(home, scope))}
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if action == "delete":
+            before = len(me.get("media") or [])
+            me["media"] = [r for r in me.get("media") or [] if r.get("id") != media_id]
+            if len(me["media"]) == before:
+                raise ValueError("that media isn't in your home")
+        elif action in ("video", "music", "voice", "image-edit"):
+            cmd = {"video": "generate video of ", "music": "generate music ",
+                   "voice": "say ", "image-edit": "edit last image "}[action] + str(prompt or "")
+            out = _media_command(me, cmd, cmd.lower())
+            if not out:
+                raise ValueError("media command not understood")
+        elif action != "list":
+            raise ValueError("unknown media action")
+        save_home(home)
+        return {"media": (me.get("media") or [])[-12:], "gallery": (me.get("gallery") or [])[-8:],
+                "state": _state_of(me, scope, is_owner, _username_of(home, scope))}
+
 # ---- Doors34 native facets (recarry into planner-live architecture) --
 # bursary (money) / lineage (research) / heel (health) / posture (life),
 # re-originated natively: per-scope home state, snapshot-merge safe,
@@ -5745,6 +6003,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             or "No receipt yet — finish a messy job or run your "
                "morning, then proof is saved here.")
         tool = "proof.show"; m = None
+    elif (media_out := _media_command(me, msg, low)) is not None:
+        reply, tool = media_out; m = None
     elif (game_out := _game_command(me, msg, low)) is not None:
         reply, tool = game_out; m = None
     elif (facet := _facet_chat(me, msg, low)) is not None:
@@ -6203,7 +6463,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
              if _secret_shaped(msg) or _facet_secret(msg) else
              "[forget request — purged from memory]"
              if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget", "doors37.forget", "doors38.forget", "doors39.forget", "doors40.forget", "doors41.forget", "doors42.forget", "doors43.forget", "doors44.forget") and "Forgotten" in reply else msg)
-    turn = {"t":_stamp(),"you":shown,"devon":re.sub(r"data:image/[^\s)]+","[image saved to gallery]",reply),"tool":tool}
+    turn = {"t":_stamp(),"you":shown,"devon":re.sub(r"data:(?:image|audio|video)/[^\s)]+","[media saved to gallery]",reply),"tool":tool}
     if thinking: turn["thinking"] = thinking
     thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
     thread["updated"] = turn["t"]
@@ -6422,7 +6682,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
-            "wallet":me["wallet"]["balance"],"game":_game_surface(me),"gallery":(me.get("gallery") or [])[-8:],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
+            "wallet":me["wallet"]["balance"],"game":_game_surface(me),"gallery":(me.get("gallery") or [])[-8:],"media":(me.get("media") or [])[-12:],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
@@ -8242,6 +8502,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 <button class="navbtn" data-page="calendar" type="button">📅 <span class="nl">Calendar</span></button>
 <button class="navbtn" data-page="activity" type="button">🧾 <span class="nl">Activity</span></button>
 <button class="navbtn" data-page="connectors" type="button">🔌 <span class="nl">Connectors</span></button>
+<button class="navbtn" data-page="media" type="button">🎬 <span class="nl">Media studio</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
 <button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
@@ -8400,6 +8661,16 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><button class="mini" id="conn-add" type="button">Add connector</button></div>
 <div id="connectorslist"></div>
 <p class="muted">Telegram + GitHub live in Settings → Connectors.</p></section></section>
+<section class="page" id="page-media"><section class="card"><h2>🎬 Media studio</h2>
+<p class="muted">Video, music, voice, image edits and transcription — free ladder, honest fallbacks labelled. Nothing here needs a key.</p>
+<div class="setgrid"><label>Prompt<input id="media-prompt" placeholder="a purple robot waving / lofi beat / hello in spanish"></label>
+<label>Kind<select id="media-kind"><option value="video">🎬 Video</option><option value="music">🎵 Music</option><option value="voice">🗣 Voice</option><option value="image-edit">🖼 Edit last image</option></select></label></div>
+<div class="rowbtns"><button class="mini" id="media-go" type="button">Generate</button></div>
+<p class="muted" id="media-msg"></p>
+<h3>🎙 Transcribe audio</h3>
+<div class="rowbtns"><input id="media-audio" type="file" accept="audio/*" aria-label="Upload audio to transcribe"><button class="mini" id="media-transcribe" type="button">Transcribe</button></div>
+<div id="media-out"></div>
+<h3>Gallery</h3><div id="medialist"></div></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
 <section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
@@ -8523,10 +8794,10 @@ const k={value:""};sessionStorage.removeItem("devon-owner");
 const DEMO=new URLSearchParams(location.search).get("demo")==="1";
 if(DEMO){document.body.classList.add("devon-demo");k.value="";const b=document.getElementById("demobanner");if(b)b.hidden=false}
 document.getElementById("demoreset")?.addEventListener("click",()=>send("reset my demo"));
-function md(t){const imgs=[];t=String(t||"").replace(/!\[[^\]]*\]\((data:image\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,u)=>{imgs.push(u);return "\u0001IMG"+(imgs.length-1)+"\u0001"});return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
+function md(t){const imgs=[];t=String(t||"").replace(/\[(audio|video)\]\((data:(?:audio|video)\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,k,u)=>{imgs.push('<'+k+' controls style="width:100%;max-width:520px" src="'+u+'"></'+k+'>');return "\u0001IMG"+(imgs.length-1)+"\u0001"}).replace(/!\[[^\]]*\]\((data:image\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,u)=>{imgs.push('<img class="genimg" alt="Generated image" src="'+u+'">');return "\u0001IMG"+(imgs.length-1)+"\u0001"});return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
  .map(l=>l.replace(/^\s*#{1,4}\s*/,"").replace(/\|/g," · ")
  .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")).join("\n")
- .replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\u0001IMG(\d+)\u0001/g,(m,i)=>'<img class="genimg" alt="Generated image" src="'+imgs[Number(i)]+'">')}
+ .replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\u0001IMG(\d+)\u0001/g,(m,i)=>imgs[Number(i)]||"")}
 function splitSuggest(text){const lines=String(text||"").split("\n");const items=[];
  lines.forEach((l,i)=>{const m=l.match(/^\s*(?:[-*\u2022]|\d+[.)])\s+(.{3,90}?)\s*$/);if(m)items.push([i,m[1].trim()])});
  if(items.length<2)return[text,[]];
@@ -8636,7 +8907,7 @@ function render(st){if(!st)return;lastState=st;try{localStorage.setItem("devon-s
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  const gs=document.getElementById("gamestate");if(gs&&st.game)gs.textContent="Level "+st.game.level+" · "+st.game.xp+" XP · streak "+st.game.streak+"d · jackpot 🪙"+Number(st.game.jackpot).toLocaleString()+" · quests "+st.game.quests.map(q=>q.have+"/"+q.need).join(" · ");
  account=st.account||null;_homeId=st.home_id||"";_scope=st.scope||"";
- renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st); if(window.renderTelegram)renderTelegram(st.telegram);
+ renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  account=st.account||null;_homeId=st.home_id||"";_scope=st.scope||"";
@@ -10035,7 +10306,7 @@ window.addEventListener("unhandledrejection",e=>{
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1};
+ notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -10062,7 +10333,7 @@ const _showPage=showPage;
 showPage=function(name,fromHash){
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
@@ -10181,6 +10452,45 @@ window.renderTelegram=function(tg){
    _tgSig="";renderTelegram(d.telegram);toast("Telegram disconnected")}
   catch(e){msg(esc(e.message))}}};
 
+
+
+// --- Media studio UI ---
+window.renderMedia=function(st){
+ const el=document.getElementById("medialist");if(!el)return;
+ const rows=(st&&st.media)||[], imgs=(st&&st.gallery)||[];
+ if(!rows.length&&!imgs.length){el.innerHTML='<p class="muted">No media yet — generate your first piece above, or ask in chat: “generate music lofi beat”.</p>';return}
+ el.innerHTML=rows.slice().reverse().map(r=>{
+  let body="";
+  if(r.data_uri&&r.data_uri.startsWith("data:audio/"))body='<audio controls style="width:100%" src="'+r.data_uri+'"></audio>';
+  else if(r.data_uri&&r.data_uri.startsWith("data:video/"))body='<video controls style="width:100%" src="'+r.data_uri+'"></video>';
+  else if(r.data_uri)body='<img class="genimg" alt="" src="'+r.data_uri+'">';
+  else if(r.note)body='<p>'+esc(r.note)+'</p>';
+  return '<div class="item"><b>'+esc(r.kind)+'</b> · '+esc(r.prompt)+'<br><span class="muted">'+esc(r.source)+'</span>'+body
+   +'<div class="rowbtns">'+(r.data_uri?'<a class="mini" download="devon-'+esc(r.kind)+'" href="'+r.data_uri+'">Download</a>':"")
+   +'<button class="mini" type="button" data-media-del="'+esc(r.id)+'">Delete</button></div></div>'}).join("")
+  +imgs.slice().reverse().map(g=>'<div class="item"><b>image</b> · '+esc(g.prompt)+'<br><span class="muted">'+esc(g.source)+'</span><img class="genimg" alt="" src="'+g.data_uri+'"></div>').join("");
+ el.querySelectorAll("[data-media-del]").forEach(b=>b.onclick=async()=>{
+  try{const d=await apiPost("/api/media",{action:"delete",media_id:b.dataset.mediaDel});render(d.state);toast("Deleted")}catch(e){toast(e.message)}})};
+(function(){
+ const go=document.getElementById("media-go");if(!go)return;
+ const msg=t=>{document.getElementById("media-msg").textContent=t};
+ go.onclick=async()=>{const prompt=document.getElementById("media-prompt").value.trim();
+  const kind=document.getElementById("media-kind").value;
+  if(!prompt){msg("Type a prompt first.");return}
+  go.disabled=true;msg("Generating… free tiers can take a few seconds.");
+  try{const d=await apiPost("/api/media",{action:kind,prompt});render(d.state);msg("Done ✓ saved to gallery below.");toast("Media ready 🎬")}
+  catch(e){msg(e.message)}finally{go.disabled=false}};
+ const tr=document.getElementById("media-transcribe");
+ tr.onclick=async()=>{const f=document.getElementById("media-audio").files[0];
+  if(!f){msg("Pick an audio file first.");return}
+  tr.disabled=true;msg("Transcribing with Whisper…");
+  try{const buf=await f.arrayBuffer();let bin="";const bytes=new Uint8Array(buf);
+   for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+   const d=await apiPost("/api/media",{action:"transcribe",audio_b64:btoa(bin),mime:f.type||"audio/webm"});
+   document.getElementById("media-out").innerHTML='<div class="item"><b>Transcript</b><p>'+esc(d.transcript)+'</p></div>';
+   render(d.state);msg("Transcript saved as artifact ✓")}
+  catch(e){msg(e.message)}finally{tr.disabled=false}};
+})();
 
 // --- Refill organs UI: files/schedules/goals/calendar/activity/connectors
 window.renderOrgans=function(st){
@@ -10393,7 +10703,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16",
-                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -10456,18 +10766,23 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/media": (20, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
             return self._json(400, {"error": "content-type must be application/json"})
         try:
-            d = self._body(4_500_000 if path in ("/api/voice", "/api/files") else 1_200_000 if path == "/api/support" else MAX_BODY)
+            d = self._body(4_500_000 if path in ("/api/voice", "/api/files", "/api/media") else 1_200_000 if path == "/api/support" else MAX_BODY)
             if path == "/api/voice":
                 self._json(200, voice_chat(d.get("audio_b64", ""), d.get("mime", "audio/webm"),
                            d.get("session", ""),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("idempotency_key", ""), d.get("chat_id", "")))
+            elif path == "/api/media":
+                self._json(200, media_action(d.get("action", "list"), d.get("session", ""),
+                           self.headers.get("x-devon-owner-key", ""), d.get("prompt", ""),
+                           d.get("kind", ""), d.get("audio_b64", ""), d.get("mime", "audio/webm"),
+                           d.get("media_id", "")))
             elif path == "/api/auth":
                 self._json(200, auth_action(d.get("action", ""),
                            d.get("username", ""), d.get("password", ""),
