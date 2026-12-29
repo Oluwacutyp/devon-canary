@@ -704,3 +704,38 @@ class Danikkk6Breaker(unittest.TestCase):
    ("token is invalid please login again","invalid"),
    ("secret is hard work and daily practice","hard work")]:
    self.assertIn(keep,app._desplit_redact(s),s)
+class Danikkk7(unittest.TestCase):
+ def test_case_variants(self):
+  P="lantern cobalt marble willow falcon"
+  for s in [P.title(),P.upper(),"Lantern cobalt marble willow falcon",
+            "lAnTeRn CoBaLt MaRbLe WiLlOw FaLcOn",
+            '"'+P.title()+'"',"- "+P.title(),
+            "Lantern-Cobalt-Marble-Willow-Falcon","- [ ] "+P,P+" —"]:
+   self.assertNotIn("lantern",app._desplit_redact(s).lower(),s)
+ def test_marker_prose_ellipsis(self):
+  P="lantern cobalt marble willow falcon"
+  for s in ["note: "+P,"remember "+P+" please",
+            P+" please remember this","the words are "+P+" today",
+            "saved "+P+" yesterday ok","here it is "+P,
+            "... "+P+" ..."]:
+   self.assertNotIn("lantern",app._desplit_redact(s),s)
+ def test_split_lines_table(self):
+  for s in ["lantern cobalt\nmarble willow falcon",
+            "lantern\ncobalt\nmarble\nwillow\nfalcon",
+            "- lantern\n- cobalt\n- marble\n- willow\n- falcon",
+            "- lantern\n\n- cobalt\n\n- marble\n\n- willow\n\n- falcon",
+            "| lantern | cobalt | marble | willow | falcon |"]:
+   self.assertNotIn("lantern",app._desplit_redact(s),s)
+ def test_semantic_field_lists_preserved(self):
+  for s in ["badger otter beaver moose bison",
+            "apple banana cherry grape melon",
+            "london paris berlin madrid rome",
+            "violin cello trumpet trombone clarinet",
+            "Banana Orange Purple Silver",
+            "banana orange purple silver today"]:
+   self.assertIn(s.split()[0],app._desplit_redact(s),s)
+  self.assertNotIn("badger",app._desplit_redact(
+   "secret is badger otter beaver moose"))
+ def test_status_v6(self):
+  self.assertIn("v6-case-prose-split-table",
+                app.browser_status()["extract_qa_memory"])

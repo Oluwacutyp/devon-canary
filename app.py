@@ -19435,7 +19435,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -21363,6 +21363,23 @@ def _desplit_redact(text):
             return False
         if any(x in _v4stop for x in words):
             return False
+        _v6fields = [set(f.split()) for f in (
+            "badger otter beaver moose bison fox wolf bear deer rabbit "
+            "squirrel raccoon hedgehog kangaroo koala panda zebra giraffe "
+            "elephant lion tiger leopard jaguar cheetah monkey gorilla "
+            "dog cat bird fish horse cow pig sheep goat chicken duck",
+            "apple banana cherry grape melon peach pear plum mango "
+            "lemon orange kiwi fig date olive avocado coconut pineapple "
+            "strawberry blueberry raspberry blackberry apricot",
+            "cedar maple oak pine birch willow elm ash poplar spruce "
+            "fir redwood sequoia magnolia juniper cypress",
+            "violin cello trumpet trombone clarinet flute oboe bassoon "
+            "guitar piano harp banjo mandolin harmonica saxophone",
+            "london paris berlin madrid rome vienna dublin lisbon "
+            "athens oslo stockholm helsinki copenhagen amsterdam "
+            "brussels zurich prague warsaw budapest")]
+        if any(all(x in _f for x in words) for _f in _v6fields):
+            return False
         _ok = [x.isalpha() and x == x.lower() and len(x) >= 3
                and x not in _v4verb and _v4content(x) for x in words]
         _bad = [x for x, o in zip(words, _ok) if not o]
@@ -21404,6 +21421,132 @@ def _desplit_redact(text):
             _line)
         if _m and _v5bare_words(re.findall(r"[a-z]+", _m.group(2))):
             _lines[_li] = _m.group(1) + "[redacted]" + _m.group(4)
+    t = "\n".join(_lines)
+
+    # Scanner v6 (danikkk7): case variants, marker prose, split
+    # lines/cells, markdown table rows, ellipsis windows. Plain
+    # 4-word Titlecase headings and generic embedded prose stay
+    # preserved (indistinguishable); semantic-field lists above.
+    def _v6ok(words):
+        return _v5bare_words([x.lower() for x in words])
+    def _v6line(line):
+        m = re.fullmatch(
+            r"(\s*(?:#{1,6}\s+|[-*•>+]\s+(?:\[[ xX]\]\s+)?|"
+            r"\d{1,3}[.)]\s+)?[\(\[\"'`\u201c\u2018\u00ab]?\*{0,2}"
+            r"|\s*(?:\.\.\.|\u2026|\u2014|--)\s*)"
+            r"([A-Za-z]+(?:\s*[,/|\-;:_+.@#]\s*|\s+)[A-Za-z]+"
+            r"(?:\s*[,/|\-;:_+.@#]\s*|\s+)[A-Za-z]+"
+            r"(?:(?:\s*[,/|\-;:_+.@#]\s*|\s+)[A-Za-z]+){1,9})"
+            r"(\s*\d{1,4})?"
+            r"(\s*\*{0,2}[\)\]\"'`\u201d\u2019\u00bb]?\s*"
+            r"(?:[.!?,;:]|\.\.\.|\u2026|\u2014|--)?\s*)",
+            line)
+        if not m:
+            return None
+        words = re.findall(r"[A-Za-z]+", m.group(2))
+        if not _v6ok(words):
+            return None
+        if all(x == x.lower() for x in words):
+            return m  # v5 shape, wrappers v5 missed (checkbox/dash)
+        seps = re.sub(r"[A-Za-z]+", "", m.group(2))
+        mixed = any(x != x.lower() and x != x.upper()
+                    and x != x.capitalize() for x in words)
+        if (mixed or all(x == x.upper() for x in words)
+                or re.search(r"[,/|\-;:_+.@#]", seps)
+                or m.group(1).strip() not in ("",)
+                or len(words) >= 5):
+            return m
+        return None
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = _v6line(_line)
+        if _m:
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(4)
+    t = "\n".join(_lines)
+    # quoted case variants anywhere in a line
+    def _v6quoted(m):
+        words = re.findall(r"[A-Za-z]+", m.group(2))
+        seps = re.sub(r"[A-Za-z]+", "", m.group(2)).strip()
+        if _v6ok(words) and set(seps) <= set(" ,-/|;:_+.@#"):
+            _close = {"\u201c": "\u201d", "\u2018": "\u2019",
+                      "\u00ab": "\u00bb"}.get(m.group(1), m.group(1))
+            return m.group(1) + "[redacted]" + _close
+        return m.group(0)
+    t = re.sub(r'([\"`\'\u201c\u2018\u00ab])([^\n]{12,140}?)'
+               r'(?:\1|\u201d|\u2019|\u00bb)', _v6quoted, t)
+    # marker prose: note/remember/keep-safe/the-words-are prefix or
+    # please-remember/keep-safe suffix around a bare span
+    _v6span = (r"([A-Za-z]+(?:\s*[,/|\-;:_+.@#]\s*|\s+)[A-Za-z]+"
+               r"(?:\s*[,/|\-;:_+.@#]\s*|\s+)[A-Za-z]+"
+               r"(?:(?:\s*[,/|\-;:_+.@#]\s*|\s+)[A-Za-z]+){1,9})")
+    def _v6marker(m):
+        span = m.group(2)
+        suffix = m.group(3) or ""
+        while True:
+            words = re.findall(r"[A-Za-z]+", span)
+            if _v6ok(words):
+                return m.group(1) + "[redacted]" + suffix
+            if len(words) > 4 and words[-1].lower() in (
+                    "please", "today", "yesterday", "ok", "now",
+                    "this", "remember", "safe", "share"):
+                cut = span.rfind(words[-1])
+                suffix = " " + span[cut:] + suffix
+                span = span[:cut].rstrip(" ,/|-;:_+.@#")
+                continue
+            return m.group(0)
+    t = re.sub(
+        r"(?i)\b((?:note|remember|keep\s+(?:it\s+)?safe|here\s+it\s+is|"
+        r"the\s+words\s+are|words\s+are|do\s+not\s+share|write\s+(?:it\s+)?down|"
+        r"saved|stored)\s*[:\-]?\s*)" + _v6span +
+        r"(\s+(?:please|today|yesterday|ok|now|this)\b[^\n]{0,30})?(?=$|\n|[.!?])",
+        _v6marker, t)
+    t = re.sub(
+        r"(?i)(^|\n|\.\.\.\s*|\u2026\s*)" + _v6span +
+        r"(\s*(?:[:\-]\s*)?(?:please\s+remember(?:\s+this)?|keep\s+(?:it\s+)?safe|"
+        r"do\s+not\s+share|remember\s+this)\b[^\n]{0,20})",
+        _v6marker, t)
+    # ellipsis window (recall snippet shape)
+    t = re.sub(r"(\.\.\.|\u2026)\s*" + _v6span + r"\s*(\.\.\.|\u2026)",
+               lambda m: m.group(1) + " [redacted] " + m.group(3)
+               if _v6ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t)
+    # markdown table row of single-word cells (edge pipes)
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(r"\s*\|((?:\s*[A-Za-z]+\s*\|){4,12})\s*",
+                          _line)
+        if _m and _v6ok(re.findall(r"[A-Za-z]+", _m.group(1))):
+            _lines[_li] = "| [redacted] |"
+    # split across lines / list items: consecutive 1-3 word lines
+    _li = 0
+    while _li < len(_lines):
+        _block = []
+        _lj = _li
+        while _lj < len(_lines):
+            _raw = _lines[_lj]
+            if not _raw.strip() and _block:
+                _lj += 1
+                continue
+            _mm = re.fullmatch(
+                r"\s*(?:[-*•>+]\s+(?:\[[ xX]\]\s+)?|"
+                r"\d{1,3}[.)]\s+)?([A-Za-z]+(?:\s+[A-Za-z]+){0,2})"
+                r"\s*[,;.]?\s*", _raw)
+            if not _mm:
+                break
+            _block.append((_lj, re.findall(r"[A-Za-z]+", _mm.group(1))))
+            _lj += 1
+            if sum(len(w) for _, w in _block) > 12:
+                break
+        _words = [x for _, w in _block for x in w]
+        if (len(_block) >= 2 and 4 <= len(_words) <= 12
+                and _v6ok(_words)
+                and not all(len(w) >= 4 for _, w in _block)):
+            for _idx, _ in _block:
+                _lines[_idx] = ""
+            _lines[_block[0][0]] = "[redacted]"
+            _li = _lj
+        else:
+            _li += 1
     t = "\n".join(_lines)
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by
