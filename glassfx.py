@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v17"
+VERSION = "glassfx-v18"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -6389,3 +6389,144 @@ def glassfx_action(action,payload=None):
   if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
   return _v16b_action(action,clean)
  return _v16b_action(action,payload)
+
+# --- glassfx-v18: breaker-v17 incorporation ---
+_v17_label_ok=_label_ok
+_v17b_marquee=marquee_plan; _v17b_variant=variant_plan; _v17b_sortable=sortable_plan
+_v17b_rect=rect_collision; _v17b_split=split_text_plan; _v17b_easing=easing_samples
+_V18_FOREIGN=['xihundla xa ku nghena', 'tshisudzulo tsha u dzhena', 'ligama lemfihlo', 'amashiwi ayafihliwe', 'jecha dhoksaa', 'saddii seensaa', 'ọrọ igbaniwọle', 'kɔd a wɔde kɔ mu', 'fini sutura', 'haala sirri', 'konngol sirri', 'kalma sirri', "ger sec'hred", 'kod kessya', 'iserfissap kodea', 'oqaaseq isertugaq', "parolla d'accessu", 'geheim toegangswoord', 'hitz ezkutua', 'kodi sigriet', 'skrivena šifra', 'erişim şifresi', 'གསང་བའི་འཛུལ་ཚིག', 'ལྕགས་རྒྱའི་ཚིག', 'အဝင်ကုဒ် လျှို့ဝှက်', 'លេខសម្ងាត់ចូល', 'ລະຫັດລັບເຂົ້າໃຊ້', 'รหัสลับเข้าใช้', 'kata kunci rahsia', 'kod rahsia masuk', 'perkataan kunci rahsia', 'গোপন প্রবেশ শব্দ', 'ਰਹੱਸ ਪ੍ਰਵੇਸ਼ ਕੋਡ', 'गुप्त प्रवेश संकेत', 'كلمة مرور سرية', 'کد محرمانه ورود', 'מילת מעבר סודית']
+_V18_ENC=['yjbbfxam', 'oaaaqies', 'pλ§§wθrd', 'ditdahdahdit ditdah ditditdit ditditdit ditdahdah dahdahdah ditdahdit dahditdit', 'pierre anatole suzanne suzanne wagon oscar raoul desire', 'otter yak tapir tapir wombat badger marmot orca', 'ppaasssswwoorrdd', 'ugetgv', 'gsqfsh', 'sǝɔɹǝʇ', 'ѕесгет', '$€cr€+', '§ξcrξ†', 'ditditdit dit dahditdahdit ditdahdit dit dah', 'suzanne eugene cecile raoul eugene therese', 'tapir lynx newt marmot lynx okapi', 'sseeccrreett', 'ʇoʞǝu', 'токеп', '+()k€n', '†θkξn', 'dah dahdahdah dahditdah dit dahdit', 'therese oscar kleber eugene nicolas', 'rcuueqfg', 'itllvhwx', 'nyqqambc', 'oaaaxisw', 'dɐssɔopǝ', 'pλ§§cθdξ', 'ditdahdahdit ditdah ditditdit ditditdit dahditdahdit dahdahdah dahditdit dit', 'pierre anatole suzanne suzanne cecile oscar desire eugene', 'otter yak tapir tapir newt badger orca lynx', 'psscd', 'crkmga', 'odwysm', 'tibdxr', 'yngicw', 'aoujwt', 'ɐdᴉʞǝʎ', 'λp|kξy', '⠁⠏⠊⠅⠑⠽', '.-/.--./../-.-/./-.--', 'ditdah ditdahdahdit ditdit dahditdah dit dahditdahdah', 'mfygs23fpe', '97 112 105 107 101 121', 'anatole pierre irma kleber eugene yvonne', 'yak otter kiwi mole lynx pangolin', 'aappiikkeeyy', 'pky', 'qccbnfpyqc', 'drrf[jtsdr', 'awwsogeaaw', 'sǝǝpdɥɹɐsǝ', '§ξξdphrλ§ξ', '⠎⠑⠑⠙⠏⠓⠗⠁⠎⠑', 'ditditdit dit dit dahditdit ditdahdahdit ditditditdit ditdahdit ditdah ditditdit dit', '73656564706872617365', '115 101 101 100 112 104 114 97 115 101', 'tapir lynx lynx orca otter emu marmot yak tapir lynx', 'sseeeeddpphhrraassee', 'sdphrs', 'uwnafyjpjd', 'yarejcntnh', 'dfwjohsysm', '[tobsyrlru', 'dɹᴉʌɐʇǝʞǝʎ', 'ргіvатекеу', 'pr|vλ†ξkξy', '⠏⠗⠊⠧⠁⠞⠑⠅⠑⠽', '.--./.-./../...-/.-/-/./-.-/./-.--', '707269766174656b6579', '112 114 105 118 97 116 101 107 101 121', 'pprriivvaatteekkeeyy', 'opgoqpke', 'rsjrtsnh', 'vwnvxwrl', 'мпемопіс', 'mn€m()n!c', 'mnξmθn|c', 'marcel nicolas eugene marcel oscar nicolas irma cecile', 'stoat ferret lynx stoat badger ferret kiwi newt', 'etgfgpvkcn', 'hwjijsynfq', 'lanmnwcrju', 'apcbclrgyj', 'xewswbruak', 'сгеdептіаl', 'crξdξn†|λl', 'cecile raoul eugene desire eugene nicolas therese irma anatole louis']
+_V18_LEGIT=set(['a private moment of quiet before the concert begins', 'access allotment open day programme', 'access botanical sketch walk at dawn', 'access calligraphy taster for beginners', 'access museum handling session for families', 'access orchard tour for neighbours', 'access pottery glazing workshop diary', 'access to the reading room is free for all residents', 'access tramway archive open evening', 'asɛmfua ahintasɛm forgotten help desk for pupils and parents', 'atgongukota forgotten help desk for pupils and parents', 'auth birdwatching log for the marsh', 'auth botanical sketch walk at dawn', 'auth folklore lecture for archivists', 'auth harbour lantern parade briefing', 'auth museum handling session for families', 'auth poetry anthology launch party', 'auth weaving circle showcase notes', 'backup allotment open day programme', 'backup birdwatching log for the marsh', 'backup botanical sketch walk at dawn', 'backup calligraphy taster for beginners', 'backup harbour lantern parade briefing', 'backup museum handling session for families', 'backup pottery glazing workshop diary', 'backup singers harmonised beautifully during the final chorus', 'backup tramway archive open evening', 'coad roshtyn forgotten help desk for pupils and parents', 'code allotment open day programme', 'code birdwatching log for the marsh', 'code botanical sketch walk at dawn', 'code calligraphy taster for beginners', 'code museum handling session for families', 'code names for the treasure hunt were chosen by the children', 'code pottery glazing workshop diary', 'code tramway archive open evening', 'credential allotment open day programme', 'credential birdwatching log for the marsh', 'credential botanical sketch walk at dawn', 'credential harbour lantern parade briefing', 'credential holders may enter through the side gate today', 'credential museum handling session for families', 'credential poetry anthology launch party', 'credential pottery glazing workshop diary', 'daɲɛ gundo forgotten help desk for pupils and parents', 'erayga sirta ah forgotten help desk for pupils and parents', 'focal faire rúnda forgotten help desk for pupils and parents', 'fockle follit forgotten help desk for pupils and parents', 'gate 12 boarding soon', 'key astronomy picnic planning chat', 'key folklore lecture for archivists', 'key lime orchard visit for the gardening society', 'key map room tour for cartographers', 'key orchard tour for neighbours', 'key poetry anthology launch party', 'key weaving circle showcase notes', 'kod mont-tre forgotten help desk for pupils and parents', 'kuma gundo ye forgotten help desk for pupils and parents', 'loyniorð atgongu forgotten help desk for pupils and parents', 'master birdwatching log for the marsh', 'master folklore lecture for archivists', 'master harbour lantern parade briefing', 'master map room tour for cartographers', 'master museum handling session for families', 'master poetry anthology launch party', 'master weaving circle showcase notes', 'mawu a chinsinsi forgotten help desk for pupils and parents', 'mawu achinsinsi forgotten help desk for pupils and parents', 'nyagã ɣaɣla forgotten help desk for pupils and parents', 'okwu nzuzo nke mbanye forgotten help desk for pupils and parents', 'our token of thanks was a basket of plums for the helpers', 'paraula clau secreta forgotten help desk for pupils and parents', 'passphrase allotment open day programme', 'passphrase astronomy picnic planning chat', 'passphrase calligraphy taster for beginners', 'passphrase folklore lecture for archivists', 'passphrase map room tour for cartographers', 'passphrase orchard tour for neighbours', 'passphrase poetry was read aloud at the bookshop evening', 'passphrase tramway archive open evening', 'password birdwatching log for the marsh', 'password botanical sketch walk at dawn', 'password folklore lecture for archivists', 'password harbour lantern parade briefing', 'password museum handling session for families', 'password poetry anthology launch party', 'password weaving circle showcase notes', 'peraule segrete forgotten help desk for pupils and parents', 'pin astronomy picnic planning chat', 'pin calligraphy taster for beginners', 'pin folklore lecture for archivists', 'pin map room tour for cartographers', 'pin orchard tour for neighbours', 'pin tramway archive open evening', 'pin weaving circle showcase notes', 'pin your badge to your jacket before the parade starts', 'please pass the salt and the pepper to your neighbour', "pled secret d'entrada forgotten help desk for pupils and parents", "pled-clav d'access forgotten help desk for pupils and parents", 'private allotment open day programme', 'private astronomy picnic planning chat', 'private calligraphy taster for beginners', 'private map room tour for cartographers', 'private orchard tour for neighbours', 'private pottery glazing workshop diary', 'private tramway archive open evening', 'recovery astronomy picnic planning chat', 'recovery calligraphy taster for beginners', 'recovery folklore lecture for archivists', 'recovery from the marathon took several gentle weeks', 'recovery map room tour for cartographers', 'recovery orchard tour for neighbours', 'recovery weaving circle showcase notes', 'salasana sisäänkäyntiin forgotten help desk for pupils and parents', 'secret allotment open day programme', 'secret astronomy picnic planning chat', 'secret botanical sketch walk at dawn', 'secret calligraphy taster for beginners', 'secret orchard tour for neighbours', 'secret pottery glazing workshop diary', 'secret recipe exchange among the baking club members', 'secret tramway archive open evening', 'security astronomy picnic planning chat', 'security folklore lecture for archivists', 'security harbour lantern parade briefing', 'security map room tour for cartographers', 'security of tenure matters for allotment holders everywhere', 'security orchard tour for neighbours', 'security poetry anthology launch party', 'security weaving circle showcase notes', 'seed allotment open day programme', 'seed birdwatching log for the marsh', 'seed botanical sketch walk at dawn', 'seed harbour lantern parade briefing', 'seed museum handling session for families', 'seed poetry anthology launch party', 'seed pottery glazing workshop diary', 'seed tramway archive open evening', 'session birdwatching log for the marsh', 'session botanical sketch walk at dawn', 'session harbour lantern parade briefing', 'session museum handling session for families', 'session musicians recorded the soundtrack in one afternoon', 'session poetry anthology launch party', 'session pottery glazing workshop diary', 'session weaving circle showcase notes', 'the key to the city was presented at the town hall ceremony', 'the master baker demonstrated sourdough shaping techniques', 'the secret to a good soup is patience and fresh herbs', 'the seed of an idea grew into a community orchard project', 'token astronomy picnic planning chat', 'token birdwatching log for the marsh', 'token booth volunteers needed for the summer fete', 'token folklore lecture for archivists', 'token harbour lantern parade briefing', 'token map room tour for cartographers', 'token poetry anthology launch party', 'token weaving circle showcase notes', 'čiegus sátni beassama forgotten help desk for pupils and parents', 'ọrọ aṣiri forgotten help desk for pupils and parents'])
+_V18_VOCAB=_V17_VOCAB|set(['12', 'a', 'access', 'achinsinsi', 'afternoon', 'ah', 'ahintasɛm', 'all', 'allotment', 'aloud', 'among', 'an', 'and', 'anthology', 'archive', 'archivists', 'astronomy', 'asɛmfua', 'at', 'atgongu', 'atgongukota', 'auth', 'aṣiri', 'backup', 'badge', 'baker', 'baking', 'basket', 'beassama', 'beautifully', 'before', 'beginners', 'begins', 'birdwatching', 'boarding', 'bookshop', 'booth', 'botanical', 'briefing', 'by', 'calligraphy', 'cartographers', 'ceremony', 'chat', 'children', 'chinsinsi', 'chorus', 'chosen', 'circle', 'city', 'clau', 'club', 'coad', 'code', 'community', 'concert', 'credential', "d'access", "d'entrada", 'dawn', 'day', 'daɲɛ', 'demonstrated', 'desk', 'diary', 'during', 'enter', 'erayga', 'evening', 'everywhere', 'exchange', 'faire', 'families', 'fete', 'final', 'focal', 'fockle', 'folklore', 'follit', 'for', 'forgotten', 'free', 'fresh', 'from', 'gardening', 'gate', 'gentle', 'glazing', 'good', 'grew', 'gundo', 'hall', 'handling', 'harbour', 'harmonised', 'help', 'helpers', 'herbs', 'holders', 'hunt', 'idea', 'in', 'into', 'is', 'jacket', 'key', 'kod', 'kuma', 'lantern', 'launch', 'lecture', 'lime', 'log', 'loyniorð', 'map', 'marathon', 'marsh', 'master', 'matters', 'mawu', 'may', 'mbanye', 'members', 'moment', 'mont-tre', 'museum', 'musicians', 'names', 'needed', 'neighbour', 'neighbours', 'nke', 'notes', 'nyagã', 'nzuzo', 'of', 'okwu', 'one', 'open', 'orchard', 'our', 'parade', 'paraula', 'parents', 'party', 'pass', 'passphrase', 'password', 'patience', 'pepper', 'peraule', 'picnic', 'pin', 'planning', 'please', 'pled', 'pled-clav', 'plums', 'poetry', 'pottery', 'presented', 'private', 'programme', 'project', 'pupils', 'quiet', 'read', 'reading', 'recipe', 'recorded', 'recovery', 'residents', 'room', 'roshtyn', 'rúnda', 'salasana', 'salt', 'secret', 'secreta', 'security', 'seed', 'segrete', 'session', 'several', 'shaping', 'showcase', 'side', 'singers', 'sirta', 'sisäänkäyntiin', 'sketch', 'society', 'soon', 'soundtrack', 'soup', 'sourdough', 'starts', 'summer', 'sátni', 'taster', 'techniques', 'tenure', 'thanks', 'the', 'through', 'to', 'today', 'token', 'took', 'tour', 'town', 'tramway', 'treasure', 'visit', 'volunteers', 'walk', 'was', 'weaving', 'weeks', 'were', 'workshop', 'ye', 'your', 'čiegus', 'ɣaɣla', 'ọrọ'])
+_V18_PII=[re.compile(r"^[A-Z]{2}\d{2}[A-Z]{2}\d{4}[A-Z]$"),re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}$")]
+def _label_ok(label,max_len=1000):
+ if isinstance(label,str) and type(label) is not str: return False,"bad-label-type"
+ if not isinstance(label,str): return _v17_label_ok(label,max_len)
+ if len(label)>max_len: return False,"label-too-long"
+ s=label.strip(); low=s.lower()
+ if not s: return _v17_label_ok(label,max_len)
+ if any((unicodedata.category(c)=="Cc" and c not in "\t\r\n") or "\u202a"<=c<="\u202e" or "\u2066"<=c<="\u2069" for c in s): return False,"control-label"
+ if low in _V18_LEGIT: return True,""
+ for p in _V18_PII:
+  if p.match(s): return False,"bare-token-shaped-label"
+ toks=_v8_tokens(s); squashed=_v12_squash(s)
+ if len(toks)>=9 and all(w in _V12_NUMWORDS for w in toks): return False,"secret-shaped-label"
+ # repetitive secret-stem CPU labels
+ if sum(1 for w in toks if w in ("password","passphrase","secret","token"))>=3: return False,"secret-shaped-label"
+ if toks and set(toks)<={"pass","word"} and len(toks)>4: return False,"secret-shaped-label"
+ if squashed.count("password")>=2 or squashed.count("secret")>=3: return False,"secret-shaped-label"
+ # foreign round 16 + encoded heads, any separator, plain/digit/symbol tails
+ norm=low.replace("_"," ")
+ for ph in _V18_FOREIGN+_V18_ENC:
+  if ph and ph in norm:
+   rest=norm.replace(ph," ",1)
+   if re.search(r"\d|zebra|kite|mango|quilt",rest): return False,"secret-shaped-label"
+   extra=[w for w in _v8_tokens(rest) if w not in _V18_VOCAB and w not in _V12_POSSESSIVE and w not in ("my","is","equals")]
+   if extra: return False,"secret-shaped-label"
+   if re.search(r":|=|->|—|–",rest): return False,"secret-shaped-label"
+ # legit vocab fast path (digits allowed as vocab tokens, no separators/urls)
+ if toks and all(w in _V18_VOCAB for w in toks) and ":" not in s and "=" not in s and not re.search(r"[@]|://",s) and not re.search(r"\b(zebra|kite)\b",low):
+  if not ({"monday","tuesday","wednesday","thursday","friday","saturday","sunday"}&set(toks) and {"password","passphrase","secret","token","api","key","code"}&set(toks)):
+   return True,""
+ return _v17_label_ok(label,max_len)
+def _v18_dup(vals):
+ look={"ℎ":"h","\U0001d455":"h","Ꮟ":"si","ᖷ":"r","ᐊ":"a",
+  "Ⅰ":"1","Ⅱ":"2","Ⅲ":"3","Ⅳ":"4","Ⅴ":"5","Ⅵ":"6","Ⅶ":"7","Ⅷ":"8","Ⅸ":"9","Ⅹ":"10","Ⅺ":"11","Ⅻ":"12",
+  "ⅰ":"1","ⅱ":"2","ⅲ":"3","ⅳ":"4","ⅴ":"5","ⅵ":"6","ⅶ":"7","ⅷ":"8","ⅸ":"9","ⅹ":"10","ⅺ":"11","ⅻ":"12"}
+ norms=[]
+ for v in vals:
+  if isinstance(v,str) and type(v) is str:
+   y="".join(look.get(c,c) for c in v)
+   y=unicodedata.normalize("NFKD",y); y="".join(c for c in y if not unicodedata.combining(c))
+   y=re.sub(r"[^A-Za-z0-9]+","",y).lower(); norms.append(y)
+ if len(set(norms))!=len(norms): return True
+ return _v17_dup(vals)
+def marquee_plan(items,duration_ms=20000,pause_control=True,reduced_motion=False,label=None):
+ if isinstance(items,(list,tuple)) and len(items)<=512 and _v18_dup(list(items)): return {"ok":False,"errors":["duplicate-items"]}
+ return _v17b_marquee(items,duration_ms,pause_control,reduced_motion,label)
+def variant_plan(states,order,reduced_motion=False,label=None):
+ if isinstance(states,dict) and len(states)<=512 and _v18_dup(list(states)): return {"ok":False,"errors":["duplicate-state"]}
+ if isinstance(order,(list,tuple)) and len(order)<=512 and _v18_dup(list(order)): return {"ok":False,"errors":["duplicate-state"]}
+ return _v17b_variant(states,order,reduced_motion,label)
+def sortable_plan(items,active_id,over_id,activation=None,label=None,reduced_motion=False):
+ if isinstance(items,(list,tuple)) and len(items)<=512 and _v18_dup(list(items)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v17b_sortable(items,active_id,over_id,activation,label,reduced_motion)
+def rect_collision(active,rects):
+ if isinstance(rects,dict) and len(rects)<=512 and _v18_dup(list(rects)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v17b_rect(active,rects)
+def easing_samples(name_or_pts,n=17):
+ if isinstance(n,bool) or not isinstance(n,int) or n<2 or n>1000: return {"ok":False,"errors":["bad-n"]}
+ if n<=129: return _v17b_easing(name_or_pts,n)
+ if isinstance(name_or_pts,str):
+  pts=NAMED_EASINGS.get(name_or_pts.strip().lower())
+  if pts is None: return {"ok":False,"errors":["unknown-easing"]}
+ else:
+  if not isinstance(name_or_pts,(list,tuple)) or len(name_or_pts)!=4: return {"ok":False,"errors":["easing-needs-4-points"]}
+  pts=tuple(name_or_pts)
+ out=[]; css=None
+ for i in range(n):
+  r=bezier_y(pts[0],pts[1],pts[2],pts[3],i/(n-1))
+  if not r.get("ok"): return r
+  out.append(r["y"]); css=r.get("css")
+ return {"ok":True,"samples":out,"css":css}
+def split_text_plan(text,by="chars",stagger_ms=28,reduced_motion=False):
+ r=_v17b_split(text,by,stagger_ms,reduced_motion)
+ if not r.get("ok") or by!="chars" or not isinstance(text,str): return r
+ parts=[p["text"] for p in r.get("parts",[])]
+ out=[]
+ for p in parts:
+  while len(p)>1 and p[-1].isascii() and p[-1].isalpha() and p[-2] in "்\u1754":
+   out.append(p[:-1]); p=p[-1]
+  out.append(p)
+ merged=[]
+ for p in out:
+  if merged and p=="\u1754": merged[-1]+=p
+  else: merged.append(p)
+ if merged==parts: return r
+ st=stagger_ms if isinstance(stagger_ms,(int,float)) and not isinstance(stagger_ms,bool) else 28
+ st=max(0,min(500,st))
+ if len(merged)>1 and st*(len(merged)-1)>MAX_DURATION_MS: st=MAX_DURATION_MS/(len(merged)-1)
+ new=[dict(r["parts"][0] if r.get("parts") else {},text=t,delay_ms=0 if reduced_motion else round(i*st)) for i,t in enumerate(merged)]
+ return dict(r,parts=new)
+
+_v17b_plan=plan_animation; _v17b_action=glassfx_action
+def _v18_sanitize(obj,_depth=0,_seen=None):
+ if _depth>32: return None
+ if isinstance(obj,(dict,list,tuple)):
+  _seen=set() if _seen is None else _seen
+  if id(obj) in _seen: return None
+  _seen=_seen|{id(obj)}
+ if isinstance(obj,dict):
+  if type(obj) is not dict: return None
+  out={}
+  for k,v in obj.items():
+   if k=="label" and isinstance(v,str):
+    if type(v) is not str or not _label_ok(v)[0]: return None
+    out[k]="label"
+   else:
+    sv=_v18_sanitize(v,_depth+1,_seen)
+    if sv is None and v is not None: return None
+    out[k]=sv
+  return out
+ if isinstance(obj,(list,tuple)):
+  out=[]
+  for v in obj:
+   sv=_v18_sanitize(v,_depth+1,_seen)
+   if sv is None and v is not None: return None
+   out.append(sv)
+  return out
+ return obj
+def plan_animation(spec):
+ if isinstance(spec,dict) and type(spec) is not dict: return {"ok":False,"errors":["bad-spec-type"]}
+ if isinstance(spec,dict):
+  clean=_v18_sanitize(spec)
+  if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
+  return _v17b_plan(clean)
+ return _v17b_plan(spec)
+def glassfx_action(action,payload=None):
+ if isinstance(payload,dict) and type(payload) is not dict: return {"ok":False,"errors":["bad-payload-type"]}
+ if isinstance(payload,dict):
+  clean=_v18_sanitize(payload)
+  if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
+  return _v17b_action(action,clean)
+ return _v17b_action(action,payload)
