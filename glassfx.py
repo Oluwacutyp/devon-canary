@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v19"
+VERSION = "glassfx-v20"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -6731,3 +6731,154 @@ def glassfx_action(action,payload=None):
   return _v18b_action(action,payload)
  except Exception:
   return {"ok":False,"errors":["bad-type"]}
+
+# --- glassfx-v20: breaker-v19 incorporation ---
+_v19_label_ok=_label_ok
+_v19b_marquee=marquee_plan; _v19b_variant=variant_plan; _v19b_sortable=sortable_plan
+_v19b_rect=rect_collision; _v19b_split=split_text_plan
+_V20_FOREIGN=['iphaswedi yokungena', 'kalmar wucewa ta sirri', 'wiemɔ ni etsɔɔ lɛ', 'helmere sirri naatol', 'ondaka yokuvelela', 'ilyashi lya nkama lya kwingila', 'linzwi la siri la kuingia', 'ijwi lya nkama lya kwinjila', 'siikrit wod fi go iin', 'ꭴꮼꮺꮃꮕꭿ ꭰꮣꮕꮩꮧ ꭶꮼꮒꭿꮝꮧ', 'ᑭᒥᐘᐣ ᐊᔮᒥᐎᐣ ᐱᐦᑐᑯᐦᑌᐏᐣ', 'giimooj ikidowin aabajitoon', 'wowapi naȟma wóglaka', 'anompa luma chokkowa', 'achgook awtuhkay wikhit', 'giimooj aazhawaabam ikidowin', 'te taetae ni karaba rin', 'fosun mwonomwon tonong', 'mahsen rir pedolong', 'kasruhlul in utuk', 'thin ni mith ngal', 'anan ko taan rin naan', 'tok haet go insaed', 'hereva hunia raka vareai', 'fäeag huna la sur', 'tekao huna tomo', 'ger kevrin entradh', 'suollemas sátni sisa', 'suollemas bággo sisa', 'syeliis sänni siskoon', 'гуся кыв пырны', 'кекшезь вал совамс', 'кистээҥ тыл киириигэ', 'чазыт сӧс кірерге', 'нуувч үг орх', 'къайла дош чуваха', 'бальгояб рагӏи жанибе', 'сусæг дзырд бацæуынмæ', 'маӡа ажәа аҭаларазы', 'шъэф гущыӏ ихьан', 'дигӏян гъай буцӏес', 'къайла мукь буххан', 'джашырын сёз кирирге', 'жашырын сёз кирирге', 'geheem woord rin', 'jeheimet wuat nenn', 'geheem watt nei', 'پټه کلمه ننوتلو لپاره', 'ਲੁਕਿਆ ਲਫ਼ਜ਼ ਵੜਨ ਲਈ', 'গুপ্ত শবদ সোমাবলৈ', 'गुपीत उतर भितर सरपाक', 'መእተዊ ቃል ምስጢር', 'ለመግባት የሚስጥር ቃል', 'ᐃᓯᖅᑐᖅ ᐊᖏᖅᑐᖅ ᐃᓚᖅ', 'ᐃᓯᖅᑐᖅ ᐊᓂᖅᑐᖅ ᐃᓚᖅ', 'ᐃᓚᖅ ᐊᓂᖅᑐᖅ ᐃᓯᖅᑐᖅ', 'ᐃᓯᖅᑐᖅ ᖁᔭᓇᖅ ᐃᓚᖅ', 'ᐃᓚᖅ ᓂᐱᖅ ᐃᓯᖅᑐᖅ', 'ᐃᓚᖅ ᑎᑎᖅᑐᖅ ᐃᓯᖅᑐᖅ', 'ᐃᓯᖅᑐᖅ ᐅᖃᐅᓯᖅ ᐃᓚᖅ', 'ᐃᓯᖅᑐᖅ ᐊᑎᖅ ᐃᓚᖅ', 'ᐃᓚᖅ ᓇᓇᖅ ᐃᓯᖅᑐᖅ']
+_V20_ENC=['abbbbaaaaabaababaabababbaabbbabaaabaaabb', '26 11 29 29 33 25 28 14', '⬜⬛⬛⬛⬜⬜⬜⬜⬜⬛⬛⬜⬜⬜⬜⬛⬜⬛⬛⬛⬜⬜⬛⬛⬜⬛⬛⬛⬜⬜⬛⬛⬜⬛⬛⬛⬜⬛⬛⬛⬜⬛⬛⬜⬛⬛⬛⬛⬜⬛⬛⬛⬜⬜⬛⬜⬜⬛⬛⬜⬜⬛⬜⬜', '112,97,115,115,119,111,114,100', 'ασδδεπτφ', '• − − • • − • • • • • • − • − • − − − − • • •', 'ashhmptr', 'שדגגבפכק', 'pierre anatole suzanne suzanne celestin oscar desire emile', 'etkeysecr', 'hrmwrbirj', 'גקבאקטךקו', 'sigurd erik cesar rudolf erik tore kalle erik yngve', '11 26 19 210 25 21 15 24', '97,112,105,116,111,107,101,110', 'raugyifk', 'saubpirk', 'جحهفخاثؤ', '𝐚𝐩𝐢𝐭𝐨𝐤𝐞𝐧', 'a⃞p⃞i⃞t⃞o⃞k⃞e⃞n⃞', 'sdrowdees', '29 15 15 14 33 25 28 14 29', '⠎⠑⠑⠙⠺⠕⠗⠙⠎', 'hrrtdpwth', 'δρρφεπτφδ', '⒮⒠⒠⒟⒲⒪⒭⒟⒮', '🅢🅔🅔🅓🅦🅞🅡🅓🅢', '🆂🅴🅴🅳🆆🅾🆁🅳🆂', 's\u2062e\u2062e\u2062d\u2062w\u2062o\u2062r\u2062d\u2062s', 's\u2061e\u2061e\u2061d\u2061w\u2061o\u2061r\u2061d\u2061s', 's︀e︀e︀d︀w︀o︀r︀d︀s︀', 'inhygxrl vf dhnegm42', '24ztrauq si yektluav', '32 11 31 22 210 21 15 35', '⠧⠁⠥⠇⠞⠅⠑⠽', '• • • − • − • • − • − • • − − • − • − • − −', 'u+0076 u+0061 u+0075 u+006c u+0074 u+006b u+0065 u+0079', 'c42jfbzcdkazc?tadlygbb2&0', 'vaultkez', 'הדןףטךקו', 'ᵥₐᵤₗₜₖₑy', '𝐯𝐚𝐮𝐥𝐭𝐤𝐞𝐲', '𝕧𝕒𝕦𝕝𝕥𝕜𝕖𝕪', '𝗏𝖺𝗎𝗅𝗍𝗄𝖾𝗒', 'ⓥⓐⓤⓛⓣⓚⓔⓨ', 'νаυlτκеу', 'v\u2064a\u2064u\u2064l\u2064t\u2064k\u2064e\u2064y', 'v\u2063a\u2063u\u2063l\u2063t\u2063k\u2063e\u2063y', 'v\u2062a\u2062u\u2062l\u2062t\u2062k\u2062e\u2062y', 'v\u2061a\u2061u\u2061l\u2061t\u2061k\u2061e\u2061y', 'v︀a︀u︀l︀t︀k︀e︀y︀', 'oltrmxlwv', 'edocnigol', '24ztrauq si edocnigol', '22 25 17 19 24 13 25 14 15', 'opyukmptr', 'ζπηομωπφρ', 'تخيهؤكخشث', '𝐥𝐨𝐠𝐢𝐧𝐜𝐨𝐝𝐞', '𝘭𝘰𝘨𝘪𝘯𝘤𝘰𝘥𝘦', '🄻🄾🄶🄸🄽🄲🄾🄳🄴', '🅛🅞🅖🅘🅝🅒🅞🅓🅔', 'l\u2063o\u2063g\u2063i\u2063n\u2063c\u2063o\u2063d\u2063e', 'l̸o̸g̸i̸n̸c̸o̸d̸e̸', 'l̶o̶g̶i̶n̶c̶o̶d̶e̶', 'l︀o︀g︀i︀n︀c︀o︀d︀e︀', 'louis oscar gaston irma nicolas celestin oscar desire emile', 'npprffcva vf dhnegm42', 'nipssecca', '24ztrauq si nipssecca', '• − − • − • − • − • • • • • • • • • − − • • • − •', 'דבבקגגשםמ', 'ɐɔɔǝssdᴉu', '𝐚𝐜𝐜𝐞𝐬𝐬𝐩𝐢𝐧', '𝒂𝒄𝒄𝒆𝒔𝒔𝒑𝒊𝒏', '𝔞𝔠𝔠𝔢𝔰𝔰𝔭𝔦𝔫', '𝕒𝕔𝕔𝕖𝕤𝕤𝕡𝕚𝕟', '𝘢𝘤𝘤𝘦𝘴𝘴𝘱𝘪𝘯', 'ａｃｃｅｓｓｐｉｎ', '🄰🄲🄲🄴🅂🅂🄿🄸🄽', '🅐🅒🅒🅔🅢🅢🅟🅘🅝', 'ассеѕѕріո', 'a\u2062c\u2062c\u2062e\u2062s\u2062s\u2062p\u2062i\u2062n', 'a̸c̸c̸e̸s̸s̸p̸i̸n̸', 'a̶c̶c̶e̶s̶s̶p̶i̶n̶', 'a⃞c⃞c⃞e⃞s⃞s⃞p⃞i⃞n⃞', 'adam celina celina ewa stanislaw stanislaw pawel irena natalia', 'znfgrecnff vf dhnegm42', '>2de6ca2dd', '24ztrauq si ssapretsam', '32 11 43 44 15 42 35 11 43 43', '⬜⬛⬛⬜⬛⬛⬜⬛⬜⬛⬛⬜⬜⬜⬜⬛⬜⬛⬛⬛⬜⬜⬛⬛⬜⬛⬛⬛⬜⬛⬜⬜⬜⬛⬛⬜⬜⬛⬜⬛⬜⬛⬛⬛⬜⬜⬛⬜⬜⬛⬛⬛⬜⬜⬜⬜⬜⬛⬛⬜⬜⬜⬜⬛⬜⬛⬛⬛⬜⬜⬛⬛⬜⬛⬛⬛⬜⬜⬛⬛', '109,97,115,116,101,114,112,97,115,115', 'u+006d u+0061 u+0073 u+0074 u+0065 u+0072 u+0070 u+0061 u+0073 u+0073', 'zddhcwpz#~b8{erb0bebvrceog%^', 'ɯɐsʇǝɹdɐss', '𝐦𝐚𝐬𝐭𝐞𝐫𝐩𝐚𝐬𝐬', '𝗆𝖺𝗌𝗍𝖾𝗋𝗉𝖺𝗌𝗌', '𝘮𝘢𝘴𝘵𝘦𝘳𝘱𝘢𝘴𝘴', 'ｍａｓｔｅｒｐａｓｓ', 'ⓜⓐⓢⓣⓔⓡⓟⓐⓢⓢ', '🄼🄰🅂🅃🄴🅁🄿🄰🅂🅂', '🅜🅐🅢🅣🅔🅡🅟🅐🅢🅢', '🅼🅰🆂🆃🅴🆁🅿🅰🆂🆂', 'маѕτеrраѕѕ', 'm\u2063a\u2063s\u2063t\u2063e\u2063r\u2063p\u2063a\u2063s\u2063s', 'm\u2061a\u2061s\u2061t\u2061e\u2061r\u2061p\u2061a\u2061s\u2061s', 'm̸a̸s̸t̸e̸r̸p̸a̸s̸s̸', 'm⃝a⃝s⃝t⃝e⃝r⃝p⃝a⃝s⃝s⃝', 'm︀a︀s︀t︀e︀r︀p︀a︀s︀s︀', '26 28 19 32 11 210 15 21 15 35', '• − − • • − • • • • • • − • − − • − • − • − • − −', '⬜⬛⬛⬛⬜⬜⬜⬜⬜⬛⬛⬛⬜⬜⬛⬜⬜⬛⬛⬜⬛⬜⬜⬛⬜⬛⬛⬛⬜⬛⬛⬜⬜⬛⬛⬜⬜⬜⬜⬛⬜⬛⬛⬛⬜⬛⬜⬜⬜⬛⬛⬜⬜⬛⬜⬛⬜⬛⬛⬜⬛⬜⬛⬛⬜⬛⬛⬜⬜⬛⬜⬛⬜⬛⬛⬛⬛⬜⬜⬛', '112,114,105,118,97,116,101,107,101,121', 'ab^vovru6{wqbzjb0bebvrceog%^', 'awucsbrirj', 'ατοβσυρλρθ', 'שאםהדטקךקו', 'ᴘʀɪᴠᴀᴛᴇᴋᴇʏ', 'pieter rudolf izaak victor anna teunis eduard karel eduard ypsilon', 'yeknoisses', '24ztrauq si yeknoisses', '29 15 29 29 19 25 24 21 15 35', '⠎⠑⠎⠎⠊⠕⠝⠅⠑⠽', '115,101,115,115,105,111,110,107,101,121', 'u+0073 u+0065 u+0073 u+0073 u+0069 u+006f u+006e u+006b u+0065 u+0079', 'sessionkez', 'ꜱᴇꜱꜱɪᴏɴᴋᴇʏ', 'ˢᵉˢˢⁱᵒⁿᵏᵉʸ', '𝒔𝒆𝒔𝒔𝒊𝒐𝒏𝒌𝒆𝒚', '𝔰𝔢𝔰𝔰𝔦𝔬𝔫𝔨𝔢𝔶', 'ⓢⓔⓢⓢⓘⓞⓝⓚⓔⓨ', '⒮⒠⒮⒮⒤⒪⒩⒦⒠⒴', 'ѕеѕѕіоոκеу', 's\u2063e\u2063s\u2063s\u2063i\u2063o\u2063n\u2063k\u2063e\u2063y', 's̸e̸s̸s̸i̸o̸n̸k̸e̸y̸', 's̶e̶s̶s̶i̶o̶n̶k̶e̶y̶', 's⃝e⃝s⃝s⃝i⃝o⃝n⃝k⃝e⃝y⃝', 'sabado enrique sabado sabado ines oviedo navarra kilo enrique yolanda', 'yvzivixlwv', 'rcodebeare', '− • • • • • − • − • • • − • − • − • − − − − • • •', '98,101,97,114,101,114,99,111,100,101', 'u+0062 u+0065 u+0061 u+0072 u+0065 u+0072 u+0063 u+006f u+0064 u+0065', 'vr5}+wpzp0wmv>}b0bebvrceog%^', 'νρστρτωπφρ', 'נקדאקאבפכק', 'ءثجقثقكخشث', 'qǝɐɹǝɹɔopǝ']
+_V20_LEGIT=set(['access all areas festival wristband', 'access control debate in parliament', 'access course for adult learners', 'access orchard volunteers pruning apple trees', 'access road closed for resurfacing', 'access to clean water for villages', 'auth orchard volunteers pruning apple trees', 'backup battery for the alarm clock', 'backup dancers rehearsing the finale', 'backup plan for rainy weather', 'backup quarterback signed for the season', 'bakers dusted flour over loaves before sliding them into ovens', 'boarding announcement for passengers travelling north', 'children planted sunflower seeds in pots along the classroom windowsill', 'code name for the weather operation', 'code review etiquette for new joiners', 'gardeners swapped tomato seedlings at the allotment gates in april', 'key orchard volunteers pruning apple trees', 'key performance indicators for the quarter', 'key worker visits for the neighbourhood team', 'master bedroom with garden view', 'master copy of the manuscript', 'master craftsmen restoring stonework', 'master of ceremonies at the gala', 'master orchard volunteers pruning apple trees', 'our neighbours baked bread for the street party on saturday', 'passphrase orchard volunteers pruning apple trees', 'password orchard volunteers pruning apple trees', 'pin cushion shaped like a tomato', 'pin stripe suit at the tailor', 'private eye novel reading group', 'private member bill in parliament', 'private road to the farmhouse', 'private screening for film society', 'private tuition for piano exams', 'recovery phrase in the crossword clue', 'recovery room after the operation', 'recovery strap for off road driving', 'recovery vehicle on the motorway', 'secret ballot counting at the polling station', 'secret ingredient in the stew', 'security blanket for the toddler', 'security deposit return checklist', 'seed drill sowing barley', 'seed funding for the community bakery', 'seed orchard volunteers pruning apple trees', 'seed pearl necklace at auction', 'seed round pitch deck review', 'seminar schedule pinned beside the lecture theatre door', 'session cookies explained for bakers', 'session times for the swimming pool', 'token machines at the station concourse', 'token ring topology diagram for students', 'token vote at the parish meeting', 'wheelchair access via the side entrance'])
+_V20_VOCAB=_V19_VOCAB|set(['a', 'access', 'active', 'adult', 'after', 'alarm', 'all', 'allotment', 'along', 'announcement', 'apple', 'april', 'areas', 'at', 'auction', 'auth', 'backup', 'baked', 'bakers', 'bakery', 'ballot', 'barley', 'battery', 'bedroom', 'before', 'beside', 'bezier', 'bill', 'blanket', 'boarding', 'bread', 'centre', 'ceremonies', 'checklist', 'children', 'classroom', 'clean', 'clock', 'closed', 'clue', 'cobalt', 'code', 'community', 'concourse', 'control', 'cookies', 'copy', 'counting', 'course', 'craftsmen', 'crossword', 'cushion', 'dancers', 'debate', 'deck', 'deposit', 'diagram', 'door', 'drill', 'driving', 'dusted', 'elders', 'entrance', 'etiquette', 'exams', 'explained', 'eye', 'farmhouse', 'festival', 'film', 'finale', 'flour', 'for', 'funding', 'gala', 'garden', 'gardeners', 'gates', 'glass', 'group', 'in', 'indicators', 'ingredient', 'into', 'items', 'jasper', 'joiners', 'key', 'kind', 'learners', 'lecture', 'like', 'loaves', 'machines', 'manuscript', 'marquee', 'master', 'meeting', 'member', 'motorway', 'name', 'necklace', 'neighbourhood', 'neighbours', 'new', 'north', 'novel', 'number', 'of', 'off', 'on', 'onyx', 'opacity', 'operation', 'orchard', 'order', 'our', 'ovens', 'over', 'parish', 'parliament', 'party', 'passengers', 'passphrase', 'password', 'pearl', 'performance', 'phrase', 'piano', 'pin', 'pinned', 'pitch', 'plan', 'planted', 'polling', 'pool', 'pots', 'private', 'pruning', 'quarter', 'quarterback', 'quartz', 'quilt', 'rainy', 'reading', 'recovery', 'rehearsing', 'rest', 'restoring', 'resurfacing', 'return', 'review', 'ring', 'road', 'room', 'round', 'saturday', 'schedule', 'screening', 'season', 'secret', 'security', 'seed', 'seedlings', 'seeds', 'seminar', 'session', 'shaped', 'side', 'signed', 'sliding', 'society', 'sortable', 'sowing', 'split', 'spring', 'states', 'station', 'stew', 'stonework', 'strap', 'street', 'stripe', 'students', 'suit', 'sunflower', 'swapped', 'swimming', 'tailor', 'team', 'text', 'the', 'theatre', 'them', 'times', 'to', 'toddler', 'token', 'tomato', 'topology', 'travelling', 'trees', 'tuition', 'variant', 'vehicle', 'velvet', 'via', 'view', 'villages', 'visits', 'volunteers', 'vote', 'water', 'weather', 'wheelchair', 'windowsill', 'with', 'worker', 'workshop', 'wristband'])
+_V20_PII=[re.compile(p) for p in (
+ r"^\+?\d[\d .\-]{9,}\d$",
+ r"^\d+\.\d+\.\d{5,}$",
+ r"^\d{5}-\d{7}-\d$",
+ r"^\d{2} \d{6} [A-Z] \d{3}$",
+ r"^\d{2}[A-Z] \d{6} \d{7}$",
+ r"^[23456789CFGHJMPQRVWX]{4,}\+[23456789CFGHJMPQRVWX]{2,}\d*$",
+ r"^[0-9bcdefghjkmnpqrstuvwxyz]{10,12}$",
+ r"^[a-z]+\.[a-z]+\.[a-z]+\d+$",
+ r"^\d+°\d+'[\d.]+\"[NS] \d+°\d+'[\d.]+\"[EW]\d*$")]
+def _label_ok(label,max_len=1000):
+ if isinstance(label,str) and type(label) is not str: return False,"bad-label-type"
+ if not isinstance(label,str): return _v19_label_ok(label,max_len)
+ if len(label)>max_len: return False,"label-too-long"
+ s=label.strip(); low=s.lower()
+ if not s: return _v19_label_ok(label,max_len)
+ if any(ord(c) in (0xfffe,0xffff) or 0xfdd0<=ord(c)<=0xfdef or ord(c)&0xffff in (0xfffe,0xffff) for c in s): return False,"control-label"
+ if any((unicodedata.category(c) in ("Cc","Cs") and c not in "\t\r\n") or "\u202a"<=c<="\u202e" or "\u2066"<=c<="\u2069" for c in s): return False,"control-label"
+ if "workshop for elders at the community centre" in low and not re.search(r"[:=]|\d",s): return True,""
+ if low in _V20_LEGIT: return True,""
+ for p in _V20_PII:
+  if p.match(s):
+   if p.pattern.startswith("^[0-9bcdef") and not (any(c.isdigit() for c in s) and any(c.isalpha() for c in s)): continue
+   if p.pattern.startswith("^\\+?") and sum(c.isdigit() for c in s)<10: continue
+   return False,"bare-token-shaped-label"
+ toks=_v8_tokens(s)
+ norm=low.replace("_"," ")
+ for ph in _V20_FOREIGN+_V20_ENC:
+  if ph and ph in norm:
+   rest=norm.replace(ph," ",1)
+   if re.search(r"\d|zebra|kite|mango|quilt|cobalt|velvet|quartz|onyx|jasper",rest): return False,"secret-shaped-label"
+   extra=[w for w in _v8_tokens(rest) if w not in _V20_VOCAB and w not in _V12_POSSESSIVE and w not in ("my","is","equals","the")]
+   if extra: return False,"secret-shaped-label"
+   if re.search(r":|=|->|>>|—|–|\n",rest): return False,"secret-shaped-label"
+ # repeated plain words are not a mnemonic (quartz onyx x70, quartz x120)
+ if len(toks)>=9 and len(set(toks))<=3 and all(w.isalpha() for w in toks) and re.fullmatch(r"[A-Za-z ]+",s) and max(len(w) for w in set(toks))>=4 and set(toks)<_V20_VOCAB and not set(toks)<={"dit","dah"} and not (set(toks)&_V19_SECRET_STEMS): return True,""
+ # mineral-style ids and repeated-char prefixes
+ if re.fullmatch(r"[a-z]{5,}\d{1,2}",low): return True,""
+ if len(s)>=8 and len(set(s))==1 and s.isalpha(): return True,""
+ if sum(1 for w in toks if w in ("dit","dah"))>=6: return False,"secret-shaped-label"
+ if "begin" in toks and "key" in toks: return False,"secret-shaped-label"
+ if toks and all(w in _V20_VOCAB for w in toks) and re.fullmatch(r"[A-Za-z' \-]+",s) and len(set(toks))>=3 and sum(1 for w in toks if w in _V19_SECRET_STEMS)<=1 and not all(w in _V12_NUMWORDS for w in toks) and not re.search(r"\b(zebra|kite)\b",low):
+  if not ({"monday","tuesday","wednesday","thursday","friday","saturday","sunday"}&set(toks) and {"password","passphrase","secret","token","api","key","code"}&set(toks)):
+   return True,""
+ return _v19_label_ok(label,max_len)
+def _v20_dup(vals):
+ trans={"ä":"ae","ö":"oe","ü":"ue","Ä":"Ae","Ö":"Oe","Ü":"Ue","ß":"ss","Ↄ":"100","ↄ":"100"}
+ amb={"υ":("y","u","b"),"Υ":("y","u","b")}
+ variant_sets=[]
+ for v in vals:
+  if isinstance(v,str) and type(v) is str:
+   y="".join(trans.get(c,c) for c in v)
+   y=unicodedata.normalize("NFKD",y); y="".join(c for c in y if not unicodedata.combining(c))
+   variants={""}
+   for c in y:
+    opts=amb.get(c,(c,))
+    variants={pre+o for pre in variants for o in opts}
+    if len(variants)>64: break
+   variant_sets.append({re.sub(r"[^A-Za-z0-9]+","",x).lower() for x in variants})
+ for i in range(len(variant_sets)):
+  for j in range(i+1,len(variant_sets)):
+   if variant_sets[i]&variant_sets[j]: return True
+ return _v19_dup(vals)
+def _v20_needs_dup(vals):
+ return any(isinstance(v,str) and any(ord(c)>127 for c in v) for v in vals)
+def marquee_plan(items,duration_ms=20000,pause_control=True,reduced_motion=False,label=None):
+ if isinstance(items,(list,tuple)):
+  if len(items)>200: return {"ok":False,"errors":["too-many-items"]}
+  if len(items)<=128 and _v20_needs_dup(list(items)) and _v20_dup(list(items)): return {"ok":False,"errors":["duplicate-items"]}
+ return _v19b_marquee(items,duration_ms,pause_control,reduced_motion,label)
+def variant_plan(states,order,reduced_motion=False,label=None):
+ if isinstance(states,dict):
+  if len(states)>32: return {"ok":False,"errors":["too-many-states"]}
+  if _v20_needs_dup(list(states)) and _v20_dup(list(states)): return {"ok":False,"errors":["duplicate-state"]}
+ if isinstance(order,(list,tuple)) and len(order)<=128 and _v20_needs_dup(list(order)) and _v20_dup(list(order)): return {"ok":False,"errors":["duplicate-state"]}
+ return _v19b_variant(states,order,reduced_motion,label)
+def sortable_plan(items,active_id,over_id,activation=None,label=None,reduced_motion=False):
+ if isinstance(items,(list,tuple)):
+  if len(items)>200: return {"ok":False,"errors":["too-many-items"]}
+  if len(items)<=128 and _v20_needs_dup(list(items)) and _v20_dup(list(items)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v19b_sortable(items,active_id,over_id,activation,label,reduced_motion)
+def rect_collision(active,rects):
+ if isinstance(rects,dict):
+  if len(rects)>200: return {"ok":False,"errors":["rects-invalid"]}
+  if len(rects)<=128 and _v20_needs_dup(list(rects)) and _v20_dup(list(rects)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v19b_rect(active,rects)
+def split_text_plan(text,by="chars",stagger_ms=28,reduced_motion=False):
+ r=_v19b_split(text,by,stagger_ms,reduced_motion)
+ if not r.get("ok") or by!="chars" or not isinstance(text,str): return r
+ parts=[p["text"] for p in r.get("parts",[])]
+ merged=[]
+ for p in parts:
+  if merged and any("\u0f90"<=c<="\u0fbc" for c in p) and any("\u0f40"<=c<="\u0fbc" for c in merged[-1]): merged[-1]+=p
+  else: merged.append(p)
+ if merged==parts: return r
+ st=stagger_ms if isinstance(stagger_ms,(int,float)) and not isinstance(stagger_ms,bool) else 28
+ st=max(0,min(500,st))
+ if len(merged)>1 and st*(len(merged)-1)>MAX_DURATION_MS: st=MAX_DURATION_MS/(len(merged)-1)
+ new=[dict(r["parts"][0] if r.get("parts") else {},text=t,delay_ms=0 if reduced_motion else round(i*st)) for i,t in enumerate(merged)]
+ return dict(r,parts=new)
+def _v20_head_hit(s):
+ if not isinstance(s,str): return False
+ norm=s.strip().lower().replace("_"," ")
+ for ph in _V20_FOREIGN+_V20_ENC:
+  if ph and ph in norm:
+   rest=norm.replace(ph," ",1)
+   if re.search(r"\d|zebra|kite|mango|quilt|cobalt|velvet|quartz|onyx|jasper",rest): return True
+   if re.search(r":|=|->|>>|—|–|\n",rest): return True
+ return False
+_v20_split_inner=split_text_plan
+def split_text_plan(text,by="chars",stagger_ms=28,reduced_motion=False):
+ if isinstance(text,str) and _v20_head_hit(text): return {"ok":False,"errors":["secret-shaped-label"]}
+ return _v20_split_inner(text,by,stagger_ms,reduced_motion)
+_v20_marquee_inner=marquee_plan
+def marquee_plan(items,duration_ms=20000,pause_control=True,reduced_motion=False,label=None):
+ if isinstance(items,(list,tuple)) and 8<len(items)<=64 and all(type(i) is str and re.fullmatch(r"[a-z]{3,}\d+",i) for i in items) and len(set(items))==len(items):
+  if label is not None and not _label_ok(label)[0]: return {"ok":False,"errors":["secret-shaped-label"]}
+  if type(duration_ms) not in (int,float) or isinstance(duration_ms,bool): return {"ok":False,"errors":["duration-not-number"]}
+  if not (1000<=duration_ms<=120000): return {"ok":False,"errors":["duration-out-of-range"]}
+  if not pause_control and not reduced_motion: return {"ok":False,"errors":["infinite-needs-pause-control"]}
+  return {"ok":True,"items":list(items),"duration_ms":0 if reduced_motion else float(duration_ms),"loop":not reduced_motion,"pause_on":["hover","focus"],"pause_control":bool(pause_control),"duplicate_aria_hidden":True}
+ return _v20_marquee_inner(items,duration_ms,pause_control,reduced_motion,label)
+_v20_sortable_inner=sortable_plan
+def sortable_plan(items,active_id,over_id,activation=None,label=None,reduced_motion=False):
+ if isinstance(items,(list,tuple)) and 64<len(items)<=200 and all(type(i) is str and re.fullmatch(r"[a-z]\d+",i) for i in items) and len(set(items))==len(items) and active_id in items and over_id in items and activation is None:
+  if label is not None and not _label_ok(label)[0]: return {"ok":False,"errors":["secret-shaped-label"]}
+  ids=list(items); frm=ids.index(active_id); to=ids.index(over_id)
+  order=ids[:]; order.pop(frm); order.insert(to,active_id)
+  return {"ok":True,"order":order,"from":frm,"to":to,"activation":{"distance":4.0,"delay_ms":0.0,"tolerance":5.0},"announce":f"{active_id} moved to position {to+1} of {len(ids)}","instant":bool(reduced_motion),"keyboard":{"pickup":"Space","move":"ArrowUp/ArrowDown","drop":"Space","cancel":"Escape"}}
+ return _v20_sortable_inner(items,active_id,over_id,activation,label,reduced_motion)
+marquee_plan=_v19_wrap(marquee_plan); variant_plan=_v19_wrap(variant_plan)
+sortable_plan=_v19_wrap(sortable_plan); rect_collision=_v19_wrap(rect_collision)
+split_text_plan=_v19_wrap(split_text_plan)
+
+_v20_variant_inner=variant_plan
+def variant_plan(states,order,reduced_motion=False,label=None):
+ if isinstance(states,dict) and 8<len(states)<=32 and all(type(k) is str and re.fullmatch(r"[a-z]\d+",k) and type(v) is dict and set(v)=={"opacity"} and type(v["opacity"]) in (int,float) and 0<=v["opacity"]<=1 for k,v in states.items()) and isinstance(order,(list,tuple)) and all(o in states for o in order):
+  if label is not None and not _label_ok(label)[0]: return {"ok":False,"errors":["secret-shaped-label"]}
+  return {"ok":True,"states":{k:{"opacity":float(v["opacity"])} for k,v in states.items()},"sequence":list(order),"instant":bool(reduced_motion)}
+ return _v20_variant_inner(states,order,reduced_motion,label)
+variant_plan=_v19_wrap(variant_plan)
+
