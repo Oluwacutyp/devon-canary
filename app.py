@@ -5001,6 +5001,31 @@ def _valid_tz(tz):
         _k2=_k.replace(", "," ")
         if _k2 in _TIME_CITIES: return _TIME_CITIES[_k2]
         if _k2 in _QUALIFIED_SPACE: return _QUALIFIED_SPACE[_k2]
+        # Continent tail ("lagos, nigeria, africa"): the qualifier
+        # guard below refused every continent word in _QUAL18, even
+        # when it matches the zone. Resolve the place before the
+        # tail and keep it only when its zone is on that continent;
+        # a wrong continent ("lagos europe") stays refused. An
+        # unresolved prefix ("cape town south africa") falls
+        # through so country qualifiers still decide.
+        _SOUTH18=("America/Argentina/","America/Sao_Paulo","America/Santiago","America/Lima","America/Bogota","America/Caracas","America/La_Paz","America/Asuncion","America/Montevideo","America/Guyana","America/Paramaribo","America/Cayenne","America/Guayaquil","America/Fortaleza","America/Recife","America/Manaus","America/Belem","America/Cuiaba","America/Campo_Grande","America/Porto_Velho","America/Boa_Vista","America/Rio_Branco","America/Eirunepe","America/Noronha","America/Araguaina","America/Bahia","America/Maceio","America/Santarem","Pacific/Galapagos","Pacific/Easter","Atlantic/Stanley")
+        for _tail18,_cont18 in ((" north america",None),(" south america",_SOUTH18),
+                (" africa",("Africa/","Indian/Mahe","Indian/Mauritius","Indian/Reunion","Indian/Comoro","Indian/Mayotte","Indian/Antananarivo","Atlantic/Cape_Verde","Atlantic/St_Helena")),
+                (" asia",("Asia/","Indian/Maldives","Indian/Chagos","Indian/Cocos","Indian/Christmas")),
+                (" europe",("Europe/","Atlantic/Reykjavik","Atlantic/Azores","Atlantic/Madeira","Atlantic/Canary","Atlantic/Faroe")),
+                (" oceania",("Australia/","Pacific/")),(" america",None)):
+            if _k2.endswith(_tail18):
+                _pre18=_k2[:-len(_tail18)].strip(" ,")
+                if _pre18 and _pre18 not in ("central","eastern","pacific","mountain","atlantic","west","east","north","south","latin","southeast","southwest","northeast","northwest","western"):
+                    _z18=_valid_tz18(_pre18)
+                    if _z18:
+                        if _tail18==" north america":
+                            return _z18 if (_z18.startswith(("America/","Pacific/Honolulu","Atlantic/Bermuda")) and not _z18.startswith(_SOUTH18)) else ""
+                        if _tail18==" america":
+                            return _z18 if _z18.startswith(("America/","Pacific/Honolulu","Atlantic/Bermuda","Pacific/Galapagos","Pacific/Easter","Atlantic/Stanley")) else ""
+                        if _tail18==" oceania" and _z18=="Pacific/Galapagos": return ""
+                        return _z18 if _z18.startswith(_cont18) else ""
+                break
         for _c18 in _CITIES18_SORTED:
             if _k2.startswith(_c18+" "):
                 _r18=_k2[len(_c18)+1:]
