@@ -792,3 +792,32 @@ class Breaker17(unittest.TestCase):
         self.assertIsNotNone(g["_TIME_RE"].fullmatch("what are the times in lagos and paris"))
         self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("recap today"))
         self.assertEqual(g["_valid_tz"]("kyoto japan"),"Asia/Tokyo")
+
+class Greeting18(unittest.TestCase):
+ def test_greeting18(self):
+  for s,want in (("time in nelson","Pacific/Auckland"),("time in puebla","America/Mexico_City"),
+                 ("time in medellin","America/Bogota"),("time in cali","America/Bogota"),
+                 ("time in arequipa","America/Lima"),("time in trujillo peru","America/Lima"),
+                 ("time in cusco","America/Lima"),("time in barranquilla","America/Bogota"),
+                 ("time in eldoret","Africa/Nairobi"),("time in indore","Asia/Kolkata"),
+                 ("time in denpasar","Asia/Makassar"),("time in katowice","Europe/Warsaw"),
+                 ("time in cluj","Europe/Bucharest"),("whats the clock","Africa/Lagos"),
+                 ("time in nelson canada","America/Vancouver"),("time in medellin peru","don't recognise")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("as-salamu alaykum"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("briefing please"))
+  self.assertEqual(app._valid_tz("medellin colombia"),"America/Bogota")
+  self.assertEqual(app._valid_tz("medellin peru"),"")
+  self.assertFalse(app._TIME_RE.fullmatch("time in lagos sports"))
+
+class Breaker18(unittest.TestCase):
+    def test_breaker18(self):
+        for q,z in [("time in nagoya japan","Asia/Tokyo"),("time in lgw","Europe/London"),("time in dome fuji","UTC+03:00"),("time in şanlıurfa","Europe/Istanbul"),("time in alexandria","Africa/Cairo")]:
+            self.assertIn(z,T(q),q)
+        self.assertIn("ambiguous",T("time in andes"))
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos movie times"))
+        self.assertIsNotNone(g["_TIME_RE"].fullmatch("time rn"))
+        self.assertIsNotNone(g["_GREET_RE"].fullmatch("bonsoir"))
+        self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("show todos"))
+        self.assertEqual(g["_valid_tz"]("nagoya japan"),"Asia/Tokyo")
