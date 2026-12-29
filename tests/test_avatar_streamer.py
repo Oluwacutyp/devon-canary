@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v5"
+    assert avatar.avatar_action("status")["version"] == "avatar-v6"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -370,3 +370,41 @@ def test_breaker5_regressions():
     assert "LEAKME" not in err
     for img in ("s3cr3t.png", "pas sword.png", "evil_site.com.png"):
         assert _raises(lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
+
+
+def test_breaker6_regressions():
+    import time
+    for text in ("codeword is LEAKME123", "LEAKME123 is the codeword",
+                 "xsrf LEAKME123", "csrf token LEAKME123",
+                 "mfa code LEAKME123", "verification LEAKME123",
+                 "p a s s LEAKME123", "a p i k e y LEAKME123",
+                 "xai-LEAKME12345678", "hf_LEAKME12345678",
+                 "gsk_LEAKME12345678", "gho_" + "L" * 36,
+                 "postgres://user:LEAKME123@host/db",
+                 "visit evil..online/path", "visit evil|online/path"):
+        out = avatar.lipsync_timeline(text)["text"]
+        assert "LEAKME" not in out and "evil" not in out, (text, out)
+    for field in ("codeword", "csrf", "xsrf", "mfa", "authenticator",
+                  "recoveryPhrase"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action("status", {f: "x"})), field
+    for act in ("golive_now", "start_broadcast", "publish_now",
+                "install_obs", "open_camera", "voice_clone",
+                "fetch_url", "rtmp_push"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    for text in ("private: LEAKME123", "a u t h: LEAKME123",
+                 "t+o+k+e+n: LEAKME123", "LEAKME123 password",
+                 "correct horse battery staple is my passphrase",
+                 "evil.com?x=LEAKME123", "evilhost:8080/path",
+                 "/invite/LEAKME123", "evil_dot_com",
+                 "3782 822463 10005", "gb29nwbk60161331926819"):
+        out = avatar.lipsync_timeline(text)["text"]
+        assert "LEAKME" not in out and "evil" not in out, (text, out)
+    for field in ("2fa_code", "client_id", "vault", "login", "api"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action("status", {f: "x"})), field
+    start = time.time()
+    avatar._clean_text("x" * 5000)
+    avatar._clean_text("z-" * 2000)
+    assert time.time() - start < 2.0

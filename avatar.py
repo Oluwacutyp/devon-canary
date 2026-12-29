@@ -31,7 +31,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v5"
+VERSION = "avatar-v6"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -102,7 +102,12 @@ _HOMOGLYPH = {"\u0430":"a","\u0435":"e","\u043e":"o","\u0440":"p",
               "\u0405":"S","\u0391":"A","\u0392":"B","\u0395":"E",
               "\u0397":"H","\u0399":"I","\u039a":"K","\u039c":"M",
               "\u039d":"N","\u039f":"O","\u03a1":"P","\u03a4":"T",
-              "\u03a7":"X","\u0396":"Z","\u0251":"a","\u0261":"g","\u028f":"y","\u0454":"e","\u0457":"i"}
+              "\u03a7":"X","\u0396":"Z","\u0251":"a","\u0261":"g","\u028f":"y","\u0454":"e","\u0457":"i","\u1d00":"a","\u0299":"b","\u1d04":"c",
+              "\u1d05":"d","\u1d07":"e","\ua730":"f","\u0262":"g",
+              "\u029c":"h","\u026a":"i","\u1d0a":"j","\u1d0b":"k",
+              "\u029f":"l","\u1d0d":"m","\u0274":"n","\u1d0f":"o",
+              "\u1d18":"p","\u0280":"r","\ua731":"s","\u1d1b":"t",
+              "\u1d1c":"u","\u1d20":"v","\u1d21":"w","\u1d22":"z"}
 _KW = (r"(?:stream[-_. ]*key|api[-_. ]*(?:key|token)|access[-_. ]*"
        r"(?:token|key)|refresh[-_. ]*token|auth[-_. ]*token|"
        r"secret[-_. ]*(?:key|token)|client[-_. ]*secret|"
@@ -134,7 +139,12 @@ _SECRET_MARKERS = ("password","passwd","passcode","secret","token",
                    "pwd","otp","streamurl","rtmp","ingest","pincode",
                    "authcode","oauth","seed","dsn","connectionstring",
                    "databaseurl","webhook","signedurl","backupcode",
-                   "securityanswer","2facode","redisurl","mongodb","databaseuri","serviceaccount","broadcasturl","ingesturl","rtmpurl","passkey")
+                   "securityanswer","2facode","codeword","csrf","xsrf","mfa","authenticator","recoveryphrase","one-timepassword","onetimepassword","redisurl","mongodb","databaseuri","serviceaccount","broadcasturl","ingesturl","rtmpurl","passkey","twofactor","certificate","fingerprint","invite",
+                   "activation","license","serial","magiclink","resetlink",
+                   "downloadurl","liveurl","hlsurl","dburl","dburi",
+                   "mongouri","postgresurl","mysqlurl","amqpurl","accountid",
+                   "privatedata","sensitive","confidential","encryption",
+                   "signing","master","clientid","appid","hashcode","saltcode")
 _SECRET_KEYS = {"streamkey","apikey","xapikey","accesstoken","token",
                 "password","passwd","pwd","secret","clientsecret",
                 "secretkey","privatekey","auth","bearer",
@@ -142,17 +152,23 @@ _SECRET_KEYS = {"streamkey","apikey","xapikey","accesstoken","token",
                 "passcode","pin","otp","session","sessionid","jwt",
                 "key","private","stream","obskey","livekey",
                 "ingestkey","broadcastkey","twitchkey","setcookie",
-                "refresh","access","oauth","seed","dsn"}
+                "refresh","access","oauth","seed","dsn","login","username",
+                "clientid","appid","cert","vault","salt","hash","nonce",
+                "state","ssh","gpg","pgp","redis","api","csrf","xsrf",
+                "mfa","2fa","digest","private_data","master","signing",
+                "encryption","confidential","sensitive","accountid"}
 _LINK_RE = re.compile(
-    r"(?i)(?:\b(?:https?|hxxps?|rtmps?|ftp|mailto|tel|javascript|data|vbscript|file):\S+"
+    r"(?i)(?:\b(?:https?|hxxps?|rtmps?|ftp|mailto|tel|javascript|data|vbscript|file|ws|wss|ssh|git|blob|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\S+"
     r"|//\S+|www\s*\.\s*\S+"
     r"|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/\S*)?"
     r"|\blocalhost(?::\d+)?(?:/\S*)?"
     r"|\bmagnet:\S+|\[[0-9a-f:]+\](?::\d+)?(?:/\S*)?"
     r"|\b\d{8,10}(?:/\S*)?"
     r"|\b[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,}(?:/\S*)?"
-    r"|[a-z0-9_-]+(?:\s*(?:\[\.\]|\(dot\)|\[dot\]|\{dot\}|\bdot\b|\.|%2e|\u3002|\u00b7)\s*"
-    r"[a-z0-9-]+)+(?:/\S*)?)")
+    r"|[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\s*(?:\[\.\]|\(dot\)|\[dot\]|\{dot\}|\bdot\b|\.+|%2e|\u3002|\u00b7|\u2024|\uff0e|\uff61|\u2022|\u30fb|\||\\)\s*"
+    r"[a-z0-9]+(?:-[a-z0-9]+)*)+(?:[/?#]\S*)?"
+    r"|[a-z0-9][a-z0-9-]{1,62}:\d{2,5}(?:/\S*)?"
+    r"|/(?:invite|join|reset|magic)/\S+)")
 _INVISIBLE = re.compile(
     "[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u034f\u061c\u180e\u2800\u3164\u115f\u1160\u17b4\u17b5\x00-\x08\x0b\x0c"
     "\x0e-\x1f\x7f]")
@@ -160,7 +176,7 @@ _INVISIBLE = re.compile(
 
 def _fold_text(text):
     s = text
-    for _ in range(8):
+    for _ in range(20):
         t = html.unescape(s)
         t = re.sub(r"%([0-9a-fA-F]{2})",
                    lambda m: chr(int(m.group(1), 16)), t)
@@ -172,6 +188,7 @@ def _fold_text(text):
     s = unicodedata.normalize("NFKC", s)
     s = "".join(_HOMOGLYPH.get(c, c) for c in s)
     s = _INVISIBLE.sub("", s)
+    s = "".join(c for c in s if unicodedata.category(c) != "So")
     s = "".join(c for c in unicodedata.normalize("NFKD", s)
                 if not unicodedata.combining(c)
                 and ord(c) not in (0x00AD, 0xFE0F)
@@ -199,14 +216,15 @@ def _refuse_secrets(obj, _depth=0, _budget=None):
         if len(obj) > 200:
             raise ValueError("payload object too large")
         for k, v in obj.items():
-            nk = _norm_key(_fold_text(str(k)[:10000]).translate(
+            nk = _norm_key(_fold_text(str(k)[:2000]).translate(
                 str.maketrans("@$", "as"))).rstrip("0123456789")
             nk = re.sub(r"[0-9]", "", nk.translate(str.maketrans("4301@$57", "aeoiasst")))
-            nk2 = re.sub(r"[0-9]", "", _norm_key(_fold_text(str(k)[:10000])))
+            nk2 = _norm_key(_fold_text(str(k)[:2000]))
+            nk3 = re.sub(r"[0-9]", "", nk2)
             if nk in _SECRET_KEYS or nk.rstrip("s") in _SECRET_KEYS or \
-                    nk2 in _SECRET_KEYS or \
+                    nk2 in _SECRET_KEYS or nk3 in _SECRET_KEYS or \
                     nk.endswith(("key", "pass", "auth")) or \
-                    any(m in nk or m in nk2 for m in _SECRET_MARKERS):
+                    any(m in nk or m in nk2 or m in nk3 for m in _SECRET_MARKERS):
                 raise ValueError(
                     "secret field refused (never send stream "
                     "keys/tokens to Devon)")
@@ -224,14 +242,17 @@ def _refuse_secrets(obj, _depth=0, _budget=None):
 _HEADER_RE = re.compile(
     r"(?i)\b(?:authorization|cookie|set-cookie)\b[^\n]*"
     r"|-{0,5}BEGIN [A-Z ]*PRIVATE KEY-{0,5}.*"
-    r"|\b\S+\s+is\s+(?:a|the|my|your)\s+(?:\w+\s+)?"
-    r"(?:password|passphrase|secret|token|pin|otp)\b"
-    r"|\S+\s*,\s*(?:my|the)\s+(?:password|passphrase|secret|token)\b"
-    r"|\S+\s*=\s*(?:password|passphrase|secret|token)\b"
-    r"|\b\S+\s+is\s+(?:my|the)\s+(?:password|passphrase|"
+    r"|\b\S{1,64}\s+is\s+(?:a|the|my|your)\s+(?:\w+\s+)?"
+    r"(?:password|passphrase|secret|token|pin|otp|codeword|csrf|xsrf|mfa)\b"
+    r"|\S{1,64}\s*,\s*(?:my|the)\s+(?:password|passphrase|secret|token)\b"
+    r"|\S{1,64}\s*=\s*(?:password|passphrase|secret|token)\b"
+    r"|\b\S{1,64}\s+is\s+(?:my|the)\s+(?:password|passphrase|"
     r"secret|token|pin|otp)\b"
-    r"|\S+\s+(?:is|-)\s+(?:my\s+|the\s+)?(?:password|passphrase|secret|token|pin|otp)\b.*"
-    r"|\S+\s*[:\(]\s*(?:password|passphrase|secret|token|pin|otp)\b.*")
+    r"|\S{1,64}\s+(?:is|-)\s+(?:my\s+|the\s+)?(?:password|passphrase|secret|token|pin|otp|codeword|csrf|xsrf|mfa)\b.*"
+    r"|\S{1,64}\s*[:\(]\s*(?:password|passphrase|secret|token|pin|otp|codeword|csrf|xsrf|mfa)\b.*"
+    r"|(?:\S{1,64}\s+){1,5}(?:is|was)\s+(?:my|the)\s+(?:password|passphrase|secret|token|codeword)\b.*"
+    r"|\S{1,64}\s+(?:password|passphrase|secret|token|codeword)\b.*"
+    r"|\S{1,64}\s*(?:—|--|=)\s*(?:my\s+|the\s+)?(?:password|passphrase|secret|token)\b.*")
 _BARE_RE = re.compile(
     r"\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}"
     r"|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}"
@@ -241,14 +262,14 @@ _BARE_RE = re.compile(
     r"|(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{8,}"
     r"|glpat-[A-Za-z0-9_-]{8,}|npm_[A-Za-z0-9]{16,}"
     r"|pypi-[A-Za-z0-9_-]{8,}|dop_v1_[A-Za-z0-9]{8,}"
-    r"|shpat_[A-Za-z0-9]{8,}|AIza[A-Za-z0-9_-]{16,}"
+    r"|shpat_[A-Za-z0-9]{8,}|AIza[A-Za-z0-9_-]{16,}|gh[opusr]_[A-Za-z0-9]{20,}|(?:ABIA|ACCA)[0-9A-Z]{16}|xai-[A-Za-z0-9_-]{8,}|hf_[A-Za-z0-9]{8,}|r8_[A-Za-z0-9]{8,}|gsk_[A-Za-z0-9_-]{8,}|EAAC[A-Za-z0-9]{8,}|[0-9a-fA-F]{64}|[0-9a-fA-F]{32}|[0-9a-fA-F]{40}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|\b\d{4} \d{6} \d{5}\b|\b\d{3} \d{2} \d{4}\b|(?i:\b[a-z]{2}\d{2}(?: ?[a-z0-9]{4}){3,7}(?: ?[a-z0-9]{1,3})?\b)|ecdsa-sha2-[a-z0-9]+\s+[A-Za-z0-9+/=]{20,}"
     r"|0x[0-9a-fA-F]{64}"
     r"|ssh-(?:ed25519|rsa|dss)\s+[A-Za-z0-9+/=]{20,}"
     r"|[Bb]asic\s+\S+|\b(?:\d[ -]?){15}\d\b|\b\d{3}-\d{2}-\d{4}\b|\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b)\b")
 
 
 _STRONG_RE = re.compile(
-    r"(?i)[\w-]*?(?:p[a4@][s5$][s5$][\s.\-+@#_/:]*w[o0]rd|pass[\s.\-+@#_/:]*phrase"
+    r"(?i)(?<![\w-])[\w-]{0,32}?(?:p[a4@][s5$][s5$][\s.\-+@#_/:]*w[o0]rd|pass[\s.\-+@#_/:]*phrase"
     r"|p[\s.\-_/]*a[\s.\-_/]*s[\s.\-_/]*s[\s.\-_/]*w[\s.\-_/]*o[\s.\-_/]*r[\s.\-_/]*d"
     r"|t[\s.\-_/]*o[\s.\-_/]*k[\s.\-_/]*e[\s.\-_/]*n"
     r"|s[\s.\-_/]*e[\s.\-_/]*c[\s.\-_/]*r[\s.\-_/]*e[\s.\-_/]*t"
@@ -262,25 +283,40 @@ _STRONG_RE = re.compile(
     r"|aws[\s_-]*secret[\s_-]*access[\s_-]*key"
     r"|(?:otp|totp|2fa|pin|auth|verification|login|security|backup)"
     r"[\s_-]*code|otp|totp|2fa|pin|credentials?|cookie|authorization"
-    r"|auth|bearer|key|code|signature|sig)"
+    r"|auth|bearer|key|code|signature|sig|codeword|csrf|xsrf|mfa|authenticator|verification|p[\s.\-_/]*a[\s.\-_/]*s[\s.\-_/]*s|s[\s.\-_/]*e[\s.\-_/]*c[\s.\-_/]*r[\s.\-_/]*e[\s.\-_/]*t|a[\s.\-_/]*p[\s.\-_/]*i[\s.\-_/]*k[\s.\-_/]*e[\s.\-_/]*y)"
     r"\w*(?:'s)?\b.*"
-    r"|\b\w*(?:key|pass|passwd|secret|token|auth|signature)\s*[:=].*"
+    r"|\b\w{0,32}(?:key|pass|passwd|secret|token|auth|signature|codeword|csrf)\s*[:=].*"
     r"|\b(?:sig|dsn|webhook|login)\s*[:=].*", re.S)
+_LABEL_RE = re.compile(
+    r"(?i)\b(?:private|api|access|refresh|stream|ingest|rtmp|obs|"
+    r"account|client[\s_-]*id|cert|vault|salt|hash|nonce|invite|"
+    r"license|activation|serial|confidential|encryption|master|"
+    r"username|reset|magic[\s_-]*link|two[\s_-]*factor|pw|creds?|"
+    r"pswd|contrasena|senha|parola|drowssap|nekot|terces|"
+    r"do[\s_-]*not[\s_-]*share)\b\s*(?:[:=]|->|is\b).*", re.S)
 _GENERIC_RE = re.compile(
     r"(?i)\b(?:key|code)\s*(?:is|:|=|->)\s*\S+.*", re.S)
-_EMAIL_RE = re.compile(r"\S+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_EMAIL_RE = re.compile(r"\S{1,64}@[A-Za-z0-9.-]{1,253}(?:\.[A-Za-z]{2,})?")
 
 
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
         return ""
-    s = _fold_text(text[:2000])[:2000]
+    s = _fold_text(text[:700])[:700]
     s = re.sub(r"(?is)<(script|style)\b[^>]*>.*?</\1\s*>", " ", s)
+    s = re.sub(r"(?is)<(script|style)\b[^>]*>.*", " ", s)
+    s = re.sub(r"\b(?:[a-z0-9][\s.\-_/+~]){2,}[a-z0-9]\b",
+               lambda m: re.sub(r"[\s.\-_/+~]", "", m.group(0)), s,
+               flags=re.I)
+    s = re.sub(r"(?i)\b\w+(?:_dot_|\|dot\|| d0t )\w+\b", "[link]", s)
+    s = re.sub(r"(?i)\bwww\s+\w+\s+(?:com|net|org|io|online)\b",
+               "[link]", s)
     s = re.sub(r"<[^>]{0,200}>", " ", s)
     s = re.sub(r"(?i)\bon\w+\s*=\s*\S+", " ", s)
     s = _HEADER_RE.sub("[redacted]", s)
     s = _BARE_RE.sub("[redacted]", s)
     s = _STRONG_RE.sub("[redacted]", s)
+    s = _LABEL_RE.sub("[redacted]", s)
     s = _GENERIC_RE.sub("[redacted]", s)
     s = _SECRET_RE.sub("[redacted]", s)
     s = " ".join(t[:200] for t in s.split(" "))
@@ -340,7 +376,12 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
         raise ValueError("image name has unsupported characters")
     _stem = re.sub(r"(?i)\.(png|jpe?g|webp|psd)$", "", name)
     if _STRONG_RE.search(name) or _LINK_RE.search(_stem) or \
-            _EMAIL_RE.search(name):
+            _EMAIL_RE.search(name) or _LABEL_RE.search(_stem + ": x") or \
+            set(re.split(r"[-_ ]", _stem.lower())) & {
+                "private", "session", "csrf", "nonce", "invite",
+                "license", "api", "access", "refresh", "ingest",
+                "rtmp", "stream", "obs", "twitch", "cert", "vault",
+                "hash", "salt", "codeword", "mfa", "xsrf"}:
         raise ValueError("image name looks secret/link-shaped")
     if not re.search(r"(?i)\.(png|jpe?g|webp|psd)$", name):
         raise ValueError("image must end .png/.jpg/.webp/.psd")
@@ -394,8 +435,10 @@ def expression_timeline(emotion="neutral", intensity=1.0,
     secs = _num(seconds, "seconds", 0.5, 30.0)
     brow, eye, mouth, curve, cheek, tilt = _EXPR[emotion]
     # deterministic blink schedule from seed: every ~2.4-4.4s
-    if isinstance(seed, str) and len(seed) > 200:
-        raise ValueError("seed too long")
+    if isinstance(seed, bool) or not isinstance(seed, (int, str)) or \
+            (isinstance(seed, str) and len(seed) > 200) or \
+            (isinstance(seed, int) and abs(seed) > 10**18):
+        raise ValueError("seed must be a short string or bounded int")
     digest = hashlib.sha256(
         ("%s|%s|%s" % (emotion, seed, secs)).encode()).digest()
     blinks, t, i = [], 0.8 + digest[0] / 255.0, 1
@@ -468,6 +511,8 @@ def lipsync_timeline(text="", rate=1.0):
                                        "EE": 0.4, "II": 0.35,
                                        "SIL": 0.0}.get(vis, 0.3)})
         t += dur
+    if not out:
+        raise ValueError("text has no speakable characters")
     return {"text": clean, "rate": rate, "seconds": round(t, 3),
             "visemes": out}
 
@@ -637,16 +682,17 @@ def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
 
 # ------------------------------------------------------------- scene plan
 def scene_plan(combo="desktop_companion", game="", overlay=True):
-    combo = str(combo or "").lower()
+    combo = re.sub(r"[\s-]+", "_", str(combo or "").strip().lower())
     if combo not in COMBOS:
         raise ValueError("combo must be one of " + "|".join(sorted(COMBOS)))
     projects = COMBOS[combo]
     by_name = {p[0]: p for p in PROJECTS}
     sources = [{"source": "avatar", "kind": "native-plan",
                 "facet": "expression_timeline+lipsync_timeline"}]
-    if game:
+    _game = _clean_text(game, 80) if isinstance(game, str) else ""
+    if _game:
         sources.append({"source": "game", "kind": "capture-plan",
-                        "title": _clean_text(game, 80),
+                        "title": _game,
                         "capture_started": False})
     if overlay is True:
         sources.append({"source": "audience_chat", "kind": "overlay-plan",
@@ -671,7 +717,9 @@ def avatar_action(action, payload=None):
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object")
     _refuse_secrets(payload)
-    action = re.sub(r"[\s.\-]+", "_", str(action or "").strip().lower())
+    action = re.sub(r"[^a-z0-9]+", "_",
+                    _fold_text(str(action or "")[:100]).strip().lower())
+    action = re.sub(r"_+", "_", action).strip("_")
     if action in ("status", ""):
         return avatar_status()
     if action == "catalog":
@@ -714,8 +762,24 @@ def avatar_action(action, payload=None):
                   "broadcast", "publish", "install", "export",
                   "upload", "record", "camera", "stream_now",
                   "start_stream", "broadcast_now", "download",
-                  "render", "clone_voice", "impersonate", "post") or \
-            action.startswith(("export_", "go_live_", "stream_")):
+                  "render", "clone_voice", "impersonate", "post",
+                  "live", "on_air", "air", "clone", "voice_clone",
+                  "execute", "eval", "shell", "websocket", "ingest",
+                  "transmit", "rtmp_push", "push_rtmp", "livestream",
+                  "live_stream", "recording", "capture", "impersonation",
+                  "deepfake", "tweet", "share", "go_public", "mic_on",
+                  "obs_start", "exporting", "exports", "downloads",
+                  "uploading", "installing", "rendering", "send",
+                  "push_stream", "camera_on") or \
+            action.startswith(("export_", "go_live_", "golive_",
+                               "stream_", "start_", "begin_",
+                               "publish_", "upload_", "download_",
+                               "install_", "run_", "open_",
+                               "clone_", "impersonate_", "post_",
+                               "send_", "fetch_", "connect_",
+                               "obs_", "broadcast_")) or \
+            action.endswith(("_now", "_obs", "_camera", "_video",
+                             "_chat", "_message", "_url")):
         raise ValueError(
             "refused: no external install, export, or broadcast "
             "runs from Devon; use scene/rig plan instead")
