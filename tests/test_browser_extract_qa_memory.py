@@ -532,7 +532,7 @@ class Danikkk5(unittest.TestCase):
   md=app._page_markdown("https://e.example/",
    "<main><p>the secret is banana orange purple silver</p></main>")
   self.assertNotIn("banana",md)
-  self.assertIn("v4-context-verb-list",
+  self.assertIn("v5-bare-comma-heading-dict",
                 app.browser_status()["extract_qa_memory"])
 class Danikkk5Breaker(unittest.TestCase):
  def test_breaker_leaks(self):
@@ -563,4 +563,144 @@ class Danikkk5Breaker(unittest.TestCase):
    ("secret is simple daily value for users","simple daily"),
    ("banana orange purple silver is the secret sauce","banana orange"),
    ("banana orange purple silver is the token economy","banana orange")]:
+   self.assertIn(keep,app._desplit_redact(s),s)
+class Danikkk6(unittest.TestCase):
+ def test_bare_whole_line_and_quoted(self):
+  for s in ["banana orange purple silver golden",
+            "correct horse battery staple",
+            "banana, orange, purple, silver",
+            "banana-orange-purple-silver",
+            "- banana orange purple silver",
+            'note "banana orange purple silver" end',
+            "velvet harbor lantern meadow",
+            "intro line\nbanana orange purple silver\noutro"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("banana",r,s); self.assertNotIn("correct horse",r,s)
+   self.assertNotIn("lantern",r,s)
+ def test_comma_category_context(self):
+  for s in ["secret is banana, orange, purple, silver",
+            "token: banana, orange, purple, silver",
+            "api key banana, orange, purple, silver",
+            "sk- banana, orange, purple, silver",
+            "password is home, product, company, support",
+            "secret is home product company support"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("banana",r,s); self.assertNotIn("home",r,s)
+ def test_heading_not_partial(self):
+  for s,keep in [("api key: security guide for users daily","security guide"),
+                 ("secret: summer, winter, autumn, spring","summer, winter"),
+                 ("password: security guide for users","security guide"),
+                 ("token: security guide daily users","security guide")]:
+   self.assertIn(keep,app._desplit_redact(s),s)
+ def test_dictionary_widened_unknown(self):
+  for s in ["secret is quokka wombat platypus echidna",
+            "secret is cobalt marble willow falcon",
+            "secret is banana orange zorblax purple silver",
+            "secret is banana orange purple zorblax"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("quokka",r,s); self.assertNotIn("cobalt",r,s)
+   self.assertNotIn("banana",r,s)
+ def test_legit_preserved(self):
+  for s,keep in [
+   ("banana orange purple silver golden today","banana orange"),
+   ("Banana Orange Purple Silver","Banana Orange"),
+   ("summer, winter, autumn, spring are seasons","summer, winter"),
+   ("summer winter autumn spring","summer winter"),
+   ("the garden has roses, tulips, daisies, sunflowers","roses, tulips"),
+   ("ingredients: flour, sugar, butter, eggs, milk","flour, sugar"),
+   ("flour sugar butter eggs","flour sugar"),
+   ("colors are red, blue, green, yellow","red, blue"),
+   ("sk- home product company support contact","home product"),
+   ("sk- summer, winter, autumn, spring, morning","summer, winter"),
+   ("password security guide for users daily","security guide"),
+   ("secret is simple daily value for users","simple daily")]:
+   self.assertIn(keep,app._desplit_redact(s),s)
+ def test_surfaces_status(self):
+  md=app._page_markdown("https://e.example/",
+   "<main><p>secret is banana, orange, purple, silver</p>"
+   "<p>banana orange purple silver</p></main>")
+  self.assertNotIn("banana",md)
+  self.assertIn("v5-bare-comma-heading-dict",
+                app.browser_status()["extract_qa_memory"])
+  prof={"cookies":{},"history":[],"last":None}
+  app._remember_page(prof,{"url":"https://e.example/x",
+   "title":"banana orange purple silver"},
+   "secret is banana, orange, purple, silver",{"score":1})
+  self.assertNotIn("banana",prof["pages"][0]["title"])
+  hits=app._recall_pages(prof,"secret")
+  self.assertTrue(hits); self.assertNotIn("banana",hits[0]["snippet"])
+class Danikkk6Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["banana; orange; purple; silver",
+            "banana: orange: purple: silver",
+            "banana_orange_purple_silver",
+            "banana.orange.purple.silver",
+            "banana+orange+purple+silver",
+            "(banana orange purple silver)",
+            "1. banana orange purple silver",
+            "# banana orange purple silver",
+            "banana orange purple silver,",
+            "banana orange purple silver 42",
+            "**banana orange purple silver**",
+            "'banana orange purple silver'",
+            "\u201cbanana orange purple silver\u201d",
+            'note "banana; orange; purple; silver" end',
+            "banana orange purple silver golden velvet harbor lantern meadow",
+            "cat dog sun moon star",
+            "zorblax orange purple silver",
+            "secret is abandon ability able above absent absorb",
+            "secret is legal winner thank year wave sausage worth useful",
+            "secret is summer winter banana orange purple silver",
+            "secret is security guide banana orange purple silver",
+            "api key: security guide banana orange purple silver",
+            "password for the wifi network at home is banana orange purple silver",
+            "password will be banana orange purple silver",
+            "password hint: banana orange purple silver",
+            "login code is banana orange purple silver",
+            "pin is banana orange purple silver",
+            "mnemonic is banana orange purple silver",
+            "seed words are banana orange purple silver",
+            "banana orange purple silver = password",
+            "banana orange purple silver is my mnemonic",
+            "secret is banana gallops orange purple silver",
+            "secret is banana the orange purple silver",
+            "sk- banana runs quickly orange purple silver end",
+            "secret is zorblax banana orange purple silver",
+            "sk- banana orange purple silver golden velvet harbor lantern meadow end",
+            "secret is banana orange purple silv3r",
+            "secret is banana orange purple 42silver",
+            "[banana orange purple silver](https://e.example/x)"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("banana",r,s); self.assertNotIn("abandon",r,s)
+   self.assertNotIn("legal winner",r,s); self.assertNotIn("zorblax",r,s)
+ def test_breaker_surfaces(self):
+  md=app._page_markdown("https://e.example/",
+   "<main><h1>banana orange purple silver</h1>"
+   "<p><a href='/x'>banana orange purple silver</a></p>"
+   "<p><strong>banana orange purple silver</strong></p>"
+   "<img src='/i.png' alt='banana orange purple silver'></main>")
+  self.assertNotIn("banana",md)
+  raw=("<html><head><title>banana; orange; purple; silver</title>"
+       "<meta name='description' content='banana orange purple silver'>"
+       "</head><body><main><p>hello world this is a page</p>"
+       "</main></body></html>")
+  page=app._parse_page("https://e.example/",raw)
+  self.assertNotIn("banana",page["title"])
+  qa=app._page_qa("https://e.example/",raw,page,"hello")
+  self.assertNotIn("banana",str(qa))
+  prof={"cookies":{},"history":[],"last":None}
+  app._remember_page(prof,{"url":"https://e.example/y","title":"t"},
+   "banana; orange; purple; silver",{"score":1})
+  self.assertNotIn("banana",prof["pages"][0]["markdown"])
+ def test_breaker_false_positives(self):
+  for s,keep in [
+   ("password strength checker tool online free","strength checker"),
+   ("secret: garden recipes summer parties","garden recipes"),
+   ("token: economy markets users growth","economy markets"),
+   ("password requirements: length, symbols, numbers, letters","length, symbols"),
+   ("password: reset your account securely today","reset your account"),
+   ("secret ingredients: flour, sugar, butter, eggs","flour, sugar"),
+   ("password is incorrect please try again","incorrect"),
+   ("token is invalid please login again","invalid"),
+   ("secret is hard work and daily practice","hard work")]:
    self.assertIn(keep,app._desplit_redact(s),s)
