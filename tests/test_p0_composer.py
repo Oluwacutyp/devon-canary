@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v7-futureclamp-fifohead-adoptguard2"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v8-busylabel-claimguard-ordclamp-capmerge"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -97,7 +97,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("compSeq===_compSeq", SRC)
         self.assertIn("function qPaint(fromInput,keepStored)", SRC)
         self.assertIn("devon-send-queue", SRC)
-        self.assertIn("_queuePush(msg)", send)
+        self.assertIn("_queuePush(msg,QUEUE_CAP)", send)
         self.assertIn("chat_id:_qChat||activeChat", send)
         self.assertIn('window.addEventListener("resize"', SRC)
         self.assertIn('normalize("NFC")', SRC)
@@ -139,7 +139,7 @@ class ComposerStatic(unittest.TestCase):
         send = extract("async function send(text", "let judgeBusy")
         self.assertIn("devon-send-queue-done", SRC)
         self.assertIn("function _queueMerge(raw)", SRC)
-        self.assertIn("function _queueRetry()", SRC)
+        self.assertIn("function _queueRetry(delay)", SRC)
         self.assertIn('navigator.locks.request("devon-send-queue"', SRC)
         self.assertIn("if(!text){", send)  # explicit composer duplicate queues
         self.assertIn("_idemMerge((Array.isArray(_st)?_st:[]).concat(_timeoutIdem))", SRC)
@@ -162,15 +162,30 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v7-futureclamp-fifohead-adoptguard2", SRC)
+        self.assertIn("v8-busylabel", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue[0];", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
         self.assertIn("_typedProtected(_nv,_nv)", SRC)
         self.assertIn("t:_qT})", SRC)
-        self.assertIn("if(!_queuePush(msg))", SRC)
+        self.assertIn("if(!_queuePush(msg,QUEUE_CAP))", SRC)
         self.assertIn("queued op needs text", SRC)
         self.assertIn("queued op_id too long", SRC)
+
+    def test_composer8_breaker_wiring(self):
+        send = extract("async function send(text", "let judgeBusy")
+        self.assertIn("v8-busylabel-claimguard-ordclamp-capmerge", SRC)
+        self.assertIn("function _queueRunning(x)", SRC)
+        self.assertIn("your edit was not saved", SRC)
+        self.assertIn("_queueRetry(5000)", send)
+        self.assertIn('id:"busy-"+idem', send)
+        self.assertIn("_inflightOther()", send)
+        self.assertIn("_queuePush(msg,QUEUE_CAP)", send)
+        self.assertIn("devon-send-queue-done-alt", SRC)
+        self.assertIn("queued op chat_id too long", SRC)
+        self.assertIn("queued op fields must be text", SRC)
+        self.assertIn("queued chat returned no reply", SRC)
+        self.assertIn("_offlineKeep", send)
 
 
 class ComposerHarness(unittest.TestCase):
@@ -273,6 +288,28 @@ class ComposerHarness(unittest.TestCase):
         maybeScroll("devon",NaN); assert.strictEqual(pill.hidden,true);
         chatPinned=true; pill.hidden=true; maybeScroll("devon",900);
         assert.strictEqual(pill.hidden,false);
+
+        // composer8: future ord clamped, dup id distinct, edit running refused
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"skewed",chat:"c1",t:Date.now()-3000,ord:Date.now()+31536000000,id:"s8"},
+          {msg:"normal",chat:"c1",t:Date.now()-2000,id:"n8"}]);
+        _queueMerge(); assert.strictEqual(sendQueue[0].msg,"skewed","c8-ord");
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"first job",chat:"c1",t:Date.now()-2000,id:"dup8"},
+          {msg:"second job",chat:"c1",t:Date.now()-1000,id:"dup8"}]);
+        _queueMerge(); assert.strictEqual(sendQueue.length,2,"c8-dupid");
+        // idem cap dead dropped before live
+        const _many=Array.from({length:41},(_,i)=>({msg:"m"+i,key:"K"+i,t:Date.now()-500000+i*1000,chat:"c1"}));
+        _many.push({msg:"deadmsg",key:"KD",t:Date.now()-1000,chat:"c1",dead:true});
+        const _merged=_idemMerge(_many);
+        assert.strictEqual(_merged.filter(x=>!x.dead).length,40,"c8-idemcap");
+        assert.strictEqual(_merged.length,40,"c8-idemcap2");
+        // afterDead yields to later different-key success
+        const _ad=_idemMerge([{msg:"Hey",key:"K2",t:Date.now()-2000,chat:"c1",afterDead:true},
+          {msg:"Hey",key:"K3",t:Date.now()-1000,chat:"c1",dead:true}]);
+        assert.strictEqual(_ad[0].key,"K3","c8-afterdead");
         // --- composer2 breaker regressions ---
         const reset=()=>{for(const k in store)delete store[k];
           _sentList=[];_lastSent={msg:"",t:0};_typedAt=0;_typedVal="";_typedOwn=false;
