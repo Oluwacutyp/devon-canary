@@ -764,3 +764,29 @@ class Breaker16(unittest.TestCase):
   self.assertTrue(app._GREET_RE.fullmatch("good morning!"))
   for s in ("time in lagos weather please","time in lagos tomorrow","time in lagos restaurants"):
    self.assertFalse(app._TIME_RE.fullmatch(s),s)
+
+class Greeting17(unittest.TestCase):
+ def test_greeting17(self):
+  for s,want in (("time in bendigo","Australia/Melbourne"),("time in cairns","Australia/Brisbane"),
+                 ("time in invercargill","Pacific/Auckland"),("time in syracuse","America/New_York"),
+                 ("time in cotonou","Africa/Porto-Novo"),("time in halifax nova scotia","America/Halifax"),
+                 ("time in st johns antigua","America/Antigua"),("whats the date","Africa/Lagos"),
+                 ("what is todays date","Africa/Lagos")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("bonjour"))
+  self.assertTrue(app._GREET_RE.fullmatch("guten tag"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("brief me"))
+  self.assertEqual(app._valid_tz("halifax nova scotia"),"America/Halifax")
+  self.assertEqual(app._valid_tz("lagos ghana"),"")
+
+class Breaker17(unittest.TestCase):
+    def test_breaker17(self):
+        for q,z in [("time in kyoto japan","Asia/Tokyo"),("time in kyoto, japan","Asia/Tokyo"),("time in east london","Africa/Johannesburg"),("time in lhr","Europe/London"),("time in los","Africa/Lagos"),("time in brighton","Europe/London"),("time in tromsø","Europe/Oslo")]:
+            self.assertIn(z,T(q),q)
+        self.assertIn("ambiguous",T("time in siberia")); self.assertIn("ambiguous",T("time in the pacific"))
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos traffic"))
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos schools"))
+        self.assertIsNotNone(g["_TIME_RE"].fullmatch("what are the times in lagos and paris"))
+        self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("recap today"))
+        self.assertEqual(g["_valid_tz"]("kyoto japan"),"Asia/Tokyo")

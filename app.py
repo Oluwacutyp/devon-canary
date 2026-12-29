@@ -3194,6 +3194,8 @@ _valid_tz_v13=_valid_tz
 def _valid_tz(tz):
     if isinstance(tz,str):
         _k=" ".join(tz.strip().lower().replace(","," ").split())
+        if _k in _NAMED_FIXED:
+            _mm=_NAMED_FIXED[_k]; return "UTC%+03d:%02d"%(_mm//60 if _mm>=0 else -((-_mm)//60),abs(_mm)%60)
         if _k in _QUALIFIED_SPACE: return _QUALIFIED_SPACE[_k]
         if tz.strip().lower() in _QUALIFIED: return _QUALIFIED[tz.strip().lower()]
     return _valid_tz_v13(tz)
@@ -3509,11 +3511,187 @@ def _valid_tz(tz):
         for _c16 in sorted(_TIME_CITIES, key=len, reverse=True):
             if _k.startswith(_c16+" "):
                 _r16=_k[len(_c16)+1:]
-                if _r16 in _QUAL16 and _r16 not in _HOME_Q.get(_c16,()) and _k not in _QUALIFIED_SPACE and not any((_r16==_ct or _r16.endswith(" "+_ct)) and _TIME_CITIES[_c16].lower().startswith(_ct+"/") for _ct in ("africa","asia","europe","oceania","america")):
+                if _r16 in _QUAL17 and _r16 not in _HOME_Q.get(_c16,()) and _k not in _QUALIFIED_SPACE and not any((_r16==_ct or _r16.endswith(" "+_ct)) and _TIME_CITIES[_c16].lower().startswith(_ct+"/") for _ct in ("africa","asia","europe","oceania","america")):
                     return ""
                 break
         return _valid_tz_v15(_k)
     return _valid_tz_v15(tz)
+# greeting v17: AU/NZ/US/Africa cities, qualified unsplit, date garble, hijack
+_TIME_CITIES.update({
+ "bendigo":"Australia/Melbourne","ballarat":"Australia/Melbourne","geelong":"Australia/Melbourne",
+ "wollongong":"Australia/Sydney","cairns":"Australia/Brisbane","townsville":"Australia/Brisbane",
+ "toowoomba":"Australia/Brisbane","sunshine coast":"Australia/Brisbane","gold coast":"Australia/Brisbane",
+ "newcastle":"Australia/Sydney","launceston":"Australia/Hobart","devonport":"Australia/Hobart",
+ "bunbury":"Australia/Perth","geraldton":"Australia/Perth","broome":"Australia/Perth",
+ "karratha":"Australia/Perth","port hedland":"Australia/Perth","kalgoorlie":"Australia/Perth",
+ "invercargill":"Pacific/Auckland","palmerston north":"Pacific/Auckland","napier":"Pacific/Auckland",
+ "hastings nz":"Pacific/Auckland","rotorua":"Pacific/Auckland","whangarei":"Pacific/Auckland",
+ "new plymouth":"Pacific/Auckland","nelson nz":"Pacific/Auckland","tauranga":"Pacific/Auckland",
+ "syracuse":"America/New_York","providence":"America/New_York","hartford":"America/New_York",
+ "new haven":"America/New_York","bridgeport":"America/New_York","stamford":"America/New_York",
+ "norfolk virginia":"America/New_York","virginia beach virginia":"America/New_York",
+ "richmond va":"America/New_York","rochester ny":"America/New_York","albany ny":"America/New_York",
+ "lexington kentucky":"America/Kentucky/Louisville","lexington ky":"America/Kentucky/Louisville",
+ "durham north carolina":"America/New_York","durham nc":"America/New_York","durham england":"Europe/London",
+ "worcester massachusetts":"America/New_York","worcester ma":"America/New_York","worcester england":"Europe/London",
+ "cotonou":"Africa/Porto-Novo","porto novo":"Africa/Porto-Novo","ulan bator":"Asia/Ulaanbaatar",
+ "ulanbaatar":"Asia/Ulaanbaatar","ulaanbaatar":"Asia/Ulaanbaatar","darkhan":"Asia/Ulaanbaatar",
+ "halifax nova scotia":"America/Halifax","st johns antigua":"America/Antigua",
+ "saint johns antigua":"America/Antigua","st john's antigua":"America/Antigua",
+ "antigua and barbuda":"America/Antigua","panama city panama":"America/Panama",
+ "panama city florida":"America/Chicago","panama city fl":"America/Chicago",
+ "windsor ontario":"America/Toronto","windsor england":"Europe/London","windsor canada":"America/Toronto",
+ "reading england":"Europe/London","reading pennsylvania":"America/New_York","reading pa":"America/New_York",
+ "toledo ohio":"America/New_York","leon mexico":"America/Mexico_City","leon spain":"Europe/Madrid",
+ "bangor northern ireland":"Europe/London","newport oregon":"America/Los_Angeles",
+ "newport rhode island":"America/New_York","petersburg virginia":"America/New_York",
+ "petersburg russia":"Europe/Moscow","saint petersburg russia":"Europe/Moscow",
+ "clinton iowa":"America/Chicago","clinton mississippi":"America/Chicago","clinton maryland":"America/New_York",
+ "aberdeen scotland":"Europe/London","aberdeen south dakota":"America/Chicago","aberdeen washington":"America/Los_Angeles",
+ "perth scotland":"Europe/London","perth australia":"Australia/Perth","perth ontario":"America/Toronto",
+ "sydney australia":"Australia/Sydney","sydney nova scotia":"America/Halifax","sydney canada":"America/Halifax",
+ "melbourne australia":"Australia/Melbourne","melbourne florida":"America/New_York",
+ "brisbane australia":"Australia/Brisbane","adelaide australia":"Australia/Adelaide",
+ "hobart australia":"Australia/Hobart","darwin australia":"Australia/Darwin",
+ "auckland new zealand":"Pacific/Auckland","wellington new zealand":"Pacific/Auckland",
+ "christchurch new zealand":"Pacific/Auckland","toronto canada":"America/Toronto",
+ "vancouver canada":"America/Vancouver","montreal canada":"America/Toronto","calgary canada":"America/Edmonton",
+ "edmonton canada":"America/Edmonton","ottawa canada":"America/Toronto","winnipeg canada":"America/Winnipeg",
+ "regina canada":"America/Regina","victoria canada":"America/Vancouver","victoria australia":"Australia/Melbourne",
+ "hamilton canada":"America/Toronto","hamilton bermuda":"Atlantic/Bermuda","hamilton new zealand":"Pacific/Auckland",
+ "kingston canada":"America/Toronto","kingston jamaica":"America/Jamaica","kingston norfolk island":"Pacific/Norfolk",
+ "cambridge canada":"America/Toronto","cambridge ontario":"America/Toronto","cambridge new zealand":"Pacific/Auckland",
+ "london ontario canada":"America/Toronto","paris ontario":"America/Toronto","dublin ireland":"Europe/Dublin",
+ "dublin ohio":"America/New_York","berlin germany":"Europe/Berlin","berlin new hampshire":"America/New_York",
+ "madrid spain":"Europe/Madrid","rome italy":"Europe/Rome","vienna austria":"Europe/Vienna",
+ "amsterdam netherlands":"Europe/Amsterdam","brussels belgium":"Europe/Brussels","zurich switzerland":"Europe/Zurich",
+ "stockholm sweden":"Europe/Stockholm","oslo norway":"Europe/Oslo","copenhagen denmark":"Europe/Copenhagen",
+ "helsinki finland":"Europe/Helsinki","dublin city":"Europe/Dublin","lisbon portugal":"Europe/Lisbon",
+ "athens greece":"Europe/Athens","istanbul turkey":"Europe/Istanbul","ankara turkey":"Europe/Istanbul",
+ "cairo egypt":"Africa/Cairo","nairobi kenya":"Africa/Nairobi","accra ghana":"Africa/Accra",
+ "lagos nigeria":"Africa/Lagos","abuja nigeria":"Africa/Lagos","johannesburg south africa":"Africa/Johannesburg",
+ "cape town south africa":"Africa/Johannesburg","durban south africa":"Africa/Johannesburg",
+ "addis ababa ethiopia":"Africa/Addis_Ababa","dar es salaam tanzania":"Africa/Dar_es_Salaam",
+ "kampala uganda":"Africa/Kampala","kigali rwanda":"Africa/Kigali","lusaka zambia":"Africa/Lusaka",
+ "harare zimbabwe":"Africa/Harare","maputo mozambique":"Africa/Maputo","windhoek namibia":"Africa/Windhoek",
+ "gaborone botswana":"Africa/Gaborone","luanda angola":"Africa/Luanda","kinshasa congo":"Africa/Kinshasa",
+ "brazzaville congo":"Africa/Brazzaville","dakar senegal":"Africa/Dakar","abidjan ivory coast":"Africa/Abidjan",
+ "abidjan cote d'ivoire":"Africa/Abidjan","bamako mali":"Africa/Bamako","ouagadougou burkina faso":"Africa/Ouagadougou",
+ "niamey niger":"Africa/Niamey","conakry guinea":"Africa/Conakry","freetown sierra leone":"Africa/Freetown",
+ "monrovia liberia":"Africa/Monrovia","lome togo":"Africa/Lome","cotonou benin":"Africa/Porto-Novo",
+ "antananarivo madagascar":"Indian/Antananarivo","port louis mauritius":"Indian/Mauritius",
+ "victoria seychelles":"Indian/Mahe","djibouti djibouti":"Africa/Djibouti","asmara eritrea":"Africa/Asmara",
+ "mogadishu somalia":"Africa/Mogadishu","juba south sudan":"Africa/Juba","khartoum sudan":"Africa/Khartoum",
+ "tripoli libya":"Africa/Tripoli","tunis tunisia":"Africa/Tunis","algiers algeria":"Africa/Algiers",
+ "rabat morocco":"Africa/Casablanca","casablanca morocco":"Africa/Casablanca",
+ "kathmandu nepal":"Asia/Kathmandu","colombo sri lanka":"Asia/Colombo","dhaka bangladesh":"Asia/Dhaka",
+ "yangon myanmar":"Asia/Yangon","vientiane laos":"Asia/Vientiane","phnom penh cambodia":"Asia/Phnom_Penh",
+ "hanoi vietnam":"Asia/Ho_Chi_Minh","kuala lumpur malaysia":"Asia/Kuala_Lumpur","jakarta indonesia":"Asia/Jakarta",
+ "dili timor leste":"Asia/Dili","port moresby papua new guinea":"Pacific/Port_Moresby","suva fiji":"Pacific/Fiji",
+ "noumea new caledonia":"Pacific/Noumea","apia samoa":"Pacific/Apia","nukualofa tonga":"Pacific/Tongatapu",
+ "tarawa kiribati":"Pacific/Tarawa","majuro marshall islands":"Pacific/Majuro","koror palau":"Pacific/Palau",
+ "saipan northern mariana islands":"Pacific/Saipan","almaty kazakhstan":"Asia/Almaty","astana kazakhstan":"Asia/Almaty",
+ "tashkent uzbekistan":"Asia/Tashkent","bishkek kyrgyzstan":"Asia/Bishkek","dushanbe tajikistan":"Asia/Dushanbe",
+ "ashgabat turkmenistan":"Asia/Ashgabat","baku azerbaijan":"Asia/Baku","tbilisi georgia":"Asia/Tbilisi",
+ "yerevan armenia":"Asia/Yerevan","minsk belarus":"Europe/Minsk","kyiv ukraine":"Europe/Kyiv",
+ "chisinau moldova":"Europe/Chisinau","bucharest romania":"Europe/Bucharest","sofia bulgaria":"Europe/Sofia",
+ "nicosia cyprus":"Asia/Nicosia","valletta malta":"Europe/Malta","reykjavik iceland":"Atlantic/Reykjavik",
+ "tallinn estonia":"Europe/Tallinn","riga latvia":"Europe/Riga","vilnius lithuania":"Europe/Vilnius",
+ "warsaw poland":"Europe/Warsaw","bratislava slovakia":"Europe/Bratislava","budapest hungary":"Europe/Budapest",
+ "ljubljana slovenia":"Europe/Ljubljana","sarajevo bosnia":"Europe/Sarajevo","podgorica montenegro":"Europe/Podgorica",
+ "skopje north macedonia":"Europe/Skopje","tirana albania":"Europe/Tirane","pristina kosovo":"Europe/Belgrade",
+ "quito ecuador":"America/Guayaquil","lima peru":"America/Lima","la paz bolivia":"America/La_Paz",
+ "asuncion paraguay":"America/Asuncion","montevideo uruguay":"America/Montevideo","bogota colombia":"America/Bogota",
+ "caracas venezuela":"America/Caracas","paramaribo suriname":"America/Paramaribo","cayenne french guiana":"America/Cayenne",
+ "managua nicaragua":"America/Managua","tegucigalpa honduras":"America/Tegucigalpa",
+ "san salvador el salvador":"America/El_Salvador","guatemala city guatemala":"America/Guatemala",
+ "belmopan belize":"America/Belize","havana cuba":"America/Havana","port au prince haiti":"America/Port-au-Prince",
+ "santo domingo dominican republic":"America/Santo_Domingo","nassau bahamas":"America/Nassau",
+ "bridgetown barbados":"America/Barbados","castries saint lucia":"America/St_Lucia","roseau dominica":"America/Dominica"})
+_HOME_Q.update({"bendigo":("victoria","australia"),"cairns":("queensland","australia"),
+ "invercargill":("southland","new zealand"),"syracuse":("new york",),"providence":("rhode island",),
+ "hartford":("connecticut",),"new haven":("connecticut",),"cotonou":("benin",),
+ "halifax":("nova scotia","canada"),"ulaanbaatar":("mongolia",)})
+_QUALIFIED_SPACE.update({"halifax nova scotia":"America/Halifax","st johns antigua":"America/Antigua",
+ "saint johns antigua":"America/Antigua","panama city panama":"America/Panama",
+ "panama city florida":"America/Chicago","lexington kentucky":"America/Kentucky/Louisville",
+ "durham north carolina":"America/New_York","durham england":"Europe/London",
+ "worcester massachusetts":"America/New_York","worcester england":"Europe/London"})
+for _c17,_qs17 in list(_HOME_Q.items()):
+    if _c17 in _TIME_CITIES:
+        for _q17 in _qs17:
+            _QUALIFIED_SPACE.setdefault(_c17+" "+_q17, _TIME_CITIES[_c17])
+_TZ_ABBREV.update({"wib":420,"wit":540,"wita":480,"sgt":480,"hkt":480,"pht":480,"wst17":480,
+ "myt":480,"bnt":480,"ict":420,"mmtt":390,"npt":345,"bst17":360,"aedt":660,"aest17":600,
+ "acdt":630,"awst17":480,"nzdt":780,"chst":600,"sst17":-660,"srt":-180,"fnt":-120,
+ "azot":-60,"cvt":-60,"sdt":-660,"taht":-600,"mart":-570,"akdt":-480,"pdt17":-420,
+ "mdt":-360,"cdt17":-300,"edt17":-240,"adt":-180,"ndt":-150,"wet":0,"west":60,
+ "eet":120,"ist17":120,"sast17":120,"msk17":180,"trt17":180,"gst17":240,"aft":270,
+ "irst":210,"azt17":240,"get17":240,"samara":240,"yeat":300,"omst17":360,"novt17":420,
+ "krat17":420,"irkt17":480,"yakt17":540,"vlat17":600,"magt17":660,"pett17":720})
+for _k17 in list(_TZ_ABBREV):
+    if _k17.endswith("17"): _TZ_ABBREV.pop(_k17)
+_TZ_ABBREV.update({"aedt":660,"acdt":630,"nzdt":780,"chst":600,"srt":-180,"fnt":-120,
+ "azot":-60,"cvt":-60,"taht":-600,"mart":-570,"akdt":-480,"mdt":-360,"adt":-180,
+ "ndt":-150,"wet":0,"west":60,"eet":120,"aft":270,"irst":210,"wib":420,"wit":540,
+ "wita":480,"sgt":480,"hkt":480,"pht":480,"myt":480,"bnt":480,"ict":420,"npt":345})
+_COUNTRY_Q.update(("benin","mongolia","southland","australia","new zealand","canada","panama",
+ "antigua","kentucky","rhode island","connecticut"))
+_QUAL17=set(_QUAL16)|{"benin","mongolia","australia","new zealand","canada","panama","antigua",
+ "southland","kentucky","rhode island","connecticut","south africa","ivory coast","sri lanka",
+ "bangladesh","myanmar","cambodia","vietnam","malaysia","indonesia","fiji","samoa","tonga",
+ "kazakhstan","uzbekistan","kyrgyzstan","tajikistan","turkmenistan","azerbaijan","armenia",
+ "belarus","ukraine","moldova","romania","bulgaria","cyprus","malta","iceland","estonia",
+ "latvia","lithuania","poland","slovakia","hungary","slovenia","montenegro","albania","kosovo",
+ "ecuador","peru","bolivia","paraguay","uruguay","colombia","venezuela","suriname","nicaragua",
+ "honduras","belize","haiti","bahamas","barbados","dominica","namibia","angola","senegal",
+ "mali","niger","guinea","liberia","togo","madagascar","mauritius","seychelles","eritrea",
+ "somalia","sudan","libya","tunisia","algeria","morocco","nepal","laos","turkey","egypt",
+ "kenya","ghana","ethiopia","tanzania","uganda","rwanda","zambia","zimbabwe","mozambique",
+ "botswana","croatia","serbia","czechia","germany","italy","austria","belgium","switzerland",
+ "sweden","norway","denmark","finland","portugal","greece","spain","france","ireland"}
+_valid_tz_v16=_valid_tz
+def _valid_tz(tz):
+    if isinstance(tz,str):
+        _k=" ".join(tz.strip().lower().replace(","," ").split())
+        _k=_k.replace("st. ","st ").replace("n'djamena","ndjamena").replace("d.c.","dc")
+        if _k in _TIME_CITIES: return _TIME_CITIES[_k]
+        if _k in _QUALIFIED_SPACE: return _QUALIFIED_SPACE[_k]
+        if _k in _AMBIG_PLACES: return ""
+        for _c17 in sorted(_TIME_CITIES, key=len, reverse=True):
+            if _k.startswith(_c17+" "):
+                _r17=_k[len(_c17)+1:]
+                if _r17 in _QUAL17 and _r17 not in _HOME_Q.get(_c17,()) and _k not in _QUALIFIED_SPACE:
+                    return ""
+                break
+        return _valid_tz_v16(_k)
+    return _valid_tz_v16(tz)
+# greeting v17 breaker17 incorporation: places/qualified/pole/airport codes, ambig regions, hijack topics
+_TIME_CITIES.update({'east london': 'Africa/Johannesburg', 'greater manchester': 'Europe/London', 'moscow idaho': 'America/Los_Angeles', 'vancouver washington': 'America/Los_Angeles', 'kyoto japan': 'Asia/Tokyo', 'osaka japan': 'Asia/Tokyo', 'busan south korea': 'Asia/Seoul', 'busan korea': 'Asia/Seoul', 'chengdu china': 'Asia/Shanghai', 'kiev ukraine': 'Europe/Kyiv', 'bern switzerland': 'Europe/Zurich', 'sarajevo bosnia and herzegovina': 'Europe/Sarajevo', 'kuwait city kuwait': 'Asia/Kuwait', 'muscat oman': 'Asia/Muscat', 'abu dhabi uae': 'Asia/Dubai', 'abu dhabi united arab emirates': 'Asia/Dubai', 'beirut lebanon': 'Asia/Beirut', 'amman jordan': 'Asia/Amman', 'damascus syria': 'Asia/Damascus', 'kabul afghanistan': 'Asia/Kabul', 'islamabad pakistan': 'Asia/Karachi', 'bandar seri begawan brunei': 'Asia/Brunei', 'dili east timor': 'Asia/Dili', 'palikir micronesia': 'Pacific/Pohnpei', 'yaren nauru': 'Pacific/Nauru', 'funafuti tuvalu': 'Pacific/Funafuti', 'port vila vanuatu': 'Pacific/Efate', 'honiara solomon islands': 'Pacific/Guadalcanal', 'papeete tahiti': 'Pacific/Tahiti', 'papeete french polynesia': 'Pacific/Tahiti', 'whitehorse yukon': 'America/Whitehorse', 'yellowknife northwest territories': 'America/Yellowknife', 'iqaluit nunavut': 'America/Iqaluit', 'charlottetown prince edward island': 'America/Halifax', 'fredericton new brunswick': 'America/Moncton', 'regina saskatchewan': 'America/Regina', 'winnipeg manitoba': 'America/Winnipeg', 'quebec city quebec': 'America/Toronto', 'calgary alberta': 'America/Edmonton', 'lubbock texas': 'America/Chicago', 'wilmington delaware': 'America/New_York', 'dayton ohio': 'America/New_York', 'lansing michigan': 'America/Detroit', 'des moines iowa': 'America/Chicago', 'cedar rapids iowa': 'America/Chicago', 'fargo north dakota': 'America/Chicago', 'sioux falls south dakota': 'America/Chicago', 'rapid city south dakota': 'America/Denver', 'billings montana': 'America/Denver', 'missoula montana': 'America/Denver', 'cheyenne wyoming': 'America/Denver', 'provo utah': 'America/Denver', 'mongolia time zone': 'Asia/Ulaanbaatar', 'dome fuji station': 'UTC+03:00', 'novolazarevskaya station': 'UTC+03:00', 'esperanza base': 'UTC-03:00', 'marambio base': 'UTC-03:00', 'carlini base': 'UTC-03:00', 'orcadas base': 'UTC-03:00', 'san martin base': 'UTC-03:00', 'belgrano ii base': 'UTC-03:00', 'petrel base': 'UTC-03:00', 'ferraz station': 'UTC-03:00', 'artigas base': 'UTC-03:00', 'amundsen-scott south pole station': 'Pacific/Auckland', 'the south pole': 'Pacific/Auckland', 'dome fuji antarctica': 'UTC+03:00', 'concordia antarctica': 'UTC+08:00', 'neumayer antarctica': 'UTC+03:00', 'mirny antarctica': 'UTC+05:00', 'progress antarctica': 'UTC+05:00', 'bharati antarctica': 'UTC+05:30', 'maitri antarctica': 'UTC+05:30', 'zhongshan antarctica': 'UTC+08:00', 'great wall antarctica': 'UTC-03:00', 'king sejong antarctica': 'UTC-03:00', 'jang bogo antarctica': 'Pacific/Auckland', 'scott base antarctica': 'Pacific/Auckland', 'barentsburg': 'Europe/Oslo', 'ny-alesund': 'Europe/Oslo', 'pituffik': 'America/Thule', 'ilulissat': 'America/Nuuk', 'hammerfest': 'Europe/Oslo', 'kirkenes': 'Europe/Oslo', 'tiksi': 'Asia/Yakutsk', 'pevek': 'Asia/Anadyr', 'utqiagvik': 'America/Anchorage', 'barrow alaska': 'America/Anchorage', 'nome alaska': 'America/Nome', 'kotzebue': 'America/Nome', 'tuktoyaktuk': 'America/Inuvik', 'churchill manitoba': 'America/Winnipeg', 'resolute nunavut': 'America/Resolute', 'alert nunavut': 'America/Iqaluit', 'eureka nunavut': 'America/Iqaluit', 'grise fiord': 'America/Iqaluit', 'pond inlet': 'America/Iqaluit', 'visakhapatnam': 'Asia/Kolkata', 'changchun': 'Asia/Shanghai', 'nanning': 'Asia/Shanghai', 'guiyang': 'Asia/Shanghai', 'lanzhou': 'Asia/Shanghai', 'lhasa': 'Asia/Shanghai', 'hohhot': 'Asia/Shanghai', 'taiyuan': 'Asia/Shanghai', 'shijiazhuang': 'Asia/Shanghai', 'hefei': 'Asia/Shanghai', 'nanchang': 'Asia/Shanghai', 'haikou': 'Asia/Shanghai', 'sanya': 'Asia/Shanghai', 'batam': 'Asia/Jakarta', 'balikpapan': 'Asia/Makassar', 'manado': 'Asia/Makassar', 'ambon': 'Asia/Jayapura', 'kupang': 'Asia/Makassar', 'banjarmasin': 'Asia/Makassar', 'iloilo': 'Asia/Manila', 'bacolod': 'Asia/Manila', 'cagayan de oro': 'Asia/Manila', 'zamboanga': 'Asia/Manila', 'hue': 'Asia/Ho_Chi_Minh', 'nha trang': 'Asia/Ho_Chi_Minh', 'hat yai': 'Asia/Bangkok', 'khon kaen': 'Asia/Bangkok', 'battambang': 'Asia/Phnom_Penh', 'george town': 'Asia/Kuala_Lumpur', 'ipoh': 'Asia/Kuala_Lumpur', 'kota kinabalu': 'Asia/Kuching', 'miri': 'Asia/Kuching', 'faro': 'Europe/Lisbon', 'coimbra': 'Europe/Lisbon', 'braga': 'Europe/Lisbon', 'bilbao': 'Europe/Madrid', 'zaragoza': 'Europe/Madrid', 'malaga': 'Europe/Madrid', 'alicante': 'Europe/Madrid', 'palma': 'Europe/Madrid', 'santa cruz de tenerife': 'Atlantic/Canary', 'toulouse': 'Europe/Paris', 'nantes': 'Europe/Paris', 'strasbourg': 'Europe/Paris', 'bordeaux': 'Europe/Paris', 'lille': 'Europe/Paris', 'nice': 'Europe/Paris', 'montpellier': 'Europe/Paris', 'grenoble': 'Europe/Paris', 'stuttgart': 'Europe/Berlin', 'dusseldorf': 'Europe/Berlin', 'dortmund': 'Europe/Berlin', 'essen': 'Europe/Berlin', 'leipzig': 'Europe/Berlin', 'bremen': 'Europe/Berlin', 'dresden': 'Europe/Berlin', 'hanover': 'Europe/Berlin', 'hannover': 'Europe/Berlin', 'nuremberg': 'Europe/Berlin', 'nurnberg': 'Europe/Berlin', 'napoli': 'Europe/Rome', 'torino': 'Europe/Rome', 'palermo': 'Europe/Rome', 'genoa': 'Europe/Rome', 'genova': 'Europe/Rome', 'bologna': 'Europe/Rome', 'firenze': 'Europe/Rome', 'venezia': 'Europe/Rome', 'verona': 'Europe/Rome', 'catania': 'Europe/Rome', 'bari': 'Europe/Rome', 'den haag': 'Europe/Amsterdam', 'utrecht': 'Europe/Amsterdam', 'eindhoven': 'Europe/Amsterdam', 'groningen': 'Europe/Amsterdam', 'ghent': 'Europe/Brussels', 'bruges': 'Europe/Brussels', 'liege': 'Europe/Brussels', 'lausanne': 'Europe/Zurich', 'lucerne': 'Europe/Zurich', 'graz': 'Europe/Vienna', 'linz': 'Europe/Vienna', 'salzburg': 'Europe/Vienna', 'innsbruck': 'Europe/Vienna', 'malmo': 'Europe/Stockholm', 'uppsala': 'Europe/Stockholm', 'vasteras': 'Europe/Stockholm', 'orebro': 'Europe/Stockholm', 'linkoping': 'Europe/Stockholm', 'helsingborg': 'Europe/Stockholm', 'bergen': 'Europe/Oslo', 'trondheim': 'Europe/Oslo', 'stavanger': 'Europe/Oslo', 'kristiansand': 'Europe/Oslo', 'drammen': 'Europe/Oslo', 'aarhus': 'Europe/Copenhagen', 'odense': 'Europe/Copenhagen', 'aalborg': 'Europe/Copenhagen', 'esbjerg': 'Europe/Copenhagen', 'tampere': 'Europe/Helsinki', 'turku': 'Europe/Helsinki', 'oulu': 'Europe/Helsinki', 'jyvaskyla': 'Europe/Helsinki', 'lahti': 'Europe/Helsinki', 'kuopio': 'Europe/Helsinki', 'akureyri': 'Atlantic/Reykjavik', 'sunderland': 'Europe/London', 'brighton': 'Europe/London', 'plymouth': 'Europe/London', 'southampton': 'Europe/London', 'portsmouth': 'Europe/London', 'exeter': 'Europe/London', 'norwich': 'Europe/London', 'bath': 'Europe/London', 'chester': 'Europe/London', 'durham': 'Europe/London', 'lancaster': 'Europe/London', 'peterborough': 'Europe/London', 'milton keynes': 'Europe/London', 'northampton': 'Europe/London', 'luton': 'Europe/London', 'swindon': 'Europe/London', 'bournemouth': 'Europe/London', 'southend': 'Europe/London', 'middlesbrough': 'Europe/London', 'wolverhampton': 'Europe/London', 'stoke-on-trent': 'Europe/London', 'derby': 'Europe/London', 'blackpool': 'Europe/London', 'bolton': 'Europe/London', 'stockport': 'Europe/London', 'oldham': 'Europe/London', 'rochdale': 'Europe/London', 'salford': 'Europe/London', 'wigan': 'Europe/London', 'doncaster': 'Europe/London', 'rotherham': 'Europe/London', 'barnsley': 'Europe/London', 'wakefield': 'Europe/London', 'huddersfield': 'Europe/London', 'blackburn': 'Europe/London', 'preston': 'Europe/London', 'burnley': 'Europe/London', 'carlisle': 'Europe/London', 'gloucester': 'Europe/London', 'cheltenham': 'Europe/London', 'krasnodar': 'Europe/Moscow', 'odessa': 'Europe/Kyiv', 'oskemen': 'Asia/Almaty', 'mississauga': 'America/Toronto', 'brampton': 'America/Toronto', 'markham': 'America/Toronto', 'vaughan': 'America/Toronto', 'oshawa': 'America/Toronto', 'whitby': 'America/Toronto', 'sault ste marie': 'America/Toronto', 'peterborough ontario': 'America/Toronto', 'laval': 'America/Toronto', 'gatineau': 'America/Toronto', 'longueuil': 'America/Toronto', 'levis quebec': 'America/Toronto', 'surrey bc': 'America/Vancouver', 'burnaby': 'America/Vancouver', 'abbotsford': 'America/Vancouver', 'coquitlam': 'America/Vancouver', 'langley bc': 'America/Vancouver', 'delta bc': 'America/Vancouver', 'chilliwack': 'America/Vancouver', 'vernon bc': 'America/Vancouver', 'penticton': 'America/Vancouver', 'campbell river': 'America/Vancouver', 'cranbrook': 'America/Edmonton', 'fort st john': 'America/Dawson_Creek', 'terrace bc': 'America/Vancouver', 'prince rupert': 'America/Vancouver', 'squamish': 'America/Vancouver', 'st albert': 'America/Edmonton', 'grande prairie': 'America/Edmonton', 'airdrie': 'America/Edmonton', 'spruce grove': 'America/Edmonton', 'leduc': 'America/Edmonton', 'fort mcmurray': 'America/Edmonton', 'camrose': 'America/Edmonton', 'jasper alberta': 'America/Edmonton', 'prince albert': 'America/Regina', 'yorkton': 'America/Regina', 'north battleford': 'America/Regina', 'estevan': 'America/Regina', 'weyburn': 'America/Regina', 'brandon manitoba': 'America/Winnipeg', 'steinbach': 'America/Winnipeg', 'thompson manitoba': 'America/Winnipeg', 'portage la prairie': 'America/Winnipeg', 'winkler': 'America/Winnipeg', 'selkirk manitoba': 'America/Winnipeg', 'dauphin manitoba': 'America/Winnipeg', 'morden': 'America/Winnipeg', 'the pas': 'America/Winnipeg', 'flin flon': 'America/Winnipeg', 'dieppe new brunswick': 'America/Moncton', 'miramichi': 'America/Moncton', 'edmundston': 'America/Moncton', 'bathurst new brunswick': 'America/Moncton', 'campbellton': 'America/Moncton', 'dartmouth nova scotia': 'America/Halifax', 'truro': 'America/Halifax', 'new glasgow': 'America/Halifax', 'kentville': 'America/Halifax', 'amherst nova scotia': 'America/Halifax', 'bridgewater nova scotia': 'America/Halifax', 'yarmouth nova scotia': 'America/Halifax', 'summerside': 'America/Halifax', 'stratford pei': 'America/Halifax', 'mount pearl': 'America/St_Johns', 'conception bay south': 'America/St_Johns', 'paradise newfoundland': 'America/St_Johns', 'grand falls-windsor': 'America/St_Johns', 'gander': 'America/St_Johns', 'bay roberts': 'America/St_Johns', 'happy valley-goose bay': 'America/Goose_Bay', 'stephenville': 'America/St_Johns', 'clarenville': 'America/St_Johns', 'deer lake newfoundland': 'America/St_Johns', 'torbay': 'America/St_Johns', 'marystown': 'America/St_Johns', 'bonavista': 'America/St_Johns', 'carbonear': 'America/St_Johns', 'pmdt': 'UTC-02:00', 'lhr': 'Europe/London', 'jfk': 'America/New_York', 'lax': 'America/Los_Angeles', 'sfo': 'America/Los_Angeles', 'ord': 'America/Chicago', 'dfw': 'America/Chicago', 'atl': 'America/New_York', 'mia': 'America/New_York', 'bos': 'America/New_York', 'iad': 'America/New_York', 'sea': 'America/Los_Angeles', 'den': 'America/Denver', 'phx': 'America/Phoenix', 'las': 'America/Los_Angeles', 'yyz': 'America/Toronto', 'yvr': 'America/Vancouver', 'yyc': 'America/Edmonton', 'yul': 'America/Toronto', 'cdg': 'Europe/Paris', 'fra': 'Europe/Berlin', 'ams': 'Europe/Amsterdam', 'mad': 'Europe/Madrid', 'fco': 'Europe/Rome', 'zrh': 'Europe/Zurich', 'vie': 'Europe/Vienna', 'cph': 'Europe/Copenhagen', 'arn': 'Europe/Stockholm', 'osl': 'Europe/Oslo', 'hel': 'Europe/Helsinki', 'dub': 'Europe/Dublin', 'lis': 'Europe/Lisbon', 'ath': 'Europe/Athens', 'dxb': 'Asia/Dubai', 'doh': 'Asia/Qatar', 'sin': 'Asia/Singapore', 'hkg': 'Asia/Hong_Kong', 'hnd': 'Asia/Tokyo', 'icn': 'Asia/Seoul', 'pvg': 'Asia/Shanghai', 'pek': 'Asia/Shanghai', 'del': 'Asia/Kolkata', 'bom': 'Asia/Kolkata', 'blr': 'Asia/Kolkata', 'bkk': 'Asia/Bangkok', 'kul': 'Asia/Kuala_Lumpur', 'cgk': 'Asia/Jakarta', 'mnl': 'Asia/Manila', 'syd': 'Australia/Sydney', 'mel': 'Australia/Melbourne', 'bne': 'Australia/Brisbane', 'per': 'Australia/Perth', 'adl': 'Australia/Adelaide', 'akl': 'Pacific/Auckland', 'wlg': 'Pacific/Auckland', 'chc': 'Pacific/Auckland', 'los': 'Africa/Lagos', 'abv': 'Africa/Lagos', 'acc': 'Africa/Accra', 'nbo': 'Africa/Nairobi', 'jnb': 'Africa/Johannesburg', 'cpt': 'Africa/Johannesburg', 'cai': 'Africa/Cairo', 'add': 'Africa/Addis_Ababa', 'dar': 'Africa/Dar_es_Salaam', 'ebb': 'Africa/Kampala', 'dkr': 'Africa/Dakar', 'abj': 'Africa/Abidjan', 'cmn': 'Africa/Casablanca', 'alg': 'Africa/Algiers', 'tun': 'Africa/Tunis', 'mex': 'America/Mexico_City', 'cun': 'America/Cancun', 'pty': 'America/Panama', 'sjo': 'America/Costa_Rica', 'gua': 'America/Guatemala', 'hav': 'America/Havana', 'sdq': 'America/Santo_Domingo', 'sju': 'America/Puerto_Rico', 'nas': 'America/Nassau', 'kin': 'America/Jamaica', 'pos': 'America/Port_of_Spain', 'bgi': 'America/Barbados', 'bog': 'America/Bogota', 'uio': 'America/Guayaquil', 'lim': 'America/Lima', 'scl': 'America/Santiago', 'eze': 'America/Argentina/Buenos_Aires', 'asu': 'America/Asuncion', 'mvd': 'America/Montevideo', 'gru': 'America/Sao_Paulo', 'gig': 'America/Sao_Paulo', 'bsb': 'America/Sao_Paulo', 'ssa': 'America/Bahia', 'for': 'America/Fortaleza', 'rec': 'America/Recife', 'mao': 'America/Manaus', 'bel': 'America/Belem', 'poa': 'America/Sao_Paulo', 'nuku alofa': 'Pacific/Tongatapu', 'nukualofa': 'Pacific/Tongatapu', 'xi an': 'Asia/Shanghai', 'xian': 'Asia/Shanghai', 'tromso': 'Europe/Oslo', 'gothenburg': 'Europe/Stockholm', 'goteborg': 'Europe/Stockholm', 'koln': 'Europe/Berlin', 'wroclaw': 'Europe/Warsaw', 'lodz': 'Europe/Warsaw', 'gqeberha': 'Africa/Johannesburg', 'tot': 'Pacific/Tongatapu', 'pmst': 'America/Miquelon', 'egt': 'America/Scoresbysund'})
+_AMBIG17={'sahara', 'northwest territories', 'indian ocean', 'north pole', 'arctic', 'pacific', 'saskatchewan', 'himalayas', 'alps', 'siberia', 'patagonia', 'atlantic'}
+_TIME_CITIES.pop('saskatchewan',None); _TIME_CITIES.pop('northwest territories',None)
+_QUAL17.update({'east london': 'Africa/Johannesburg', 'greater manchester': 'Europe/London', 'moscow idaho': 'America/Los_Angeles', 'vancouver washington': 'America/Los_Angeles', 'kyoto japan': 'Asia/Tokyo', 'osaka japan': 'Asia/Tokyo', 'busan south korea': 'Asia/Seoul', 'busan korea': 'Asia/Seoul', 'chengdu china': 'Asia/Shanghai', 'kiev ukraine': 'Europe/Kyiv', 'bern switzerland': 'Europe/Zurich', 'sarajevo bosnia and herzegovina': 'Europe/Sarajevo', 'kuwait city kuwait': 'Asia/Kuwait', 'muscat oman': 'Asia/Muscat', 'abu dhabi uae': 'Asia/Dubai', 'abu dhabi united arab emirates': 'Asia/Dubai', 'beirut lebanon': 'Asia/Beirut', 'amman jordan': 'Asia/Amman', 'damascus syria': 'Asia/Damascus', 'kabul afghanistan': 'Asia/Kabul', 'islamabad pakistan': 'Asia/Karachi', 'bandar seri begawan brunei': 'Asia/Brunei', 'dili east timor': 'Asia/Dili', 'palikir micronesia': 'Pacific/Pohnpei', 'yaren nauru': 'Pacific/Nauru', 'funafuti tuvalu': 'Pacific/Funafuti', 'port vila vanuatu': 'Pacific/Efate', 'honiara solomon islands': 'Pacific/Guadalcanal', 'papeete tahiti': 'Pacific/Tahiti', 'papeete french polynesia': 'Pacific/Tahiti', 'whitehorse yukon': 'America/Whitehorse', 'yellowknife northwest territories': 'America/Yellowknife', 'iqaluit nunavut': 'America/Iqaluit', 'charlottetown prince edward island': 'America/Halifax', 'fredericton new brunswick': 'America/Moncton', 'regina saskatchewan': 'America/Regina', 'winnipeg manitoba': 'America/Winnipeg', 'quebec city quebec': 'America/Toronto', 'calgary alberta': 'America/Edmonton', 'lubbock texas': 'America/Chicago', 'wilmington delaware': 'America/New_York', 'dayton ohio': 'America/New_York', 'lansing michigan': 'America/Detroit', 'des moines iowa': 'America/Chicago', 'cedar rapids iowa': 'America/Chicago', 'fargo north dakota': 'America/Chicago', 'sioux falls south dakota': 'America/Chicago', 'rapid city south dakota': 'America/Denver', 'billings montana': 'America/Denver', 'missoula montana': 'America/Denver', 'cheyenne wyoming': 'America/Denver', 'provo utah': 'America/Denver', 'mongolia time zone': 'Asia/Ulaanbaatar', 'dome fuji station': 'UTC+03:00', 'novolazarevskaya station': 'UTC+03:00', 'esperanza base': 'UTC-03:00', 'marambio base': 'UTC-03:00', 'carlini base': 'UTC-03:00', 'orcadas base': 'UTC-03:00', 'san martin base': 'UTC-03:00', 'belgrano ii base': 'UTC-03:00', 'petrel base': 'UTC-03:00', 'ferraz station': 'UTC-03:00', 'artigas base': 'UTC-03:00', 'amundsen-scott south pole station': 'Pacific/Auckland', 'the south pole': 'Pacific/Auckland', 'dome fuji antarctica': 'UTC+03:00', 'concordia antarctica': 'UTC+08:00', 'neumayer antarctica': 'UTC+03:00', 'mirny antarctica': 'UTC+05:00', 'progress antarctica': 'UTC+05:00', 'bharati antarctica': 'UTC+05:30', 'maitri antarctica': 'UTC+05:30', 'zhongshan antarctica': 'UTC+08:00', 'great wall antarctica': 'UTC-03:00', 'king sejong antarctica': 'UTC-03:00', 'jang bogo antarctica': 'Pacific/Auckland', 'scott base antarctica': 'Pacific/Auckland', 'barrow alaska': 'America/Anchorage', 'nome alaska': 'America/Nome', 'churchill manitoba': 'America/Winnipeg', 'resolute nunavut': 'America/Resolute', 'alert nunavut': 'America/Iqaluit', 'eureka nunavut': 'America/Iqaluit', 'grise fiord': 'America/Iqaluit', 'pond inlet': 'America/Iqaluit', 'cagayan de oro': 'Asia/Manila', 'nha trang': 'Asia/Ho_Chi_Minh', 'hat yai': 'Asia/Bangkok', 'khon kaen': 'Asia/Bangkok', 'george town': 'Asia/Kuala_Lumpur', 'kota kinabalu': 'Asia/Kuching', 'santa cruz de tenerife': 'Atlantic/Canary', 'den haag': 'Europe/Amsterdam', 'milton keynes': 'Europe/London', 'sault ste marie': 'America/Toronto', 'peterborough ontario': 'America/Toronto', 'levis quebec': 'America/Toronto', 'surrey bc': 'America/Vancouver', 'langley bc': 'America/Vancouver', 'delta bc': 'America/Vancouver', 'vernon bc': 'America/Vancouver', 'campbell river': 'America/Vancouver', 'fort st john': 'America/Dawson_Creek', 'terrace bc': 'America/Vancouver', 'prince rupert': 'America/Vancouver', 'st albert': 'America/Edmonton', 'grande prairie': 'America/Edmonton', 'spruce grove': 'America/Edmonton', 'fort mcmurray': 'America/Edmonton', 'jasper alberta': 'America/Edmonton', 'prince albert': 'America/Regina', 'north battleford': 'America/Regina', 'brandon manitoba': 'America/Winnipeg', 'thompson manitoba': 'America/Winnipeg', 'portage la prairie': 'America/Winnipeg', 'selkirk manitoba': 'America/Winnipeg', 'dauphin manitoba': 'America/Winnipeg', 'the pas': 'America/Winnipeg', 'flin flon': 'America/Winnipeg', 'dieppe new brunswick': 'America/Moncton', 'bathurst new brunswick': 'America/Moncton', 'dartmouth nova scotia': 'America/Halifax', 'new glasgow': 'America/Halifax', 'amherst nova scotia': 'America/Halifax', 'bridgewater nova scotia': 'America/Halifax', 'yarmouth nova scotia': 'America/Halifax', 'stratford pei': 'America/Halifax', 'mount pearl': 'America/St_Johns', 'conception bay south': 'America/St_Johns', 'paradise newfoundland': 'America/St_Johns', 'grand falls-windsor': 'America/St_Johns', 'bay roberts': 'America/St_Johns', 'happy valley-goose bay': 'America/Goose_Bay', 'deer lake newfoundland': 'America/St_Johns', 'nuku alofa': 'Pacific/Tongatapu', 'xi an': 'Asia/Shanghai'})
+
+_valid_tz17b=_valid_tz
+def _valid_tz(tz):
+    if isinstance(tz,str):
+        import unicodedata as _u
+        _k="".join(c for c in _u.normalize("NFKD",tz.strip().lower()) if not _u.combining(c)).replace("ø","o").replace("ł","l").replace("'"," ")
+        _k=re.sub(r"\s+"," ",_k).strip().strip(",")
+        if _k in _AMBIG17: return ""
+        if _k in _TIME_CITIES: return _TIME_CITIES[_k]
+        _k2=_k.replace(", "," ")
+        if _k2 in _TIME_CITIES: return _TIME_CITIES[_k2]
+    return _valid_tz17b(tz)
+
+# breaker17 fixed-offset stations via _NAMED_FIXED, ambig regions
+for _k,_v in list(_TIME_CITIES.items()):
+    _m=re.fullmatch(r"UTC([+-])(\d{2}):(\d{2})",str(_v))
+    if _m:
+        _NAMED_FIXED[_k]=(1 if _m.group(1)=="+" else -1)*(int(_m.group(2))*60+int(_m.group(3)))
+        del _TIME_CITIES[_k]
+_AMBIG_PLACES.update({k:"spans multiple time zones" for k in _AMBIG17})
+
 def _time_reply(me, tz, low, _depth=0):
     global _TZ_CANON
     if not isinstance(low, str): low = ""
@@ -3553,6 +3731,10 @@ def _time_reply(me, tz, low, _depth=0):
     _low = re.sub(r"^(?:the time please|tell me (?:the )?(?:current |local )?time|give me (?:the )?(?:current |local )?time|show me the (?:current |local )?time|show (?:the )?current time|check the time|what is time now|what is the date|today s date|todays date|time locally|your time|time devon|what s the local time|whats the local time)[.!?]*$", "time", _low)
     _low = _low.replace("st. ","st ").replace("d.c.","dc")
     _low = re.sub(r"^(?:do you know (?:the time|what time it is)|the time|my (?:current|local) time|what is the (?:current|local) time|time here|what s the time now|whats the time now|(?:current|local) time please|current date|time and date|date and time|time now please|now please|time please devon|the current time|what s the hour|whats the hour|tell me the hour|hour please|what s todays date|whats todays date|what s today s date|today date|what month is it|what day is it|what is today s date)[.!?]*$", "time", _low)
+    _low = re.sub(r"^(?:what s|whats|what is|tell me|give me|show me) (?:the )?(?:date|day)(?: today| please)?[.!?]*$", "time", _low)
+    _low = re.sub(r"^(?:what s|whats|what is) (?:today s|todays|today) (?:date|day)[.!?]*$", "time", _low)
+    _low = re.sub(r"^(?:date|day) please[.!?]*$", "time", _low)
+    _low = re.sub(r"^what day is (?:it|today)[.!?]*$", "time", _low)
     _low = re.sub(r"^(?:what s|whats|what is|tell me) ([a-z][a-z ]{1,40}?) time[.!?]*$", r"time in \1", _low)
     _low = re.sub(r"^give me ([a-z][a-z ]{1,40}?) time please[.!?]*$", r"time in \1", _low)
     _low = re.sub(r"^show me the time (?:in|at) ", "time in ", _low)
@@ -4295,6 +4477,113 @@ class _TimeRoute16:
         if x.startswith("time in ") and x[8:] in _TIME_CITIES: return re.match(r".+", x)
         return None
 _TIME_RE = _TimeRoute16(_TIME_RE)
+# greeting v17 route wrappers: date garble, greet/brief/hijack fresh
+_GREET_RE = re.compile(r"(?:(?:" + _GREET_RE.pattern + r")|bonjour(?:\s+devon)?|hola(?:\s+devon)?|ciao|namaste|jambo|shalom|aloha|konnichiwa|guten\s+tag|buenos\s+dias|buenas\s+tardes|buenas\s+noches|bom\s+dia|boa\s+tarde|boa\s+noite|selamat\s+pagi|selamat\s+siang|selamat\s+malam|annyeong|ni\s+hao|merhaba|habari|niaje|sawubona|dumela|bawo\s+ni|ndewo|sannu|akwaaba|karibu|morning\s+devon|evening\s+devon|afternoon\s+devon|hello\s+there|hi\s+there|hey\s+there)[.!?\s\u2026]*")
+_BRIEF_RE = re.compile(r"(?:(?:" + _BRIEF_RE.pattern + r")|brief\s+me|daily\s+brief|morning\s+brief|evening\s+brief|today'?s\s+brief|todays\s+brief|summary\s+please|what'?s\s+new|whats\s+new|any\s+news|update\s+me|give\s+me\s+the\s+brief|show\s+me\s+the\s+brief|my\s+brief|the\s+brief)[.!?\s\u2026]*")
+class _TimeRoute17:
+    def __init__(self, inner): self.inner = inner; self.pattern = inner.pattern
+    def fullmatch(self, low, *a, **k):
+        if not isinstance(low, str): return None
+        x = re.sub(r"\s+", " ", low.strip().lower()).strip(" .!?")
+        _hj = re.fullmatch(r"(?:time in|what time is it in) (.+?) (?:weather|news|flights|hotels|hotel|restaurant|restaurants|jobs|job|airport|population|sunset|sunrise|tomorrow|yesterday|tonight|events|concerts|tickets|prices|rent|property|news today)(?: please)?", x)
+        if _hj and _hj.group(1) in _TIME_CITIES: return None
+        if re.fullmatch(r"(?:what'?s|whats|what is|tell me|give me|show me) (?:the )?(?:date|day)(?: today| please)?", x): return re.match(r".+", x)
+        if re.fullmatch(r"(?:what'?s|whats|what is) (?:today'?s|todays|today) (?:date|day)", x): return re.match(r".+", x)
+        if re.fullmatch(r"(?:date|day) please|what day is (?:it|today)", x): return re.match(r".+", x)
+        return self.inner.fullmatch(low, *a, **k)
+_TIME_RE = _TimeRoute17(_TIME_RE)
+# greeting v17 breaker17 route wrappers
+_GREET_RE=re.compile(r"(?:(?:" + _GREET_RE.pattern + r")|how['\u2019]?s things|how have you been)[.!?\s\u2026]*")
+_BRIEF_RE=re.compile(r"(?:(?:" + _BRIEF_RE.pattern + r")|brief for today|today update|recap(?: today)?|today recap|summari[sz]e today)[.!?\s\u2026]*")
+_HIJ17=['apartments', 'area', 'at midnight', 'at noon', 'bakeries', 'bars', 'beaches', 'bitcoin', 'buses', 'cafes', 'cars', 'churches', 'cinemas', 'clubs', 'consulate', 'coordinates', 'cost of living', 'crime', 'currency', 'directions', 'distance', 'embassy', 'exchange rate', 'festivals', 'football', 'for my flight', 'forex', 'geography', 'governor', 'gyms', 'history', 'hospitals', 'houses', 'in 2027', 'in december', 'land for sale', 'language', 'last week', 'map', 'markets', 'mayor', 'minimum wage', 'mosques', 'museums', 'next week', 'on friday', 'opening hours', 'parks', 'pharmacies', 'phone code', 'postal code', 'safety', 'schools', 'stocks', 'taxis', 'traffic', 'trains', 'universities', 'visa', 'zip code']
+class _TimeRoute17b:
+    def __init__(self,inner): self.inner=inner; self.pattern=getattr(inner,"pattern","")
+    def fullmatch(self,low,*a,**k):
+        if not isinstance(low,str): return None
+        x=re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?")
+        if re.fullmatch(r"(?:news|weather|traffic) and time in .+",x): return None
+        if re.fullmatch(r"(?:what time is it|time) in .+? for (?:the meeting|my flight|the flight|work|school)",x): return None
+        _m=re.fullmatch(r"(?:time in|what time is it in) (.+)",x)
+        if _m:
+            rest=_m.group(1)
+            for suf in _HIJ17:
+                if rest.endswith(" "+suf) and rest[:-(len(suf)+1)] in _TIME_CITIES: return None
+        m=self.inner.fullmatch(low,*a,**k)
+        if m: return m
+        if re.fullmatch(r"(?:wot time is it|pls time|may i know the time|i need the time|i want to know the time|what time is it at the moment|what is today|what'?s today|current day|time & date|date & time|time/date|clock time|hour now|what'?s the hour now|whats the hour now|hi devon time please|what time and date is it)",x):
+            return re.match(r".+",x)
+        if re.fullmatch(r"(?:date & time|time/date|what is the date and time) in .+",x): return re.match(r".+",x)
+        if re.fullmatch(r"(?:what are the times|current times|local times) in .+",x): return re.match(r".+",x)
+        if re.fullmatch(r"time in the (?:pacific|atlantic|alps|arctic|south pole|north pole)",x): return re.match(r".+",x)
+        return None
+_TIME_RE=_TimeRoute17b(_TIME_RE)
+# me-facts: taught home/name from facts when identity absent
+_local_now17=_local_now
+def _facts17(me):
+    out={}
+    try:
+        for f in _fact_list(me):
+            t=_fact_text(f).strip()
+            m=re.match(r"(?i)(?:my name is|name:)\s*(.+)$",t)
+            if m: out["name"]=m.group(1).strip()
+            m=re.match(r"(?i)my timezone is\s*(\S+)$",t)
+            if m: out["timezone"]=m.group(1).strip()
+            m=re.match(r"(?i)(?:i live in|i am based in|i'm based in|home is)\s*(.+)$",t)
+            if m:
+                z=_valid_tz(m.group(1).strip().rstrip("."))
+                if z: out["timezone"]=z
+    except Exception: pass
+    return out
+def _local_now(me,browser_tz=""):
+    if isinstance(me,dict):
+        ident=me.get("identity") if isinstance(me.get("identity"),dict) else {}
+        if not ident.get("timezone"):
+            f=_facts17(me)
+            if f.get("timezone"):
+                me2=dict(me); me2["identity"]=dict(ident,timezone=f["timezone"])
+                return _local_now17(me2,browser_tz)
+    return _local_now17(me,browser_tz)
+_greeting_reply17=_greeting_reply; _brief_reply17=_brief_reply
+def _with_name17(me):
+    if isinstance(me,dict):
+        ident=me.get("identity") if isinstance(me.get("identity"),dict) else {}
+        if not ident.get("name"):
+            f=_facts17(me)
+            if f.get("name"):
+                me2=dict(me); me2["identity"]=dict(ident,name=f["name"]); return me2
+    return me
+def _greeting_reply(me,browser_tz="",low=""): return _greeting_reply17(_with_name17(me),browser_tz,low)
+def _brief_reply(me,browser_tz=""): return _brief_reply17(_with_name17(me),browser_tz)
+
+# breaker17 rerun fixes: comma qualified, the-region, dominant UK, core garble, dedupe, blank facts
+for _k in ("brighton","plymouth","portsmouth","chester","durham","lancaster","gloucester"):
+    _AMBIG_PLACES.pop(_k,None)
+for _k,_v in list(_TIME_CITIES.items()):
+    if " " in _k:
+        _parts=_k.rsplit(" ",1); _TIME_CITIES[_parts[0]+", "+_parts[1]]=_v; _QUAL17.add(_parts[0]+", "+_parts[1])
+_TIME_CITIES.update({"xi an china":"Asia/Shanghai","kyoto, japan":"Asia/Tokyo","quebec city, quebec":"America/Toronto","abu dhabi, uae":"Asia/Dubai","sarajevo, bosnia and herzegovina":"Europe/Sarajevo","the pacific":"__ambig__","the atlantic":"__ambig__","the alps":"__ambig__","the arctic":"__ambig__","the north pole":"__ambig__"})
+for _k in ("the pacific","the atlantic","the alps","the arctic","the north pole"):
+    _AMBIG_PLACES[_k]="spans multiple time zones"; _TIME_CITIES.pop(_k,None)
+_memory_count17=_memory_count
+def _memory_count(me):
+    ident=me.get("identity") if isinstance(me,dict) else None
+    ident=ident if isinstance(ident,dict) else {}
+    return len([v for v in ident.values() if v])+len([f for f in _fact_list(me)[:10000] if _fact_text(f).strip()])
+_time_reply17=_time_reply
+def _time_reply(me,tz,low,_depth=0):
+    if isinstance(low,str):
+        x=low.strip().lower().strip(" .!?")
+        x=x.replace("ø","o").replace("ł","l")
+        _map={"mongolia time zone":"time in ulaanbaatar","time in mongolia time zone":"time in ulaanbaatar","what time is it at the moment":"time","what time and date is it":"time","hour now":"time","hi devon time please":"time","time in tokyo and tokyo japan":"time in tokyo","time in tokyo and osaka japan":"time in tokyo"}
+        if x in _map: low=_map[x]
+        elif x!=low.strip().lower().strip(" .!?"): low=x
+    return _time_reply17(me,tz,low,_depth)
+
+for _k,_v in list(_TIME_CITIES.items()):
+    if " " in _k and "," not in _k:
+        _QUALIFIED_SPACE.setdefault(_k,_v)
+        _p=_k.rsplit(" ",1); _QUALIFIED.setdefault(_p[0]+", "+_p[1],_v)
+
 def _sunset_key(home_key=None):
     # Identity for rename/restore-proof markers: the persisted
     # home_key (in every restored HOME since web16), hashed. A
@@ -37008,7 +37297,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v16-canada", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v7-futureclamp-fifohead-adoptguard2", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v17-aunz", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v7-futureclamp-fifohead-adoptguard2", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "glassfx": _glassfx.glassfx_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
