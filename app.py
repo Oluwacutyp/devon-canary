@@ -30390,6 +30390,32 @@ details.think summary{border-radius:var(--radius-pill);border:1px solid var(--li
 #toast{top:calc(72px + env(safe-area-inset-top));bottom:auto}
 @media(max-width:760px){#toast{top:calc(64px + env(safe-area-inset-top));bottom:auto}.qchip .qwait{display:none}}
 
+/* p0stress-v1: live stress root fixes */
+@media(min-width:901px){:root{--side:288px}}
+#queuebar{flex:none;max-height:38vh;overflow-y:auto;position:relative;z-index:5}
+.qchip{flex-wrap:wrap}
+.qchip .qtext{flex:1 1 150px;white-space:normal;overflow-wrap:anywhere}
+.qchip button{min-height:40px;min-width:40px}
+.bar{grid-template-areas:"q q q q q q" "attach mic call tts stop send"}
+#stopbtn{grid-area:stop;width:auto;min-width:78px;height:44px;padding:0 12px;background:var(--bg-raise);color:#dc2626;border:1.5px solid #fca5a5;font-size:13.5px}
+#send{width:auto;min-width:82px;height:44px;min-height:44px;border-radius:999px;padding:0 16px;font-size:14px;font-weight:800;white-space:nowrap;overflow:visible}
+#toast.show{pointer-events:auto}
+.navbadge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:auto;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800}
+.navbtn,.tabbtn{font-family:var(--font-ui),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.navbtn .nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.navhead{color:var(--mut)}
+.thread .tt{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.chips{max-width:100%;overflow-x:auto;flex:none}
+.page:not(.active){display:none!important}
+.page.active{opacity:1!important;visibility:visible!important;animation:none!important}
+#datepill{left:auto;right:12px;transform:none}
+.daydiv{margin-top:14px}
+.mdtablewrap{overflow-x:auto;max-width:100%;margin:8px 0;border:1px solid var(--line);border-radius:12px}
+table.mdtable{border-collapse:collapse;width:100%;font-size:13.5px}
+table.mdtable th,table.mdtable td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+table.mdtable th{background:var(--accent-soft);font-weight:750}
+@media(max-width:600px){.bar{grid-template-columns:40px 40px 40px 40px auto auto}#send{min-width:72px;padding:0 10px}#stopbtn{min-width:66px}}
+
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -30933,9 +30959,23 @@ const k={value:""};sessionStorage.removeItem("devon-owner");
 const DEMO=new URLSearchParams(location.search).get("demo")==="1";
 if(DEMO){document.body.classList.add("devon-demo");k.value="";const b=document.getElementById("demobanner");if(b)b.hidden=false}
 document.getElementById("demoreset")?.addEventListener("click",()=>send("reset my demo"));
-function md(t){const imgs=[];t=String(t||"").replace(/\[(audio|video)\]\((data:(?:audio|video)\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,k,u)=>{imgs.push('<'+k+' controls style="width:100%;max-width:520px" src="'+u+'"></'+k+'>');return "\u0001IMG"+(imgs.length-1)+"\u0001"}).replace(/!\[[^\]]*\]\((data:image\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,u)=>{imgs.push('<img class="genimg" alt="Generated image" src="'+u+'">');return "\u0001IMG"+(imgs.length-1)+"\u0001"});return esc(t).split("\n").filter(l=>!/^[|\-:\s]+$/.test(l))
- .map(l=>l.replace(/^\s*#{1,4}\s*/,"").replace(/\|/g," · ")
- .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")).join("\n")
+function md(t){const imgs=[];t=String(t||"").replace(/\[(audio|video)\]\((data:(?:audio|video)\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,k,u)=>{imgs.push('<'+k+' controls style="width:100%;max-width:520px" src="'+u+'"></'+k+'>');return "\u0001IMG"+(imgs.length-1)+"\u0001"}).replace(/!\[[^\]]*\]\((data:image\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)/g,(m,u)=>{imgs.push('<img class="genimg" alt="Generated image" src="'+u+'">');return "\u0001IMG"+(imgs.length-1)+"\u0001"});
+ const cell=c=>c.trim().replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+ const rows=esc(t).split("\n");const out=[];
+ for(let k=0;k<rows.length;k++){
+  const isRow=l=>/^\s*\|.*\|\s*$/.test(l);
+  const isSep=l=>/^\s*\|?[\s:|-]+\|?\s*$/.test(l)&&l.includes("-")&&l.includes("|");
+  if(isRow(rows[k])&&k+1<rows.length&&isSep(rows[k+1])){
+   const head=rows[k].trim().replace(/^\||\|$/g,"").split("|");
+   let h='<div class="mdtablewrap"><table class="mdtable"><thead><tr>'+head.map(c=>"<th>"+cell(c)+"</th>").join("")+"</tr></thead><tbody>";
+   k+=2;
+   while(k<rows.length&&isRow(rows[k])){const cs=rows[k].trim().replace(/^\||\|$/g,"").split("|");
+    h+="<tr>"+head.map((_,ci)=>"<td>"+cell(cs[ci]||"")+"</td>").join("")+"</tr>";k++}
+   k--;out.push(h+"</tbody></table></div>");continue}
+  if(/^[|\-:\s]+$/.test(rows[k]))continue;
+  out.push(rows[k].replace(/^\s*#{1,4}\s*/,"").replace(/\|/g," · ")
+   .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>"))}
+ return out.join("\n")
  .replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\u0001IMG(\d+)\u0001/g,(m,i)=>imgs[Number(i)]||"")}
 function splitSuggest(text){const lines=String(text||"").split("\n");const items=[];
  lines.forEach((l,i)=>{const m=l.match(/^\s*(?:[-*\u2022]|\d+[.)])\s+(.{3,90}?)\s*$/);if(m)items.push([i,m[1].trim()])});
@@ -34739,6 +34779,50 @@ document.getElementById("chart-reset").onclick=async()=>{
  const chart_id=document.getElementById("chart-id").value;
  try{await apiPost("/api/charts",{action:"reset",session:sid,chart_id});
   toast("Theme reset to aurora glass");renderCharts()}catch(e){toast(e.message)}};
+
+
+// --- p0stress-v1: badge ping, home back, per-chat draft, reload bottom ---
+(function(){
+ let _unread=0;
+ function badge(){document.querySelectorAll(".navbadge").forEach(b=>{b.textContent=_unread;b.hidden=!_unread})}
+ document.querySelectorAll('#sidebar [data-page="chat"],#tabbar [data-tab="chat"]').forEach(b=>{
+  if(!b.querySelector(".navbadge")){const sp=document.createElement("span");sp.className="navbadge";sp.hidden=true;b.appendChild(sp)}});
+ const _rp=replyPing;
+ replyPing=function(text){const away=curPage!=="chat"||document.hidden;_rp(text);
+  if(away){_unread++;badge();const el=document.getElementById("toast");
+   el.style.pointerEvents="auto";clearTimeout(el._t);
+   el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000)}};
+ const _sp=showPage;
+ showPage=function(name,fromHash){_sp(name,fromHash);
+  const bb=document.getElementById("backbtn");
+  if(bb&&(name==="landing"||name==="office"||name==="home"))bb.hidden=true;
+  if(name==="chat"){_unread=0;badge()}};
+ document.querySelectorAll("#crumb .logo,#sidebar .logo").forEach(l=>{
+  l.style.cursor="pointer";l.title="Devon home";
+  l.onclick=e=>{e.preventDefault();e.stopPropagation();showPage("landing");
+   const pg=document.getElementById("page-landing");if(pg)pg.scrollTo({top:0,behavior:"instant"});
+   window.scrollTo(0,0)}});
+ const dkey=id=>"devon-draft:"+(id||"");
+ q.addEventListener("input",()=>{try{if(q.value)localStorage.setItem(dkey(activeChat),q.value);
+  else localStorage.removeItem(dkey(activeChat))}catch(e){}});
+ const _sel=selectChat;
+ selectChat=async function(id){const prev=activeChat;
+  try{if(prev&&prev!==id){if(q.value)localStorage.setItem(dkey(prev),q.value);
+   else localStorage.removeItem(dkey(prev))}}catch(e){}
+  const r=await _sel(id);
+  if(id&&activeChat===id&&prev!==id){let v="";try{v=localStorage.getItem(dkey(id))||""}catch(e){}
+   q.value=v;try{if(v)localStorage.setItem("devon-draft",v);
+    else localStorage.removeItem("devon-draft")}catch(e){}
+   if(typeof qPaint==="function")qPaint()}
+  return r};
+ let _qPrev=0;const _qp=_queuePaint;
+ _queuePaint=function(){_qp();const n=sendQueue.length;
+  if(n>_qPrev){const bar=document.getElementById("queuebar");
+   if(bar&&!bar.hidden)bar.scrollIntoView({block:"nearest"})}_qPrev=n};
+ try{const away=JSON.parse(localStorage.getItem("devon-away")||"null");
+  if(away&&Date.now()-away.t<1800000){[300,1200,3000].forEach(ms=>setTimeout(()=>{
+   if(curPage==="chat")pinChat()},ms))}}catch(e){}
+})();
 
 </script>
 </body></html>
