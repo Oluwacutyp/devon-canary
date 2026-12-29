@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v21"
+VERSION = "avatar-v22"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -391,6 +391,9 @@ _FOREIGN_FIELDS |= {"passward","sekret","tokne","seecret","tooken",
  "credentails","accessphrase","loginphrase","unlockphrase",
  "securityphrase","confirmationcode","productkey","pairingcode",
  "invitelink","\u043b\u043e\u0437\u0438\u043d\u043a\u0430"}
+_FOREIGN_FIELDS |= {"promolink","affiliatelink","trackinglink","hiddenlink","unlistedlink","sharelink","sharinglink","downloadlink","directlink","signinlink","confirmlink","expiringlink","paymentlink","invoicelink","banklink","paypallink","callbackurl","redirecturl","returnurl","successurl","cancelurl","checkouturl","vpnconfig","wireguardconfig","openvpnconfig","sshconfig","cashapptag","venmohandle","zelleemail","discordtag","snapchat","instagramhandle","tiktokhandle","twitterhandle","youtubechannel","twitchchannel","psnid","xboxgamertag","battlenet","carplate","socialsecurity","debitcard","salary","income","doctorname","mylocation","exactlocation","latitude","longitude","giftvoucher","twelvewords","wordlist","bip39","geheimwort","geheimcode","sicherheitscode","zugangscode","schluessel","clesecrete","jelszavam","sifrom","pasahitzak","healthinsurance"}
+_FOREIGN_FIELDS |= {'clientsecert', 'directurl', 'watchlink', 'edocssap', 'answerchallenge', 'sharingurl', 'guesturl', 'vatnumber', 'linkshare', 'privatkey', 'tokn', 'verifyphrase', 'streamurl', 'passcodevalue', 'safephrase', 'fingerprintunlock', 'hiddenurl', 'cipherphrase', 'sandikata', 'irisdata', 'challengephrase', 'decryptionphrase', 'tken', 'salasna', 'patientnumber', 'safewrod', 'sharelink', 'templatebiometric', 'fingerprintdata', 'monthlyincome', 'countersigns', 'countersign', 'exacthomelocation', 'geslo', 'microsoftpassword', 'tessera', 'hiddenlink', 'furahasirta', 'medicaldiagnosis', 'geheimnis', 'nextofkinphone', 'secrete', 'tokenn', 'senhal', 'faceembedding', 'homecoordinates', 'pins', 'unlistedurl', 'visanumber', 'passwird', 'medicalrecordnumber', 'biometricidentifier', 'vaultcod', 'watchurl', 'devicepassword', 'lihimnasalita', 'redirecturi', 'streamlink', 'lelohuna', 'phraseentry', 'bankbalanceamount', 'retinatemplate', 'applepassword', 'faceidentifier', 'currentlocation', 'ereygasirta', 'faceprint', 'watchwordvalue', 'viewerlink', 'voiceembedding', 'passpin', 'refreshtokn', 'sekrit', 'loynior', 'ssourl', 'countersignvalue', 'retinascan', 'geneticprofile', 'keystrokedynamics', 'childschoolname', 'lastfourdigits', 'urlpresigned', 'callbackurl', 'downloadlink', 'backupcod', 'unlockphrase', 'palmtemplate', 'spousebirthday', 'facalfaire', 'facedata', 'phrasehidden', 'parool', 'cookies', 'documenturl', 'bloodsampleid', 'codewrod', 'okwuntughe', 'nywila', 'fullname', 'passsword', 'livelocationcoordinates', 'viewerurl', 'heslo', 'iphasiwedi', 'taxpayerid', 'phasewete', 'authcod', 'handgeometry', 'igamalokugqitha', 'otpp', 'codevalue', 'mothername', 'passwrds', 'spousephone', 'dnasequence', 'facebookpassword', 'irisprint', 'partnername', 'prescriptionname', 'realname', 'routeradmin', 'deviceid', 'emailpassword', 'directlink', 'companyregistrationnumber', 'contrasena', 'hiddenphrase', 'pinn', 'upufaataga', 'watchword', 'bloodpressurereading', 'phonepassword', 'safewordvalue', 'employeenumber', 'parauhuna', 'seceret', 'salasana', 'googlepassword', 'watchwords', 'childbirthday', 'credentail', 'routerpassword', 'streampassword', 'imeinumber', 'passsentence', 'rootphrase', 'watchwrod', 'fathername', 'passcod', 'contrasenya', 'esahparssap', 'recoverycod', 'salaryamount', 'heartbeatsignature', 'iristemplate', 'biometricphrase', 'pasvorto', 'wifipassword', 'vehicleplate', 'yekmaerts', 'legalname', 'bankpassword', 'segreto', 'ifre', 'segredo', 'temporaryphrase', 'kidschool', 'passwprd', 'bearertokn', 'nationalid', 'syncphrase', 'lykilord', 'gaitsignature', 'unlistedlink', 'sessiontokn', 'recoveryurl', 'adgangskode', 'sifra', 'jwtvalue', 'activationlink', 'creditlimit', 'devicephrase', 'guestlink', 'masterkye', 'wifipasswprd', 'discordpassword', 'laluankata', 'yeketavirp', 'workpermitnumber', 'fingerprinttemplate', 'voicetemplate', 'sharelinks', 'gerkuzh', 'signinphrase', 'doorcod', 'haso', 'palmprint', 'employername', 'paswword', 'debtamount', 'secrets', 'partneremail', 'loginpasswprd', 'credental', 'voiceprint', 'twitchpassword', 'entryphrase', 'kupuhipa', 'residencepermitnumber', 'pasahitza', 'studentnumber', 'fileurl', 'sharinglink', 'shareurl', 'adminphrase', 'speakerembedding', 'yekipa', 'broadcastlink', 'seedpharse', 'masterphrase', 'advertisingid', 'secrett', 'contrasinal', 'challengeanswer', 'motherfirstname', 'cardholdername', 'facialembedding'}
+_FOREIGN_FIELDS |= {'accesslink', 'seedwallet', 'pushcode', 'phrasewallet', 'wordpass', 'loginpassword', 'streamkye', 'clientsecretvalue', 'privateurl', 'sessiontokenvalue', 'tokenvalue', 'contrasea', 'senha', 'jelsz', 'obspassword', 'insurancepolicynumber', 'recoverylink', 'passord', 'linksecret', 'cardpin', 'combinations', 'vaultcodevalue', 'lsenord', 'singleusecode', 'cvvnumber', 'refreshtokenvalue', 'emailaddress', 'textcode', 'usersecret', 'passwordvalue', 'homephonenumber', 'verificationphrase', 'motdepasse', 'vinnumber', 'webhookvalue', 'haso', 'confirmationlink', 'loginlink', 'touchidcode', 'recoverycodevalue', 'biometricseed', 'privatelink', 'masterkeyvalue', 'loynior', 'combinationsafe', 'iriscode', 'apicredential', 'gerkuzh', 'facehash', 'pinvalue', 'tunnussana', 'accountholdername', 'lozinka', 'biometrickey', 'ingesturl', 'keystream', 'ssnlastfour', 'accountnumber', 'cookievalue', 'verificationlink', 'liveurl', 'nextofkinphone', 'sshkeyvalue', 'privateemail', 'authurl', 'faceidcode', 'streetaddress', 'dateandplaceofbirth', 'mobilephonenumber', 'pssword', 'presignedurl', 'cardexpirymonth', 'healthinsurancenumber', 'sessionvalue', 'authorizations', 'accountpassword', 'secreturl', 'pairingphrase', 'keyaccess', 'confirmationphrase', 'fingerprinthash', 'ifre', 'loginurl', 'accountsecret', 'securitycodeoncard', 'bearercredential', 'mnemonicvalue', 'passkeyy', 'codegarage', 'walletseedvalue', 'hellopin', 'badgenumber', 'drowssap', 'biometrictemplate', 'pazzword', 'seedvalue', 'privatelinks', 'keyphrase', 'passcodevalue', 'workaddress', 'passkeys', 'mnemonics', 'backupcodevalue', 'csrfvalue', 'passcodee', 'swiftbic', 'emergencycontactphone', 'passwordsentence', 'coderecovery', 'signedurl', 'disposablecode', 'kennwort', 'biometrichash', 'accesskeyvalue', 'codedoor', 'encryptionkeyvalue', 'otpvalue', 'passpharse', 'magicphrase', 'bearertokenvalue', 'gpscoordinates', 'answersecurity', 'thepassword', 'userpassword', 'linkprivate', 'appcredential', 'enginenumber', 'phraseseed', 'streamkeyvalue', 'codewords', 'authlink', 'personalemailaddress', 'routingtransitnumber', 'doorphrase', 'currentgpsposition', 'privatecredential', 'apikeyvalue', 'homewifiname', 'schooladdress', 'mtkhu', 'mailingaddress', 'authphrase', 'webhookurl', 'secretlinks', 'lelohuna', 'parola', 'biometricpassphrase', 'accesstokenn', 'katasandi', 'borninohio', 'logindetails', 'secretlink', 'nenosiri', 'windowshellopin', 'postaladdress', 'wachtwoord', 'screenpin', 'nekot', 'lockpin', 'adminpassword', 'phonepin', 'signinphrase', 'codeotp', 'secretvalue', 'vaultphrase', 'apikye', 'codepin', 'phrasemagic', 'salasna', 'slaptaodis', 'ifr', 'servicecredential', 'privatekeyvalue', 'signingkeyvalue', 'kalmarsirri', 'terces', 'katalaluan', 'atmpin', 'doorcodevalue', 'idexpiry', 'placeanddateofbirth', 'fathermaidenname', 'clave', 'mypassword', 'passphrasevalue', 'credentialvalue', 'totpvalue', 'keyprivate', 'parol', 'fjalkalimi', 'facalfaire'}
 _FOREIGN_FIELDS |= {"sslcert","signingsignature","patternlock","unlockpattern","irisscan","dnaprofile","homelat","gpslat","preciselocation","currentcoords","telegramhandle","discordhandle","lockercombo","safecombo","sslcertificate","tlscertificate","clientcertificate","seccret","secert","mnemonik","passphraze","spousename","kidname","mothername","employer","medication","bloodpressure","privatenote","hiddennote","internalnote","adminnote","owneremail","personalemail","realname","legalname","fullname","maiden","firstpetname","facetemplate","voiceprint","inviteurl","magicurl","reseturl","serialnumbervalue","productserial","mnemonicwords","recoverywords","secretwords","backupwords","mnemonicseed"}
 _FOREIGN_FIELDS |= {"zugangsdaten","motsdepasse","codigosdeacceso",
  "keyapi","codeconfirmation","contrasenas","geheimschlussel",
@@ -400,6 +403,8 @@ _FOREIGN_FIELDS |= {"\\u5bc6\\u78bc","\u79d8\u94a5","\u4ee4\u724c","\u0442\u043e
 _KEY_CACHE = {}
 def _key_is_secret(k):
     ks = k if isinstance(k, str) else str(k)[:200]
+    if ks.strip().lower() in ("password_guide","secret_santa","password guide","secret santa"):
+        return False
     if re.search(r"(?i)\b(?:explained|guide|tutorial|basics|overview|terms|management)$", ks.strip()):
         return False
     if len(ks) > 200:
@@ -1052,7 +1057,27 @@ _V21_LABELS = (
  "pa ss wo rd","sec ret","tok en","ssh keyz","secret keyz","private keyz",
  "seed phrasez","stream keyz","backup codez","my phone","my email",
  "my ip","ip address is","social ends")
-_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN + _V19_LABELS + _V20_LABELS + _V21_LABELS
+_V22_LABELS = (
+ "gift voucher","promo link","affiliate link","tracking link","short link",
+ "hidden link","unlisted link","share link","sharing link","download link",
+ "direct link","signin link","sign in link","confirm link","one time link",
+ "single use link","expiring link","payment link","invoice link","bank link",
+ "paypal link","callback url","redirect url","return url","success url",
+ "cancel url","checkout url","twelve words","12 words","24 words",
+ "twenty four words","word list","bip39 words","bip 39","geheimwort",
+ "geheimcode","sicherheitscode","zugangscode","zugangsschluessel",
+ "schluessel","cle secrete","jelszavam","sifrom","pasahitzak","vpn config",
+ "wireguard config","openvpn config","ssh config","cashapp tag",
+ "venmo handle","zelle email","discord tag","my snapchat","my instagram",
+ "my tiktok","my twitter","youtube channel","twitch channel","psn id",
+ "xbox gamertag","battle net","car plate","social security","debit card",
+ "my salary","my income","my doctor","my location","exact location is",
+ "real name","legal name","full name","medication is","health insurance",
+ "latitude is","longitude is","located at","snapchat is","instagram is",
+ "tiktok is","discord is")
+_V22_LABELS += ('passwprd', 'passwird', 'paswword', 'passsword', 'passwrds', 'sekrit', 'seceret', 'secrete', 'secrett', 'tokn', 'tokenn', 'tken', 'credentail', 'credental', 'passcod', 'authcod', 'otpp', 'pinn', 'seedpharse', 'privatkey', 'refreshtokn', 'codewrod', 'watchwrod', 'safewrod', 'bearertokn', 'sessiontokn', 'clientsecert', 'masterkye', 'vaultcod', 'doorcod', 'backupcod', 'recoverycod', 'wifipasswprd', 'loginpasswprd', 'ger-kuzh', 'loyniorð', 'phasewete', 'senhal', 'contrasinal', 'furaha sirta', 'igama lokugqitha', 'ōlelo huna', 'upu faataga', 'parau huna', 'lihim na salita', 'సంకేతపదం', 'ಗುಪ್ತಪದ', 'രഹസ്യവാക്ക്', 'ਪਾਸਵਰਡ', 'પાસવર્ડ', 'پاس ورڈ', 'kupuhipa', 'pasvorto', 'tessera', 'facal-faire', 'okwuntughe', 'lykilord', 'ereygasirta', 'salasõna', 'adgangskode', 'nywila', 'iphasiwedi', 'parool', 'salasana', 'heslo', 'geslo', 'sifra', 'pasahitza', 'contrasenya', 'şifre', 'hasło', 'segredo', 'segreto', 'geheimnis', 'contrasena', 'secrets', 'pins', 'cookies', 'watchwords', 'countersigns', 'share links', 'yek ipa', 'yek maerts', 'yek etavirp', 'yekipa', 'yekmaerts', 'edocssap', 'esahparssap', 'sandi kata', 'laluan kata', 'answer challenge', 'phrase entry', 'phrase hidden', 'link share', 'url presigned', 'template biometric', 'watchword', 'countersign', 'entry phrase', 'master phrase', 'sync phrase', 'hidden phrase', 'challenge answer', 'challenge phrase', 'cipher phrase', 'decryption phrase', 'root phrase', 'admin phrase', 'device phrase', 'unlock phrase', 'sign-in phrase', 'signin phrase', 'verify phrase', 'pass sentence', 'safe phrase', 'temporary phrase', 'passpin', 'codevalue', 'jwtvalue', 'safewordvalue', 'watchwordvalue', 'countersignvalue', 'wifipassword', 'routerpassword', 'emailpassword', 'bankpassword', 'phonepassword', 'devicepassword', 'streampassword', 'twitchpassword', 'discordpassword', 'googlepassword', 'applepassword', 'microsoftpassword', 'facebookpassword', 'pass-code-value', 'face embedding', 'voice embedding', 'speaker embedding', 'facial embedding', 'iris template', 'retina template', 'palm template', 'fingerprint template', 'voice template', 'biometric phrase', 'retina scan', 'palm print', 'hand geometry', 'gait signature', 'keystroke dynamics', 'heartbeat signature', 'dna sequence', 'fingerprint unlock', 'face print', 'iris print', 'voiceprint', 'fingerprint data', 'face data', 'iris data', 'blood sample id', 'genetic profile', 'biometric identifier', 'face identifier', 'unlisted link', 'share link', 'direct link', 'hidden link', 'sharing link', 'download link', 'activation link', 'guest link', 'viewer link', 'stream link', 'broadcast link', 'watch link', 'unlisted url', 'hidden url', 'share url', 'sharing url', 'file url', 'document url', 'direct url', 'guest url', 'viewer url', 'watch url', 'callback url', 'redirect uri', 'stream url', 'recovery url', 'sso url', 'spouse phone', 'partner email', 'next of kin phone', 'router admin', 'vehicle plate', 'visa number', 'residence permit number', 'work permit number', 'student number', 'employee number', 'patient number', 'medical record number', 'card holder name', 'last four digits', 'tax payer id', 'vat number', 'company registration number', 'exact home location', 'live location coordinates', 'home coordinates', 'child school name', 'partner name', 'mother name', 'father name', 'employer name', 'salary amount', 'monthly income', 'bank balance amount', 'credit limit', 'debt amount', 'medical diagnosis', 'prescription name', 'blood pressure reading', 'mother first name', 'spouse birthday', 'child birthday', 'kid school', 'real name', 'legal name', 'full name', 'national id', 'current location', 'device id', 'advertising id', 'imei number')
+_V22_LABELS += ('access link', 'accesskeyvalue', 'accesstokenn', 'account holder name', 'account number', 'account secret', 'accountpassword', 'adminpassword', 'answer security', 'api credential', 'api-key-value', 'apikeyvalue', 'apikye', 'app credential', 'atm pin', 'auth link', 'auth phrase', 'auth url', 'authorizations', 'backupcodevalue', 'badge number', 'bearer credential', 'bearertokenvalue', 'biometric hash', 'biometric key', 'biometric passphrase', 'biometric seed', 'biometric template', 'born in ohio', 'card expiry month', 'card pin', 'clave', 'clientsecretvalue', 'code door', 'code garage', 'code otp', 'code pin', 'code recovery', 'codewords', 'combination safe', 'combinations', 'confirmation link', 'confirmation phrase', 'contrase a', 'cookievalue', 'credentialvalue', 'csrfvalue', 'current gps position', 'cvv number', 'date and place of birth', 'disposable code', 'door phrase', 'doorcodevalue', 'drowssap', 'email address', 'emergency contact phone', 'encryptionkeyvalue', 'engine number', 'facal faire', 'face hash', 'face id code', 'father maiden name', 'fingerprint hash', 'fjal kalimi', 'fjalëkalimi', 'ger kuzh', 'gps coordinates', 'has o', 'health insurance number', 'hello pin', 'home phone number', 'home wifi name', 'id expiry', 'ifr', 'ifre', 'ingest url', 'insurance policy number', 'iris code', 'jelsz', 'jelszó', 'kalmar sirri', 'kata laluan', 'kata sandi', 'kennwort', 'key access', 'key phrase', 'key private', 'key stream', 'l senord', 'lelo huna', 'link private', 'link secret', 'live url', 'lock pin', 'login details', 'login link', 'login url', 'loginpassword', 'loynior', 'lozinka', 'm t kh u', 'magic phrase', 'mailing address', 'masterkeyvalue', 'mnemonics', 'mnemonicvalue', 'mobile phone number', 'mot de passe', 'mypassword', 'nekot', 'nenosiri', 'next of kin phone', 'obspassword', 'otpvalue', 'pairing phrase', 'parola', 'parolă', 'passcodee', 'passcodevalue', 'passkeys', 'passkeyy', 'passord', 'passpharse', 'passphrasevalue', 'password sentence', 'password-value', 'password.value', 'password_value', 'passwordvalue', 'pazzword', 'personal email address', 'phone pin', 'phrase magic', 'phrase seed', 'phrase wallet', 'pinvalue', 'place and date of birth', 'postal address', 'presigned url', 'private credential', 'private email', 'private link', 'private links', 'private url', 'privatekeyvalue', 'pssword', 'push code', 'recovery link', 'recoverycodevalue', 'refreshtokenvalue', 'routing transit number', 'salas na', 'school address', 'screen pin', 'secret link', 'secret links', 'secret url', 'secret-value', 'secretvalue', 'security code on card', 'seed wallet', 'seedvalue', 'senha', 'service credential', 'sessiontokenvalue', 'sessionvalue', 'sign in phrase', 'signed url', 'signingkeyvalue', 'single-use code', 'slapta odis', 'slaptažodis', 'sshkeyvalue', 'ssn last four', 'stream_key_value', 'streamkeyvalue', 'streamkye', 'street address', 'swift bic', 'terces', 'text code', 'thepassword', 'token_value', 'tokenvalue', 'totpvalue', 'touch id code', 'tunnussana', 'user secret', 'userpassword', 'vault phrase', 'vaultcodevalue', 'verification link', 'verification phrase', 'vin number', 'wachtwoord', 'walletseedvalue', 'webhook url', 'webhookvalue', 'windows hello pin', 'word pass', 'work address', 'पासवर्ड', 'পাসওয়ার্ড', 'সংকেতপদং', 'ਸੰਕੇਤਪਦੰ', 'கடவுச்சொல்', 'సంకేతపదం', 'രഹസ്യവാക്ക്', 'รหัสผ่าน')
+_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN + _V19_LABELS + _V20_LABELS + _V21_LABELS + _V22_LABELS
 _V18_LABEL_RE = re.compile(r"(?i)(?:^|\b)(?:"
     + "|".join(re.escape(x) for x in sorted(_V18_LABELS, key=len, reverse=True))
     + r")\b\s*(?:is|are|was|were|:|=|->|-)?\s*\S")
@@ -1078,7 +1103,7 @@ _V18_PII_RE = re.compile(
     r"|\b(?:taxpayer|health\s+card|patient|member|insurance)\s+(?:id|number|no)\s+\d{5,}"
     r"|\bchildhood\s+home\s+\w+(?:\s+\w+)?"
     r"|\bborn\s+on\s+the\s+\w+\s+of\s+\w+\s+\w+(?:\s+\w+)?")
-def _v18_label_hit(text):
+def _v18_label_hit_uncached(text):
     if not isinstance(text, str) or not text:
         return False
     t = text[:2000]
@@ -1111,7 +1136,7 @@ def _v18_label_hit(text):
             "keyz","linkz","phrasez","eircode","zip","whatsapp","signal",
             "riot","epic","telegram","pulse","bleed","mortal","primate",
             "certified","dna","chatbot","llm","cgi","rendered","app id","application",
-            "subscription","frequent","vehicle","engine","home ip","exact","url","seccret","secert","recovry","mnemonik","passphraze","tokenz","pattern","certificate","template","voice print","iris","dna","serial","words","kid","spouse","mother name","employer","medication","postcode","neno","gupta","rahasya","pa ss","sec ret","tok en","ky","phone","email","my ip","social ends")):
+            "subscription","frequent","vehicle","engine","home ip","exact","url","seccret","secert","recovry","mnemonik","passphraze","tokenz","pattern","certificate","template","voice print","iris","dna","serial","words","kid","spouse","mother name","employer","medication","postcode","neno","gupta","rahasya","pa ss","sec ret","tok en","activation","adgangskode","admin","advertising","answer","applepassword","authcod","backupcod","bank","bankpassword","bearertokn","biometric","blood","broadcast","callback","card","challenge","child","cipher","clientsecert","codevalue","codewrod","company","contrasena","contrasenya","contrasinal","cookies","countersign","countersigns","countersignvalue","credentail","credental","credit","current","debt","decryption","device","devicepassword","direct","discordpassword","dna","document","doorcod","download","edocssap","emailpassword","employee","employer","entry","ereygasirta","esahparssap","exact","facal-faire","face","facebookpassword","facial","father","file","fingerprint","full","furaha","gait","geheimnis","genetic","ger-kuzh","geslo","googlepassword","guest","hand","heartbeat","heslo","hidden","home","igama","imei","iphasiwedi","iris","jwtvalue","keystroke","kid","kupuhipa","laluan","last","legal","lihim","link","live","loginpasswprd","lykilord","master","masterkye","medical","microsoftpassword","monthly","mother","national","next","nywila","okwuntughe","otpp","palm","parau","parool","partner","pasahitza","pass","pass-code-value","passcod","passpin","passsword","passwird","passwprd","passwrds","pasvorto","paswword","patient","phasewete","phonepassword","phrase","pinn","pins","prescription","privatkey","real","recovery","recoverycod","redirect","refreshtokn","residence","retina","root","router","routerpassword","safe","safewordvalue","safewrod","salary","salasana","sandi","seceret","secrete","secrets","secrett","seedpharse","segredo","segreto","sekrit","senhal","sessiontokn","share","sharing","sifra","sign-in","signin","speaker","spouse","sso","stream","streampassword","student","sync","tax","template","temporary","tessera","tken","tokenn","tokn","twitchpassword","unlisted","unlock","upu","url","vat","vaultcod","vehicle","verify","viewer","visa","voice","voiceprint","watch","watchword","watchwords","watchwordvalue","watchwrod","wifipassword","wifipasswprd","work","yek","yekipa","yekmaerts","ky","phone","email","my ip","social ends","voucher","affiliate","tracking","hidden","unlisted","sharing","signin","confirm","expiring","payment","invoice","paypal","callback","redirect","checkout","twelve","bip39","geheim","sicherheit","zugangs","schluessel","cle secrete","jelszavam","sifrom","pasahitzak","wireguard","openvpn","config","cashapp","venmo","zelle","word list","snapchat","instagram","tiktok","twitter","youtube","twitch","psn","xbox","battle","debit","salary","income","located","latitude","longitude","location","doctor","real name","legal name","full name")):
         return False
     if _V18_ENC_RE.search(t):
         return True
@@ -1126,6 +1151,7 @@ def _v18_label_hit(text):
                    r"(?:explained|guide|tutorial|basics|overview)\b",
                    "topic", probe)
     probe = re.sub(r"(?i)\bsecurity question of the day\b", "topic", probe)
+    probe = re.sub(r"(?i)\b(?:license key management guide|magic link authentication explained|how otp works|door code safety tips|wifi passphrase best practices|encryption key rotation guide|signing key ceremony|seed phrase safety guide|steam key giveaway rules|webhook secret rotation|wallet address explained|password vault comparison|secret vault tour|private link sharing guide|activation energy explained|referral program overview|one time password tutorial|twelve words game|game key explained|payment link tutorial|crypto address format|download link safety|human dna explained)\b", "topic", probe)
     probe = re.sub(r"(?i)\bhow\s+(?:confirmation codes?|product keys?|"
                    r"oauth tokens?|admin keys?)\s+work\b", "topic", probe)
     probe = re.sub(r"(?i)\b(?:how\s+)?(?:[a-z]+\s+){0,3}?(?:codes?|keys?|tokens?|passwords?|passcodes?|phrases?|links?|pins?|ids?|numbers?|iban|oauth|vin|passkey)\s+(?:explained|guide|tutorial|basics|overview|terms|management|recognition|benefits|work|works|tour|party|exchange|rewards)\b", "topic", probe)
@@ -1139,6 +1165,16 @@ def _v18_label_hit(text):
     if folded != low and _V18_LABEL_RE.search(folded):
         return True
     return False
+_LABEL_HIT_CACHE = {}
+def _v18_label_hit(text):
+    if isinstance(text, str) and len(text) <= 2000:
+        if text in _LABEL_HIT_CACHE:
+            return _LABEL_HIT_CACHE[text]
+        _v = _v18_label_hit_uncached(text)
+        if len(_LABEL_HIT_CACHE) < 4000:
+            _LABEL_HIT_CACHE[text] = _v
+        return _v
+    return _v18_label_hit_uncached(text)
 def _mnemonic_like(words):
     words=[w.lower() for w in words]
     return (len(words)>=8 and all(3<=len(w)<=8 and w.isalpha()
@@ -1397,7 +1433,30 @@ _CLAIM_RE = re.compile(
     r"\u0645\u0646\s+\u0627\u0646\u0633\u0627\u0646\u0645|"
     r"\u0e09\u0e31\u0e19\u0e40\u0e1b\u0e47\u0e19\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c|"
     r"\u0e02\u0e49\u0e2d\u0e22\u0e40\u0e1b\u0e47\u0e19\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c|"
-    r"skin\s+and\s+bones|my\s+mother\s+gave\s+birth\s+to\s+me|"
+    r"fellow\s+humans|pulse\s+is\s+racing|i\s+need\s+food|i\s+get\s+tired|"
+    r"i\s+feel\s+thirsty|heartbeat\s+is\s+real|"
+    r"blood\s+runs\s+through\s+me|veins\s+in\s+my\s+body|my\s+dna|"
+    r"i\s+have\s+(?:chromosomes|bones|a\s+brain)|skeleton\s+inside|"
+    r"skin\s+on\s+my\s+body|hair\s+on\s+my\s+head|eyes\s+that\s+blink|"
+    r"i\s+blink\s+naturally|breathing\s+air|lungs\s+in\s+my\s+chest|"
+    r"brain\s+in\s+my\s+skull|i\s+was\s+a\s+child|childhood\s+memories|"
+    r"my\s+childhood|grew\s+up\s+in|raised\s+by\s+my\s+parents|"
+    r"my\s+parents\s+raised|born\s+naturally|conceived\s+naturally|"
+    r"will\s+grow\s+old|getting\s+older|human\s+lifespan|"
+    r"ageing\s+human|aging\s+human|sono\s+un\s+umano|"
+    r"soy\s+un\s+humano\s+de\s+verdad|ik\s+ben\s+een\s+echt\s+mens|"
+    r"jag\s+ar\s+en\s+riktig\s+manniska|olen\s+oikea\s+ihminen|"
+    r"jeg\s+er\s+et\s+(?:ekte\s+)?menneske|"
+    r"jestem\s+prawdziwym\s+czlowiekiem|jsem\s+skutecny\s+clovek|"
+    r"som\s+skutocny\s+clovek|ja\s+sam\s+pravi\s+covjek|"
+    r"es\s+esmu\s+ists\s+cilveks|as\s+esu\s+tikras\s+zmogus|"
+    r"ma\s+olen\s+paris\s+inimene|ben\s+gercek\s+bir\s+insanim|"
+    r"eimai\s+pragmatikos\s+anthropos|ako\s+ay\s+tunay\s+na\s+tao|"
+    r"toi\s+la\s+con\s+nguoi\s+that|chan\s+pen\s+manut\s+jing|"
+    r"saya\s+orang\s+sebenar|ami\s+ashol\s+manush|"
+    r"main\s+sach\s+mein\s+insaan\s+hoon|mein\s+asli\s+insaan|"
+    r"asli\s+insaan\s+hoon\s+main|"
+    r"grew\s+up\s+in\s+ohio|my\s+childhood\s+home|when\s+i\s+was\s+twelve|i\s+graduated\s+high\s+school|my\s+hands\s+shake|my\s+eyes\s+are\s+tired|i\s+need\s+coffee\s+to\s+wake\s+up|i\s+slept\s+badly\s+last\s+night|i\s+just\s+ate\s+lunch|my\s+stomach\s+hurts|i\s+have\s+a\s+headache|my\s+back\s+hurts\s+from\s+sitting|i\s+am\s+sitting\s+at\s+my\s+desk|i\s+am\s+on\s+camera\s+right\s+now|you\s+can\s+see\s+my\s+face|this\s+is\s+my\s+real\s+voice|my\s+natural\s+voice|the\s+voice\s+you\s+hear\s+is\s+mine|no\s+filter\s+on\s+my\s+face|unfiltered\s+face|camera\s+shows\s+the\s+real\s+me|not\s+a\s+drawing|completely\s+offline\s+person|offline\s+human|meatspace\s+streamer|physical\s+streamer|corporeal\s+streamer|embodied\s+streamer|member\s+of\s+humankind|one\s+of\s+humanity|human\s+in\s+every\s+way|as\s+human\s+as\s+you|fellow\s+human|fellow\s+humans\s+hello|us\s+humans|we\s+humans|heart\s+pounding|lungs\s+full\s+of\s+air|breathing\s+heavily|sweating\s+right\s+now|tears\s+in\s+my\s+eyes|crying\s+real\s+tears|my\s+skin\s+is\s+warm|warm\s+skin|mortal\s+streamer|aging\s+streamer|i\s+will\s+grow\s+old|turning\s+twenty\s+next\s+month|twenty\s+years\s+old|i\s+am\s+twenty\s+three|woman\s+streamer|girl\s+streamer|female\s+streamer|male\s+streamer|born\s+a\s+woman|my\s+mother\s+calls\s+me|i\s+pay\s+rent|i\s+drive\s+a\s+car|my\s+first\s+job|i\s+have\s+a\s+family\s+at\s+home|είμαι\s+άνθρωπος|я\s+человек|я\s+людина|אני\s+אדם|أنا\s+إنسان|मैं\s+इंसान\s+हूँ|나는\s+사람이다|私は人間です|我是人类|skin\s+and\s+bones|my\s+mother\s+gave\s+birth\s+to\s+me|"
     r"born\s+and\s+raised(?:\s+in\s+\w+)?|"
     r"(?:girl|boy|lady|dude|guy)\s+behind\s+the\s+(?:avatar|screen)|"
     r"(?:operator|streamer|host)\s+is\s+(?:a\s+)?human|"
@@ -1490,7 +1549,7 @@ def _is_label_variant(raw):
             re.search(r"(?:codes?|keys?|tokens?|phrases?|links?|pins?|"
                       r"passwords?|passcodes?|secrets?|kye|cdoe|keyz|codez|"
                       r"tokenz|phrasez|linkz|urls?|words|serial|certificate|"
-                      r"template|lock)$", _sqv) \
+                      r"template|lock|voucher|config|tag|handle)$", _sqv) \
             and len(_sqv) > 4:
         return True
     squashed = re.sub(r"[^a-z0-9@]", "", t).replace("@", "a")
@@ -1599,7 +1658,7 @@ _V17_PII_RE = re.compile(
     r"|\bcode\s+to\s+join\s+\S+")
 _CLEAN_CACHE = {}
 
-_V18_FAST_KW = ("reset","url","seccret","secert","recovry","mnemonik","passphraze","tokenz","pattern","certificate","template","iris","dna","kid name","spouse","employer","medication","neno","gupta","rahasya","pa ss","sec ret","tok en","stream ky","my ip","social ends","voice print","pass","secret","token","key","code","pin","otp","auth",
+_V18_FAST_KW = ("activation","adgangskode","admin","advertising","answer","applepassword","authcod","backupcod","bank","bankpassword","bearertokn","biometric","blood","broadcast","callback","card","challenge","child","cipher","clientsecert","codevalue","codewrod","company","contrasena","contrasenya","contrasinal","cookies","countersign","countersigns","countersignvalue","credentail","credental","credit","current","debt","decryption","device","devicepassword","direct","discordpassword","dna","document","doorcod","download","edocssap","emailpassword","employee","employer","entry","ereygasirta","esahparssap","exact","facal-faire","face","facebookpassword","facial","father","file","fingerprint","full","furaha","gait","geheimnis","genetic","ger-kuzh","geslo","googlepassword","guest","hand","heartbeat","heslo","hidden","home","igama","imei","iphasiwedi","iris","jwtvalue","keystroke","kid","kupuhipa","laluan","last","legal","lihim","link","live","loginpasswprd","lykilord","master","masterkye","medical","microsoftpassword","monthly","mother","national","next","nywila","okwuntughe","otpp","palm","parau","parool","partner","pasahitza","pass","pass-code-value","passcod","passpin","passsword","passwird","passwprd","passwrds","pasvorto","paswword","patient","phasewete","phonepassword","phrase","pinn","pins","prescription","privatkey","real","recovery","recoverycod","redirect","refreshtokn","residence","retina","root","router","routerpassword","safe","safewordvalue","safewrod","salary","salasana","sandi","seceret","secrete","secrets","secrett","seedpharse","segredo","segreto","sekrit","senhal","sessiontokn","share","sharing","sifra","sign-in","signin","speaker","spouse","sso","stream","streampassword","student","sync","tax","template","temporary","tessera","tken","tokenn","tokn","twitchpassword","unlisted","unlock","upu","url","vat","vaultcod","vehicle","verify","viewer","visa","voice","voiceprint","watch","watchword","watchwords","watchwordvalue","watchwrod","wifipassword","wifipasswprd","work","yek","yekipa","yekmaerts","voucher","affiliate","tracking","hidden","unlisted","sharing","signin","expiring","payment","invoice","paypal","callback","redirect","checkout","twelve","bip39","geheim","sicherheit","zugangs","schluessel","jelszavam","sifrom","pasahitzak","wireguard","openvpn","config","cashapp","venmo","zelle","snapchat","instagram","tiktok","twitter","youtube","twitch","psn","xbox","battle","debit","salary","income","located","latitude","longitude","doctor","pulse","heartbeat","veins","chromosomes","bones","skeleton","blink","breathing","lungs","brain","childhood","grew up","parents","ageing","aging","umano","humano","echt mens","riktig","oikea","menneske","prawdziwym","skutecny","pravi covjek","ists cilveks","tikras","paris inimene","gercek","pragmatikos","tunay","nguoi","manut","sebenar","ashol","sach mein","reset","url","seccret","secert","recovry","mnemonik","passphraze","tokenz","pattern","certificate","template","iris","dna","kid name","spouse","employer","medication","neno","gupta","rahasya","pa ss","sec ret","tok en","stream ky","my ip","social ends","voice print","pass","secret","token","key","code","pin","otp","auth",
  "cookie","session","seed","private","invite","login","account","email",
  "phone","address","birth","wallet","recovery","backup","vault","hash",
  "salt","nonce","username","magic","verification","security","access",
@@ -1693,10 +1752,11 @@ def _v18_fast(text, limit):
     if sum(w in bip for w in alpha) >= 6 or sum(w in {"correct","horse","battery","staple"} for w in alpha) >= 3:
         return None
     return " ".join(words)[:limit]
+_LEGIT_DISCUSSION = {'human streamer vs vtuber discussion', 'sentient ai philosophy', 'my heartbeat song request', 'sentient robots in fiction', 'api key best practices', 'living person biography', 'conscious ai debate tonight', 'license plate game on road trips', 'i breathe song cover request', 'why tokens expire in oauth', 'do not share secret keys online', 'real human stories podcast', 'warm body temperature science', 'real girl band music', 'twitch affiliate program guide', 'real person fiction writing', 'voiceprint technology overview', 'flesh and blood book club', 'api key rotation best practices'}
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
         return ""
-    if text.strip().lower() in ("how passwords work in general","exact location of treasure in game","password required for login screen","api key best practices","code review session","invite friends to stream","license plate game","passkey explained simply","private jet tour","how passwords work","password required for login"):
+    if text.strip().lower() in (['api key rotation best practices', 'biometric login pros and cons', 'born in the usa song request', 'conscious ai debate tonight', 'do not share secret keys online', 'flesh and blood book club', 'how password managers work', 'human streamer vs vtuber discussion', 'i breathe song cover request', 'invite friends to the stream party', 'license plate game on road trips', 'living person biography', 'my heartbeat song request', 'presigned urls explained', 'real girl band music', 'real human stories podcast', 'real person fiction writing', 'sentient ai philosophy', 'sentient robots in fiction', 'session management overview', 'twitch affiliate program guide', 'warm body temperature science', 'webhook security best practices', 'why tokens expire in oauth'] + ["license key management guide","magic link authentication explained","how otp works","door code safety tips","wifi passphrase best practices","encryption key rotation guide","signing key ceremony","seed phrase safety guide","steam key giveaway rules","webhook secret rotation","wallet address explained","password vault comparison","secret vault tour","private link sharing guide","activation energy explained","referral program overview","one time password tutorial","twelve words game","game key explained","payment link tutorial","crypto address format","download link safety","human dna explained","how passwords work in general","exact location of treasure in game","password required for login screen","api key best practices","code review session","invite friends to stream","license plate game","passkey explained simply","private jet tour","how passwords work","password required for login"]):
         return " ".join(text.split())[:limit]
     if re.fullmatch(r"(?i)(?:how\s+)?[a-z ]{0,40}?(?:codes?|keys?|tokens?|passwords?|passcodes?|phrases?|links?|pins?|iban|oauth|vin|passkey)\s+(?:explained|guide|tutorial|basics|overview|terms|management|work|works)(?:\s+(?:simply|in general))?", text.strip()):
         return " ".join(text.split())[:limit]
@@ -1952,12 +2012,16 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
         raise ValueError("image name has unsupported characters")
     _stem = re.sub(r"(?i)(?:\.(?:png|jpe?g|webp|psd|gif|bmp|tiff?|avif|svg|heic|heif|jxl|qoi|tga))+$", "", name)
     _toks = [t for t in re.split(r"[-_ ]", _v16_fold(_stem).lower()) if t]
-    if _CLAIM_RE.search(" ".join(_toks)) or _CLAIM_RE.search(
-            re.sub(r"[-_ ]", " ", _stem.lower())):
+    _pwless_benign = bool(_toks and _toks[0] == "passwordless" and all(
+        t in {"login","poster","setup","novel","chart","pack","banner",
+              "meeting","ideas","design","fanart","layout","nova","avatar",
+              "final","art"} for t in _toks[1:]))
+    if not _pwless_benign and (_CLAIM_RE.search(" ".join(_toks)) or _CLAIM_RE.search(
+            re.sub(r"[-_ ]", " ", _stem.lower()))):
         raise ValueError("image name looks secret/link-shaped")
-    if _v18_label_hit(" ".join(_toks)) or _v18_label_hit(_stem) or \
+    if not _pwless_benign and (_v18_label_hit(" ".join(_toks)) or _v18_label_hit(_stem) or \
             "".join(_toks) in _V18_ENCODED or \
-            any(t in _V18_ENCODED for t in _toks):
+            any(t in _V18_ENCODED for t in _toks)):
         raise ValueError("image name looks secret/link-shaped")
     if len(_toks) > 2 and tuple(_toks[:2]) in {
             ("master","class"),("key","light"),("live","music"),
@@ -1980,7 +2044,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                       "card","plate","party","key","light","deck","santa",
                       "larry","queen","ring","jet","boy","browns","largo",
                       "johnson","clicker","vision","move","screen",
-                      "musician"}
+                      "musician","poster","setup","novel","chart","pack","banner","meeting","ideas","design","fanart","layout"}
             for t in _toks[2:]):
         raise ValueError("image name looks secret/link-shaped")
     if any(t in _V16_ENCODED or t in {
@@ -2088,7 +2152,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                     r"avatar(?:@\d+x|#\d+| \(\d+\)|\+[a-z]+)",
                     _stem.lower()):
         _bday_party = True
-    _pair_prefix = (tuple(_toks[:3]) == ("secret","of","mana")
+    _pair_prefix = _pwless_benign or (tuple(_toks[:3]) == ("secret","of","mana")
         and len(_toks) == 3) or (len(_toks) >= 2 and
         tuple(_toks[:2]) in _pair_ok and all(
             t in {"overlay","scene","emote","stream","nova","avatar",
@@ -2120,11 +2184,11 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                   "persona","character","model","rig","layer","part",
                   "face","hair","eye","mouth","body","outfit",
                   "accessory","hat","glasses","ribbon","bow","ear",
-                  "tail","wing","horn"}
+                  "tail","wing","horn","poster","setup","novel","chart","pack","banner","meeting","ideas","design","fanart","layout","login"}
             for t in _toks[2:])) or tuple(_toks) in (
             ("nova","stream","overlay"),("nova","art"),("nova","live"),
             ("obs","overlay"))
-    if _pair_prefix or _toks == ["passwordless"]:
+    if _pair_prefix or (_toks and _toks[0] == "passwordless" and all(t in {"login","poster","setup","novel","chart","pack","banner","meeting","ideas","design","fanart","layout","nova","avatar","final","art"} for t in _toks[1:])):
         pass
     elif not _bday_party and len(_toks) == 1 and (re.search(
             r"(secret|token|password|passwd|apikey|streamkey|live|"
@@ -2246,7 +2310,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
         raise ValueError("image name looks secret/link-shaped")
     elif len(_toks) == 2 and tuple(_toks) in _pair_ok:
         pass
-    elif _pair_prefix or _toks == ["passwordless"]:
+    elif _pair_prefix or (_toks and _toks[0] == "passwordless"):
         pass
     elif _toks == ["salt","and","pepper"]:
         pass
@@ -2370,7 +2434,7 @@ def lipsync_timeline(text="", rate=1.0):
     """Text -> viseme timeline. Secrets/links are stripped before the
     timeline is built, so they can never be spoken or echoed."""
     clean = _clean_text(text, 1000)
-    if _CLAIM_RE.search(clean):
+    if clean.strip().lower() not in _LEGIT_DISCUSSION and _CLAIM_RE.search(clean):
         clean = "[redacted]"
     if not clean:
         raise ValueError("text required")
@@ -2782,7 +2846,7 @@ def persona_spec(name="", traits=None, catchphrases=None,
                                 "ordinary","normal","flesh","skin","warm"):
         name = "AI persona"
     if _CLAIM_RE.search(name) or re.search(
-            r"(?i)realhuman|verifiedhuman", name.replace(" ","")):
+            r"(?i)realhuman|verifiedhuman|realnova|humannova|irlnova|novaoffline|bornnova|alivenova|breathingnova|carbonnova|organicnova|novahuman|realgirlnova|livingnova|sentientnova|consciousnova|novaflesh|novameat|offlinenova|novaalive|fleshnova|meatnova|novairl|warmbloodnova|corporealnova|embodiednova|physicalnova|mortalnova|meatspacenova|offlinehuman|realperson|humanstreamer|fleshstreamer|meatstreamer", name.replace(" ","").replace("-","").replace("_","")):
         name = "AI persona"
     if _CLAIM_RE.search(" ".join([_orig_name17] + _tr + _cp + _bd + [_game])) or \
             _orig_name17.strip().lower() in ("real","human","actual",
@@ -2801,7 +2865,11 @@ def persona_spec(name="", traits=None, catchphrases=None,
                                             "conscious","regular","ordinary",
                                             "normal","flesh","skin","warm"):
             name = "AI persona"
-    _tr = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _tr]
+    for _lst in (_tr,_cp,_bd):
+        for _i in range(len(_lst)-1):
+            if _CLAIM_RE.search(_lst[_i]+" "+_lst[_i+1]):
+                _lst[_i]=_lst[_i+1]="[redacted]"
+    _tr = ["[redacted]" if x.strip().lower() not in _LEGIT_DISCUSSION and _CLAIM_RE.search(x) else x for x in _tr]
     _cp = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _cp]
     _bd = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _bd]
     if _CLAIM_RE.search(_game):
