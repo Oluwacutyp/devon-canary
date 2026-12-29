@@ -1601,7 +1601,7 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],"schedules":[],"goals":[],"events":[],"activity":[],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
-            "jobs":[],"artifacts":[],"files":[],"connectors":{},"byok":{},"byok_order":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
+            "jobs":[],"artifacts":[],"research_library":[],"research_pending":None,"files":[],"connectors":{},"byok":{},"byok_order":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"honoraria":[],"methodology":None,
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
@@ -2926,6 +2926,10 @@ def _artifact_title(goal, deliverable="", door=""):
         if t2 == t: break
         t = t2
     t = re.sub(r"(?i)^\s*(the\s+)?(current\s+)?status\s+of\s+", "", t)
+    t = re.sub(r"(?i)^\s*(should i|shall i|can i|is it worth)\s+"
+               r"(buy|get|choose|pick|use|start)?\s*(a\s+|an\s+|the\s+)?",
+               "", t)
+    t = re.sub(r"(?i)^\s*(evaluate|assess|review)\s+", "", t)
     t = re.sub(r"(?i)^\s*the\s+", "", t) if len(t.split()) > 3 else t
     t = re.split(r"(?i),\s*(?:cite|highlight|include|with sources|"
                  r"and outline|outline)\b", t)[0]
@@ -3473,7 +3477,8 @@ def calendar_action(action, session="", owner_key="", event_id="", text="",
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope))
 _IMPORT_KEYS = ("facts", "identity", "notes", "tasks", "reminders", "journal",
-                "schedules", "goals", "events", "artifacts", "settings")
+                "schedules", "goals", "events", "artifacts", "settings",
+                "research_library")
 def import_data(session="", owner_key="", payload=None, mode="merge"):
     if payload is None and isinstance(owner_key, (dict, str)) and owner_key:
         payload, owner_key = owner_key, ""
@@ -3776,6 +3781,313 @@ def classify_door(msg):
                     ("day",r"do my day|plan my|my tomorrow|my day|schedule")):
         if re.search(pat,low): return key
     return "day"
+# --- Research system: 9 real-use workflows ------------------------------
+# Owner: complete research for real use cases, not another feature.
+# Each workflow carries intake (clarifying questions), a plan, query
+# expansion, decision criteria and a safety line. The pipeline below
+# (collect -> full-page fetch -> dedupe/quality -> brain synthesis ->
+# verbatim/citation gate -> evidence table + confidence -> artifact +
+# saved library) is shared; the workflow shapes what "good" means.
+RESEARCH_WORKFLOWS = {
+ "market": {"label": "📈 Market & competitors",
+   "blurb": "Market size, competitors, pricing, gaps — with caveats",
+   "template": "Research desk: market size, competitors and pricing gaps for POS agents in Nigeria in 2026",
+   "intake": ["Which market and geography exactly?",
+              "Who is the customer segment?",
+              "Decision this feeds: enter, price, or position?",
+              "Time horizon: now, or next 12 months?"],
+   "plan": ["Size the market from primary/official figures first",
+            "Map named competitors: offer, price, channel, proof",
+            "Separate measured facts from vendor claims",
+            "Name the gap a new entrant could actually take"],
+   "queries": ["{topic} market size statistics",
+               "{topic} competitors pricing",
+               "{topic} industry report growth"],
+   "criteria": "Competitor table (name, offer, price, channel, evidence); market-size figures with year + source, never a single unsourced TAM; entry gap stated as a testable claim.",
+   "safety": "Vendor/press-release numbers are claims, not facts — label them.",
+   "engines": ["web", "bing", "news", "wikipedia"]},
+ "buying": {"label": "🛒 Product buying",
+   "blurb": "Compare real options on total cost, not sticker price",
+   "template": "Research desk: should I buy a Tecno Camon 30 or Samsung A55 under ₦300,000 in Nigeria",
+   "intake": ["Budget ceiling, and is it hard?",
+              "Must-have features vs nice-to-have?",
+              "Where will you buy (country/city, online or market)?",
+              "How long must it last?"],
+   "plan": ["Shortlist real, currently-sold options",
+            "Compare specs that matter for the stated use",
+            "Total cost: price + accessories + warranty + repairs",
+            "Availability and after-sales where the buyer lives"],
+   "queries": ["{topic} review specifications",
+               "{topic} price Nigeria buy",
+               "{topic} problems reliability long term"],
+   "criteria": "Comparison table of named options; total cost of ownership; a clear pick for the stated budget/use plus when the other option wins; prices dated and sourced, never invented.",
+   "safety": "No purchase is made; prices move — say when each price was seen.",
+   "engines": ["web", "bing", "news", "wikipedia", "hackernews"]},
+ "academic": {"label": "🎓 Academic",
+   "blurb": "Literature, methods, effect sizes — primary papers first",
+   "template": "Research desk: academic literature review on spaced repetition and long-term retention, effect sizes and methods",
+   "intake": ["Exact research question?",
+              "Level: school, undergraduate, postgraduate?",
+              "Citation style needed (APA/MLA/Chicago)?",
+              "How recent must sources be?"],
+   "plan": ["Find primary papers and systematic reviews first",
+            "Extract method, sample and effect size per study",
+            "Weigh replication and contrary results",
+            "State what the literature does not establish"],
+   "queries": ["{topic} systematic review meta-analysis",
+               "{topic} study results effect size",
+               "{topic} paper journal"],
+   "criteria": "Per-study evidence (design, sample, result); synthesis across studies, not one paper's abstract; citation-ready source list; uncertainty and publication-bias caveats.",
+   "safety": "Summarize and cite — never write the assignment as the student's own work without attribution.",
+   "engines": ["crossref", "openalex", "web", "wikipedia"]},
+ "news": {"label": "📰 News",
+   "blurb": "What happened, timeline, who confirms it",
+   "template": "Research desk: latest news on fuel prices in Nigeria today, what changed and who confirms it",
+   "intake": ["Which story or beat exactly?",
+              "Time window: today, this week?",
+              "Place that matters?",
+              "Decision or just awareness?"],
+   "plan": ["Build a dated timeline from multiple outlets",
+            "Separate confirmed facts from single-source claims",
+            "Track what changed since the last report",
+            "Name what is still unconfirmed"],
+   "queries": ["{topic} latest news",
+               "{topic} today update",
+               "{topic} official statement"],
+   "criteria": "Timeline with dates; each claim attributed; single-source claims flagged; no old story dressed as new.",
+   "safety": "Breaking claims are provisional — label confidence per claim.",
+   "engines": ["news", "web", "bing"]},
+ "due_diligence": {"label": "🔍 Company/person due diligence",
+   "blurb": "Public record only: verified vs alleged",
+   "template": "Research desk: due diligence on a company from public sources — registration, leadership, track record, red flags",
+   "intake": ["Exact legal name / person, and country?",
+              "What decision: hire, invest, partner, buy?",
+              "What would disqualify them?",
+              "Time period that matters?"],
+   "plan": ["Verify identity from official/public registers",
+            "Track record: filings, press, court/public records",
+            "Separate verified facts from allegations",
+            "Red flags and missing records named plainly"],
+   "queries": ["{topic} company registration directors",
+               "{topic} news investigation",
+               "{topic} reviews complaints public record"],
+   "criteria": "Verified / alleged / unknown kept in separate buckets; every adverse claim attributed to a named public source; absence of evidence stated, never filled in.",
+   "safety": "Public sources only — never private personal data (home address, phone, family, accounts). No doxxing, no pretexting.",
+   "engines": ["web", "bing", "news", "wikipedia"]},
+ "travel": {"label": "✈️ Travel",
+   "blurb": "Routes, stays, entry rules — checked against officials",
+   "template": "Research desk: travel research Lagos to Abuja — flights, hotels, costs and entry requirements",
+   "intake": ["From where to where, and dates?",
+              "Budget per day / total?",
+              "Travellers, and any visa/passport constraints?",
+              "Priorities: cost, comfort, safety, speed?"],
+   "plan": ["Route options with time and total cost",
+            "Stay areas: safety, access, price band",
+            "Entry/visa/health rules from official sources",
+            "Local transport, money, connectivity on arrival"],
+   "queries": ["{topic} flights hotels cost",
+               "{topic} visa entry requirements official",
+               "{topic} travel guide safety transport"],
+   "criteria": "Dated prices with source; official entry rules cited, not blogs; total trip cost estimate with assumptions; risks named.",
+   "safety": "Entry rules change — official source wins over any blog; verify before booking.",
+   "engines": ["web", "bing", "news", "wikipedia"]},
+ "health": {"label": "🌿 Health information",
+   "blurb": "Evidence and risks, safely — never a diagnosis",
+   "template": "Research desk: is creatine safe — health evidence, benefits, side effects and who should avoid it",
+   "intake": ["Exact question: benefit, risk, or comparison?",
+              "Who is it for (age group, conditions, medication)?",
+              "Decision: start, stop, or discuss with a clinician?",
+              "Any symptoms right now? (red flags change everything)"],
+   "plan": ["Systematic reviews / guidelines before anecdotes",
+            "Benefits with effect size, harms with frequency",
+            "Who should avoid it and interactions",
+            "Red-flag symptoms that need care now"],
+   "queries": ["{topic} systematic review safety",
+               "{topic} side effects evidence",
+               "{topic} guidelines clinical"],
+   "criteria": "Evidence graded (review/guideline vs single study vs anecdote); harms beside benefits; no diagnosis, no personal dosage prescription; clinician prompt where relevant.",
+   "safety": "General information only, not medical advice; no diagnosis and no personal dosage — a clinician who knows the person decides.",
+   "engines": ["crossref", "openalex", "web", "wikipedia"]},
+ "tech": {"label": "💻 Code/tech evaluation",
+   "blurb": "Versions, benchmarks, maintenance, license, fit",
+   "template": "Research desk: evaluate FastAPI vs Django for a production API — benchmarks, maintenance, license and fit",
+   "intake": ["What are you building, and scale?",
+              "Stack constraints (language, hosting, team skill)?",
+              "Decision deadline?",
+              "What would make you switch later?"],
+   "plan": ["Current version, release cadence, maintainers",
+            "Benchmarks: who ran them, reproducible or marketing?",
+            "License, security record, ecosystem depth",
+            "Migration/exit cost if it disappoints"],
+   "queries": ["{topic} benchmark comparison",
+               "{topic} documentation release notes",
+               "{topic} github stars issues maintenance"],
+   "criteria": "Version + date pinned; benchmark method critiqued; license named; recommendation tied to the stated constraints, with the switch trigger.",
+   "safety": "Star counts and vendor benchmarks are signals, not proof.",
+   "engines": ["web", "bing", "hackernews", "github", "crossref"]},
+ "nigeria_business": {"label": "🇳🇬 Local Nigeria business",
+   "blurb": "CAC, tax, real local costs, power & logistics",
+   "template": "Research desk: starting a POS business in Ekiti — CAC registration, startup costs, margins and risks",
+   "intake": ["Exact business and town/state?",
+              "Startup capital available?",
+              "Shop, home-based, or online?",
+              "Timeline to launch?"],
+   "plan": ["Registration: CAC, tax ID, sector permits (official)",
+            "Real local costs: rent, power, transport, stock",
+            "Margins from named local examples, dated",
+            "Risks: power, logistics, levies, seasonality"],
+   "queries": ["{topic} Nigeria CAC registration cost",
+               "{topic} Nigeria startup cost profit",
+               "{topic} Nigeria business requirements tax"],
+   "criteria": "Official registration steps/fees cited; naira costs dated with place; power/logistics costs included, not wished away; break-even arithmetic shown with assumptions.",
+   "safety": "Fees and levies change and vary by state/LGA — verify at CAC/state portal before paying anyone.",
+   "engines": ["web", "bing", "news"]},
+}
+_RESEARCH_CLASSIFY = (
+ ("health", r"creatine|supplement|symptom|diagnos|side effect|dosage|"
+            r"health evidence|is .+ safe|medicine|disease|treatment|"
+            r"blood pressure|diabetes|pregnan|vaccine|nutrition"),
+ ("academic", r"academic|literature review|systematic review|"
+              r"meta-analysis|thesis|dissertation|peer.review|"
+              r"journal article|effect size|study on|studies on"),
+ ("due_diligence", r"due diligence|background check|public record|"
+                   r"is .+ legit|scam check|verify (the )?company|"
+                   r"red flags? (on|for)"),
+ ("travel", r"travel|flights? (to|from)|hotels? in|visa|itinerary|"
+            r"trip to|holiday in|visit(ing)? [A-Z]"),
+ ("buying", r"should i buy|buy a|buying|which .+ (buy|get)|"
+            r"under [₦$]|best .+ (phone|laptop|car|tv|generator)|"
+            r"worth buying|price of .+ in"),
+ ("tech", r"fastapi|django|framework|library|api\b|benchmark|"
+          r"database|kubernetes|docker|python|javascript|rust|"
+          r"llm|model evaluation|open.source (tool|project)|sdk"),
+ ("news", r"latest news|news on|what happened|breaking|today|"
+          r"this week|just announced|update on"),
+ ("nigeria_business", r"cac\b|starting a .+ business|pos business|"
+                      r"business in (ekiti|lagos|abuja|nigeria)|"
+                      r"register .+ (company|business) in nigeria|"
+                      r"nigeria business|shop in (ekiti|lagos)"),
+ ("market", r"market size|competitors?|market research|industry|"
+            r"market for|pricing gaps?|tam\b|market share"),
+)
+def _research_classify(topic):
+    low = str(topic or "").lower()
+    for key, pat in _RESEARCH_CLASSIFY:
+        if re.search(pat, low):
+            return key
+    return "general"
+
+def _research_intake(msg, topic, workflow):
+    """Clarifying intake: what is known, what is missing, and whether
+    the ask is too vague to research honestly yet."""
+    wf = RESEARCH_WORKFLOWS.get(workflow) or {}
+    low = str(msg or "").lower()
+    known = {}
+    m = re.search(r"(?:₦|NGN\s*|\$)\s*[\d,]+(?:\.\d+)?\s*(?:k|m|million)?", msg or "", re.I)
+    if m: known["budget"] = m.group(0)
+    m = re.search(r"\b(?:in|at|near)\s+([A-Z][A-Za-z\-]+(?:\s[A-Z][A-Za-z\-]+)?)\b", msg or "")
+    if m: known["place"] = m.group(1)
+    m = re.search(r"\b20\d{2}\b", msg or "")
+    if m: known["year"] = m.group(0)
+    bypass = bool(re.search(r"just run|proceed anyway|no questions|"
+                            r"sensible assumptions|use your judgment", low))
+    generic = {"market research", "research", "a product", "something",
+               "a company", "travel", "health", "news", "business",
+               "a topic", "anything", "product research",
+               "company research", "general research"}
+    tlow = re.sub(r"[^a-z ]", "", str(topic or "").lower()).strip()
+    vague = (tlow in generic or len(tlow.split()) <= 1
+             or "[" in str(topic) or "pick a topic" in low and False)
+    missing = []
+    for q in wf.get("intake", []):
+        ql = q.lower()
+        if "budget" in ql and "budget" in known: continue
+        if ("where" in ql or "geography" in ql or "town" in ql) \
+                and "place" in known: continue
+        if ("date" in ql or "horizon" in ql or "recent" in ql) \
+                and "year" in known: continue
+        missing.append(q)
+    return {"workflow": workflow, "known": known, "missing": missing,
+            "vague": bool(vague and not bypass), "bypass": bypass}
+
+def _research_source_quality(row):
+    """Deterministic source-quality score: provenance, kind, recency,
+    full-text depth. A signal for weighing, never a truth verdict."""
+    url = str(row.get("url") or ""); host = urllib.parse.urlsplit(url).netloc.lower()
+    kind = row.get("kind") or "web"; score, why = 40, []
+    if host.endswith((".gov", ".gov.ng", ".edu", ".ac.uk", ".org.ng")) \
+            or ".gov." in host:
+        score += 25; why.append("official/institutional domain")
+    if kind == "paper": score += 22; why.append("peer-reviewed/indexed paper")
+    elif kind == "encyclopedia": score += 12; why.append("reference work")
+    elif kind == "news": score += 10; why.append("news outlet")
+    elif kind == "discussion": score -= 12; why.append("discussion/forum")
+    if url.startswith("https://"): score += 5; why.append("https")
+    n = len(str(row.get("text") or ""))
+    if n >= 2000: score += 12; why.append("full text fetched")
+    elif n >= 700: score += 7; why.append("substantial text")
+    elif n < 200: score -= 10; why.append("snippet-thin")
+    date = str(row.get("date") or "")
+    ym = re.search(r"(20\d{2})", date)
+    if ym:
+        age = 2026 - int(ym.group(1))
+        if age <= 1: score += 10; why.append("recent")
+        elif age >= 6: score -= 8; why.append("dated")
+    else:
+        why.append("undated")
+    if re.search(r"facebook\.com|instagram\.com|tiktok\.com|cybo\.",
+                 host):
+        score -= 18; why.append("social/directory listing")
+    if re.search(r"wikipedia|reuters|apnews|bbc\.|nature\.|arxiv|"
+                 r"crossref|openalex|github\.com", host + str(row.get("publisher") or "").lower()):
+        score += 6; why.append("known publisher")
+    score = max(0, min(100, score))
+    grade = "A" if score >= 80 else "B" if score >= 65 else \
+            "C" if score >= 50 else "D"
+    return {"score": score, "grade": grade, "why": why}
+
+def _research_confidence(sources, gate_ok):
+    """Confidence from evidence shape: count, diversity, quality,
+    recency, synthesis gate. Named reasons, never a bare number."""
+    src = sources or []
+    if not src:
+        return {"score": 0, "label": "none",
+                "reasons": ["no sources gathered"]}
+    quals = [s.get("quality") or _research_source_quality(s) for s in src]
+    avg = sum(q["score"] for q in quals) / len(quals)
+    kinds = {s.get("kind") for s in src}
+    score = int(round(min(100, 18 + min(30, len(src) * 4)
+                          + min(18, len(kinds) * 5) + avg * 0.34)))
+    reasons = [f"{len(src)} sources across {len(kinds)} kind(s)",
+               f"average source quality {avg:.0f}/100"]
+    if avg < 50:
+        score = min(score, 54)
+        reasons.append("low average source quality — capped")
+    if not gate_ok:
+        score = min(score, 45)
+        reasons.append("synthesis gate did not pass — capped")
+    label = "high" if score >= 75 else "medium" if score >= 55 else \
+            "low" if score >= 35 else "very low"
+    return {"score": score, "label": label, "reasons": reasons}
+
+def _research_evidence_table(sources):
+    lines = ["## Evidence table", "",
+             "| Source | Publisher | Date | Quality | Kind |",
+             "|---|---|---|---|---|"]
+    for s in sources or []:
+        q = s.get("quality") or _research_source_quality(s)
+        title = re.sub(r"[|\n]", " ", str(s.get("title") or ""))[:90]
+        lines.append(f"| [{s.get('id')}] {title} | "
+                     f"{s.get('publisher') or '-'} | "
+                     f"{s.get('date') or 'undated'} | "
+                     f"{q['grade']} ({q['score']}) | {s.get('kind') or 'web'} |")
+    return "\n".join(lines)
+
+def _research_templates():
+    return [{"key": k, "label": v["label"], "blurb": v["blurb"],
+             "template": v["template"], "intake": v["intake"]}
+            for k, v in RESEARCH_WORKFLOWS.items()]
+
 # --- Research desk v2: real research, never snippet paste --------------
 # Owner 2026-12-28: "research desk is just taking lines of text and
 # pasting. If I ask you to do a research that won't be your output."
@@ -3800,15 +4112,45 @@ def _research_topic(msg):
         if t2 == t: break
         t = t2
     t = re.sub(r"(?i)^\s*(the\s+)?(current\s+)?status\s+of\s+", "", t)
+    t = re.sub(r"(?i)^\s*(should i|shall i|can i|is it worth)\s+"
+               r"(buy|get|choose|pick|use|start)?\s*(a\s+|an\s+|the\s+)?",
+               "", t)
+    t = re.sub(r"(?i)^\s*(evaluate|assess|review)\s+", "", t)
     t = re.split(r"(?i),\s*(?:cite|highlight|include|with sources|"
                  r"and outline|outline)\b", t)[0]
     t = re.sub(r"(?i)\b(cite sources|with citations|highlight "
                r"disagreements( or gaps)?)\b", "", t)
     return re.sub(r"\s+", " ", t).strip(" :?.")[:160] or "personal agents"
 
-def _research_queries(topic):
+def _research_core(topic):
+    """Short entity query: drop instruction clauses after a dash and
+    filler words, so engines search the thing, not the sentence."""
+    t = re.split(r"\s+[—–-]\s+", str(topic or ""))[0]
+    stop = {"should", "would", "compare", "under", "with", "the",
+            "and", "for", "what", "which", "evidence", "research",
+            "academic", "literature", "review", "starting", "start"}
+    words = [w for w in re.findall(r"[A-Za-z0-9₦,]+", t)
+             if w.lower() not in stop]
+    return " ".join(words)[:90] or str(topic or "")[:90]
+
+def _research_queries(topic, workflow=None):
     low = topic.lower()
-    qs = [topic]
+    wf = RESEARCH_WORKFLOWS.get(workflow or _research_classify(topic))
+    core = _research_core(topic)
+    qs = [core]
+    # Comparison: search each side on its own — one long "X or Y"
+    # query returns homepages and dictionaries, not evidence.
+    parts = re.split(r"(?i)\s+(?:or|vs\.?|versus)\s+", core)
+    if len(parts) == 2 and all(len(x.split()) >= 2 for x in parts):
+        tail = ""
+        m = re.search(r"(?i)\b(in nigeria|nigeria|lagos|ekiti)\b", core)
+        if m: tail = " " + m.group(1)
+        for part in parts:
+            part = re.sub(r"(?i)\s+(under|in nigeria|nigeria).*$",
+                          "", part).strip()
+            qs.append(part + " price review specifications" + tail)
+    if wf:
+        qs += [q.format(topic=core) for q in wf["queries"]]
     if re.search(r"current|latest|today|202[4-9]|status|touring|news|"
                  r"price|release", low):
         qs.append(topic + " latest news")
@@ -3823,7 +4165,7 @@ def _research_queries(topic):
     for q in qs:
         if q.lower() not in seen:
             seen.add(q.lower()); out.append(q)
-    return out[:4]
+    return out[:7]
 
 def _http_text(url, timeout=9):
     def _once():
@@ -3938,10 +4280,11 @@ def _search_bing(query):
         if len(out) >= 6: break
     return out
 
-def _search_news(query):
+def _search_news(query, locale="US"):
+    loc = "NG" if locale == "NG" else "US"
     raw = _http_text("https://news.google.com/rss/search?q="
                      + urllib.parse.quote(query)
-                     + "&hl=en-US&gl=US&ceid=US:en")
+                     + f"&hl=en-{loc}&gl={loc}&ceid={loc}:en")
     out = []
     for item in re.findall(r"<item>(.*?)</item>", raw, re.S)[:6]:
         def tag(name):
@@ -4033,8 +4376,49 @@ def _search_scholar(query):
         pass
     return out
 
+def _ngrams(text, n=8):
+    words = re.findall(r"[a-z0-9']+", str(text or "").lower())
+    return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+def _search_openalex(query):
+    d = json.loads(_http_text(
+        "https://api.openalex.org/works?per-page=4&search="
+        + urllib.parse.quote(query)))
+    out = []
+    for it in (d.get("results") or [])[:4]:
+        title = it.get("display_name") or ""
+        if not title: continue
+        inv = it.get("abstract_inverted_index") or {}
+        words = sorted(((pos, w) for w, poss in inv.items()
+                        for pos in poss))
+        abstract = " ".join(w for _pos, w in words)
+        venue = ((it.get("primary_location") or {}).get("source")
+                 or {}).get("display_name") or "OpenAlex"
+        out.append(_src(title, it.get("doi") or it.get("id") or "",
+                        venue, str(it.get("publication_year") or ""),
+                        "paper", abstract, abstract[:300]))
+    return out
+
+def _search_github(query):
+    d = json.loads(_http_text(
+        "https://api.github.com/search/repositories?per_page=4&q="
+        + urllib.parse.quote(query)))
+    out = []
+    for it in (d.get("items") or [])[:4]:
+        desc = it.get("description") or ""
+        text = (f"{desc} Stars: {it.get('stargazers_count', 0)}. "
+                f"Forks: {it.get('forks_count', 0)}. "
+                f"Open issues: {it.get('open_issues_count', 0)}. "
+                f"Language: {it.get('language') or 'n/a'}. "
+                f"License: {(it.get('license') or {}).get('spdx_id') or 'none stated'}. "
+                f"Last push: {str(it.get('pushed_at') or '')[:10]}.")
+        out.append(_src(it.get("full_name") or "", it.get("html_url") or "",
+                        "GitHub", str(it.get("pushed_at") or "")[:10],
+                        "web", text, desc[:300]))
+    return out
+
 def _research_dedupe(rows):
-    seen_url, seen_title, out = set(), set(), []
+    seen_url, seen_title, out, seen_grams = set(), set(), [], []
     for r in rows or []:
         if not isinstance(r, dict) or not r.get("title"): continue
         url = re.sub(r"[?#].*$", "", str(r.get("url", "")).lower()
@@ -4042,8 +4426,13 @@ def _research_dedupe(rows):
         title = _norm_key(r.get("title", ""))[:80]
         if (url and url in seen_url) or (title and title in seen_title):
             continue
+        grams = _ngrams(r.get("text", ""), 6)
+        if grams and any(len(grams & g) / max(1, min(len(grams), len(g)))
+                         > 0.8 for g in seen_grams if g):
+            continue  # near-duplicate: same text, new wrapper
         if url: seen_url.add(url)
         if title: seen_title.add(title)
+        seen_grams.append(grams)
         out.append(dict(r))
     for i, r in enumerate(out, 1):
         r["id"] = f"S{i}"
@@ -4059,12 +4448,17 @@ def _stem(w):
 def _research_relevant(row, topic):
     terms = {_stem(w) for w in re.findall(r"[a-z0-9]{3,}", topic.lower())
              if w not in ("the", "current", "status", "latest",
-                          "activities", "activity")}
+                          "activities", "activity", "should", "would",
+                          "could", "compare", "versus", "under", "with",
+                          "from", "what", "which", "evidence", "research",
+                          "review", "best", "price", "prices")}
     hay = {_stem(w) for w in re.findall(
         r"[a-z0-9]{3,}", (row.get("title", "") + " "
         + row.get("snippet", "") + " "
         + row.get("text", "")[:500]).lower())}
     hits = len(terms & hay)
+    if len(terms) >= 4:
+        return hits >= 2
     if hits >= min(2, len(terms)): return True
     # One strong hit is enough for web/news (title carries the entity);
     # encyclopedia/discussion need two — that is what kept "List of
@@ -4080,8 +4474,13 @@ def _research_rank(rows, topic):
             r"[a-z0-9]{3,}", (r.get("title", "") + " "
             + r.get("snippet", "")).lower())}
         s = 3 * len({_stem(t) for t in terms} & hay)
+        title_low = str(r.get("title") or "").lower()
+        for tok in terms:
+            if any(c.isdigit() for c in tok) and tok in title_low:
+                s += 6
         s += kind_w.get(r.get("kind"), 1)
         s += min(3, len(r.get("text", "")) // 700)
+        s += _research_source_quality(r)["score"] / 25.0
         if re.search(r"202[5-9]", str(r.get("date", ""))): s += 1
         return -s
     return sorted(rows, key=score)
@@ -4089,7 +4488,7 @@ def _research_rank(rows, topic):
 def _research_diverse(rows, cap):
     """Round-robin by kind so one engine cannot crowd out the rest:
     web/news/encyclopedia/paper/discussion all get seats."""
-    caps = {"news": 3, "encyclopedia": 2, "discussion": 2}
+    caps = {"news": 3, "encyclopedia": 3, "discussion": 2}
     by_kind = {}
     for r in rows:
         by_kind.setdefault(r.get("kind", "web"), []).append(r)
@@ -4195,21 +4594,44 @@ def _fetch_page_source(row, topic):
         row["text"] = (row.get("text", "") + "\n" + row["snippet"]).strip()
     return row
 
-def _research_collect(topic):
+def _research_collect(topic, workflow=None):
     """Multi-source search + full-page fetch. Returns (sources, engines).
     Raises only if every engine failed — caller names it blocked."""
-    queries = _research_queries(topic)
+    workflow = workflow or _research_classify(topic)
+    wf = RESEARCH_WORKFLOWS.get(workflow) or {}
+    want = wf.get("engines") or ["web", "bing", "news", "wikipedia",
+                                  "hackernews"]
+    queries = _research_queries(topic, workflow)
+    ng = workflow in ("nigeria_business", "market", "news") and \
+        re.search(r"nigeria|lagos|abuja|ekiti|naira|₦", topic.lower())
     jobs = []
-    jobs.append(("web", _search_web, queries[0]))
-    jobs.append(("bing", _search_bing, queries[0]))
-    for q in queries[:2]:
-        jobs.append(("news", _search_news, q))
-    jobs += [("wikipedia", _search_wiki, topic),
-             ("hackernews", _search_hn, topic)]
-    if re.search(r"api|code|model|algorithm|protocol|database|python|"
-                 r"llm|agent|software|benchmark|paper|study|quantum|"
-                 r"physics|biology|medicine|climate", topic.lower()):
-        jobs.append(("crossref", _search_scholar, topic))
+    short_q = queries[0]
+    if "web" in want: jobs.append(("web", _search_web, short_q))
+    if "bing" in want:
+        jobs.append(("bing", _search_bing,
+                     queries[1] if len(queries) > 1 else short_q))
+    if "news" in want:
+        jobs.append(("news", lambda q, _ng=bool(ng):
+                     _search_news(q, "NG" if _ng else "US"), short_q))
+    if "wikipedia" in want:
+        jobs.append(("wikipedia", _search_wiki, short_q))
+        for part in re.split(r"(?i)\s+(?:or|vs\.?|versus)\s+",
+                             short_q):
+            part = re.sub(r"(?i)\s+(under|in nigeria|nigeria).*$",
+                          "", part).strip()
+            if len(part.split()) >= 2 and part != short_q:
+                jobs.append(("wikipedia", _search_wiki, part))
+    if "hackernews" in want:
+        jobs.append(("hackernews", _search_hn, short_q))
+    if "crossref" in want or re.search(
+            r"api|code|model|algorithm|protocol|database|python|"
+            r"llm|agent|software|benchmark|paper|study|quantum|"
+            r"physics|biology|medicine|climate", topic.lower()):
+        jobs.append(("crossref", _search_scholar, short_q))
+    if "openalex" in want:
+        jobs.append(("openalex", _search_openalex, short_q))
+    if "github" in want:
+        jobs.append(("github", _search_github, short_q))
     rows, engines, errors = [], [], []
     with _TPool(max_workers=6) as pool:
         futs = {pool.submit(fn, q): name for name, fn, q in jobs}
@@ -4224,7 +4646,29 @@ def _research_collect(topic):
     if not rows:
         raise RuntimeError("all research sources failed ("
                            + ", ".join(errors[:5]) + ")")
-    rows = [r for r in rows if _research_relevant(r, topic)] or rows
+    rows = [r for r in rows if _research_relevant(r, topic)]
+    if len(rows) < 6 and len(queries) > 2:
+        # Thin first round: spend the remaining expanded queries
+        # before settling for a two-source report.
+        extra = []
+        for q in queries[2:5]:
+            extra.append(("web", _search_web, q))
+            extra.append(("bing", _search_bing, q))
+        with _TPool(max_workers=6) as pool:
+            futs = {pool.submit(fn, q): name for name, fn, q in extra}
+            for fut, name in futs.items():
+                try:
+                    got = fut.result(timeout=30)
+                    if got:
+                        rows += [r for r in got
+                                 if _research_relevant(r, topic)]
+                        if name not in engines: engines.append(name)
+                except Exception as e:
+                    errors.append(f"{name}2:{type(e).__name__}")
+    if not rows:
+        raise RuntimeError(
+            "sources returned but none were relevant to the topic "
+            "(refusing to synthesize from off-topic pages)")
     _junk = re.compile(r"(?i)\([^)]*(film|movie|tv series|disambiguation)[^)]*\)"
                        r"|serial killer|natural born killers")
     if not re.search(r"(?i)film|movie|serial", topic):
@@ -4240,6 +4684,8 @@ def _research_collect(topic):
         usable = fetched
     final = _research_dedupe(_research_diverse(
         _research_rank(usable, topic), 8))
+    for r in final:
+        r["quality"] = _research_source_quality(r)
     _trace_event("tool", "research.collect",
                  f"queries={len(queries)} engines={','.join(engines)} "
                  f"candidates={len(rows)} sources={len(final)}")
@@ -4248,10 +4694,6 @@ def _research_collect(topic):
 _REPORT_SECTIONS = ("executive summary", "findings", "evidence",
                     "disagreements", "gaps", "implications",
                     "follow-up questions", "sources")
-
-def _ngrams(text, n=8):
-    words = re.findall(r"[a-z0-9']+", str(text or "").lower())
-    return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)}
 
 def _research_quality(report, sources):
     """Gate: structured, cited, synthesized — not pasted. Returns
@@ -4267,6 +4709,11 @@ def _research_quality(report, sources):
     valid = {s.get("id") for s in sources or []}
     if len(cited & valid) < min(3, len(valid)):
         reasons.append("too few distinct source citations [S#]")
+    if "[none]" in low or re.search(
+            r"\[(?:s\d+\s*-\s*s\d+|[^\]]*(?:not cited|general "
+            r"market knowledge|assumption)[^\]]*)\]", low):
+        reasons.append("fake/range citation — cite real [S#] ids "
+                       "one by one, or state the gap without a cite")
     if cited - valid:
         reasons.append("citations to sources that do not exist: "
                        + ",".join(sorted(cited - valid)))
@@ -4286,9 +4733,28 @@ def _research_quality(report, sources):
                 "words")
     if re.search(r"(?m)^(Topic:|Hacker News \(|Wikipedia \(live\))", text):
         reasons.append("raw evidence lines pasted into report")
+    src_digits = re.sub(r"\D", "", " ".join(
+        str(x.get("text") or "") for x in sources or []))
+    def _invented(line):
+        for amt in re.findall(r"(?:₦|NGN|\$)\s*([\d][\d, ]*\d|\d)",
+                              line):
+            digits = re.sub(r"\D", "", amt)
+            if len(digits) >= 4 and digits not in src_digits:
+                return True
+        return False
+    uncited = [l for l in body.splitlines()
+               if _invented(l) and "[S" not in l
+               and not l.strip().startswith(("#", "|--", "| Source"))]
+    if uncited:
+        reasons.append(
+            f"{len(uncited)} invented/uncited money claim(s) — cite "
+            "[S#] on the same line or drop the number; never invent "
+            "prices, fees or margins. Offending lines: "
+            + " | ".join(l.strip()[:110] for l in uncited[:3]))
     return (not reasons), reasons
 
-def _research_prompt(topic, sources, repair_reasons=None):
+def _research_prompt(topic, sources, repair_reasons=None,
+                     workflow=None, intake=None):
     pack = []
     for s in sources:
         pack.append(f"[{s['id']}] {s['title']} — {s['publisher']}"
@@ -4299,7 +4765,33 @@ def _research_prompt(topic, sources, repair_reasons=None):
         repair = ("\nYOUR PREVIOUS DRAFT WAS REJECTED: "
                   + "; ".join(repair_reasons)
                   + ". Rewrite fully, fixing every reason.\n")
+    wf = RESEARCH_WORKFLOWS.get(workflow or "") or {}
+    wf_block = ""
+    if wf:
+        wf_block = (f"WORKFLOW: {wf['label']}. Decision criteria: "
+                    f"{wf['criteria']} Safety: {wf['safety']} "
+                    "Include a comparison/evidence table in Findings "
+                    "where options or studies are compared. Label "
+                    "confidence (high/medium/low) on the main claims "
+                    "and say what would change the conclusion.\n")
+        if workflow == "health":
+            wf_block += ("HEALTH RULES: general information only, "
+                         "not medical advice; no diagnosis, no "
+                         "personal dosage prescription; name red-flag "
+                         "symptoms and when to see a clinician.\n")
+        if workflow == "due_diligence":
+            wf_block += ("DUE-DILIGENCE RULES: public sources only; "
+                         "never private personal data; keep verified "
+                         "facts, allegations and unknowns separate.\n")
+    if intake and intake.get("missing"):
+        wf_block += ("INTAKE GAPS (state assumptions, do not invent "
+                     "answers): " + "; ".join(intake["missing"][:4])
+                     + "\n")
+    if intake and intake.get("known"):
+        wf_block += ("KNOWN FROM INTAKE: "
+                     + json.dumps(intake["known"]) + "\n")
     return (
+        wf_block +
         "You are Devon's research desk writing a research report the "
         "way a strong analyst would — synthesis, not search-result "
         "paste. Never copy sentences or lines from the evidence; "
@@ -4308,7 +4800,9 @@ def _research_prompt(topic, sources, repair_reasons=None):
         f"RESEARCH QUESTION: {topic}\n{repair}\n"
         "EVIDENCE PACK (numbered sources; cite inline as [S1], [S2]… "
         "after every factual claim; never cite a source not in the "
-        "pack; never invent facts, dates, numbers or sources):\n\n"
+        "pack; never invent facts, dates, numbers or sources; every "
+        "line carrying a money amount or percent must carry its [S#] "
+        "citation on that same line):\n\n"
         + "\n\n---\n\n".join(pack)
         + "\n\nWrite the report in markdown, exactly this shape:\n"
         "# <document title, not the question>\n\n"
@@ -4329,13 +4823,128 @@ def _research_prompt(topic, sources, repair_reasons=None):
         "Length: substantial but tight (roughly 700-1100 words). "
         "No preamble, no plan, no 'as an AI'. Start with the # title.")
 
-def _research_synthesize(me, topic, sources):
+def _research_finish_report(report, sources, workflow, intake, gate_ok):
+    """Deterministic bookkeeping the brain must not invent: research
+    plan + intake gaps, evidence table with quality grades, computed
+    confidence, workflow safety line. Inserted before Sources."""
+    wf = RESEARCH_WORKFLOWS.get(workflow or "") or {}
+    conf = _research_confidence(sources, gate_ok)
+    plan_lines = ["## Research plan", ""]
+    if wf:
+        plan_lines.append(f"Workflow: {wf['label']}")
+        plan_lines += [f"{i}. {step}" for i, step in
+                       enumerate(wf["plan"], 1)]
+    if intake and intake.get("known"):
+        plan_lines.append("Known from intake: " + ", ".join(
+            f"{k}={v}" for k, v in intake["known"].items()))
+    if intake and intake.get("missing"):
+        plan_lines.append("Still to clarify (assumptions stated, "
+                          "not invented): "
+                          + "; ".join(intake["missing"][:4]))
+    blocks = ["\n".join(plan_lines)]
+    if sources:
+        blocks.append(_research_evidence_table(sources))
+    blocks.append("## Confidence\n\n"
+                  f"{conf['label'].title()} ({conf['score']}/100) — "
+                  + "; ".join(conf["reasons"])
+                  + ". Confidence is about evidence shape, not a "
+                    "guarantee the conclusion is right.")
+    if wf.get("safety"):
+        blocks.append("## Safety & limits\n\n" + wf["safety"])
+    add = "\n\n" + "\n\n".join(blocks) + "\n"
+    m = re.search(r"(?im)^##\s*sources\b", report or "")
+    if m:
+        return (report[:m.start()].rstrip() + add + "\n"
+                + report[m.start():])
+    return (report or "").rstrip() + add
+
+def _research_library(me):
+    rows = me.setdefault("research_library", [])
+    return rows if isinstance(rows, list) else me.__setitem__(
+        "research_library", []) or me["research_library"]
+
+def _research_library_save(me, topic, workflow, artifact_id, status,
+                           confidence, sources, follow_up):
+    rows = _research_library(me)
+    key = _norm_key(topic)
+    for row in rows:
+        if _norm_key(row.get("topic", "")) == key and \
+                row.get("workflow") == workflow:
+            row.update({"artifact_id": artifact_id, "status": status,
+                        "confidence": confidence,
+                        "sources": len(sources or []),
+                        "follow_up": list(follow_up or [])[:3],
+                        "updated": _stamp()})
+            row["reruns"] = int(row.get("reruns") or 0) + 1
+            return row
+    row = {"id": "res-" + secrets.token_hex(5), "topic": topic[:160],
+           "workflow": workflow, "artifact_id": artifact_id,
+           "status": status, "confidence": confidence,
+           "sources": len(sources or []),
+           "source_list": [{"id": x.get("id"), "title": x.get("title"),
+                            "url": x.get("url"),
+                            "publisher": x.get("publisher"),
+                            "quality": x.get("quality")}
+                           for x in (sources or [])],
+           "follow_up": list(follow_up or [])[:3], "reruns": 0,
+           "watch": {"active": False, "cadence": "weekly"},
+           "created": _stamp(), "updated": _stamp()}
+    rows.append(row)
+    me["research_library"] = rows[-50:]
+    return row
+
+def _research_find(me, ref=""):
+    rows = _research_library(me)
+    if not rows: return None
+    ref = str(ref or "").strip().lower()
+    if ref in ("", "last", "latest", "this", "it"):
+        return rows[-1]
+    for row in reversed(rows):
+        if ref in (str(row.get("id", "")).lower(),
+                   str(row.get("artifact_id", "")).lower()):
+            return row
+    for row in reversed(rows):
+        if ref in str(row.get("topic", "")).lower():
+            return row
+    return None
+
+def _research_watch(me, row, cadence="weekly", active=True):
+    cadence = cadence if cadence in ("daily", "weekdays", "weekly") \
+        else "weekly"
+    text = "Research desk: " + str(row.get("topic") or "")[:170]
+    schedules = me.setdefault("schedules", [])
+    if active:
+        if not any(x.get("text") == text and x.get("kind") == "job"
+                   for x in schedules if isinstance(x, dict)):
+            loc, _tz = _local_now(me)
+            schedules.append(
+                {"id": secrets.token_hex(6), "text": text,
+                 "cadence": cadence, "at": "09:00", "active": True,
+                 "fires": 0, "t": _stamp(), "kind": "job",
+                 "last_status": "", "last_receipt": "",
+                 "next_due": _next_due(cadence, "09:00", loc)})
+            me["schedules"] = schedules[-50:]
+        row["watch"] = {"active": True, "cadence": cadence}
+    else:
+        me["schedules"] = [x for x in schedules
+                           if not (isinstance(x, dict)
+                                   and x.get("text") == text
+                                   and x.get("kind") == "job")]
+        row["watch"] = {"active": False, "cadence": cadence}
+    _activity(me, "research",
+              f"{'watch' if active else 'unwatch'} {cadence}: "
+              f"{row.get('topic','')[:100]}")
+    return row
+
+def _research_synthesize(me, topic, sources, workflow=None,
+                         intake=None):
     """Brain synthesis with quality gate + one repair retry.
     Returns (report, ok, reasons)."""
     report, reasons = "", ["brain not called"]
-    for attempt in range(2):
+    for attempt in range(3):
         raw = groq_chat(me, _research_prompt(
-            topic, sources, reasons if attempt else None),
+            topic, sources, reasons if attempt else None,
+            workflow=workflow, intake=intake),
             max_tokens=4200)
         report = re.sub(r"[\u2010-\u2015]", "-",
                         re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
@@ -4353,7 +4962,8 @@ def _research_synthesize(me, topic, sources):
                      "pass" if ok else "reject: " + "; ".join(reasons)[:220],
                      status="ok" if ok else "blocked")
         if ok:
-            return report, True, []
+            return (_research_finish_report(report, sources, workflow,
+                                            intake, True), True, [])
     return report, False, reasons
 
 def _section(report, name):
@@ -4365,13 +4975,48 @@ def research_job(me, msg, is_owner):
     """Research door end-to-end: collect -> synthesize -> gate ->
     artifact report + chat summary. Partial/blocked named honestly."""
     topic = _research_topic(msg)
+    workflow = _research_classify(topic + " " + msg)
+    intake = _research_intake(msg, topic, workflow)
+    if intake["vague"]:
+        wf = RESEARCH_WORKFLOWS.get(workflow) or {}
+        me["research_pending"] = {"workflow": workflow, "topic": topic,
+                                  "questions": intake["missing"],
+                                  "t": _stamp()}
+        qs = intake["missing"] or ["What exactly should I research?",
+                                   "What decision does it feed?",
+                                   "Place and budget, if they matter?"]
+        example = (wf.get("template") or
+                   "Research desk: market size for POS agents in Nigeria")
+        if len(example) > 88:
+            example = example[:88].rsplit(" ", 1)[0]
+        reply = ("Before I burn sources on the wrong question — "
+                 "clarify this research for me:\n"
+                 + "\n".join(f"{i}. {q}" for i, q in enumerate(qs[:4], 1))
+                 + "\n\nAnswer in one message (place, budget, "
+                   "decision, deadline help most), or tap an example. "
+                   "What would you like to do next?\n"
+                 + f"- {example}\n"
+                 + "- Research templates\n"
+                 + "- My research library")
+        job = {"t": _stamp(), "door": "research", "job": msg[:200],
+               "status": "intake", "workflow": workflow,
+               "follow_up": qs[:3], "blocked": [], "steps": [],
+               "summary": "Clarifying intake before research runs",
+               "thinking": "Intake: ask was too vague to research "
+                           "honestly; clarifying questions asked, "
+                           "no sources burned, no findings claimed."}
+        return reply, "devon.door.research+intake", job
+    me["research_pending"] = None
     loc, tzn = _local_now(me)
     _trace_since = len(_trace_events())
     steps, blocked = [], []
     sources, engines = [], []
     t0 = time.time()
     try:
-        sources, engines = _research_collect(topic)
+        try:
+            sources, engines = _research_collect(topic, workflow)
+        except TypeError:
+            sources, engines = _research_collect(topic)
         steps.append("✓ research.sources")
         _trace_event("tool", "research.sources",
                      f"{len(sources)} sources via {', '.join(engines)}",
@@ -4388,7 +5033,7 @@ def research_job(me, msg, is_owner):
     if sources:
         try:
             report, gate_ok, gate_reasons = _research_synthesize(
-                me, topic, sources)
+                me, topic, sources, workflow=workflow, intake=intake)
             steps.append("✓ research.synthesis" if gate_ok
                          else "↻ research.synthesis (gate rejected draft)")
         except Exception as e:
@@ -4427,15 +5072,21 @@ def research_job(me, msg, is_owner):
                   "Every research source was blocked, so no findings "
                   "are claimed. Re-run when sources are reachable.\n\n"
                   "## Follow-up questions\n- Re-run this research?\n")
+    if not gate_ok:
+        report = _research_finish_report(report, sources, workflow,
+                                         intake, False)
     status = ("complete" if gate_ok else
               "partial" if sources else "blocked")
+    confidence = _research_confidence(sources, gate_ok)
     summary_sec = _section(report, "Executive summary")
     findings_sec = _section(report, "Findings")
     follow_sec = _section(report, "Follow-up questions")
     follow_qs = [re.sub(r"^[-*•]\s*", "", l).strip()
                  for l in follow_sec.splitlines()
                  if l.strip().startswith(("-", "*", "•"))][:3]
-    plan = ("Plan:\n1. Expand question into sub-queries\n"
+    wf = RESEARCH_WORKFLOWS.get(workflow) or {}
+    plan = (f"Plan: {wf.get('label', 'General research')}\n"
+            "1. Intake + expand question into sub-queries\n"
             "2. Search web/news/Wikipedia/HN"
             + ("/Crossref" if "crossref" in engines else "")
             + "\n3. Fetch full pages, extract passages, dedupe + rank\n"
@@ -4443,6 +5094,8 @@ def research_job(me, msg, is_owner):
             "5. Quality gate: reject paste/uncited drafts, repair once")
     decisions = [
         f"Topic parsed as: {topic}",
+        f"Workflow: {workflow}; confidence "
+        f"{confidence['label']} ({confidence['score']}/100)",
         f"Sources: {len(sources)} usable via "
         f"{', '.join(engines) or 'none'} (full pages fetched, "
         "deduped, ranked — snippets are evidence, never output)",
@@ -4475,9 +5128,15 @@ def research_job(me, msg, is_owner):
                     "plan": plan, "brain": brain,
                     "thinking": thinking[:4000],
                     "summary": summary_sec[:400],
+                    "workflow": workflow, "topic": topic,
+                    "confidence": confidence, "intake": intake,
                     "sources": [{"id": s["id"], "title": s["title"],
                                  "url": s["url"],
-                                 "publisher": s["publisher"]}
+                                 "publisher": s["publisher"],
+                                 "date": s.get("date", ""),
+                                 "kind": s.get("kind", ""),
+                                 "quality": s.get("quality")
+                                 or _research_source_quality(s)}
                                 for s in sources],
                     "follow_up": follow_qs}
     saved = _save_artifact(
@@ -4485,38 +5144,59 @@ def research_job(me, msg, is_owner):
         kind="research", summary=summary_sec[:400],
         plan=plan, thinking=thinking)
     artifact_rec["artifact_id"] = saved.get("id", "")
+    lib_row = _research_library_save(
+        me, topic, workflow, saved.get("id", ""), status, confidence,
+        sources, follow_qs)
+    artifact_rec["research_id"] = lib_row["id"]
     receipt = hashlib.sha256(json.dumps(
         artifact_rec, sort_keys=True, default=str).encode()
         ).hexdigest()[:16]
     artifact_rec["receipt"] = receipt
     me.setdefault("jobs", []).append(artifact_rec)
     me["jobs"] = me["jobs"][-20:]
+    opts = ["- Research desk: "
+            + (q.rstrip("?")[:76].rsplit(" ", 1)[0]
+               if len(q) > 76 else q.rstrip("?"))
+            for q in follow_qs[:2]]
+    opts += ["- Add research follow-ups as tasks",
+             "- Watch this research weekly"]
     if status == "complete":
         reply = ("## Executive summary\n" + summary_sec
                  + "\n\n## Key findings\n" + findings_sec
-                 + f"\n\nFull report saved to Artifacts "
-                 f"({len(sources)} sources, cited). "
+                 + f"\n\nFull report saved to Artifacts + research "
+                 f"library ({len(sources)} sources, cited; "
+                 f"confidence {confidence['label']} "
+                 f"{confidence['score']}/100). "
                  "What would you like to do next?\n"
-                 + "\n".join("- Research desk: "
-                             + (q.rstrip("?")[:76].rsplit(" ", 1)[0]
-                                if len(q) > 76 else q.rstrip("?"))
-                             for q in follow_qs[:3]))
+                 + "\n".join(opts))
     elif sources:
         reply = ("Partial — I gathered "
                  f"{len(sources)} live sources but synthesis did not "
                  "pass the quality gate, so I saved an honest "
                  "evidence brief instead of pasting snippets at you. "
-                 + summary_sec)
+                 + summary_sec
+                 + "\n\nWhat would you like to do next?\n"
+                 + "\n".join(["- Rerun my last research",
+                               "- My research library",
+                               "- Research templates"]))
     else:
         reply = ("Blocked — research sources did not run, so no "
-                 "findings are claimed. " + summary_sec)
+                 "findings are claimed. " + summary_sec
+                 + "\n\nWhat would you like to do next?\n"
+                 + "\n".join(["- Rerun my last research",
+                               "- Research templates",
+                               "- My research library"]))
     return reply, "devon.door.research+" + brain, artifact_rec
 
 def tool_research(topic):
     """Evidence pack for the general executor: numbered sources with
     passages. Internal evidence for synthesis — never shown as-is."""
     topic = _research_topic(topic)
-    sources, engines = _research_collect(topic)
+    try:
+        sources, engines = _research_collect(
+            topic, _research_classify(topic))
+    except TypeError:
+        sources, engines = _research_collect(topic)
     lines = [f"Research evidence on: {topic} "
              f"({len(sources)} sources via {', '.join(engines)}; "
              "synthesize in your own words, cite [S#], never paste)"]
@@ -4525,6 +5205,247 @@ def tool_research(topic):
                      + (f", {s['date']}" if s.get("date") else "")
                      + f"\n{s['url']}\n{s['text'][:1400]}")
     return "\n\n".join(lines)
+
+
+def _research_artifact(me, row):
+    return next((a for a in me.get("artifacts") or []
+                 if isinstance(a, dict)
+                 and a.get("id") == (row or {}).get("artifact_id")),
+                None)
+
+def _research_export_pack(me, row):
+    art = _research_artifact(me, row)
+    return {"research_id": row.get("id"), "topic": row.get("topic"),
+            "workflow": row.get("workflow"), "status": row.get("status"),
+            "confidence": row.get("confidence"),
+            "content": (art or {}).get("content", ""),
+            "evidence": row.get("source_list") or [],
+            "follow_up": row.get("follow_up") or [],
+            "exported": _stamp()}
+
+def _research_command(me, msg, low, is_owner):
+    """Library/rerun/watch/export/share/tasks/calendar/templates.
+    Returns (reply, tool, job) or None when not a research command."""
+    if re.fullmatch(r"(research templates|research workflows|"
+                    r"show research templates)[.!]?", low):
+        lines = ["🔎 Research templates — tap one, or describe your "
+                 "own. Each runs intake → plan → multi-source search "
+                 "→ full pages → synthesis with citations, evidence "
+                 "table and confidence → saved report."]
+        for wf in _research_templates():
+            lines.append(f"{wf['label']} — {wf['blurb']}\n"
+                         f"  Try: {wf['template']}")
+        lines.append("What would you like to do next?")
+        for wf in _research_templates()[:4]:
+            t = wf["template"]
+            lines.append("- " + (t[:88].rsplit(" ", 1)[0]
+                                 if len(t) > 88 else t))
+        return "\n".join(lines), "research.templates", None
+    if re.fullmatch(r"(my research( library)?|research library|"
+                    r"saved research|show my research)[.!]?", low):
+        rows = _research_library(me)
+        if not rows:
+            return ("Your research library is empty — no saved "
+                    "research yet. What would you like to do next?\n"
+                    "- Research templates\n"
+                    "- Research desk: latest news in Nigeria today\n"
+                    "- Research desk: market size for POS agents "
+                    "in Nigeria"), "research.library", None
+        lines = [f"📚 Research library ({len(rows)} saved):"]
+        for r in rows[-10:]:
+            wf = RESEARCH_WORKFLOWS.get(r.get("workflow")) or {}
+            conf = (r.get("confidence") or {}).get("label", "?")
+            watch = " · 👀 " + (r.get("watch") or {}).get(
+                "cadence", "") if (r.get("watch") or {}).get(
+                    "active") else ""
+            lines.append(f"• {wf.get('label', 'Research')}: "
+                         f"{r.get('topic')} — {r.get('status')}, "
+                         f"confidence {conf}, "
+                         f"{r.get('sources', 0)} sources{watch}")
+        lines += ["What would you like to do next?",
+                  "- Rerun my last research",
+                  "- Watch this research weekly",
+                  "- Export my last research",
+                  "- Share my last research"]
+        return "\n".join(lines), "research.library", None
+    m = re.match(r"rerun (?:my )?(?:last )?research(?::\s*(.+))?$", low)
+    if m:
+        ref = (m.group(1) or "last").strip()
+        row = _research_find(me, ref)
+        topic = row["topic"] if row else ref
+        if topic in ("last", ""):
+            return ("No saved research to rerun yet. "
+                    "What would you like to do next?\n"
+                    "- Research templates\n"
+                    "- My research library"), "research.rerun", None
+        return research_job(me, "Research desk: " + topic, is_owner)
+    m = re.match(r"(stop watching|unwatch) (?:this |my )?"
+                 r"(?:last )?research(?::\s*(.+))?$", low)
+    if m:
+        row = _research_find(me, (m.group(2) or "last").strip())
+        if not row:
+            return "No saved research to stop watching.", \
+                "research.watch", None
+        _research_watch(me, row, active=False)
+        return (f"Stopped watching: {row['topic']} — the saved "
+                "report stays in your research library."), \
+            "research.watch", None
+    m = re.match(r"watch (?:this |my )?(?:last )?research"
+                 r"(?:\s+(daily|weekdays|weekly))?(?::\s*(.+))?$", low)
+    if m:
+        row = _research_find(me, (m.group(2) or "last").strip())
+        if not row:
+            return ("No saved research to watch yet — run one first. "
+                    "What would you like to do next?\n"
+                    "- Research templates\n"
+                    "- My research library"), "research.watch", None
+        cadence = m.group(1) or "weekly"
+        _research_watch(me, row, cadence=cadence, active=True)
+        return (f"👀 Watching research {cadence}: {row['topic']} — "
+                "Devon reruns it on schedule, saves a fresh report "
+                "to your library and notifies you. Say 'stop "
+                "watching this research' to end it."), \
+            "research.watch", None
+    if re.match(r"(add|save|turn) (?:the )?research follow-?ups?"
+                r"( as| into| to)? tasks", low):
+        row = _research_find(me, "last")
+        qs = (row or {}).get("follow_up") or []
+        if not qs:
+            return ("No research follow-ups saved yet — run research "
+                    "first."), "research.tasks", None
+        have = {str(t.get("text", "")).lower()
+                for t in me.get("tasks") or [] if isinstance(t, dict)}
+        added = 0
+        for q in qs:
+            text = ("Research follow-up: " + q)[:200]
+            if text.lower() not in have:
+                me.setdefault("tasks", []).append(
+                    {"text": text, "done": False, "t": _stamp()})
+                added += 1
+        me["tasks"] = me["tasks"][-100:]
+        return (f"Added {added} research follow-up task(s) from "
+                f"'{row['topic']}' — they are on your Tasks page."), \
+            "research.tasks", None
+    if re.match(r"(add|schedule) (?:a )?research (review|follow-?up)"
+                r" (to|in|on) (my )?calendar", low) or \
+            re.match(r"schedule research review\b", low):
+        row = _research_find(me, "last")
+        loc, _tz = _local_now(me)
+        days = 7 if "next week" in low else 1
+        dm = re.search(r"in (\d+) days?", low)
+        if dm: days = max(1, min(90, int(dm.group(1))))
+        tm = re.search(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", low)
+        hh, mm = 9, 0
+        if tm:
+            hh = int(tm.group(1)) % 12
+            if tm.group(3) == "pm": hh += 12
+            mm = int(tm.group(2) or 0)
+        start = (loc + datetime.timedelta(days=days)).replace(
+            hour=hh, minute=mm, second=0, microsecond=0)
+        title = ("Research review: "
+                 + ((row or {}).get("topic") or "saved research"))[:200]
+        me.setdefault("events", []).append(
+            {"id": secrets.token_hex(6), "text": title,
+             "start": start.strftime("%Y-%m-%d %H:%M"), "end": "",
+             "place": "", "t": _stamp()})
+        me["events"].sort(key=lambda r: r["start"])
+        me["events"] = me["events"][-200:]
+        _activity(me, "event", f"{start:%Y-%m-%d %H:%M}: {title}")
+        return (f"📅 Calendar: '{title}' on "
+                f"{start:%A %d %B %Y} at {start:%H:%M} — download "
+                "the .ics from your Calendar page."), \
+            "research.calendar", None
+    m = re.match(r"export (?:my )?(?:last )?research(?::\s*(.+))?$", low)
+    if m:
+        row = _research_find(me, (m.group(1) or "last").strip())
+        if not row:
+            return "No saved research to export yet.", \
+                "research.export", None
+        pack = _research_export_pack(me, row)
+        content = (pack["content"] + "\n\n## Export evidence (JSON)\n"
+                   "```json\n" + json.dumps(
+                       {k: pack[k] for k in
+                        ("research_id", "topic", "workflow", "status",
+                         "confidence", "evidence", "follow_up",
+                         "exported")}, indent=1, default=str)
+                   + "\n```\n")
+        saved = _save_artifact(
+            me, "Export: " + str(row.get("topic"))[:70], content,
+            kind="research-export",
+            summary="Research export with evidence JSON")
+        return (f"⬇ Export ready: '{saved['title']}' saved to "
+                "Artifacts — open it and tap Download .md. It "
+                "carries the full report plus evidence JSON "
+                f"({len(pack['evidence'])} sources)."), \
+            "research.export", None
+    m = re.match(r"share (?:my )?(?:last )?research(?::\s*(.+))?$", low)
+    if m:
+        row = _research_find(me, (m.group(1) or "last").strip())
+        if not row:
+            return "No saved research to share yet.", \
+                "research.share", None
+        art = _research_artifact(me, row) or {}
+        conf = row.get("confidence") or {}
+        src_lines = "\n".join(
+            f"- [{x.get('id')}] {x.get('title')} — {x.get('url')}"
+            for x in (row.get("source_list") or [])[:8])
+        packet = (f"🔎 Research: {row.get('topic')}\n"
+                  f"Status {row.get('status')} · confidence "
+                  f"{conf.get('label', '?')} "
+                  f"({conf.get('score', '?')}/100)\n\n"
+                  f"{art.get('summary') or ''}\n\nSources:\n"
+                  f"{src_lines}\n\n— Researched by Devon (cited, "
+                  "evidence table in the full report).")
+        _save_artifact(me, "Share: " + str(row.get("topic"))[:70],
+                       packet, kind="research-share",
+                       summary="Share packet for saved research")
+        return ("Share packet ready — copy this, or open the saved "
+                "share artifact in Artifacts:\n\n" + packet), \
+            "research.share", None
+    return None
+
+def research_action(action, session="", owner_key="",
+                    research_id="", cadence="weekly"):
+    """API organ for the research system (library/templates/export/
+    watch). Chat commands above are the same organ in words."""
+    scope, _is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        for k, v in _blank().items(): me.setdefault(k, v)
+        out = {"ok": True,
+               "research_templates": _research_templates(),
+               "research_library": _research_library(me)}
+        if action == "templates":
+            pass
+        elif action == "library":
+            pass
+        elif action in ("export", "share", "watch", "stop_watch",
+                        "delete"):
+            row = _research_find(me, research_id or "last")
+            if row is None:
+                raise ValueError("that research isn't in your library")
+            if action == "export":
+                out["export"] = _research_export_pack(me, row)
+            elif action == "share":
+                art = _research_artifact(me, row) or {}
+                out["share"] = {
+                    "topic": row.get("topic"),
+                    "summary": art.get("summary", ""),
+                    "confidence": row.get("confidence"),
+                    "sources": row.get("source_list") or []}
+            elif action == "watch":
+                _research_watch(me, row, cadence=cadence, active=True)
+            elif action == "stop_watch":
+                _research_watch(me, row, active=False)
+            else:
+                me["research_library"] = [
+                    r for r in _research_library(me)
+                    if r.get("id") != row.get("id")]
+            out["research_library"] = _research_library(me)
+        else:
+            raise ValueError("unknown research action")
+        save_home(home)
+        return out
 
 def tool_money(me,msg):
     w=me["wallet"]; amounts=[int(a.replace(",","")) for a in re.findall(r"(?:₦|NGN\s*)?([\d,]{4,})",msg)]
@@ -11289,6 +12210,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         reply, tool = media_out; m = None
     elif (game_out := _game_command(me, msg, low)) is not None:
         reply, tool = game_out; m = None
+    elif (research_out := _research_command(me, msg, low, is_owner)) is not None:
+        reply, tool, job = research_out; m = None
     elif (m := re.match(r"what(?:'s| is) my (.+?)\??$", low)) and _fact_list(me):
         qwords=[w for w in re.findall(r"[a-z0-9]+",m.group(1)) if len(w)>2]
         hits=[r["text"] for r in map(_fact_row,_fact_list(me))
@@ -12121,6 +13044,7 @@ def _state_rev(me):
         "files": [(f.get("id"), f.get("name")) for f in me.get("files") or []],
         "schedules": me.get("schedules"), "goals": me.get("goals"),
         "events": me.get("events"),
+        "research": [(r.get("id"), r.get("updated"), (r.get("watch") or {}).get("active")) for r in me.get("research_library") or []],
         "jobs": [j.get("receipt") for j in (me.get("jobs") or [])[-5:]
                  if isinstance(j, dict)],
         "activity": (me.get("activity") or [])[-3:],
@@ -12148,6 +13072,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
             "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
+            "research_library":me.get("research_library") or [],"research_templates":_research_templates(),"research_pending":me.get("research_pending"),
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
             "wallet":me["wallet"]["balance"],"game":_game_surface(me),"gallery":(me.get("gallery") or [])[-8:],"media":(me.get("media") or [])[-12:],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
@@ -14561,6 +15486,15 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="door d-repo" onclick="send('Repo rescue: check my repos and open issues, plan my next ship, and save the plan')"><b>🛠 Repo rescue</b><span>GitHub evidence → sequenced ship plan</span><em>GitHub connector · issues</em></button>
 <button class="door d-memory" onclick="send('Memory vault: audit what you know about me, what changed, and what I should teach you next')"><b>🧠 Memory vault</b><span>What she knows, changed, and lacks</span><em>provenance memory · on disk</em></button>
 </div>
+<h2 style="margin:26px 0 4px">🔎 Research desk — real use cases</h2><p class="muted">Tap a workflow: clarifying intake, multi-source search, full pages, synthesis with citations, evidence table, confidence, saved library, rerun/watch.</p><div class="doors" id="research-templates"><button class="door d-research" onclick="send('Research desk: market size, competitors and pricing gaps for POS agents in Nigeria in 2026')"><b>📈 Market &amp; competitors</b><span>Market size, competitors, pricing, gaps — with caveats</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: should I buy a Tecno Camon 30 or Samsung A55 under ₦300,000 in Nigeria')"><b>🛒 Product buying</b><span>Compare real options on total cost, not sticker price</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: academic literature review on spaced repetition and long-term retention, effect sizes and methods')"><b>🎓 Academic</b><span>Literature, methods, effect sizes — primary papers first</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: latest news on fuel prices in Nigeria today, what changed and who confirms it')"><b>📰 News</b><span>What happened, timeline, who confirms it</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: due diligence on a company from public sources — registration, leadership, track record, red flags')"><b>🔍 Company/person due diligence</b><span>Public record only: verified vs alleged</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: travel research Lagos to Abuja — flights, hotels, costs and entry requirements')"><b>✈️ Travel</b><span>Routes, stays, entry rules — checked against officials</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: is creatine safe — health evidence, benefits, side effects and who should avoid it')"><b>🌿 Health information</b><span>Evidence and risks, safely — never a diagnosis</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: evaluate FastAPI vs Django for a production API — benchmarks, maintenance, license and fit')"><b>💻 Code/tech evaluation</b><span>Versions, benchmarks, maintenance, license, fit</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="send('Research desk: starting a POS business in Ekiti — CAC registration, startup costs, margins and risks')"><b>🇳🇬 Local Nigeria business</b><span>CAC, tax, real local costs, power &amp; logistics</span><em>intake · evidence · confidence</em></button></div>
 <p class="muted" style="margin-top:18px">Every door runs live and saves its plan.
 <a href="https://github.com/Oluwacutyp/devon-canary" target="_blank" rel="noopener" style="display:inline-block;padding:12px 4px">Code on GitHub</a></p>
 </header>
@@ -14600,7 +15534,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div id="searchhits"><div class="item muted">Type at least 2 characters — tap a hit to open it.</div></div></section></section>
 <section class="page" id="page-artifacts"><section class="card"><h2>Artifacts</h2>
 <input class="searchbox" id="artsearch" placeholder="Search artifacts…" aria-label="Search artifacts">
-<div id="artifacts"></div><div id="jobs"></div></section></section>
+<div id="researchlibrary"></div><div id="artifacts"></div><div id="jobs"></div></section></section>
 <section class="page" id="page-tasks"><section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">🪙 — coins</div>
 <div class="rowbtns"><button class="mini" id="gamebtn" type="button">🎮 Arcade · daily quests</button>
@@ -14949,7 +15883,7 @@ function render(st){if(!st)return;
  document.getElementById("wallet").textContent="🪙 "+Number(st.wallet||0).toLocaleString()+" coins";
  const gs=document.getElementById("gamestate");if(gs&&st.game)gs.textContent="Level "+st.game.level+" · "+st.game.xp+" XP · streak "+st.game.streak+"d · jackpot 🪙"+Number(st.game.jackpot).toLocaleString()+" · quests "+st.game.quests.map(q=>q.have+"/"+q.need).join(" · ");
  if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
- renderArtifacts(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderGame)renderGame(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);if(window.renderByok)renderByok(st);
+ renderArtifacts(st); renderResearchLibrary(st); renderNotes(st); renderSettings(st); if(window.renderOrgans)renderOrgans(st);if(window.renderGame)renderGame(st);if(window.renderMedia)renderMedia(st); if(window.renderTelegram)renderTelegram(st.telegram);if(window.renderByok)renderByok(st);
  document.getElementById("jobs").innerHTML=st.counts?'<div class="item muted">'+st.counts.artifacts+' artifact(s) · '+st.counts.jobs+' finished job(s) · '+st.counts.chats+' chat(s)</div>':"";
  document.getElementById("journal").innerHTML=(st.journal&&st.journal.length?st.journal.map(j=>'<div class="item">'+esc(j.text)+'<div class="muted">'+esc(j.t)+'</div></div>').join(""):'<div class="item muted">Empty — "journal: …"</div>');
  if("account"in st)account=st.account||null;if("home_id"in st)_homeId=st.home_id||"";if("scope"in st)_scope=st.scope||"";if("scope_id"in st)_scopeId=st.scope_id||"";
@@ -15620,6 +16554,14 @@ function applySettings(st){const set=st.settings||{},idn=st.identity||{};
  if(ob){const was=ob.classList.contains("open");const open=!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done"&&((st.counts||{}).jobs||0)>=1;
   ob.classList.toggle("open",open);if(open&&!was){const oe=ob.querySelector(".oberr");if(oe)oe.textContent=""}}}
 const openArtifacts=new Set();
+function renderResearchLibrary(st){const el=document.getElementById("researchlibrary");if(!el)return;
+ const rows=st.research_library||[];
+ el.innerHTML='<h3>📚 Research library</h3>'+(rows.length?rows.slice().reverse().map(r=>'<div class="item"><b>'+esc(r.topic)+'</b><div class="muted">'+esc(r.workflow)+' · '+esc(r.status)+' · confidence '+esc((r.confidence||{}).label||"?")+' · '+esc(r.sources||0)+' sources'+((r.watch||{}).active?' · 👀 '+esc(r.watch.cadence):"")+'</div><div class="rowbtns"><button class="mini" data-resrerun="'+esc(r.topic)+'">Rerun</button><button class="mini" data-reswatch="'+esc(r.topic)+'">Watch weekly</button><button class="mini" data-resexport="1">Export</button><button class="mini" data-resshare="1">Share</button></div></div>').join("")
+ :'<div class="item muted">No saved research yet — tap a research template on Home, or say "research templates".</div>');
+ el.querySelectorAll("[data-resrerun]").forEach(b=>b.onclick=()=>send("Rerun research: "+b.dataset.resrerun));
+ el.querySelectorAll("[data-reswatch]").forEach(b=>b.onclick=()=>send("Watch this research weekly"));
+ el.querySelectorAll("[data-resexport]").forEach(b=>b.onclick=()=>send("Export my last research"));
+ el.querySelectorAll("[data-resshare]").forEach(b=>b.onclick=()=>send("Share my last research"))}
 function renderArtifacts(st){const el=document.getElementById("artifacts");if(!el)return;
  el.querySelectorAll("details[data-artid]").forEach(d=>{
   if(d.open)openArtifacts.add(d.dataset.artid);else openArtifacts.delete(d.dataset.artid)});
@@ -18132,7 +19074,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "research-system-v3-9workflows-intake-evidence-confidence-library", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -18309,6 +19251,12 @@ class H(BaseHTTPRequestHandler):
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("url", ""), d.get("form", 0),
                            d.get("fields")))
+            elif path == "/api/research":
+                self._json(200, research_action(d.get("action", "library"),
+                           self._sess(d.get("session", "")),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("research_id", ""),
+                           d.get("cadence", "weekly")))
             elif path == "/api/watch":
                 self._json(200, watch_action(d.get("action", ""),
                            self._sess(d.get("session", "")),

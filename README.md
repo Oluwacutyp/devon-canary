@@ -39,6 +39,17 @@ Sprite may take a few seconds to wake — the page says so honestly.
   phone), multi-chat, provenance memory with supersession and
   forget, tasks/reminders/notes/journal, goals, calendar (.ics),
   recurring schedules that run jobs, files library, artifacts.
+- **Research system** (`research templates`, `docs/RESEARCH-SYSTEM.md`):
+  9 real-use workflows — market/competitors, product buying, academic,
+  news, company/person public due diligence, travel, health information
+  (safe: no diagnosis/dosage), code/tech evaluation, local Nigeria
+  business. Clarifying intake + plan → multi-source search (web, news
+  incl. Nigeria edition, Wikipedia, HN, Crossref/OpenAlex, GitHub) →
+  full-page fetch → dedupe + source-quality grades → brain synthesis
+  with `[S#]` citations, disagreements and a verbatim-paste gate →
+  evidence table + computed confidence → artifact + saved research
+  library with rerun/watch (scheduled), export (report + evidence
+  JSON), share packet, follow-ups→tasks and calendar review.
 - **Voice + call**: voice notes transcribed by Groq Whisper, spoken
   replies, hands-free call loop.
 - **Telegram per user**: connect your own BotFather bot in
