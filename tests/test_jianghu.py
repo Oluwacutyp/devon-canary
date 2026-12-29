@@ -499,3 +499,22 @@ class JianghuV15BreakerV14(unittest.TestCase):
     def test_spaced_bait_refused(self):
         r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=" ".join("abcdefghijklmnop")))
         self.assertFalse(r["ok"])
+
+class JianghuV16BreakerV15(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_labels_titles(self):
+        for nm in ("aim assist hack please","recoil script please","vbucks generator please",
+                   "fake followers service please","council tax reference zxqwflorp",
+                   "archery club member number zxqwflorp","Grand Vizier Blade",
+                   "Shogun Crown","Devil King Blade","SW1A 1AA","90210-1234"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Grand Vizier","Shogun","Archmage","Martial God","Spider Queen"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+    def test_legit_fp_v15(self):
+        for nm in ("Apiary Honey Jar","Canoe Paddle Wooden","Token Economy Textbook",
+                   "Goldfinch Feeder","Credit Card Holder","Library Card Holder",
+                   "Bishop Sleeve Blouse","Keystone Arch Print"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("James Bishop","Sarah Sultan","Chinedu Eze","Sheikh Musa","Pastor John"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
