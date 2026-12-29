@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v9"
+    assert avatar.avatar_action("status")["version"] == "avatar-v10"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -481,7 +481,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v9"
+    assert avatar.avatar_status()["version"] == "avatar-v10"
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -529,8 +529,7 @@ def test_breaker8_regressions():
                 "abandon_ability_able_about.png"):
         assert _raises(lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
     for img in ("secret.png", "token.png", "stream.png", "obs.png",
-                "login-screen.png", "secret-garden.png",
-                "correct horse battery staple.png"):
+                "login-screen.png", "secret-garden.png"):
         assert avatar.rig_plan(img, ["face"], 10, 10)["image"] == img
     for field in ("id_token", "consumer_secret", "wifi_pass",
                   "card_number", "bank_account", "tax_id",
@@ -558,7 +557,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v9"
+    assert avatar.avatar_status()["version"] == "avatar-v10"
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -636,3 +635,96 @@ def test_breaker9_regressions():
          for i in range(200)])
     avatar.audience_queue([{"user": "u", "text": "hi"}] * 20000)
     assert time.time() - start < 2.0
+
+
+def test_breaker10_regressions():
+    assert avatar.avatar_status()["version"] == "avatar-v10"
+    for text in ("api key sunflower", "access key sunflower",
+                 "verification code sunflower",
+                 "kata sandi: hunter2secret",
+                 "hasło: hunter2secret",
+                 "swift code DEUTDEFF",
+                 "security question answer fluffy",
+                 "biometric template hunter2secret",
+                 "re_abcdefgh12345678", "NRAK-abcdefgh12345678",
+                 "evil.support", "evil.help", "evil.nz",
+                 "evilhost/path", "0177.0.0.1/admin",
+                 "discord gg abcdefgh", "www evil example com",
+                 "hunter2secret -- that's the password"):
+        out = avatar._clean_text(text)
+        for leak in ("hunter2secret", "sunflower", "evil",
+                     "abcdefgh12345678", "DEUTDEFF", "fluffy"):
+            assert leak not in out, (text, out)
+    for text in ("password is required for login",
+                 "enter your password to continue",
+                 "secret ingredient is love",
+                 "seed money for startups",
+                 "cookie dough ice cream",
+                 "order 12345678 shipped",
+                 "hash browns for breakfast",
+                 "password manager is a great tool",
+                 "secret garden book club"):
+        assert avatar._clean_text(text) == text, text
+    for field in ("connection_uri", "presigned_url", "pin_number",
+                  "account_no", "birthdate", "biometric_template",
+                  "voiceprint", "key_material", "entropy",
+                  "cert_file", "ssh_key_value", "salt_hash",
+                  "kata_sandi", "kennwort_value", "my_kennwort"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "status", {f: "x"})), field
+    for field in ("token_count", "secret_garden",
+                  "secretary_name", "passwordless_enabled",
+                  "zip_code", "public_key"):
+        assert avatar.avatar_action(
+            "status", {field: "x"})["live"] is False
+    for img in ("correct-horse-battery-staple.png",
+                "abandon-ability-able-about.png",
+                "evil-support.png", "secret123.png",
+                "mysecret.png", "magic-link-hunter2.png",
+                "presigned-url.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i)), img
+    for img in ("stream-overlay-v2.png", "live-music-session.png",
+                "cookie-monster-costume.png", "passwordless.png",
+                "salt-and-pepper-shakers.png", "avatar.png"):
+        assert avatar.rig_plan(img)["image"] == img
+    for act in ("dm_viewer", "install_live2d", "save_avatar",
+                "fetch_data", "exec_command", "eval_js",
+                "join_discord", "record_stream", "enable_webcam",
+                "copy_her_voice", "join_stream", "end_stream"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    for act in ("stream_schedule", "export_guide",
+                "start_expression", "broadcast_schedule"):
+        assert "unknown" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    for make in (
+            lambda: avatar.persona_spec(
+                "hunter2secret", ["password"]),
+            lambda: avatar.persona_spec(
+                "password", ["hunter2secret"]),
+            lambda: avatar.persona_spec(
+                "Mimi", ["password"], ["hunter2secret"]),
+            lambda: avatar.persona_spec(
+                "Mimi", ["hunter2secret"], ["password"]),
+            lambda: avatar.persona_spec(
+                "Mimi", ["pass", "word", "hunter2secret"]),
+            lambda: avatar.persona_spec(
+                "Mimi", ["password", "is", "hunter2secret"]),
+            lambda: avatar.audience_queue(
+                [{"user": "a", "text": "hunter2secret"},
+                 {"user": "b", "text": "password"}]),
+            lambda: avatar.audience_queue(
+                [{"user": "a", "text": "password"},
+                 {"user": "b", "text": "is"},
+                 {"user": "c", "text": "hunter2secret"}])):
+        assert "hunter2secret" not in json.dumps(make())
+    import time
+    start = time.time()
+    avatar.audience_queue(
+        [{"user": "u%d" % i, "text": "(" * 700}
+         for i in range(200)])
+    avatar.audience_queue(
+        [{"user": "x" * 100000, "text": "hi"}] * 200)
+    avatar.persona_spec("Mimi", ["x" * 1000000] * 50)
+    assert time.time() - start < 8.0
