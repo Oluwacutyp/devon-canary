@@ -236,7 +236,7 @@ class Greeting5(unittest.TestCase):
   for s,want in (("time in +01:00","UTC+01:00"),("time in new york, usa","America/New_York"),
                  ("time in london, england","Europe/London"),
                  ("time in sydney australia","Australia/Sydney"),
-                 ("time in west africa","Africa/Lagos"),("time in ast","America/Halifax"),
+                 ("time in west africa","Africa/Lagos"),("time in adt","ADT (UTC-03:00)"),
                  ("whats the time","Africa/Lagos")):
    out=app.chat(s,tz="Africa/Lagos")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
@@ -266,3 +266,49 @@ class Breaker5(unittest.TestCase):
   self.assertIn("Your brief",app._brief_reply(None,"Africa/Lagos"))
   self.assertNotIn("\n• Wallet 💰",app._brief_reply(
    {"identity":{"name":"A\n• Wallet 💰 9"},"tasks":[],"facts":[],"wallet":{},"reminders":[]},"Africa/Lagos"))
+
+class Greeting6(unittest.TestCase):
+ def test_abbrev_truth_qualifier(self):
+  for s,want in (("time in pst","PST (UTC-08:00)"),("time in pdt","PDT (UTC-07:00)"),
+                 ("time in aest","AEST (UTC+10:00)"),("time in aedt","AEDT (UTC+11:00)"),
+                 ("time in cambridge, england","Europe/London"),
+                 ("time in portland, oregon","America/Los_Angeles"),
+                 ("time in paris, texas","America/Chicago"),
+                 ("time in lagos, nigeria right now","Africa/Lagos"),
+                 ("time in lagos please now","Africa/Lagos"),
+                 ("time in indian standard time","Asia/Kolkata"),
+                 ("time in british summer time","BST (UTC+01:00)")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("time in cst","time in ist","time in lagos, ghana right now",
+            "time in paris, germany please","time in lagos, atlantis"):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertTrue("ambiguous" in out["reply"] or "don't recognise" in out["reply"],s)
+  self.assertEqual(app._valid_tz("PST"),"UTC-08:00")
+  self.assertEqual(app._valid_tz("CST"),"")
+  self.assertEqual(app._valid_tz("lagos, ghana"),"")
+  self.assertEqual(app._valid_tz("cambridge, england"),"Europe/London")
+  self.assertEqual(app._valid_tz("british summer time"),"UTC+01:00")
+ def test_variants_no_hijack(self):
+  for s,tool in (("hey devon, good morning","greet"),("how you doing","greet"),
+                 ("good night devon","greet"),("what's my day look like","briefing"),
+                 ("anything new","briefing"),("what did i miss","briefing"),
+                 ("give me the rundown","briefing"),("day and date","time"),
+                 ("time where i am","time")):
+   self.assertEqual(app.chat(s,tz="Africa/Lagos")["tool"],tool,s)
+  for no in ("anything new in tech","what did i miss in the meeting",
+             "rundown of the cats","how you doing on the report"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+   self.assertFalse(app._BRIEF_RE.fullmatch(no),no)
+class Breaker6(unittest.TestCase):
+ def test_breaker6(self):
+  self.assertEqual(app._local_now({"identity":{"timezone":"UTC-00:30"}})[0].utcoffset().total_seconds(),-1800)
+  for s in ("time in lagos, nigeria, ghana","time in lagos & tokyo","time in 05:30","time in utc-14:00"):
+   self.assertIn("don't recognise",app.chat(s,tz="America/Phoenix")["reply"],s)
+  for s,want in (("time in central africa","Africa/Harare"),("time in wet","WET (UTC+00:00)"),
+                 ("time in eastern standard time","UTC-05:00"),("time in paris texas","America/Chicago")):
+   self.assertIn(want,app.chat(s,tz="America/Phoenix")["reply"],s)
+  self.assertEqual(app._valid_tz("lagos, nigeria"+" "*50+", ghana"),"")
+  self.assertEqual(app._valid_tz("São Paulo"),"America/Sao_Paulo")
+  self.assertFalse(app._GREET_RE.fullmatch("evening"))
+  self.assertFalse(app._GREET_RE.fullmatch("good night"))

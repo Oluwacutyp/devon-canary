@@ -550,6 +550,8 @@ P0 greeting4: comma-qualifier and colon-offset time-in-place no longer silently 
 
 P0 greeting5: bare-offset time (no silent browser-time), home-country qualifiers (new york, usa / london, england / sydney australia), west-africa/ast/cet/est zones, taught offset/space/comma timezones, greet/brief variants (what's happening, catch me up, what's on today), page-sequence token dropping stale older-page/livePoll renders. Health greeting v5.
 
+P0 greeting6: seasonal-abbrev fixed-offset truth (PST/PDT/AEST/AEDT labelled, ambiguous IST/CST/AST/GST admitted), comma-qualifier never dropped (contradictions unrecognised, qualified Cambridge/Portland/Paris-Texas resolved), named standard times, greet/brief/time variants; health greeting v6-abbrevtruth-qualifier; landed is not live.
+
 P0 greeting (death screenshot): pure greetings (hi/hello/good morning/how are you) answer deterministically before chart/media/game/research/toolkit/facet scans and never via the brain; the client sends its browser timezone with chat so greeting/brief use device local time (taught timezone still wins, invalid tz refused, UTC only as named fallback); no Thinking fold or open placeholder crowds plain replies (compact Working row, real steps fold on settle); briefs no longer save an artifact each time and list at most 5 open tasks; job next-actions add at most 2 tasks per job / 6 open job-sourced total; state payload caps tasks/files/events/schedules/goals/research-library with tasks_offset + counts (tasks/open/facts/activity) so 0-facts/huge-actions homes stay light; health `greeting: p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v1`. Landed is not live until death redeploys full-40 and live greeting walk passes.
 
 
