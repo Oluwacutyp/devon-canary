@@ -379,3 +379,72 @@ class Feixmd4Breaker(unittest.TestCase):
         with self.assertRaises(ValueError):
             ca.consent_record("Peace", "clone_voice", False,
                               3650, True)
+
+
+class Feixmd5Breaker(unittest.TestCase):
+    def test_digit_labels_and_synonyms_refused(self):
+        for s in ("code 123456", "password123", "token12345678",
+                  "otp123456", "2fa hunter", "creds hunter2",
+                  "recovery phrase abc", "wallet seed abc",
+                  "session cookie hunter", "backup phrase alpha",
+                  "p8ssword hunter2", "pa22word hunter",
+                  "ᴘassword hunter", "ρassword hunter",
+                  "real person", "not AI", "identity checked",
+                  "evil[dot]example", "peace@example", "1.2.3.4"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+        for s in ("Secretary Bird", "Pin Oak", "Secret Garden",
+                  "Token Ring", "Node.js", "Human Resources"):
+            ca.consent_record(s, "record", True)
+        for f in ("creds", "user_pass", "seed_words",
+                  "recovery_phrase", "2fa_code", "access_code",
+                  "sms_code", "card_number", "csrf", "wallet"):
+            with self.assertRaises(ValueError, msg=f):
+                ca.dispatch("safety_plan",
+                            {"band": "mixed_signals", f: "x"})
+        for f in ("author", "tokenizer", "monkey", "oauth_provider"):
+            ca.dispatch("safety_plan",
+                        {"band": "mixed_signals", f: "x"})
+
+    def test_provenance_roots_and_assess_floor(self):
+        for s in ("human creator", "raw footage", "not fake",
+                  "certification creator", "verify creator",
+                  "guarantee", "watermarked", "deifirev",
+                  "chain of custody", "fully real"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.provenance_manifest(s, "tool", True, "a" * 64)
+        ca.provenance_manifest("Real Madrid", "tool", True, "a" * 64)
+        ca.provenance_manifest("Official Charts", "tool", True,
+                               "a" * 64)
+        real = {"callback_verified": 1, "provenance_signed": 1,
+                "known_device": 1, "liveness_passed": 1,
+                "in_person_history": 1}
+        r = ca.assess_signals({"lip_sync_mismatch": 0.499, **real})
+        self.assertEqual(r["band"], "mixed_signals")
+        r = ca.assess_signals({"blink_irregularity": 1,
+                               "background_warp": 1, **real})
+        self.assertEqual(r["band"], "mixed_signals")
+        with self.assertRaises(ValueError):
+            ca.assess_signals({"lip_sync_mismatch": 1,
+                               "vibes": "happy"})
+
+    def test_nonce_dispatch_payload_guards(self):
+        for n in ("abcd1234efgh", "qwerty123456", "a1b2c3d4e5f6",
+                  "correcthorsebatterystaple"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+        for a in ("pose_as", "disguise", "voice_changer",
+                  "face_morph", "digital_twin", "masquerade",
+                  "catfish", "faceswap"):
+            with self.assertRaisesRegex(ValueError, "refused", msg=a):
+                ca.dispatch(a, {})
+        with self.assertRaises(ValueError):
+            ca.dispatch("safety_plan",
+                        {"band": "mixed_signals", "x": object()})
+        with self.assertRaises(ValueError):
+            ca.dispatch("check_liveness", {
+                "nonce": "nonce-abcdef-9999",
+                "performed_actions": [], "spoken_phrase": "1 2 3 4",
+                "elapsed_s": 5,
+                "consumed_nonces": ["x%015d" % i
+                                    for i in range(600)]})
