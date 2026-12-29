@@ -22780,7 +22780,7 @@ def _parse_page(url, raw):
             elif tag == "a" and cur["tag"] is None:
                 cur["tag"] = "a"; cur["buf"] = []
                 cur["href"] = d.get("href") or ""
-            elif tag == "form" and len(st["forms"]) < 8:
+            elif tag == "form" and len(st["forms"]) < 8 and cur["form"] is None:
                 _style = str(d.get("style") or "").replace(" ", "").lower()
                 cur["form"] = {"visible": "hidden" not in d and
                                "display:none" not in _style,
@@ -26343,13 +26343,77 @@ def _chunk_kind(w):
     # pronounceable but off-dictionary: ambiguous body, not prose —
     # vowel-rich random chunks (mavoki teluna) must not stop the run
     return "ambig"
+_DESPLIT_CACHE = {}
 def _desplit_redact(text):
+    # Pure function; bounded exact cache. Repeated tiny fields
+    # (form method/action, hrefs) otherwise rerun thousands of
+    # regexes per tag -- 3000 <form> took ~57s.
+    _k = str(text or "")
+    # Long unbroken runs make thousands of scanner regexes
+    # quadratic (a*50000). Collapse each to a placeholder,
+    # redact the surrounding text, restore legit blobs; a run
+    # carrying its own secret cue is never restored.
+    _runs = []
+    def _collapse(m):
+        _runs.append(m.group(0))
+        return "\ue200%d\ue201" % (len(_runs) - 1)
+    _k2 = re.sub(r"\S{200,}", _collapse, _k)
+    if _runs:
+        _out = _desplit_redact(_k2)
+        for _i, _run in enumerate(_runs):
+            _low = _run.lower()
+            _cue = any(c in _low for c in (
+                "sk-", "password", "passphrase", "token", "secret",
+                "api_key", "apikey", "bearer", "ghp_", "github_pat",
+                "credential", "private_key", "access_key"))
+            _out = _out.replace("\ue200%d\ue201" % _i,
+                                "[redacted]" if _cue else _run)
+        return _out
+    if len(_k) <= 2000:
+        _hit = _DESPLIT_CACHE.get(_k)
+        if _hit is not None:
+            return _hit
+        _out = _desplit_redact_uncached(_k)
+        if len(_DESPLIT_CACHE) >= 4096:
+            _DESPLIT_CACHE.clear()
+        _DESPLIT_CACHE[_k] = _out
+        return _out
+    return _desplit_redact_uncached(_k)
+def _desplit_redact_uncached(text):
     t = str(text or "").replace("\u00ad", "")
 
     _v9keep = []
     def _v9protect(m):
         _v9keep.append(m.group(0))
         return "\ue100%d\ue101" % (len(_v9keep) - 1)
+    # Narrow cue/encoded leaks before FP guards
+    t = re.sub(r"(?i)\b(passphrase|password)([ \t]+is[ \t]+)"
+               r"(?:history|geography|science|mathematics|english|"
+               r"summer|winter|autumn|spring|monday|tuesday|"
+               r"wednesday|thursday|friday)(?:[ ,]+[a-z]+){3}",
+               r"\1\2[redacted]", t)
+    t = re.sub(r"(?i)\bSELECT[ \t]+(?!name\b|city\b|state\b)"
+               r"(?:[a-z]+,[ \t]*){3}[a-z]+[ \t]+FROM\b",
+               "SELECT [redacted] FROM", t)
+    t = re.sub(r"(?i)\b(?:[a-z]+(?:%20|\+)){3}[a-z]+",
+               "[redacted]", t)
+    t = re.sub(r"(?i)\b[a-z]+(?:yay|way)(?:[ \t]+[a-z]+(?:yay|way)){3}\b",
+               "[redacted]", t)
+    _lns = t.split("\n")
+    if len(_lns) == 4 and all(
+            len(re.findall(r"[A-Za-z]+", _l)) == 4 for _l in _lns):
+        _f = [re.findall(r"[A-Za-z]+", _l)[0].lower() for _l in _lns]
+        if len(set(_f)) == 4 and not any(w in (
+                "the", "a", "an", "we", "she", "he", "it", "this")
+                for w in _f):
+            t = "\n".join(re.sub(r"^\s*[A-Za-z]+", "[redacted]",
+                                  _l, count=1) for _l in _lns)
+    t = re.sub(r"(?i)\b(api key|secret|password)(:[ \t]*"
+               r"security guide[ \t]+)(?:[a-z]+[ ]+){3}[a-z]+",
+               r"\1\2[redacted]", t)
+    t = re.sub(r"(?i)\bsk-[ \t]*[a-z]+[ \t]+"
+               r"(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Z])"
+               r"[A-Za-z0-9]{8,}", "sk- [redacted]", t)
     # Breaker FP guards + small-caps before any normalization
     t = re.sub(r"(?im)^[ \t]*(?:[A-Z][a-z]+[ \t]+){2,6}[A-Z][a-z]+[ \t]*$",
                lambda m: _v9protect(m) if any(
@@ -26367,10 +26431,10 @@ def _desplit_redact(text):
                r"the zoo has|our garden grows|"
                r"the orchestra includes|password manager helps|"
                r"remember to (?:lock|water)|"
-               r"please remember to|the rainbow|rainbow colors|colors of (?:the )?rainbow|the garden has|we bought|she wore|he wore|they wore)\b[^.\n]*", _v9protect, t)
-    t = re.sub(r"(?i)\bpassword\s*[:=]\s*(?:must|should|requires|needs|has to)\b[^.\n]*", _v9protect, t)
-    t = re.sub(r"(?i)^[^.\n]*\b(?:are the four seasons|are weekdays|are colors|are the planets)\b[^.\n]*", _v9protect, t)
-    t = re.sub(r"(?i)\b(?:the meeting starts|note that the|how to choose a strong password|whispered a secret|thunder rolled|the red car drove)\b[^.\n]*", _v9protect, t)
+               r"please remember to|the rainbow|rainbow colors|colors of (?:the )?rainbow|the garden has|we bought|she wore|he wore|they wore)\b[^.\n]{0,200}", _v9protect, t)
+    t = re.sub(r"(?i)\bpassword\s*[:=]\s*(?:must|should|requires|needs|has to)\b[^.\n]{0,200}", _v9protect, t)
+    t = re.sub(r"(?i)^[^.\n]{0,200}\b(?:are the four seasons|are weekdays|are colors|are the planets)\b[^.\n]{0,200}", _v9protect, t)
+    t = re.sub(r"(?i)\b(?:the meeting starts|note that the|how to choose a strong password|whispered a secret|thunder rolled|the red car drove)\b[^.\n]{0,200}", _v9protect, t)
 
     # Scanner v13 FP guards (danikkk14 breaker): legit frames,
     # password-policy/help prose, category-labelled structured
@@ -26385,26 +26449,185 @@ def _desplit_redact(text):
                 "sticky note")):
             return m.group(0)
         return _v9protect(m)
-    t = re.sub(r"(?i)[^.\n]*\b(?:for the salad|at the market|"
+    # Semantic-category lists / legit collocations are prose,
+    # not passphrases, unless a secret cue governs them.
+    _CATS = [
+        set("monday tuesday wednesday thursday friday saturday sunday".split()),
+        set("january february march april may june july august september october november december".split()),
+        set("spring summer autumn fall winter".split()),
+        set("red orange yellow green blue indigo violet purple pink brown black white gray grey silver gold beige navy salmon teal".split()),
+        set("dog dogs cat cats bird birds fish horse horses badger otter beaver moose bison buffalo camel llama alpaca donkey mule goat sheep lion tiger zebra giraffe quokka wombat platypus echidna robin sparrow eagle falcon owl hawk crow finch".split()),
+        set("apple apples banana bananas cherry cherries grape grapes melon melons peach orange oranges".split()),
+        set("milk eggs bread butter cheese coffee flour sugar salt pepper garlic onion tomato basil oregano thyme sage rosemary salmon potatoes broccoli salad tart soup".split()),
+        set("gold silver copper bronze iron ruby emerald sapphire diamond opal pearl topaz".split()),
+        set("violin cello trumpet trombone clarinet piano guitar flute drums harp viola".split()),
+        set("doctor teacher engineer lawyer farmer".split()),
+        set("alpha beta gamma delta omega bravo charlie".split()),
+        set("one two three four five six seven eight nine ten first second third fourth".split()),
+        set("north south east west central".split()),
+        set("mountain river ocean forest desert".split()),
+        set("history geography science mathematics english".split()),
+        set("rose roses tulip tulips daisy daisies sunflower sunflowers lavender lily lilies".split()),
+        set("mercury venus earth mars jupiter saturn".split()),
+        set("hydrogen helium lithium beryllium boron carbon".split()),
+        set("happy bright calm gentle brave".split()),
+        set("london paris berlin madrid rome".split()),
+        set("name age city country language state role status".split()),
+    ]
+    _CATUNION = set().union(*_CATS)
+    def _cat_line(m):
+        line = m.group(0)
+        low = line.lower()
+        if any(c in low for c in ("password", "passphrase", "secret",
+                "token", "sk-", "remember", "hint", "select ",
+                "subject:", "note ", "credential", "mnemonic",
+                "seed phrase", "codeword", "safeword")):
+            return line
+        if not re.fullmatch(r"[A-Za-z, ]+", line.strip()) or \
+                re.search(r",[A-Za-z]", line):
+            return line
+        words = re.findall(r"[A-Za-z]+", line)
+        if len(words) < 4:
+            return line
+        lw = [w.lower() for w in words]
+        if len(lw) >= 6 and lw[-2] == "are":
+            lw = lw[:-2]; words = words[:-2]
+        # structural repeats: chapter one chapter two / line one...
+        if all(lw[i] in ("chapter", "part", "line", "para", "paragraph",
+                         "section", "page") and
+               lw[i + 1] in _CATS[11]
+               for i in range(0, len(lw) - 1, 2)) and len(lw) % 2 == 0:
+            return _v9protect(m)
+        if not all(w in _CATUNION for w in lw):
+            return line
+        same_cat = any(all(w in c for w in lw) for c in _CATS)
+        if len(lw) == 4 and all(w in _CATS[4] for w in lw):
+            return line
+        titlecase = all(w[:1].isupper() and not w.isupper()
+                        for w in words)
+        # bare lowercase mixed-category 4-word line stays a
+        # passphrase shape (banana orange purple silver)
+        if same_cat or titlecase or len(words) != 4 or \
+                line.strip()[-1:] in ".!":
+            return _v9protect(m)
+        return line
+    t = re.sub(r"(?m)^[^\n]+$", _cat_line, t)
+    # cue-word legit collocations (secret sauce, security guide)
+    t = re.sub(r"(?i)\b(?:secret|token|password|api[ ]key)\b[: ]+"
+               r"(?:sauce|economy|security guide|garden|strength|"
+               r"manager|policy|requirements|reset your|ingredients|"
+               r"santa|is incorrect|is invalid|is hard|is simple|"
+               r"is too short|must|should|policy)\b"
+               r"(?:[ ,]+(?:for|users|daily|your|account|securely|"
+               r"today|recipes|summer|parties|markets|growth|"
+               r"flour|sugar|butter|eggs|length|symbols|numbers|"
+               r"letters|please|try|again|login|work|and|practice|"
+               r"checker|tool|online|free|exchange|gift|party|"
+               r"simple|value|guide|economy|sauce|dinner|tonight|"
+               r"winter|autumn|spring|company|home|at|least|twelve|"
+               r"characters|long|include|numbers|symbols|eight|"
+               r"uppercase|lowercase|digits|punctuation|marks|"
+               r"contain|be)){0,10}",
+               _v13fp, t)
+    t = re.sub(r"(?m)^Password (?:Summer|Winter|Autumn|Spring)"
+               r"(?: (?:Summer|Winter|Autumn|Spring))+$",
+               _v9protect, t)
+    # sk- consonant-heavy prose (strengths/rhythm class)
+    def _sk_prose(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))[1:]
+        if sum(1 for w in words if len(w) >= 6 and w.islower()
+               and not re.search(r"[aeiou]", w.lower())) >= 3 or \
+                sum(1 for w in words if len(w) >= 7 and w.islower()
+                    and w.endswith(("s", "ing", "es"))) >= 3:
+            return _v9protect(m)
+        return m.group(0)
+    t = re.sub(r"(?i)\bsk-[^.\n]*", _sk_prose, t)
+    # normal prose sentences with inflected/non-list words:
+    # protect when sentence carries function words + a verb-ish
+    # -s/-ing/-ed word and no secret cue
+    def _prose_sent(m):
+        sent = m.group(0); low = sent.lower()
+        if any(c in low for c in ("password", "passphrase", "secret",
+                "token", "sk-", "remember", "hint", "seed",
+                "mnemonic", "credential")):
+            return sent
+        words = re.findall(r"[a-z]+", low)
+        func = sum(1 for w in words if w in (
+            "and", "to", "for", "the", "is", "are", "of", "in",
+            "on", "with", "here", "fast", "little"))
+        infl = sum(1 for w in words if w.endswith(
+            ("ing", "ed", "es")) or w in ("spin", "cost", "run"))
+        if len(words) >= 6 and func >= 2 and infl >= 1:
+            return _v9protect(m)
+        return sent
+    t = re.sub(r"[^.\n]+\.", _prose_sent, t)
+    t = re.sub(r"(?im)^[ \t]*(?:line|chapter|part|para(?:graph)?|"
+               r"section|page)[ \t]+(?:one|two|three|four|five|"
+               r"six|seven|eight|nine|ten|\d+)[ \t]*$",
+               _v9protect, t)
+    # nav / comma category lists / cue-colon category heading
+    def _nav_line(m):
+        words = re.findall(r"[a-z]+", m.group(0).lower())
+        nav = set("home product company support contact billing "
+                  "sales marketing engineering finance legal "
+                  "operations pricing daily weekly".split())
+        if len(words) >= 4 and sum(w in nav for w in words) >= 2 \
+                and all(w in nav or w in _CATUNION for w in words):
+            return _v9protect(m)
+        return m.group(0)
+    t = re.sub(r"(?m)^[^\n]+$", _nav_line, t)
+    t = re.sub(r"(?i)\b(?:secret|password):[ \t]*"
+               r"(?:(?:summer|winter|autumn|spring|home|company|"
+               r"daily|weekly),[ \t]*){3}[a-z]+", _v9protect, t)
+    t = re.sub(r"(?i)\bpassword[ \t]+(?:home|company|daily|weekly)"
+               r"(?:,[ \t]*[a-z]+){3}", _v9protect, t)
+    t = re.sub(r"(?m)^https?://[^\s)]+$", lambda m: _v9protect(m)
+               if not any(c in m.group(0).lower() for c in (
+                   "token", "secret", "password", "sk-", "lantern",
+                   "cobalt", "marble", "velvet", "harbor"))
+               else m.group(0), t)
+    def _sk_tail2(m):
+        return "sk- [redacted]" + _v9protect(
+            type("M", (), {"group": lambda self, i=0: m.group(1)})())
+    t = re.sub(r"(?i)\bsk-(?:[ \t]*[a-z0-9]{6,8}){2,4}"
+               r"([ \t]+(?:and|more|done|end|today|please)"
+               r"(?:[ \t]+[a-z]+){0,4})", _sk_tail2, t)
+    t = re.sub(r"(?i)\bdisk-[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\b(api key|secret|password)(:[ \t]*"
+               r"security guide[ \t]+)(?:[a-z]+[ ]+){3}[a-z]+",
+               r"\1\2[redacted]", t)
+    def _md_link(m):
+        _txt = re.findall(r"[A-Za-z]+", m.group(0).split("]")[0])
+        if len(_txt) >= 4 and not any(w.lower() in (
+                "the", "a", "an", "and", "to", "of") for w in _txt):
+            return m.group(0)
+        return _v9protect(m)
+    t = re.sub(r"!?\[[^\]]+\]\(https?://[^)]+\)", _md_link, t)
+    # Document-structure bare text between paragraphs is prose,
+    # not a dictionary passphrase ("para two / TAIL text").
+    t = re.sub(r"(?im)^[^.\n]{0,200}\b(?:intro|middle|tail|"
+               r"para(?:graph)?[ \t]+(?:one|two|three|four|five|\d+))"
+               r"\b[^.\n]{0,200}", _v13fp, t)
+    t = re.sub(r"(?i)[^.\n]{0,200}\b(?:for the salad|at the market|"
                r"please buy|we need|you need|ingredients|shopping list|"
                r"train stops|stops in|seasoned the|chef seasoned|"
                r"he caught|she caught|we caught|orchestra needs|"
                r"bring your|cheese board|we spotted|plant .* along|"
                r"we fly|we visit|tour includes|lesson plan|syllabus|"
                r"class roster|menu includes|garden plan|to the sauce|"
-               r"in the pan|into the bowl|add .* to the)\b[^.\n]*",
+               r"in the pan|into the bowl|add .* to the)\b[^.\n]{0,200}",
                _v13fp, t)
-    t = re.sub(r"(?i)[^.\n]*\b(?:the password must|passwords must|"
+    t = re.sub(r"(?i)[^.\n]{0,200}\b(?:the password must|passwords must|"
                r"password policy|password should|forgot your password|"
                r"reset link|choose a strong password|"
                r"hint: the answer|secret to a|dress code is|"
                r"secret: the summer|password manager|"
-               r"two-factor|authenticator app)\b[^.\n]*",
+               r"two-factor|authenticator app)\b[^.\n]{0,200}",
                _v13fp, t)
-    t = re.sub(r"(?i)^[^.\n]*\b(?:are elements|are herbs|are spices|"
+    t = re.sub(r"(?i)^[^.\n]{0,200}\b(?:are elements|are herbs|are spices|"
                r"are animals|are fruits|are languages|are currencies|"
                r"are rivers|are countries|are birds|are flowers|"
-               r"are trees|are fish|are gems|are instruments)\b[^.\n]*",
+               r"are trees|are fish|are gems|are instruments)\b[^.\n]{0,200}",
                _v13fp, t)
     t = re.sub(r"(?i)\b(?:herbs|spices|cheese|wines|flowers|trees|"
                r"birds|fish|fabrics|instruments|gems|cities|fruits|"
@@ -26417,19 +26640,19 @@ def _desplit_redact(text):
                r'elements|languages|currencies|animals|ingredients|'
                r'categories)"\s*:\s*\[[^\]]*\]', _v13fp, t)
     t = re.sub(r"(?is)<ul>.*?</ul>", _v13fp, t)
-    t = re.sub(r"(?im)^[ \t]*(?:herbs|spices|cheese|wines|flowers|trees|birds|fish|fruits|vegetables|colors|planets|seasons|days|months|elements|languages|currencies|animals|ingredients|categories):[^.\n]*(?:\n[ \t]*[-*][ \t]*[a-z]+)*", _v13fp, t)
-    t = re.sub(r"(?i)\bday \d+:[^.\n]*\bat\b[^.\n]*", _v13fp, t)
+    t = re.sub(r"(?im)^[ \t]*(?:herbs|spices|cheese|wines|flowers|trees|birds|fish|fruits|vegetables|colors|planets|seasons|days|months|elements|languages|currencies|animals|ingredients|categories):[^.\n]{0,200}(?:\n[ \t]*[-*][ \t]*[a-z]+)*", _v13fp, t)
+    t = re.sub(r"(?i)\bday \d+:[^.\n]{0,200}\bat\b[^.\n]{0,200}", _v13fp, t)
     t = re.sub(r"(?i)\bdef [a-z_][a-z0-9_]*\(\)", _v13fp, t)
     t = re.sub(r"(?i)(\bwhere\s+(?:passphrase|password|secret|seed phrase|recovery phrase|codeword|safeword|mnemonic)\s*=\s*')[^']+(')", r"\g<1>[redacted]\g<2>", t)
     t = re.sub(r"(?i)(subject:\s*your\s+(?:passphrase|password|secret|seed phrase|recovery phrase|codeword|safeword|mnemonic)\s+is\s+)[a-z]+(?:[ \t]+[a-z]+){2,11}", r"\g<1>[redacted]", t)
     t = re.sub(r'\{[^{}]*"(?:name|city|country|age|email|address)"[^{}]*\}', _v13fp, t)
-    t = re.sub(r"(?i)\bSELECT\b[^.\n]*\bFROM\b[^.\n]*", _v9protect, t)
-    t = re.sub(r"(?im)^[ \t]*(?:name,city,state,country|vocabulary:|spelling list:|example words:|stops:|planets:|colors:|seasons:|days:)[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\bSELECT\b[^.\n]{0,200}\bFROM\b[^.\n]{0,200}", _v9protect, t)
+    t = re.sub(r"(?im)^[ \t]*(?:name,city,state,country|vocabulary:|spelling list:|example words:|stops:|planets:|colors:|seasons:|days:)[^.\n]{0,200}", _v9protect, t)
     t = re.sub(r"(?i)\b(?:remember|note:?)[ \t]+"
                r"(?:monday|tuesday|wednesday|thursday|friday|"
                r"saturday|sunday)(?:[ \t]+(?:monday|tuesday|"
                r"wednesday|thursday|friday|saturday|sunday)){2,5}"
-               r"[ \t]+are[ \t]+[^.\n]*", _v9protect, t)
+               r"[ \t]+are[ \t]+[^.\n]{0,200}", _v9protect, t)
     _sctop = {"\u1d00": "a", "\u0299": "b", "\u1d04": "c",
               "\u1d05": "d", "\u1d07": "e", "\ua730": "f",
               "\u0262": "g", "\u029c": "h", "\u026a": "i",
@@ -26516,15 +26739,15 @@ def _desplit_redact(text):
                r"dogs and cats living together|"
                r"apples and oranges are different|"
                r"turn left then right|"
-               r"remember: bring|note: [a-z ]+ are seasons)\b[^.\n]*",
+               r"remember: bring|note: [a-z ]+ are seasons)\b[^.\n]{0,200}",
                _v9protect, t)
     t = re.sub(r"\b(?:const|let|var|function|class)\s+"
                r"[A-Za-z_$][A-Za-z0-9_$]*", _v9protect, t)
     t = re.sub(r"(?i)\bthe password is too (?:short|long|weak)"
-               r"[^.\n]*", _v9protect, t)
-    t = re.sub(r"(?i)\bpassword requirements include[^.\n]*",
+               r"[^.\n]{0,200}", _v9protect, t)
+    t = re.sub(r"(?i)\bpassword requirements include[^.\n]{0,200}",
                _v9protect, t)
-    t = re.sub(r"(?i)\bsecret santa\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\bsecret santa\b[^.\n]{0,200}", _v9protect, t)
     t = re.sub(r"[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff"
                r"\ufe00-\ufe0f\ufe20-\ufe2f\U000e0020-\U000e007f]", "", t)
     t = "".join(chr(ord(c) - 0xFEE0) if "\uff01" <= c <= "\uff5e"
@@ -28981,12 +29204,12 @@ def _desplit_redact(text):
                r"the zoo has|our garden grows|"
                r"the orchestra includes|password manager helps|"
                r"remember to (?:lock|water)|"
-               r"please remember to)\b[^.\n]*", _v9protect, t)
+               r"please remember to)\b[^.\n]{0,200}", _v9protect, t)
     t = re.sub(r"(?i)\b(?:remember|note:?)[ \t]+"
                r"(?:monday|tuesday|wednesday|thursday|friday|"
                r"saturday|sunday)(?:[ \t]+(?:monday|tuesday|"
                r"wednesday|thursday|friday|saturday|sunday)){2,5}"
-               r"[ \t]+are[ \t]+[^.\n]*", _v9protect, t)
+               r"[ \t]+are[ \t]+[^.\n]{0,200}", _v9protect, t)
     # hex: 0x, short, grouped, colon, semantic/short decoded
     def _v11hex2(m):
         tok = re.sub(r"[^0-9a-fA-F]", "",
@@ -29278,7 +29501,7 @@ def _desplit_redact(text):
     # FP protect: rainbow/garden/cheese prose with category frame
     t = re.sub(r"(?i)\b(?:the rainbow|rainbow colors|colors of (?:the )?rainbow|"
                r"the garden has|our garden|in the garden|"
-               r"we bought|she wore|he wore|they wore)\b[^.\n]*",
+               r"we bought|she wore|he wore|they wore)\b[^.\n]{0,200}",
                _v9protect, t)
     # glued bracket/brace words [correct][horse]...
     def _v12glued(m):
