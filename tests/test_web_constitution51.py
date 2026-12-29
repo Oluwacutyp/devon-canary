@@ -5,7 +5,7 @@ IDB_FAKE="""
 const _idbStore={};
 function _req(v){const q={result:v};queueMicrotask(()=>q.onsuccess&&q.onsuccess());return q}
 global.indexedDB={open:(name,v)=>{const r={result:{createObjectStore:()=>{},
- transaction:(s,mode)=>({objectStore:()=>({get:k=>{if(global._failGetAfter&&global._failGetAfter.k===k){if(global._failGetAfter.skip>0){global._failGetAfter.skip--}else{global._failGetAfter=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}}return _req(_idbStore[k])},
+ transaction:(s,mode)=>({objectStore:()=>({get:k=>{if(global._failGetAfter&&global._failGetAfter.k===k){if(global._failGetAfter.skip>0){global._failGetAfter.skip--}else{if(global._failGetAfter.n>1)global._failGetAfter.n--;else global._failGetAfter=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}}return _req(_idbStore[k])},
   put:(val,k)=>{if(global._failPut===k||(global._failPutSet&&global._failPutSet.has(k))||(k==='switchapplied'&&global._failApplied&&!(global._failAppliedSkip>0&&global._failAppliedSkip--))){global._failPut=null;global._failApplied=false;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(_idbStore[k]=val)},delete:k=>{if(global._failDel&&global._failDel.k===k&&global._failDel.n>0){global._failDel.n--;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(delete _idbStore[k])}})})}};
  queueMicrotask(()=>{r.onupgradeneeded&&r.onupgradeneeded();r.onsuccess&&r.onsuccess()});return r}};
 const _handlers={};
@@ -37,7 +37,7 @@ class Web51(unittest.TestCase):
   self.assertIn("staleempty reguard proven-empty",SRC)
   self.assertIn("exoticname identity-only",SRC)
   self.assertIn("flushowner+tombowner: unguarded tag!=session",SRC)
-  self.assertIn("const C='devon-v34';",SRC)
+  self.assertIn("const C='devon-v35';",SRC)
   self.assertIn("snapdedupe+retryok+ownerguard-v49",SRC)
   self.assertIn("pendown+retryrearm+floorverify-v50",SRC)
   self.assertIn("sweepverify+pendscan+retrybind+spendverify-v51",SRC)
@@ -61,7 +61,7 @@ class Web51(unittest.TestCase):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v35';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -71,7 +71,7 @@ class Web51(unittest.TestCase):
  def test_execution(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
-  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v35';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+sw+"""
 (async()=>{
@@ -276,7 +276,7 @@ class Web51(unittest.TestCase):
  // retryok: getfail switch + unrecord put-fail, same-seq retry lands
  reset();_idbStore.session="A";_idbStore.outbox=[];
  await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
- const _rs=nx();global._failGetAfter={k:"outbox",skip:0};global._failApplied=true;global._failAppliedSkip=1;
+ const _rs=nx();global._failGetAfter={k:"outbox",skip:0,n:3};global._failApplied=true;global._failAppliedSkip=1;
  await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_rs});
  await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_rs});
  assert(_idbStore.session==="C"&&JSON.stringify(ids())==='["c1"]',"retryok "+_idbStore.session+" "+ids());
@@ -285,7 +285,7 @@ class Web51(unittest.TestCase):
  // totalclear: re-read getfail + all guard puts fail, divergent box cleared, retry recovers
  reset();_idbStore.session="A";_idbStore.outbox=[];
  await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
- const _ts=nx();global._failGetAfter={k:"outbox",skip:1};
+ const _ts=nx();global._failGetAfter={k:"outbox",skip:1,n:3};
  global._failPutSet=new Set(["outboxblocked","outboxblocked2","outboxblocked3"]);
  await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_ts});
  global._failPutSet=null;

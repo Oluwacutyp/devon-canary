@@ -1,0 +1,467 @@
+import os,re,shutil,subprocess,tempfile,unittest
+os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
+IDB_FAKE="""
+const _idbStore={};
+function _req(v){const q={result:v};queueMicrotask(()=>q.onsuccess&&q.onsuccess());return q}
+global.indexedDB={open:(name,v)=>{const r={result:{createObjectStore:()=>{},
+ transaction:(s,mode)=>({objectStore:()=>({get:k=>{if(global._failGetAfter&&global._failGetAfter.k===k){if(global._failGetAfter.skip>0){global._failGetAfter.skip--}else{if(global._failGetAfter.n>1)global._failGetAfter.n--;else global._failGetAfter=null;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}}return _req(_idbStore[k])},
+  put:(val,k)=>{if(global._failPut===k||(global._failPutSet&&global._failPutSet.has(k))||(k==='switchapplied'&&global._failApplied&&!(global._failAppliedSkip>0&&global._failAppliedSkip--))){global._failPut=null;global._failApplied=false;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(_idbStore[k]=val)},delete:k=>{if(global._failDel&&global._failDel.k===k&&global._failDel.n>0){global._failDel.n--;const q={};queueMicrotask(()=>q.onerror&&q.onerror());return q}return _req(delete _idbStore[k])}})})}};
+ queueMicrotask(()=>{r.onupgradeneeded&&r.onupgradeneeded();r.onsuccess&&r.onsuccess()});return r}};
+const _handlers={};
+global.self={addEventListener:(t,f)=>_handlers[t]=f,registration:{showNotification:async()=>{}},
+ clients:{matchAll:async()=>[]},skipWaiting:()=>{}};
+global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),keys:async()=>[],
+ delete:async()=>true,match:async()=>null};
+let _posts=[];
+global.fetch=async(u,opt)=>{_posts.push(JSON.parse(opt.body));
+ return{ok:true,json:async()=>({results:JSON.parse(opt.body).ops.map(()=>({status:"done"}))})}};
+"""
+class Web53(unittest.TestCase):
+ def test_strings(self):
+  self.assertIn("persnap+twindedupe+baretxalt-v48",SRC)
+  self.assertIn("sessionlegpin+canonmac+singlesnap-v47",SRC)
+  self.assertIn("persnap per-op snapshot",SRC)
+  self.assertIn("twindedupe append",SRC)
+  self.assertIn("baretxalt bare tx",SRC)
+  self.assertIn("contentauth-v46",SRC)
+  self.assertIn("sessionlegpin: same-session leg",SRC)
+  self.assertIn("canonmac: canonical sorted-key mac",SRC)
+  self.assertIn("singlesnap: flush mac-checks",SRC)
+  self.assertIn("staleempty+exoticname+flushowner+tombowner+appendveto-v45",SRC)
+  self.assertIn("contentauth crafted replacement under live tag",SRC)
+  self.assertIn("contentauth rollback never launders",SRC)
+  self.assertIn("preserveguard+preflip+staleowner+exoticid-v44",SRC)
+  self.assertIn("staleempty+tombowner flush-to-empty",SRC)
+  self.assertIn("staleempty+tombowner quar-only disposal",SRC)
+  self.assertIn("staleempty reguard proven-empty",SRC)
+  self.assertIn("exoticname identity-only",SRC)
+  self.assertIn("flushowner+tombowner: unguarded tag!=session",SRC)
+  self.assertIn("const C='devon-v35';",SRC)
+  self.assertIn("snapdedupe+retryok+ownerguard-v49",SRC)
+  self.assertIn("pendown+retryrearm+floorverify-v50",SRC)
+  self.assertIn("sweepverify+pendscan+retrybind+spendverify-v51",SRC)
+  self.assertIn("sweepverify guard sweep cur-proven opposite fallback",SRC)
+  self.assertIn("pendscan pending guard scan getfail retried",SRC)
+  self.assertIn("retrybind armed retry entry session-bound reservation",SRC)
+  self.assertIn("spendverify sentinel spend del retried",SRC)
+  self.assertIn("pendtag+pendkeep+flushget+guardscan-v52",SRC)
+  self.assertIn("pendleg+sessget+switchget+gateget-v53",SRC)
+  self.assertIn("pendleg uniform pend:target session-leg flip preserves",SRC)
+  self.assertIn("sessget session-leg session/guard/outbox getfail retried",SRC)
+  self.assertIn("switchget switch prev/guard/verify getfail retried",SRC)
+  self.assertIn("gateget gate switchseq/switchsession/applied/fam getfail retried",SRC)
+  self.assertIn("pendtag cross-owner pending guard encodes target",SRC)
+  self.assertIn("pendkeep blocked flush preserves pending box",SRC)
+  self.assertIn("pendkeep mem-blocked flush preserves",SRC)
+  self.assertIn("flushget flush guard/session/outbox getfail retried",SRC)
+  self.assertIn("guardscan guard cur-scan getfail retried",SRC)
+  self.assertIn("pendown switch pending same-owner preserves own guard",SRC)
+  self.assertIn("retryrearm dispatch-fail applied unreadable",SRC)
+  self.assertIn("floorverify switchseq re-read verify",SRC)
+  self.assertIn("guardclean opposite sentinel overwritten first",SRC)
+  self.assertIn("pendbranch pending-branch landing consumes retry entry",SRC)
+  self.assertIn("snapdedupe snapshot-ingress exact id twin",SRC)
+  self.assertIn("retryok unrecord-fail same-seq retry",SRC)
+  self.assertIn("totalclear guard total-fail",SRC)
+  self.assertIn("ownerkeep owner-tagged box never flip-cleared",SRC)
+  self.assertIn("altevict oldest non-committed",SRC)
+  self.assertIn("flushprune all-done flush prunes",SRC)
+  self.assertIn("ownguard same-owner leg guard encodes owner",SRC)
+ def test_parse(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
+  sw=SRC[SRC.index("const C='devon-v35';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
+   with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
+    f.write(js);path=f.name
+   r=subprocess.run([node,"--check",path],capture_output=True,text=True,timeout=30)
+   self.assertEqual(r.returncode,0,name+": "+r.stderr[:500])
+ def test_execution(self):
+  node=shutil.which("node")
+  if not node:self.skipTest("node unavailable")
+  sw=SRC[SRC.index("const C='devon-v35';"):SRC.index('# --- Per-user Telegram')]
+  sw=sw[:sw.rindex('"""')]
+  js=IDB_FAKE+sw+"""
+(async()=>{
+ const assert=(c,m)=>{if(!c)throw new Error(m)};
+ const msg=async d=>{let w;_handlers.message({data:d,source:{postMessage:()=>{}},waitUntil:p=>w=p});await w};
+ let seq=Date.now()*1000;const nx=()=>seq+=10000;
+ const reset=()=>{delete _idbStore.switchseq;delete _idbStore.switchsession;
+  delete _idbStore.switchapplied;delete _idbStore.outboxblocked;
+  delete _idbStore.outboxblocked2;delete _idbStore.outboxblocked3;_posts=[]};
+ const ids=()=>_idbStore.outbox.map(m=>m.op_id);
+ // sessionlegpin: restart same-session leg pins mac+owner, crafted session divergence clears
+ _idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];
+ await msg({type:"session",session:"B",seq:nx()});
+ _idbStore.session="C";let ts=false;
+ try{await flushOutbox()}catch(e){ts=true}
+ assert(ts&&_posts.length===0&&_idbStore.outbox.length===0,"sessionlegpin owner divergence");
+ // canonmac: key-reorder legit-equivalent flush POSTs, never clears
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1",text:"hi",kind:"chat"}],seq:nx()});
+ _idbStore.outbox=[{kind:"chat",text:"hi",op_id:"b1"}];
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops[0].op_id==="b1","canonmac key reorder");
+ // singlesnap exotic legit: Date append POSTs ISO twin, never flush-clears
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"d1",when:new Date(0)}],seq:nx()});
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops[0].when==="1970-01-01T00:00:00.000Z","singlesnap date twin "+JSON.stringify(_posts));
+ // singlesnap append getter base: evil base dropped, new only, never launders
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1",text:"hi"}],seq:nx()});
+ let _an=0;_idbStore.outbox=[{op_id:"b1",get text(){return ++_an<=0?"hi":"EVIL"}}];
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["y"]',"singlesnap append getter "+ids());
+ // singlesnap: getter legit during snapshot, evil after, POST is snapshot
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1",text:"hi"}],seq:nx()});
+ let _gn=0;_idbStore.outbox=[{op_id:"b1",get text(){return ++_gn<=2?"hi":"EVIL"}}];
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops[0].text==="hi","singlesnap getter "+JSON.stringify(_posts));
+ // contentauth TOFU: restart preserve pins mac, later crafted flush clears
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];
+ await msg({type:"switch",session:"B",seq:nx()});
+ _idbStore.outbox=[{op_id:"x"}];let tt=false;
+ try{await flushOutbox()}catch(e){tt=true}
+ assert(tt&&_posts.length===0&&_idbStore.outbox.length===0,"contentauth tofu preserve pin");
+ // staleempty+tombowner flush-to-empty: tag nulled, crafted guarded box dropped
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await flushOutbox();
+ assert(_posts.length===1&&_idbStore.outbox.length===0,"flush empty");
+ _idbStore.outbox=[{op_id:"x"}];_idbStore.outboxblocked="1";
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["y"]',"flush-empty stale tag "+ids());
+ // staleempty quar-only write-fail: tag nulled unconditional
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.outbox=[{op_id:1n}];global._failPut="outbox";
+ await flushOutbox();
+ _idbStore.outbox=[{op_id:"x"}];_idbStore.outboxblocked="1";
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["y"]',"quar stale tag "+ids());
+ // exoticname: throwing-name + revoked-proxy distinct, dup deduped
+ reset();_idbStore.session="B";_idbStore.outbox=[];
+ const mk=()=>{const f=()=>1;Object.defineProperty(f,"name",
+  {get(){throw new Error("name")}});return f};
+ const f1=mk(),f2=mk();
+ const r1=Proxy.revocable(()=>1,{});r1.revoke();
+ const r2=Proxy.revocable(()=>2,{});r2.revoke();
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:f1},{op_id:f1},
+  {op_id:f2},{op_id:r1.proxy},{op_id:r2.proxy}],seq:nx()});
+ assert(_idbStore.outbox.length===2,"exoticname ids "+_idbStore.outbox.length); // revoked ser-quarantined, throwing-name distinct
+ // flushowner: crafted session divergence clears, never POSTs
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.session="C";
+ let threw=false;try{await flushOutbox()}catch(e){threw=true}
+ assert(threw&&_posts.length===0&&_idbStore.outbox.length===0,
+  "flushowner clear no POST");
+ // legit same-owner flush still POSTs
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="B","legit flush");
+ // appendveto: known-cross append drops base, no relabel cross POST
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"A",outbox:[{op_id:"a1"}],seq:nx()});
+ _idbStore.session="B";
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"b2"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["b2"]',"appendveto "+ids());
+ // tombowner flush-to-empty write-fail: crafted session never re-POSTs
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ global._failPut="outbox";await flushOutbox();
+ assert(_posts.length===1&&_idbStore.outbox.length===1,"tomb setup");
+ _idbStore.session="C";let t2=false;
+ try{await flushOutbox()}catch(e){t2=true}
+ assert(t2&&_posts.length===1&&_idbStore.outbox.length===0,"tomb flush clear");
+ // non-array crafted box: flush quar disposal, no wedge
+ reset();_idbStore.session="B";_idbStore.outbox="crafted";
+ await flushOutbox();
+ assert(Array.isArray(_idbStore.outbox)&&_idbStore.outbox.length===0,"non-array quar");
+
+ // contentauth: crafted replacement under live tag, flush clears no POST
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.outbox=[{op_id:"x"}];let tc=false;
+ try{await flushOutbox()}catch(e){tc=true}
+ assert(tc&&_posts.length===0&&_idbStore.outbox.length===0,"contentauth flush "+_posts.length);
+ // contentauth append: crafted base dropped, new only
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.outbox=[{op_id:"x"}];
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["y"]',"contentauth append "+ids());
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops[0].op_id==="y","contentauth append flush");
+ // contentauth preserve: crafted wiped
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.outbox=[{op_id:"x"}];
+ await msg({type:"switch",session:"B",seq:nx()});
+ assert(_idbStore.outbox.length===0,"contentauth preserve wipe "+ids());
+ // contentauth legit append+preserve+flush still work
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"b2"}],seq:nx()});
+ await msg({type:"switch",session:"B",seq:nx()});
+ assert(JSON.stringify(ids())==='["b1","b2"]',"contentauth legit keep "+ids());
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops.length===2,"contentauth legit flush");
+ // contentauth proven-empty: crafted after empty flush dropped on append
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await flushOutbox();_posts=[];
+ _idbStore.outbox=[{op_id:"x"}];
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"y"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["y"]',"contentauth empty append "+ids());
+
+ // persnap: throwing/BigInt op drops only itself, siblings survive+POST
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"},{op_id:"bad",get text(){throw new Error("x")}},{op_id:"big",v:1n},{op_id:"b2"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["b1","b2"]',"persnap siblings "+ids());
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops.length===2,"persnap flush");
+ // twindedupe: same op_id distinct content kept, exact twin collapses
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1",text:"hi"}],seq:nx()});
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"b1",text:"yo"},{op_id:"b1",text:"hi"}],seq:nx()});
+ assert(_idbStore.outbox.length===2&&_idbStore.outbox[1].text==="yo","twindedupe distinct "+JSON.stringify(_idbStore.outbox));
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops.length===2,"twindedupe flush both");
+ // twindedupe post-snap Date/ISO exact twin collapses
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"d1",when:new Date(0)},{op_id:"d1",when:"1970-01-01T00:00:00.000Z"}],seq:nx()});
+ assert(_idbStore.outbox.length===1,"twindedupe date twin "+JSON.stringify(_idbStore.outbox));
+ // twindedupe retention: partial results keep both distinct twins
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1",text:"hi"},{op_id:"b1",text:"yo"}],seq:nx()});
+ const _of=global.fetch;global.fetch=async(u,opt)=>{_posts.push(JSON.parse(opt.body));
+  return{ok:true,json:async()=>({results:[{status:"retry"},{status:"retry"}]})}};
+ let _rt=false;try{await flushOutbox()}catch(e){_rt=true}global.fetch=_of;
+ assert(_rt&&_idbStore.outbox.length===2,"twindedupe retention "+JSON.stringify(_idbStore.outbox));
+ // baretxalt: bare-tx append abort restores prev legit box, flush POSTs it
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"b2"}],seq:nx()});
+ _idbStore.outbox=[{op_id:"b1"}]; // simulated abort of append write
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops.length===1&&_posts[0].ops[0].op_id==="b1","baretxalt abort prev "+JSON.stringify(_posts));
+ // baretxalt crafted matching neither mac clears
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ _idbStore.outbox=[{op_id:"x"}];let _bt=false;
+ try{await flushOutbox()}catch(e){_bt=true}
+ assert(_bt&&_posts.length===0,"baretxalt crafted clears");
+
+ // snapdedupe: snapshot exact twin collapses, distinct twin kept
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1",text:"hi"},{op_id:"b1",text:"hi"},{op_id:"b1",text:"yo"}],seq:nx()});
+ assert(_idbStore.outbox.length===2,"snapdedupe "+JSON.stringify(_idbStore.outbox));
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops.length===2,"snapdedupe flush");
+ // ownerkeep: outbox-leg B then fresh session leg B keeps owner-tagged box
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"outbox",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await msg({type:"session",session:"B",seq:nx()});
+ assert(JSON.stringify(ids())==='["b1"]'&&_idbStore.session==="B","ownerkeep "+ids());
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="B","ownerkeep flush");
+ // ownguard: same-session leg guard spent by flush, legit POSTs not blocked-clear
+ reset();_idbStore.session="B";_idbStore.outbox=[];
+ await msg({type:"outbox",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops[0].op_id==="b1","ownguard flush "+JSON.stringify(_posts));
+ // flushprune: all-done flush, crafted stale restore clears, no duplicate POST
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ await flushOutbox();assert(_posts.length===1,"flushprune setup");
+ _idbStore.outbox=[{op_id:"b1"}];let _fp=false;
+ try{await flushOutbox()}catch(e){_fp=true}
+ assert(_fp&&_posts.length===1&&_idbStore.outbox.length===0,"flushprune stale");
+ // retryok: getfail switch + unrecord put-fail, same-seq retry lands
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ const _rs=nx();global._failGetAfter={k:"outbox",skip:0,n:3};global._failApplied=true;global._failAppliedSkip=1;
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_rs});
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_rs});
+ assert(_idbStore.session==="C"&&JSON.stringify(ids())==='["c1"]',"retryok "+_idbStore.session+" "+ids());
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="C","retryok flush");
+ // totalclear: re-read getfail + all guard puts fail, divergent box cleared, retry recovers
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ const _ts=nx();global._failGetAfter={k:"outbox",skip:1,n:3};
+ global._failPutSet=new Set(["outboxblocked","outboxblocked2","outboxblocked3"]);
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_ts});
+ global._failPutSet=null;
+ assert(_idbStore.session==="B"&&_idbStore.outbox.length===0,"totalclear "+_idbStore.session+" "+ids());
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_ts});
+ assert(_idbStore.session==="C"&&JSON.stringify(ids())==='["c1"]',"totalclear retry");
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="C","totalclear flush");
+ // altevict: first-ever box evicted after cap adds, crafted restore clears
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b0"}],seq:nx()});
+ for(let i=1;i<=70;i++)await msg({type:"switch",session:"B",outboxAppend:[{op_id:"b"+i}],seq:nx()});
+ _idbStore.outbox=[{op_id:"b0"}];let _ae=false;
+ try{await flushOutbox()}catch(e){_ae=true}
+ assert(_ae&&_posts.length===0,"altevict stale first");
+
+ // sweepverify: double-opposite pre-mixed + sweep del fail once, retried clean
+ reset();_idbStore.outboxblocked="1";_idbStore.outboxblocked2="1";
+ global._failDel={k:"outboxblocked2",n:1};
+ assert(await _guardPut("own:B")===true,"sweepverify del retry");
+ assert([_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].filter(v=>v).join()==="own:B","sweepverify single "+JSON.stringify(_idbStore));
+ // sweepverify: sweep getfail falls back to cur-proven opposite, deletes verified
+ reset();_idbStore.outboxblocked="1";_idbStore.outboxblocked2="1";
+ global._failGetAfter={k:"outboxblocked2",skip:1};
+ assert(await _guardPut("own:B")===true,"sweepverify getfail fallback");
+ assert([_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].filter(v=>v).join()==="own:B","sweepverify getfail single");
+ // sweepverify: persistent del fail never returns true over mixed guard
+ reset();_idbStore.outboxblocked="1";_idbStore.outboxblocked2="1";
+ global._failDel={k:"outboxblocked2",n:99};
+ assert(await _guardPut("own:B")===false,"sweepverify unproven false");
+ global._failDel=null;
+ // pendscan cross-owner: scan getfail retried, proven own:B never own:C guard
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];_idbStore.outboxblocked="own:B";
+ global._failGetAfter={k:"outboxblocked",skip:0};
+ await _setPending("switch","C");_clearPending();
+ assert(![_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].includes("own:C"),"pendscan cross no own:C "+JSON.stringify(_idbStore));
+ assert([_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].includes("pend:C"),"pendtag cross guard pend:C");
+ // pendscan same-owner: scan getfail retried, own:B preserved
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];_idbStore.outboxblocked="own:B";
+ global._failGetAfter={k:"outboxblocked",skip:0};
+ await _setPending("switch","B");_clearPending();
+ assert([_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].filter(v=>v).join()==="own:B","pendscan same own preserved");
+ // retrybind: claim-fail armed for C, diff-session D first-apply dropped, C retry lands once
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ const _bs=nx();global._failPut="switchsession";
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_bs});
+ await msg({type:"switch",session:"D",outbox:[{op_id:"d1"}],seq:_bs});
+ assert(_idbStore.session==="B"&&JSON.stringify(ids())==='["b1"]',"retrybind diff dropped "+_idbStore.session+" "+ids());
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:_bs});
+ assert(_idbStore.session==="C"&&JSON.stringify(ids())==='["c1"]',"retrybind owner lands "+_idbStore.session+" "+ids());
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c2"}],seq:_bs});
+ assert(JSON.stringify(ids())==='["c1"]',"retrybind replay dropped "+ids());
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="C"&&_posts[0].ops[0].op_id==="c1","retrybind flush");
+ // spendverify: own-guard flush spend del fail once retried, legit POSTs
+ reset();_idbStore.session="C";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b9"}],seq:nx()});
+ _idbStore.outboxblocked2="own:B";global._failDel={k:"outboxblocked2",n:1};
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops[0].op_id==="b9","spendverify flush "+JSON.stringify(_posts));
+
+ // pendtag+pendkeep: cross pending C guard pend:C, restart flush preserves, switch recovers
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];_idbStore.outboxblocked="own:B";
+ global._failGetAfter={k:"outbox",skip:1,n:3};
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:nx()});
+ assert([_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].includes("pend:C"),"pendtag guard "+JSON.stringify(_idbStore));
+ assert(JSON.stringify(ids())==='["c1"]'&&_idbStore.session==="B","pendtag box/session "+ids());
+ _clearPending();let _pk=false;try{await flushOutbox()}catch(e){_pk=true}
+ assert(_pk&&_posts.length===0&&JSON.stringify(ids())==='["c1"]',"pendkeep restart preserve "+ids());
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:nx()});
+ await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="C"&&_posts[0].ops[0].op_id==="c1","pendkeep switch recover "+JSON.stringify(_posts));
+ // pendkeep own:cross leg guard restart flush preserves, switch recovers
+ reset();_idbStore.session="A";_idbStore.outbox=[{op_id:"b1"}];_idbStore.outboxblocked="own:B";
+ let _pk2=false;try{await flushOutbox()}catch(e){_pk2=true}
+ assert(_pk2&&_posts.length===0&&JSON.stringify(ids())==='["b1"]',"pendkeep own cross preserve "+ids());
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="B","pendkeep own recover");
+ // pendkeep mem-blocked flush preserves pending box
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"c1"}];_memBlocked=true;
+ let _pk3=false;try{await flushOutbox()}catch(e){_pk3=true}
+ assert(_pk3&&_posts.length===0&&JSON.stringify(ids())==='["c1"]',"pendkeep mem preserve "+ids());
+ _memBlocked=false;_boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ // flushget: guard/session/outbox transient getfail retried, legit POSTs
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];_idbStore.outboxblocked="own:B";
+ global._failGetAfter={k:"outboxblocked",skip:0};await flushOutbox();
+ assert(_posts.length===1&&_posts[0].ops[0].op_id==="b1","flushget guard retry");
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];_boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ global._failGetAfter={k:"outbox",skip:0};await flushOutbox();
+ assert(_posts.length===1,"flushget outbox retry");
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];_boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ global._failGetAfter={k:"session",skip:0};await flushOutbox();
+ assert(_posts.length===1,"flushget session retry");
+ // guardscan: cur-scan getfail retried, opposite ordering proof kept, single guard
+ reset();_idbStore.outboxblocked="1";_idbStore.outboxblocked2="1";
+ global._failGetAfter={k:"outboxblocked2",skip:0};
+ assert(await _guardPut("own:B")===true,"guardscan retry true");
+ assert([_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].filter(v=>v).join()==="own:B","guardscan single");
+
+ // pendtag leg contrary own:C snapshot verify getfail guard pend:B preserve
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"c1"}];_idbStore.outboxblocked="own:C";
+ _boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ global._failGetAfter={k:"outbox",skip:0,n:3};
+ await msg({type:"outbox",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ assert([_idbStore.outboxblocked,_idbStore.outboxblocked2,_idbStore.outboxblocked3].includes("pend:B"),"pendtag leg contrary "+JSON.stringify(_idbStore));
+ _clearPending();let _pc=false;try{await flushOutbox()}catch(e){_pc=true}
+ assert(_pc&&_posts.length===0&&JSON.stringify(ids())==='["b1"]',"pendtag leg contrary preserve "+ids());
+
+ // pendleg: uniform pend:C session-leg-only flip preserves box+guard, legs recover
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"c1"}];_idbStore.outboxblocked="pend:C";
+ _boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();_clearPending();
+ await msg({type:"session",session:"C",seq:nx()});
+ assert(_idbStore.session==="C"&&JSON.stringify(ids())==='["c1"]',"pendleg preserve "+_idbStore.session+" "+ids());
+ let _pl=false;try{await flushOutbox()}catch(e){_pl=true}
+ assert(_pl&&_posts.length===0&&JSON.stringify(ids())==='["c1"]',"pendleg flush preserve");
+ const _pls=nx();await msg({type:"outbox",session:"C",outbox:[{op_id:"c1"}],seq:_pls});
+ await msg({type:"session",session:"C",seq:_pls});await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="C","pendleg recover "+JSON.stringify(_posts));
+ // pendleg contrary: pend:B box c1 session leg B preserves never POSTs cross
+ reset();_idbStore.session="A";_idbStore.outbox=[{op_id:"c1"}];_idbStore.outboxblocked="pend:B";
+ _boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ await msg({type:"session",session:"B",seq:nx()});
+ let _pl2=false;try{await flushOutbox()}catch(e){_pl2=true}
+ assert(_pl2&&_posts.length===0&&JSON.stringify(ids())==='["c1"]',"pendleg contrary preserve");
+ // sessget: guard getfail transient flip leg lands; persistent abort preserve+retry
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];
+ _boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ global._failGetAfter={k:"outboxblocked",skip:0,n:2};
+ await msg({type:"session",session:"C",seq:nx()});
+ assert(_idbStore.session==="C"&&_idbStore.outbox.length===0,"sessget transient flip");
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b1"}];
+ _boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ const _sgs=nx();global._failGetAfter={k:"outboxblocked",skip:0,n:99};
+ await msg({type:"session",session:"C",seq:_sgs});
+ assert(_idbStore.session==="B"&&JSON.stringify(ids())==='["b1"]',"sessget persistent preserve "+_idbStore.session+" "+ids());
+ global._failGetAfter=null;
+ await msg({type:"session",session:"C",seq:_sgs});
+ assert(_idbStore.session==="C"&&_idbStore.outbox.length===0,"sessget retry flip");
+ // switchget: chk getfail x2 snapshot lands POSTs; guard getfail x2 append base kept
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b0"}];
+ _boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ global._failGetAfter={k:"outbox",skip:1,n:2};
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:nx()});await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="C","switchget chk lands");
+ reset();_idbStore.session="A";_idbStore.outbox=[];
+ await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
+ global._failGetAfter={k:"outboxblocked",skip:0,n:2};
+ await msg({type:"switch",session:"B",outboxAppend:[{op_id:"b2"}],seq:nx()});
+ assert(JSON.stringify(ids())==='["b1","b2"]',"switchget append base "+ids());
+ // gateget: switchseq getfail x2 switch lands
+ reset();_idbStore.session="B";_idbStore.outbox=[{op_id:"b0"}];
+ _boxMac=null;_boxMacOwner=null;_boxOwner=null;_boxMacAlt.clear();
+ global._failGetAfter={k:"switchseq",skip:0,n:2};
+ await msg({type:"switch",session:"C",outbox:[{op_id:"c1"}],seq:nx()});await flushOutbox();
+ assert(_posts.length===1&&_posts[0].session==="C","gateget switch lands");
+ console.log("web53 execution ok");
+
+
+
+})().catch(e=>{console.error(e);process.exit(1)});
+"""
+  with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
+   f.write(js);path=f.name
+  r=subprocess.run([node,path],capture_output=True,text=True,timeout=30)
+  self.assertEqual(r.returncode,0,r.stderr[:1000]+r.stdout[:500])
+  self.assertIn("web53 execution ok",r.stdout)
+if __name__=="__main__":unittest.main()
