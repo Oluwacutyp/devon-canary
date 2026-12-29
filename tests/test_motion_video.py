@@ -138,5 +138,112 @@ class Surface(unittest.TestCase):
         sec = motion.export_variants(["key sk-abcdefgh12345678 end"])[3]
         self.assertNotIn("sk-abcdefgh", " ".join(sec["scenes"][0]["lines"]))
 
+    def test_variant_render_plan_geometry_inside_safe_zone(self):
+        scenes=["Devon wakes up and builds your whole day","short scene"]
+        for vid,(w,h) in {"vertical":(1080,1920),"portrait":(1080,1350),
+                          "square":(1080,1080),"wide":(1920,1080)}.items():
+            plan=motion.variant_render_plan(scenes,vid)
+            r=plan["render"]; self.assertEqual((r["canvas"]["w"],r["canvas"]["h"]),(w,h))
+            sr,cb=r["safe_rect"],r["caption_box"]
+            self.assertGreaterEqual(cb["y"],sr["y"])
+            self.assertLessEqual(cb["y"]+cb["h"],sr["y"]+sr["h"])
+            self.assertEqual(cb["x"],sr["x"]); self.assertEqual(cb["w"],sr["w"])
+            for sc in r["scenes"]:
+                self.assertLessEqual(len(sc["lines"]),cb["max_lines"])
+                for ln in sc["lines"]:
+                    self.assertEqual(ln["x"],w//2)
+                    self.assertGreater(ln["y"],cb["y"])
+                    self.assertLessEqual(ln["y"],cb["y"]+cb["h"])
+            self.assertIn("no server MP4",r["honest"])
+        with self.assertRaises(ValueError):
+            motion.variant_render_plan(scenes,"cinema")
+        with self.assertRaises(TypeError):
+            motion.variant_render_plan("one scene","wide")
+
+    def test_variant_render_overflow_flagged_and_mutation_safe(self):
+        plan=motion.variant_render_plan(["word "*40],"vertical")
+        self.assertFalse(plan["all_fit"])
+        sc=plan["render"]["scenes"][0]
+        self.assertFalse(sc["fits"]); self.assertGreater(sc["overflow_lines"],0)
+        self.assertEqual(len(sc["lines"]),3)  # shown capped, overflow counted
+        plan["render"]["canvas"]["w"]=1; plan["platforms"].append("PWNED")
+        fresh=motion.variant_render_plan(["hi"],"vertical")
+        self.assertEqual(fresh["render"]["canvas"]["w"],1080)
+        self.assertNotIn("PWNED",fresh["platforms"])
+        sec=motion.variant_render_plan(["key sk-abcdefgh12345678 end"],"wide")
+        self.assertNotIn("sk-abcdefgh",str(sec["render"]["scenes"]))
+
+    def test_variant_canvas_surface_wired(self):
+        self.assertIn('id="motion-variant"',motion.MOTION_HTML)
+        for vid in ("vertical","portrait","square","wide"):
+            self.assertIn(vid,motion.MOTION_JS)
+        self.assertIn("applyVariant",motion.MOTION_JS)
+        self.assertIn("caption overflow",motion.MOTION_JS)
+        self.assertIn("devon-motion-\"",motion.MOTION_JS.replace("'","\"")) or self.assertIn("variantId()",motion.MOTION_JS)
+        self.assertIn("motion-v3",motion.motion_status())
+        tl=motion.compile_timeline(["hello"])
+        self.assertIn("render",tl["export"]["variants"][0])
+
+
+    def test_breaker_pixel_fit_and_clean_and_dropped(self):
+        wide=motion.export_variants(["W"*24])[0]["scenes"][0]
+        self.assertFalse(wide["fits"]); self.assertTrue(wide["width_overflow"])
+        self.assertTrue(motion.export_variants(["Devon builds your day"])[0]["scenes"][0]["fits"])
+        tl=motion.compile_timeline(["ok scene"]*30)
+        self.assertEqual(tl["export"]["variants"][0]["dropped_scenes"],6)
+        self.assertFalse(tl["export"]["variants"][0]["all_fit"])
+        for raw in ["AKIAIOSFODNN7EXAMPLE","hf_abcdefgh1234","glpat-abcdefgh12",
+                    "password=hunter2secret","eyJabcdefgh.abcdefgh12.abcdefgh"]:
+            self.assertNotIn(raw.split("=")[-1][:8],motion._clean(raw))
+        self.assertNotIn("<img",motion.compile_timeline(
+            ["&lt;img src=x onerror=alert(1)&gt; hello"])["scenes"][0]["text"])
+        for marker in ["clean(t)","this.recording","dropped_scenes","dispW"]:
+            self.assertIn(marker,motion.MOTION_JS)
+
+
+    def test_breaker2_transition_entity_recording_lock(self):
+        tl=motion.compile_timeline([{"text":"hi","transition":"AKIAIOSFODNN7EXAMPLE <script>x"}])
+        self.assertNotIn("AKIA",tl["scenes"][0]["transition"])
+        self.assertNotIn("<script",tl["scenes"][0]["transition"])
+        self.assertEqual(len(motion.compile_timeline(iter(["a","b"]))["export"]["variants"][0]["scenes"]),2)
+        self.assertEqual(motion.compile_timeline("hello world")["scenes"][0]["text"],"hello world")
+        self.assertFalse(motion.export_variants(["@"*24])[0]["scenes"][0]["fits"])
+        for marker in ["recVariant","recScenes","rec.onerror","Segmenter","truncated_scenes"]:
+            self.assertIn(marker,motion.MOTION_JS)
+
+
+    def test_breaker3_js_clean_recording_generation(self):
+        self.assertNotIn("hunter2",motion._clean("password is: hunter2secret"))
+        self.assertNotIn("AKIA",motion._clean("xAKIAIOSFODNN7EXAMPLE"))
+        self.assertNotIn("4111",motion._clean("4111.1111.1111.1111"))
+        self.assertNotIn("abcdefgh",motion._clean("sk-\ufe00abcdefgh1234"))
+        with self.assertRaises(TypeError): motion.compile_timeline({"text":"hi"})
+        for marker in ["recGenActive","&colon;","0x10ffff","fe00"]:
+            self.assertIn(marker,motion.MOTION_JS)
+
+
+    def test_breaker4_gen_identity_and_password_is_is(self):
+        self.assertNotIn("hunter2",motion._clean("password: is hunter2secret"))
+        self.assertNotIn("hunter2",motion._clean("password is is hunter2secret"))
+        self.assertNotIn("ASIA",motion._clean("ASIAIOSFODNN7EXAMPLEX"))
+        self.assertIn("recGenActive!==gen",motion.MOTION_JS)
+        self.assertIn("&equals;",motion.MOTION_JS)
+
+
+    def test_breaker5_password_chain_unicode_hyphen(self):
+        for raw in ["password: is is hunter2secret","password:: hunter2secret",
+                    "password:= hunter2secret"]:
+            self.assertNotIn("hunter2",motion._clean(raw))
+        self.assertNotIn("abcdefgh1234",motion._clean("sk&hyphen;abcdefgh1234"))
+        self.assertNotIn("abcdefgh1234",motion._clean("sk\u2010abcdefgh1234"))
+
+
+    def test_breaker6_spaced_separator_chain(self):
+        for raw in ["password: = hunter2secret","password = = hunter2secret",
+                    "password is : = hunter2secret","token = : hunter2secret"]:
+            self.assertNotIn("hunter2",motion._clean(raw))
+        self.assertNotIn("abcdefgh1234",motion._clean("sk\u2014abcdefgh1234"))
+
+
 if __name__ == "__main__":
     unittest.main()

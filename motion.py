@@ -137,13 +137,28 @@ def audio_pattern(bpm=90, duration=8.0):
 
 # ---------------------------------------------------------------- timeline
 def _clean(text):
-    t = _html.unescape(re.sub(r"<[^>]*>", "", str(text or "")))
-    t = re.sub(r"[\u202a-\u202e\u2066-\u2069\ufeff]", "", t)
-    t = re.sub(r"\b(?:sk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_\-]{8,}\b",
+    t = _html.unescape(str(text or ""))
+    t = re.sub(r"[\u2010-\u2015\u2212\uff0d\ufe63]", "-", t)
+    t = re.sub(r"<[^>]*>", "", t)  # strip again after entity decode
+    t = t.replace("\t", " ")
+    t = re.sub(r"[\u00ad\u034f\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufe00-\ufe0f\u061c\U000e0000-\U000e007f\U000e0100-\U000e01ef\x00-\x1f\x7f]", "", t)
+    t = re.sub(r"(?i)\b(?:password|passwd|pwd|secret|api[_-]?key|token)(?:\s*(?:is|[:=]+))+\s*\S+",
                "[redacted]", t)
-    t = re.sub(r"\b[A-Za-z0-9_\-]{32,}\b(?=.*\d)(?=.*[A-Za-z])",
-               lambda m: "[redacted]" if any(c.isdigit() for c in m.group())
-               and len(set(m.group())) > 12 else m.group(), t)
+    t = re.sub(r"(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}",
+               "[redacted]", t)
+    t = re.sub(r"(?:ASIA[0-9A-Z]{16}|SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}|ya29\.[A-Za-z0-9_\-]{10,})",
+               "[redacted]", t)
+    t = re.sub(r"\b(?:\d[ \-\.]?){12,18}\d\b",
+               lambda m: "[redacted]" if sum(c.isdigit() for c in m.group()) >= 13 else m.group(), t)
+    t = re.sub(r"\bsk-\s+[A-Za-z0-9_\-]{8,}\b", "[redacted]", t)
+    t = re.sub(r"AKIA[0-9A-Z]{16}", "[redacted]", t)
+    t = re.sub(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{4,}\b",
+               "[redacted]", t)
+    t = re.sub(r"\b[A-Za-z0-9_\-]{28,}\b",
+               lambda m: "[redacted]" if (any(c.isdigit() for c in m.group())
+               and any(c.isalpha() for c in m.group()))
+               or (len(m.group()) >= 36 and any(c.isupper() for c in m.group())
+                   and any(c.islower() for c in m.group())) else m.group(), t)
     return t.strip()[:240]
 
 def kinetic_words(text, start, dur):
@@ -168,6 +183,9 @@ def compile_timeline(scenes, fps=30, bpm=90, style="aurora-glass"):
         raise ValueError(f"unknown style {style!r}")
     if not (1 <= int(fps) <= 60):
         raise ValueError("fps must be 1..60")
+    if isinstance(scenes, (bytes, dict)) or isinstance(scenes, (int, float)):
+        raise TypeError("scenes must be a list of scene texts/dicts")
+    scenes = [scenes] if isinstance(scenes, str) else list(scenes or [])
     if not scenes:
         raise ValueError("at least one scene")
     out, t = [], 0.0
@@ -180,7 +198,8 @@ def compile_timeline(scenes, fps=30, bpm=90, style="aurora-glass"):
                     "dur": dur, "shot": shot, "camera": SHOTS[shot],
                     "frames": int(round(dur * fps)),
                     "words": kinetic_words(text, t, dur),
-                    "transition": sc.get("transition") or "spring-cut"})
+                    "transition": (_clean(sc.get("transition"))[:40]
+                                   if _clean(sc.get("transition")) else "spring-cut")})
         t += dur
     srt = "\n\n".join(f"{i+1}\n{_stamp(s['start'])} --> {_stamp(s['end'])}\n"
                       f"{_html.escape(s['text'])}" for i, s in enumerate(out))
@@ -197,7 +216,7 @@ def compile_timeline(scenes, fps=30, bpm=90, style="aurora-glass"):
         "export": {
             "browser": "WebM via canvas.captureStream + MediaRecorder when supported",
             "downloads": ["json", "srt", "vtt", "png-frame"],
-            "variants": export_variants(out),
+            "variants": export_variants(scenes),
             "honest": "no server MP4 renderer — WebM is recorded live in "
                       "your browser; JSON/SRT/VTT/PNG always download",
         },
@@ -247,6 +266,69 @@ def _wrap_lines(text, width):
     if cur: lines.append(cur)
     return lines or [""]
 
+def _em_width(text):
+    """Conservative bold-glyph width estimate in em (W/M near 1em)."""
+    w = 0.0
+    for c in text:
+        if unicodedata.east_asian_width(c) in "WF": w += 1.0
+        elif unicodedata.combining(c) or c == "\u200d": pass
+        elif c in "WM@%": w += .98
+        elif c in "mw": w += .96
+        elif c in "OQ": w += .84
+        elif c.isupper(): w += .76
+        elif c.isdigit(): w += .64
+        elif c in "iljtf.,:;'|! ": w += .36
+        elif c.isalpha(): w += .68
+        else: w += .92
+    return w
+
+def _render_spec(v, fits):
+    """Deterministic canvas render geometry for one variant: the
+    pixel plan the browser canvas draws (orb radius is the base;
+    camera zoom/spring may scale it up to ~1.39x inside the safe zone) (safe rect, caption box with
+    per-line y positions inside the safe zone, orb, fonts). Overflow
+    scenes keep their verdict; lines beyond the caption box are counted
+    in overflow_lines, never silently dropped from the plan."""
+    W, H, safe = v["w"], v["h"], v["safe"]
+    sx, sy = round(safe["side"] * W), round(safe["top"] * H)
+    sw, sh = W - 2 * sx, H - sy - round(safe["bottom"] * H)
+    font = max(18, int(sw / (v["caption_chars"] * 0.68)))
+    line_h = round(font * 1.28)
+    box_h = line_h * v["caption_lines"]
+    box_y = sy + sh - box_h
+    scenes = []
+    for f in fits:
+        shown = f["lines"][:v["caption_lines"]]
+        scenes.append({"scene": f["scene"], "fits": f["fits"],
+                       "overflow_lines": f["overflow_lines"],
+                       "overflow_text": f["lines"][v["caption_lines"]:],
+                       "lines": [{"text": t, "x": W // 2,
+                                  "y": box_y + line_h * (i + 1) - round(font * .28)}
+                                 for i, t in enumerate(shown)]})
+    return {"canvas": {"w": W, "h": H},
+            "safe_rect": {"x": sx, "y": sy, "w": sw, "h": sh},
+            "caption_box": {"x": sx, "y": box_y, "w": sw, "h": box_h,
+                            "font_px": font, "line_height": line_h,
+                            "max_lines": v["caption_lines"]},
+            "orb": {"cx": W // 2, "cy": round(sy + sh * .38),
+                    "r": round(min(W, H) * .16)},
+            "title_font_px": round(min(W, H) * .045),
+            "scenes": scenes,
+            "honest": "browser canvas renders at canvas.w x canvas.h; "
+                      "WebM is recorded live from that canvas, "
+                      "no server MP4 renderer"}
+
+def variant_render_plan(scenes, variant_id):
+    """Render plan for one named variant (vertical|portrait|square|wide)."""
+    for v in export_variants(scenes):
+        if v["id"] == variant_id:
+            return {"variant": v["id"], "label": v["label"],
+                    "platforms": v["platforms"], "all_fit": v["all_fit"],
+                    "dropped_scenes": v["dropped_scenes"],
+                    "truncated_scenes": v["truncated_scenes"],
+                    "render": v["render"]}
+    raise ValueError(f"unknown variant {variant_id!r}")
+
 def export_variants(scenes):
     """Per-platform geometry + caption-fit verdict per scene. Pure and
     deterministic; a scene that cannot fit is flagged, never truncated."""
@@ -263,14 +345,20 @@ def export_variants(scenes):
         fits = []
         for i, t in enumerate(texts):
             lines = _wrap_lines(t, v["caption_chars"])
+            sw = v["w"] - 2 * round(v["safe"]["side"] * v["w"])
+            font = max(18, int(sw / (v["caption_chars"] * 0.68)))
+            widest = max((_em_width(l) for l in lines), default=0) * font
             fits.append({"scene": i + 1, "lines": lines,
-                         "fits": len(lines) <= v["caption_lines"],
+                         "fits": len(lines) <= v["caption_lines"] and widest <= sw,
+                         "width_overflow": widest > sw,
+                         "est_width_px": round(widest),
                          "overflow_lines": max(0, len(lines) - v["caption_lines"])})
         out.append({**copy.deepcopy(v), "aspect": round(v["w"] / v["h"], 4),
                     "input_scenes": len(raw),
                     "dropped_scenes": max(0, len(raw) - 24),
                     "truncated_scenes": truncated,
                     "caption_y": round(1 - v["safe"]["bottom"], 3),
+                    "render": _render_spec(v, fits),
                     "scenes": fits,
                     "all_fit": bool(fits) and all(f["fits"] for f in fits)
                     and len(raw) <= 24 and not truncated})
@@ -305,11 +393,13 @@ def home_pose(state="idle", t=0.0, reduced=False):
     }
 
 def motion_status():
-    return ("motion-v2: spring/easing/stagger + reduced-motion toggle, "
+    return ("motion-v3: spring/easing/stagger + reduced-motion toggle, "
             "page transitions + micro-interactions, Devon Home pose "
             "animation, video studio timeline/kinetic captions/Tone-style "
             "audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, "
-            "4 platform variants 9:16/4:5/1:1/16:9 with safe zones + caption-fit")
+            "4 platform variants 9:16/4:5/1:1/16:9 rendered on the "
+            "browser canvas at full variant size with safe-zone guides "
+            "+ caption-fit verdicts")
 
 def motion_command(msg):
     """NL entry: 'make a video timeline: A | B | C' (shot list reply)."""
@@ -329,6 +419,8 @@ def motion_command(msg):
              f"{tl['duration']}s at {tl['fps']}fps, style {tl['style']['label']}."]
     lines += [f"{s['scene']}. [{s['shot']} · {s['camera']}] "
               f"{tl['scenes'][s['scene']-1]['text']}" for s in tl["shot_list"]]
+    if len(parts) > 24:
+        lines.append(f"({len(parts)-24} scene(s) dropped — 24 max, flagged not hidden.)")
     lines.append("Open Media studio → Motion & video studio to play, scrub, "
                  "hear the beat and export (WebM in-browser, SRT/VTT/JSON "
                  "download — no server MP4, labelled honestly).")
@@ -355,7 +447,8 @@ transition:opacity .6s var(--ease-inout)}
 #home-rooms button{transition:transform .25s var(--ease-spring)}
 #home-rooms button:hover{transform:translateY(-3px) scale(1.04)}
 .motion-studio{margin-top:18px;border-top:1px solid rgba(124,58,237,.25);padding-top:14px}
-#motion-canvas{width:100%;aspect-ratio:16/9;border-radius:16px;background:#f5f3ff;
+#motion-canvas{width:auto;height:auto;max-width:100%;max-height:72vh;margin:0 auto;
+aspect-ratio:16/9;border-radius:16px;background:#f5f3ff;
 border:1px solid rgba(124,58,237,.3);display:block}
 #motion-scrub{width:100%;accent-color:#7c3aed}
 .motion-shots{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -374,12 +467,18 @@ MOTION_HTML = r"""
 <p class="muted">Programmatic video: write scenes, pick one of 15 motion styles,
 play/scrub the timeline with kinetic captions and a synthesized beat, then export.
 Export is honest — WebM is recorded live in your browser (canvas + MediaRecorder),
-JSON/SRT/VTT/PNG always download; there is no server MP4 renderer.</p>
+JSON/SRT/VTT/PNG always download; there is no server MP4 renderer. Pick an export size and the canvas itself renders at that variant's full pixel size with its safe zone outlined — captions that overflow the safe zone are flagged on-canvas, never silently truncated.</p>
 <div class="setgrid">
 <label class="wide">Scenes (one per line)<textarea id="motion-scenes" rows="3">Devon wakes up in her home
 She builds your whole day
 You just talk, she does it</textarea></label>
 <label>Style<select id="motion-style"></select></label>
+<label>Export size<select id="motion-variant">
+<option value="wide">Wide 16:9 · YouTube/X</option>
+<option value="vertical">Vertical 9:16 · TikTok/Reels/Shorts</option>
+<option value="portrait">Portrait 4:5 · Feed</option>
+<option value="square">Square 1:1 · Feed/X</option>
+</select></label>
 <label>Beat (bpm)<input id="motion-bpm" type="number" min="40" max="200" value="96"></label>
 </div>
 <canvas id="motion-canvas" width="960" height="540" aria-label="Motion video preview"></canvas>
@@ -455,20 +554,81 @@ const homeMotion={raf:0,
 window.homeMotion=homeMotion;
 /* ---- video studio: deterministic renderAt(t), kinetic captions, beat */
 const STYLES=__STYLES__;
+const VARIANTS={wide:{w:1920,h:1080,chars:42,lines:2,safe:{top:.06,bottom:.12,side:.05}},
+vertical:{w:1080,h:1920,chars:24,lines:3,safe:{top:.12,bottom:.22,side:.06}},
+portrait:{w:1080,h:1350,chars:30,lines:3,safe:{top:.08,bottom:.14,side:.06}},
+square:{w:1080,h:1080,chars:32,lines:3,safe:{top:.08,bottom:.14,side:.06}}};
 const SHOTS=["wide","closeup","orbit","tracking","hero","top"];
 const CAM={wide:"slow push-in",closeup:"gentle handheld drift",orbit:"180 orbit",
  tracking:"lateral track",hero:"low-angle rise",top:"overhead slide"};
 const $=id=>document.getElementById(id);
 const studio={t:0,playing:false,raf:0,ctx:null,
- scenes(){const lines=($("motion-scenes").value||"Devon").split("\n")
-   .map(s=>s.trim()).filter(Boolean).slice(0,24);
+ clean(t){let u=String(t||"").replace(/\t/g," ")
+   .replace(/&#x([0-9a-f]+);/gi,(m,h)=>{const n=parseInt(h,16);
+     return n<=0x10ffff?String.fromCodePoint(n):"\ufffd";})
+   .replace(/&#(\d+);/g,(m,d)=>{const n=+d;
+     return n<=0x10ffff?String.fromCodePoint(n):"\ufffd";})
+   .replace(/&colon;/g,":").replace(/&equals;/g,"=").replace(/&lowbar;/g,"_").replace(/&period;/g,".").replace(/&sol;/g,"/").replace(/&hyphen;|&dash;/g,"-").replace(/&Tab;/g," ").replace(/&NewLine;/g," ")
+   .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')
+   .replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&").replace(/\t/g," ");
+  return u.replace(/[\u2010-\u2015\u2212\uff0d\ufe63]/g,"-").replace(/<[^>]*>/g,"")
+   .replace(/[\u00ad\u034f\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufe00-\ufe0f\u061c\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\x00-\x1f\x7f]/gu,"")
+   .replace(/\b(?:password|passwd|pwd|secret|api[_-]?key|token)(?:\s*(?:is|[:=]+))+\s*\S+/gi,"[redacted]")
+   .replace(/(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}/g,"[redacted]")
+   .replace(/\bsk-\s+[A-Za-z0-9_\-]{8,}\b/g,"[redacted]")
+   .replace(/(?:ASIA[0-9A-Z]{16}|SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}|ya29\.[A-Za-z0-9_\-]{10,})/g,"[redacted]")
+   .replace(/\b(?:\d[ \-\.]?){12,18}\d\b/g,m=>m.replace(/\D/g,"").length>=13?"[redacted]":m)
+   .replace(/AKIA[0-9A-Z]{16}/g,"[redacted]")
+   .replace(/\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{4,}\b/g,"[redacted]")
+   .replace(/\b[A-Za-z0-9_\-]{28,}\b/g,m=>(/\d/.test(m)&&/[A-Za-z]/.test(m))||
+     (m.length>=36&&/[A-Z]/.test(m)&&/[a-z]/.test(m))?"[redacted]":m)
+   .trim().slice(0,240);},
+ scenes(){if(this.recording&&this.recScenes)return this.recScenes;
+  const raw=($("motion-scenes").value||"Devon").split("\n");
+  this.truncated=raw.filter(s=>s.trim().length>240).length;
+  const all=raw.map(s=>this.clean(s)).filter(Boolean);
+  this.dropped=Math.max(0,all.length-24);
+  const lines=all.slice(0,24);
   return (lines.length?lines:["Devon"]).map((text,i)=>({text,dur:2.5,
    start:i*2.5,end:(i+1)*2.5,shot:SHOTS[i%SHOTS.length]}));},
  style(){return STYLES.find(s=>s.id===$("motion-style").value)||STYLES[9];},
+ variantId(){if(this.recording&&this.recVariant)return this.recVariant;
+  const v=$("motion-variant");return (v&&VARIANTS[v.value])?v.value:"wide";},
+ variant(){return VARIANTS[this.variantId()];},
+ applyVariant(){const cv=$("motion-canvas"),v=this.variant();if(!cv||this.recording)return;
+  if(cv.width!==v.w||cv.height!==v.h){cv.width=v.w;cv.height=v.h;}
+  cv.style.aspectRatio=v.w+"/"+v.h;
+  cv.setAttribute("aria-label","Motion video preview "+v.w+"x"+v.h);},
+ dispW(t){let w=0;for(const c of t){const cp=c.codePointAt(0);
+   if(/\p{M}/u.test(c)||cp===0x200d||cp===0xfe0f)w+=0;
+   else if((cp>=0x1100&&cp<=0x115f)||(cp>=0x2e80&&cp<=0x303e)||
+    (cp>=0x3041&&cp<=0x33ff)||(cp>=0x3400&&cp<=0x4dbf)||(cp>=0x4e00&&cp<=0x9fff)||
+    (cp>=0xa000&&cp<=0xa4cf)||(cp>=0xac00&&cp<=0xd7a3)||(cp>=0xf900&&cp<=0xfaff)||
+    (cp>=0xfe30&&cp<=0xfe6f)||(cp>=0xff00&&cp<=0xff60)||(cp>=0xffe0&&cp<=0xffe6)||
+    (cp>=0x1f300&&cp<=0x1faff)||cp>=0x20000||cp===0x2b1b||cp===0x231b||
+    cp===0x2b50||cp===0x2b55)w+=2;
+   else w+=1;}return w;},
+ graphemes(t){try{return [...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(t)].map(x=>x.segment);}
+  catch(e){return [...t];}},
+ wrapCaption(text,chars){const lines=[];let cur=[];
+  const curW=()=>cur.reduce((a,t)=>a+this.dispW(t.text),0)+Math.max(0,cur.length-1);
+  text.split(/\s+/).filter(Boolean).forEach((word,wi)=>{
+   let w=word;
+   while(this.dispW(w)>chars){if(cur.length){lines.push(cur);cur=[];}
+    let frag="",acc=0;const gs=this.graphemes(w);
+    while(gs.length&&acc+this.dispW(gs[0])<=chars){acc+=this.dispW(gs[0]);frag+=gs.shift();}
+    if(!frag)frag=gs.shift();
+    lines.push([{text:frag,wi}]);w=gs.join("");}
+   if(w){if(cur.length&&curW()+1+this.dispW(w)>chars){lines.push(cur);cur=[{text:w,wi}];}
+    else cur.push({text:w,wi});}});
+  if(cur.length)lines.push(cur);
+  return lines.length?lines:[[{text:"",wi:0}]];},
  duration(){return this.scenes().length*2.5;},
  timeline(){const sc=this.scenes(),st=this.style();
-  return {style:st.id,fps:30,bpm:+$("motion-bpm").value||96,
-   duration:this.duration(),scenes:sc,
+  return {style:st.id,variant:this.variantId(),
+   canvas:{w:this.variant().w,h:this.variant().h},
+   fps:30,bpm:+$("motion-bpm").value||96,
+   duration:this.duration(),scenes:sc,dropped_scenes:this.dropped||0,truncated_scenes:this.truncated||0,
    shot_list:sc.map((s,i)=>({scene:i+1,shot:s.shot,camera:CAM[s.shot],at:s.start})),
    export:{browser:"webm-canvas-captureStream-MediaRecorder",
     honest:"no server MP4 renderer"}};},
@@ -476,8 +636,10 @@ const studio={t:0,playing:false,raf:0,ctx:null,
    const p=(n,l)=>String(n).padStart(l,"0");
    return p(ms/36e5|0,2)+":"+p(ms/6e4%60|0,2)+":"+p(ms/1e3%60,2)+","+p(ms%1000,3);};
   return this.scenes().map((s,i)=>(i+1)+"\n"+f(s.start)+" --> "+f(s.end)+"\n"+s.text).join("\n\n")+"\n";},
- renderAt(t){ /* pure frame-at-time: same t, same frame (scrub/export) */
-  const cv=$("motion-canvas");if(!cv)return;const g=cv.getContext("2d");
+ renderAt(t){t=Number.isFinite(t)?Math.max(0,Math.min(this.duration(),t)):0;
+  /* pure frame-at-time: same t, same frame (scrub/export) */
+  const cv=$("motion-canvas");if(!cv)return;this.applyVariant();
+  const g=cv.getContext("2d");const vr=this.variant();
   const W=cv.width,H=cv.height,st=this.style(),sc=this.scenes();
   const cur=sc.find(s=>t>=s.start&&t<s.end)||sc[sc.length-1];
   const local=Math.min(1,Math.max(0,(t-cur.start)/cur.dur));
@@ -492,30 +654,67 @@ const studio={t:0,playing:false,raf:0,ctx:null,
   /* Devon orb: spring entrance + breathing, camera push-in scale */
   const enter=reduced()?1:springVal(local*1.4);
   const zoom=cur.shot==="wide"?1+local*.14:cur.shot==="closeup"?1.22:1.05;
-  const cx=W/2,cy=H*.4,r=86*enter*zoom;
+  const sx=Math.round(vr.safe.side*W),sy=Math.round(vr.safe.top*H),sw=W-2*sx,
+   sh=H-sy-Math.round(vr.safe.bottom*H);
+  const cx=W/2,cy=sy+sh*.38,r=Math.min(W,H)*.16*enter*zoom;
   const og=g.createRadialGradient(cx-r*.3,cy-r*.3,r*.1,cx,cy,r);
   og.addColorStop(0,"#ffffff");og.addColorStop(.45,st.palette[2]);
   og.addColorStop(1,st.palette[1]);g.fillStyle=og;
   g.beginPath();g.arc(cx,cy+(reduced()?0:Math.sin(t*1.6)*7),Math.max(1,r),0,7);g.fill();
   g.fillStyle=dark?"#fff":"#2e1065";g.textAlign="center";
-  g.font="700 30px system-ui";g.fillText("Devon",cx,cy+10);
-  /* kinetic caption: words pop in sequence, current word highlighted */
-  const words=cur.text.split(/\s+/),step=cur.dur/Math.max(1,words.length);
+  g.font="700 "+Math.round(Math.min(W,H)*.045)+"px system-ui";
+  g.fillText("Devon",cx,cy+Math.round(Math.min(W,H)*.016));
+  /* safe-zone guide: captions must live inside this rect */
+  g.save();g.setLineDash([14,10]);g.lineWidth=3;
+  g.strokeStyle=dark?"rgba(255,255,255,.55)":"rgba(91,33,182,.55)";
+  g.strokeRect(sx,sy,sw,sh);g.restore();
+  /* kinetic caption: wrapped lines inside the safe zone, active word
+     highlighted; overflow is flagged, never silently truncated */
+  const words=cur.text.split(/\s+/).filter(Boolean),
+   step=cur.dur/Math.max(1,words.length);
   const active=Math.min(words.length-1,Math.floor((t-cur.start)/step));
-  g.font="800 44px system-ui";
-  const widths=words.map(w=>g.measureText(w+" ").width);
-  let x=cx-widths.reduce((a,b)=>a+b,0)/2;
-  words.forEach((w,i)=>{const pop=reduced()?1:
-     springVal(Math.max(0,(t-cur.start-i*step)*3));
-   g.save();g.translate(x+widths[i]/2,H*.78);g.scale(pop,pop);
-   g.fillStyle=i===active?st.palette[2]:(dark?"#fff":"#2e1065");
-   g.fillText(w,0,0);g.restore();x+=widths[i];});
-  g.font="600 19px system-ui";g.fillStyle=dark?"#e2e8f0":"#5b21b6";
-  g.fillText(cur.shot+" · "+CAM[cur.shot]+" · "+st.label,cx,H-26);
+  const capLines=this.wrapCaption(cur.text,vr.chars);
+  let capFont=Math.max(18,Math.floor(sw/(vr.chars*.68)));
+  const shown=capLines.slice(0,vr.lines);
+  const lineText=l=>l.map(t=>t.text).join(" ");
+  g.font="800 "+capFont+"px system-ui";
+  const widest=Math.max(1,...shown.map(l=>g.measureText(lineText(l)).width));
+  let widthOverflow=false;
+  if(widest>sw){capFont=Math.floor(capFont*sw/widest);
+   if(capFont<26){widthOverflow=true;capFont=26;}
+   g.font="800 "+capFont+"px system-ui";}
+  const lineH=Math.round(capFont*1.28),boxY=sy+sh-lineH*vr.lines;
+  shown.forEach((line,li)=>{
+   const widths=line.map(t=>g.measureText(t.text+" ").width);
+   let x=cx-widths.reduce((a,b)=>a+b,0)/2;
+   const y=boxY+lineH*(li+1)-Math.round(capFont*.28);
+   line.forEach((tok,i)=>{
+    const pop=reduced()?1:Math.min(1,springVal(Math.max(0,(t-cur.start-tok.wi*step)*3)));
+    g.save();g.translate(x+widths[i]/2,y);g.scale(pop,pop);
+    g.fillStyle=tok.wi===active?st.palette[2]:(dark?"#fff":"#2e1065");
+    g.fillText(tok.text,0,0);g.restore();x+=widths[i];});});
+  const over=capLines.length-vr.lines;
+  const warns=[];
+  if(over>0)warns.push("caption overflow +"+over+" line(s)");
+  if(widthOverflow)warns.push("caption too wide for safe zone");
+  if(this.dropped)warns.push(this.dropped+" scene(s) dropped (24 max)");
+  if(this.truncated)warns.push(this.truncated+" scene(s) truncated at 240 chars");
+  if(warns.length){
+   const warn="⚠ "+warns.join(" · ");
+   let wf=Math.round(capFont*.5);g.font="700 "+wf+"px system-ui";
+   while(g.measureText(warn).width>sw&&wf>14){wf-=2;g.font="700 "+wf+"px system-ui";}
+   g.fillStyle="#dc2626";g.fillText(warn,cx,sy+Math.round(Math.min(W,H)*.028)+wf+16);}
+  {let ff=Math.round(Math.min(W,H)*.028);
+   const foot=cur.shot+" · "+CAM[cur.shot]+" · "+st.label+" · "+
+    this.variantId()+" "+W+"×"+H;
+   g.font="600 "+ff+"px system-ui";
+   while(g.measureText(foot).width>sw&&ff>14){ff-=2;g.font="600 "+ff+"px system-ui";}
+   g.fillStyle=dark?"#e2e8f0":"#5b21b6";g.fillText(foot,cx,sy+ff+4);}
   $("motion-scrub").value=Math.round(1000*t/this.duration());
   $("motion-shots").innerHTML=this.timeline().shot_list.map(s=>
    "<span>"+s.scene+". "+s.shot+" · "+s.camera+"</span>").join("");},
- draw(t){this.t=Math.max(0,Math.min(this.duration(),t));this.renderAt(this.t);},
+ draw(t){this.t=Number.isFinite(t)?Math.max(0,Math.min(this.duration(),t)):0;
+  this.renderAt(this.t);},
  beat(from,to){ /* Tone-style transport: kick/hat/bass/chord via WebAudio */
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   this.ctx=this.ctx||new AC();const ac=this.ctx,bpm=+$("motion-bpm").value||96,
@@ -524,7 +723,7 @@ const studio={t:0,playing:false,raf:0,ctx:null,
    gn=ac.createGain();o.type=type||"sine";o.frequency.value=f;
    gn.gain.setValueAtTime(gain,t0+at);
    gn.gain.exponentialRampToValueAtTime(.001,t0+at+dur);
-   o.connect(gn).connect(ac.destination);o.start(t0+at);o.stop(t0+at+dur);};
+   o.connect(gn).connect(ac.destination);o.start(t0+at);o.stop(t0+at+dur);(this.tones=this.tones||[]).push(o);};
   for(let bar=0;bar*4*spb<to-from;bar++){const root=roots[bar%4],b=bar*4*spb;
    [0,3,7].forEach(semi=>tone(root*Math.pow(2,semi/12),b,4*spb,.05,"triangle"));
    for(let beat=0;beat<4;beat++){const bt=b+beat*spb;
@@ -540,24 +739,38 @@ const studio={t:0,playing:false,raf:0,ctx:null,
    this.draw(t);this.raf=requestAnimationFrame(step);};
   this.raf=requestAnimationFrame(step);},
  pause(){this.playing=false;cancelAnimationFrame(this.raf);
+  (this.tones||[]).forEach(o=>{try{o.stop()}catch(e){}});this.tones=[];
   $("motion-play").textContent="▶ Play with beat";},
  download(name,blob){const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);},
- async exportWebM(){const cv=$("motion-canvas"),msg=$("motion-msg");
+ async exportWebM(){if(this.recording)return;const cv=$("motion-canvas"),msg=$("motion-msg");
+  this.applyVariant();const recVariant=this.variantId();this.recVariant=recVariant;
+  this.recScenes=this.scenes();
   if(!cv.captureStream||typeof MediaRecorder==="undefined"){
    msg.textContent="This browser cannot record WebM (no captureStream/MediaRecorder) — SRT/JSON/PNG downloads still work. No server MP4 is faked.";
    return;}
-  const stream=cv.captureStream(30),chunks=[];
-  let rec;try{rec=new MediaRecorder(stream,{mimeType:"video/webm"});}
-  catch(e){rec=new MediaRecorder(stream);}
+  const gen=(this.recGen=(this.recGen||0)+1);this.recGenActive=gen;
+  let stream,rec;const chunks=[];
+  try{stream=cv.captureStream(30);
+   try{rec=new MediaRecorder(stream,{mimeType:"video/webm"});}
+   catch(e){rec=new MediaRecorder(stream);}}
+  catch(e){this.recGenActive=0;this.recScenes=null;
+   msg.textContent="WebM recording unavailable in this browser — SRT/JSON/PNG still work.";return;}
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-  rec.onstop=()=>{this.download("devon-motion.webm",
+  rec.onerror=()=>{if(this.recGenActive!==gen)return;
+   this.recGenActive=0;this.recording=false;this.recScenes=null;this.pause();
+   msg.textContent="WebM recording failed in this browser — SRT/JSON/PNG still work.";};
+  rec.onstop=()=>{if(this.recGenActive!==gen)return;this.recGenActive=0;this.recording=false;this.recScenes=null;this.download("devon-motion-"+recVariant+".webm",
     new Blob(chunks,{type:"video/webm"}));
    msg.textContent="WebM exported from the live canvas recording.";};
-  msg.textContent="Recording WebM in your browser…";rec.start();
-  this.draw(0);this.play();
-  setTimeout(()=>{this.pause();rec.stop();},this.duration()*1000+250);}
+  msg.textContent="Recording WebM in your browser…";this.recording=true;
+  try{rec.start();}catch(e){this.recGenActive=0;this.recording=false;this.recScenes=null;
+   msg.textContent="WebM recording could not start in this browser — SRT/JSON/PNG still work.";return;}
+  if(this.playing)this.pause();this.draw(0);this.play();
+  setTimeout(()=>{if(this.recGenActive!==gen)return;this.pause();
+   try{rec.stop();}catch(e){this.recGenActive=0;this.recording=false;this.recScenes=null;this.pause();msg.textContent="WebM recording failed to finish — SRT/JSON/PNG still work.";}},
+   this.duration()*1000+250);}
 };
 window.DevonMotion={ease:EASE,spring:springVal,reduced,staggerIn,tiltDoor,
  studio,homeMotion,renderAt:t=>studio.renderAt(t)};
@@ -565,7 +778,7 @@ function initStudio(){const sel=$("motion-style");if(!sel||sel.options.length)re
  STYLES.forEach(s=>{const o=document.createElement("option");
   o.value=s.id;o.textContent=s.label;sel.appendChild(o);});
  sel.value="aurora-glass";
- ["motion-scenes","motion-style","motion-bpm"].forEach(id=>
+ ["motion-scenes","motion-style","motion-bpm","motion-variant"].forEach(id=>
   $(id).addEventListener("input",()=>studio.draw(studio.t)));
  $("motion-scrub").addEventListener("input",e=>
   studio.draw(studio.duration()*e.target.value/1000));
@@ -575,8 +788,9 @@ function initStudio(){const sel=$("motion-style");if(!sel||sel.options.length)re
    new Blob([studio.srt()],{type:"text/plain"}));
  $("motion-json").onclick=()=>studio.download("devon-timeline.json",
    new Blob([JSON.stringify(studio.timeline(),null,2)],{type:"application/json"}));
- $("motion-png").onclick=()=>$("motion-canvas").toBlob(b=>
-   studio.download("devon-frame.png",b));
+ $("motion-png").onclick=()=>{studio.applyVariant();studio.draw(studio.t);
+   $("motion-canvas").toBlob(b=>
+   studio.download("devon-frame-"+studio.variantId()+".png",b));};
  $("motion-toggle").onclick=()=>{motionOff=!motionOff;
   try{localStorage.setItem("devon-motion",motionOff?"off":"on")}catch(e){}
   applyMotion();studio.draw(studio.t);};
