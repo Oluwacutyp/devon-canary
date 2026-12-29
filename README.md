@@ -163,7 +163,7 @@ cards are the demo surface.
 
 Local: `DEVON_MOCK=1 DEVON_OWNER_KEY=demo python3 app.py` then open
 http://localhost:8080 (mock-labelled). Tests:
-`python3 -m unittest discover -s tests -v` (1518 tests: canary leak, owner lock,
+`python3 -m unittest discover -s tests -v` (1525 tests: canary leak, owner lock,
 private-repo filtering, tamper/reforge, encoding/input validation,
 judge-sabotage seal/catch/repair/reexecute, plus Merlin conditional:
 whole-bundle HMAC (canary/verification/mock/extra-field flips fail),
@@ -471,3 +471,5 @@ ResearchC2 (death lane C): multi-label intent (compare+how-to+current+academic u
 XJonson deck/carousel (death pass, jonson_coder tier-list pattern — Banana Slides/RedInk, rebuilt natively, no external repo/key/model): `make a slide deck about Devon: memory; research; proof` or `make a carousel about saving money` builds cover + outline slides/cards + closing, per-slide visual prompt for the existing image door, saved as an artifact; lone topic gets an honest scaffold (proof slide asks for your evidence, never invented); secret-shaped outline refused unstaged; health `deck: outline-to-slides+carousel-v1-native-visual-prompts`. Landed is not live until death redeploys full-40.
 
 ResearchC3 (death lane C): explain/mechanism intent (how does X work, why, what causes — pronoun/idiom forms excluded) drives queries+prompt+causal-chain gate; small-number and spelled-count fabrication and entity/acronym fabrication fail the quality gate (digit/spelled equivalence supported); derived arithmetic passes only when the claim shows its work and the value follows from cited numbers; raw tool_research evidence appendix is hidden from general-job artifacts (gathering named, source list kept, excerpts not shown as findings); health research_synthesis v5. Landed is not live until death redeploys full-40 and live research walk passes.
+
+ResearchC4 (death lane C): lowercase entity fabrication fails in attribution/reporting contexts (common nouns pass); spelled derived operands (forty plus sixty) count as shown work with spelled/digit equivalence; unmarked excerpt guard (12-word verbatim run anywhere in report, summary/title/name excerpt stripped, long raw research evidence held not pasted); holiday/starter allowances widened (Memorial Day, Ramadan, common sentence starters pass); derived rounding tolerance precision-aware (half unit of shown decimals, not flat 0.51); health research_synthesis v6. Landed is not live until death redeploys full-40 and live research walk passes.

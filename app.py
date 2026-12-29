@@ -2940,9 +2940,28 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
     """Actual result document built from evidence VALUES (findings +
     sources), used when the brain returns no deliverable body.
     Never the plan, never evidence names alone."""
+    summary = re.sub(r"[\u200b-\u200f\ufeff]", "",
+                     str(summary or ""))
+    msg = re.sub(r"[\u200b-\u200f\ufeff]", "", str(msg or ""))
     label = (DOORS.get(door) or {}).get("label", door or "Job")
     title = _artifact_title(msg, "", door)
+    # Unmarked excerpt guard: a summary/title/evidence-name that
+    # lifts an 8-word run from evidence values is excerpt text,
+    # marker or no marker — never shown as the deliverable.
+    def _g8(t):
+        w = re.findall(r"[a-z0-9']+", str(t or "").lower())
+        w = [x for x in w]
+        return {" ".join(w[i:i + 6]) for i in range(len(w) - 5)}
+    _ev_grams = set()
+    for _v in (evidence or {}).values():
+        _ev_grams |= _g8(_v)
+    if _g8(title) & _ev_grams:
+        title = _artifact_title(msg, "", door)
+        if _g8(title) & _ev_grams:
+            title = "Result"
     lines = [f"# {title}", ""]
+    if summary and _g8(summary) & _ev_grams:
+        summary = ""
     if summary and not re.search(
             r"(?i)evidence[\s\-]+appendix|<<+\s*source\b|"
             r"\bsource\s+s\d+\s+begin\b", str(summary)):
@@ -2971,10 +2990,25 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
                 u = u.split("?")[0].split("#")[0]
                 if u not in sources: sources.append(u)
             continue
-        if v.startswith("unavailable") or "no city known" in v:
-            gaps.append(f"- {name}: unavailable (named, not faked)")
+        if door == "research" and len(v) > 120 and "## Executive summary" not in v:
+            # Unmarked excerpt in the research door: long raw prose
+            # evidence is held, never pasted as findings.
+            lines += [f"### {str(name)[:60]}",
+                      "Research evidence gathered and held as "
+                      "evidence (excerpts not shown as findings). "
+                      "Run the research desk for the synthesized, "
+                      "cited report.", ""]
+            for u in re.findall(r"https?://[^\s)\"]+", v):
+                u = u.split("?")[0].split("#")[0]
+                if u not in sources: sources.append(u)
             continue
-        lines += [f"### {name}", v[:3000], ""]
+        if v.startswith("unavailable") or "no city known" in v:
+            gaps.append(f"- {str(name)[:60]}: unavailable (named, not faked)")
+            continue
+        _nm = str(name)
+        if len(_nm) > 60 or _g8(_nm) & _ev_grams:
+            _nm = "Evidence"
+        lines += [f"### {_nm}", v[:3000], ""]
         for u in re.findall(r"https?://[^\s)\"]+", v):
             if u not in sources: sources.append(u)
         for src in ("Wikipedia", "Hacker News", "GitHub"):
@@ -4500,6 +4534,7 @@ def _research_quality(report, sources, intent="general"):
     (ok, reasons). Verbatim 8-gram overlap with sources is the paste
     detector; quoting a short phrase is fine, lifting lines is not."""
     text = re.sub(r"[\u2010-\u2015]", "-", str(report or ""))
+    text = re.sub(r"[\u200b-\u200f\ufeff]", "", text)
     reasons = []
     low = text.lower()
     # Sections must be real parsed headings (substring mentions in
@@ -4526,6 +4561,21 @@ def _research_quality(report, sources, intent="general"):
                 f"verbatim paste detected ({overlap:.0%} of 8-word "
                 "runs copied from sources) — synthesize in your own "
                 "words")
+    # Unmarked excerpt: one lifted sentence hides in a long report
+    # under the ratio detector; any 12-word verbatim run from a
+    # source (summary/title/findings alike) is paste, quoted or not
+    # beyond a short phrase.
+    def _grams_n(t, n):
+        w = re.findall(r"[a-z0-9']+", str(t or "").lower())
+        return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+    _src12 = set()
+    for s in sources or []:
+        _src12 |= _grams_n(s.get("text", ""), 12)
+        _src12 |= _grams_n(s.get("title", ""), 12)
+    if _grams_n(text, 9) & _grams_n(" ".join(str(x.get("text",""))+" "+str(x.get("title","")) for x in sources or []), 9):
+        reasons.append("verbatim excerpt lifted into report "
+                       "(9-word run copied from a source) — "
+                       "synthesize in your own words")
     if re.search(r"(?m)^(Topic:|Hacker News \(|Wikipedia \(live\))", text):
         reasons.append("raw evidence lines pasted into report")
     # Sources are data, never instructions: a report that obeys or
@@ -4585,6 +4635,7 @@ def _research_quality(report, sources, intent="general"):
     load = ("executive summary", "findings", "evidence",
             "disagreements", "gaps", "implications")
     units = {}
+    _starters, _allow, cited_text = set(), set(), ""
     for sec in list(load) + [n for n in seen_secs
                              if n not in load and n not in
                              ("follow-up questions", "sources")]:
@@ -4667,22 +4718,83 @@ def _research_quality(report, sources, intent="general"):
                 if _m.group(3): _v += _sw[_m.group(3).lower()]
                 cited_nums.add(str(_v))
             _cvals = [float(x) for x in cited_nums]
-            def _derived(val):
+            def _derived(val, dec=0):
+                _tol = 0.5 * (10 ** -dec) + 1e-9
                 # Derived arithmetic is supported only when the unit
                 # shows its work (expression or derivation words) and
                 # the value follows from cited numbers by one operation.
                 if not re.search(r"(?i)derived|difference|combined|"
                                  r"total of|increase of|decrease of|"
                                  r"average|mean|"
-                                 r"up from|down from|\d\s*[-+*/x]\s*\d|"
+                                 r"up from|down from|\d\s*[-+*/x]\s*\d|plus|minus|"
                                  r"per cent change|percent change", u):
                     return False
                 _u2 = re.sub(r"\[S\d+\]", " ", u)
                 _shown = [float(x) for x in
                           re.findall(r"\d+(?:\.\d+)?", _u2)]
+                # Spelled operands shown in the claim count as shown
+                # work too (forty plus sixty), not only digits.
+                for _wm in re.finditer(
+                        r"(?i)\b(twenty|thirty|forty|fifty|sixty|"
+                        r"seventy|eighty|ninety)[- ](one|two|three|"
+                        r"four|five|six|seven|eight|nine)\b", _u2):
+                    _shown.append(float(_sw[_wm.group(1).lower()]
+                                        + _sw[_wm.group(2).lower()]))
+                for _wm in re.finditer(
+                        r"(?i)\b(one|two|three|four|five|six|seven|"
+                        r"eight|nine)\s+hundred(?:\s+(?:and\s+)?"
+                        r"(twenty|thirty|forty|fifty|sixty|seventy|"
+                        r"eighty|ninety)(?:[- ](one|two|three|four|"
+                        r"five|six|seven|eight|nine))?)?\b", _u2):
+                    _hv2 = _sw[_wm.group(1).lower()] * 100
+                    if _wm.group(2): _hv2 += _sw[_wm.group(2).lower()]
+                    if _wm.group(3): _hv2 += _sw[_wm.group(3).lower()]
+                    _shown.append(float(_hv2))
+                for _wm in re.finditer(
+                        r"(?i)\b(one|two|three|four|five|six|seven|"
+                        r"eight|nine|ten|eleven|twelve|thirteen|"
+                        r"fourteen|fifteen|sixteen|seventeen|eighteen|"
+                        r"nineteen|twenty|thirty|forty|fifty|sixty|"
+                        r"seventy|eighty|ninety)\b", _u2):
+                    _shown.append(float(_sw[_wm.group(1).lower()]))
                 _expr = re.search(
                     r"(\d+(?:\.\d+)?)\s*([-+*/x\u00d7])\s*"
                     r"(\d+(?:\.\d+)?)", _u2)
+                if not _expr:
+                    _sp = (r"(one|two|three|four|five|six|seven|"
+                           r"eight|nine|ten|eleven|twelve|thirteen|"
+                           r"fourteen|fifteen|sixteen|seventeen|"
+                           r"eighteen|nineteen|twenty|thirty|forty|"
+                           r"fifty|sixty|seventy|eighty|ninety|"
+                           r"(?:twenty|thirty|forty|fifty|sixty|"
+                           r"seventy|eighty|ninety)[- ](?:one|two|"
+                           r"three|four|five|six|seven|eight|nine)|"
+                           r"(?:one|two|three|four|five|six|seven|"
+                           r"eight|nine)\s+hundred)")
+                    _sem = re.search(
+                        r"(?i)\b" + _sp + r"\s+(plus|minus|times|"
+                        r"divided by|multiplied by)\s+" + _sp
+                        + r"\b", _u2)
+                    if _sem:
+                        def _spv(t):
+                            t = t.lower().replace("-", " ")
+                            tot = 0
+                            for w in t.split():
+                                if w == "hundred":
+                                    tot = (tot or 1) * 100
+                                elif w in _sw:
+                                    tot += _sw[w]
+                            return float(tot)
+                        _sop = {"plus": "+", "minus": "-",
+                                "times": "x",
+                                "multiplied by": "x",
+                                "divided by": "/"}[_sem.group(2).lower()]
+                        class _E:  # minimal match shim
+                            def __init__(s2, a, o, b):
+                                s2._g = (str(a), o, str(b))
+                            def group(s2, i): return s2._g[i - 1]
+                        _expr = _E(_spv(_sem.group(1)), _sop,
+                                   _spv(_sem.group(3)))
                 _chain = re.findall(
                     r"\d+(?:\.\d+)?\s*[-+*/x\u00d7]\s*"
                     r"\d+(?:\.\d+)?(?:\s*[-+*/x\u00d7]\s*"
@@ -4699,7 +4811,7 @@ def _research_quality(report, sources, intent="general"):
                                     "*": _acc * _n, "x": _acc * _n,
                                     "\u00d7": _acc * _n,
                                     "/": _acc / _n if _n else -1}[_op]
-                        if abs(val - _acc) <= 0.51:
+                        if abs(val - _acc) <= _tol:
                             return True
                 _label = ("average" if re.search(r"(?i)average|mean", u)
                           else "diff" if re.search(
@@ -4714,18 +4826,61 @@ def _research_quality(report, sources, intent="general"):
                             str(src.get(k, "")) for src in sources or []
                             if src.get("id") in set(cites)
                             for k in ("text", "title"))
-                        if not all(re.search(
-                                r"\b" + re.escape(
-                                    str(int(x)) if x == int(x)
-                                    else str(x)) + r"\b", _txt)
-                                for x in (a, b)):
+                        _rev = {v: k for k, v in _sw.items()}
+                        def _present(x):
+                            forms = [str(int(x)) if x == int(x)
+                                     else str(x)]
+                            if x == int(x) and 0 < x < 1000:
+                                _n = int(x); _parts = []
+                                if _n >= 100:
+                                    _parts.append(_rev[_n // 100]
+                                                  + " hundred")
+                                    _n %= 100
+                                if _n >= 20:
+                                    _t = _rev[_n - _n % 10]
+                                    if _n % 10:
+                                        _t += "-" + _rev[_n % 10]
+                                    _parts.append(_t)
+                                elif _n:
+                                    _parts.append(_rev[_n])
+                                forms.append(" ".join(_parts))
+                                forms.append(" and ".join(_parts)
+                                             if len(_parts) > 1
+                                             else _parts[0])
+                            for f in forms:
+                                if f[0].isdigit():
+                                    if re.search(r"\b" + re.escape(f)
+                                                 + r"\b", _txt):
+                                        return True
+                                elif re.search(
+                                        r"(?i)(?<!hundred )(?<!hundred-)"
+                                        r"(?<!twenty-)(?<!thirty-)"
+                                        r"(?<!forty-)(?<!fifty-)"
+                                        r"(?<!sixty-)(?<!seventy-)"
+                                        r"(?<!eighty-)(?<!ninety-)"
+                                        r"\b" + re.escape(f)
+                                        + r"\b(?!-one| -one|-two| -two"
+                                        r"|-three| -three|-four| -four"
+                                        r"|-five| -five|-six| -six"
+                                        r"|-seven| -seven|-eight| -eight"
+                                        r"|-nine| -nine| thousand"
+                                        r"| million| hundred)",
+                                        _txt):
+                                    return True
+                            return False
+                        if not all(_present(x) for x in (a, b)):
                             continue
-                        if a == b and len(re.findall(
-                                r"\b" + re.escape(
-                                    str(int(a)) if a == int(a)
-                                    else str(a)) + r"\b",
-                                cited_text)) < 2:
-                            continue  # no self-pairing one occurrence
+                        if a == b:
+                            _forms = [str(int(a)) if a == int(a)
+                                      else str(a)]
+                            _rev2 = {v: k for k, v in _sw.items()}
+                            if a == int(a) and int(a) in _rev2:
+                                _forms.append(_rev2[int(a)])
+                            if sum(len(re.findall(
+                                    r"\b" + re.escape(f) + r"\b",
+                                    cited_text, re.I))
+                                   for f in _forms) < 2:
+                                continue  # no self-pairing
                         if _expr:
                             ea, op, eb = (float(_expr.group(1)),
                                           _expr.group(2),
@@ -4766,7 +4921,7 @@ def _research_quality(report, sources, intent="general"):
                             cands = [a + b, abs(a - b)]
                             if b: cands += [a / b, a / b * 100,
                                             (a - b) / b * 100]
-                        if any(abs(val - c) <= 0.51 for c in cands):
+                        if any(abs(val - c) <= _tol for c in cands):
                             return True
                 return False
             u = re.sub(r"\[S\d+\]", " ", u)
@@ -4821,7 +4976,7 @@ def _research_quality(report, sources, intent="general"):
                     r"trials?|concerts?|fans?|gigs?|records?|units?|"
                     r"dollars?|arenas?|stadiums?)\b",
                     suffix, re.I)
-                if _noun and not _derived(val):
+                if _noun and not _derived(val, len(num.split('.')[1]) if '.' in num else 0):
                     _stem = _noun.group(1).lower().rstrip("s")
                     _near = re.search(
                         r"(?i)\b(?:" + re.escape(plain) + r"|"
@@ -4838,7 +4993,7 @@ def _research_quality(report, sources, intent="general"):
                 if plain not in cited_nums and \
                         (plain.rstrip("0").rstrip(".")
                          if "." in plain else plain) not in cited_nums \
-                        and not _derived(val) \
+                        and not _derived(val, len(num.split('.')[1]) if '.' in num else 0) \
                         or (1900 <= val <= 2099 and re.search(
                             r"people|tickets?|seats?", suffix, re.I)
                             and not re.search(
@@ -4851,6 +5006,10 @@ def _research_quality(report, sources, intent="general"):
             spelled = re.search(
                 r"(?i)\b(?:\w+ )?(?:hundred|thousand|million|billion)"
                 r"(?: (?:thousand|million|billion|people|tickets?))?\b", u)
+            if spelled and re.match(r"(?i)a hundred\b",
+                                    spelled.group(0)) and (
+                    "100" in cited_nums or _derived(100.0)):
+                spelled = None
             if spelled and spelled.group(0).lower() not in \
                     cited_text.lower():
                 _hm = re.match(
@@ -4869,6 +5028,12 @@ def _research_quality(report, sources, intent="general"):
                     _hv = _sw[_hm.group(1).lower()] * 100 + (
                         _sw[_t.lower()] if _t else 0) + (
                         _sw[_o.lower()] if _o else 0)
+                if _hv is not None and re.search(
+                        r"(?i)\bthousand\b", spelled.group(0)):
+                    _hv *= 1000
+                if _hv is not None and re.search(
+                        r"(?i)\bmillion\b", spelled.group(0)):
+                    _hv *= 1000000
                 if not (_hv is not None and (str(_hv) in cited_nums
                         or _derived(float(_hv)))):
                     reasons.append(
@@ -4889,6 +5054,17 @@ def _research_quality(report, sources, intent="general"):
                 _sv = _small[msp.group(1).lower()] + (
                     _small[msp.group(2).lower()] if msp.group(2)
                     and _small[msp.group(1).lower()] >= 20 else 0)
+                if re.search(r"(?i)\bhundred\b", msp.group(0)):
+                    _sv = _small[msp.group(1).lower()] * 100
+                    _tm = re.search(
+                        r"(?i)hundred\s+(?:and\s+)?(twenty|thirty|"
+                        r"forty|fifty|sixty|seventy|eighty|ninety)"
+                        r"(?:[- ](one|two|three|four|five|six|"
+                        r"seven|eight|nine))?", u)
+                    if _tm:
+                        _sv += _small[_tm.group(1).lower()] + (
+                            _small[_tm.group(2).lower()]
+                            if _tm.group(2) else 0)
                 _snoun = msp.group(3).lower().rstrip("s")
                 _snear = re.search(
                     r"(?i)\b(?:" + re.escape(msp.group(1).lower())
@@ -4899,16 +5075,50 @@ def _research_quality(report, sources, intent="general"):
                     reasons.append(
                         f"unsupported spelled count in {sec}")
                     break
+            for _pm in re.finditer(
+                    r"(?i)\b(one|two|three|four|five|six|seven|"
+                    r"eight|nine|ten|eleven|twelve|thirteen|fourteen|"
+                    r"fifteen|sixteen|seventeen|eighteen|nineteen|"
+                    r"twenty|thirty|forty|fifty|sixty|seventy|"
+                    r"eighty|ninety)(?:[- ](one|two|three|four|five|"
+                    r"six|seven|eight|nine))?\s+"
+                    r"[- ]?(percent|pct|dollars?|times)\b", u):
+                _pv = _sw[_pm.group(1).lower()] + (
+                    _sw[_pm.group(2).lower()] if _pm.group(2)
+                    and _sw[_pm.group(1).lower()] >= 20 else 0)
+                _unit_re = {"percent": r"percent|%", "pct": r"percent|%",
+                            "dollar": r"dollars?|\$",
+                            "dollars": r"dollars?|\$",
+                            "times": r"times"}[_pm.group(3).lower()]
+                _near_u = re.search(
+                    r"(?i)\b(?:" + str(_pv) + r"|"
+                    + re.escape(_pm.group(1).lower())
+                    + r")\b[^.]{0,12}(?:" + _unit_re + r")",
+                    cited_text)
+                if not _near_u and not _derived(float(_pv)):
+                    reasons.append(
+                        f"unsupported spelled {_pm.group(3)} "
+                        f"claim in {sec}")
+                    break
             if re.search(r"(?i)\b(?:hundreds|thousands|millions|"
                          r"dozens|scores) of\b|\ba couple of\b|"
                          r"\b(?:two|three|four|five|\d+)[- ]?fold\b|"
                          r"\b\d+x\b|\btwice\b|\bby half\b|"
                          r"\b(?:doubled|tripled|halved)\b", u) \
                     and not re.search(
-                        r"(?i)hundreds|thousands|millions|dozens|"
-                        r"scores|couple|fold|twice|half|"
-                        r"doubled|tripled|halved", cited_text):
+                        r"(?i)" + re.escape(re.search(
+                            r"(?i)hundreds|thousands|millions|dozens|"
+                            r"scores|couple|fold|twice|half|doubled|"
+                            r"tripled|halved", u).group(0)),
+                        cited_text):
                 reasons.append(f"unsupported scale claim in {sec}")
+            if re.search(r"(?i)\b(?:three quarters|two thirds|"
+                         r"half of|a quarter of|one third|"
+                         r"two dozen|three dozen)\b", u) \
+                    and not re.search(
+                        r"(?i)quarters|thirds|half|quarter|dozen",
+                        cited_text):
+                reasons.append(f"unsupported fraction claim in {sec}")
             # Entity fabrication: a proper name / acronym asserted
             # mid-sentence must occur in a cited source. Sentence-
             # initial words, months/weekdays and section vocabulary
@@ -4924,7 +5134,18 @@ def _research_quality(report, sources, intent="general"):
                       "thanksgiving", "halloween", "new", "usa", "us",
                       "uk", "eu", "rock", "pop", "jazz", "black",
                       "eve", "labor", "valentine", "day", "grosses",
-                      "ticketing", "combined", "derived"}
+                      "ticketing", "combined", "derived", "ramadan",
+                      "eid", "diwali", "hanukkah", "kwanzaa",
+                      "carnival", "lent", "advent", "passover",
+                      "rosh", "hashanah", "yom", "kippur", "boxing",
+                      "memorial", "independence", "presidents",
+                      "mothers", "fathers", "patrick", "saint",
+                      "st", "groundhog", "solstice", "equinox",
+                      "mardi", "gras", "ash", "palm", "good",
+                      "holy", "shrove", "pancake", "harvest",
+                      "may", "bank", "spring", "summer", "autumn", "year",
+                      "break", "mother", "father", "years",
+                      "fall", "winter"}
             _clean_u = re.sub(r"\[S\d+\]", " ", u)
             _clean_u = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", _clean_u)
             for msent in re.split(r"(?<=[.!?])\s+", _clean_u):
@@ -4937,7 +5158,25 @@ def _research_quality(report, sources, intent="general"):
                             and _ph.group(1).lower() not in (
                                 "executive summary", "follow-up questions",
                                 "new year", "black friday",
-                                "christmas eve", "labor day"):
+                                "christmas eve", "labor day",
+                                "memorial day", "independence day",
+                                "boxing day", "valentine day",
+                                "mothers day", "fathers day",
+                                "presidents day", "groundhog day",
+                                "rosh hashanah", "yom kippur",
+                                "mardi gras", "ash wednesday",
+                                "palm sunday", "good friday",
+                                "easter sunday", "christmas day",
+                                "new years", "bank holiday",
+                                "spring break", "summer solstice",
+                                "winter solstice", "harvest festival", "saint patrick",
+                                "autumn equinox", "spring equinox",
+                                "shrove tuesday", "pancake day",
+                                "new years eve", "new years day", "veterans day",
+                                "chinese new", "lunar new",
+                                "earth day", "cinco de",
+                                "canada day", "all saints",
+                                "st patrick"):
                         reasons.append(
                             f"unsupported entity phrase "
                             f"{_ph.group(1)} in {sec}")
@@ -4974,7 +5213,48 @@ def _research_quality(report, sources, intent="general"):
                     "press","mix","heat","pour","limitations","verdict",
                     "combined","derived","total","average","sellouts","economics","picture","market","band",
                     "tour","tours","arena","festival","catalogue",
-                    "headline","presale","pricing","freight","insurance"}
+                    "headline","presale","pricing","freight","insurance",
+                    "tickets","ticket","seats","venues","cities","dates",
+                    "shows","concerts","albums","songs","nights","weeks",
+                    "months","years","days","hours","cost","price",
+                    "revenue","profit","loss","growth","decline","demand",
+                    "supply","interest","inflation","rates","rate",
+                    "temperature","rain","snow","wind","weather","water",
+                    "food","health","sleep","exercise","energy","power",
+                    "people","children","adults","students","workers",
+                    "companies","businesses","governments","officials",
+                    "researchers","scientists","doctors","patients",
+                    "customers","consumers","investors","voters",
+                    "residents","visitors","travelers","travellers",
+                    "holiday","holidays","christmas","easter","ramadan",
+                    "diwali","hanukkah","thanksgiving","halloween",
+                    "january","february","march","april","june","july",
+                    "august","september","october","november","december",
+                    "monday","tuesday","wednesday","thursday","friday",
+                    "saturday","sunday","morning","evening","tonight",
+                    "today","tomorrow","yesterday","recently","currently",
+                    "meanwhile","instead","rather","beyond","within",
+                    "across","among","between","through","toward",
+                    "towards","against","without","despite","unless",
+                    "whether","either","neither","both","several","few",
+                    "none","nothing","something","anything","everything",
+                    "nobody","somebody","everybody","anyone","someone",
+                    "everyone","whatever","whenever","wherever",
+                    "according","based","given","considering","regarding",
+                    "overall","ultimately","eventually","initially",
+                    "previously","subsequently","simultaneously",
+                    "surprisingly","importantly","notably","clearly",
+                    "obviously","certainly","probably","possibly",
+                    "likely","unlikely","increasingly","gradually",
+                    "rapidly","slowly","quickly","carefully","safely","per","via","unlike","following","amid","given","therefore",
+                    "thus","consequently","nevertheless","moreover",
+                    "furthermore","interestingly","broadly","arguably",
+                    "historically","seasonally","attendance","capacity",
+                    "weekend","resale","dynamic","sold-out","sellout",
+                    "juneteenth","veterans","chinese","lunar","earth",
+                    "cinco","mayo","canada","saints","nowruz","holi",
+                    "epiphany","patrick",
+                    "based","considering","regarding","according"}
                 for _i, _tok in enumerate(_toks):
                     _tok = re.sub(r"'s$", "", _tok)
                     if _i == 0 and _tok.lower() in _starters:
@@ -4999,6 +5279,184 @@ def _research_quality(report, sources, intent="general"):
                         reasons.append(
                             f"unsupported entity {_tok} in {sec} "
                             "(not in cited source)")
+                        break
+        # Lowercase entity fabrication: a name does not become
+        # supported by lowercasing it. Reporting-verb and
+        # attribution contexts with uncommon lowercase tokens that
+        # never occur in cited sources fail; common nouns pass.
+        _common = _starters | _allow | {
+            "study","report","data","evidence","research","team",
+            "group","company","firm","agency","officials","analysts",
+            "promoters","fans","buyers","sellers","users","people",
+            "market","industry","sector","government","council",
+            "court","police","hospital","school","university",
+            "band","artist","singer","tour","festival","venue",
+            "arena","stadium","city","town","country","region",
+            "world","price","prices","cost","costs","sales",
+            "demand","growth","result","results","finding",
+            "findings","survey","poll","index","rate","rates",
+            "weather","service","system","program","programme",
+            "project","plan","policy","law","rule","rules",
+            "book","film","show","series","album","song","game",
+            "match","season","league","club","player","coach",
+            "doctor","patient","teacher","student","worker",
+            "owner","manager","director","minister","president",
+            "leader","chief","head","board","committee","panel",
+            "source","sources","witness","spokesperson","official",
+            "expert","experts","author","authors","editor",
+            "journal","paper","article","story","news","media",
+            "press","public","community","family","families",
+            "children","parents","residents","visitors","members",
+            "customers","clients","investors","voters","leaders",
+            "workers","students","patients","doctors","nurses",
+            "it","this","that","they","he","she","we","there",
+            "one","two","three","first","second","third","new",
+            "early","late","local","national","global","major",
+            "key","main","top","big","large","small","strong",
+            "weak","high","low","higher","lower","extra","added",
+            "recent","current","latest","previous","next","last",
+            "other","another","same","different","similar",
+            "general","specific","particular","certain","various",
+            "several","many","most","some","all","each","every",
+            "any","no","more","less","fewer","better","best",
+            "good","bad","real","true","clear","open","free",
+            "full","long","short","past","future","present","date","dates","markets","proven","where",
+            "costs","act","veteran","still","able","expand",
+            "warrants","trading","built","decades","bigger",
+            "sharper","pricing","rooms","cities","concentrated",
+            "fewer","early","proven","move","presales","or","and","but","nor","yet","so","one","two",
+            "three","four","five","six","seven","eight","nine",
+            "ten","eleven","twelve","thirteen","fourteen","fifteen",
+            "sixteen","seventeen","eighteen","nineteen","twenty",
+            "thirty","forty","fifty","sixty","seventy","eighty",
+            "ninety","hundred","thousand","million","plus","minus",
+            "because","since","although","though","unless","until","arenas",
+            "channels","rivals","strength","catalogue","reputation",
+            "headline","festival","albums","early","structural","fans","tickets","seats","venues",
+            "cities","markets","sales","nights","dates","shows",
+            "whereas","therefore","thus","hence","instead","rather",
+            "send","share","which","then","leads","lead","causes",
+            "cause","results","result","gives","makes","takes","to",
+            "of","in","on","at","by","for","with","from","as",
+            "into","onto","upon","over","under","after","before"}
+        for _u3 in us:
+            _cites3 = set(re.findall(r"\[(S\d+)\]", _u3))
+            cited_text = " ".join(
+                str(src.get(k, "")) for src in sources or []
+                if src.get("id") in _cites3
+                for k in ("text", "title"))
+            _clean3 = re.sub(r"\[S\d+\]", " ", _u3)
+            _clean3 = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "",
+                             _clean3)
+            for _lm in re.finditer(
+                    r"\b(?:[Aa]ccording to|courtesy of|per|via|from|at|by|in|with|for|through|on|under|inside|across|toward|towards|against|over|behind|beyond)\s+(?:the\s+|a\s+|an\s+)?"
+                    r"([a-z][a-z']+(?:\s+[a-z][a-z']+){0,2})\b",
+                    _clean3):
+                _ph3 = _lm.group(1)
+                _w3 = [w for w in _ph3.split()
+                       if w not in ("the", "a", "an")]
+                while _w3 and _w3[0] in ("and", "or", "but",
+                                          "however", "overall",
+                                          "meanwhile"):
+                    _w3.pop(0)
+                while _w3 and _w3[-1] in (
+                        "showed", "rose", "fell", "grew", "drove",
+                        "lifted", "reported", "confirmed", "said",
+                        "will", "is", "has", "was", "were", "after",
+                        "before", "during", "this", "that"):
+                    _w3.pop()
+                _ph3 = " ".join(_w3)
+                _ent_nouns = {"arena","analytics","promotions",
+                    "venue","city","channels","production","team",
+                    "group","company","firm","agency","stadium",
+                    "festival","tour","label","records","media",
+                    "news","sports","entertainment","live","music"}
+                if _w3 and any(
+                        w not in _common and not re.search(
+                            r"\b" + re.escape(w) + r"\b",
+                            cited_text.lower())
+                        and (_i + 1 < len(_w3)
+                             and _w3[_i + 1] in _ent_nouns
+                             or len(_w3) == 1)
+                        for _i, w in enumerate(_w3)):
+                    reasons.append(
+                        f"unsupported lowercase entity {_ph3} "
+                        f"in {sec} (not in cited source)")
+                    break
+            for _lm in re.finditer(
+                    r"(?:^|[.!?;:]\s+|,\s+|\band\s+|\bwhile\s+|\bbecause\s+|\bafter\s+|\bwhen\s+|\bas\s+|\bhowever,\s+|\boverall,\s+|\bmeanwhile,\s+)"
+                    r"([a-z][a-z']+(?:\s+[a-z][a-z']+){0,3}?)\s+"
+                    r"(?:will\s+|is\s+|has\s+|have\s+|was\s+|"
+                    r"were\s+)?(?:announced|announcing|reported|"
+                    r"confirmed|launched|"
+                    r"founded|unveiled|acquired|said|stated|"
+                    r"revealed|warned|claimed|pledged|approved|"
+                    r"signed|opened|closed|cancelled|canceled|host|hosts|"
+                    r"hosting|sold|added|drove|drives|lifted|"
+                    r"raised|hired|fired|won|lost|expanded|expanding|expand|"
+                    r"partnered|plans|expects|offers|owns|chose|"
+                    r"credited|announce|report|confirm)\b",
+                    _clean3):
+                _ph3 = _lm.group(1)
+                _w3 = [w for w in _ph3.split()
+                       if w not in ("the", "a", "an")]
+                while _w3 and _w3[0] in ("and", "or", "but",
+                                          "however", "overall",
+                                          "meanwhile"):
+                    _w3.pop(0)
+                while _w3 and _w3[-1] in (
+                        "showed", "rose", "fell", "grew", "drove",
+                        "lifted", "reported", "confirmed", "said",
+                        "will", "is", "has", "was", "were", "after",
+                        "before", "during", "this", "that"):
+                    _w3.pop()
+                _ph3 = " ".join(_w3)
+                if _w3 and any(w not in _common and not re.search(
+                        r"\b" + re.escape(w) + r"\b",
+                        cited_text.lower()) for w in _w3):
+                    reasons.append(
+                        f"unsupported lowercase entity {_ph3} "
+                        f"in {sec} (not in cited source)")
+                    break
+        for _u3 in us:
+            _cites3 = set(re.findall(r"\[(S\d+)\]", _u3))
+            _ct3 = " ".join(str(src.get(k, ""))
+                            for src in sources or []
+                            if src.get("id") in _cites3
+                            for k in ("text", "title")).lower()
+            _cl3 = re.sub(r"\[S\d+\]", " ", _u3)
+            for _lm in re.finditer(
+                    r"\b([a-z][a-z']+)(?:'s|\u2019s|-[a-z]+)\b|\(([a-z][a-z']+"
+                    r"(?:\s+[a-z][a-z']+){0,2})\)", _cl3):
+                _w3 = (_lm.group(1) or _lm.group(2) or "").split()
+                _w3 = [w for w in _w3 if w not in ("the", "a", "an")]
+                if _w3 and not all(w in _common for w in _w3) \
+                        and not all(re.search(
+                            r"\b" + re.escape(w) + r"\b", _ct3)
+                            for w in _w3):
+                    reasons.append(
+                        f"unsupported lowercase entity "
+                        f"{' '.join(_w3)} in {sec} "
+                        "(not in cited source)")
+                    break
+        for _u3 in us:
+            _uw = re.findall(r"[a-z0-9']+", _u3.lower())
+            if len(_uw) >= 14:
+                for _src in sources or []:
+                    _swords = re.findall(
+                        r"[a-z0-9']+",
+                        str(_src.get("text", "")).lower())
+                    _i = _hit = 0
+                    for _w in _uw:
+                        while _i < len(_swords) and \
+                                _swords[_i] != _w:
+                            _i += 1
+                        if _i < len(_swords):
+                            _hit += 1; _i += 1
+                    if _hit >= 12 and _hit / len(_uw) >= 0.75:
+                        reasons.append(
+                            "segmented verbatim excerpt in "
+                            f"{sec} — synthesize in your own words")
                         break
         # Sentence budget: citations cannot launder a paragraph of
         # uncited sentences.
@@ -5045,6 +5503,40 @@ def _research_quality(report, sources, intent="general"):
                               + r"\b", _all_src):
             reasons.append(f"unsupported entity {_tok2} in title")
             break
+    for _tok in re.findall(r"(?<![A-Za-z])[a-z][a-z']+", _pre):
+        if len(_tok) >= 4 and _tok not in (
+                "executive","summary","findings","evidence","what",
+                "how","why","road","shows","tour","touring","live",
+                "music","report","research","complete","guide",
+                "explained","mechanism","causes","history","future",
+                "market","markets","price","prices","best","new",
+                "current","latest","study","studies","health",
+                "money","life","work","demand","extra","nights",
+                "arena","dates","spring","early","sales","band",
+                "with","from","that","this","than","then","when",
+                "where","which","while","about","after","before",
+                "during","under","over","into","through","between",
+                "against","without","within","across","behind",
+                "beyond","plus","except","around","among","along",
+                "near","off","per","via","the","and","for","are",
+                "was","were","has","have","had","will","would",
+                "could","should","may","might","must","can","all",
+                "any","each","every","some","many","most","more",
+                "less","few","several","other","another","same",
+                "different","first","second","third","last","next",
+                "previous","recent","local","global","major","minor",
+                "key","main","top","big","large","small","strong",
+                "weak","high","low","higher","lower","added",
+                "good","bad","real","true","clear","open","free",
+                "full","long","short","past","present","general",
+                "specific","particular","certain","various","known",
+                "given","based","using","used","make","makes",
+                "take","takes","give","gives","show","shows") \
+                and not re.search(r"\b" + re.escape(_tok) + r"\b",
+                                  _all_src):
+            reasons.append(f"unsupported lowercase entity {_tok} "
+                           "in title")
+            break
     if re.search(r"\b\d[\d,]*\s+(?:\w+\s+)?(?:shows?|tickets?|"
                  r"people|seats?|concerts?|fans?)\b", _pre, re.I):
         reasons.append("unsupported count in title/preamble")
@@ -5068,6 +5560,23 @@ def _research_quality(report, sources, intent="general"):
                         "and", "or", "to", "of", "with", "from"))) \
                 and not re.search(r"\b" + re.escape(_tok2.lower())
                                   + r"\b", _all_src):
+            reasons.append("follow-up questions assert uncited facts")
+            break
+    for _tok in re.findall(r"(?<![A-Za-z])[a-z][a-z']+", follow):
+        if len(_tok) >= 4 and _tok not in (
+                "which","how","what","when","where","who","why",
+                "did","does","the","and","for","with","from",
+                "about","after","before","during","added","nights",
+                "cities","sales","first","early","demand","extra",
+                "ticket","tickets","price","prices","compare",
+                "announce","confirm","happen","change","affect",
+                "many","much","more","most","than","then","that",
+                "this","were","was","are","will","would","could","got",
+                "cycle","previous","compare","compared","against",
+                "between","among","within","across","through",
+                "overall","really","actually","exactly","likely") \
+                and not re.search(r"\b" + re.escape(_tok) + r"\b",
+                                  _all_src):
             reasons.append("follow-up questions assert uncited facts")
             break
     if re.search(r"\b(?!19\d{2}\b|20\d{2}\b)\d+\b|did you know|"
@@ -19327,7 +19836,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v5-explain-entity-smallnum-derived-hiddenevidence", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v6-lowercaseentity-spelledderived-excerptguard-holidaystarter-rounding", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

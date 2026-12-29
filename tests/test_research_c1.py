@@ -35,7 +35,7 @@ class C1(unittest.TestCase):
   self.assertTrue(ok,r); self.assertNotIn("evil.example",report)
   self.assertIn("https://example.com/killers-tour",report)
  def test_health(self):
-  self.assertIn("quality-gate-v5",open(app.__file__).read())
+  self.assertIn("quality-gate-v6",open(app.__file__).read())
 if __name__=="__main__": unittest.main()
 class BreakerRegressions(unittest.TestCase):
  def test_secret_variants(self):

@@ -68,7 +68,7 @@ class C3(unittest.TestCase):
   self.assertEqual(app._research_intents("how do vaccines work"),("explain",))
   self.assertIn("howto",app._research_intents("how do I install Python"))
  def test_health_v5(self):
-  self.assertIn("quality-gate-v5",open(app.__file__).read())
+  self.assertIn("quality-gate-v6",open(app.__file__).read())
 if __name__=="__main__": unittest.main()
 class BreakerC3(unittest.TestCase):
  def test_breaker_incorporated(self):

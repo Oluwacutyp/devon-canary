@@ -70,7 +70,7 @@ class C2(unittest.TestCase):
    "- Install the package and back up config first [S1].\n- Configure the service and connect the client [S2].\n- Verify the setup and check logs; avoid the common mistake of skipping restart [S3].")
   ok,r=app._research_quality(shaped,SOURCES,("howto",)); self.assertTrue(ok,r)
  def test_health_v4(self):
-  self.assertIn("quality-gate-v5",open(app.__file__).read())
+  self.assertIn("quality-gate-v6",open(app.__file__).read())
 if __name__=="__main__": unittest.main()
 class BreakerC2(unittest.TestCase):
  def test_no_headings_fails(self):
