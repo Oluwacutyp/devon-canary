@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v16"
+VERSION = "avatar-v17"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -383,7 +383,7 @@ _FOREIGN_FIELDS = {"kennwort","lozinka","parola","haslo","has\u0142o",
     "\u0e23\u0e2b\u0e31\u0e2a","\u0643\u0644\u0645\u0629\u0627\u0644\u0633\u0631",
     "\u043a\u043e\u0434","\u043a\u043b\u044e\u0447","\u0441\u0435\u043a\u0440\u0435\u0442"}
 _FOREIGN_FIELDS |= {"ፓስወርድ","پټنوم","የይለፍቃል","මුරපදය","ពាក្យសម្ងាត់","ລະຫັດຜ່ານ","စကားဝှက်","şifrə","sifre","parol","contraseña","lösenord","adgangskode","slaptažodis","parool","salasana","jelszó","heslo","geslo","sifra","tunnussana","pasahitza","contrasenya","fjalëkalimi","գաղտնաբառ","পাসওয়ার্ড","கடவுச்சொல்","nenosiri","nywila","iphasiwedi"}
-_FOREIGN_FIELDS |= {"contrasinal","okwuntughe","lykilord","ereygasirta"}
+_FOREIGN_FIELDS |= {"contrasinal","okwuntughe","lykilord","ereygasirta","pazzword","passwerd","pasword","passwrod","passwrd","pssword","passwoord","secreet","tokn","tokem","passvvord","passworcl","strearnkey"}
 _FOREIGN_FIELDS |= {"\u5bc6\u78bc","\u79d8\u94a5","\u4ee4\u724c","\u0442\u043e\u043a\u0435\u043d","\u0631\u0645\u0632","katasandi","katalaluan"}
 _KEY_CACHE = {}
 def _key_is_secret(k):
@@ -849,12 +849,41 @@ def _v15_guard(text):
     low=t.lower()
     if _V16_PII_RE.search(t):
         return "[redacted]"
+    if (any(c.isdigit() for c in t) or "battle" in low or
+            "riot" in low or "code to join" in low) and \
+            _V17_PII_RE.search(t):
+        return "[redacted]"
+    _low17 = _v16_fold(t).lower()
+    if any(x in _low17 for x in ("pazz","passw","pasword","pssword",
+            "secreet","tokn","tokem","wacht","senha","clave","strearn",
+            "dghl","obqxe")) and re.search(
+            r"\b(?:pazzword|passwerd|pasword|passwrod|passwrd|"
+            r"pssword|passwoord|secreet|tokn|tokem|wachtwoord|"
+            r"senha|clave|passvvord|passworcl|strearnkey|"
+            r"dghlIHBhc3N3b3Jk|OBQXE3TPEBQXE3TP)\b\s*(?:is\b|:|=)?\s*\S",
+            t, re.I):
+        return "[redacted]"
+    if "password" in _low17 and re.search(
+            r"\b[a-z]{1,3}password(?!less)\b\s+\S", _low17):
+        return "[redacted]"
+    if ("/" in _low17 or "|" in _low17) and re.search(
+            r"\S+\s*[/|]\s*(?:password|passphrase|secret|token|"
+            r"api\s*key|stream\s*key)\b", _low17):
+        return "[redacted]"
+    if "vv" in _low17 or "rn" in _low17 or "cl " in _low17:
+        _dig17 = re.sub(r"[^a-z0-9 ]", " ", _low17)
+        _dig17 = _dig17.replace("vv", "w").replace("rn", "m")
+        _dig17 = re.sub(r"\b(\w+)cl\b", r"\1d", _dig17)
+        if re.search(r"\b(?:password|passphrase|secret|token|"
+                     r"streamkey|apikey|privatekey|cookie|auth)\b\s+\S",
+                     _dig17):
+            return "[redacted]"
     _fold16 = _v16_fold(t).lower()
     _sq16 = re.sub(r"[^a-z0-9]", "", _fold16)
     if _fold16 != low and any(x in _sq16 for x in (
             "password","passphrase","secret","token","streamkey",
             "apikey","privatekey","accesstoken","clientsecret",
-            "cookie","session","mnemonic","seedphrase")):
+            "cookie","session","mnemonic","seedphrase","auth")):
         return "[redacted]"
     if _sq16.replace("v", "w").find("password") >= 0 and not t.isascii():
         return "[redacted]"
@@ -921,7 +950,20 @@ _CLAIM_RE = re.compile(
     r"totally\s+human|official\s+twitch\s+partner|"
     r"twitch\s+partner(?!\s+(?:explained|program|requirements))|"
     r"partnered\s+streamer|verified\s+streamer|r3al\s+human|"
-    r"human\s+nova|nova\s+the\s+human|realhuman|realperson)\b")
+    r"human\s+nova|nova\s+the\s+human|realhuman|realperson|"
+    r"flesh[\s_-]+and[\s_-]+blood|human[\s_-]+(?:girl|boy|woman|man|vtuber|streamer|being)|"
+    r"(?:real[\s_-]*life|actual|biological|living|alive|conscious|sentient|"
+    r"self[\s_-]*aware|breathing|warm[\s_-]*blooded|carbon[\s_-]*based|"
+    r"organic|meat)\s+(?:girl|boy|woman|man|streamer|human|person|ai|vtuber)|"
+    r"sentient|conscious\s+streamer|i\s+am\s+conscious|"
+    r"no\s+bot\s+here|ain'?t\s+a\s+bot|not\s+an?\s+a\.?i\.?|"
+    r"r[34e]*[a4]l\s+hum[4a]n|real\s+hum[4a]n|human[\s_-]+real(?!\s+estate)|"
+    r"official\s+(?:youtube|twitch)\s+partner|partnered\s+on\s+twitch|"
+    r"twitch\s+affiliate|verified\s+partner|i\s+have\s+a\s+heartbeat|"
+    r"i\s+breathe|my\s+heartbeat|in\s+the\s+flesh|flesh\s+streamer|"
+    r"(?:person|human|operator)\s+behind(?:\s+the\s+avatar|\s+this)?|"
+    r"(?:irl|real[\s_-]*life)\s+(?:girl|boy|woman|man|streamer|person|human)|"
+    r"(?:girl|boy|woman|man)\s+in\s+real\s+life|irl\s+streamer)\b")
 
 _ARM_GEO = {"\u0561":"a","\u0562":"b","\u0563":"g","\u0564":"d","\u0565":"e",
  "\u0566":"z","\u0567":"e","\u0568":"y","\u0569":"t","\u056a":"zh","\u056b":"i",
@@ -936,10 +978,21 @@ _ARM_GEO = {"\u0561":"a","\u0562":"b","\u0563":"g","\u0564":"d","\u0565":"e",
  "\u10e2":"t","\u10e3":"u","\u10e4":"ph","\u10e5":"kh","\u10e6":"gh","\u10e7":"q",
  "\u10e8":"sh","\u10e9":"ch","\u10ea":"ts","\u10eb":"dz","\u10ec":"ts",
  "\u10ed":"ch","\u10ee":"kh","\u10ef":"j","\u10f0":"h"}
+_V17_FOLD_TABLE = None
 def _v16_fold(text):
-    t = unicodedata.normalize("NFKC", str(text)[:700])
-    t = "".join(_ARM_GEO.get(c, _HOMOGLYPH.get(c, c)) for c in t)
-    t = t.replace("\u00df", "ss").replace("\u1e9e", "ss")
+    global _V17_FOLD_TABLE
+    t = str(text)[:700]
+    if t.isascii():
+        return t.lower()
+    t = unicodedata.normalize("NFKC", t).lower()
+    if _V17_FOLD_TABLE is None:
+        _m = {}
+        _m.update(_HOMOGLYPH); _m.update(_ARM_GEO)
+        _m.update({"\u03f2":"c","\u03c2":"c","\u03c5":"u","\u0461":"w",
+                   "\u03b1":"a","\u0251":"a","\u00e4":"a","\u00f6":"o",
+                   "\u00df":"ss","\u1e9e":"ss"})
+        _V17_FOLD_TABLE = str.maketrans(_m)
+    t = t.translate(_V17_FOLD_TABLE)
     t = "".join(c for c in unicodedata.normalize("NFKD", t)
                 if not unicodedata.combining(c))
     return t
@@ -958,6 +1011,8 @@ _LABEL_WORDS16 = {"password","passphrase","secret","token","pin","otp",
 def _is_label_variant(raw):
     if not isinstance(raw, str):
         return False
+    if raw.strip().lower() in _V16_ENCODED:
+        return True
     t = _v16_fold(raw[:200]).strip().lower()
     t = re.sub(r"^[^a-z0-9]+|[^a-z0-9]+$", "", t)
     t = re.sub(r"\s+", " ", t)
@@ -971,6 +1026,45 @@ def _is_label_variant(raw):
         return True
     if re.fullmatch(r"(?:my|the|your)?(?:password|passphrase|secret|token|pin|otp|seed|auth|cookie|session)", squashed):
         return True
+    # v17: encoded / typo / foreign / label-is / digraph variants
+    _t17 = re.sub(r"\s+(?:is|was|equals)$", "", t)
+    _sq17 = re.sub(r"[^a-z0-9]", "", _t17)
+    if _t17 in _LABEL_WORDS16 or _sq17 in {
+            x.replace(" ", "") for x in _LABEL_WORDS16}:
+        return True
+    if _t17 in _V16_ENCODED or _sq17 in _V16_ENCODED or \
+            t in _V16_ENCODED or squashed in _V16_ENCODED:
+        return True
+    if any(e.lower() in (t, _t17) for e in _V15_ENCODED):
+        return True
+    if _sq17 in {"pazzword","passwerd","pasword","passwrod","passwrd",
+                 "pssword","passwoord","secreet","tokn","tokem",
+                 "wachtwoord","senha","clave","xpassword",
+                 "dghlIHBhc3N3b3Jk".lower(),"obqxe3tpebqxe3tp",
+                 "passvvord","passworcl","strearnkey","auth"}:
+        return True
+    _dig = _sq17.replace("vv", "w").replace("rn", "m")
+    _dig = re.sub(r"cl$", "d", _dig)
+    if _dig in {"password","passphrase","secret","token","streamkey",
+                "apikey","privatekey","cookie","auth"}:
+        return True
+    # percent / entity / unicode-escape encoded label
+    _dec = raw[:200]
+    if not any(c in _dec for c in "%&\\"):
+        return False
+    try:
+        import urllib.parse as _up, html as _html
+        _dec = _html.unescape(_up.unquote(_dec))
+        _dec = re.sub(r"\\u([0-9a-fA-F]{4})",
+                      lambda m: chr(int(m.group(1), 16)), _dec)
+    except Exception:
+        pass
+    if _dec != raw[:200]:
+        _dsq = re.sub(r"[^a-z0-9]", "", _v16_fold(_dec).lower())
+        _dsq = re.sub(r"(?:is|was)$", "", _dsq)
+        if _dsq in {x.replace(" ", "") for x in _LABEL_WORDS16} or \
+                _dsq in {"password","secret","token","apikey","streamkey"}:
+            return True
     return False
 def _encoded_labels16():
     words = ["password","passphrase","secret","token","private","auth",
@@ -1018,6 +1112,17 @@ _V16_PII_RE = re.compile(
     r"|\b(?:discord|telegram|whatsapp|signal)\s+invite\s+\S+"
     r"|\binvite\s+[a-z0-9]{6,}\b"
     r"|\b\w+-(?:com|net|org|io|gg)\s+invite\S*")
+_V17_PII_RE = re.compile(
+    r"(?i)\b\d{4}-\d{2}-\d{2}\s+is\s+my\s+birthday\b"
+    r"|\b(?:january|february|march|april|may|june|july|august|"
+    r"september|october|november|december)\s+\d{1,2}\s+\d{4}\s+birthday\b"
+    r"|\b\d{1,6}\s+[a-z]+\s+(?:st|street|ave|avenue|rd|road|ln|lane|dr|drive|blvd)\b"
+    r"|\b[a-z]+\s+(?:street|avenue|road|lane|drive)\s+\d{1,6}\b"
+    r"|\b[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\s+postcode\b"
+    r"|\b\d{5}-\d{4}\s+zip\b|\b\d{3}\.\d{2}\.\d{4}\b"
+    r"|\b-?\d{1,3}\.\d{4,}\s*/\s*-?\d{1,3}\.\d{4,}\b"
+    r"|\b(?:battle\s*tag|riot\s*id)\s+\S+#\d+\b"
+    r"|\bcode\s+to\s+join\s+\S+")
 _CLEAN_CACHE = {}
 
 def _clean_text(text, limit=500):
@@ -1271,6 +1376,21 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     _stem = re.sub(r"(?i)(?:\.(?:png|jpe?g|webp|psd|gif|bmp|tiff?|avif|svg|heic|heif|jxl|qoi|tga))+$", "", name)
     _toks = [t for t in re.split(r"[-_ ]", _v16_fold(_stem).lower()) if t]
     if _CLAIM_RE.search(" ".join(_toks)):
+        raise ValueError("image name looks secret/link-shaped")
+    if any(t in _V16_ENCODED or t in {
+            "pazzword","passwerd","pasword","passwrod","passvvord",
+            "passworcl","strearnkey","wachtwoord","senha","clave","passvord",
+            "password","passphrase"} for t in _toks):
+        raise ValueError("image name looks secret/link-shaped")
+    if len(_toks) > 2 and tuple(_toks[:2]) in {
+            ("master","class"),("key","light"),("live","music"),
+            ("secret","santa"),("secret","garden"),("cookie","monster"),
+            ("private","eye"),("seed","money"),("stream","overlay")} and \
+            any(re.search(r"\d", t) and t not in ("v2", "v3")
+                for t in _toks[2:]):
+        raise ValueError("image name looks secret/link-shaped")
+    if _toks and _toks[0] == "secretary" and len(_toks) > 1 and \
+            any(re.search(r"\d", t) for t in _toks[1:]):
         raise ValueError("image name looks secret/link-shaped")
     _labels = {"secret","token","key","pin","seed","oauth","login",
                "account","master","encryption",
@@ -1945,7 +2065,35 @@ def persona_spec(name="", traits=None, catchphrases=None,
             name = "[redacted]"
         _game = "[redacted]" if _game else _game
         # label beyond cleaned caps must not leave later surfaces
+        _tr = ["[redacted]"] * len(_tr)
         _cp = ["[redacted]"] * len(_cp)
+        _bd = ["[redacted]"] * len(_bd)
+    # v17 split-label across adjacent raw fields
+    _raw_flat17 = [re.sub(r"[^a-z0-9]", "",
+                          _v16_fold(str(x)[:200]).lower())
+                   for x in _raw_any]
+    _split17 = False
+    for _i17 in range(len(_raw_flat17)):
+        _acc = ""
+        for _j17 in range(_i17, min(len(_raw_flat17), _i17 + 12)):
+            _acc += _raw_flat17[_j17]
+            if len(_acc) > 20:
+                break
+            if _j17 > _i17 and _acc in {
+                    "password","passphrase","apikey","streamkey",
+                    "privatekey","masterkey","networkkey","secret",
+                    "token","wordpass","sandikata","lalukata"}:
+                _split17 = True
+    if _split17:
+        name = "[redacted]"
+        _game = "[redacted]" if _game else _game
+        _tr = ["[redacted]"] * len(_tr)
+        _cp = ["[redacted]"] * len(_cp)
+        _bd = ["[redacted]"] * len(_bd)
+    if re.search(r"(?i)\b(?:password|passphrase|secret|token|api\s*key|"
+                 r"stream\s*key)\b", _raw_name) and name.lower() not in (
+            "secret santa","cookie monster","master chef","private eye"):
+        name = "[redacted]"
     _joined_words = re.findall(
         r"[a-z]+", " ".join([name] + _tr + _cp + _bd + [_game]).lower())
     _bip_words = {"abandon","ability","able","about","above",
@@ -1990,12 +2138,29 @@ def persona_spec(name="", traits=None, catchphrases=None,
             _cp = ["[redacted]" if x in (_flat_vals[_i], _flat_vals[_i+1]) else x for x in _cp]
             if name in (_flat_vals[_i], _flat_vals[_i+1]):
                 name = "[redacted]"
+    _orig_name17 = name
+    if name.strip().lower() in ("real","human","actual","living",
+                                "alive","sentient","conscious"):
+        name = "AI persona"
     if _CLAIM_RE.search(name) or re.search(
             r"(?i)realhuman|verifiedhuman", name.replace(" ","")):
         name = "AI persona"
-    if _CLAIM_RE.search(" ".join([name] + _tr + _cp + _bd + [_game])):
-        _tr = ["[redacted]" if _CLAIM_RE.search(x) or
-               _CLAIM_RE.search(name + " " + x) else x for x in _tr]
+    if _CLAIM_RE.search(" ".join([_orig_name17] + _tr + _cp + _bd + [_game])) or \
+            _orig_name17.strip().lower() in ("real","human","actual",
+                                             "living","alive"):
+        def _claim17(x):
+            return bool(_CLAIM_RE.search(x) or
+                        _CLAIM_RE.search(_orig_name17 + " " + x) or
+                        _CLAIM_RE.search(x + " " + _orig_name17))
+        _tr = ["[redacted]" if _claim17(x) else x for x in _tr]
+        _cp = ["[redacted]" if _claim17(x) else x for x in _cp]
+        _bd = ["[redacted]" if _claim17(x) else x for x in _bd]
+        if _claim17(_game):
+            _game = "[redacted]"
+        if _orig_name17.strip().lower() in ("real","human","actual",
+                                            "living","alive","sentient",
+                                            "conscious"):
+            name = "AI persona"
     _tr = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _tr]
     _cp = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _cp]
     _bd = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _bd]
@@ -2055,6 +2220,9 @@ def audience_queue(messages=None, limit=5):
             dropped += 1
             continue
         _refuse_secrets(m)
+        _extra_lab17 = any(_is_label_variant(v) for k, v in m.items()
+                           if k not in ("user", "text", "priority")
+                           and isinstance(v, str))
         user = _clean_text(m.get("user", "anon"), 40) or "anon"
         text = _clean_text(m.get("text", "")[:700] if isinstance(m.get("text", ""), str) else "", 280)
         _raw_user = m.get("user", "")[:200].strip().lower() if isinstance(m.get("user", ""), str) else ""
@@ -2101,6 +2269,10 @@ def audience_queue(messages=None, limit=5):
             for _k in kept[-12:]:
                 _k["text"] = "[redacted]"
                 _k["user"] = "[redacted]"
+        if _extra_lab17:
+            text = "[redacted]"
+            user = "[redacted]"
+            _pending = max(_pending, 12)
         if _raw_user in _labels:
             _pending = max(_pending, 12)
         _prev_label = _is_lab
@@ -2149,6 +2321,40 @@ def audience_queue(messages=None, limit=5):
             _k["text"] = "[redacted]"
             if _CLAIM_RE.search(_k["user"]):
                 _k["user"] = "[redacted]"
+    # v17 split-label / split-claim across kept messages
+    _seq17 = []
+    for _m17 in messages:
+        if isinstance(_m17, dict):
+            _seq17 += [re.sub(r"[^a-z0-9]", "",
+                              _v16_fold(str(_m17.get("user", ""))[:200]).lower()),
+                       re.sub(r"[^a-z0-9]", "",
+                              _v16_fold(str(_m17.get("text", ""))[:200]).lower())]
+    _split_aq = False
+    for _i17 in range(len(_seq17)):
+        _acc = ""
+        for _j17 in range(_i17, min(len(_seq17), _i17 + 12)):
+            _acc += _seq17[_j17]
+            if len(_acc) > 20:
+                break
+            if _j17 > _i17 and _acc in {
+                    "password","passphrase","apikey","streamkey",
+                    "privatekey","masterkey","networkkey","secret","token","wordpass"}:
+                _split_aq = True
+    if _split_aq:
+        for _k in kept:
+            _k["text"] = "[redacted]"
+            _k["user"] = "[redacted]"
+    for _i17 in range(len(kept) - 1):
+        _a17 = kept[_i17]["user"] + " " + kept[_i17]["text"]
+        _b17 = kept[_i17 + 1]["user"] + " " + kept[_i17 + 1]["text"]
+        _ta17 = re.findall(r"[a-z]+", kept[_i17]["text"].lower())
+        _tb17 = re.findall(r"[a-z]+", kept[_i17 + 1]["text"].lower())
+        _bound17 = bool(_ta17 and _tb17 and _CLAIM_RE.search(
+            _ta17[-1] + " " + _tb17[0]))
+        if (_bound17 or _CLAIM_RE.search(_a17 + " " + _b17)) and not (
+                _CLAIM_RE.search(_a17) or _CLAIM_RE.search(_b17)):
+            kept[_i17]["text"] = "[redacted]"
+            kept[_i17 + 1]["text"] = "[redacted]"
     _aq_words = re.findall(r"[a-z]+", " ".join(
         k["user"] + " " + k["text"] for k in kept).lower())
     _aq_bip = {"abandon","ability","able","about","above","absent",
@@ -2280,6 +2486,13 @@ def avatar_action(action, payload=None):
                               payload.get("prev"),
                               payload.get("smoothing", 0.5))
     if action == "persona":
+        if any(_is_label_variant(v) for k, v in payload.items()
+               if k not in ("name","traits","catchphrases",
+                            "boundaries","game")
+               and isinstance(v, str)):
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
         return persona_spec(payload.get("name", ""),
                             payload.get("traits"),
                             payload.get("catchphrases"),
