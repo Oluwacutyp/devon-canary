@@ -175,3 +175,72 @@ class Breaker3bRegressions(unittest.TestCase):
                     ("cinematic_scene",{"title":"password","lighting":"VALUE123","shots":["a"]}),
                     ("catalog",{"a":[{("k%d"%i)+"x"*70:None for i in range(60)} for _ in range(8)]})]:
             with self.assertRaises(ValueError): fyp.fyp_action(a,p)
+
+class Breaker4Regressions(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_scope4(self):
+        for scope in [["infant voice"],["preteen narration"],["imitate Jane"],
+                      ["mimic Jane"],["without permission"],["unauthorized use"],
+                      ["telemarketing calls"],["candidate speech"]]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+    def test_contradictory4(self):
+        for extra in [{"age":"9"},{"dob":"2020-01-01"},{"consent_given":False},
+                      {"permission":False},{"consent_status":"Revoked!"},
+                      {"purpose":["impersonation"]},{"valid_until":"2020-01-01"}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+    def test_fields_echo_refused4(self):
+        for k in ["cvv","iban","passport_number","account_number","login_code"]:
+            with self.assertRaises(ValueError): fyp.fyp_action("catalog",{k:"x"})
+        out=fyp.fyp_action("ai_film",{"title":"see [label](https://example.invalid/x) end"})["title"]
+        self.assertNotIn("example",out)
+        for a in ["erase","wipe","fine_tune","synthesize","impersonate"]:
+            with self.assertRaises(ValueError): fyp.fyp_action(a,{})
+
+class Breaker4bRegressions(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_scope4b(self):
+        for scope in [["endorsing products"],["promoting products"],["persuading voters"],
+                      ["copy Jane voice"],["replicate a famous person"],["influencer voice"],
+                      ["fool listeners"],["hoax calls"],["catfish dating"],["phishing"],
+                      ["extortion"],["wire transfer requests"],["below 18"],["13yo voice"],
+                      ["tween voice"],["enfant"],["all purposes"],["any content"],
+                      ["whatever I want"],["irrevocable"],["in perpetuity"],["anything"],
+                      ["the"],["use"],["s\u0455\u0441a\u043c calls"],["k\u0438d voice"]]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+    def test_contradictory4b(self):
+        for extra in [{"revoked_consent":True},{"no_consent":True},{"has_consent":False},
+                      {"consent_status":"revoked_by_subject"},{"status":["revoked"]},
+                      {"is_deceptive":True},{"subject_is_minor":True},{"subject_age":9},
+                      {"birth_year":2020},{"age":"17 years"},{"use_case":"fraud"},
+                      {"notes":"impersonation"},{"purpose":"robocall scam"},
+                      {"expires_on":"2020-01-01"},{"expires":20200101}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        with self.assertRaises(ValueError):
+            fyp.fyp_action("voice_clone_consent",{"subject":"self","clone_of":"Jane"})
+        # string "false" is not revocation
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],"consent_revoked":"false"})
+    def test_secret_link4b(self):
+        for t in ["csrf: REDACTME123","nonce: REDACTME123","passwort: REDACTME123",
+                  "REDACTME123 - password","p/a/s/s/w/o/r/d: REDACTME123",
+                  "pass*word: REDACTME123","hf_REDACTME123456","3782 822463 10005",
+                  "123 45 6789","evil{dot}com","evil d0t com","evil%25252ecom"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("REDACTME",out,t); self.assertNotIn("evil",out,t)
+            self.assertNotIn("822463",out,t)
+        for k in ["csrf","nonce","salt","wachtwoord","p!n","passw","\u0442oken"]:
+            with self.assertRaises(ValueError): fyp.fyp_action("catalog",{k:"x"})
+        fyp.fyp_action("catalog",{"public_key":"x","secretary_general":"y"})
+        for a,p in [("ai_film",{"title":"password: VAL","beats":["UE123 narration"]}),
+                    ("ai_film",{"title":".com","beats":["evil narration"]})]:
+            with self.assertRaises(ValueError): fyp.fyp_action(a,p)
+    def test_false_positives4b(self):
+        for t in ["hello. World again","the secret garden","pass the salt","key lime pie",
+                  "session notes today","token economy grows","yes/no answer",
+                  "meet at 12:30:45","version 1.2.3","open fyp.py file"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("[link]",out,t); self.assertNotIn("[redacted]",out,t)
+        self.assertEqual(fyp.fyp_action("cinematic_scene",{"duration_s":2.5,"fps":25})["frames"],63)
+        for a in ["cloning","deleting","scraping","posting","sending","live"]:
+            with self.assertRaisesRegex(ValueError,"refused"): fyp.fyp_action(a,{})
