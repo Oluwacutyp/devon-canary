@@ -953,3 +953,33 @@ class Breaker22(unittest.TestCase):
         self.assertIsNotNone(g["_GREET_RE"].fullmatch("jambo devon"))
         self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("morning roundup"))
         self.assertEqual(g["_valid_tz"]("zanzibar"),"Africa/Dar_es_Salaam")
+
+class Greeting23(unittest.TestCase):
+ def test_greeting23(self):
+  for s,want in (("time in tampere","Europe/Helsinki"),("time in akranes","Atlantic/Reykjavik"),
+                 ("time in labasa","Pacific/Fiji"),("time in gizo","Pacific/Guadalcanal"),
+                 ("time in madang","Pacific/Port_Moresby"),("time in luganville","Pacific/Efate"),
+                 ("time in pokhara","Asia/Kathmandu"),("island time","Africa/Lagos"),
+                 ("time in tampere sweden","don't recognise")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("terve devon"))
+  self.assertTrue(app._GREET_RE.fullmatch("bula vinaka devon"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("island update"))
+  self.assertEqual(app._valid_tz("tampere"),"Europe/Helsinki")
+  self.assertEqual(app._valid_tz("tampere sweden"),"")
+  self.assertFalse(app._TIME_RE.fullmatch("time in tampere sauna prices"))
+
+class Breaker23(unittest.TestCase):
+    def test_breaker23(self):
+        for q,z in [("time in tampere","Europe/Helsinki"),("time in labasa","Pacific/Fiji"),
+                    ("time in moundou","Africa/Ndjamena"),("time in exeter","Europe/London"),
+                    ("sou time","Europe/London"),("time at huy airport","Europe/London"),
+                    ("what is the hour","Africa/Lagos"),("time in my zone","Africa/Lagos")]:
+            self.assertIn(z,T(q),q)
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in accra property tax"))
+        self.assertIsNotNone(g["_GREET_RE"].fullmatch("terve devon"))
+        self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("island update"))
+        self.assertEqual(g["_valid_tz"]("tampere"),"Europe/Helsinki")
+        self.assertEqual(g["_facts17"]({"facts":[{"text":"people call me anu"}]}).get("name"),"anu")
+        self.assertEqual(g["_facts17"]({"facts":[{"text":"my base is exeter"}]}).get("timezone"),"Europe/London")
