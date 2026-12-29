@@ -29759,7 +29759,7 @@ body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
  .arc{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
  .bar{grid-template-columns:40px 40px 40px 40px minmax(0,1fr) auto;padding:7px}
 }
-/* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}html[data-boot="chat"] #page-chat{display:block}html[data-boot="chat"] .page:not(#page-chat){display:none}html[data-boot="search"] #page-search{display:block}html[data-boot="search"] .page:not(#page-search){display:none}html[data-boot="artifacts"] #page-artifacts{display:block}html[data-boot="artifacts"] .page:not(#page-artifacts){display:none}html[data-boot="tasks"] #page-tasks{display:block}html[data-boot="tasks"] .page:not(#page-tasks){display:none}html[data-boot="memory"] #page-memory{display:block}html[data-boot="memory"] .page:not(#page-memory){display:none}html[data-boot="notes"] #page-notes{display:block}html[data-boot="notes"] .page:not(#page-notes){display:none}html[data-boot="settings"] #page-settings{display:block}html[data-boot="settings"] .page:not(#page-settings){display:none}html[data-boot="account"] #page-account{display:block}html[data-boot="account"] .page:not(#page-account){display:none}html[data-boot="browser"] #page-browser{display:block}html[data-boot="browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}
+/* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}html:not([data-routed])[data-boot="chat"] #page-chat{display:block}html:not([data-routed])[data-boot="chat"] .page:not(#page-chat){display:none}html:not([data-routed])[data-boot="search"] #page-search{display:block}html:not([data-routed])[data-boot="search"] .page:not(#page-search){display:none}html:not([data-routed])[data-boot="artifacts"] #page-artifacts{display:block}html:not([data-routed])[data-boot="artifacts"] .page:not(#page-artifacts){display:none}html:not([data-routed])[data-boot="tasks"] #page-tasks{display:block}html:not([data-routed])[data-boot="tasks"] .page:not(#page-tasks){display:none}html:not([data-routed])[data-boot="memory"] #page-memory{display:block}html:not([data-routed])[data-boot="memory"] .page:not(#page-memory){display:none}html:not([data-routed])[data-boot="notes"] #page-notes{display:block}html:not([data-routed])[data-boot="notes"] .page:not(#page-notes){display:none}html:not([data-routed])[data-boot="settings"] #page-settings{display:block}html:not([data-routed])[data-boot="settings"] .page:not(#page-settings){display:none}html:not([data-routed])[data-boot="account"] #page-account{display:block}html:not([data-routed])[data-boot="account"] .page:not(#page-account){display:none}html:not([data-routed])[data-boot="browser"] #page-browser{display:block}html:not([data-routed])[data-boot="browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}
 /* dx-di-v1 */
 .skiplink{position:absolute;left:-999px;top:8px;z-index:99;background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
 .skiplink:focus{left:8px}
@@ -29771,7 +29771,7 @@ pre.code{background:rgba(10,6,24,.65);border:1px solid rgba(255,255,255,.16);bor
 body.light pre.code{background:#1e1b4b;color:#ede9fe}
 .swatch{display:inline-block;width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.35);vertical-align:middle;margin-right:8px}
 [dir="rtl"] .navbtn{text-align:right}[dir="rtl"] .you{align-self:flex-start}[dir="rtl"] .devon{align-self:flex-end}
-html[data-boot="files"] #page-files,html[data-boot="schedules"] #page-schedules,html[data-boot="goals"] #page-goals,html[data-boot="calendar"] #page-calendar,html[data-boot="activity"] #page-activity,html[data-boot="connectors"] #page-connectors{display:block}/* light-aurora-v1: owner hates black backgrounds. Default light aurora,
+html:not([data-routed])[data-boot="files"] #page-files,html:not([data-routed])[data-boot="schedules"] #page-schedules,html:not([data-routed])[data-boot="goals"] #page-goals,html:not([data-routed])[data-boot="calendar"] #page-calendar,html:not([data-routed])[data-boot="activity"] #page-activity,html:not([data-routed])[data-boot="connectors"] #page-connectors{display:block}/* light-aurora-v1: owner hates black backgrounds. Default light aurora,
    dark = deep violet ink never pure black, purple identity kept.
    Suggestion chips proper pills, never ovals. */
 body{background:#f5f3ff;color:#1e1b4b}
@@ -33483,9 +33483,7 @@ showPage=function(name,fromHash){
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
  _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="toolkit"&&window.renderToolkit)renderToolkit();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderHome)renderHome();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
-window.addEventListener("hashchange",()=>{
- const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
- if(page!==curPage||!Object.hasOwn(PAGES,page))showPage(page,true)});
+window.addEventListener("hashchange",()=>{if(window._renderRoute)_renderRoute()});
 if(location.hash&&location.hash!=="#/landing")
  showPage(location.hash.replace(/^#\//,"").split("/")[0],true);
 else document.body.dataset.scene="landing";
@@ -33520,17 +33518,124 @@ showPage=function(name,fromHash){
     h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}})};
 chatEl.addEventListener("scroll",()=>{pageScroll.chatChat=chatEl.scrollTop},{passive:true});
 document.querySelectorAll(".page").forEach(pg=>pg.addEventListener("scroll",()=>{if(pg.classList.contains("active"))pageScroll[pg.id.replace("page-","")]=pg.scrollTop},{passive:true}));
-window.addEventListener("hashchange",()=>{
- const r=hashRoute();
- if(r.page==="chat"&&r.chatId&&r.chatId!==activeChat){selectChat(r.chatId);return}
- if(r.page!==curPage)showPage(r.page,true)});
+window.addEventListener("hashchange",()=>{if(window._renderRoute)_renderRoute()});
 const _selectChatSeamless=selectChat;
 selectChat=async function(id){await _selectChatSeamless(id);
- if(location.hash!=="#/chat/"+id)history.pushState(null,"","#/chat/"+id)};
+ if(!window._routeFromHistory&&location.hash!=="#/chat/"+id)history.pushState({devonDepth:(history.state&&history.state.devonDepth)||0},"","#/chat/"+id)};
 document.getElementById("backbtn").textContent="← Back";
 document.getElementById("backbtn").onclick=()=>{
  const prev=_navStack.pop();if(!prev){document.getElementById("backbtn").hidden=true;return}
  _navBack=true;showPage(prev);_navBack=false};
+
+// --- Route renders pane v2 (stale-pane root-fix) ---
+// Root cause: boot-attr CSS pinned the reload pane visible and
+// every other page display:none forever (data-boot never updated,
+// specificity beat .page.active). Boot CSS now applies only before
+// data-routed; this single renderer owns hash/popstate/back/forward:
+// route -> pane always, logo -> landing, back -> real history.back
+// (forward stack preserved), per-page + chat scroll restore, reload
+// lands at bottom (or saved spot) with completed-while-away marker.
+try{history.scrollRestoration="manual"}catch(e){}
+let _routeDepth=(history.state&&history.state.devonDepth)||0;
+let _routeKey="";
+try{const _sv=JSON.parse(sessionStorage.getItem("devon-scroll")||"{}");
+ Object.assign(pageScroll,_sv.pages||{});window._bootChatScroll=_sv.chat;
+ window._bootPinned=_sv.pinned!==false}catch(e){}
+function _routeTarget(name){return name==="chat"&&activeChat?"#/chat/"+activeChat:"#/"+name}
+function _saveScroll(){if(curPage){const el=document.getElementById("page-"+curPage);
+  if(el)pageScroll[curPage]=el.scrollTop}
+ pageScroll.chatChat=chatEl.scrollTop;
+ try{sessionStorage.setItem("devon-scroll",JSON.stringify(
+  {pages:pageScroll,chat:chatEl.scrollTop,pinned:chatPinned}))}catch(e){}}
+const _showPageRoute=showPage;
+showPage=function(name,fromHash){
+ if(name==="home")name="office";
+ if(!Object.hasOwn(PAGES,name))name="landing";
+ const same=name===curPage;
+ _saveScroll();
+ _showPageRoute(name,true);
+ document.documentElement.dataset.routed="1";
+ delete document.documentElement.dataset.boot;
+ // Route renders pane: guarantee exactly this pane is active/visible.
+ document.querySelectorAll(".page").forEach(pg=>
+  pg.classList.toggle("active",pg.id==="page-"+name));
+ paintNav(name);document.body.dataset.scene=name;
+ const target=_routeTarget(name);
+ if(!fromHash&&!window._routeSuppressPush){
+  if(same&&location.hash===target){/* re-tap: no duplicate entry */}
+  else{_routeDepth++;history.pushState({devonDepth:_routeDepth,devonPage:name},"",target)}}
+ _routeKey=location.hash+"|"+_routeDepth;
+ document.getElementById("backbtn").hidden=name==="landing"||_routeDepth<=0;
+ requestAnimationFrame(()=>{
+  if(name==="chat"){
+   if(same&&!fromHash)pinChat();
+   else if(chatPinned)pinChat();
+   else if(pageScroll.chatChat!==undefined)chatEl.scrollTop=pageScroll.chatChat}
+  else{const np=document.getElementById("page-"+name);
+   if(np)np.scrollTo({top:same&&!fromHash?0:(pageScroll[name]||0),behavior:"instant"})}})};
+window._renderRoute=function(){
+ const r=hashRoute();
+ let page=r.page==="home"?"office":r.page;
+ if(!Object.hasOwn(PAGES,page)){page="landing";
+  history.replaceState({devonDepth:_routeDepth,devonPage:page},"","#/landing")}
+ _routeDepth=(history.state&&history.state.devonDepth)||0;
+ const pane=document.querySelector(".page.active");
+ const paneOk=pane&&pane.id==="page-"+page&&curPage===page;
+ const key=location.hash+"|"+_routeDepth;
+ if(key===_routeKey&&paneOk&&!(page==="chat"&&r.chatId&&r.chatId!==activeChat))return;
+ if(page==="chat"&&r.chatId&&r.chatId!==activeChat){
+  window._routeFromHistory=true;window._routeSuppressPush=true;
+  Promise.resolve(selectChat(r.chatId)).finally(()=>{
+   window._routeFromHistory=false;window._routeSuppressPush=false;
+   showPage("chat",true)});return}
+ showPage(page,true)};
+window.addEventListener("popstate",()=>window._renderRoute());
+document.getElementById("backbtn").onclick=()=>{
+ if(_routeDepth>0)history.back();
+ else document.getElementById("backbtn").hidden=true};
+const _crumbLogo=document.querySelector("#crumb .logo");
+if(_crumbLogo){_crumbLogo.style.cursor="pointer";_crumbLogo.title="Devon home";
+ _crumbLogo.setAttribute("role","button");_crumbLogo.setAttribute("tabindex","0");
+ _crumbLogo.onclick=()=>showPage("landing");
+ _crumbLogo.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showPage("landing")}}}
+window.addEventListener("pagehide",()=>{_saveScroll();
+ try{if(typeof inflight!=="undefined"&&(inflight||sendQueue.length))
+  localStorage.setItem("devon-away",JSON.stringify(
+   {chat:activeChat||"",t:Date.now(),
+    total:(lastState&&lastState.chat_total)||0,
+    lastTs:(lastState&&lastState.chat&&lastState.chat.length?
+     String(lastState.chat[lastState.chat.length-1].ts||
+      lastState.chat[lastState.chat.length-1].t||""):"")}));
+  else localStorage.removeItem("devon-away")}catch(e){}});
+// Completed-while-away: flag set on unload mid-reply; on the render
+// where the reply is present, mark it once and land at the bottom.
+const _showStateChatRoute=showStateChat;
+showStateChat=function(st,keepScroll,newMsgs){
+ _showStateChatRoute(st,keepScroll,newMsgs);
+ let away=null;try{away=JSON.parse(localStorage.getItem("devon-away")||"null")}catch(e){}
+ if(away&&(Date.now()-away.t>1800000||(away.chat&&activeChat&&away.chat!==activeChat))){
+  try{localStorage.removeItem("devon-away")}catch(e){}away=null}
+ if(away&&st&&Array.isArray(st.chat)&&st.chat.length){
+  const last=st.chat[st.chat.length-1];
+  const _landed=(typeof st.chat_total==="number"&&away.total&&st.chat_total>away.total)
+   ||(away.lastTs&&String(last.ts||last.t||"")!==away.lastTs)
+   ||(!away.total&&!away.lastTs);
+  if(last&&last.devon&&_landed&&!chatEl.querySelector(".awaymarker")){
+   const m=document.createElement("div");m.className="daydiv awaymarker";
+   m.textContent="✓ Completed while you were away — latest reply above";
+   chatEl.appendChild(m);
+   try{localStorage.removeItem("devon-away")}catch(e){}
+   pinChat()}}
+ if(window._bootRestorePending){window._bootRestorePending=false;
+  requestAnimationFrame(()=>{if(window._bootPinned||window._bootChatScroll===undefined)pinChat();
+   else{chatPinned=false;chatEl.scrollTop=window._bootChatScroll}})}};
+window._bootRestorePending=true;
+(function(){const r=hashRoute();let page=r.page==="home"?"office":r.page;
+ if(!Object.hasOwn(PAGES,page))page="landing";
+ if(!location.hash)history.replaceState({devonDepth:0,devonPage:page},"","#/"+page);
+ else if(!(history.state&&history.state.devonPage))
+  history.replaceState({devonDepth:_routeDepth,devonPage:page},"",location.hash);
+ _routeKey="";window._renderRoute()})();
 document.addEventListener("keydown",e=>{
  if(imeKey(e))return;
  const mod=e.ctrlKey||e.metaKey;
