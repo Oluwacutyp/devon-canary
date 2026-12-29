@@ -153,7 +153,7 @@ class BreakerV2(unittest.TestCase):
 
 class GlassfxV3Wired(unittest.TestCase):
     def test_action_dispatch_and_status(self):
-        self.assertIn("glassfx-v3", g.glassfx_status())
+        self.assertIn("glassfx-v4", g.glassfx_status())
         r = g.glassfx_action("plan_animation",
                              {"spec": {"kind": "glass", "label": "hi"}})
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
@@ -213,3 +213,69 @@ class BreakerFix1(unittest.TestCase):
         for s in ("Secret Santa party","password policy","tokens",
                   "Score: 3-2 final","Hello world"):
             self.assertTrue(g.split_text_plan(s)["ok"], s)
+
+
+class GlassfxV4(unittest.TestCase):
+    def test_status_v4(self):
+        self.assertIn("glassfx-v4", g.glassfx_status())
+        self.assertEqual(g.VERSION, "glassfx-v4")
+
+    def test_breaker_v4_secret_families(self):
+        F = "FakePass123!"
+        for s in ("пароль " + F, "κωδικός: " + F, "lozinka: " + F,
+                  "mật khẩu: " + F, "passwrod: " + F, "p@ssword: " + F,
+                  "p a s s w o r d: " + F, "drowssap: " + F,
+                  "password123", "passwordFake123", "apiKeyFake123",
+                  "otp1234", "pass123", "password must " + F,
+                  "password must/" + F, "secret santa " + F,
+                  F + " is a password", "3782 822463 10005",
+                  "card 4111111111111111", "123-45-6789",
+                  "DE89370400440532013000", "ana.fake@example.com",
+                  "BEGIN OPENSSH PRIVATE KEY", "code 123456",
+                  "1 2 3 4 5 6", "clave: " + F, "api.key: " + F,
+                  "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart"):
+            self.assertFalse(g.split_text_plan(s)["ok"], s)
+        mn = ("abandon ability able about above absent absorb abstract "
+              "absurd abuse access accident").split()
+        self.assertFalse(g.split_text_plan(" ".join(mn[:11]))["ok"])
+        self.assertFalse(g.split_text_plan(
+            ", ".join(w.capitalize() for w in mn))["ok"])
+        self.assertFalse(g.split_text_plan("hello " + " ".join(mn))["ok"])
+
+    def test_breaker_v4_legit(self):
+        for s in ("token of appreciation", "pass the salt please",
+                  "season pass holder benefits",
+                  "bearer token authentication guide",
+                  "tokens for the arcade", "pass is valid today",
+                  "hello world", "Devon in motion",
+                  "Password: must be 12+ characters",
+                  "the quick brown fox jumps over the lazy dog near "
+                  "the river bank today",
+                  "order 550e8400-e29b-41d4-a716-446655440000",
+                  "pneumonoultramicroscopicsilicovolcanoconiosis explained",
+                  "version 2.0.1 release notes", "www.example.com"):
+            self.assertTrue(g.split_text_plan(s)["ok"], s)
+
+    def test_dispatch_deep_scan_and_caps(self):
+        F = "FakePass123!"
+        self.assertFalse(g.plan_animation(
+            {"kind": "spring", "note": "password: " + F})["ok"])
+        self.assertFalse(g.glassfx_action(
+            "glass_surface", {"label": "ok", "evil": "password: " + F})["ok"])
+        self.assertFalse(g.glassfx_action("plan_animation\x00", {})["ok"])
+        self.assertFalse(g.easing_samples([0] * 1000)["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["i%d" % i for i in range(201)], "i0", "i1")["ok"])
+        self.assertTrue(g.glassfx_action("health", {})["ok"])
+
+    def test_dup_normalized_and_grapheme(self):
+        self.assertFalse(g.variant_plan(
+            {"Open": {"opacity": 1}, "open": {"opacity": 0}},
+            ["Open", "open"])["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["\u2764", "\u2764\ufe0f"], "\u2764", "\u2764\ufe0f")["ok"])
+        self.assertFalse(g.marquee_plan(["News", "news"])["ok"])
+        for text in ("क्ष", "각", "กำ", "لا",
+                     "\U0001f3f4\U000e0067\U000e0062\U000e0065"
+                     "\U000e006e\U000e0067\U000e007f"):
+            self.assertEqual(len(g.split_text_plan(text)["parts"]), 1, text)
