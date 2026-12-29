@@ -739,3 +739,78 @@ class Danikkk7(unittest.TestCase):
  def test_status_v6(self):
   self.assertIn("v6-case-prose-split-table",
                 app.browser_status()["extract_qa_memory"])
+class Danikkk8(unittest.TestCase):
+ def test_long_wrapped_array_numbered(self):
+  P="lantern cobalt marble willow falcon"
+  for s in [P+" cedar maple orchid tulip daisy lavender jasmine lilac violet",
+            P+" cedar maple orchid tulip daisy lavender jasmine lilac violet iris poppy marigold badger otter beaver moose bison buffalo camel",
+            "{"+P+"}","<"+P+">",
+            '["lantern", "cobalt", "marble", "willow", "falcon"]',
+            "('lantern', 'cobalt', 'marble', 'willow', 'falcon')",
+            "1. lantern 2. cobalt 3. marble 4. willow 5. falcon",
+            "lantern, cobalt, marble, willow, and falcon",
+            "lantern and cobalt and marble and willow"]:
+   self.assertNotIn("lantern",app._desplit_redact(s),s)
+ def test_separators_edges_markers_titlecase(self):
+  P="lantern cobalt marble willow falcon"
+  for s in ["lantern~cobalt~marble~willow~falcon",
+            "lantern=cobalt=marble=willow=falcon",
+            "lantern&cobalt&marble&willow&falcon",
+            "lantern\\cobalt\\marble\\willow\\falcon",
+            P+" today",P+" please","hello "+P,
+            "note the following: "+P,"do not forget "+P,
+            "my words "+P,"Lantern Cobalt Marble Willow"]:
+   self.assertNotIn("lantern",app._desplit_redact(s).lower(),s)
+ def test_guards_preserved(self):
+  for s in ["badger otter beaver moose bison buffalo camel llama alpaca donkey mule goat sheep",
+            "home product company support contact billing sales marketing engineering finance legal operations pricing",
+            "banana orange purple silver today",
+            "Annual Report Summary Overview",
+            "Quarterly Business Review Meeting",
+            "Product Launch Planning Session",
+            "the quick brown fox jumps over the lazy dog near the river bank today"]:
+   self.assertIn(s.split()[0],app._desplit_redact(s),s)
+ def test_status_v7(self):
+  self.assertIn("v7-long-wrapped-embedded",
+                app.browser_status()["extract_qa_memory"])
+class Danikkk8Breaker(unittest.TestCase):
+ def test_breaker_wrappers_separators(self):
+  P="lantern cobalt marble willow falcon"
+  for s in ["_"+P+"_","__"+P+"__","~~"+P+"~~","=="+P+"==",
+            "【"+P+"】","|"+P+"|","/"+P+"/","(1) "+P,"1: "+P,
+            "a. "+P,"– "+P,": "+P,
+            "lantern^cobalt^marble^willow^falcon",
+            "lantern -- cobalt -- marble -- willow -- falcon",
+            "lantern • cobalt • marble • willow • falcon",
+            "`lantern` `cobalt` `marble` `willow` `falcon`",
+            "**lantern** **cobalt** **marble** **willow** **falcon**",
+            "<b>"+P+"</b>","<span>"+P+"</span>",
+            '"lantern","cobalt","marble","willow","falcon"',
+            "lantern1 cobalt2 marble3 willow4 falcon5",
+            "l. lantern c. cobalt m. marble w. willow f. falcon"]:
+   self.assertNotIn("lantern",app._desplit_redact(s),s)
+ def test_breaker_labels_entities(self):
+  P="lantern cobalt marble willow falcon"
+  for s in ["secret — "+P,"Is "+P+" your password?",
+            P+" is my codeword",P+" is my key",
+            "backup="+P,"wifi="+P,"seed="+P,"FYI "+P,"ps: "+P,
+            P+" — do not share",P+" (keep safe)",
+            "lantern&nbsp;cobalt&nbsp;marble&nbsp;willow&nbsp;falcon",
+            "&#108;antern cobalt marble willow falcon",
+            "lantern the cobalt and marble of willow falcon",
+            "lantern cobalt lantern cobalt",
+            "LanternCobaltMarbleWillowFalcon",
+            "| lantern |\n| cobalt |\n| marble |\n| willow |\n| falcon |"]:
+   self.assertNotIn("lantern",app._desplit_redact(s).lower(),s)
+ def test_breaker_fp_guards(self):
+  for s in ["dogs cats birds fish horses",
+            "apples bananas cherries grapes melons",
+            "roses tulips daisies sunflowers lavender",
+            "gold silver copper bronze iron",
+            "doctor teacher engineer lawyer farmer",
+            "alpha beta gamma delta omega",
+            "one two three four five",
+            "mountain river ocean forest desert",
+            "name,age,city,country,language",
+            "North South East West Central"]:
+   self.assertIn(s.split()[0].strip(","),app._desplit_redact(s),s)
