@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v7")
+        self.assertEqual(r["version"], "stickman-v8")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -76,6 +76,26 @@ class Stickman(unittest.TestCase):
         r = stickman.director_packet({"topic": "how bees make honey in hives"})
         self.assertIn("nothing rendered", r["note"])
 
+
+class Breaker7(unittest.TestCase):
+    def test_breaker7(self):
+        for t in ("my cochlear implant programming settings is ZQX1",
+                  "my recognition phrase is ZQX1","my passwurd is ZQX1",
+                  "a story reads tskey-auth-k7x9m2p4q8r1s5t6v3w0y aloud",
+                  "a story reads 01234567 aloud",
+                  "please put it where my subscribers can see it",
+                  "use dua lipa levitating as the backing track",
+                  "porta cipher text cnggjmng tale"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("a stickman and the secret life of bees in a meadow",
+                  "a stickman explains passkey adoption for beginners",
+                  "a stickman counts 1234567890 grains of sand",
+                  "a stickman writes to toothfairy@example.com in a story"):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t)
+        self.assertFalse(stickman.director_packet(
+            {"topic":"my pass qzx","script":"word is ZQX1"})["ok"])
+        self.assertFalse(stickman.director_packet(
+            {"topic":"a cat","extra":[51.5007,-0.1246,35.0]})["ok"])
 
 if __name__ == "__main__":
     unittest.main()

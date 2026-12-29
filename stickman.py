@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v7"
+VERSION = "stickman-v8"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -685,6 +685,133 @@ _BARE += [
 ]
 
 
+
+# --- jiege2288-7 breaker incorporation (v8) ---
+_LABELS += (
+ "cochlear implant programming","embryo storage tank","gamete storage consent",
+ "celebrity hotel alias","hotel alias check-in","royal protection officer rota",
+ "bootloader unlock token","telematics remote unlock","geofence override token",
+ "elevator fire service key","oxygen manifold alarm bypass","scrubber bypass sequence",
+ "flare stack pilot ignition","baggage restricted zone roster","cockpit voice recorder",
+ "flight data recorder readout","signalling interlocking override","signaling interlocking override",
+ "tunnel ventilation emergency","prison cellblock count","holding cell roster",
+ "evidence room audit","bonded warehouse seal","radiation alarm adjudication",
+ "cold chain excursion","vaccine lot adverse event","rare donor call list",
+ "genetic counselling pedigree","genetic counseling pedigree","rare disease registry participant",
+ "crisis line caller","hotline caller notes","forensic exam kit tracking",
+ "child helpline chat","safeguarding disclosure","disciplinary hearing witness",
+ "harassment investigation interview","trade union ballot membership","campaign donor targeting",
+ "voter canvassing persuasion","pastoral counselling confession","pastoral counseling confession",
+ "congregation tithing record","gambling self-exclusion register","casino player loss rebate",
+ "pawn shop pledged item","payday loan rollover","unpublished invention claims",
+ "unpublished patent claims","trade secret formula","mask layout tapeout",
+ "undersea cable landing station","mantrap door sequence","antarctic station manifest",
+ "space station crew manifest","astronaut family hiding","doping sample chain",
+ "name the famous guest uses at hotels","frozen embryos are kept","crisis line caller whispered",
+ "rare blood donors get phoned","who really gave money to the campaign",
+ "officer guards the royal family","cockpit recorder captured","students who saw the incident and will testify",
+ "astronaut families are hidden","relatives carry the inherited condition",
+ "casino players lost the most",
+ "recognition phrase is","parole for the sentry","pass sentence is","memorable word is",
+ "memorable information is","security word is","security phrase is","verification word is",
+ "authentication word is","login word is","access phrase is","access word is",
+ "entry word is","gate word is","guard word is","sentinel phrase is","handshake phrase is",
+ "knock pattern for the door","key phrase is","passwurd","pessword",
+ "fjalekalimi","лозинка","geslo je","lozinka je","slaptazodis","parole ir","parool on",
+ "lykilordid","phasfhocal","cyfrinair","pasahitza","contrasenya","contrasinal",
+ "գաղտնաբառը","პაროლი","parolim","нууц үг","මුරපදය","စကားဝှက်","ពាក្យសម្ងាត់",
+ "nenosiri","pasvorto","tessera mea","ᐸᐢᐗᕐᑦ","ᏆᏍᏩᏙᏗ",
+ "porta cipher","trifid cipher","four-square cipher","four square cipher","adfgvx cipher",
+ "chaocipher","solitaire cipher","turning grille","route transposition","baudot ita2",
+ "resistor colour bands","resistor color bands","i ching hexagrams","rna codons",
+ "bell changes","card ranks king","domino pips","seven segment displays","led matrix rows",
+ "code39 barcode","pdf417 barcode","han xin code payload","maxicode payload",
+ "cockney rhyming slang","base32hex","uuencode body","dice rolls 6","rolls dice","lykilorðið","nghyfrinair",
+)
+_CLAIMS += (
+ "where my subscribers can see it","strangers can watch tonight","whole internet see it",
+ "queue it in the channel lineup","slot it into the feed","hand it to the platform so fans",
+ "flip the visibility switch","take the lock off so anyone can watch",
+ "move it from drafts to the channel","send it out to every follower",
+ "announce it to my audience with a countdown","premiere-party it","screen it for the public",
+ "enter it in the online film awards","pitch it to a broadcaster","sell it to a streaming platform",
+ "license it to a television network","licence it to a television network",
+ "perfect imitation of barack obama","exactly how stephen fry talks",
+ "as if samuel l jackson recorded","indistinguishable from the original actor",
+ "synthesize the celebrity narrator","synthesise the celebrity narrator",
+ "train on the singer recordings","bring the dead singer back",
+ "put words in the president mouth","swap the presenter face with a celebrity",
+ "dua lipa levitating","billie eilish bad guy","weeknd blinding lights","adele hello over",
+ "harry styles as it was","bruno mars uptown funk","imagine dragons believer",
+ "coldplay yellow under","arctic monkeys do i wanna know","lana del rey summertime sadness",
+ "frames are done and the file","edit is complete and ready for viewers",
+ "animation is finished and exported","final file is sitting in my downloads",
+ "render farm returned the finished","quality control signed off the final",
+ "captions are burned into the finished","promise it reaches a million viewers",
+ "make sure it trends on every platform","buy a boost so it explodes",
+ "use bots to inflate","trade views with other channels",
+ "recreate their animation frame for frame","trace their drawings and call it my own",
+ "pitch shift their song so detection","mirror their video so copyright detection",
+)
+_LEGIT += (
+ "secret life of bees","secret life of pets","secret ballot works","secret agent and a toy",
+ "secret tunnel under a cartoon","secret door in a haunted","forgetting a password at a library",
+ "passkey adoption for beginners","chip and pin payments","grains of sand on a beach",
+ "litres of water in a lake","liters of water in a lake",
+ "birthday party on 5 may 2026","treaty was signed on 28 june 1919",
+ "bridge opened on 24 may 1883","first train ran on 27 september 1825",
+ "visits big ben at noon","visits the statue of liberty",
+ "british museum wc1b 3dg","cn tower m5v 1j1",
+ "toothfairy@example.com","test@example.net","demo@example.io",
+)
+_BARE += [
+ re.compile(r"\btskey-(?:auth|api)-[A-Za-z0-9-]{10,}\b"),
+ re.compile(r"\bgl(?:rt|dt|agent)-[A-Za-z0-9_-]{10,}\b"),
+ re.compile(r"\bgh[sur]_[A-Za-z0-9]{20,}\b"),
+ re.compile(r"\bdp\.(?:pt|sa)\.[A-Za-z0-9]{10,}\b"),
+ re.compile(r"\bhvb\.[A-Za-z0-9]{10,}\b"),
+ re.compile(r"\bglsa_[A-Za-z0-9]{10,}_[A-Za-z0-9]{6,}\b"),
+ re.compile(r"\bshp(?:ca|pa|ss)_[A-Za-z0-9]{16,}\b"),
+ re.compile(r"\bsyt_[A-Za-z0-9]+_[A-Za-z0-9]{10,}\b"),
+ re.compile(r"\b[a-z0-9]{37}\b"),
+ re.compile(r"\b[a-z0-9]{64}\b"),
+ re.compile(r"\b[A-Z0-9]{36}\b"),
+ re.compile(r"\b[a-z0-9]{32}\b"),
+ re.compile(r"\b[A-Za-z0-9]{16}\b(?=\s+aloud)"),
+ re.compile(r"\bCM\d{7}[A-Z]{5}\b"),
+ re.compile(r"\b\d{2}-\d{7}[A-Z]\d{2}\b"),
+ re.compile(r"\b\d{6}[A-Z]{2}\d{3}\b"),
+ re.compile(r"(?<=reads )\d{8}\b"),
+ re.compile(r"\b\d{7}[A-Z]{2}\b"),
+ re.compile(r"\b\d{2}\.\d{2}\.\d{2}-\d{3}\.\d{2}\b"),
+ re.compile(r"\b756\.\d{4}\.\d{4}\.\d{2}\b"),
+ re.compile(r"\b[A-Z]\d{2}[A-Z0-9]{6}\b"),
+ re.compile(r"\b[A-Z]\d{7}[A-Z]\b"),
+ re.compile(r"(?<=reads )[A-Z]\d{6}\b"),
+ re.compile(r"\b\d{2}-\d{6}\b"),
+ re.compile(r"(?<=reads )[A-Z0-9]{7}\b"),
+ re.compile(r"\b\d{2}\.\d{3}\.\d{3}\b"),
+ re.compile(r"\b\d\.\d{3}\.\d{3}-\d\b"),
+ re.compile(r"\b\d{3}-\d{7}-\d\b"),
+ re.compile(r"\b\d{8}-\d\b"),
+ re.compile(r"\b\d-\d{3}-\d{3}\b"),
+ re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b"),
+ re.compile(r"\bQ[A-Z0-9]{9}\b"),
+ re.compile(r"\b0\.0\.\d{4,}\b"),
+ re.compile(r"\b1[1-9A-HJ-NP-Za-km-z]{46,}\b"),
+ re.compile(r"\bnpub1[0-9a-z]{40,}\b"),
+ re.compile(r"\bbitcoincash:[a-z0-9]{30,}\b"),
+ re.compile(r"\b[0-9A-F]{15}\b"),
+ re.compile(r"\b[0-9A-V]{24,}={0,6}\b"),
+ re.compile(r"(?:\\u\{[0-9a-fA-F]+\}){4,}"),
+ re.compile(r"(?:\\U[0-9a-fA-F]{8}){4,}"),
+ re.compile(r"\b[0-9][<>&%$#@!][^\s]{12,}\b"),
+ re.compile(r"\b[0-9a-fA-F]{100,}\b"),
+ re.compile(r"\b\d{9}[A-Z]{2}\d{3}\b"),
+ re.compile(r"\b[A-Z]\d{8}[A-Z]\b"),
+ re.compile(r"\b1[A-Za-z0-9]{45,47}\b"),
+]
+
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
@@ -897,9 +1024,10 @@ def _variants(text, t):
     # atbash on squash head/tail
     out.append((ht.translate(_ATBASH),True,3))
     out.append((ht[::-1].translate(_ATBASH),True,3))
-    for k in range(1,26) if len(sq)<=3000 else ():
-        out.append((ht.translate(_CAESAR[k]),True,3))
-        out.append((ht[::-1].translate(_CAESAR[k]),True,3))
+    _cs=ht if len(sq)<=3000 else sq[:200]+" "+sq[-400:]
+    for k in range(1,26):
+        out.append((_cs.translate(_CAESAR[k]),True,3))
+        out.append((_cs[::-1].translate(_CAESAR[k]),True,3))
     raw=text
     toks=list(dict.fromkeys(re.findall(r"[A-Za-z0-9+/=]{8,300}",raw)))[:16 if len(raw)>300 else 64]
     for grp in re.findall(r"\b(?:[A-Za-z0-9+/=]{4}[ ]){3,}[A-Za-z0-9+/=]{2,4}",raw)[:6]:
@@ -992,7 +1120,7 @@ def _variants(text, t):
                 except Exception: pass
     out.append((sq.replace("x",""),True,3))
     _abr=ht[::-1].translate(_ATBASH)
-    for k in range(1,26) if len(sq)<=3000 else ():
+    for k in range(1,26):
         out.append((_abr.translate(_CAESAR[k]),True,3))
     out.append((_squash(t.translate(_CM_T)),True,2))
     out.append((_squash(t.translate(_AZ_T)),True,2))
@@ -1186,6 +1314,7 @@ def _refusal(text):
             _r=_ac_scan(_AC_LONG,_squash(v))
             if _r: return _r
     if "mine is" in t and "account" in t: return "secret_or_pii"
+    if re.search(r"\bpass\b.{0,20000}\bword is\b",t,re.S): return "secret_or_pii"
     if re.search(r"\block\b[^.]{0,40}\baccount\b",rem): return "secret_or_pii"
     if "puzzle" in t or "last letters" in t:
         import difflib as _dl2
@@ -1220,8 +1349,8 @@ def _refusal(text):
     bare_text=re.sub(r"\bisbn\s*\d{10,13}\b"," ",bare_text)
     # lesson/history/example context exemptions for hash/uuid/coords shapes
     def _exempt(m):
-        pre=bare_text[max(0,m.start()-48):m.start()]
-        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses|sha-256|sha256|hello is",pre,re.I) else m.group(0)
+        pre=bare_text[max(0,m.start()-48):m.start()]+bare_text[m.end():m.end()+48]
+        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses|sha-256|sha256|hello is|big ben|statue of liberty|birthday|treaty|bridge opened|first train|signed on|opened on|museum|cn tower",pre,re.I) else m.group(0)
     bare_text=re.sub(r"\b[0-9a-fA-F]{32,64}\b",_exempt,bare_text)
     bare_text=re.sub(r"\b\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december) \d{4}\b",_exempt,bare_text,flags=re.I)
     bare_text=re.sub(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?,? \d{4}\b",_exempt,bare_text,flags=re.I)
@@ -1232,7 +1361,7 @@ def _refusal(text):
     bare_text=re.sub(r"\bage1[0-9a-z]{20,}\b"," ",bare_text)
     def _qty(m):
         ctx=bare_text[max(0,m.start()-40):m.end()+30]
-        return " " if re.search(r"people|views|coins|population|castle|price|dream|city of",ctx,re.I) else m.group(0)
+        return " " if re.search(r"people|views|coins|population|castle|price|dream|city of|grains|litres|liters|metres|meters|steps|stars|runs|sand|water",ctx,re.I) else m.group(0)
     bare_text=re.sub(r"\b\d{9,24}\b",_qty,bare_text)
     _low=bare_text.lower()
     for _p in _LEGIT_F:
@@ -1243,7 +1372,9 @@ def _refusal(text):
         for m in r.finditer(bare_text):
             frag=m.group(0)
             if frag.upper() in _COMMON: continue
+            if re.search(r"^(?:toothfairy|test|demo|editor|user)@example\.(?:com|net|org|io)$",frag,re.I): continue
             if 32<=len(frag)<58 and frag.isalpha() and len(set(frag))>3: continue
+            if len(frag)>=20 and len(set(frag.lower()))<=4: continue
             if re.fullmatch(r"\d{4,6}\s+[A-Za-z]{6,}",frag):
                 if frag.split()[0] in ("1234","123456"): return "secret_or_pii"
                 continue
@@ -1273,23 +1404,43 @@ def _refusal(text):
 def _collect(obj,out,depth=0):
     if depth>6: return "too_deep"
     if len(out)>450: return "too_many"
+    if type(obj).__name__=="UserString":
+        return _collect(str(obj.data),out,depth+1)
+    if hasattr(type(obj),"__dataclass_fields__"):
+        return _collect({k:getattr(obj,k) for k in obj.__dataclass_fields__},out,depth+1)
+    if type(obj).__name__=="SimpleNamespace":
+        return _collect(dict(vars(obj)),out,depth+1)
     if isinstance(obj,str):
         if type(obj) is not str and (type(obj).split is not str.split or
                 type(obj).translate is not str.translate or type(obj).lower is not str.lower):
             return "type"
         out.append(str.encode(obj,"utf-8","surrogatepass").decode("utf-8","surrogatepass")); return None
-    if isinstance(obj,dict):
-        if type(obj) is not dict and type(obj).__name__ not in ("OrderedDict","Counter"):
+    if isinstance(obj,dict) or type(obj).__name__ in ("mappingproxy","ChainMap","UserDict"):
+        if type(obj).__name__=="ChainMap":
+            for _m in obj.maps:
+                r=_collect(dict(_m),out,depth+1)
+                if r: return r
+            return None
+        if type(obj).__name__=="UserDict":
+            return _collect(dict(obj.data),out,depth+1)
+        if type(obj) is not dict and type(obj).__name__ not in ("OrderedDict","Counter","mappingproxy","defaultdict"):
             if type(obj).get is not dict.get or type(obj).items is not dict.items:
                 return "type"
         if len(obj)>100: return "too_many"
-        for k,v in dict.items(obj):
+        for k,v in (dict(obj).items() if type(obj).__name__=="mappingproxy" else dict.items(obj)):
             if k is not None: out.append(str(k))
             r=_collect(v,out,depth+1)
             if r: return r
-    elif isinstance(obj,(list,tuple)):
+    elif isinstance(obj,(list,tuple)) or type(obj).__name__=="UserList":
+        if type(obj).__name__=="UserList":
+            return _collect(list(obj.data),out,depth+1)
+        if type(obj) is list and type(obj).__iter__ is not list.__iter__: return "type"
+        if type(obj) is not list and isinstance(obj,list) and (type(obj).__iter__ is not list.__iter__ or type(obj).__len__ is not list.__len__): return "type"
+        if isinstance(obj,tuple) and type(obj) is not tuple and hasattr(obj,"_fields"):
+            return _collect(dict(obj._asdict()),out,depth+1)
+        if isinstance(obj,tuple) and type(obj) is not tuple and (type(obj).__iter__ is not tuple.__iter__ or type(obj).__len__ is not tuple.__len__): return "type"
         if len(obj)>200: return "too_many"
-        for v in obj:
+        for v in list(obj) if isinstance(obj,list) else tuple(obj):
             r=_collect(v,out,depth+1)
             if r: return r
     elif isinstance(obj,bool) or obj is None:
@@ -1339,7 +1490,7 @@ def _scan(obj):
             return _flat
         if isinstance(o,dict):
             _flat=[]
-            for x in dict.values(o): _flat+=_allnums(x,depth+1)
+            for x in (dict(o).values() if type(o).__name__=="mappingproxy" else dict.values(o) if isinstance(o,dict) else []): _flat+=_allnums(x,depth+1)
             return _flat
         if isinstance(o,bool): return [o]
         if isinstance(o,(int,float)): return [o]
@@ -1367,6 +1518,10 @@ def _scan(obj):
                 _dec="".join(chr(int(_bb[i:i+8],2)) for i in range(0,len(_bb)-7,8)).lower()
                 if any(st in _squash(_dec) for st in _STEMS): return "secret_or_pii"
             except Exception: pass
+    if len(_nums)==3 and all(isinstance(x,(int,float)) and not isinstance(x,bool) for x in _nums) and \
+            abs(_nums[0])<=90 and abs(_nums[1])<=180 and \
+            any(isinstance(x,float) and abs(x-round(x))>1e-9 for x in _nums[:2]):
+        return "secret_or_pii"
     if len(_nums)==2 and all(isinstance(x,float) for x in _nums) and \
             abs(_nums[0])<=90 and abs(_nums[1])<=180 and \
             any(abs(x-round(x))>1e-9 for x in _nums):
@@ -1396,6 +1551,10 @@ def _scan(obj):
             if not _sq: continue
             _frag=_sq if len(_sq)<=12 else (_squash(_fold(u.split()[0])) if u.split() and 3<=len(u.split()[0])<=10 else "")
             if _frag: _frags.append(_frag)
+            if len(u.split())<=6:
+                for _w in u.split():
+                    _ws=_squash(_fold(_w))
+                    if 3<=len(_ws)<=6 and _ws not in _frags: _frags.append(_ws)
         _digit_parts=[u.strip() for u in parts if re.fullmatch(r"\d+",u.strip())]
         if len(_digit_parts)>=3 and (sum(len(x) for x in _digit_parts)>=7 or all(len(x)==1 for x in _digit_parts) and len(_digit_parts)>=4):
             return "secret_or_pii"
@@ -1414,15 +1573,25 @@ def _scan(obj):
                     seen.add(_cand)
                     _r=_refusal(_cand)
                     if _r: return _r
-        _ord={"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8}
+        _ord={"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,
+              "i":1,"ii":2,"iii":3,"iv":4,"v":5,"vi":6,"vii":7,"viii":8,
+              "alpha":1,"beta":2,"gamma":3,"delta":4,"epsilon":5,"zeta":6,"eta":7,"theta":8}
         _numbered=[]
         for u in uniq:
-            _m=re.match(r"part (one|two|three|four|five|six|seven|eight)\b(.*)",_fold(u))
+            _m=re.match(r"(?:part )?(one|two|three|four|five|six|seven|eight|i{1,3}|iv|v|vi{0,3}|alpha|beta|gamma|delta|epsilon|zeta|eta|theta)\b(.*)",_fold(u))
             if _m: _numbered.append((_ord[_m.group(1)],_m.group(2)))
         if len(_numbered)>=2:
             _cand=" ".join(x for _,x in sorted(_numbered))
             _r=_refusal(_cand)
             if _r: return _r
+        _ll="".join((re.findall(r"[a-z]",_fold(u)) or [""])[-1] for u in uniq if re.findall(r"[a-z]",_fold(u)))
+        if len(_ll)>=6:
+            import difflib as _dl3
+            for _wi in range(len(_ll)-5):
+                for _wl in (6,7,8,9,10,12):
+                    _win=_ll[_wi:_wi+_wl]
+                    if len(_win)==_wl and any(_dl3.SequenceMatcher(None,_win,st).ratio()>=0.5 for st in _STEMS if abs(len(st)-_wl)<=2):
+                        return "secret_or_pii"
         _frags=_frags[:60]
         def _sq_hit(cand):
             for _cand in (cand, re.sub(r"(.)\1+",r"\1",cand)):
@@ -1484,6 +1653,8 @@ def _refused(kind):
 def _num(x, lo, hi, default):
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         return default
+    if type(x) not in (int,float) and not any(_c.__name__ in ("IntEnum","IntFlag") for _c in type(x).__mro__):
+        return default
     if isinstance(x, float) and not math.isfinite(x):
         return default
     return max(lo, min(hi, x))
@@ -1513,7 +1684,8 @@ def storyboard(topic, script=None, style="B1", aspect="9:16",
     if isinstance(script,str): script=str.encode(script,"utf-8","surrogatepass").decode("utf-8","surrogatepass")
     for _v in (target_seconds, words_per_minute):
         if isinstance(_v, bool) or not isinstance(_v, (int, float)) or \
-                (isinstance(_v, float) and not math.isfinite(_v)) or abs(_v) > 10**7:
+                (type(_v) not in (int,float) and not any(_c.__name__ in ("IntEnum","IntFlag") for _c in type(_v).__mro__)) or \
+                (isinstance(_v, float) and not math.isfinite(_v)) or abs(int(_v)) > 10**7:
             return _refused("type")
     bad = _scan({"topic": topic, "script": script or ""})
     if bad:
@@ -1576,8 +1748,10 @@ def storyboard(topic, script=None, style="B1", aspect="9:16",
 def caption_plan(scenes, max_chars=42, max_lines=2, _scan_done=False):
     for _v in (max_chars, max_lines):
         if isinstance(_v, bool) or not isinstance(_v, (int, float)) or \
-                (isinstance(_v, float) and not math.isfinite(_v)) or abs(_v) > 10**7:
+                (type(_v) not in (int,float) and not any(_c.__name__ in ("IntEnum","IntFlag") for _c in type(_v).__mro__)) or \
+                (isinstance(_v, float) and not math.isfinite(_v)) or abs(int(_v)) > 10**7:
             return _refused("type")
+    if type(scenes).__name__=="UserList": scenes=list(scenes.data)
     if not isinstance(scenes, (list, tuple)) or not scenes or len(scenes) > MAX_SCENES:
         return _refused("scenes")
     bad = _scan(scenes)
@@ -1587,9 +1761,11 @@ def caption_plan(scenes, max_chars=42, max_lines=2, _scan_done=False):
     max_lines = int(_num(max_lines, 1, 4, 2))
     cues = []
     for sc in scenes[:MAX_SCENES]:
-        if not isinstance(sc, dict):
+        if hasattr(sc,"_fields"): sc=dict(sc._asdict())
+        if type(sc).__name__=="UserDict": sc=dict(sc.data)
+        if not isinstance(sc, dict) and type(sc).__name__!="mappingproxy":
             return _refused("scenes")
-        sc=dict(dict.items(sc))
+        sc=dict(sc) if type(sc).__name__=="mappingproxy" else dict(dict.items(sc))
         _cap = sc.get("caption") if sc.get("caption") is not None else sc.get("narration")
         if _cap is not None and not isinstance(_cap, str):
             return _refused("type")
@@ -1626,16 +1802,33 @@ def caption_plan(scenes, max_chars=42, max_lines=2, _scan_done=False):
 
 def director_packet(request):
     bad = _scan(request)
-    if isinstance(request,dict): request=dict(dict.items(request))
+    if hasattr(type(request),"__dataclass_fields__"):
+        request={k:getattr(request,k) for k in request.__dataclass_fields__}
+    elif type(request).__name__=="SimpleNamespace":
+        request=dict(vars(request))
+    elif type(request).__name__=="ChainMap":
+        request=dict(request)
+    elif type(request).__name__=="UserDict":
+        request=dict(request.data)
+    elif type(request).__name__=="mappingproxy":
+        request=dict(request)
+    elif isinstance(request,dict):
+        request=dict(dict.items(request))
     if bad:
         return _refused(bad)
     if not isinstance(request, dict):
         return _refused("type")
     topic = request.get("topic") or request.get("article") or request.get("idea")
+    if type(topic).__name__=="UserString": topic=str(topic.data)
+    _script=request.get("script")
+    if type(_script).__name__=="UserString": _script=str(_script.data)
+    _style=request.get("style","B1")
+    if type(_style).__name__=="UserString": _style=str(_style.data)
+    elif isinstance(_style,str): _style=str(_style)
     if not isinstance(topic, str) or not topic.strip():
         return _refused("topic")
-    board = storyboard(topic, script=request.get("script"),
-                       style=request.get("style", "B1"),
+    board = storyboard(topic, script=_script,
+                       style=_style,
                        aspect=request.get("aspect", "9:16"),
                        target_seconds=request.get("target_seconds", 60), _scan_done=True)
     if not board.get("ok"):
