@@ -1250,9 +1250,10 @@ def _gemini_env_chat(messages, max_tokens):
                 break
     raise RuntimeError("gemini env ladder failed: " + ", ".join(errs))
 
-def groq_chat(me, msg, max_tokens=800):
+def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
     gw = brain_gateway()
-    facts = [_fact_text(f) for f in _fact_list(me)][:20]
+    facts = [] if isolated else [_fact_text(f)
+                                 for f in _fact_list(me)][:20]
     ident = {k: v for k, v in (me.get("identity") or {}).items()
              if not _secret_shaped(str(v))}
     tasks = [t["text"] for t in me.get("tasks", []) if not t.get("done")][:10]
@@ -1268,19 +1269,24 @@ def groq_chat(me, msg, max_tokens=800):
     # Agent Skills progressive disclosure + per-user context file:
     # only the matched skill body loads, never the whole catalog.
     try:
-        _matched = skill_match(me, msg)
+        _matched = None if isolated else skill_match(me, msg)
         if _matched:
             system += (" Loaded skill " + _matched[0]["name"] + ": "
                        + _matched[0]["body"][:1200])
-        _ctx = (_toolkit(me).get("context") or "").strip()
+        _ctx = "" if isolated else \
+            (_toolkit(me).get("context") or "").strip()
         if _ctx and not _secret_shaped(_ctx):
             system += " User context file: " + _ctx[:1200]
     except Exception:
         pass
-    history = [{"role": r, "content": clean_reply(c) if r == "assistant" else c}
-               for turn in me.get("chat", [])[-6:]
-               for r, c in (("user", turn.get("you", "")),
-                            ("assistant", turn.get("devon", ""))) if c]
+    # Planner/synthesis calls are isolated: prior chat (a logo, a tidy
+    # job, another door) must never contaminate this door's plan or
+    # leak its JSON shape into a different door's reply.
+    history = [] if isolated else [
+        {"role": r, "content": clean_reply(c) if r == "assistant" else c}
+        for turn in me.get("chat", [])[-6:]
+        for r, c in (("user", turn.get("you", "")),
+                     ("assistant", turn.get("devon", ""))) if c]
     messages = ([{"role": "system", "content": system}] + history
                 + [{"role": "user", "content": msg}])
     _effort = "medium" if max_tokens >= 1200 else "low"
@@ -1365,13 +1371,17 @@ def groq_chat(me, msg, max_tokens=800):
         # Every rung TPM-limited in the same minute is a wait, not a
         # failure: sleep out the shortest pool window once and walk
         # the ladder again instead of returning an honest partial.
-        if _pass == 0 and 0 < _tpm_wait <= 75:
+        if _pass == 0 and 0 < _tpm_wait <= 75 and not (
+                deadline and time.time() + _tpm_wait > deadline):
             attempts.append(f"TPM wait {round(_tpm_wait)}s")
             _time.sleep(_tpm_wait + 1)
             _tpm_wait = 0.0
             continue
         break
     if d is None:
+        if deadline and time.time() > deadline:
+            raise RuntimeError("brain deadline exceeded (timed out): "
+                               + ", ".join(attempts))
         try:
             reply = _gemini_env_chat(messages, max_tokens)
             _trace_event("model", "gemini env ladder",
@@ -1404,6 +1414,16 @@ def groq_chat(me, msg, max_tokens=800):
                  ms=(time.time() - _t0) * 1000)
     if not reply: raise RuntimeError("empty brain reply")
     return reply
+
+
+def _groq_isolated(me, prompt, max_tokens, deadline=None):
+    """Planner/synthesis brain call with no prior-chat contamination.
+    Falls back to the plain call shape for older stub seams."""
+    try:
+        return groq_chat(me, prompt, max_tokens=max_tokens,
+                         isolated=True, deadline=deadline)
+    except TypeError:
+        return groq_chat(me, prompt, max_tokens=max_tokens)
 
 
 # --- BYOK: per-user API key vault (owner 2026-12-28) -------------------
@@ -1699,23 +1719,140 @@ def _dejson(s):
     if out: return " — ".join(out[:2])
     t = re.sub(r'"[a-z_]+"\s*:', " ", t)
     return re.sub(r'[{}\[\]"]', " ", t)
+_INTERNAL_JSON_KEYS = re.compile(
+    r'"(?:error|choices|goal|steps|next_actions|summary|detail|risks|'
+    r'done_already|deliverable|door|receipt|gateway|validator|tool|'
+    r'model|usage|status|code|type|message)"\s*:')
+def _strip_internal_json(t):
+    """Remove balanced JSON objects carrying internal/gateway keys,
+    wherever they sit in the text (cross-door leak shape)."""
+    out, i, n = [], 0, len(t)
+    while i < n:
+        if t[i] != "{":
+            out.append(t[i]); i += 1; continue
+        depth, in_str, esc, j = 0, False, False, i
+        while j < n:
+            ch = t[j]
+            if in_str:
+                if esc: esc = False
+                elif ch == "\\": esc = True
+                elif ch == '"': in_str = False
+            elif ch == '"': in_str = True
+            elif ch == "{": depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0: break
+            j += 1
+        blob = t[i:j + 1] if j < n else t[i:]
+        if _INTERNAL_JSON_KEYS.search(blob) or _JSONISH.search(blob):
+            i = (j + 1) if j < n else n
+            continue
+        out.append(blob); i = (j + 1) if j < n else n
+    return "".join(out)
+# Facet vocabulary is internal organ language. It is never user-facing
+# unless the user themselves used the word in this message.
+_FACET_STEMS = (
+    "bursar", "honorari", "lineage", "heel", "posture", "methodolog",
+    "instep", "tempo", "retainer", "paradigm", "ankle", "cadence",
+    "dividend", "epistemolog", "calf", "rhythm", "pension", "ontolog",
+    "thigh", "annuit", "hermeneutic", "wrist", "season", "endowment",
+    "axiolog", "forearm", "chapter", "bequest", "teleolog", "bicep",
+    "interval", "inheritance", "cosmolog", "tricep", "stride",
+    "gratuit", "linguistic", "momentum", "neck", "subsid", "semiotic",
+    "shoulder", "allowance", "rhetoric", "elbow", "velocity",
+    "commission", "heuristic", "trajectory", "waist", "wage",
+    "sampling", "orientation", "severance", "citation", "stance",
+    "chest", "refund", "taxonomy", "compass", "ribcage", "cashback",
+    "ethnograph", "waypoint", "pelvis", "perquisite", "pragmatic",
+    "threshold", "sternum", "remittance", "philolog", "crossroads",
+    "clavicle", "escrow", "lexicograph", "pilgrimage", "scapula",
+    "bount", "cartograph", "odyssey", "humerus", "deposit", "herald",
+    "sojourn", "ulna", "tariff", "numismatic", "sabbatical", "fibula",
+    "levy", "levies", "sigillograph", "retreat", "tibia", "surcharge",
+    "vexillolog", "furlough", "femur", "premium", "genealog",
+    "respite", "patella", "emolument", "palaeograph", "interlude",
+    "coccyx", "payout", "epigraph", "hiatus", "metacarpal",
+    "disbursement", "codicolog", "excursion", "metatarsal",
+    "allotment", "onomastic", "jaunt", "phalanx", "subvention",
+    "prosopograph", "getaway", "navicular", "tithe", "ichthyolog",
+    "outing", "calcaneus", "prebend", "herpetolog", "ramble", "talus",
+    "horizon", "pace", "hip")
+_FACET_PLAIN = {"bursaries": "grants", "bursary": "grant",
+                "honoraria": "payments", "honorarium": "payment",
+                "epistemology": "way of knowing",
+                "hermeneutics": "interpretation",
+                "ontology": "view of things", "facet": "part",
+                "facets": "parts"}
+def _facet_plausible(low):
+    """Cheap gate before the facet organ: short facet-shaped commands
+    only. Long jobs and plain chat never compile its giant patterns
+    (that compile was the stress timeout) and never get facet replies."""
+    t = str(low or "").strip()
+    if re.fullmatch(r"(never|confirm) received( bursary)?|"
+                    r"never clear \w+|forget (everything|heel|"
+                    r"received bursary \w+)", t):
+        return True
+    if not any(stem in t for stem in _FACET_STEMS):
+        return False
+    words = len(t.split())
+    if words <= 12:
+        return True
+    return words <= 16 and bool(re.match(
+        r"(never|confirm|forget|drop|clear|received|log|add|my|what)\b",
+        t))
+def _plainify(text, msg=""):
+    """Plain-language gate: facet jargon and internal terms the user
+    did not ask about never reach the bubble."""
+    t = str(text or "")
+    low_msg = str(msg or "").lower()
+    plain_asked = bool(re.search(
+        r"plain (language|english|words)|simple (language|words)|"
+        r"no jargon|eli5|explain.*simply", low_msg))
+    kept = []
+    for sent in re.split(r"(?<=[.!?])\s+", t):
+        low = sent.lower()
+        hits = [stem for stem in _FACET_STEMS
+                if stem in low and stem not in low_msg]
+        internal = bool(re.search(
+            r"gateway|planner-repaired|deterministic-fallback|"
+            r"validator|evidence_detail|groq\.brain|devon\.door|"
+            r"server_error", low))
+        if internal or len(hits) >= 2:
+            continue
+        for word, plain in _FACET_PLAIN.items():
+            if word not in low_msg:
+                sent = re.sub(r"\b" + word + r"\b", plain, sent,
+                              flags=re.I)
+        kept.append(sent)
+    t = " ".join(kept).strip()
+    if plain_asked:
+        t = re.sub(r"(?m)^#{1,6}\s*", "", t)
+        t = t.replace("**", "").replace("`", "")
+    return t or "Done — tap Thinking for the steps."
 def clean_reply(text):
     """Strip internals from anything shown to the user."""
     t = str(text or "")
     t = re.sub(r"(?is)<think>.*?</think>", "", t)
     t = re.sub(r"(?is)<think>.*$", "", t)
     t = re.sub(r"(?is)```(?:json)?\s*\{.*?```", "", t)
+    t = _strip_internal_json(t)
     lines = []
     for line in t.splitlines():
         low = line.strip().lower()
         if low.startswith(("tool:", "validator repairs")): continue
         if re.match(r"receipt\s*#", low): continue
         if "· door:" in low and "saved to your home" in low: continue
+        if re.search(r"gateway|server_error", low) and \
+                re.search(r"error|failed|down|502|503|timeout", low):
+            continue
         if _JSONISH.search(line):
             line = _dejson(line)
             if len(line.strip()) < 3: continue
+        if re.fullmatch(r"[\{\}\[\],:\"\s]+", line.strip()):
+            continue
         lines.append(line)
     t = "\n".join(lines)
+    t = re.sub(r"[ \t]{2,}", " ", t)
     t = re.sub(r"\n{3,}", "\n\n", t).strip()
     return t or "Done — tap Thinking for the steps."
 def spoken_text(text):
@@ -4147,7 +4284,7 @@ HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. 
  "• Artifacts panel: every finished job is saved there — pin, rename, download.\n"
  "• Settings panel: profile, theme, reply style, voice, export my data, recovery code.")
 DOORS = {
- "day":      {"label":"🌅 Do my day", "deliver":"a timed sequence for today/tomorrow: now, next, later, tonight; protect one deep-work block and one rest block"},
+ "day":      {"label":"🌅 Do my day", "deliver":"a timed sequence for today/tomorrow: now, next, later, tonight; protect one deep work block and one rest block"},
  "life":     {"label":"🧩 Life ops", "deliver":"one finished brief: what matters today, errands/reminders sorted, weather-aware moves, nothing left dangling"},
  "research": {"label":"🔎 Research desk", "deliver":"a sourced mini-brief: what the evidence says, where sources agree/disagree, what is still unknown, a decision or next probe; cite source names inline, never invent a source"},
  "money":    {"label":"💰 Money desk", "deliver":"a money plan with real arithmetic shown: goal, gap, per-day/per-week amount needed, what to cut or claim first; wallet figures are in-app Devon coins, say so; no financial-advice guarantees"},
@@ -4156,16 +4293,42 @@ DOORS = {
  "repo":     {"label":"🛠 Repo rescue", "deliver":"a sequenced ship plan from the GitHub evidence: fix order, what to ship first, risks, next 3 actions"},
  "memory":   {"label":"🧠 Memory vault", "deliver":"a memory audit: what Devon knows, what changed, gaps worth teaching, and one thing to forget or correct; only from stored memory evidence"},
 }
+_DOOR_PREFIXES = (
+    ("day", r"do my day|day"), ("life", r"life ops|life"),
+    ("research", r"research desk|research"),
+    ("money", r"money desk|money"),
+    ("health", r"health & study|health and study|health"),
+    ("create", r"create studio|create"),
+    ("repo", r"repo rescue|repo"), ("memory", r"memory vault|memory"))
+def _explicit_door(msg):
+    """The door the user named first, exactly. A keyword later in the
+    sentence (logo, research, budget) never steals an explicit door,
+    and prior chat context never overrides it."""
+    t = re.sub(r"^[^a-z]+", "", str(msg or "").lower().strip())
+    for key, pat in _DOOR_PREFIXES:
+        for alt in pat.split("|"):
+            if re.match(re.escape(alt) + r"\s*[:\-—]", t):
+                return key
+            # Multi-word door names are explicit on their own; a
+            # bare single word ("research lineage…", "money is
+            # tight") is not a door command without the colon.
+            if (" " in alt or "&" in alt) and \
+                    re.match(re.escape(alt) + r"\b", t):
+                return key
+    return None
 def classify_door(msg):
-    low=msg.lower()
-    for key,pat in (("research",r"research desk|research|investigate|compare|deep dive|what is the evidence"),
-                    ("money",r"money desk|budget|save up|saving|spend|afford|money plan|₦|naira"),
-                    ("health",r"health & study|health:|health|study|exam|fitness|workout|sleep|revision|learn .+ in"),
-                    ("create",r"create studio|create:|write (a|me)|poem|content|post ideas|caption|video idea|write a post|creator"),
+    door = _explicit_door(msg)
+    if door: return door
+    low = str(msg or "").lower()
+    for key,pat in (("life",r"\btidy\b|organise|organize|clean up my (notes|tasks|reminders)|errands|life admin|handle this messy"),
+                    ("research",r"research desk|\bresearch\b|investigate|deep dive|what is the evidence"),
+                    ("money",r"money desk|budget|save up|save \d|savings|saving|spend|afford|money plan|₦|naira"),
+                    ("health",r"health & study|\bhealth\b|study|exam|fitness|workout|sleep|revision"),
+                    ("create",r"create studio|write (a|me)|poem|content|post ideas|caption|video idea|write a post|creator|\blogo\b"),
                     ("memory",r"memory vault|memory audit|audit what you know"),
                     ("repo",r"repo rescue|repos|github|open issues|ship plan|pull request"),
-                    ("life",r"life ops|brief me|errands|life admin|handle this messy"),
-                    ("day",r"do my day|plan my|my tomorrow|my day|schedule")):
+                    ("life",r"life ops|brief me"),
+                    ("day",r"do my day|plan my|my tomorrow|my day|schedule|tomorrow")):
         if re.search(pat,low): return key
     return "day"
 # --- Research system: 9 real-use workflows ------------------------------
@@ -5133,7 +5296,7 @@ def _fetch_page_source(row, topic):
         row["text"] = (row.get("text", "") + "\n" + row["snippet"]).strip()
     return row
 
-def _research_collect(topic, workflow=None):
+def _research_collect(topic, workflow=None, deadline=None):
     """Multi-source search + full-page fetch. Returns (sources, engines).
     Raises only if every engine failed — caller names it blocked."""
     workflow = workflow or _research_classify(topic)
@@ -5177,38 +5340,38 @@ def _research_collect(topic, workflow=None):
         jobs.append(("news", lambda q, _ng=bool(ng):
                      _search_news(q, "NG" if _ng else "US"), queries[1]))
     rows, engines, errors = [], [], []
-    with _TPool(max_workers=6) as pool:
-        futs = {pool.submit(fn, q): name for name, fn, q in jobs}
-        for fut, name in futs.items():
-            try:
-                got = fut.result(timeout=30)
-                if got:
-                    rows += got
-                    if name not in engines: engines.append(name)
-            except Exception as e:
-                errors.append(f"{name}:{type(e).__name__}")
+    _dl = deadline or (time.time() + 25)
+    def _drain(jobs_):
+        # One shared deadline for the whole phase: a slow engine can
+        # never stretch the job past its budget one future at a time.
+        with _TPool(max_workers=6) as pool:
+            futs = {pool.submit(fn, q): name for name, fn, q in jobs_}
+            for fut, name in futs.items():
+                left = _dl - time.time()
+                if left <= 0:
+                    errors.append(name + ":timeout"); continue
+                try:
+                    got = fut.result(timeout=left)
+                    if got:
+                        rows.extend(got)
+                        if name not in engines: engines.append(name)
+                except Exception as e:
+                    errors.append(f"{name}:{type(e).__name__}")
+    _drain(jobs)
     if not rows:
         raise RuntimeError("all research sources failed ("
                            + ", ".join(errors[:5]) + ")")
     rows = [r for r in rows if _research_relevant(r, topic)]
-    if len(rows) < 6 and len(queries) > 2:
+    if len(rows) < 6 and len(queries) > 2 and time.time() < _dl - 3:
         # Thin first round: spend the remaining expanded queries
         # before settling for a two-source report.
         extra = []
         for q in queries[2:5]:
             extra.append(("web", _search_web, q))
             extra.append(("bing", _search_bing, q))
-        with _TPool(max_workers=6) as pool:
-            futs = {pool.submit(fn, q): name for name, fn, q in extra}
-            for fut, name in futs.items():
-                try:
-                    got = fut.result(timeout=30)
-                    if got:
-                        rows += [r for r in got
-                                 if _research_relevant(r, topic)]
-                        if name not in engines: engines.append(name)
-                except Exception as e:
-                    errors.append(f"{name}2:{type(e).__name__}")
+        _drain([(n, (lambda fn: lambda q: [r for r in fn(q)
+                    if _research_relevant(r, topic)])(fn), q)
+                for n, fn, q in extra])
     if not rows:
         raise RuntimeError(
             "sources returned but none were relevant to the topic "
@@ -5219,9 +5382,18 @@ def _research_collect(topic, workflow=None):
         rows = [r for r in rows if not _junk.search(r.get("title", ""))] or rows
     ranked = _research_diverse(
         _research_rank(_research_dedupe(rows), topic), 10)
+    fetched = []
     with _TPool(max_workers=6) as pool:
-        fetched = list(pool.map(lambda r: _fetch_page_source(r, topic),
-                                ranked))
+        futs = [pool.submit(_fetch_page_source, r, topic)
+                for r in ranked]
+        for fut in futs:
+            left = max(0.5, _dl + 8 - time.time())
+            try:
+                fetched.append(fut.result(timeout=left))
+            except Exception:
+                break  # partial pages beat a timed-out job
+    if not fetched:
+        fetched = ranked
     usable = [r for r in fetched
               if len(str(r.get("text", "")).strip()) >= 120]
     if len(usable) < 3:
@@ -7291,11 +7463,14 @@ def _research_watch(me, row, cadence="weekly", active=True):
     return row
 
 def _research_synthesize(me, topic, sources, workflow=None,
-                         intake=None):
+                         intake=None, deadline=None):
     """Brain synthesis with quality gate + one repair retry.
     Returns (report, ok, reasons)."""
     report, reasons = "", ["brain not called"]
     for attempt in range(4):
+        if deadline and time.time() > deadline - 2:
+            reasons = ["research timed out before synthesis finished"]
+            break
         if attempt and len(report) > 400:
             # Repair the draft, don't rewrite from the evidence pack:
             # full rewrites re-fail differently each time and re-burn
@@ -7320,12 +7495,13 @@ def _research_synthesize(me, topic, sources, workflow=None,
                 + "\n".join(f"[{x['id']}] {x['title']}"
                              for x in sources)
                 + "\n\nDRAFT:\n" + draft[:7000])
-            raw = groq_chat(me, prompt, max_tokens=2400)
+            raw = _groq_isolated(me, prompt, 2400, deadline)
         else:
-            raw = groq_chat(me, _research_prompt(
-                topic, sources, reasons if attempt else None,
-                workflow=workflow, intake=intake),
-                max_tokens=2400)  # 900-char pack fits Groq TPM; ladder below
+            raw = _groq_isolated(
+                me, _research_prompt(
+                    topic, sources, reasons if attempt else None,
+                    workflow=workflow, intake=intake),
+                2400, deadline)  # 900-char pack fits Groq TPM
         report = re.sub(r"[\u2010-\u2015]", "-",
                         re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
                                str(raw or ""))).strip()
@@ -7414,13 +7590,23 @@ def research_job(me, msg, is_owner):
                  + f"- {example}\n"
                  + "- Research templates\n"
                  + "- My research library")
+        saved = _save_artifact(
+            me, "Research intake: " + topic[:60], reply,
+            kind="research-intake",
+            summary="Clarifying questions before research runs")
         job = {"t": _stamp(), "door": "research", "job": msg[:200],
                "status": "intake", "workflow": workflow,
                "follow_up": qs[:3], "blocked": [], "steps": [],
+               "artifact_id": saved.get("id", ""),
                "summary": "Clarifying intake before research runs",
                "thinking": "Intake: ask was too vague to research "
                            "honestly; clarifying questions asked, "
                            "no sources burned, no findings claimed."}
+        job["receipt"] = hashlib.sha256(json.dumps(
+            job, sort_keys=True, default=str).encode()
+            ).hexdigest()[:16]
+        me.setdefault("jobs", []).append(job)
+        me["jobs"] = me["jobs"][-20:]
         return reply, "devon.door.research+intake", job
     me["research_pending"] = None
     loc, tzn = _local_now(me)
@@ -7428,17 +7614,38 @@ def research_job(me, msg, is_owner):
     steps, blocked = [], []
     sources, engines = [], []
     t0 = time.time()
+    # Whole-job budget: collect gets the first slice, synthesis the
+    # rest, and an honest partial brief is saved inside the budget
+    # instead of the client timing out with no brief at all.
+    _budget = float(globals().get("RESEARCH_BUDGET_S") or 45)
+    _deadline = t0 + _budget
+    _timed_out = False
     try:
+        _collect_dl = t0 + max(1.0, _budget * 0.45)
+        def _collect():
+            try:
+                return _research_collect(topic, workflow,
+                                         deadline=_collect_dl)
+            except TypeError:
+                return _research_collect(topic)
+        _pool = _TPool(max_workers=1)
         try:
-            sources, engines = _research_collect(topic, workflow)
-        except TypeError:
-            sources, engines = _research_collect(topic)
+            sources, engines = _pool.submit(_collect).result(
+                timeout=max(0.5, _collect_dl - time.time()))
+        except Exception as _ce:
+            _timed_out = True
+            raise TimeoutError(
+                "research collect timed out") from _ce
+        finally:
+            _pool.shutdown(wait=False)
         steps.append("✓ research.sources")
         _trace_event("tool", "research.sources",
                      f"{len(sources)} sources via {', '.join(engines)}",
                      ms=(time.time() - t0) * 1000)
     except Exception as e:
         blocked.append("research.sources")
+        _timed_out = time.time() >= _deadline - 1 or \
+            "timeout" in str(e).lower()
         steps.append(f"✗ research.sources blocked: {type(e).__name__}")
         _trace_event("tool", "research.sources",
                      f"blocked: {type(e).__name__}: {e}",
@@ -7449,7 +7656,8 @@ def research_job(me, msg, is_owner):
     if sources:
         try:
             report, gate_ok, gate_reasons = _research_synthesize(
-                me, topic, sources, workflow=workflow, intake=intake)
+                me, topic, sources, workflow=workflow, intake=intake,
+                deadline=_deadline)
             steps.append("✓ research.synthesis" if gate_ok
                          else "↻ research.synthesis (gate rejected draft)")
         except Exception as e:
@@ -7487,10 +7695,17 @@ def research_job(me, msg, is_owner):
                       f"{_research_redact(s['text'][:900])}"
                       for s in sources))
     if not sources:
-        report = ("# Research did not run\n\n## Executive summary\n"
-                  "Every research source was blocked, so no findings "
-                  "are claimed. Re-run when sources are reachable.\n\n"
-                  "## Follow-up questions\n- Re-run this research?\n")
+        report = ("# Research brief (partial): " + topic +
+                  "\n\n## Executive summary\n"
+                  + ("Research timed out inside its time budget, so "
+                     if _timed_out else
+                     "Every research source was blocked, so ")
+                  + "no findings are claimed. This partial brief is "
+                    "saved honestly instead of leaving you with "
+                    "nothing; re-run for the full report.\n\n"
+                    "## Findings\n- None claimed yet.\n\n"
+                    "## Follow-up questions\n"
+                    "- Re-run this research?\n")
     if not gate_ok:
         report = _research_finish_report(report, sources, workflow,
                                          intake, False)
@@ -7602,8 +7817,11 @@ def research_job(me, msg, is_owner):
                                "- My research library",
                                "- Research templates"]))
     else:
-        reply = ("Blocked — research sources did not run, so no "
-                 "findings are claimed. " + summary_sec
+        reply = (("Partial — research timed out, so I saved an "
+                  "honest partial brief and no findings are "
+                  "claimed. " if _timed_out else
+                  "Blocked — research sources did not run, so no "
+                  "findings are claimed. ") + summary_sec
                  + "\n\nWhat would you like to do next?\n"
                  + "\n".join(["- Rerun my last research",
                                "- Research templates",
@@ -8425,7 +8643,7 @@ def general_job(me, msg, is_owner):
     _trace_since = len(_trace_events())
     started = _stamp(); job_id = secrets.token_hex(8)
     try:
-        raw = groq_chat(me, prompt, max_tokens=1200)
+        raw = _groq_isolated(me, prompt, 1200)
         blob = raw[raw.find("{"):raw.rfind("}") + 1]
         plan = json.loads(blob)
         if not isinstance(plan, dict) or not isinstance(
@@ -8553,6 +8771,225 @@ def general_job(me, msg, is_owner):
     me.setdefault("jobs", []).append(artifact); me["jobs"] = me["jobs"][-20:]
     return summary, "devon.general+" + brain, artifact
 
+def _door_fallback_plan(door, msg, evidence, me, loc, steps):
+    """Real door deliverable without the brain: timed day, money
+    arithmetic, sorted life ops, study blocks, creation pack, ship
+    plan, memory audit. Never 'Review <evidence>' scaffolding."""
+    tasks = [t["text"] for t in me.get("tasks", []) if not t.get("done")]
+    rems = [r["text"] for r in me.get("reminders", [])[-5:]]
+    weather = str(evidence.get("weather") or "")
+    news = str(evidence.get("news") or "")
+    tomorrow = (loc + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    today = loc.strftime("%Y-%m-%d")
+    first = tasks[0] if tasks else "your most important open item"
+    if door == "day":
+        summary = ("Your day is sequenced — now, next, later and "
+                   "tonight, with one deep work block and one rest "
+                   "block protected.")
+        body = ("# Your day plan\n\n"
+                f"## Now\n- Start with {first}. Clear the smallest "
+                "blocker first, then commit to the main task.\n"
+                + (f"- Weather: {weather}\n" if weather else "")
+                + "\n## Next — deep work\n- 90-minute deep work "
+                  "block on the hardest thing, phone away, one "
+                  "outcome written down before you start.\n"
+                  "\n## Later\n"
+                + ("".join(f"- {t}\n" for t in tasks[1:5])
+                   or "- Errands and messages in one batch.\n")
+                + ("".join(f"- Reminder: {r}\n" for r in rems))
+                + (f"- News check: {news[:160]}\n" if news else "")
+                + "\n## Tonight — rest\n- Wind down, lay out "
+                  "tomorrow's first move, protect sleep. Rest is "
+                  "part of the plan, not a reward for finishing.\n")
+        plan_steps = [
+            {"title": f"Now: start {first}", "due": today,
+             "detail": "Smallest blocker first"},
+            {"title": "Next: 90-minute deep work block",
+             "due": today, "detail": "One outcome, phone away"},
+            {"title": "Later: batch errands and messages",
+             "due": today, "detail": "One pass, nothing dangling"},
+            {"title": "Tonight: rest and wind down", "due": today,
+             "detail": "Lay out tomorrow's first move"}]
+        nxt = plan_steps[:3]
+    elif door == "health":
+        summary = ("A realistic study day: three focused blocks with "
+                   "breaks, movement that fits the day, and a "
+                   "wind-down. General wellness only, no diagnosis.")
+        body = ("# Health & study day\n\n"
+                "## Study blocks\n- Block 1: 50 minutes study, "
+                "10 minutes break.\n- Block 2: 50 minutes study, "
+                "10 minutes break.\n- Block 3: 40 minutes review "
+                "of what stuck, notes in your own words.\n\n"
+                "## Movement\n- 20-30 minutes walking or light "
+                "exercise"
+                + (f" (weather: {weather})" if weather else "")
+                + ".\n\n## Wind-down\n- Screens down an hour "
+                  "before sleep, tomorrow's first study topic "
+                  "written down. General wellness only — not "
+                  "medical advice or a diagnosis.\n")
+        plan_steps = [
+            {"title": "Study block 1 (50 min) + break", "due": today,
+             "detail": "Hardest topic first"},
+            {"title": "Movement 20-30 minutes", "due": today,
+             "detail": "Walk or light exercise"},
+            {"title": "Study block 2 (50 min) + break", "due": today,
+             "detail": "Practice, not re-reading"},
+            {"title": "Wind down and protect sleep", "due": today,
+             "detail": "Screens down an hour before bed"}]
+        nxt = plan_steps[:3]
+    elif door == "money":
+        amt_m = re.search(r"(?:₦|NGN|\$)?\s*([\d,]+(?:\.\d+)?)"
+                          r"\s*(k|m|million)?", msg, re.I)
+        amount = 0
+        if amt_m:
+            amount = float(amt_m.group(1).replace(",", ""))
+            mult = (amt_m.group(2) or "").lower()
+            if mult == "k": amount *= 1_000
+            elif mult in ("m", "million"): amount *= 1_000_000
+            if amount < 100: amount = 0
+        days_m = re.search(r"(\d+)\s*(days?|weeks?|months?)", msg,
+                           re.I)
+        days = 30
+        if days_m:
+            days = int(days_m.group(1)) * {
+                "day": 1, "days": 1, "week": 7, "weeks": 7,
+                "month": 30, "months": 30}[days_m.group(2).lower()]
+        wallet = (me.get("wallet") or {}).get("balance", 0)
+        if amount:
+            per_day = amount / max(1, days)
+            per_week = per_day * 7
+            summary = (f"Save {per_day:,.0f} a day for {days} days "
+                       f"to reach {amount:,.0f} — that is "
+                       f"{per_week:,.0f} a week.")
+            arith = (f"- Goal: {amount:,.0f} in {days} days\n"
+                     f"- Per day: {amount:,.0f} ÷ {days} = "
+                     f"{per_day:,.0f}\n"
+                     f"- Per week: {per_day:,.0f} × 7 = "
+                     f"{per_week:,.0f}\n")
+        else:
+            summary = ("Your money plan is set up — name the goal "
+                       "amount and deadline and the per-day number "
+                       "falls straight out.")
+            arith = ("- Per day = goal ÷ days left (for example "
+                     "90,000 ÷ 30 = 3,000 a day)\n")
+        body = ("# Money plan\n\n## The arithmetic\n" + arith
+                + f"- Wallet: 🪙 {wallet:,} Devon coins (in-app "
+                  "coins, not cash)\n\n## First moves\n"
+                  "- Move today's amount aside first, before "
+                  "spending starts.\n- Cut or pause one recurring "
+                  "spend this week and redirect it.\n- Check the "
+                  "running total every evening; a missed day is "
+                  "spread over the days left, never doubled in "
+                  "panic. No financial-advice guarantees.\n")
+        plan_steps = [
+            {"title": "Move today's saving aside first",
+             "due": today, "detail": summary},
+            {"title": "Pause one recurring spend this week",
+             "due": tomorrow, "detail": "Redirect it to the goal"},
+            {"title": "Evening total check", "due": today,
+             "detail": "Spread any miss over the days left"}]
+        nxt = plan_steps
+    elif door == "life":
+        summary = ("Life ops sorted: what matters today first, "
+                   "errands and reminders in one pass, nothing "
+                   "left dangling.")
+        body = ("# Life ops brief\n\n## What matters today\n"
+                + ("".join(f"- {t}\n" for t in tasks[:6])
+                   or "- No open tasks held.\n")
+                + "\n## Reminders\n"
+                + ("".join(f"- {r}\n" for r in rems)
+                   or "- No reminders held.\n")
+                + (f"\n## Weather\n- {weather}\n" if weather
+                   else "")
+                + (f"\n## News\n- {news[:200]}\n" if news else "")
+                + "\n## Nothing dangling\n- Reply, pay, book or "
+                  "decide each open item above today, or give it "
+                  "a date.\n")
+        plan_steps = [
+            {"title": f"Do first: {first}", "due": today,
+             "detail": "What matters today"},
+            {"title": "Batch errands and reminders", "due": today,
+             "detail": "One pass"},
+            {"title": "Give every leftover a date", "due": today,
+             "detail": "Nothing dangling"}]
+        nxt = plan_steps
+    elif door == "create":
+        topic = re.sub(r"(?i)^create( studio)?\s*[:\-—]\s*", "",
+                       msg).strip() or "your idea"
+        summary = ("Creation pack ready: 3 angles with hooks, an "
+                   "outline, a caption draft and a posting "
+                   "checklist.")
+        body = (f"# Creation pack: {topic[:70]}\n\n"
+                "## 3 angles / hooks\n"
+                f"- The honest build: show {topic[:60]} being made, "
+                "warts and all.\n"
+                "- The before/after: where it started, where it "
+                "landed.\n- The lesson: one thing this taught "
+                "you that others can steal.\n\n"
+                "## Outline\n- Hook in the first line.\n- The "
+                "story in three beats.\n- One clear takeaway.\n"
+                "- Call to action: reply, save, or try it.\n\n"
+                "## Caption draft\nBuilt this step by step — "
+                "here is what actually worked. Full pack saved "
+                "in Artifacts.\n\n"
+                "## Posting checklist\n- Hook checked.\n- "
+                "Caption proofed.\n- Post, then reply to the "
+                "first comments within the hour.\n")
+        plan_steps = [
+            {"title": "Pick the strongest angle", "due": today,
+             "detail": "Honest build usually wins"},
+            {"title": "Draft from the outline", "due": today,
+             "detail": "Hook first"},
+            {"title": "Post and reply within the hour",
+             "due": tomorrow, "detail": "First comments matter"}]
+        nxt = plan_steps
+    elif door == "repo":
+        gh = str(evidence.get("github.repos") or
+                 evidence.get("github.issues") or "")
+        summary = ("Ship plan sequenced from your GitHub evidence: "
+                   "fix order, what ships first, and the next 3 "
+                   "actions.")
+        body = ("# Repo rescue plan\n\n## Evidence\n"
+                + (gh[:600] + "\n" if gh else
+                   "- GitHub evidence unavailable this run.\n")
+                + "\n## Fix order\n- Blockers first, then the "
+                  "smallest shippable win, then polish.\n\n"
+                  "## Next 3 actions\n- Pick the first open "
+                  "issue and timebox it.\n- Ship one small thing "
+                  "today.\n- Write the next step down here.\n")
+        plan_steps = [
+            {"title": "Pick the first open issue", "due": today,
+             "detail": "Blockers first"},
+            {"title": "Ship one small thing today", "due": today,
+             "detail": "Smallest shippable win"},
+            {"title": "Write the next step down", "due": tomorrow,
+             "detail": "No dangling work"}]
+        nxt = plan_steps
+    else:  # memory
+        summary = ("Memory audit done: what I know, what changed, "
+                   "and the gaps worth teaching me next.")
+        body = ("# Memory audit\n\n## What I know\n"
+                + str(evidence.get("memory+tasks") or "")[:800]
+                + "\n\n## Gaps worth teaching\n- Your current "
+                  "goal, city and timezone if any is missing.\n"
+                  "- One thing to forget or correct: say "
+                  "'forget …' and it is purged.\n")
+        plan_steps = [
+            {"title": "Teach me one missing fact", "due": today,
+             "detail": "Goal, city or timezone"},
+            {"title": "Correct anything stale", "due": today,
+             "detail": "Say 'forget …' to purge"}]
+        nxt = plan_steps
+    return validate_plan({
+        "summary": summary,
+        "goal": DOORS[door]["label"].split(" ", 1)[-1] + " job",
+        "deliverable": body, "steps": plan_steps,
+        "next_actions": nxt,
+        "risks": ["brain unavailable or returned no usable plan — "
+                  "this plan is built from your real evidence"],
+        "done_already": steps}, loc)
+
+
 def messy_job(me,msg,is_owner):
     """Finish a messy real job through a door: real evidence -> Groq plan -> saved artifact+tasks -> receipt."""
     door=classify_door(msg); spec=DOORS[door]
@@ -8572,8 +9009,36 @@ def messy_job(me,msg,is_owner):
             blocked.append(name)
             _trace_event("tool",name,f"blocked: {type(e).__name__}: {e}",
                          status="blocked",ms=(time.time()-_t0)*1000)
-    step("memory+tasks",lambda:_memory_text(me)+" | open: "+(", ".join(t["text"] for t in me["tasks"] if not t["done"]) or "none")
-         +" | reminders: "+(", ".join(r["text"] for r in me["reminders"][-5:]) or "none"))
+    def _door_memory():
+        if door == "memory":
+            base = _memory_text(me)
+        else:
+            keys = {"day": "work task meeting rest sleep",
+                    "life": "errand reminder home family",
+                    "money": "money save budget rent salary goal",
+                    "health": "study exam sleep health exercise",
+                    "create": "post content logo brand shop",
+                    "repo": "repo github ship code project"}.get(
+                        door, "")
+            words = set(re.findall(r"[a-z]{3,}",
+                                   (msg + " " + keys).lower()))
+            facts = [f for f in (_fact_text(x)
+                                 for x in _fact_list(me))
+                     if words & set(re.findall(r"[a-z]{3,}",
+                                               f.lower()))]
+            ident = me.get("identity") or {}
+            base = ("identity: " + ", ".join(
+                        f"{k}={v}" for k, v in ident.items())
+                    + " | relevant facts: "
+                    + ("; ".join(facts) or "none"))
+        return (base + " | open: "
+                + (", ".join(t["text"] for t in me["tasks"]
+                             if not t["done"]) or "none")
+                + " | reminders: "
+                + (", ".join(r["text"]
+                             for r in me["reminders"][-5:])
+                   or "none"))
+    step("memory+tasks", _door_memory)
     city=(me.get("identity") or {}).get("city")
     wm=re.search(r"weather(?:\s+in)?\s+([A-Za-z\- ]+?)(?:,| and |$)",msg,re.I)
     place=(wm.group(1).strip() if wm else city)
@@ -8616,23 +9081,22 @@ def messy_job(me,msg,is_owner):
       "anything unavailable in risks. No invented dates, prices, "
       "sources or capabilities.")
     try:
-        raw=groq_chat(me,prompt,max_tokens=1600)
+        raw=_groq_isolated(me,prompt,1600)
         plan_obj,how=parse_planner(raw,loc)
         brain="groq.brain+"+how
     except Exception as e:
         brain="deterministic-fallback:"+type(e).__name__+str(getattr(e,"code",""))
-        plan_obj=validate_plan({
-            "summary":("I gathered the evidence and sequenced the "
-                       "next moves for you."),
-            "goal":"Work the "+spec['label']+" job from gathered evidence",
-            "steps":[{"title":f"Review {k}: {str(v)[:120]}"}
-                     for k,v in evidence.items()],
-            "next_actions":[{"title":"Pick the first open item in the evidence"},
-                            {"title":"Timebox 45 minutes on it"},
-                            {"title":"Report back here for the next step"}],
-            "risks":[("brain unavailable — deterministic plan, "
-                      "evidence still real")],
-            "done_already":steps},loc)
+        plan_obj=_door_fallback_plan(door,msg,evidence,me,loc,steps)
+    # Gateway JSON / empty / jargon-only planner output is not a plan:
+    # fall back to the real deterministic door deliverable.
+    _sum_low=json.dumps(plan_obj, default=str).lower()
+    if (not plan_obj.get("steps") or "gateway" in _sum_low
+            or "server_error" in _sum_low or "upstream failed" in _sum_low
+            or _JSONISH.search(plan_obj.get("summary") or "")
+            or all(str(st.get("title","")).lower().startswith("review ")
+                   for st in plan_obj.get("steps") or [{}])):
+        brain="deterministic-fallback:unusable-planner-output"
+        plan_obj=_door_fallback_plan(door,msg,evidence,me,loc,steps)
     plan=render_plan(plan_obj)
     # Truth gate: a job is complete only if its evidence actually ran.
     # Research that did not run is partial/blocked, named everywhere.
@@ -10666,6 +11130,8 @@ def _facet_chat(me, msg, low):
     received bursary not shadowed, confirm only overrides its own rule."""
     t = re.sub(r"\s+please[.!]?$", "", low.strip().rstrip(".!"))
     t = re.sub(r"^please\s+", "", t)
+    if not _facet_plausible(t):
+        return None
     # Explicit door/job requests win over facet keywords inside them
     # ("Research desk: … cite sources" is research, not a citation
     # facet refusal).
@@ -15191,6 +15657,19 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             "No receipt yet — tap Finish it on the landing job, "
             "then proof is saved here with its artifact.")
         tool = "proof.show"; m = None
+    elif _explicit_door(msg) is not None:
+        # Exact door wins over chart/media/game/toolkit/facet and
+        # over anything prior context (logo/tidy) suggests.
+        reply, tool, job = messy_job(me, msg, is_owner); m = None
+    elif re.match(r"(tidy|clean up|simplify|make it plain|"
+                  r"plain language)\b", low) and any(
+            w in str(me.get("chat") or []).lower()
+            or w in str(me.get("gallery") or []).lower()
+            for w in ("logo", "image", "poster", "caption")):
+        reply, tool, job = messy_job(
+            me, "Create studio: tidy up the logo/image work from "
+                "before in plain language — " + msg, is_owner)
+        m = None
     elif (chart_out := _chart_command(me, msg, low)) is not None:
         reply, tool = chart_out; m = None
     elif (media_out := _media_command(me, msg, low)) is not None:
@@ -15210,14 +15689,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         else:
             reply,tool=(f"I don't have your {m.group(1)} stored yet — teach me: 'remember my {m.group(1)} is …'"),"memory.recall"
         m=None
-    elif not re.search(r"research desk|money desk|life ops|"
-                       r"repo rescue|create studio|memory vault|"
-                       r"health & study|do my day|research (?!(?:herpetolog\w*|ichthyolog\w*|prosopograph\w*|onomastic\w*|codicolog\w*|epigraph\w*|genealog\w*|vexillolog\w*|sigillograph\w*|numismat\w*|herald\w*|cartograph\w*|lexicograph\w*|philolog\w*|pragmatic\w*|ethnograph\w*|taxonom\w*|"
-                       r"citation|sampling|heuristics|rhetoric|"
-                       r"semiotics|linguistics|cosmology|teleology|axiology|"
-                       r"hermeneutics|ontology|epistemology|paradigm|methodology|"
-                       r"lineage)\b).{8,}",
-                       low) and \
+    elif _facet_plausible(low) and \
             (facet := _facet_chat(me, msg, low)) is not None:
         reply, tool = facet; m = None
     elif (m := re.match(r"never\s+(.+?)[.!]?$", low)):
@@ -15414,7 +15886,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     elif not re.match(r"(add task|todo|note|save note|remind me|"
             r"remember|journal)[:\s]", low) and (
             re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or
-            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|create:|memory vault|health & study|health:|research(?:\s+desk)?[:\s].{8,}|budget|save up",low)):
+            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|tidy (my|up)|research desk|money desk|life ops|repo rescue|create studio|create:|memory vault|health & study|health:|research(?:\s+desk)?[:\s].{8,}|budget|save up",low)):
         reply,tool,job=messy_job(me,msg,is_owner)
     elif (ident := _learn_identity(me, msg)) is not None:
         field, old, new = ident; m = None
@@ -15909,7 +16381,17 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                    "('remember that …'), give me a task, or say 'help' for "
                    "everything I can actually do.")
             tool="fallback"
-    reply = clean_reply(reply)
+    # Facet replies keep their vocabulary: the user asked in it.
+    reply = (clean_reply(reply) if str(tool).startswith("doors")
+             else _plainify(clean_reply(reply), msg))
+    if isinstance(job, dict) and not job.get("receipt"):
+        # Every job carries a receipt, whatever path produced it.
+        job["receipt"] = hashlib.sha256(json.dumps(
+            {k: v for k, v in job.items() if k != "receipt"},
+            sort_keys=True, default=str).encode()).hexdigest()[:16]
+        if job not in (me.get("jobs") or []):
+            me.setdefault("jobs", []).append(job)
+            me["jobs"] = me["jobs"][-20:]
     thinking = (job or {}).get("thinking", "") if job else ""
     if not thinking:
         # Plain routes: Thinking from the real trace only. A route
