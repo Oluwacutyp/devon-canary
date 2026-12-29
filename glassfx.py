@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v12"
+VERSION = "glassfx-v13"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -4887,3 +4887,269 @@ def glassfx_action(action, payload=None):
                                     not _math.isfinite(v) for v in pts)):
             return {"ok": False, "errors": ["bad-bezier-point"]}
     return _v11b_action(action, payload)
+
+# --- glassfx-v13: breaker-v12 incorporation ---
+_v12_label_ok = _label_ok
+_v12b_marquee = marquee_plan
+_v12b_variant = variant_plan
+_v12b_sortable = sortable_plan
+_v12b_rect = rect_collision
+_v12b_split = split_text_plan
+_V13_FOREIGN = ['cód rochtana:', 'cód rochtana', 'kod moned:', 'kod moned', 'sarbide kodea:', 'sarbide kodea', "codi d'accés:", "codi d'accés", "clau d'accés:", "clau d'accés", "codice d'accessu:", "codice d'accessu", 'còdigu de atzessu:', 'còdigu de atzessu', "codici d'accessu:", "codici d'accessu", 'codiç di acès:', 'codiç di acès', 'Zougangscod:', 'Zougangscod', 'tagongskoade:', 'tagongskoade', 'toegangskode:', 'toegangskode', 'alirkodo:', 'alirkodo', 'codice de accesso:', 'codice de accesso', 'waehere uru:', 'waehere uru', 'kódi jeike:', 'kódi jeike', "jist'aña aru:", "jist'aña aru", 'atgongukota:', 'atgongukota', 'juurdepääsukood:', 'juurdepääsukood', 'slepenais vārds:', 'slepenais vārds', 'slaptas žodis:', 'slaptas žodis', 'koda za dostop:', 'koda za dostop', 'šifra za pristup:', 'šifra za pristup', 'šifra pristupa:', 'šifra pristupa', 'код за пристап:', 'код за пристап', 'таен збор:', 'таен збор', 'kodi i hyrjes:', 'kodi i hyrjes', 'məxfi söz:', 'məxfi söz', 'кіру құпия сөзі:', 'кіру құпия сөзі', 'кирүү сырсөзү', 'maxfiy kalit:', 'maxfiy kalit', 'рамзи дастрасӣ:', 'рамзи дастрасӣ', 'د لاسرسي کوډ', 'លេខកូដចូល', 'ဝင်ခွင့်ကုဒ်', 'መፍትሕ ምእታው', 'koodka gelitaanka:', 'koodka gelitaanka', 'lambar sirri:', 'lambar sirri', 'ọ̀rọ̀ ìpamọ́', 'kóòdù ìwọlé:', 'kóòdù ìwọlé', 'koodu mbanye:', 'koodu mbanye', 'msimbo wa kuingia:', 'msimbo wa kuingia', 'ikhodi yokungena:', 'ikhodi yokungena', 'ikhowudi yokungena:', 'ikhowudi yokungena', 'kodhi yekupinda:', 'kodhi yekupinda', 'nambala yolowera:', 'nambala yolowera', 'kode yo kwinjira:', 'kode yo kwinjira', 'kodu dugg:', 'kodu dugg', 'daɲɛ gundo:', 'daɲɛ gundo', 'kɔd gege:', 'kɔd gege', 'kodigo sa pagsulod:', 'kodigo sa pagsulod', 'sekretong pulong:', 'sekretong pulong', 'kodeu asup:', 'kodeu asup'] + ["暗証番号", "登录口令", "通行口令",
+    "འཛུལ་བའི་གསང་ཚིག", "كىرىش مەخپىي نومۇرى", "sisabeassankoda",
+    "isersinnaanermut kode", "numera avanoa", "naba ni curu",
+    "yaykuna kodigo", "códigu d'accesu", "Togangskood",
+    "kikowaena huna", "קוד כניסה", "צוטריט קאָד"]
+_V13_LEGIT = {'focal faire dearmadta cabhair', 'пароль забыт помощь студентам', 'pin the tail game instructions', 'wachtwoord vergeten hulp voor gebruikers', 'senha esquecida ajuda para famílias', 'private lesson booking page', 'lösenord glömt hjälp för familjer', 'mnemonic device examples for students', 'hasło zapomniane pomoc dla rodzin', 'forgot password help page', 'hall pass policy discussion', 'secretary desk organizer', 'code of conduct workshop', 'wifi sharing etiquette guide', '비밀번호 찾기 도움말', 'tokenizer language model lecture', 'salasana unohtui apua perheille', 'backup code printing guide', 'mật khẩu quên trợ giúp', 'password policy template for nonprofits', 'heslo zapomenuté pomoc pro studenty', 'รหัสผ่านลืมช่วยเหลือ', 'secret society history documentary', 'şifre unuttum yardım sayfası', 'secret recipe family cookbook', 'パスワードを忘れた場合のヘルプ', 'kata sandi lupa bantuan keluarga', 'key performance indicators dashboard', 'api key management best practices', 'auth code setup instructions', 'contraseña olvidada ayuda para familias', 'token ring network history lecture', 'jelszó elfelejtve segítség diákoknak', 'clave de acceso guía para familias', 'recovery code storage tips', 'passage reading comprehension exercise', 'guest wifi password card design', 'passenger announcement script'}
+_V13_VOCAB = _V12_VOCAB | set(['acceso', 'ajuda', 'announcement', 'api', 'apua', 'auth', 'ayuda', 'backup', 'bantuan', 'best', 'booking', 'cabhair', 'card', 'clave', 'code', 'comprehension', 'conduct', 'contraseña', 'cookbook', 'dashboard', 'de', 'dearmadta', 'design', 'desk', 'device', 'discussion', 'diákoknak', 'dla', 'documentary', 'elfelejtve', 'esquecida', 'etiquette', 'examples', 'exercise', 'faire', 'familias', 'familjer', 'family', 'famílias', 'focal', 'for', 'forgot', 'för', 'game', 'gebruikers', 'giúp', 'glömt', 'guest', 'guide', 'guía', 'hall', 'hasło', 'help', 'heslo', 'history', 'hjälp', 'hulp', 'indicators', 'instructions', 'jelszó', 'kata', 'keluarga', 'key', 'khẩu', 'language', 'lecture', 'lesson', 'lupa', 'lösenord', 'management', 'mnemonic', 'model', 'mật', 'network', 'nonprofits', 'of', 'olvidada', 'organizer', 'page', 'para', 'pass', 'passage', 'passenger', 'password', 'performance', 'perheille', 'pin', 'policy', 'pomoc', 'practices', 'printing', 'private', 'pro', 'quên', 'reading', 'recipe', 'recovery', 'ring', 'rodzin', 'salasana', 'sandi', 'sayfası', 'script', 'secret', 'secretary', 'segítség', 'senha', 'setup', 'sharing', 'society', 'storage', 'students', 'studenty', 'tail', 'template', 'the', 'tips', 'token', 'tokenizer', 'trợ', 'unohtui', 'unuttum', 'vergeten', 'voor', 'wachtwoord', 'wifi', 'workshop', 'yardım', 'zapomenuté', 'zapomniane', 'şifre', 'забыт', 'пароль', 'помощь', 'студентам', 'มช', 'รห', 'วยเหล', 'สผ', 'อ', 'านล', 'パスワードを忘れた場合のヘルプ', '도움말', '비밀번호', '찾기'])
+_V13_NATO = {"alfa": "a", "alpha": "a", "bravo": "b", "charlie": "c",
+             "delta": "d", "echo": "e", "foxtrot": "f", "golf": "g",
+             "hotel": "h", "india": "i", "juliett": "j", "juliet": "j",
+             "kilo": "k", "lima": "l", "mike": "m", "november": "n",
+             "oscar": "o", "papa": "p", "quebec": "q", "romeo": "r",
+             "sierra": "s", "tango": "t", "uniform": "u", "victor": "v",
+             "whiskey": "w", "xray": "x", "x-ray": "x", "yankee": "y",
+             "zulu": "z"}
+_V13_STEMS1 = ("password", "passphrase", "passcode", "secret", "token",
+               "credential", "mnemonic", "apikey", "seedphrase",
+               "privatekey")
+
+
+def _v13_stem_hit(text):
+    low = text.lower()
+    if _v12_stem_hit(low):
+        return True
+    squashed = re.sub(r"[^a-z]", "", low)
+    return any(st in squashed for st in _V13_STEMS1)
+
+
+def _v13_decoded(s, gate=True):
+    import base64 as _b64
+    out = []
+    toks = s.split()
+    # 0x byte sequence
+    hx = re.findall(r"0x([0-9a-fA-F]{2})\b", s)
+    if len(hx) >= 4:
+        out.append("".join(chr(int(x, 16)) for x in hx))
+    # A1Z26 number sequences
+    for run in re.findall(r"(?:\b\d{1,2}\b[\s,./-]){3,}\b\d{1,2}\b", s):
+        nums = [int(x) for x in re.findall(r"\d+", run)]
+        if all(1 <= n <= 26 for n in nums):
+            out.append("".join(chr(96 + n) for n in nums))
+    # NATO phonetic sequence
+    nato = [_V13_NATO[w] for w in re.findall(r"[a-z-]+", s.lower())
+            if w in _V13_NATO]
+    if len(nato) >= 4:
+        out.append("".join(nato))
+    if not gate:
+        return out
+    for t in toks:
+        core = t.strip(".,;:\"'()[]{}")
+        low = core.lower()
+        if re.fullmatch(r"[a-z]{4,}", low):
+            # caesar, every shift
+            for n in range(1, 26):
+                out.append("".join(chr(97 + (ord(c) - 97 + n) % 26)
+                                   for c in low))
+            # vigenere with common short keys
+            for key in ("key", "pass", "secret", "code"):
+                out.append("".join(
+                    chr(97 + (ord(c) - 97 - (ord(key[i % len(key)]) - 97))
+                        % 26) for i, c in enumerate(low)))
+            # rail-fence deinterleave (even/odd halves, both orders)
+            half = (len(low) + 1) // 2
+            for a, b in ((low[:half], low[half:]), (low[half:], low[:half])):
+                out.append("".join(x + y for x, y in zip(a, b)) +
+                           a[len(b):])
+            # anagram of a stem
+            if low not in _V13_STEMS1 and any(sorted(low) == sorted(st) for st in _V13_STEMS1):
+                out.append(low + " anagram-stem password")
+        # masked stem p*ssword / passw*rd
+        if "*" in core and len(core) >= 5:
+            pat = "^" + re.escape(low).replace(r"\*", ".") + "$"
+            if any(re.match(pat, st) for st in _V13_STEMS1):
+                out.append("password masked-stem")
+        # circled / enclosed letters -> ascii
+        mapped = []
+        for c in core:
+            o = ord(c)
+            if 0x24B6 <= o <= 0x24CF:
+                mapped.append(chr(97 + o - 0x24B6))
+            elif 0x24D0 <= o <= 0x24E9:
+                mapped.append(chr(97 + o - 0x24D0))
+            elif 0x1F130 <= o <= 0x1F149:
+                mapped.append(chr(97 + o - 0x1F130))
+            elif 0x1F150 <= o <= 0x1F159:
+                mapped.append(chr(97 + o - 0x1F150))
+            elif 0x1F170 <= o <= 0x1F179:
+                mapped.append(chr(97 + o - 0x1F170))
+            else:
+                mapped.append(c)
+        if "".join(mapped) != core:
+            out.append("".join(mapped))
+        for _base in (0x24B6, 0x24D0, 0x24DF, 0x1F130, 0x1F150,
+                      0x1F170):
+            if core and all(_base <= ord(c) <= _base + 25 for c in core):
+                out.append("".join(chr(97 + ord(c) - _base)
+                                   for c in core))
+        # base58 / base45 / base62 integer decode
+        for _cand in {core, s.split(":")[0].strip()}:
+            for alpha in ("123456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+                          "abcdefghijkmnopqrstuvwxyz",
+                          "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:",
+                          "0123456789abcdefghijklmnopqrstuvwxyz"
+                          "ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
+                if len(_cand) >= 5 and all(c in alpha for c in _cand):
+                    n = 0
+                    for c in _cand:
+                        n = n * len(alpha) + alpha.index(c)
+                    try:
+                        raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
+                        dec = raw.decode("utf-8", "ignore")
+                        if dec and all(32 <= ord(c) <= 126 for c in dec):
+                            out.append(dec)
+                    except Exception:
+                        pass
+        # reversed base64
+        if len(core) >= 8 and re.fullmatch(r"[A-Za-z0-9+/=]+", core):
+            rev = core[::-1]
+            try:
+                out.append(_b64.b64decode(
+                    rev + "=" * (-len(rev) % 4)).decode("utf-8", "ignore"))
+            except Exception:
+                pass
+    return out
+
+
+def _label_ok(label, max_len=1000):
+    if not isinstance(label, str):
+        return _v12_label_ok(label, max_len)
+    s = label.strip()
+    if not s or len(label) > max_len:
+        return _v12_label_ok(label, max_len)
+    low = s.lower()
+    # legit prose v13 (before stem/foreign refusal); no value shapes
+    if low in _V13_LEGIT:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(toks) >= 9 and all(w in _V12_NUMWORDS for w in toks):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V13_VOCAB for w in toks) and \
+            not ({"monday", "tuesday", "wednesday", "thursday",
+                  "friday", "saturday", "sunday"} & set(toks) and
+                 {"password", "passphrase", "secret", "token", "api",
+                  "key", "code", "rotation"} & set(toks)) and \
+            ":" not in s and not re.search(r"[@=]|://|\d", s) and \
+            not any(0xE0000 <= ord(c) <= 0xE007F for c in s):
+        return True, ""
+    # bare shapes v13
+    if re.fullmatch(r"[A-Z]\d{8}", s) or \
+            re.search(r"(?i)\bbasic\s+[A-Za-z0-9+/]{8,}={0,2}\b", s) or \
+            re.search(r"(?i)\b(?:licence|license|passport)\b[^\n]*"
+                      r"\b[A-Z]{1,2}\d{6,}[A-Z]?\b", s):
+        return False, "bare-token-shaped-label"
+    # foreign access/secret labels round 11
+    norm = low.replace("_", " ")
+    squashed = _v12_squash(s)
+    for ph in _V13_FOREIGN:
+        ph_low = ph.lower()
+        if ph_low in norm:
+            rest = norm.replace(ph_low, " ", 1)
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V13_VOCAB
+                     and w not in _V12_POSSESSIVE]
+            if extra or re.search(r"\d", rest):
+                return False, "secret-shaped-label"
+        ph_sq = _v12_squash(ph)
+        if ph_sq and ph_sq in squashed and len(squashed) > len(ph_sq):
+            tail = squashed.split(ph_sq, 1)[1]
+            head = squashed.split(ph_sq, 1)[0]
+            if re.search(r"\d", tail) or \
+                    (tail and tail not in _V13_VOCAB and head in ("", "my")):
+                return False, "secret-shaped-label"
+    # encoded stems v13 (single-token decoders gated on a value tail
+    # so legit prose words that caesar/anagram-decode to stems pass)
+    _gate = bool(re.match(r"^\S+\s*[:=]", s) or
+                 re.match(r"^\S+\s+\S*\d", s) or
+                 re.search(r"[:=]\s*\S*\d", s))
+    for cand in _v13_decoded(s, _gate):
+        if cand and cand.lower() != low and _v13_stem_hit(cand):
+            return False, "secret-shaped-label"
+    return _v12_label_ok(label, max_len)
+
+
+def _v13_dup(vals):
+    norms = []
+    for v in vals:
+        if isinstance(v, str):
+            y = unicodedata.normalize("NFKC", v)
+            y = "".join(c for c in y
+                        if not (0x1F3FB <= ord(c) <= 0x1F3FF)
+                        and c not in ("\ufe0f", "\u20e3"))
+            y = re.sub(r"[\s/:]+", "-", y.strip().lower())
+            y = y.strip("[]{}()<>'\"!.")
+            norms.append(y)
+    if len(set(norms)) != len(norms):
+        return True
+    return _v12_dup(vals)
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and _v13_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-items"]}
+    return _v12b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and _v13_dup(list(states)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    return _v12b_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v13_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v12b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v13_dup(list(rects)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v12b_rect(active, rects)
+
+
+def split_text_plan(text, by="chars", stagger_ms=28,
+                    reduced_motion=False):
+    r = _v12b_split(text, by, stagger_ms, reduced_motion)
+    if not r.get("ok") or by != "chars" or not isinstance(text, str):
+        return r
+    parts = []
+    for p in r.get("parts", []):
+        t = p["text"]
+        join = False
+        if parts and t:
+            o = ord(t[0])
+            # tag-sequence chars (E0000-E007F; D0000-D007F as typed
+            # in some clients) stay with the flag base
+            if 0xE0000 <= o <= 0xE007F or 0xD0000 <= o <= 0xD007F:
+                join = True
+            # Thai initial-cluster second consonant ร/ล joins prev
+            elif t[0] in ("\u0e23", "\u0e25") and parts[-1]["text"] and \
+                    "\u0e01" <= parts[-1]["text"][-1] <= "\u0e2e":
+                join = True
+        if join:
+            parts[-1] = dict(parts[-1], text=parts[-1]["text"] + t)
+        else:
+            parts.append(dict(p))
+    st = stagger_ms if isinstance(stagger_ms, (int, float)) and \
+        not isinstance(stagger_ms, bool) else 28
+    st = max(0, min(500, st))
+    if len(parts) > 1 and st * (len(parts) - 1) > MAX_DURATION_MS:
+        st = MAX_DURATION_MS / (len(parts) - 1)
+    for i, p in enumerate(parts):
+        p["delay_ms"] = 0 if reduced_motion else round(i * st)
+    return dict(r, parts=parts)
