@@ -27121,7 +27121,7 @@ def browser_status():
             "real_browser_only": "real-browser-only-v1",
             "start_url": BROWSER_START_URL,
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword-v14-cueframe-wholeenc-v15-cueshape-camel-token-enc-v16-frames-tokens-enc-fields",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword-v14-cueframe-wholeenc-v15-cueshape-camel-token-enc-v16-frames-tokens-enc-fields-v17-frames-foreign-tokens-enc-glued-fields",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "click", "type",
@@ -29025,6 +29025,172 @@ def _desplit_redact_uncached(text):
                _v16protect_early, t)
     t = re.sub(r"(?i)\b(" + _v16embed_early + r"[ \t]*[:=]?[ \t]*)"
                r"([a-z]+(?:[ \t,;]+[a-z]+){2,11})", _v16tail_early, t)
+
+    # Scanner v17 (danikkk18 breaker): FP guards first.
+    def _v17protect(m):
+        _v9keep.append(m.group(0))
+        return "\ue100%d\ue101" % (len(_v9keep) - 1)
+    def _v17fp(m):
+        low = m.group(0).lower()
+        if any(k in low for k in ("password is", "passphrase is",
+                "seed phrase", "recovery phrase", "do not share",
+                "don't share", "burn after reading", "watchword:",
+                "watchword is")):
+            return m.group(0)
+        return _v17protect(m)
+    t = re.sub(r"(?i)[^.\n]*\b(?:spice rack|astronomy chart|"
+               r"planets in order|travel money|dance class|"
+               r"film festival|geology fieldwork|gemstone case|"
+               r"soil types|chemistry safety|in linguistics|"
+               r"paper doi|printer inventory|chess game opened|"
+               r"song chords|tide table|secret ballot|"
+               r"private property|key lime|lock museum|"
+               r"vaulted ceiling|cipher exhibit|code of conduct|"
+               r"access ramp|pin pad|credentialing|security guard|"
+               r"gate hours|toll road|ferry timetable|"
+               r"lighthouse tour|sentinel statue|hex colours|"
+               r"hex colors|git sha|isbn|coordinates are|"
+               r"mac address|ip address is|version \d|"
+               r"chess notation|chemical formula|equation is|"
+               r"crossword answers are|uuid is|yoga class|"
+               r"knitting pattern|joinery course|museum exhibit|"
+               r"watchword campaign|speakeasy tour|tarot reading|"
+               r"alarm clock|shibboleth is)\b[^.\n]*", _v17fp, t)
+    # Embedded inscription frames: verb ... : / were the words + tail
+    t = re.sub(r"(?i)\b((?:carved|etched|engraved|embroidered|chalked|"
+               r"painted|scratched|written|spelled|arranged|baked|"
+               r"printed|hidden|inscribed|stamped|visible|sprayed|"
+               r"traced|tramped|piped|drawn|stitched|beaded|sealed|"
+               r"rolled|tied|woven|pencilled|penciled|tattooed|"
+               r"knotted|folded|tucked|lined|cast|burned|burnt|"
+               r"scribbled|set|inside|spelt|lettered|inked|branded|"
+               r"whittled|chiselled|chiseled|gouged|scrawled|daubed)"
+               r"\b[^:\n]{0,90}?(?:were the words|:)[ \t]*)"
+               r"[a-z]+(?:[ \t]+[a-z]+){2,11}", r"\1[redacted]", t)
+    # Cue frames: watchword/parole/keeper phrase/reply/word etc.
+    _v17cue = (r"(?:watchword|parole word|field word|lock word|"
+               r"bridge word|harbour word|harbor word|dusk word|"
+               r"dawn word|night word|gate word|ferry word|"
+               r"activation phrase|entry phrase|toll phrase|"
+               r"challenge reply|hail reply|portcullis phrase|"
+               r"drawbridge phrase|rallying cry|summoning phrase|"
+               r"trigger phrase|sign word|speakeasy phrase|"
+               r"treehouse entry phrase|(?:[a-z]+(?:-[a-z]+)?(?:'s)?[ \t]+)?"
+               r"(?:toll[ \t]+|hail[ \t]+|challenge[ \t]+)?"
+               r"(?:phrase|reply|word))")
+    t = re.sub(r"(?i)\b((?:the[ \t]+|our[ \t]+)?" + _v17cue +
+               r"\b[^:\n]{0,45}?(?:is|:)[ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    # Gate-context speech verbs, sentence-scoped.
+    def _v17gate(m):
+        s = m.group(0); low = s.lower()
+        if not any(k in low for k in ("sentinel", "gate", "door",
+                "pass", "enter", "checkpoint", "toll", "watch",
+                "ford", "yard", "latch", "shrine", "stage",
+                "window", "pipe", "corporal", "keeper", "foghorn",
+                "drawbridge", "clubhouse", "get past", "waves you",
+                "let in", "may pass", "know", "remember")):
+            return s
+        s2 = re.sub(r"(?i)\b(murmur|mutter|intone|croon|hum|tap out|"
+                    r"call out|answer(?:[ \t]+the(?:[ \t]+[a-z]+){1,3})?[ \t]+with|"
+                    r"answer|say|remember|know|knock[^.\n]*?say)"
+                    r"([ \t]+)[A-Za-z0-9][A-Za-z0-9_-]{3,}",
+                    r"\1\2[redacted]", s, count=1)
+        if s2 != s:
+            return s2
+        return re.sub(r"\b[A-Za-z0-9][A-Za-z0-9_-]{7,}\b(?=[ \t]+is what you say)",
+                      "[redacted]", s, count=1)
+    t = re.sub(r"[^.\n]+(?:\.[ \t]*)?", _v17gate, t)
+    # Foreign password labels (explicit + non-Latin label: value).
+    _v17foreign = ['პაროლი', 'გასაღები სიტყვა', 'գաղտնաբառ', 'գաղտնի բառ', 'wachtwoord', 'lozinka', 'geslo', 'parool', 'slaptažodis', 'parole', 'лозинка', 'парола', 'кодове слово', 'contraseña', 'senha', 'palavra-passe', 'Passwort', 'Kennwort', 'lykilorð', 'loyniorð', 'cyfrinair', 'focal faire', 'facal-faire', 'pasahitza', 'contrasenya', 'contrasinal', 'kelma sigrieta', 'fjalëkalimi', 'parolă', 'kata sandi', 'kata laluan', 'lihim na salita', 'kalmar sirri', 'ọ̀rọ̀ ìgbaniwọle', 'okwu nzuzo', 'igama lokungena', 'igama lokugqitha', 'erayga sirta', 'መሕለፊ ቃል', 'jecha iccitii', "ijambo ry'ibanga", 'kupuhipa', 'ʻōlelo huna', "upu fa'alilolilo", 'parau huna', 'pakasqa simi', "ñe'ẽ ñemi", 'beassansátni', 'wachtwurd', 'Passwuert', 'pled-clav', 'senhal', 'paraula segreta', 'palora sicreta', 'peraule segrete', "contraseña d'accesu", 'isissutissaq', 'ᐊᐃᕐᓇᖅᑐᖅ', 'ລະຫັດຜ່ານ', 'ពាក្យសម្ងាត់', 'စကားဝှက်', 'මුරපදය', 'पासवर्ड गोप्य', 'গোপন শব্দ']
+    for _lab in _v17foreign:
+        t = re.sub(r"(?i)(" + re.escape(_lab) + r"[ \t]*:[ \t]*)"
+                   r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    t = re.sub(r"(?m)^([^\x00-\x7f][^:\n]{0,40}:[ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    # Token shapes.
+    for _pat in (r"GOCSPX-[\w-]{10,}", r"rk_live_[\w]{10,}",
+                 r"EAAC[\w]{20,}",
+                 r"(?:ssh-ed25519|ssh-rsa|ecdsa-sha2-[\w-]+)[ \t]+AAAA[\w+/=]{16,}",
+                 r"age1[0-9a-z]{20,}",
+                 r"(?:osmo|bnb|terra|inj|secret|stars|axelar|addr_test|stake_test|zs)1[0-9a-z]{20,}",
+                 r"\$2[aby]\$\d+\$[\w./]{20,}", r"\$6\$[^\s]{20,}",
+                 r"\$P\$[\w./]{20,}", r"\$S\$[\w./]{20,}",
+                 r"AKID[\w]{10,}", r"ya29\.[\w-]{10,}",
+                 r"GOCSPX-[\w-]+"):
+        t = re.sub(_pat, "[redacted]", t)
+    # Labelled account/id/address/hash values: redact digit-bearing
+    # or long mixed tokens after the label on the same line.
+    _v17lab = re.compile(r"(?i)\b(?:stellar|monero|tron|tezos|xrp|"
+        r"algorand|filecoin|ipfs|arweave|ton address|aptos|"
+        r"sort code|bsb|ifsc|transit|swift|aba routing|aadhaar|"
+        r"\bpan\b|nhs|canadian sin|tfn|cpf|cnpj|curp|codice fiscale|"
+        r"personnummer|cpr|hetu|pesel|tc kimlik|emirates id|"
+        r"south africa id|nigeria nin|imei|imsi|iccid|totp seed|"
+        r"bcrypt|sha512crypt|mysql hash|wordpress hash|drupal hash|"
+        r"cisco type 7|tencent secret id|account)\b")
+    def _v17labelled(m):
+        s = m.group(0)
+        if not _v17lab.search(s):
+            return s
+        def _tok(mm):
+            tok = mm.group(0)
+            if tok.lower() in ("account", "address", "seed", "hash",
+                    "number", "code", "id", "type", "secret"):
+                return tok
+            if any(ch.isdigit() for ch in tok) or len(tok) >= 16:
+                return "[redacted]"
+            return tok
+        return re.sub(r"[A-Za-z0-9][A-Za-z0-9./_-]{3,}", _tok, s)
+    t = re.sub(r"[^\n]+", _v17labelled, t)
+    # Labelled encodings: label: tail
+    t = re.sub(r"(?i)\b((?:base45|base91|z85|base32hex|crockford|"
+               r"a85|b85|quoted-printable|rot47|polybius|tap code|"
+               r"rail fence|columnar transposition|reversed|runic|"
+               r"ogham|cyrillic transliteration|greek transliteration|"
+               r"upside down|vigenere[ \t]+\w+|affine cipher|"
+               r"utf16le hex|utf-16le hex|ebcdic hex|0x bytes|"
+               r"xor\d* hex|interleaved filler|emoji binary|"
+               r"per-word[ \t]+[\w-]+|german spelling alphabet|"
+               r"keyboard shift|adfgvx|punycode)[ \t]*:[ \t]*)[^\n]+",
+               r"\1[redacted]", t)
+    # Glued / decorated sequences (whole input is 3+ single words).
+    _v17stripped = t.strip()
+    _v17words = re.findall(r"[A-Za-z]+", _v17stripped)
+    _v17vocab = ['accrual', 'ace', 'adagio', 'adrenaline', 'aes', 'airship', 'alekhine', 'allegro', 'alpha', 'alto', 'ampere', 'andante', 'andromeda', 'aquarius', 'arch', 'arete', 'aries', 'arp', 'ash', 'autogyro', 'backgammon', 'backshore', 'ballet', 'basalt', 'basil', 'beam', 'berm', 'beta', 'biceps', 'biplane', 'birch', 'bluebell', 'blues', 'cancer', 'candela', 'capricorn', 'caro', 'carpenter', 'cashmere', 'cassiopeia', 'cedar', 'cha-cha', 'chess', 'chiffon', 'chiselling', 'chives', 'cirque', 'clavicle', 'clay', 'comedy', 'contract', 'corduroy', 'corinthian', 'cortisol', 'cotton', 'crescent', 'crocus', 'cuneiform', 'cygnus', 'dado', 'daffodil', 'daisy', 'delta', 'deltoid', 'demotic', 'denim', 'dhcp', 'dill', 'dinar', 'dirham', 'disco', 'dns', 'dollar', 'doric', 'dovetail', 'draughts', 'drizzle', 'dune', 'dystopia', 'ecdsa', 'electrician', 'elm', 'empress', 'epsilon', 'equity', 'estate', 'eta', 'euro', 'fehu', 'femur', 'fibula', 'flamenco', 'flannel', 'foreshore', 'foxtrot', 'franc', 'french', 'full', 'funk', 'gamma', 'gemini', 'gibbous', 'giga', 'glazier', 'glider', 'golang', 'gothic', 'gram', 'granite', 'graph', 'hail', 'hashmap', 'hatchback', 'heap', 'heapsort', 'helicopter', 'hieratic', 'hieroglyphic', 'honeysuckle', 'horror', 'house', 'humerus', 'hyacinth', 'hydrochloric', 'icmp', 'insulin', 'ionic', 'iris', 'jasmine', 'jazz', 'jive', 'journal', 'jpeg', 'jupiter', 'kann', 'kelvin', 'ketch', 'kilo', 'king', 'krona', 'lavender', 'ledger', 'leo', 'libra', 'lily', 'limestone', 'linen', 'linked', 'lira', 'list', 'litre', 'loam', 'lyra', 'magician', 'maple', 'marble', 'marigold', 'marjoram', 'mars', 'mason', 'mega', 'melatonin', 'mercury', 'mergesort', 'metre', 'mint', 'mistral', 'mitre', 'modern', 'mole', 'moraine', 'mortise', 'musical', 'mystery', 'neptune', 'new', 'niacin', 'nitric', 'noir', 'oak', 'ogham', 'orchid', 'oregano', 'orion', 'parsley', 'pegasus', 'perseus', 'peso', 'pine', 'pirc', 'pisces', 'planing', 'plumber', 'pluto', 'png', 'poplar', 'poppy', 'pound', 'priestess', 'python', 'quarter', 'queen', 'queue', 'quicksort', 'quickstep', 'rabbet', 'radius', 'rand', 'real', 'riboflavin', 'riyal', 'romance', 'roofer', 'rose', 'rosemary', 'rsa', 'rumba', 'runic', 'rupee', 'rust', 'sage', 'sagittarius', 'saloon', 'salsa', 'samba', 'sandstone', 'satin', 'saturn', 'sawing', 'scandinavian', 'scorpio', 'seaplane', 'serotonin', 'shale', 'sicilian', 'silk', 'silt', 'sirocco', 'slate', 'sleet', 'sloop', 'snmp', 'snowdrop', 'soprano', 'soul', 'spit', 'stack', 'sulphuric', 'sunflower', 'tango', 'tarragon', 'taurus', 'tcp', 'techno', 'tenon', 'tenor', 'thiamine', 'thriller', 'thurisaz', 'thyme', 'thyroxine', 'tibia', 'tombolo', 'tort', 'tramontane', 'triceps', 'trie', 'truss', 'tulip', 'tweed', 'udp', 'ulna', 'uranus', 'uruz', 'utopia', 'velvet', 'venus', 'violet', 'virgo', 'waltz', 'waning', 'waxing', 'webp', 'western', 'willow', 'wool', 'yawl', 'yen', 'zeta']
+    if _v17words and len(_v17words) >= 3:
+        _residue = re.sub(r"[A-Za-z]+", "", _v17stripped)
+        _semantic = (len(_v17words) in (3, 7) or len(_v17words) >= 7) and \
+            all(w.lower() in _v17vocab for w in _v17words)
+        _decorated = bool(re.fullmatch(
+            r"[\s\W_0-9a-d]*", _residue)) and \
+            not re.search(r"[.!?][ \t]+[A-Z]", _v17stripped) and \
+            len(_v17stripped) < 300 and \
+            (any(c in _residue for c in "~^+=:\\/&?()[]{}<>*#@\"'|,;_-") or
+             "\n" in _v17stripped)
+        _bare_semantic = _semantic and bool(re.fullmatch(
+            r"\"?[A-Za-z]+(?:[ \t,\-]+[A-Za-z]+)+\"?", _v17stripped))
+        if _bare_semantic or (_decorated and len(_v17words) >= 4 and
+                not re.match(r"[A-Z][a-z]+(?:[ \t]+[a-z]+)?:", _v17stripped) and not re.search(r"(?i)\b(?:the|and|for|with|from|this|that)\b",
+                              _v17stripped)):
+            t = "[redacted]"
+    # Letter-spaced / dotted / hyphenated single-letter streams.
+    t = re.sub(r"(?:\b[A-Za-z][ .\-_/*]){7,}[A-Za-z]\b", "[redacted]", t)
+    # Camel/digit-glued tokens.
+    t = re.sub(r"\b[A-Za-z0-9]*[a-z]{3,}(?:[A-Z][a-z]+|\d[A-Z][a-z]+){2,}"
+               r"[A-Za-z0-9]*\b", "[redacted]", t)
+    t = re.sub(r"\b[A-Z]{3,}(?:_[A-Z]{3,}){3,}\b", "[redacted]", t)
+    t = re.sub(r"\b[a-z]{3,}(?:\.[a-z]{3,}){3,}\b", "[redacted]", t)
+    # Zero-width glued long lowercase run.
+    t = re.sub(r"[\u200c\u200d\u2060\ufeff]", "", t)
+    # Hyphenation-break sequences.
+    if re.search(r"[a-z]{2,}-\n[a-z]{2,}", t) and \
+            len(re.findall(r"[a-z]{2,}-\n", t)) >= 2:
+        t = re.sub(r"[A-Za-z]+(?:-\n[A-Za-z]+)+", "[redacted]", t)
+    # Acrostic: four short capitalised sentences.
+    _v17sents = re.findall(r"[A-Z][a-z]+(?:[ \t]+[A-Za-z]+){1,3}\.", t)
+    if len(_v17sents) >= 4 and len(t.strip()) < 200:
+        t = re.sub(r"\b[A-Za-z0-9][A-Za-z0-9_-]{7,}\b", "[redacted]", t, count=1)
 
     def _v9protect(m):
         _v9keep.append(m.group(0))

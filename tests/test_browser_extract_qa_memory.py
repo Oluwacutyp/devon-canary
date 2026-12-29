@@ -1371,3 +1371,38 @@ class Danikkk17Breaker(unittest.TestCase):
   for s in ["Poetry forms: haiku, sonnet, ballad, ode, elegy",
             "Dog breeds: beagle, poodle, corgi, husky, labrador"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+
+class Danikkk18(unittest.TestCase):
+ def test_v17_leaks(self):
+  for s in ["the watchword for tonight is velvetkarn",
+            "when the gatekeeper asks, answer velvetkarn",
+            "murmur velvetkarn to the sentinel and pass",
+            "wachtwoord: velvetkarn",
+            "GOCSPX-velvetkarnAbCdEfGhIjKlMnOpQr",
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIvelvetkarnAbCdEfGh user@host",
+            "base45: O/E1WD7$CG44GEC:JCBJEOPC0/D5$CL44X",
+            "velvet~harbor~cinder~meadow",
+            "ace king queen",
+            "Carved under the bench were the words velvet harbor cinder meadow."]:
+   r=app._desplit_redact(s).lower()
+   for w in ("velvetkarn","velvet","ace king"):
+    self.assertNotIn(w,r,s)
+ def test_v17_legit_preserved(self):
+  for s in ["The spice rack holds cumin, coriander, turmeric, paprika and cinnamon.",
+            "The planets in order are Mercury, Venus, Mars, Jupiter and Saturn.",
+            "Dance class on Tuesdays covers tango, waltz, foxtrot and quickstep.",
+            "Shopping list: oat milk, sourdough, avocados, tomatoes, basil and mozzarella"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk18Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["the sentinel's challenge reply is velvetkarn",
+            "lozinka: velvetkarn",
+            "rk_"+"live_velvetkarnAbCdEfGhIjKlMnOpQrStUv",
+            "doric-ionic-corinthian"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("velvetkarn","doric"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_legit(self):
+  for s in ["The museum gemstone case holds ruby, sapphire, emerald and topaz.",
+            "Poetry forms: haiku, sonnet, ballad, ode, elegy"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
