@@ -9,8 +9,10 @@ Export is honest: browser WebM via canvas.captureStream+MediaRecorder
 when the browser supports it, plus JSON/SRT/VTT/PNG downloads.
 There is no server MP4 renderer and none is claimed.
 """
+import copy
 import html as _html
 import math
+import unicodedata
 import re
 
 # ---------------------------------------------------------------- easing
@@ -135,7 +137,14 @@ def audio_pattern(bpm=90, duration=8.0):
 
 # ---------------------------------------------------------------- timeline
 def _clean(text):
-    return re.sub(r"<[^>]*>", "", str(text or "")).strip()[:240]
+    t = _html.unescape(re.sub(r"<[^>]*>", "", str(text or "")))
+    t = re.sub(r"[\u202a-\u202e\u2066-\u2069\ufeff]", "", t)
+    t = re.sub(r"\b(?:sk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_\-]{8,}\b",
+               "[redacted]", t)
+    t = re.sub(r"\b[A-Za-z0-9_\-]{32,}\b(?=.*\d)(?=.*[A-Za-z])",
+               lambda m: "[redacted]" if any(c.isdigit() for c in m.group())
+               and len(set(m.group())) > 12 else m.group(), t)
+    return t.strip()[:240]
 
 def kinetic_words(text, start, dur):
     words = _clean(text).split()
@@ -188,10 +197,84 @@ def compile_timeline(scenes, fps=30, bpm=90, style="aurora-glass"):
         "export": {
             "browser": "WebM via canvas.captureStream + MediaRecorder when supported",
             "downloads": ["json", "srt", "vtt", "png-frame"],
+            "variants": export_variants(out),
             "honest": "no server MP4 renderer — WebM is recorded live in "
                       "your browser; JSON/SRT/VTT/PNG always download",
         },
     }
+
+
+# ---------------------------------------------------------------- exports
+# Multi-platform variants (FFmpeg-skill shape: every size at once),
+# deterministic geometry only — no server renderer is claimed.
+VARIANTS = [
+    {"id": "vertical", "label": "Vertical 9:16", "w": 1080, "h": 1920,
+     "platforms": ["tiktok", "reels", "shorts"], "safe": {"top": .12, "bottom": .22, "side": .06},
+     "caption_chars": 24, "caption_lines": 3},
+    {"id": "portrait", "label": "Portrait 4:5", "w": 1080, "h": 1350,
+     "platforms": ["feed"], "safe": {"top": .08, "bottom": .14, "side": .06},
+     "caption_chars": 30, "caption_lines": 3},
+    {"id": "square", "label": "Square 1:1", "w": 1080, "h": 1080,
+     "platforms": ["feed", "x"], "safe": {"top": .08, "bottom": .14, "side": .06},
+     "caption_chars": 32, "caption_lines": 3},
+    {"id": "wide", "label": "Wide 16:9", "w": 1920, "h": 1080,
+     "platforms": ["youtube", "x"], "safe": {"top": .06, "bottom": .12, "side": .05},
+     "caption_chars": 42, "caption_lines": 2},
+]
+
+def _disp_w(text):
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" else
+               0 if unicodedata.combining(c) or c == "\u200d" else 1
+               for c in text)
+
+def _wrap_lines(text, width):
+    lines, cur = [], ""
+    for w in _clean(text).split():
+        while _disp_w(w) > width:  # unbreakable: hard-split at grapheme-safe edge
+            if cur: lines.append(cur); cur = ""
+            cut, acc = 0, 0
+            while cut < len(w) and acc + _disp_w(w[cut]) <= width:
+                acc += _disp_w(w[cut]); cut += 1
+            while cut > 1 and cut < len(w) and (unicodedata.combining(w[cut])
+                                                 or w[cut] == "\u200d"
+                                                 or w[cut-1] == "\u200d"):
+                cut -= 1
+            lines.append(w[:cut]); w = w[cut:]
+        if cur and _disp_w(cur) + 1 + _disp_w(w) > width:
+            lines.append(cur); cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    if cur: lines.append(cur)
+    return lines or [""]
+
+def export_variants(scenes):
+    """Per-platform geometry + caption-fit verdict per scene. Pure and
+    deterministic; a scene that cannot fit is flagged, never truncated."""
+    if isinstance(scenes, (str, bytes, dict)):
+        raise TypeError("scenes must be a list of scene texts/dicts")
+    raw = list(scenes or [])
+    texts, truncated = [], 0
+    for sc in raw[:24]:
+        t = sc.get("text") if isinstance(sc, dict) else sc
+        if len(str(t or "")) > 240: truncated += 1
+        texts.append(_clean(t) or "Devon")
+    out = []
+    for v in VARIANTS:
+        fits = []
+        for i, t in enumerate(texts):
+            lines = _wrap_lines(t, v["caption_chars"])
+            fits.append({"scene": i + 1, "lines": lines,
+                         "fits": len(lines) <= v["caption_lines"],
+                         "overflow_lines": max(0, len(lines) - v["caption_lines"])})
+        out.append({**copy.deepcopy(v), "aspect": round(v["w"] / v["h"], 4),
+                    "input_scenes": len(raw),
+                    "dropped_scenes": max(0, len(raw) - 24),
+                    "truncated_scenes": truncated,
+                    "caption_y": round(1 - v["safe"]["bottom"], 3),
+                    "scenes": fits,
+                    "all_fit": bool(fits) and all(f["fits"] for f in fits)
+                    and len(raw) <= 24 and not truncated})
+    return out
 
 # ---------------------------------------------------------------- home pose
 def home_pose(state="idle", t=0.0, reduced=False):
@@ -222,10 +305,11 @@ def home_pose(state="idle", t=0.0, reduced=False):
     }
 
 def motion_status():
-    return ("motion-v1: spring/easing/stagger + reduced-motion toggle, "
+    return ("motion-v2: spring/easing/stagger + reduced-motion toggle, "
             "page transitions + micro-interactions, Devon Home pose "
             "animation, video studio timeline/kinetic captions/Tone-style "
-            "audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export")
+            "audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, "
+            "4 platform variants 9:16/4:5/1:1/16:9 with safe zones + caption-fit")
 
 def motion_command(msg):
     """NL entry: 'make a video timeline: A | B | C' (shot list reply)."""

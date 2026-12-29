@@ -101,5 +101,42 @@ class Surface(unittest.TestCase):
         self.assertIn("2 scene", reply); self.assertIn("Media studio", reply)
         self.assertIsNone(motion.motion_command("generate music lofi"))
 
+    def test_export_variants_geometry_and_fit(self):
+        tl = motion.compile_timeline(["Devon remembers everything", "x" * 100])
+        vs = tl["export"]["variants"]
+        self.assertEqual([v["id"] for v in vs],
+                         ["vertical", "portrait", "square", "wide"])
+        self.assertEqual([(v["w"], v["h"]) for v in vs],
+                         [(1080,1920),(1080,1350),(1080,1080),(1920,1080)])
+        for v in vs:
+            self.assertTrue(v["scenes"][0]["fits"])
+            self.assertFalse(v["scenes"][1]["fits"])  # flagged, not truncated
+            self.assertGreater(v["scenes"][1]["overflow_lines"], 0)
+            self.assertFalse(v["all_fit"])
+            for f in v["scenes"]:
+                for line in f["lines"]:
+                    self.assertLessEqual(len(line), v["caption_chars"])
+        self.assertIn("9:16", motion.motion_status())
+    def test_export_variants_deterministic_empty(self):
+        self.assertEqual(motion.export_variants([]), motion.export_variants([]))
+        self.assertTrue(all(not v["all_fit"] and v["scenes"] == [] for v in motion.export_variants([])))
+
+    def test_export_variants_no_global_mutation_or_silent_drop(self):
+        v = motion.export_variants(["hello world"])
+        v[0]["safe"]["bottom"] = 0.99; v[0]["platforms"].append("PWNED")
+        fresh = motion.export_variants(["hello"])[0]
+        self.assertEqual(fresh["safe"]["bottom"], 0.22)
+        self.assertNotIn("PWNED", fresh["platforms"])
+        over = motion.export_variants(["ok"] * 24 + ["x" * 500])[0]
+        self.assertEqual(over["dropped_scenes"], 1); self.assertFalse(over["all_fit"])
+        trunc = motion.export_variants(["word " * 200])[0]
+        self.assertEqual(trunc["truncated_scenes"], 1); self.assertFalse(trunc["all_fit"])
+        with self.assertRaises(TypeError):
+            motion.export_variants("hello world")
+        wide = motion.export_variants(["\u4f60" * 40])[0]
+        self.assertFalse(wide["scenes"][0]["fits"])  # CJK display width 2
+        sec = motion.export_variants(["key sk-abcdefgh12345678 end"])[3]
+        self.assertNotIn("sk-abcdefgh", " ".join(sec["scenes"][0]["lines"]))
+
 if __name__ == "__main__":
     unittest.main()
