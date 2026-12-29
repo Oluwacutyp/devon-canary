@@ -16,7 +16,7 @@ global.navigator={}; // no Web Locks: bakery path
 class Web34(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-queue600+sw-floor15+outbox-corrupt+retry3-v34",SRC)
-  self.assertIn("const C='devon-v76';",SRC)
+  self.assertIn("const C='devon-v77';",SRC)
   self.assertIn("_hb-_born>604800000",SRC)  # queued+suspended holder visible
   self.assertIn("_ls>=_now+1500000&&d.seq<_ls",SRC)  # floor +1.5s recovers
   self.assertIn("d.seq<_now-500000",SRC)  # recovery <=0.5s fresh
@@ -32,7 +32,7 @@ class Web34(unittest.TestCase):
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
   self.assertTrue(scripts)
-  sw=SRC[SRC.index("const C='devon-v76';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v77';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
