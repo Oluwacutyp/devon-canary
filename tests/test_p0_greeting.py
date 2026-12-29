@@ -707,3 +707,32 @@ class Breaker14(unittest.TestCase):
                  ("time in sanaa","Asia/Aden"),("time in honolulu, north america","Pacific/Honolulu")):
    out=app.chat(s,tz="Africa/Lagos")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+
+class Greeting15(unittest.TestCase):
+ def test_greeting15(self):
+  for s,want in (("the time please","Africa/Lagos"),("tell me the current time","Africa/Lagos"),
+                 ("show me the time","Africa/Lagos"),("check the time","Africa/Lagos"),
+                 ("time in jerusalem israel","Asia/Jerusalem"),("time in san antonio texas","America/Chicago"),
+                 ("time in detroit michigan","America/Detroit"),("time in saskatoon","America/Regina"),
+                 ("lagos time now please","Africa/Lagos"),("times lagos london","Europe/London")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertEqual(app._valid_tz("jerusalem israel"),"Asia/Jerusalem")
+  self.assertTrue(app._GREET_RE.fullmatch("nice one"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("any news"))
+
+class Breaker15(unittest.TestCase):
+ def test_breaker15(self):
+  for s,want in (("time in victoria australia bc","don't recognise"),("time in africa tx","don't recognise"),
+                 ("time in barcelona spain","Europe/Madrid"),("lagos plus london time","Europe/London"),
+                 ("time in cambridge, england and paris, texas","America/Chicago"),
+                 ("time in michigan","ambiguous"),("time in mcmurdo station","Antarctica/McMurdo"),
+                 ("time in hagatna","Pacific/Guam"),("time in et","America/New_York"),
+                 ("time in pyt","UTC-03:00"),("check the time in lagos","Africa/Lagos")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertEqual(app._valid_tz("cambridge or"),"")
+  self.assertEqual(app._valid_tz("springfield or"),"America/Los_Angeles")
+  self.assertTrue(app._GREET_RE.fullmatch("welcome everyone"))
+  for s in ("time in lagos weather","good morning time","hi time"):
+   self.assertFalse(app._TIME_RE.fullmatch(s),s)

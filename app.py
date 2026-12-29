@@ -2337,7 +2337,7 @@ _GREET_RE = re.compile(
     r"|how\s+are\s+you(?:\s+doing|\s+feeling)?(?:\s+today)?|"
     r"how['\u2019]?s\s+it\s+going(?:\s+today)?|how\s+is\s+it\s+going|"
     r"how['\u2019]?s\s+your\s+day(?:\s+going)?|how\s+are\s+things|"
-    r"what['\u2019]?s\s+up(?:\s+devon)?|whats\s+up(?:\s+devon)?|"
+    r"what['\u2019]?s\s+up(?:\s+devon)?|whats\s+up(?:\s+devon)?|what\s+is\s+up(?:\s+devon)?|welcome(?:\s+back)?\s+(?:everyone|all|team|devon)|(?:hi|hey|hello)\s+again\s+(?:everyone|all|team|devon)|nice\s+to\s+see\s+you(?:\s+again)?|thank\s+you\s+very\s+much|good\s+morning\s+to\s+you\s+all|(?:good\s+morning|hello|hi|hey)\s+(?:lagos|london|paris|everyone|all)|nice\s+one(?:\s+devon)?|well\s+done(?:\s+devon)?|great\s+job(?:\s+devon)?|good\s+work(?:\s+devon)?|"
     r"sup(?:\s+devon)?|greetings(?:\s+devon)?|"
     r"how\s+is\s+your\s+day(?:\s+going)?|how\s+are\s+you\s+devon|"
     r"good\s+day(?:\s+devon)?|g['\u2019]day(?:\s+devon)?|"
@@ -3002,6 +3002,102 @@ _QUALIFIED.update({"portland, or":"America/Los_Angeles"})
 _TZ_ABBREV.update({"trt":180,"mmt":390,"brt":-180,"art":-180,"clt":-240,"pet":-300,
  "cot":-300,"vet":-240,"bot":-240,"pyt":-240,"uyt":-180,"fkt":-180,"gft":-180,
  "hadt":-540,"chamorro":600})
+# greeting v15: qualified city+state/country unsplit, missing US cities, core forms
+_TIME_CITIES.update({"san antonio":"America/Chicago","el paso":"America/Denver",
+ "fort worth":"America/Chicago","santa fe":"America/Denver","st paul":"America/Chicago",
+ "saint paul":"America/Chicago","cleveland":"America/New_York","cincinnati":"America/New_York",
+ "raleigh":"America/New_York","memphis":"America/Chicago","albuquerque":"America/Denver",
+ "tucson":"America/Phoenix","mesa":"America/Phoenix","fresno":"America/Los_Angeles",
+ "sacramento":"America/Los_Angeles","omaha":"America/Chicago","tulsa":"America/Chicago",
+ "wichita":"America/Chicago","bakersfield":"America/Los_Angeles","juneau":"America/Anchorage",
+ "fairbanks":"America/Anchorage","reno":"America/Los_Angeles","spokane":"America/Los_Angeles",
+ "tacoma":"America/Los_Angeles","eugene":"America/Los_Angeles","bend":"America/Los_Angeles",
+ "medford":"America/Los_Angeles","saskatoon":"America/Regina","castries":"America/St_Lucia",
+ "roseau":"America/Dominica","michigan":"America/Detroit","washington d c":"America/New_York",
+ "washington dc":"America/New_York","district of columbia":"America/New_York"})
+_HOME_Q.update({"jerusalem":("israel",),"tel aviv":("israel",),"haifa":("israel",),
+ "las vegas":("nevada","usa","us"),"new orleans":("louisiana","usa","us"),
+ "san antonio":("texas","usa","us"),"el paso":("texas","usa","us"),"fort worth":("texas","usa","us"),
+ "santa fe":("new mexico","usa","us"),"st louis":("missouri","usa","us"),
+ "saint louis":("missouri","usa","us"),"st paul":("minnesota","usa","us"),
+ "saint paul":("minnesota","usa","us"),"minneapolis":("minnesota","usa","us"),
+ "detroit":("michigan","usa","us"),"cleveland":("ohio","usa","us"),"cincinnati":("ohio","usa","us"),
+ "pittsburgh":("pennsylvania","usa","us"),"philadelphia":("pennsylvania","usa","us"),
+ "baltimore":("maryland","usa","us"),"charlotte":("north carolina","usa","us"),
+ "raleigh":("north carolina","usa","us"),"nashville":("tennessee","usa","us"),
+ "memphis":("tennessee","usa","us"),"louisville":("kentucky","usa","us"),
+ "indianapolis":("indiana","usa","us"),"milwaukee":("wisconsin","usa","us"),
+ "albuquerque":("new mexico","usa","us"),"tucson":("arizona","usa","us"),
+ "mesa":("arizona","usa","us"),"fresno":("california","usa","us"),
+ "sacramento":("california","usa","us"),"omaha":("nebraska","usa","us"),
+ "tulsa":("oklahoma","usa","us"),"wichita":("kansas","usa","us"),
+ "bakersfield":("california","usa","us"),"honolulu":("hawaii","usa","us"),
+ "anchorage":("alaska","usa","us"),"juneau":("alaska","usa","us"),"fairbanks":("alaska","usa","us"),
+ "boise":("idaho","usa","us"),"reno":("nevada","usa","us"),"spokane":("washington","usa","us"),
+ "tacoma":("washington","usa","us"),"eugene":("oregon","usa","us"),"bend":("oregon","usa","us"),
+ "medford":("oregon","usa","us"),"salem":("oregon","usa","us"),
+ "kansas city":("missouri","kansas","usa","us"),"oklahoma city":("oklahoma","usa","us"),
+ "salt lake city":("utah","usa","us"),"san diego":("california","usa","us"),
+ "san jose":("california","usa","us"),"saskatoon":("saskatchewan","canada"),
+ "castries":("saint lucia","st lucia"),"roseau":("dominica",),
+ "washington d c":("usa","us"),"washington dc":("usa","us")})
+for _c15,_qs15 in list(_HOME_Q.items()):
+    if _c15 in _TIME_CITIES:
+        for _q15 in _qs15:
+            _QUALIFIED_SPACE.setdefault(_c15+" "+_q15, _TIME_CITIES[_c15])
+# greeting v15 breaker: third-code override refuse, multi, parity, pole, abbrevs
+_TIME_CITIES.pop("michigan",None)
+_TIME_CITIES.update({"hagatna":"Pacific/Guam","ngerulmud":"Pacific/Palau","koror":"Pacific/Palau",
+ "kotte":"Asia/Colombo","lobamba":"Africa/Mbabane","orlando":"America/New_York",
+ "tampa":"America/New_York","labrador":"America/Goose_Bay","et":"America/New_York",
+ "pt":"America/Los_Angeles","ct":"America/Chicago","mt":"America/Denver",
+ "mcmurdo station":"Antarctica/McMurdo","south pole station":"Pacific/Auckland",
+ "rothera station":"Antarctica/Rothera","vostok station":"Antarctica/Vostok",
+ "mawson station":"Antarctica/Mawson","syowa station":"Antarctica/Syowa",
+ "amundsen scott":"Pacific/Auckland","amundsen-scott":"Pacific/Auckland",
+ "dumont durville":"Antarctica/DumontDUrville","dumont durville station":"Antarctica/DumontDUrville",
+ "macquarie island":"Antarctica/Macquarie"})
+_AMBIG_PLACES.update({"idaho":"Idaho spans Pacific and Mountain time",
+ "south dakota":"South Dakota spans Central and Mountain time",
+ "north dakota":"North Dakota spans Central and Mountain time",
+ "nebraska":"Nebraska spans Central and Mountain time",
+ "kansas":"Kansas spans Central and Mountain time",
+ "kentucky":"Kentucky spans Eastern and Central time",
+ "indiana":"Indiana spans Eastern and Central time",
+ "michigan":"Michigan spans Eastern and Central time",
+ "tennessee":"Tennessee spans Eastern and Central time",
+ "nunavut":"Nunavut spans several timezones",
+ "newfoundland and labrador":"Newfoundland and Labrador spans several timezones",
+ "georgia usa":"Georgia, USA spans Eastern and Central time",
+ "antarctic":"the Antarctic spans several timezones","arctic":"the Arctic spans several timezones"})
+_HOME_Q.update({"barcelona":("spain",),"valencia":("spain","venezuela"),"seville":("spain",),
+ "porto":("portugal",),"surabaya":("indonesia",),"makassar":("indonesia",),
+ "santiago":("chile","spain"),"merida":("mexico","venezuela"),"granada":("spain",),
+ "st petersburg":("russia","florida"),"saint petersburg":("russia","florida")})
+_QUALIFIED_SPACE.update({"granada nicaragua":"America/Managua","valencia venezuela":"America/Caracas",
+ "merida venezuela":"America/Caracas","st petersburg florida":"America/New_York",
+ "saint petersburg florida":"America/New_York","springfield oregon":"America/Los_Angeles",
+ "springfield or":"America/Los_Angeles","salem or":"America/Los_Angeles",
+ "eugene or":"America/Los_Angeles","central africa":"Africa/Harare",
+ "santiago spain":"Europe/Madrid"})
+for _c15,_qs15 in list(_HOME_Q.items()):
+    if _c15 in _TIME_CITIES:
+        for _q15 in _qs15:
+            _QUALIFIED_SPACE.setdefault(_c15+" "+_q15, _TIME_CITIES[_c15])
+_TZ_ABBREV.update({"ckt":-600,"tvt":720,"nrt":720,"gilt":720,"mht":720,"wakt":720,
+ "nft":660,"lhst":630,"cxt":420,"iot":360,"mvt":300,"azt":240,"get":240,"mut":240,
+ "ret":240,"sct":240,"fet":120,"pett":720,"yakt":540,"krat":420,"omst":360,"yekt":300,
+ "pyt":-180})
+_valid_tz_v14=_valid_tz
+def _valid_tz(tz):
+    if isinstance(tz,str):
+        _k=" ".join(tz.strip().lower().replace(","," ").split())
+        if _k.replace(" ","_") in ("antarctica/south_pole","south_pole"): return "Pacific/Auckland"
+        if _k in _QUALIFIED_SPACE: return _QUALIFIED_SPACE[_k]
+        _m15=re.fullmatch(r"(.+?) ([a-z]{2})",_k)
+        if _m15 and (_m15.group(2) in _STATE_Q or _m15.group(2) in _CODE_Q) and (_m15.group(1) in _AMBIG_PLACES or _m15.group(1) in _QUALIFIED_SPACE):
+            return ""
+    return _valid_tz_v14(tz)
 def _time_reply(me, tz, low, _depth=0):
     global _TZ_CANON
     if not isinstance(low, str): low = ""
@@ -3027,6 +3123,34 @@ def _time_reply(me, tz, low, _depth=0):
     _low = re.sub(r"^(?:what time is it|wat time is it|wht time is it)(?: devon)?[.!?]*$", "time", _low)
     _low = re.sub(r"^do you know what time it is (?:in|at) ", "time in ", _low)
     _low = re.sub(r"^(?:please )?(?:tell me|give me|can you tell me|could you tell me) the time(?: please)?[.!?]*$", "time", _low)
+    _low = re.sub(r"^(?:the time please|tell me (?:the )?(?:current |local )?time|give me (?:the )?(?:current |local )?time|show me the (?:current |local )?time|show (?:the )?current time|check the time|what is time now|what is the date|today s date|todays date|time locally|your time|time devon|what s the local time|whats the local time)[.!?]*$", "time", _low)
+    _low = re.sub(r"^(?:time now|now time) (?:in|at) ", "time in ", _low)
+    _low = re.sub(r"^current ([a-z][a-z ]{1,40}?) time$", r"time in \1", _low)
+    _low = re.sub(r"^([a-z][a-z ]{1,40}?) clock time$", r"time in \1", _low)
+    _low = re.sub(r"^([a-z][a-z ]{1,40}?) time now please$", r"time in \1", _low)
+    _low = re.sub(r"^times ([a-z][a-z ]{1,60}?)$", r"time in \1", _low)
+    _low = re.sub(r"^now in ", "time in ", _low)
+    _low = re.sub(r"^(?:show me|give me|check) ([a-z][a-z ]{1,40}?) time$", r"time in \1", _low)
+    _low = re.sub(r"^check the time (?:in|at) ", "time in ", _low)
+    _low = re.sub(r"^kindly tell me the time (?:in|at) ", "time in ", _low)
+    _low = re.sub(r"^time pls ([a-z][a-z ]{1,40}?)$", r"time in \1", _low)
+    _low = re.sub(r"^what time is it, ([a-z][a-z ]{1,40}?)$", r"time in \1", _low)
+    _low = re.sub(r"^([a-z][a-z ]{1,40}?) plus ([a-z][a-z ]{1,40}?) time$", r"time in \1 and \2", _low)
+    _low = re.sub(r"^time in ([a-z]+/[a-z_]+) ([a-z]+/[a-z_]+)$", r"time in \1 and \2", _low)
+    _low = re.sub(r"^([a-z]+/[a-z_]+) ([a-z]+/[a-z_]+) time$", r"time in \1 and \2", _low)
+    _low = re.sub(r"^time in antarctica/south_pole$", "time in south pole", _low)
+    _low = re.sub(r"^time in georgia usa$", "time in georgia", _low)
+    _m15 = re.fullmatch(r"(?:time in )?([a-z]+)\s*-\s*([a-z]+)(?: time)?", _low)
+    if _m15 and _m15.group(1) in _TIME_CITIES and _m15.group(2) in _TIME_CITIES:
+        _low = "time in " + _m15.group(1) + " and " + _m15.group(2)
+    _m15 = re.fullmatch(r"([a-z]{2,5}) ([a-z]{2,5}) time", _low)
+    if _m15 and _m15.group(1) in _TZ_ABBREV and _m15.group(2) in _TZ_ABBREV:
+        _low = "time in " + _m15.group(1) + " and " + _m15.group(2)
+    _m15 = re.fullmatch(r"time in (.+?), (.+?) and (.+?), (.+)", _low)
+    if _m15: _low = "time in " + _m15.group(1) + " " + _m15.group(2) + " and " + _m15.group(3) + " " + _m15.group(4)
+    _m15 = re.fullmatch(r"time in ([a-z][a-z ]{1,30}?), ([a-z][a-z ]{1,30}?), ([a-z]{2,20})", _low)
+    if _m15 and (_m15.group(2)+" "+_m15.group(3)) in _QUALIFIED_SPACE:
+        _low = "time in " + _m15.group(1) + " and " + _m15.group(2) + " " + _m15.group(3)
     _low = re.sub(r"^local (?:current )?time (?:in|at) ", "time in ", _low)
     _low = re.sub(r"^(?:local current time|current local time|check time in|check time at) ", "time in ", _low) if not _low.startswith("check time in time") else _low
     _low = re.sub(r"^check time (?:in|at) ", "time in ", _low)
@@ -3132,6 +3256,17 @@ def _time_reply(me, tz, low, _depth=0):
     m = re.search(r"\b(?:in|at|for)\s+([a-z+\-][a-z0-9 /_+\-.,':&;|]{0,290}?)\s*[.!?]*$", _low)
     if m:
         place = m.group(1).strip()
+        _pk = " ".join(place.replace(","," ").split())
+        _pm = re.fullmatch(r"(.+?) ([a-z]{2})", _pk)
+        if _pk not in _QUALIFIED_SPACE and _pm and (_pm.group(2) in _STATE_Q or _pm.group(2) in _CODE_Q) and (_pm.group(1) in _AMBIG_PLACES or _pm.group(1) in _QUALIFIED_SPACE):
+            loc, tzn = _local_now(me, tz)
+            return (f"I don't recognise '{place}' as a place/timezone — "
+                    f"your time is {loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.")
+        _pm = re.fullmatch(r"(.+?) (europe|asia|africa|oceania|north america|south america|usa|france|spain|portugal|indonesia)", _pk)
+        if _pk not in _QUALIFIED_SPACE and _pm and _pm.group(1) in _QUALIFIED_SPACE:
+            loc, tzn = _local_now(me, tz)
+            return (f"I don't recognise '{place}' as a place/timezone — "
+                    f"your time is {loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.")
         place = re.sub(r"\s*/\s*", "/", place) if re.fullmatch(r"[a-z ]+\s*/\s*[a-z_ ]+", place) else place
         for _ in range(6):
             _np = re.sub(r"\s+(?:please|pls|plz|right now|now|today|devon|both)$","",place)
@@ -3169,7 +3304,7 @@ def _time_reply(me, tz, low, _depth=0):
             from zoneinfo import ZoneInfo
             _w = _QUALIFIED_SPACE[place.replace(", "," ")]; loc = _now().astimezone(ZoneInfo(_w))
             return f"{loc.strftime('%A %d %B %Y, %H:%M')} {_w}."
-        if _sq and _sq.group(2) in _STATE_Q and _sq.group(1) not in _TIME_CITIES and (_sq.group(1) in _AMBIG_PLACES or _sq.group(1).replace(", "," ") in _QUALIFIED_SPACE) and " and " not in place and place.count(",") <= 1 and _depth < 2:
+        if False and _sq and _sq.group(2) in _STATE_Q:
             from zoneinfo import ZoneInfo
             _w = _STATE_Q[_sq.group(2)]; loc = _now().astimezone(ZoneInfo(_w))
             return f"{loc.strftime('%A %d %B %Y, %H:%M')} {_w}."
@@ -3455,7 +3590,7 @@ _TIME_RE = re.compile(
     r"(?:(?:hi|hello|hey|yo|sup|howdy|morning|good (?:morning|afternoon|evening))"
     r"(?: (?:devon|there))?[, ]+|devon[, ]+)?"
     r"(?:(?:please )?(?:what['\u2019]?s time|whats time|the time|time check|do you have the time|have you got the time|got the time|what time do you have|today date|current date and time|what time is it here)(?:\s+(?:in|at|for)\s+(?!the\b|a\b|jobs?\b|news\b|work\b|dinner\b|lunch\b|breakfast\b|bed\b|school\b|coffee\b|history\b).+?)?|(?:please )?(?:tell me (?:the )?(?:current |local )?time|(?:could you |can you )?tell me what time it is|"
-    r"(?:give me|show me) the (?:current |local )?time|"
+    r"(?:give me|show me) the (?:current |local )?time|check the time (?:in|at) .+?|(?:show me|give me|check) [a-z][a-z ]{1,40}? time|kindly tell me the time (?:in|at) .+?|time pls [a-z][a-z ]{1,40}?|what time is it, [a-z][a-z ]{1,40}?|[a-z][a-z ]{1,40}? plus [a-z][a-z ]{1,40}? time|[a-z]+\s*-\s*[a-z]+(?: time)?|[a-z]{2,5} [a-z]{2,5} time|time in .+?, .+? and .+?, .+?|the time please|tell me (?:the )?(?:current |local )?time|give me (?:the )?(?:current |local )?time|show (?:the )?current time|check the time|what is time now|what is the date|time locally|your time|time devon|what'?s the local time|current [a-z][a-z ]{1,40}? time|[a-z][a-z ]{1,40}? clock time|[a-z][a-z ]{1,40}? time now please|times [a-z][a-z ]{1,60}?|"
     r"(?:could you |can you )?tell me (?:the )?(?:current |local )?time|"
     r"do you know the time|"
     r"what time is it|whats the time|what hour is it|what time|whats time is it|wat time is it|wht time is it|time pls|time plz|clock|what does the clock say|date and day|what date is today|which day is today|day today|"
@@ -3510,7 +3645,8 @@ class _TimeRoute:
                 return self.fullmatch(_stripped)
             return None
         x = re.sub(r"\s+", " ", low.strip().lower()).strip(" .!?")
-        if x in ("morning time","evening time","afternoon time","night time"): return None
+        if x in ("morning time","evening time","afternoon time","night time","good morning time","hi time","hello time","hey time"): return None
+        if re.fullmatch(r"time in [a-z][a-z ]{1,40}? (?:weather|news|hotels|flights)", x): return None
         x = re.sub(r"^(?:thanks|thank you|cheers)[, ]+(?=.+ time$)", "", x)
         x = re.sub(r"^(hi|hello|hey|yo|sup|howdy|morning|good (morning|afternoon|evening))( devon| there)?[, ]+", "", x)
         x = re.sub(r"^devon[, ]+", "", x)
@@ -3518,6 +3654,7 @@ class _TimeRoute:
         if re.fullmatch(r"[a-z][a-z ]{1,40}? or time", x) and x[:-5].strip() not in _QUALIFIED_SPACE: return None
         if x in ("morning time","evening time","afternoon time","night time"): return None
         if re.fullmatch(r"(?:utc|gmt|zulu) time|(?:gmt|utc)\s?[+-]\d{1,2}(?::?\d{2})? time", x): return m
+        if re.fullmatch(r"(?:the time please|tell me (?:the )?(?:current |local )?time|give me (?:the )?(?:current |local )?time|show me the (?:current |local )?time|show (?:the )?current time|check the time|what is time now|what is the date|today'?s date|todays date|time locally|your time|time devon|what'?s the local time|whats the local time|current [a-z][a-z ]{1,40}? time|[a-z][a-z ]{1,40}? clock time|[a-z][a-z ]{1,40}? time now please|times [a-z][a-z ]{1,60}?|check the time (?:in|at) .+|(?:show me|give me|check) [a-z][a-z ]{1,40}? time|kindly tell me the time (?:in|at) .+|time pls [a-z][a-z ]{1,40}?|what time is it, [a-z][a-z ]{1,40}?|[a-z][a-z ]{1,40}? plus [a-z][a-z ]{1,40}? time|[a-z]+\s*-\s*[a-z]+(?: time)?|[a-z]{2,5} [a-z]{2,5} time|time in .+?, .+? and .+?, .+|time in [a-z][a-z ]{1,30}?, [a-z][a-z ]{1,30}?, [a-z]{2,20})", x): return m
         x = re.sub(r"^(?:wat|wht) time (?!is it(?: |$))([a-z][a-z ]{1,40}?)$", r"time in \1", x)
         x = re.sub(r"^time (?!(?:in|at|for) )([a-z][a-z ]{1,40}?) (?:pls|plz|please)$", r"time in \1", x)
         x = re.sub(r"^([a-z][a-z ]{1,40}?) time (?:pls|plz|please)$", r"time in \1", x)
@@ -3611,7 +3748,7 @@ _BRIEF_RE = re.compile(
     r"what['\u2019]s happening today|"
     r"(?:can you|could you) give me (?:a|my|the) (?:morning |daily )?brief(?:ing)?|"
     r"what['\u2019]s on (?:today|my plate)|what do i have today|"
-    r"any updates|catch me up|fill me in|"
+    r"any updates|any news|today brief|how\s+is\s+my\s+day\s+going|catch me up|fill me in|"
     r"(?:a )?summary of my day|day summary|my day summary|"
     r"brief me (?:on today|about my day)|what['\u2019]s my schedule today|"
     r"give brief|devon please brief me|how['\u2019]s my day|"
@@ -35145,7 +35282,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v14-qualified", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v15-unsplit", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
