@@ -169,3 +169,51 @@ class Breaker3(unittest.TestCase):
   me={"identity":{},"tasks":[{"done":False}],"facts":[],
       "wallet":{"balance":"lots"},"reminders":[],"artifacts":[],"judge_events":[]}
   self.assertIn("Your brief",app._brief_reply(me,"Africa/Lagos"))
+class Greeting4(unittest.TestCase):
+ def test_greet_brief_variants(self):
+  for s,tool in (("good day","greet"),("g'day","greet"),("what's good","greet"),
+                 ("how goes it","greet"),("hello hello","greet"),("hi again devon","greet"),
+                 ("what's up everyone","greet"),("how are you, devon","greet"),
+                 ("brief me please now","briefing"),("brief me devon please","briefing"),
+                 ("can you brief me","briefing"),("my morning brief","briefing"),
+                 ("give me an update","briefing"),("daily update","briefing"),
+                 ("what's new","briefing"),("good morning everyone, brief me","briefing"),
+                 ("brief  me","briefing")):
+   out=app.chat(s,tz="Africa/Lagos"); self.assertEqual(out["tool"],tool,s)
+   self.assertEqual(out["thinking"],"",s)
+  for no in ("good night","give me an update on cats","daily update about cats",
+             "what's new in tech","good day to buy a car"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+   self.assertFalse(app._BRIEF_RE.fullmatch(no),no)
+ def test_time_comma_offset_country(self):
+  for s,want in (("time in lagos, nigeria","Africa/Lagos"),
+                 ("time in paris, france","Europe/Paris"),
+                 ("time in utc+05:30","UTC+05:30"),("time in gmt-3:30","GMT-3:30"),
+                 ("time in ibadan","Africa/Lagos"),("time in nigeria","Africa/Lagos"),
+                 ("time in seoul","Asia/Seoul"),("time in eastern time","America/New_York"),
+                 ("what is the current time in lagos","Africa/Lagos"),
+                 ("devon, what time is it in lagos","Africa/Lagos"),
+                 ("what date is it","Africa/Lagos"),("today's date","Africa/Lagos")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("time in paris, texas","time in london, ontario","time in lagos portugal",
+            "time in sydney nova scotia","time in lagos or tokyo"):
+   out=app.chat(s,tz="America/Phoenix"); self.assertIn("don't recognise",out["reply"],s)
+  self.assertEqual(app._valid_tz("lagos"),"Africa/Lagos")
+  self.assertEqual(app._valid_tz("WAT"),"Africa/Lagos")
+ def test_crash_shapes_wallet(self):
+  for me in ({"identity":"x","tasks":[],"facts":[],"wallet":"lots","reminders":"abc"},
+             {"identity":{"name":123},"tasks":[{"text":123,"done":False}],"facts":[],
+              "wallet":{"balance":"2,500"},"reminders":[]},
+             {"identity":{"name":["A"]},"tasks":[],"facts":[],
+              "wallet":{"balance":2500.0},"reminders":[]}):
+   self.assertIn("Your brief",app._brief_reply(me,"Africa/Lagos"))
+  self.assertIn("2,500 coins",app._brief_reply(
+   {"identity":{},"tasks":[],"facts":[],"wallet":{"balance":"2,500"},"reminders":[]},"Africa/Lagos"))
+ def test_notes_page_livepoll_cursor(self):
+  me=app._blank(); me["notes"]=[{"text":str(i)} for i in range(50)]
+  st=app._state_of(me,"guest:t",False,notes_before=30)
+  self.assertEqual((st["notes_offset"],st["notes_before"],len(st["notes"])),(10,30,20))
+  self.assertIn("oldernotes",app.HTML)
+  poll=app.HTML.split("async function livePoll")[1].split("setInterval")[0]
+  self.assertIn("tasks_before",poll); self.assertIn("notes_before",poll)

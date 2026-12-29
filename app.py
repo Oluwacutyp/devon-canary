@@ -2137,6 +2137,9 @@ def _valid_tz(tz):
     global _TZ_CANON
     tz = str(tz or "").strip()[:64]
     if not tz or tz.lower() in ("factory","localtime") or not re.fullmatch(r"[A-Za-z0-9_+/.-]+", tz): return ""
+    if tz.lower() in ("utc","gmt","zulu"): return "UTC"
+    _city = globals().get("_TIME_CITIES", {}).get(tz.lower().replace("_"," ").replace("-"," "))
+    if _city: return _city
     try:
         from zoneinfo import ZoneInfo; ZoneInfo(tz); return tz
     except Exception: pass
@@ -2150,8 +2153,9 @@ def _local_now(me, browser_tz=""):
     # Taught timezone wins, then device/browser tz sent with chat,
     # then _tz_hint, then saved country's timezone. Never nag
     # 'teach me' when any locale signal exists.
-    ident = me.get("identity") or {}
-    cands = [ident.get("timezone"), browser_tz, me.get("_tz_hint")]
+    ident = me.get("identity") if isinstance(me, dict) else None
+    ident = ident if isinstance(ident, dict) else {}
+    cands = [ident.get("timezone"), browser_tz, me.get("_tz_hint") if isinstance(me, dict) else None]
     if ident.get("country"):
         try:
             cands.append(next((c["timezone"] for c in _countries()
@@ -2165,9 +2169,9 @@ def _local_now(me, browser_tz=""):
             return _now().astimezone(ZoneInfo(tz)), tz
     return _now(), "UTC"
 _GREET_RE = re.compile(
-    r"(?:(?:hi|hello|hey|hiya|howdy|yo|good\s+(?:morning|afternoon|evening|night)|"
+    r"(?:(?:hi|hello|hey|hiya|howdy|yo|good\s+(?:morning|afternoon|evening)|"
     r"morning)"
-    r"(?:[,\s]+(?:there|devon|everyone|all|friend|team|folks|guys))?(?:[,\s]+devon)?"
+    r"(?:[,\s]+(?:there|devon|everyone|all|friend|team|folks|guys|buddy|mate))?(?:[,\s]+devon)?"
     r"(?:[,!\s]+(?:how\s+are\s+you(?:\s+doing|\s+feeling)?(?:\s+today)?|"
     r"how['\u2019]?s\s+it\s+going(?:\s+today)?|"
     r"how\s+are\s+things))?"
@@ -2176,8 +2180,19 @@ _GREET_RE = re.compile(
     r"how['\u2019]?s\s+your\s+day(?:\s+going)?|how\s+are\s+things|"
     r"what['\u2019]?s\s+up(?:\s+devon)?|whats\s+up(?:\s+devon)?|"
     r"sup(?:\s+devon)?|greetings(?:\s+devon)?|"
-    r"how\s+is\s+your\s+day(?:\s+going)?|how\s+are\s+you\s+devon)"
-    r"[.!?\s\U0001f44b\U0001f600-\U0001f64f]*")
+    r"how\s+is\s+your\s+day(?:\s+going)?|how\s+are\s+you\s+devon|"
+    r"good\s+day(?:\s+devon)?|g['\u2019]day(?:\s+devon)?|"
+    r"what['\u2019]?s\s+good(?:\s+devon)?|how\s+goes\s+it|"
+    r"how['\u2019]?s\s+life|hope\s+you['\u2019]re\s+well|"
+    r"hello\s+hello|hi\s+hi|hey\s+hey|hello\s+again|hi\s+again(?:\s+devon)?|"
+    r"how['\u2019]re\s+you|hola(?:\s+devon)?|"
+    r"(?:afternoon|evening)\s+devon|"
+    r"(?:what['\u2019]?s\s+up|sup|greetings|how\s+are\s+things)"
+    r"(?:\s+today)?[, ]+(?:devon|everyone|all|team|folks|guys)|"
+    r"how\s+are\s+you(?:\s+doing|\s+feeling)?(?:\s+today)?[, ]+devon|"
+    r"how['\u2019]?s\s+it\s+going[, ]+devon|"
+    r"yo\s+what['\u2019]?s\s+up|good\s+morning\s+to\s+you)"
+    r"[.!?\s\u2026\U0001f44b\U0001f600-\U0001f64f]*")
 _TIME_CITIES = {"lagos":"Africa/Lagos","abuja":"Africa/Lagos",
  "accra":"Africa/Accra","nairobi":"Africa/Nairobi",
  "johannesburg":"Africa/Johannesburg","cairo":"Africa/Cairo",
@@ -2198,33 +2213,103 @@ _TIME_CITIES = {"lagos":"Africa/Lagos","abuja":"Africa/Lagos",
  "dallas":"America/Chicago","pst":"America/Los_Angeles",
  "pdt":"America/Los_Angeles","edt":"America/New_York",
  "cdt":"America/Chicago","mdt":"America/Denver",
- "bst":"Europe/London","cest":"Europe/Paris"}
+ "bst":"Europe/London","cest":"Europe/Paris",
+ "ibadan":"Africa/Lagos","port harcourt":"Africa/Lagos",
+ "benin city":"Africa/Lagos","enugu":"Africa/Lagos","kaduna":"Africa/Lagos",
+ "kano":"Africa/Lagos","kumasi":"Africa/Accra","abidjan":"Africa/Abidjan",
+ "dakar":"Africa/Dakar","lusaka":"Africa/Lusaka","maputo":"Africa/Maputo",
+ "dar es salaam":"Africa/Dar_es_Salaam","kampala":"Africa/Kampala",
+ "addis ababa":"Africa/Addis_Ababa","madrid":"Europe/Madrid",
+ "rome":"Europe/Rome","amsterdam":"Europe/Amsterdam","zurich":"Europe/Zurich",
+ "vienna":"Europe/Vienna","stockholm":"Europe/Stockholm","oslo":"Europe/Oslo",
+ "copenhagen":"Europe/Copenhagen","dublin":"Europe/Dublin",
+ "lisbon":"Europe/Lisbon","athens":"Europe/Athens","istanbul":"Europe/Istanbul",
+ "moscow":"Europe/Moscow","kyiv":"Europe/Kyiv","warsaw":"Europe/Warsaw",
+ "prague":"Europe/Prague","budapest":"Europe/Budapest",
+ "bucharest":"Europe/Bucharest","helsinki":"Europe/Helsinki",
+ "reykjavik":"Atlantic/Reykjavik","auckland":"Pacific/Auckland",
+ "perth":"Australia/Perth","brisbane":"Australia/Brisbane",
+ "melbourne":"Australia/Melbourne","adelaide":"Australia/Adelaide",
+ "honolulu":"Pacific/Honolulu","anchorage":"America/Anchorage",
+ "vancouver":"America/Vancouver","montreal":"America/Toronto",
+ "mexico city":"America/Mexico_City","bogota":"America/Bogota",
+ "lima":"America/Lima","santiago":"America/Santiago",
+ "sao paulo":"America/Sao_Paulo","buenos aires":"America/Argentina/Buenos_Aires",
+ "seoul":"Asia/Seoul","beijing":"Asia/Shanghai","shanghai":"Asia/Shanghai",
+ "bangkok":"Asia/Bangkok","jakarta":"Asia/Jakarta","manila":"Asia/Manila",
+ "taipei":"Asia/Taipei","kuala lumpur":"Asia/Kuala_Lumpur",
+ "colombo":"Asia/Colombo","kathmandu":"Asia/Kathmandu",
+ "tehran":"Asia/Tehran","baghdad":"Asia/Baghdad","riyadh":"Asia/Riyadh",
+ "doha":"Asia/Qatar","muscat":"Asia/Muscat","baku":"Asia/Baku",
+ "tbilisi":"Asia/Tbilisi","yerevan":"Asia/Yerevan","almaty":"Asia/Almaty",
+ "tashkent":"Asia/Tashkent","kabul":"Asia/Kabul","yangon":"Asia/Yangon",
+ "ho chi minh":"Asia/Ho_Chi_Minh","hanoi":"Asia/Ho_Chi_Minh",
+ "austin":"America/Chicago","washington dc":"America/New_York",
+ "washington d.c.":"America/New_York","st. john's":"America/St_Johns",
+ "nigeria":"Africa/Lagos","india":"Asia/Kolkata","japan":"Asia/Tokyo",
+ "uk":"Europe/London","england":"Europe/London","france":"Europe/Paris",
+ "germany":"Europe/Berlin","china":"Asia/Shanghai",
+ "south africa":"Africa/Johannesburg","kenya":"Africa/Nairobi",
+ "ghana":"Africa/Accra","egypt":"Africa/Cairo","uae":"Asia/Dubai",
+ "south korea":"Asia/Seoul","ireland":"Europe/Dublin","spain":"Europe/Madrid",
+ "italy":"Europe/Rome","new zealand":"Pacific/Auckland",
+ "cst":"America/Chicago","akst":"America/Anchorage","akdt":"America/Anchorage",
+ "hast":"Pacific/Honolulu","eest":"Europe/Bucharest","jst":"Asia/Tokyo",
+ "kst":"Asia/Seoul","aest":"Australia/Sydney","aedt":"Australia/Sydney",
+ "acst":"Australia/Adelaide","acdt":"Australia/Adelaide",
+ "awst":"Australia/Perth","nzst":"Pacific/Auckland","nzdt":"Pacific/Auckland",
+ "pkt":"Asia/Karachi","gst":"Asia/Dubai","msk":"Europe/Moscow",
+ "sgt":"Asia/Singapore","hkt":"Asia/Hong_Kong",
+ "eastern time":"America/New_York","pacific time":"America/Los_Angeles",
+ "central time":"America/Chicago","mountain time":"America/Denver",
+ "india time":"Asia/Kolkata"}
 def _time_reply(me, tz, low):
     # Explicit place (city map or IANA, case-insensitive) beats
     # device tz; unrecognised place admitted, never silently
     # answered with browser time.
-    m = re.search(r"\bin\s+([a-z][a-z0-9 /_+-]{1,40}?)\s*[.!?]*$", low or "")
+    m = re.search(r"\bin\s+([a-z][a-z0-9 /_+\-.,':]{1,40}?)\s*[.!?]*$", low or "")
     if m:
-        place = re.sub(r"\s+please$","",m.group(1).strip()).split(",")[0].strip()
+        place = re.sub(r"\s+please$","",m.group(1).strip())
+        _parts = [x.strip() for x in place.split(",")]
+        _excl = ("texas","ontario","ohio","maine","canada","usa","us","america",
+                 "massachusetts","california","virginia","kentucky","illinois",
+                 "missouri","georgia","alabama","indiana","iowa","kansas",
+                 "nebraska","oregon","washington","arizona","colorado",
+                 "florida","michigan","minnesota","wisconsin","pennsylvania",
+                 "tennessee","arkansas","louisiana","mississippi","oklahoma",
+                 "utah","nevada","idaho","montana","wyoming","vermont",
+                 "connecticut","delaware","maryland","portugal","england",
+                 "nova scotia","scotland","wales","australia")
+        if len(_parts) > 1 and _parts[1] in _excl:
+            place = place  # same-name city elsewhere: do not guess
+        elif len(_parts) > 1:
+            place = _parts[0]
         # 'lagos nigeria' / 'london uk': drop a trailing country
         # qualifier when the head is a known city.
         place = re.sub(r"\s+(?:right now|now|today)$","",place)
-        _off = re.fullmatch(r"(?:gmt|utc)([+-])(\d{1,2})(?::?(\d{2}))?", place)
-        if _off and int(_off.group(3) or 0) == 0 and int(_off.group(2)) <= 14:
-            want = "Etc/GMT" + ("-" if _off.group(1) == "+" else "+") + str(int(_off.group(2)))
-            from zoneinfo import ZoneInfo
-            loc = _now().astimezone(ZoneInfo(want))
+        _off = re.fullmatch(r"(?:gmt|utc)\s?([+-])(\d{1,2})(?::?(\d{2}))?", place)
+        if _off and int(_off.group(3) or 0) < 60 and \
+                int(_off.group(2)) * 60 + int(_off.group(3) or 0) <= 14 * 60:
+            _sign = 1 if _off.group(1) == "+" else -1
+            _delta = datetime.timedelta(minutes=_sign * (
+                int(_off.group(2)) * 60 + int(_off.group(3) or 0)))
+            loc = _now().astimezone(datetime.timezone(_delta))
             return f"{loc.strftime('%A %d %B %Y, %H:%M')} {place.upper()}."
         if place.replace("-"," ") in _TIME_CITIES:
             place = place.replace("-"," ")
         # Known-city prefix + qualifier ('paris france',
         # 'lagos nigeria'): longest city prefix wins.
+        _qual_ok = ("nigeria","france","uk","united kingdom","ghana","kenya",
+                    "south africa","egypt","germany","japan","india","china",
+                    "uae","singapore","spain","italy","ireland","korea",
+                    "new zealand","city")
         for _city in sorted(_TIME_CITIES, key=len, reverse=True):
             if place.startswith(_city + " "):
-                if place[len(_city)+1:] not in ("texas","ontario","ohio","maine"):
+                if place[len(_city)+1:] in _qual_ok:
                     place = _city
                 break
-        if place not in ("my timezone","my time zone","here"):
+        if place not in ("my timezone","my time zone","here","my city",
+                         "my location","where i am"):
             want = _TIME_CITIES.get(place)
             if not want and place in ("utc","gmt","zulu"): want = "UTC"
             if not want:
@@ -2241,21 +2326,29 @@ def _time_reply(me, tz, low):
     loc, tzn = _local_now(me, tz)
     return f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}."
 _TIME_RE = re.compile(
+    r"(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))"
+    r"(?: (?:devon|there))?[, ]+|devon[, ]+)?"
     r"(?:(?!(?:please )?time[.!?]*$)(?:please )?(?:tell me (?:the )?(?:current |local )?time|"
     r"(?:give me|show me) the (?:current |local )?time|"
-    r"what time is it|what(?:['\u2019]s| is) the (?:time|date|day)|"
+    r"(?:could you |can you )?tell me (?:the )?(?:current |local )?time|"
+    r"do you know the time|"
+    r"what time is it|what(?:['\u2019]s| is) the (?:current |local )?(?:time|date|day)|"
     r"what(?:['\u2019]s| is) today['\u2019]?s date|what day is it|"
-    r"current time|local time|time|date)"
-    r"(?:\s+in\s+(?!the\b).+?)?(?: right now| now| today)?"
-    r"(?: please)?)[.!?]*")
+    r"what date is it|what day is today|today['\u2019]?s date|"
+    r"tell me today['\u2019]?s date|(?:give me|show me) the date|current date|"
+    r"(?:current )?local time|current time|time please|time|date)"
+    r"(?:\s+(?:in|at)\s+(?!the\b|a\b).+?)?(?: right now| now| today)?"
+    r"(?: please)?(?:[, ]+devon)?)[.!?]*")
 def _user_tasks(me):
     """Tasks the user actually holds: planner/research next-actions
     (source 'job:...') never surface in briefs/greetings."""
-    return [t for t in me.get("tasks") or []
+    if not isinstance(me, dict): return []
+    return [t for t in (me.get("tasks") if isinstance(me.get("tasks"), list) else [])
             if isinstance(t, dict) and not t.get("done")
             and not str(t.get("source") or "").startswith("job:")]
 def _memory_count(me):
-    ident = me.get("identity") or {}
+    ident = me.get("identity") if isinstance(me, dict) else None
+    ident = ident if isinstance(ident, dict) else {}
     return (len([v for v in ident.values() if v])
             + len([f for f in _fact_list(me) if _fact_text(f)]))
 def _greeting_reply(me, browser_tz="", low=""):
@@ -2263,7 +2356,9 @@ def _greeting_reply(me, browser_tz="", low=""):
     sal = ("Good morning" if 5 <= loc.hour < 12 else
            "Good afternoon" if 12 <= loc.hour < 17 else
            "Good evening" if 17 <= loc.hour < 22 else "Hey")
-    name = (me.get("identity") or {}).get("name", "")
+    _ident = me.get("identity") if isinstance(me, dict) else None
+    name = _ident.get("name", "") if isinstance(_ident, dict) else ""
+    name = name.strip()[:40] if isinstance(name, str) else ""
     open_n = len(_user_tasks(me))
     bits = [f"{sal}{' ' + name if name else ''} — {loc.strftime('%A %H:%M')} {tzn}."]
     if open_n: bits.append(f"{open_n} open task(s) waiting.")
@@ -2274,28 +2369,46 @@ def _greeting_reply(me, browser_tz="", low=""):
     bits.append("Say 'brief me', give me a messy job, or tap a door.")
     return " ".join(bits)
 _BRIEF_RE = re.compile(
-    r"(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))"
-    r"(?: (?:devon|there))?[, ]+)?"
-    r"(?:please )?(?:devon[, ]+)?(?:brief me(?: now| today| right now| asap)?|"
+    r"(?:(?:hi|hello|hey|morning|what['\u2019]s up|"
+    r"good (?:morning|afternoon|evening))"
+    r"(?: (?:devon|there|everyone|all|team))?[, ]+)?"
+    r"(?:please )?(?:devon[, ]+)?(?:(?:can you|could you) brief me|"
+    r"brief me(?: now| today| right now| asap)?|"
     r"my brief|morning brief(?:ing)?|daily brief(?:ing)?|"
     r"today['\u2019]s brief(?:ing)?|brief|briefing|my briefing|"
     r"my daily brief(?:ing)?|give me (?:a|my|the) (?:morning |daily )?brief(?:ing)?|"
-    r"show (?:me )?my brief(?:ing)?|status|my status|status update|"
-    r"update me|my day|what['\u2019]s my (?:status|day)|what is my status)"
-    r"(?: please|,? devon| now| right now)?[.!? ]*")
+    r"show (?:me )?(?:my|the) (?:daily |morning )?brief(?:ing)?|"
+    r"my (?:morning|daily|evening) brief(?:ing)?|"
+    r"give me (?:a|an|the|my) (?:morning |daily )?update|"
+    r"(?:daily|morning|evening) update|what['\u2019]s new|"
+    r"status|my status|status update|"
+    r"update me|my day|what['\u2019]s my (?:status|day)(?: today)?|"
+    r"what is my status|how['\u2019]s my day looking|"
+    r"what['\u2019]s happening today)"
+    r"(?: please(?: now| right now)?|,? please|,? devon(?: please)?|"
+    r" please devon| now| right now| today)?[.!? ]*")
 def _brief_reply(me, browser_tz=""):
     loc, tzn = _local_now(me, browser_tz)
-    open_tasks = [str(t.get("text") or "") for t in _user_tasks(me)]
-    nm = (me.get("identity") or {}).get("name")
+    open_tasks = [str(t.get("text"))[:80] for t in _user_tasks(me)
+                  if isinstance(t.get("text"), str) and t.get("text").strip()]
+    _ident = me.get("identity") if isinstance(me, dict) else None
+    nm = _ident.get("name") if isinstance(_ident, dict) else None
+    nm = nm.strip()[:40] if isinstance(nm, str) and nm.strip() else None
+    _wal = me.get("wallet") if isinstance(me, dict) else None
+    _bal = _wal.get("balance", 0) if isinstance(_wal, dict) else 0
+    try:
+        _bal = 0 if isinstance(_bal, bool) else int(float(str(_bal).replace(",", "")))
+    except Exception:
+        _bal = 0
     lines = [f"Your brief{', '+nm if nm else ''} — "
              f"{loc.strftime('%A %H:%M')} {tzn}.",
-             f"• Wallet 🪙 {int((me.get('wallet') or {}).get('balance',0) or 0) if str((me.get('wallet') or {}).get('balance',0)).lstrip('-').isdigit() else 0:,} coins"]
+             f"• Wallet 🪙 {_bal:,} coins"]
     if open_tasks:
         shown = ", ".join(open_tasks[:3])
         if len(open_tasks) > 3:
             shown += f" (+{len(open_tasks) - 3} more)"
         lines.append(f"• Open tasks: {shown}")
-    if me.get("reminders"):
+    if isinstance(me.get("reminders"), list) and me["reminders"]:
         lines.append(f"• Reminders held: {len(me['reminders'])}")
     known = _memory_count(me)
     if known:
@@ -16778,7 +16891,7 @@ def _parse_reminder(raw, me):
 def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz="", browser_tz=""):
     tz = tz or browser_tz
     idem = idem or op_id
-    msg = clean_request(message); low = msg.lower().strip()
+    msg = clean_request(message); low = re.sub(r"\s+", " ", msg.lower()).strip()
     scope, is_owner = scope_of(session, owner_key)
     idem = re.sub(r"[^A-Za-z0-9_-]", "", str(idem or ""))[:64]
     flight = (scope, str(chat_id or ""), idem or hashlib.sha256(
@@ -17920,11 +18033,18 @@ def _page_end(total, before):
     except Exception: return total
     return min(total, v) if v > 0 else total
 def _state_of(me, scope, is_owner, username=None, chat_id="",
-              tasks_before=None, reminders_before=None):
-    _tend = _page_end(len(me.get("tasks") or []), tasks_before)
+              tasks_before=None, reminders_before=None, notes_before=None):
+    for _k in ("tasks","reminders","notes","journal","activity","files",
+               "schedules","goals","events","jobs","artifacts","gallery",
+               "media","notifications","research_library"):
+        if not isinstance(me.get(_k), list): me[_k] = []
+    if not isinstance(me.get("wallet"), dict): me["wallet"] = {"balance": 0}
+    _tend = _page_end(len(me["tasks"]), tasks_before)
     _tstart = max(0, _tend - 30)
-    _rend = _page_end(len(me.get("reminders") or []), reminders_before)
+    _rend = _page_end(len(me["reminders"]), reminders_before)
     _rstart = max(0, _rend - 5)
+    _nend = _page_end(len(me["notes"]), notes_before)
+    _nstart = max(0, _nend - 20)
     thread = _active_chat(me, str(chat_id or ""))
     return {"scope":"owner" if is_owner else "user" if username else "guest",
             "scope_id":hmac.new(_home_key(),("scope-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
@@ -17933,7 +18053,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
             "facts":[_fact_text(f) for f in _fact_list(me)],
-            "memory":_memory_surface(me),"notes":me["notes"][-20:],"notes_offset":max(0,len(me["notes"])-20),
+            "memory":_memory_surface(me),"notes":me["notes"][_nstart:_nend],"notes_offset":_nstart,"notes_before":_nend,
             "tasks":me["tasks"][_tstart:_tend],"tasks_offset":_tstart,"tasks_before":_tend,"reminders":me["reminders"][_rstart:_rend],"reminders_offset":_rstart,"reminders_before":_rend,
             "journal":me["journal"][-20:],
             "counts":{"tasks":len(me.get("tasks",[])),"open_tasks":sum(1 for t in me.get("tasks",[]) if isinstance(t,dict) and not t.get("done")),"facts":len(_fact_list(me)),"activity":len(me.get("activity",[])),"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"reminders":len(me.get("reminders",[])),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
@@ -17947,16 +18067,16 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
             "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
-def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=None, reminders_before=None):
+def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=None, reminders_before=None, notes_before=None):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
     with _home_lock:
         home=load_home()
         me=home.get("scopes",{}).get(scope) or _blank()
         for k, v in _blank().items(): me.setdefault(k, v)
-        st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id, tasks_before=tasks_before, reminders_before=reminders_before)
+        st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id, tasks_before=tasks_before, reminders_before=reminders_before, notes_before=notes_before)
         if expired: st["session_expired"] = True
-        if since and since == st["rev"] and not expired and tasks_before is None and reminders_before is None:
+        if since and since == st["rev"] and not expired:
             return {"unchanged": True, "rev": st["rev"]}
         return st
 
@@ -26861,20 +26981,24 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
 document.getElementById("artsearch").addEventListener("input",()=>{if(lastState)renderArtifacts(lastState)});
 document.getElementById("artsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!imeKey(e)&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";if(lastState)renderArtifacts(lastState)}});
 function renderNotes(st){const el=document.getElementById("notes");if(!el)return;
- el.innerHTML=(st.notes&&st.notes.length)?st.notes.slice().reverse().map((n,i)=>'<div class="item">'+esc(n.text)
+ el.innerHTML=((st.notes_offset>0?'<div class="item muted">'+st.notes_offset+' older note(s) not shown — <button class="mini" id="oldernotes">show older</button></div>':"")+((st.counts&&typeof st.notes_before==="number"&&st.notes_before<(st.counts.notes||0))?'<div class="item muted">viewing older notes — <button class="mini" id="newernotes">show newest</button></div>':""))+((st.notes&&st.notes.length)?st.notes.slice().reverse().map((n,i)=>'<div class="item">'+esc(n.text)
   +' <button class="mini" data-delnote="'+((st.notes_offset||0)+st.notes.length-1-i)+'" aria-label="Delete note">✕</button>'
   +'<div class="muted">'+esc(n.t)+'</div></div>').join("")
-  :'<div class="item muted">No notes yet — add one below, or say "note: …" in chat.</div>';
+  :'<div class="item muted">No notes yet — add one below, or say "note: …" in chat.</div>');
  el.querySelectorAll("[data-delnote]").forEach(b=>b.onclick=()=>mutGo(()=>apiPost("/api/notes",{action:"delete",index:+b.dataset.delnote}),
-  st=>{const i=+b.dataset.delnote-(st.notes_offset||0);if(st.notes&&st.notes[i])st.notes.splice(i,1)}));paintMut()}
+  st=>{const i=+b.dataset.delnote-(st.notes_offset||0);if(st.notes&&st.notes[i])st.notes.splice(i,1)}));
+ const _pf=async(q)=>{const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st2=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+q,{headers},15000);if(gen0===_acctGen)render(st2)}catch(e){toast("Page failed to load")}};
+ const on=document.getElementById("oldernotes");if(on)on.onclick=()=>_pf("&notes_before="+encodeURIComponent((lastState&&lastState.notes_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||""));
+ const nn=document.getElementById("newernotes");if(nn)nn.onclick=()=>_pf("&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||""));
+ paintMut()}
 let mutBusy=false;function paintMut(){}
 async function mutGo(fn,mutator){try{await optimistic(mutator,fn)}
  catch(e){await refreshState()}}
 function wireTasks(){paintMut();
- const ot=document.getElementById("oldertasks");if(ot)ot.onclick=async()=>{ot.disabled=true;const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_offset)||0)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Older tasks failed to load")}finally{ot.disabled=false}};
- const nt=document.getElementById("newertasks");if(nt)nt.onclick=()=>refreshState();
- const orr=document.getElementById("olderrems");if(orr)orr.onclick=async()=>{orr.disabled=true;const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Older reminders failed to load")}finally{orr.disabled=false}};
- const nr=document.getElementById("newerrems");if(nr)nr.onclick=()=>refreshState();
+ const ot=document.getElementById("oldertasks");if(ot)ot.onclick=async()=>{ot.disabled=true;const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_offset)||0)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Older tasks failed to load")}finally{ot.disabled=false}};
+ const nt=document.getElementById("newertasks");if(nt)nt.onclick=async()=>{const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Newest tasks failed to load")}};
+ const orr=document.getElementById("olderrems");if(orr)orr.onclick=async()=>{orr.disabled=true;const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Older reminders failed to load")}finally{orr.disabled=false}};
+ const nr=document.getElementById("newerrems");if(nr)nr.onclick=async()=>{const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Newest reminders failed to load")}};
  document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}),
   st=>{const t=(st.tasks||[])[+c.dataset.task-(st.tasks_offset||0)];if(t)t.done=!t.done}));
@@ -29245,8 +29369,10 @@ async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy)retu
  if(!lastState||!lastState.rev)return;
  const gen0=_acctGen;_liveBusy=true;
  try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
+  const _cur=(k,c)=>lastState&&lastState.counts&&typeof lastState[k]==="number"&&lastState[k]<(lastState.counts[c]||0)?"&"+k+"="+encodeURIComponent(lastState[k]):"";
   const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)
-   +"&chat="+encodeURIComponent(activeChat)+"&since="+encodeURIComponent(lastState.rev),
+   +"&chat="+encodeURIComponent(activeChat)+"&since="+encodeURIComponent(lastState.rev)
+   +_cur("tasks_before","tasks")+_cur("reminders_before","reminders")+_cur("notes_before","notes"),
    {headers},10000);
   if(gen0!==_acctGen||st.unchanged||st.error)return;
   const setEl=document.getElementById("settings");
@@ -29477,7 +29603,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v3-whatsup-briefnow-timeplace2-reminders-page", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v4-commaoffset-livepoll-notes-page", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -29492,7 +29618,8 @@ class H(BaseHTTPRequestHandler):
                        (qs.get("chat") or [""])[0],
                        (qs.get("since") or [""])[0],
                        (qs.get("tasks_before") or [None])[0],
-                       (qs.get("reminders_before") or [None])[0]))
+                       (qs.get("reminders_before") or [None])[0],
+                       (qs.get("notes_before") or [None])[0]))
         elif path == "/api/home":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, personal_home(self._sess((qs.get("session") or [""])[0]),
