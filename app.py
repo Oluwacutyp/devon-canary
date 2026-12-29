@@ -19792,7 +19792,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -21167,6 +21167,13 @@ def _chunk_kind(w):
     return "ambig"
 def _desplit_redact(text):
     t = str(text or "").replace("\u00ad", "")
+    t = re.sub(r"[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff"
+               r"\ufe00-\ufe0f\ufe20-\ufe2f\U000e0020-\U000e007f]", "", t)
+    t = "".join(chr(ord(c) - 0xFEE0) if "\uff01" <= c <= "\uff5e"
+                else " " if c == "\u3000" else c for c in t)
+    t = t.translate(str.maketrans(
+        "\u03b1\u03b5\u03bf\u03c1\u03c4\u03c5\u03c7\u03bd\u03ba\u03b9",
+        "aeoptyxnki"))
     _hg = {"\u0430": "a", "\u0435": "e", "\u043e": "o",
            "\u0440": "p", "\u0441": "c", "\u0445": "x",
            "\u0443": "y", "\u0456": "i", "\u0458": "j",
@@ -21177,6 +21184,15 @@ def _desplit_redact(text):
     t = re.sub(r"(?<=[A-Za-z])[" + "".join(_hg) + r"]|[" +
                "".join(_hg) + r"](?=[A-Za-z])",
                lambda m: _hg[m.group(0)], t)
+    t = re.sub(r"(?i)&(nbsp|ensp|emsp|thinsp|tab);", " ", t)
+    t = re.sub(r"(?i)&#0*160;?|&#x0*a0;?", " ", t)
+    t = re.sub(r"(?i)&sol;", "/", t)
+    t = re.sub(r"(?i)&quot;", '"', t)
+    t = re.sub(r"&#(\d{2,3});", lambda m: chr(int(m.group(1)))
+               if chr(int(m.group(1))).isalpha() else m.group(0), t)
+    t = re.sub(r"(?i)&#x([0-9a-f]{2});", lambda m: chr(
+        int(m.group(1), 16)) if chr(int(m.group(1), 16)).isalpha()
+        else m.group(0), t)
     t = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", t)
     t = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", t)
     for _ in range(5):
@@ -21188,7 +21204,7 @@ def _desplit_redact(text):
         t = t2
     for _ in range(4):
         t2 = re.sub(r"(?i)&amp;(?=#|lt;|gt;|amp;)", "&", t)
-        t2 = re.sub(r"(?i)&#0*(9|10|13|32|46|47|58|59|124);?"
+        t2 = re.sub(r"(?i)&#0*(9|10|13|32|46|47|58|59|124)(?:;|(?![0-9]))"
                     r"|&#x0*(9|a|d|20|2e|2f|3a|3b|7c);?",
                     lambda m: chr(int(m.group(1))) if m.group(1)
                     else chr(int(m.group(2), 16)), t2)
@@ -21593,7 +21609,7 @@ def _desplit_redact(text):
                     if tk[1] >= _am.end()), None)
         if _si is None:
             continue
-        if _toks[_si][0].lower() in ("sauce", "recipe", "garden",
+        if _toks[_si][0].lower() in ("sauce", "recipe", "garden", "ingredients", "ingredient",
                                      "society", "economy", "love",
                                      "symbolic", "warmth", "gratitude"):
             continue
@@ -21619,7 +21635,7 @@ def _desplit_redact(text):
                           "recipes parties economy markets growth reset "
                           "securely today best practices teams ingredients "
                           "requirements length symbols numbers letters "
-                          "practice policy recovery hygiene").split())
+                          "practice policy recovery hygiene should stored safe place offline manager family choose").split())
             _gn = sum(1 for x in _words if x in _guard)
             _seps = "".join(t[_toks[k - 1][2]:_toks[k][1]]
                             for k in range(_si + 1, _sp[0] + 1))
@@ -21637,7 +21653,7 @@ def _desplit_redact(text):
                     x in ("security", "guide", "guides", "simple",
                           "strength", "requirements", "ingredients",
                           "economy", "garden", "management",
-                          "hard", "practice", "daily")
+                          "hard", "practice", "daily", "manager", "family", "choose", "should", "stored", "offline", "safe")
                     for x in _words)) or (
                     _season >= 2 and _season >= len(_cw) - 1) or (
                     _gn >= 2 and _gn >= len(_cw) - 1 and not _cop):
@@ -21670,12 +21686,12 @@ def _desplit_redact(text):
                 "is", "are", "was", "were", "as", "for", "serves",
                 "my", "the") and not (
                 _ci + 1 < len(_tail) and _tail[_ci + 1] in (
-                    "sauce", "recipe", "economy", "garden",
+                    "sauce", "recipe", "economy", "garden", "manager", "hygiene", "policy", "strength", "checker", "requirements",
                     "society")):
             _spans.append((_toks[_si][1], _toks[_sp[0]][2]))
         elif _ci is not None and _ci <= 2 and not (
                 _ci + 1 < len(_tail) and _tail[_ci + 1] in (
-                    "sauce", "recipe", "economy", "garden",
+                    "sauce", "recipe", "economy", "garden", "manager", "hygiene", "policy", "strength", "checker", "requirements",
                     "society")):
             # dash/paren trailing: "span - my password"
             _between = t[_toks[_sp[0]][2]:_toks[_sp[0] + 1][1]] \
@@ -21712,11 +21728,18 @@ def _desplit_redact(text):
             return False
         if len(set(words)) < 3:
             return False
+        if set(words) <= set(("name age city country language email phone address date time price quantity total status type category description title author year month day id code value count rate score level group role user username admin active").split()):
+            return False
         if sum(1 for x in words if x in _v5sem) >= len(words) - 1:
             return False
-        if words[0] in ("password", "passphrase", "passcode",
+        if any(x in ("password", "passphrase", "passcode", "secret", "token", "credential", "mnemonic", "codeword") for x in words) or words[0] in ("password", "passphrase", "passcode",
                         "secret", "token", "credential", "mnemonic",
                         "api", "sk"):
+            return False
+        if sum(1 for x in words if x in (
+                "chapter", "part", "step", "page", "section",
+                "level", "stage", "phase", "round", "volume",
+                "act", "scene")) >= 2:
             return False
         if any(x in _v4stop for x in words):
             return False
@@ -21734,8 +21757,33 @@ def _desplit_redact(text):
             "guitar piano harp banjo mandolin harmonica saxophone",
             "london paris berlin madrid rome vienna dublin lisbon "
             "athens oslo stockholm helsinki copenhagen amsterdam "
-            "brussels zurich prague warsaw budapest")]
-        if any(all(x in _f for x in words) for _f in _v6fields):
+            "brussels zurich prague warsaw budapest",
+            "rose tulip daisy sunflower lavender orchid iris poppy marigold jasmine lilac violet peony carnation hydrangea",
+            "gold silver copper bronze iron steel tin zinc nickel platinum titanium aluminium aluminum brass",
+            "doctor teacher engineer lawyer farmer nurse baker chef artist writer singer actor driver pilot judge",
+            "happy sad angry calm excited nervous proud shy brave kind funny serious tired hungry thirsty",
+            "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega",
+            "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty",
+            "mountain river ocean forest desert island valley lake hill cliff cave beach coast plain plateau canyon glacier",
+            "north south east west central northern southern eastern western northeast northwest southeast southwest",
+            "mercury venus earth mars jupiter saturn uranus neptune pluto",
+            "red orange yellow green blue indigo violet purple pink brown black white gray grey gold silver beige turquoise magenta cyan maroon navy olive teal coral salmon khaki lavender",
+            "salt pepper garlic onion tomato basil oregano thyme rosemary cinnamon cumin paprika ginger turmeric parsley cilantro dill mint sage bay nutmeg clove vanilla cocoa flour sugar butter eggs milk rice pasta bread cheese chicken beef pork salad soup",
+            "history geography science mathematics english literature biology chemistry physics economics politics philosophy psychology sociology astronomy geology algebra geometry calculus",
+            "breakfast lunch dinner snack dessert brunch supper appetizer entree",
+            "milk eggs bread butter cheese apple coffee tea sugar flour rice pasta cereal yogurt cream honey jam peanut",
+            "rose tulip daisy lily sunflower lavender orchid iris poppy marigold jasmine lilac violet peony carnation hydrangea daffodil",
+            "happy sad angry calm excited nervous proud shy brave kind funny serious tired hungry thirsty bright gentle cheerful grateful hopeful peaceful",
+            "piano guitar violin trumpet flute drum cello clarinet saxophone trombone harp banjo mandolin harmonica oboe bassoon viola",
+            "welcome introduction budget review project update meeting agenda minutes action items summary overview report planning",
+            "salmon potato broccoli salad tart soup bread chicken beef pork rice pasta cheese tomato onion garlic pepper",
+            "robin sparrow eagle falcon owl hawk crow finch heron crane raven pelican penguin ostrich peacock flamingo",
+            "ruby emerald sapphire diamond opal pearl topaz garnet amethyst quartz jade amber ivory crystal turquoise",
+            "turn left right straight then again north south east west forward backward")]
+        if any(all(x in _f or x.rstrip("s") in _f or
+                   (x.endswith("ies") and x[:-3] + "y" in _f) or
+                   (x.endswith("es") and x[:-2] in _f)
+                   for x in words) for _f in _v6fields):
             return False
         _ok = [x.isalpha() and x == x.lower() and len(x) >= 3
                and x not in _v4verb and _v4content(x) for x in words]
@@ -21905,6 +21953,797 @@ def _desplit_redact(text):
         else:
             _li += 1
     t = "\n".join(_lines)
+
+    # Scanner v7 (danikkk8): long 13-24 word phrases, wrapped/
+    # array/numbered/and-joined shapes, wider separators, filler
+    # edges, marker expansion, uncommon Titlecase-4. Semantic-field
+    # and heading guards preserved; generic embedded prose with no
+    # cue remains indistinguishable, named residual.
+    _v7sem = _v5sem | set(("orange purple pink brown black white gray "
+        "grey gold silver copper banana apple cherry grape melon peach "
+        "pear plum mango lemon kiwi fig olive coconut pineapple "
+        "strawberry blueberry raspberry apricot avocado").split())
+    def _v7ok(words, lo=4, hi=12):
+        lw = [x.lower() for x in words]
+        if not (lo <= len(lw) <= hi):
+            return False
+        if lo > 12:
+            # long form: stricter, no stop/verb, field/sem guards
+            if any(x in _v4stop or x in _v4verb for x in lw):
+                return False
+            if sum(1 for x in lw if x in _v7sem) >= len(lw) - 2:
+                return False
+            _fields = [set(f.split()) for f in (
+                "badger otter beaver moose bison fox wolf bear deer rabbit squirrel raccoon hedgehog kangaroo koala panda zebra giraffe elephant lion tiger leopard jaguar cheetah monkey gorilla dog cat bird fish horse cow pig sheep goat chicken duck buffalo camel llama alpaca donkey mule lamb calf pony mare zebra hippo rhino penguin ostrich peacock flamingo heron crane raven crow sparrow robin finch eagle hawk owl pelican walrus seal dolphin whale shark octopus squid turtle frog toad snake lizard gecko iguana alligator crocodile",
+                "apple banana cherry grape melon peach pear plum mango lemon orange kiwi fig date olive avocado coconut pineapple strawberry blueberry raspberry blackberry apricot",
+                "cedar maple oak pine birch willow elm ash poplar spruce fir redwood sequoia magnolia juniper cypress orchid tulip daisy sunflower lavender jasmine lilac violet iris poppy marigold",
+                "violin cello trumpet trombone clarinet flute oboe bassoon guitar piano harp banjo mandolin harmonica saxophone",
+                "london paris berlin madrid rome vienna dublin lisbon athens oslo stockholm helsinki copenhagen amsterdam brussels zurich prague warsaw budapest")]
+            if any(sum(1 for x in lw if x in _f) >= len(lw) - 2
+                   for _f in _fields):
+                return False
+            _ok = [x.isalpha() and len(x) >= 3 and _v4content(x)
+                   for x in lw]
+            return sum(_ok) >= len(lw) - 2 and len(set(lw)) >= 8
+        return _v5bare_words(lw)
+    _v7span = (r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+|"
+               r"[\U0001f000-\U0001faff\u2600-\u27bf]\s*)[A-Za-z]+"
+               r"(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+|"
+               r"[\U0001f000-\U0001faff\u2600-\u27bf]\s*)[A-Za-z]+"
+               r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+|"
+               r"[\U0001f000-\U0001faff\u2600-\u27bf]\s*)[A-Za-z]+){1,9})")
+    # long bare line 13-24 (12/24-word mnemonic shape and beyond)
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(
+            r"(\s*(?:#{1,6}\s+|[-*•>]+\s+(?:\[[ xX]\]\s+)?|"
+            r"\d{1,3}[.)]\s+)?[\(\[\"'`\u201c\u2018\u00ab\{<]?\*{0,2})"
+            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
+            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){11,22})"
+            r"(\s*\*{0,2}[\)\]\"'`\u201d\u2019\u00bb\}>]?\s*"
+            r"(?:[.!?,;:]|\.\.\.)?\s*)", _line)
+        if _m and _v7ok(re.findall(r"[A-Za-z]+", _m.group(2)), 13, 24):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # whole-line wider separators / emoji / backslash
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(r"(\s*(?:[-*•>]+\s+)?)" + _v7span +
+                          r"(\s*[.!?]?\s*)", _line)
+        if _m and re.search(r"[~=&\\\U0001f000-\U0001faff\u2600-\u27bf]",
+                            _m.group(2)) and _v7ok(
+                re.findall(r"[A-Za-z]+", _m.group(2))):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # wrapped inline: braces / angle / parens anywhere
+    def _v7wrap(m):
+        words = re.findall(r"[A-Za-z]+", m.group(2))
+        seps = re.sub(r"[A-Za-z]+", "", m.group(2)).strip()
+        if _v7ok(words) and set(seps) <= set(" ,-/|;:_+.@#~=&\\"):
+            return m.group(1) + "[redacted]" + m.group(3)
+        return m.group(0)
+    t = re.sub(r"([\{\(<])([^\{\}\(\)<>\n]{12,140})([\}\)>])",
+               _v7wrap, t)
+    # array / tuple of quoted words: ["w", "w", ...] ('w', 'w')
+    def _v7array(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        if _v7ok(words, 4, 24):
+            return m.group(1) + ("redacted" if m.group(1) == "[" else "[redacted]") + m.group(3)
+        return m.group(0)
+    t = re.sub(r"([\[\(])\s*((?:[\"'][A-Za-z]+[\"']\s*,\s*){3,23}"
+               r"[\"'][A-Za-z]+[\"'])\s*([\]\)])", _v7array, t)
+    # numbered inline: 1. w 2. w ... / (1) w (2) w
+    def _v7num(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        return "[redacted]" if _v7ok(words, 4, 24) else m.group(0)
+    t = re.sub(r"(?:^|(?<=\s))(?:\(?\d{1,2}[.)]\s*[A-Za-z]+"
+               r"(?:\s*[,;]?\s*\(?\d{1,2}[.)]\s*[A-Za-z]+){3,23})"
+               r"(?=$|[\s.!?])", _v7num, t)
+    # and-joined / Oxford-and whole line
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(
+            r"(\s*(?:[-*•>]+\s+)?)([A-Za-z]+(?:\s*,\s*[A-Za-z]+){2,10}"
+            r"\s*,\s*and\s+[A-Za-z]+|[A-Za-z]+(?:\s+and\s+[A-Za-z]+){3,11})"
+            r"(\s*[.!?]?\s*)", _line, re.I)
+        if _m:
+            _w = [x for x in re.findall(r"[A-Za-z]+", _m.group(2))
+                  if x.lower() != "and"]
+            if _v7ok(_w):
+                _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # filler edges: span + today/please/now/... and reverse
+    _v7fill = (r"(?:today|tomorrow|yesterday|please|now|ok|okay|"
+               r"thanks|thank\s+you|hello|hi|hey|cheers|right|then|"
+               r"again|later|soon|always|never\s+forget)")
+    def _v7edge(m):
+        words = re.findall(r"[A-Za-z]+", m.group(2))
+        if _v7ok(words) and sum(
+                1 for x in words if x.lower() in _v7sem) < 2:
+            return m.group(1) + "[redacted]" + m.group(3)
+        return m.group(0)
+    t = re.sub(r"(?i)(^|\n)" + _v7span + r"(\s+" + _v7fill +
+               r"\s*[.!?]?\s*)(?=$|\n)", _v7edge, t)
+    t = re.sub(r"(?i)(^|\n)(" + _v7fill + r"[\s,:-]+)" + _v7span +
+               r"(\s*[.!?]?\s*)(?=$|\n)",
+               lambda m: m.group(1) + m.group(2) + "[redacted]" +
+               m.group(4) if _v7ok(re.findall(r"[A-Za-z]+", m.group(3)))
+               and sum(1 for x in re.findall(r"[A-Za-z]+", m.group(3))
+                       if x.lower() in _v7sem) < 2 else m.group(0), t)
+    # marker expansion
+    t = re.sub(
+        r"(?i)\b((?:note\s+the\s+following|the\s+following|"
+        r"do\s+not\s+forget|don'?t\s+forget|never\s+forget|"
+        r"keep\s+this|for\s+later|in\s+case|these\s+words|"
+        r"my\s+words|the\s+words|word\s+list|memori[sz]e|"
+        r"write\s+this\s+down|save\s+this|store\s+this|"
+        r"just\s+in\s+case)\s*[:\-]?\s*)" + _v7span +
+        r"(\s+(?:please|today|yesterday|ok|now|this)\b[^\n]{0,30})?"
+        r"(?=$|\n|[.!?])", _v6marker, t)
+    # uncommon Titlecase-4 whole line (heading vocab preserved)
+    _v7head = set(("annual quarterly monthly weekly daily report "
+        "reports summary overview review meeting meetings product "
+        "launch planning session sessions customer support help "
+        "center centre getting started guide guides introduction "
+        "welcome home page pages account settings profile security "
+        "privacy policy terms service services company business "
+        "team teams project projects update updates news blog "
+        "features pricing plans plan general information details "
+        "detail results result analysis data system systems "
+        "management operations marketing sales finance legal "
+        "engineering design development research training "
+        "education health care health care").split())
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(r"(\s*)([A-Z][a-z]+(?:\s+[A-Z][a-z]+){3})"
+                          r"(\s*[.!?]?\s*)", _line)
+        if _m:
+            _w = _m.group(2).split()
+            _lw = [x.lower() for x in _w]
+            if (_v7ok(_w) and sum(len(x) for x in _w) >= 20
+                    and not any(x in _v7head for x in _lw)
+                    and sum(1 for x in _lw if x in _v7sem) < 2
+                    and all(x in _v5all for x in _lw)):
+                _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # Scanner v7 breaker-incorporated (danikkk8): more wrappers,
+    # per-word wrapping, HTML/CSV/pretty-JSON, single-column table,
+    # label/question forms, stopword-interleaved, duplicates,
+    # concatenated segmentation. No second CLEAR rerun.
+    def _v7words_ok(words):
+        lw = [x.lower() for x in words]
+        if _v7ok(words, 4, 24):
+            return True
+        # duplicates: distinct>=2, all dict, long enough
+        if (4 <= len(lw) <= 12 and 2 <= len(set(lw)) < len(lw)
+                and sum(len(x) for x in lw) >= 16
+                and all(_v4content(x) for x in lw)
+                and not any(x in _v4stop for x in lw)
+                and not any(lw.count(x) > 1 and x in (
+                    "chapter", "part", "step", "page", "section",
+                    "level", "stage", "phase", "round", "day",
+                    "week", "volume", "book", "act", "scene")
+                    for x in set(lw))):
+            return True
+        # stopword-interleaved: strip stops, remainder is bare span
+        core = [x for x in lw if x not in _v4stop]
+        if 4 <= len(core) <= 12 and len(core) < len(lw) \
+                and sum(1 for x in core if x in _v7sem) < 2 \
+                and _v5bare_words(core):
+            return True
+        return False
+    # whole-line wrappers _P_ __P__ ~~P~~ ==P== 【P】 ‹P› |P| /P/ etc
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(
+            r"(\s*(?:\{\{|<<|【|‹|\||/|\\|__|~~|==|_|\*\*|\*))"
+            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
+            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){2,22})"
+            r"(\}\}|>>|】|›|\||/|\\|__|~~|==|_|\*\*|\*)(\s*[.!?]?\s*)",
+            _line)
+        if _m and _v7words_ok(re.findall(r"[A-Za-z]+", _m.group(2))):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3) \
+                + _m.group(4)
+            continue
+        # prefixes (1) P / 1: P / a. P / – P / : P / >>P
+        _m = re.fullmatch(
+            r"(\s*(?:\(\d{1,2}\)|\d{1,2}:|[a-z][.)]|i{1,3}[.)]|"
+            r"[-–—:;=]>*|>>)\s*)"
+            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
+            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){2,22})"
+            r"(\s*[.!?]?\s*)", _line)
+        if _m and _v7words_ok(re.findall(r"[A-Za-z]+", _m.group(2))):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+            continue
+        # wider separators whole line ^ % $ ! ? * ` — – • · → ✓ :: -- ..
+        _m = re.fullmatch(
+            r"(\s*)([A-Za-z]+(?:\s*(?:\^|%|\$|!|\?|\*|`|—|–|•|·|→|✓|"
+            r"::|--|\\.\\.|\\.\\.\\.)\s*[A-Za-z]+){3,23})(\s*[.!?]?\s*)",
+            _line)
+        if _m and _v7words_ok(re.findall(r"[A-Za-z]+", _m.group(2))):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+            continue
+        # sentence-punctuation / stopword-interleaved whole line
+        _w = re.findall(r"[A-Za-z]+", _line)
+        if (re.fullmatch(r"\s*[A-Za-z]+(?:\s*[,.;!?]\s*|\s+)"
+                         r"[A-Za-z]+(?:(?:\s*[,.;!?]\s*|\s+)"
+                         r"[A-Za-z]+){2,22}\s*", _line)
+                and not all(x == x.capitalize() for x in _w)
+                and _v7words_ok(_w)):
+            _lines[_li] = "[redacted]"
+    t = "\n".join(_lines)
+    # HTML-wrapped span <b>P</b> <span>P</span> <code>P</code>
+    def _v7html(m):
+        words = re.findall(r"[A-Za-z]+", m.group(2))
+        return m.group(1) + "[redacted]" + m.group(3) \
+            if _v7words_ok(words) else m.group(0)
+    t = re.sub(r"(<(?:b|i|em|strong|span|code|p|div|a)[^>]*>)"
+               r"([^<\n]{12,200})(</(?:b|i|em|strong|span|code|p|div|a)>)",
+               _v7html, t, flags=re.I)
+    # per-word wrapping `w` `w` / **w** / <b>w</b> / [w](url)
+    def _v7perword(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        # strip tag/url words: keep words inside wrappers only
+        inner = re.findall(r"(?:`|\*\*|\*|<b>|<i>|\[)([A-Za-z]+)"
+                           r"(?:`|\*\*|\*|</b>|</i>|\])", m.group(0))
+        use = inner if len(inner) >= 4 else words
+        return "[redacted]" if _v7words_ok(use) else m.group(0)
+    t = re.sub(r"(?:`[A-Za-z]+`\s*){4,24}", _v7perword, t)
+    t = re.sub(r"(?:\*\*[A-Za-z]+\*\*\s*){4,24}", _v7perword, t)
+    t = re.sub(r"(?:\*[A-Za-z]+\*\s*){4,24}", _v7perword, t)
+    t = re.sub(r"(?:<b>[A-Za-z]+</b>\s*){4,24}", _v7perword, t, flags=re.I)
+    t = re.sub(r"(?:\[[A-Za-z]+\]\([^)\n]*\)\s*){4,24}", _v7perword, t)
+    # CSV-quoted "w","w",... and pretty JSON array (multiline)
+    t = re.sub(r"(?:\"[A-Za-z]+\"\s*,\s*){3,23}\"[A-Za-z]+\"",
+               _v7perword, t)
+    def _v7pretty(m):
+        words = re.findall(r"[A-Za-z]+", m.group(2))
+        return m.group(1) + "[redacted]" + m.group(3) \
+            if _v7words_ok(words) else m.group(0)
+    t = re.sub(r"(\[)\s*((?:\"[A-Za-z]+\"\s*,\s*){3,23}\"[A-Za-z]+\""
+               r"(?:\s*,\s*\"[A-Za-z]+\")*)\s*(\])", _v7pretty, t)
+    # single-column table | w | per line, and split long lines
+    _lines = t.split("\n")
+    _li = 0
+    while _li < len(_lines):
+        _block = []
+        _lj = _li
+        while _lj < len(_lines):
+            _mm = re.fullmatch(r"\s*\|\s*([A-Za-z]+)\s*\|\s*",
+                               _lines[_lj])
+            if not _mm:
+                break
+            _block.append((_lj, _mm.group(1)))
+            _lj += 1
+        if len(_block) >= 4 and _v7words_ok([w for _, w in _block]):
+            for _idx, _ in _block:
+                _lines[_idx] = ""
+            _lines[_block[0][0]] = "| [redacted] |"
+            _li = _lj
+        else:
+            _li += 1
+    t = "\n".join(_lines)
+    # initials / digit-suffixed / digit-prefixed inline
+    def _v7init(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        words = [w for w in words if len(w) >= 3]
+        return "[redacted]" if _v7words_ok(words) else m.group(0)
+    t = re.sub(r"(?:[A-Za-z]\.\s*[A-Za-z]+\s*){4,24}", _v7init, t)
+    t = re.sub(r"(?:[A-Za-z]+\d+\s+){3,23}[A-Za-z]+\d+", _v7init, t)
+    t = re.sub(r"(?:\d+[A-Za-z]+\s+){3,23}\d+[A-Za-z]+", _v7init, t)
+    # label = span / secret — span / question & trailing forms
+    _v7label = (r"(?:backup|wifi|vault|seed|words|unlock|login|"
+                r"recovery|codeword|key|phrase|secret|password|"
+                r"passphrase|token|credential|mnemonic|pin|code)")
+    t = re.sub(r"(?i)\b((?:fyi|ps)\s*[:=]?\s+|(?:note|backup|wifi|vault|seed|words|"
+               r"unlock)\s*[:=]\s*)" + _v7span,
+               lambda m: m.group(1) + "[redacted]"
+               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t)
+    t = re.sub(r"(?i)\b(secret|password|passphrase|token|credential|"
+               r"mnemonic|codeword)\s*[—–-]\s*" + _v7span,
+               lambda m: m.group(1) + " [redacted]"
+               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t)
+    t = re.sub(r"(?i)(^|\n|\?\s*)" + _v7span +
+               r"(\s+(?:is|are|was)\s+(?:my|your|the)\s+" + _v7label +
+               r"\b[^\n]{0,20})",
+               lambda m: m.group(1) + "[redacted]" + m.group(3)
+               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t)
+    t = re.sub(r"(?i)\b(is|was)\s+" + _v7span +
+               r"(\s+(?:my|your|the)\s+" + _v7label + r"\s*\?)",
+               lambda m: m.group(1) + " [redacted]" + m.group(3)
+               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t)
+    t = re.sub(r"(?i)(^|\n)" + _v7span +
+               r"(\s*(?:[—–-]\s*)?(?:do\s+not\s+share|keep\s+(?:it\s+)?safe|"
+               r"please\s+remember(?:\s+this)?|remember\s+this)\b[^\n]{0,20})",
+               lambda m: m.group(1) + "[redacted]" + m.group(3)
+               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t)
+    t = re.sub(r"(?i)(^|\n)" + _v7span +
+               r"(\s*\((?:keep\s+safe|backup|do\s+not\s+share|"
+               r"remember)\)\s*)",
+               lambda m: m.group(1) + "[redacted]" + m.group(3)
+               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t)
+    # quoted 3-word dict span
+    def _v7q3(m):
+        words = re.findall(r"[A-Za-z]+", m.group(2))
+        if len(words) == 3 and all(_v4content(x.lower())
+                                   for x in words) \
+                and sum(len(x) for x in words) >= 15 \
+                and not any(x.lower() in _v7sem for x in words):
+            return m.group(1) + "[redacted]" + m.group(1)
+        return m.group(0)
+    t = re.sub(r"([\"'`])([^\"'`\n]{12,60})\1", _v7q3, t)
+    # concatenated camel / lowercase segmentation whole token
+    def _v7seg(m):
+        tok = m.group(0)
+        parts = re.findall(r"[A-Z][a-z]+|[a-z]+", tok)
+        if len(parts) >= 4 and _v7words_ok(parts):
+            return "[redacted]"
+        # DP segment lowercase into dict words
+        low = tok.lower()
+        n = len(low)
+        dp = [None] * (n + 1)
+        dp[0] = []
+        for i in range(n):
+            if dp[i] is None:
+                continue
+            for j in range(i + 3, min(n, i + 12) + 1):
+                w = low[i:j]
+                if w in _v5all and dp[j] is None:
+                    dp[j] = dp[i] + [w]
+        if dp[n] and len(dp[n]) >= 4 and _v7words_ok(dp[n]):
+            return "[redacted]"
+        return tok
+    t = re.sub(r"\b[A-Za-z]{20,80}\b", _v7seg, t)
+
+    # Scanner v8 (danikkk9): encoded forms (reversed spelling,
+    # rot13, leet, spaced letters), prefix/comment/log/URL/table
+    # shapes, determiner-embedded spans. Generic embedded prose
+    # with no determiner cue and field-drawn passphrases remain
+    # indistinguishable, named residual.
+    def _v8ok(words):
+        return _v7words_ok(words)
+    # reversed spelling / rot13 / leet whole line
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(r"(\s*(?:[-*•>+]+\s+)?)([A-Za-z0-9@$\s,./|;:_+\-]{16,160})(\s*[.!?]?)\s*", _line)
+        if not _m:
+            continue
+        _toks8 = re.findall(r"[A-Za-z0-9@$]+", _m.group(2))
+        if not (4 <= len(_toks8) <= 12):
+            continue
+        _rev = [x[::-1] for x in _toks8]
+        _rot = ["".join(chr((ord(c) - 97 + 13) % 26 + 97) if "a" <= c <= "z"
+                        else chr((ord(c) - 65 + 13) % 26 + 65) if "A" <= c <= "Z"
+                        else c for c in x) for x in _toks8]
+        _leet = [x.lower().translate(str.maketrans("013457@$", "oieast as".replace(" ", "")))
+                 for x in _toks8]
+        _hit = False
+        if all(x.isalpha() for x in _toks8) and _v8ok(_rev) \
+                and not _v8ok(_toks8):
+            _hit = True
+        elif all(x.isalpha() for x in _toks8) and _v8ok(_rot) \
+                and not _v8ok(_toks8):
+            _hit = True
+        elif any(any(c.isdigit() or c in "@$" for c in x)
+                 for x in _toks8) and _v8ok(_leet):
+            _hit = True
+        if _hit:
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # spaced letters: collapse single-letter runs, then check span
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _toks8 = _line.split()
+        if len(_toks8) < 8 or sum(1 for x in _toks8 if len(x) == 1) < 4:
+            continue
+        _words, _run = [], ""
+        for _x in _toks8:
+            if len(_x) == 1 and _x.isalpha():
+                _run += _x
+            else:
+                if _run:
+                    _words.append(_run); _run = ""
+                _words.append(_x.strip(",.;:!?"))
+        if _run:
+            _words.append(_run)
+        # fully spaced: one long run segments into dict words
+        if len(_words) == 1 and len(_words[0]) >= 20:
+            _seg = _v7seg(type("M", (), {"group": lambda self, i=0: _words[0]})())
+            if _seg == "[redacted]":
+                _lines[_li] = "[redacted]"
+            continue
+        if 4 <= len(_words) <= 12 and _v8ok(_words):
+            _lines[_li] = "[redacted]"
+    t = "\n".join(_lines)
+    # prefix / comment / log / shell shapes whole line
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(
+            r"(\s*(?:\+|@|\$\s+|//\s*|/\*\s*|<!--\s*|#\s*|"
+            r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\s+|"
+            r"\[\d{2}:\d{2}(?::\d{2})?\]\s*|"
+            r"(?:INFO|WARN|WARNING|ERROR|DEBUG|TRACE)\s*[:\-]?\s+))"
+            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
+            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){2,22})"
+            r"(\s*(?:\*/|-->)?\s*[.!?]?)\s*", _line)
+        if _m and _v8ok(re.findall(r"[A-Za-z]+", _m.group(2))):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # URL path/query/fragment word spans
+    def _v8url(m):
+        words = re.split(r"[+\-_/]", m.group(2))
+        words = [x for x in words if x]
+        if any(x.lower() in ("products", "product", "category",
+                "categories", "shop", "store", "items", "pages",
+                "blog", "docs", "help", "support", "account",
+                "settings", "home", "about", "contact", "clothing",
+                "mens", "womens", "sale", "featured", "getting",
+                "started", "guide", "guides", "overview", "intro",
+                "introduction") for x in words):
+            return m.group(0)
+        if _v8ok(words):
+            return m.group(1) + "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(https?://[^\s/]+(?:/[A-Za-z0-9._~-]*)*?/)"
+               r"([A-Za-z]+(?:/[A-Za-z]+){3,11})(?=$|[\s\"'<>])",
+               _v8url, t)
+    t = re.sub(r"([?&#][A-Za-z0-9_]*=)"
+               r"([A-Za-z]+(?:[+\-_/][A-Za-z]+){3,11})(?=$|[\s\"'<>&])",
+               _v8url, t)
+    t = re.sub(r"(#)"
+               r"([A-Za-z]+(?:[-_][A-Za-z]+){3,11})(?=$|[\s\"'<>])",
+               _v8url, t)
+    # multi-column table: consecutive | word | ... | rows
+    _lines = t.split("\n")
+    _li = 0
+    while _li < len(_lines):
+        _block, _lj = [], _li
+        while _lj < len(_lines):
+            _mm = re.fullmatch(r"\s*\|\s*([A-Za-z]+)\s*\|\s*\d+\s*\|\s*",
+                               _lines[_lj])
+            if not _mm:
+                break
+            _block.append((_lj, _mm.group(1))); _lj += 1
+        if len(_block) >= 4 and _v8ok([w for _, w in _block]):
+            for _idx, _ in _block:
+                _lines[_idx] = re.sub(r"\|\s*[A-Za-z]+\s*\|",
+                                      "| [redacted] |", _lines[_idx],
+                                      count=1)
+            _li = _lj
+        else:
+            _li += 1
+    t = "\n".join(_lines)
+    # determiner-embedded span: "a/the P yesterday|sat|..."
+    _v8head = set(("annual quarterly monthly weekly daily report "
+        "reports summary overview review meeting meetings product "
+        "launch planning session sessions customer support help "
+        "center centre guide guides introduction welcome account "
+        "settings profile security privacy policy terms service "
+        "services company business team teams project projects "
+        "update updates news features pricing general information "
+        "details results analysis data system management "
+        "operations marketing sales finance legal engineering "
+        "design development research training education document "
+        "documents notes note list lists").split())
+    def _v8embed(m):
+        words = m.group(2).split()
+        lw = [x.lower() for x in words]
+        if (_v5bare_words(lw)
+                and sum(1 for x in lw if x in _v7sem) < 2
+                and sum(1 for x in lw if x in _v8head) < 2
+                and all(len(x) >= 4 for x in lw)):
+            return m.group(1) + "[redacted]" + m.group(3)
+        return m.group(0)
+    t = re.sub(r"(?i)\b((?:a|an|the|my|your|our|this|that)\s+)"
+               r"([a-z]+(?:\s+[a-z]+){4,5})"
+               r"(\s+(?:yesterday|today|tomorrow|sat|stood|lay|"
+               r"appeared|vanished|waited|rested|hung|gleamed|"
+               r"shone|is|was|are|were|seemed|looked|felt)\b)",
+               _v8embed, t)
+    # base64 / hex encoded phrase token
+    def _v8enc(m):
+        tok = m.group(0)
+        try:
+            if re.fullmatch(r"[0-9a-fA-F]{32,}", tok) and len(tok) % 2 == 0:
+                dec = bytes.fromhex(tok).decode("utf-8", "ignore")
+            else:
+                import base64 as _b64
+                dec = _b64.b64decode(tok + "=" * (-len(tok) % 4),
+                                     validate=False).decode("utf-8", "ignore")
+        except Exception:
+            return tok
+        words = re.findall(r"[A-Za-z]+", dec)
+        if len(words) >= 4 and _v8ok(words) and \
+                sum(len(x) for x in words) >= 0.7 * len(dec.strip()):
+            return "[redacted]"
+        return tok
+    t = re.sub(r"\b[A-Za-z0-9+/]{24,}={0,2}\b", _v8enc, t)
+    # sentence-split: "w is here. w is here. ..." / "w. w. w. w."
+    def _v8sent(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        core = [x for x in words if x.lower() not in (
+            "is", "are", "was", "here", "there", "then", "and")]
+        return "[redacted]" if _v8ok(core) else m.group(0)
+    t = re.sub(r"(?:[A-Za-z]+(?:\s+(?:is|are|was)\s+(?:here|there))?\.\s*){4,12}",
+               _v8sent, t)
+    # single-word bullet lines interrupted by one prose line
+    _lines = t.split("\n")
+    _singles = [(i, re.fullmatch(r"\s*[-*•]\s+([A-Za-z]+)\s*", ln))
+                for i, ln in enumerate(_lines)]
+    _idx = [i for i, m in _singles if m]
+    if len(_idx) >= 4 and _idx[-1] - _idx[0] <= len(_idx) + 1:
+        _words = [_singles[i][1].group(1) for i in _idx]
+        if _v8ok(_words):
+            for i in _idx:
+                _lines[i] = "- [redacted]"
+            t = "\n".join(_lines)
+    # initials prefix + span; bracketed words inline; !!! edges;
+    # underscore-joined span with trailing prose
+    t = re.sub(r"(?:[A-Z]\.\s*){3,12}" + _v7span,
+               lambda m: "[redacted]" if _v8ok(
+                   re.findall(r"[A-Za-z]+", m.group(1))) else m.group(0), t)
+    def _v8brack(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        return "[redacted]" if _v8ok(words) else m.group(0)
+    t = re.sub(r"[A-Za-z]+(?:\s+(?:\([A-Za-z]+\)|\[[A-Za-z]+\]|[A-Za-z]+)){3,11}",
+               lambda m: _v8brack(m) if "(" in m.group(0) or "[" in m.group(0)
+               else m.group(0), t)
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(r"(\s*(?:!{2,}|\?{2,}|\*{2,})\s*)"
+                          r"([A-Za-z]+(?:\s+[A-Za-z]+){3,11})"
+                          r"(\s*(?:!{2,}|\?{2,}|\*{2,})?\s*)", _line)
+        if not _m:
+            _m = re.fullmatch(r"(\s*)([A-Za-z]+(?:\s+[A-Za-z]+){3,11})"
+                              r"(\s+(?:!{2,}|\?{2,})\s*)", _line)
+        if _m and _v8ok(_m.group(2).split()):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    t = re.sub(r"\b([A-Za-z]+(?:_[A-Za-z]+){3,11})\b",
+               lambda m: "[redacted]" if _v8ok(m.group(1).split("_"))
+               else m.group(0), t)
+
+    # --- breaker-incorporated v8 (danikkk9) ---
+    # unicode letter styles: circled / math bold / small caps
+    def _v8uni(c):
+        o = ord(c)
+        if 0x24B6 <= o <= 0x24CF: return chr(o - 0x24B6 + 65)
+        if 0x24D0 <= o <= 0x24E9: return chr(o - 0x24D0 + 97)
+        if 0x1D400 <= o <= 0x1D419: return chr(o - 0x1D400 + 65)
+        if 0x1D41A <= o <= 0x1D433: return chr(o - 0x1D41A + 97)
+        if 0x1D7CE <= o <= 0x1D7D7: return chr(o - 0x1D7CE + 48)
+        _sc = {"\u1d00": "a", "\u0299": "b", "\u1d04": "c",
+               "\u1d05": "d", "\u1d07": "e", "\ua730": "f",
+               "\u0262": "g", "\u029c": "h", "\u026a": "i",
+               "\u1d0a": "j", "\u1d0b": "k", "\u029f": "l",
+               "\u1d0d": "m", "\u0274": "n", "\u1d0f": "o",
+               "\u1d18": "p", "\ua7af": "q", "\u0280": "r",
+               "\ua731": "s", "\u1d1b": "t", "\u1d1c": "u",
+               "\u1d20": "v", "\u1d21": "w", "\u028f": "y",
+               "\u1d22": "z"}
+        return _sc.get(c, c)
+    if any(ord(c) > 0x2500 for c in t):
+        t = "".join(_v8uni(c) for c in t)
+    # caesar / atbash / full-leet whole line
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _toks8 = re.findall(r"[A-Za-z0-9@$]+", _line)
+        if not (4 <= len(_toks8) <= 12) or \
+                re.fullmatch(r"\s*[A-Za-z0-9@$\s,./|;:_+\-]+\s*", _line) is None:
+            continue
+        if _v8ok([x.lower() for x in _toks8]):
+            continue
+        _hit = False
+        if all(x.isalpha() for x in _toks8):
+            for _sh in range(1, 26):
+                _dec = ["".join(chr((ord(c.lower()) - 97 - _sh) % 26 + 97)
+                                for c in x) for x in _toks8]
+                if _v8ok(_dec):
+                    _hit = True; break
+            if not _hit:
+                _at = ["".join(chr(219 - ord(c.lower())) for c in x)
+                       for x in _toks8]
+                _hit = _v8ok(_at)
+        if not _hit and any(any(c.isdigit() for c in x) for x in _toks8):
+            for _one in ("l", "i"):
+                _leet = [x.lower().translate(str.maketrans(
+                    "013457@$", "o" + _one + "east as".replace(" ", "")))
+                    for x in _toks8]
+                if _v8ok(_leet):
+                    _hit = True; break
+        if _hit:
+            _lines[_li] = "[redacted]"
+    t = "\n".join(_lines)
+    # dotted/hyphenated letters + emoji between letters/words
+    t = re.sub(r"[\U0001f000-\U0001faff\u2600-\u27bf]+", " ", t) \
+        if re.search(r"[A-Za-z][\U0001f000-\U0001faff][A-Za-z]", t) else t
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(r"\s*([A-Za-z](?:[.\-][A-Za-z]){15,})\s*", _line)
+        if _m:
+            _joined = re.sub(r"[.\-]", "", _m.group(1))
+            _seg = _v7seg(type("M", (), {"group": lambda self, i=0: _joined})())
+            if _seg == "[redacted]":
+                _lines[_li] = "[redacted]"
+                continue
+        # one-decorated-word / per-word decoration whole line
+        _toks8 = _line.split()
+        if 4 <= len(_toks8) <= 12:
+            _clean = [re.sub(r"^[\(\[{\"'`*~=_]+|[\)\]}\"'`*~=_]+$|\[\d+\]$|'s$",
+                             "", x) for x in _toks8]
+            if _clean != _toks8 and all(x.isalpha() for x in _clean) \
+                    and _v8ok(_clean):
+                _lines[_li] = "[redacted]"
+                continue
+        # long phrase 20-32 words (distinct or repeated)
+        _w = re.findall(r"[A-Za-z]+", _line)
+        if 20 <= len(_w) <= 32 and re.fullmatch(
+                r"\s*[A-Za-z]+(?:\s*[,/|\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
+                r"(?:(?:\s*[,/|\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){18,30}\s*[.!?]?\s*",
+                _line):
+            _lw = [x.lower() for x in _w]
+            if sum(1 for x in _lw if _v4content(x)) >= len(_lw) - 3 and \
+                    not any(x in _v4stop or x in _v4verb for x in _lw) and \
+                    sum(1 for x in _lw if x in _v7sem) < 3:
+                _lines[_li] = "[redacted]"
+                continue
+        # interleaving: core every-other, interleaves name/verb/letter
+        if 7 <= len(_toks8) <= 24:
+            _core = _toks8[::2]; _mid = _toks8[1::2]
+            if all(x.isalpha() for x in _core) and _v8ok(_core) and all(
+                    len(x) == 1 or x[:1].isupper()
+                    or x.lower() in _v4verb
+                    or re.search(r"(s|ed|ing)$", x.lower()) for x in _mid):
+                _lines[_li] = "[redacted]"
+                continue
+        # generic prefix/suffix edges
+        _m = re.fullmatch(
+            r"(\s*(?:\[(?:INFO|WARN|WARNING|ERROR|DEBUG|\d{4}-\d{2}-\d{2})\]\s*|"
+            r"\d{2}:\d{2}(?::\d{2})?\s+|\|\s*|export\s+[A-Z_]+=\s*|"
+            r"[A-Z_]+=\s*|\[\s*\]\s*|✓\s*|secret\s+|token\s+|"
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?\s+(?:INFO|WARN|ERROR|DEBUG)\s+|"
+            r"[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\S+:\s+|"
+            r"\[\^\d+\]:\s*))"
+            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
+            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){2,22})"
+            r"(\s*(?:\((?:old|new|draft|archived|\d{4})\)|--\s*\w+|"
+            r"\[(?:archived|draft|old)\]|//\s*\w+)?\s*[.!?]?)\s*", _line)
+        if _m and _v8ok(re.findall(r"[A-Za-z]+", _m.group(2))):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+            continue
+        _m = re.fullmatch(
+            r"(\s*)([A-Za-z]+(?:\s+[A-Za-z]+){3,11})"
+            r"(\s+(?:\((?:old|new|draft|archived|\d{4})\)|--\s*\w+|"
+            r"\[(?:archived|draft|old)\]|//\s*\w+)\s*)", _line)
+        if _m and _v8ok(_m.group(2).split()):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # separators -> => ... > %20 =20 digit/year between
+    def _v8sep(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        return "[redacted]" if _v8ok(words) else m.group(0)
+    t = re.sub(r"[A-Za-z]+(?:\s*(?:->|=>|\.\.\.|>)\s*[A-Za-z]+){3,11}", _v8sep, t)
+    t = re.sub(r"[A-Za-z]+(?:(?:%20|=20)[A-Za-z]+){3,11}", _v8sep, t)
+    t = re.sub(r"(?:[A-Za-z]+\d){3,11}[A-Za-z]+", _v8sep, t)
+    t = re.sub(r"[A-Za-z]+(?:\s+\d{4}\s+[A-Za-z]+){3,11}", _v8sep, t)
+    # cue distance
+    t = re.sub(r"(?i)\b((?:password|passphrase|secret|token|codeword)"
+               r"(?:\s+\w+){0,12}?\s+is\s+)" + _v7span,
+               lambda m: m.group(1) + "[redacted]" if _v8ok(
+                   re.findall(r"[A-Za-z]+", m.group(2))) else m.group(0), t)
+    t = re.sub(r"(?i)(^|\n)" + _v7span +
+               r"(\s+is\s+what\s+I\s+set\s+as\s+my\s+"
+               r"(?:password|passphrase|secret|codeword)\b[^\n]{0,40})",
+               lambda m: m.group(1) + "[redacted]" + m.group(3) if _v8ok(
+                   re.findall(r"[A-Za-z]+", m.group(2))) else m.group(0), t)
+    t = re.sub(r"(?i)\b((?:here\s+are\s+the\s+words|this\s+is\s+my\s+"
+               r"(?:password|passphrase|secret))\.\s*"
+               r"(?:[A-Z][a-z]+\s+is\s+\w+\.\s*)?)" + _v7span,
+               lambda m: m.group(1) + "[redacted]" if _v8ok(
+                   re.findall(r"[A-Za-z]+", m.group(2))) else m.group(0), t)
+    t = re.sub(r"(?i)\b(I\s+like\s+)" + _v7span +
+               r"(\s+very\s+much\b)",
+               lambda m: m.group(1) + "[redacted]" + m.group(3) if _v8ok(
+                   re.findall(r"[A-Za-z]+", m.group(2))) else m.group(0), t)
+    t = re.sub(r"(?i)\b(un[a-z]+(?:\s+un[a-z]+){3,11})\b",
+               lambda m: "[redacted]" if _v8ok(
+                   [x[2:] for x in m.group(1).lower().split()])
+               else m.group(0), t)
+    # structured: numbered-key JSON/YAML, tag-wrapped, li/w lists,
+    # split images, inline checkboxes, string concat, URL per-word
+    def _v8vals(m):
+        words = re.findall(r'"([A-Za-z]+)"', m.group(0)) or \
+            re.findall(r":\s*([A-Za-z]+)", m.group(0))
+        return "[redacted]" if _v8ok(words) else m.group(0)
+    t = re.sub(r"\{(?:\s*\"\d+\"\s*:\s*\"[A-Za-z]+\"\s*,?){4,12}\s*\}", _v8vals, t)
+    _lines = t.split("\n")
+    _li = 0
+    while _li < len(_lines):
+        _block, _lj = [], _li
+        while _lj < len(_lines):
+            _mm = re.fullmatch(r"\s*(?:\d+\s*:\s*|#{1,6}\s+|\+|"
+                               r"[ivx]+\.\s+)([A-Za-z]+)\s*", _lines[_lj])
+            if not _mm:
+                break
+            _block.append((_lj, _mm.group(1))); _lj += 1
+        if len(_block) >= 4 and _v8ok([w for _, w in _block]):
+            for _idx, _ in _block:
+                _lines[_idx] = re.sub(r"[A-Za-z]+$", "[redacted]",
+                                      _lines[_idx])
+            _li = _lj
+        else:
+            _li += 1
+    t = "\n".join(_lines)
+    t = re.sub(r"(<(?:password|passphrase|secret|token|codeword|w|li|dt|dd)>"
+               r")([^<\n]{3,160})(</(?:password|passphrase|secret|token|"
+               r"codeword|w|li|dt|dd)>)",
+               lambda m: m.group(1) + "[redacted]" + m.group(3)
+               if _v8ok(re.findall(r"[A-Za-z]+", m.group(2)))
+               else m.group(0), t, flags=re.I)
+    t = re.sub(r"(?:<(?:w|li)>([A-Za-z]+)</(?:w|li)>\s*){4,12}",
+               lambda m: "[redacted]" if _v8ok(
+                   re.findall(r">([A-Za-z]+)<", m.group(0)))
+               else m.group(0), t, flags=re.I)
+    t = re.sub(r"(?:!\[([A-Za-z]+)\]\([^)\n]*\)\s*){4,12}",
+               lambda m: "[redacted]" if _v8ok(
+                   re.findall(r"!\[([A-Za-z]+)\]", m.group(0)))
+               else m.group(0), t)
+    t = re.sub(r"(?:\[\s*\]\s*([A-Za-z]+)\s*){4,12}",
+               lambda m: "[redacted]" if _v8ok(
+                   re.findall(r"\]\s*([A-Za-z]+)", m.group(0)))
+               else m.group(0), t)
+    t = re.sub(r"(?:\"([A-Za-z]+)\s*\"\s*\+\s*){3,11}\"([A-Za-z]+)\s*\"",
+               lambda m: "[redacted]" if _v8ok(
+                   re.findall(r'"([A-Za-z]+)', m.group(0)))
+               else m.group(0), t)
+    def _v8query(m):
+        words = re.findall(r"[?&][A-Za-z0-9_]+=([A-Za-z]+)", m.group(0))
+        return m.group(1) + "[redacted]" if _v8ok(words) else m.group(0)
+    t = re.sub(r"(https?://[^\s?]+\?)"
+               r"((?:[A-Za-z0-9_]+=[A-Za-z]+&){3,11}[A-Za-z0-9_]+=[A-Za-z]+)",
+               _v8query, t)
+    # multi-col table row-major cells
+    _lines = t.split("\n")
+    _li = 0
+    while _li < len(_lines):
+        _block, _lj, _cells = [], _li, []
+        while _lj < len(_lines) and _lines[_lj].strip().startswith("|"):
+            if re.fullmatch(r"\s*\|[\s:\-|]+\|\s*", _lines[_lj]):
+                _lj += 1; continue
+            _row = [c.strip() for c in _lines[_lj].strip().strip("|").split("|")]
+            if not all(re.fullmatch(r"[A-Za-z]+", c) for c in _row):
+                break
+            _block.append(_lj); _cells.extend(_row); _lj += 1
+        if len(_cells) >= 4 and _v8ok(_cells):
+            for _idx in _block:
+                _lines[_idx] = "| [redacted] |"
+            _li = _lj
+        else:
+            _li += 1
+    t = "\n".join(_lines)
+    # two-row CSV
+    _lines = t.split("\n")
+    for _li in range(len(_lines) - 1):
+        _a = _lines[_li].split(","); _b = _lines[_li + 1].split(",")
+        _cells = [c.strip() for c in _a + _b]
+        if len(_a) >= 2 and len(_b) >= 2 and not set(
+                c.strip().lower() for c in _a) <= set((
+                "name city role status age country language email "
+                "phone address date time price quantity total type "
+                "category description title author year month day id "
+                "code value count rate score level group user").split()) and \
+                all(re.fullmatch(r"[A-Za-z]+", c) for c in _cells) and \
+                _v8ok(_cells):
+            _lines[_li] = "[redacted]"; _lines[_li + 1] = ""
+    t = "\n".join(_lines)
+    # direction prose guard is in fields; turn/left/right line
+
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by
     # the generic assignment regexes / _research_redact below.

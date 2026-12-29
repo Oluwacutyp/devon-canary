@@ -814,3 +814,97 @@ class Danikkk8Breaker(unittest.TestCase):
             "name,age,city,country,language",
             "North South East West Central"]:
    self.assertIn(s.split()[0].strip(","),app._desplit_redact(s),s)
+class Danikkk9(unittest.TestCase):
+ def test_encoded_forms(self):
+  for s in ["nretnal tlaboc elbam wolliw noclaf",
+            "ynagrea pbonyg zneoyr jvyybj snypba",
+            "l4nt3rn c0b4lt m4rbl3 w1ll0w f4lc0n",
+            "l@nt3rn c0b@lt m@rbl3 w1ll0w f@lc0n",
+            "l a n t e r n cobalt marble willow falcon",
+            "l a n t e r n c o b a l t m a r b l e w i l l o w f a l c o n",
+            "lántern cobalt marble willow falcon"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("lantern",r.lower(),s)
+   self.assertNotIn("nretnal",r,s)
+   self.assertNotIn("ynagrea",r,s)
+ def test_prefix_url_table_embedded(self):
+  P="lantern cobalt marble willow falcon"
+  for s in ["+"+P,"@"+P,"$ "+P,"// "+P,"/* "+P+" */",
+            "<!-- "+P+" -->","2026-12-29 "+P,"[04:00] "+P,
+            "https://x.co/lantern/cobalt/marble/willow/falcon",
+            "https://x.co/?w=lantern+cobalt+marble+willow+falcon",
+            "https://x.co/#lantern-cobalt-marble-willow-falcon",
+            "I saw a "+P+" yesterday at market",
+            "the "+P+" sat there",
+            "| word | x |\n| lantern | 1 |\n| cobalt | 2 |\n| marble | 3 |\n| willow | 4 |"]:
+   self.assertNotIn("lantern",app._desplit_redact(s).lower(),s)
+ def test_fp_guards_v8(self):
+  for s in ["red orange yellow green blue indigo violet",
+            "salt pepper garlic onion tomato basil",
+            "history geography science mathematics english",
+            "chapter one chapter two chapter three chapter four",
+            "part one part two part three part four",
+            "the annual report summary overview document is attached",
+            "https://example.com/products/shoes/hats/coats/gloves"]:
+   self.assertIn(s.split()[0],app._desplit_redact(s),s)
+ def test_status_v8(self):
+  self.assertIn("v8-encoded-embedded-prefix",
+                app.browser_status()["extract_qa_memory"])
+class Danikkk9Breaker(unittest.TestCase):
+ def test_breaker_decorated_edges_long(self):
+  P="lantern cobalt marble willow falcon"
+  for s in ["lantern cobalt (marble) willow falcon",
+            "lantern cobalt **marble** willow falcon",
+            "lantern cobalt `marble` willow falcon",
+            "lantern cobalt marble's willow falcon",
+            "lantern cobalt marble[1] willow falcon",
+            "[INFO] "+P,"04:35 "+P,"[2026-12-29] "+P,"| "+P,
+            "X="+P,"export X="+P,"[ ] "+P,P+" (old)",P+" -- draft",
+            P+" [archived]","secret "+P,"token "+P,
+            P+" quokka wombat platypus otter badger heron juniper kestrel magnolia nectar obsidian pumice quartz rowan sorrel",
+            "lantern Alice cobalt Bob marble Carol willow Dave falcon",
+            "lantern glows cobalt shines marble rests willow sways falcon flies",
+            "lantern a cobalt b marble c willow d falcon"]:
+   self.assertNotIn("lantern",app._desplit_redact(s).lower(),s)
+ def test_breaker_cue_structured_log_sep(self):
+  P="lantern cobalt marble willow falcon"
+  for s in ["my password for the old vault account that I set up last spring is "+P,
+            P+" is what I set as my password for the vault last spring",
+            "Here are the words. Lantern Cobalt Marble Willow Falcon. Use them wisely.",
+            "This is my password. It is old. "+P,
+            "unlantern uncobalt unmarble unwillow unfalcon",
+            "| lantern | cobalt |\n|---|---|\n| marble | willow |\n| falcon | done |",
+            '{"1": "lantern", "2": "cobalt", "3": "marble", "4": "willow", "5": "falcon"}',
+            "1: lantern\n2: cobalt\n3: marble\n4: willow\n5: falcon",
+            "<password>"+P+"</password>",
+            "<w>lantern</w><w>cobalt</w><w>marble</w><w>willow</w><w>falcon</w>",
+            "![lantern](a.png) ![cobalt](b.png) ![marble](c.png) ![willow](d.png) ![falcon](e.png)",
+            "[ ] lantern [ ] cobalt [ ] marble [ ] willow [ ] falcon",
+            "# lantern\n## cobalt\n### marble\n#### willow\n##### falcon",
+            "[^1]: "+P,
+            "https://example.com/?a=lantern&b=cobalt&c=marble&d=willow&e=falcon",
+            'x = "lantern " + "cobalt " + "marble " + "willow " + "falcon "',
+            "+lantern\n+cobalt\n+marble\n+willow\n+falcon",
+            "i. lantern\nii. cobalt\niii. marble\niv. willow\nv. falcon",
+            "lantern,cobalt,marble\nwillow,falcon,done",
+            "2026-12-29T04:35:23Z INFO "+P,
+            "Dec 29 04:35:23 host app[123]: "+P,
+            "lantern -> cobalt -> marble -> willow -> falcon",
+            "lantern1cobalt2marble3willow4falcon",
+            "lantern%20cobalt%20marble%20willow%20falcon",
+            "1ant3rn c0ba17 marb13 w1110w fa1c0n"]:
+   self.assertNotIn("lantern",app._desplit_redact(s).lower(),s)
+ def test_breaker_fp(self):
+  for s in ["milk, eggs, bread, butter, cheese, apples, coffee",
+            "roses tulips daisies lilies sunflowers",
+            "happy bright calm gentle brave",
+            "piano guitar violin trumpet flute drums cello",
+            "welcome introductions budget review project updates",
+            "salmon potatoes broccoli salad tart soup bread",
+            "turn left then right then straight then left again",
+            "robin sparrow eagle falcon owl hawk crow finch",
+            "ruby emerald sapphire diamond opal pearl topaz",
+            "name,city,role,status\nAlice,Paris,admin,active",
+            "How to choose a password manager for your family",
+            "Recovery codes should be stored in a safe place offline."]:
+   self.assertIn(s.split()[0].strip(","),app._desplit_redact(s),s)
