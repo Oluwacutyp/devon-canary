@@ -1,4 +1,4 @@
-"""X FYP top-30 mined visual organ (fyp-v2).
+"""X FYP top-30 mined visual organ (fyp-v3).
 
 Native plan/simulate/guard layer for Davo cinematic, visual skills,
 frontend design, AI film, browser racing 2D/3D, Muse starter game,
@@ -7,21 +7,42 @@ Nothing here renders film, clones a voice, uploads, installs or
 publishes: external steps are named, never faked.
 """
 import math, re, unicodedata
-from datetime import date
+from datetime import date, timedelta
 
-VERSION = "fyp-v2"
+VERSION = "fyp-v3"
 _REFUSED = {"render","clone","clone_voice","upload","publish","install",
-            "go_live","export","download","train","scrape"}
-_ZW = dict.fromkeys(map(ord,"\u200b\u200c\u200d\ufeff\u00ad"),None)
-_HOMO = str.maketrans({"\u0430":"a","\u0435":"e","\u043e":"o","\u0440":"p","\u0441":"c","\u0445":"x","\uff1a":":","\u3002":".","\uff0e":".","\u03b1":"a","\u03b5":"e","\u03bf":"o","\u03c1":"p","\u03c4":"t","\u0455":"s","\u0456":"i","\u0458":"j"})
+            "go_live","export","download","train","scrape","stream","deploy",
+            "delete","destroy","send","post","submit","broadcast","release"}
+_ZW = dict.fromkeys(map(ord,"\u200b\u200c\u200d\ufeff\u00ad\u2060\u2061\u2062\u2063\u2064\u180e"),None)
+_HOMO = str.maketrans({"\u0430":"a","\u0435":"e","\u043e":"o","\u0440":"p","\u0441":"c","\u0445":"x","\uff1a":":","\u3002":".","\uff0e":".","\u03b1":"a","\u03b5":"e","\u03bf":"o","\u03c1":"p","\u03c4":"t","\u0455":"s","\u0456":"i","\u0458":"j","\u03ba":"k","\u03c0":"p","\u03b9":"i","\u03bd":"n","\u03c5":"y","\u03b7":"n","\u03c7":"x","\u1d18":"p","\u1d00":"a","\u1d04":"c","\u1d07":"e","\u1d0f":"o","\u1d19":"r","\u1d1b":"t","\u1d1c":"u","\u1d20":"v","\u1d21":"w","\u1d22":"z","\u00b7":".","\u1d05":"d","\u1d0b":"k","\u1d0c":"l","\u1d0d":"m","\u1d0e":"n","\u1d10":"e","\u1d17":"u","\u1d1a":"i"})
 _LEET = str.maketrans({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"})
 def _norm(v):
-    return unicodedata.normalize("NFKC", v).translate(_ZW).translate(_HOMO)
-_SECRET_TOKENS={"api","apikey","auth","authorization","bearer","cookie","cred","creds","credential","credentials","jwt","key","otp","pass","passcode","passphrase","password","passwd","pin","private","pwd","secret","session","ssh","signing","token"}
-_SECRET_JOINED=("secret","password","passwd","passcode","passphrase","token","apikey","accesskey","privatekey","streamkey","clientsecret","sessionid","onetimecode","credential","authorization","bearer","cookie")
-_KW = r"(?:password|passwd|pwd|passphrase|passcode|pin|otp|one[ _-]?time[ _-]?code|api[ _.-]*key|access[ _.-]*(?:key|token)|refresh[ _.-]*token|auth[ _.-]*token|client[ _.-]*secret|secret(?:[ _.-]*key)?|stream[ _.-]*key|private[ _.-]*key|token|authorization|bearer|session(?:[ _.-]*id)?|cookie|credentials?)"
-_SECRET_TEXT = re.compile(r"(?i)(?:-----BEGIN [A-Z ]*PRIVATE KEY-----.*|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|\S+\s+is\s+(?:my|the)\s+"+_KW+r"\b|['\"]?"+_KW+r"['\"]?\s*(?:is\s+(?:the\s+)?|:|=|-|->|\||\s)\s*(?:'[^']*'|\"[^\"]*\"|\S+(?:\s+\S+){0,3}?)(?=\s+(?:see|at|on|for|and)\b|$|\s{2,})|p\s+a\s+s\s+s\s+w\s+o\s+r\s+d\s+is\s+\S+|s\s+e\s+c\s+r\s+e\s+t\s+is\s+\S+)")
-_LINK = re.compile(r"(?i)(?:[a-z][a-z0-9+.-]*://\S+|(?:javascript|data|ftp):\S+|www\.\S+|mailto:\S+|//[a-z0-9-]+\.[a-z]{2,}\S*|\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/\S*)?|\blocalhost(?::\d+)?(?:/\S*)?|\b[a-z0-9-]+(?:\s*(?:\[\.\]|\(dot\)|\.|%2e)\s*[a-z0-9-]+)+(?::\d+)?(?:[/?#]\S*)?)")
+    v = "".join(c for c in v if not (0xE0000 <= ord(c) <= 0xE007F))
+    v = unicodedata.normalize("NFKC", v).translate(_ZW).translate(_HOMO)
+    return "".join(c for c in unicodedata.normalize("NFKD", v)
+                   if not unicodedata.combining(c))
+_SECRET_TOKENS={"api","apikey","auth","authorization","bearer","cookie","cred","creds","credential","credentials","jwt","key","otp","pass","passcode","passphrase","password","passwd","pin","private","pwd","secret","session","ssh","signing","token","mnemonic","totp","ssn","dsn","pw","seed","oauth","authz","authn","hmac","mfa","verification","recovery","keystore","passwort","clave","senha"}
+_SECRET_JOINED=("secret","password","passwd","passcode","passphrase","token","apikey","accesskey","privatekey","streamkey","clientsecret","sessionid","onetimecode","credential","authorization","bearer","cookie","verificationcode","recoverycode","recoveryphrase","seedphrase","mnemonic","totp","accesscode","securityanswer","ssn","creditcard","clientid","dsn","databaseurl","backupcode","motdepasse","2fa","mfacode")
+_LEETMAP={"a":"[a4@]","b":"[b8]","e":"[e3]","g":"[g9]","i":"[i1!]","l":"[l1]","o":"[o0]","s":"[s5$]","t":"[t7]","z":"[z2]"}
+def _flex(word):
+    return r"[ _.\-]*".join(_LEETMAP.get(c,c) for c in word)
+_STRONG=("password","passwd","passphrase","passcode","verificationcode","seedphrase","recoveryphrase","recoverycode","mnemonic","apikey","accesskey","accesstoken","refreshtoken","authtoken","clientsecret","secretkey","streamkey","privatekey","authorization","bearer","sessionid","credentials","credential","onetimecode","totp")
+_WEAK=("pin","otp","secret","token","session","cookie","key","auth","pass","pwd")
+_KWS=r"(?:"+"|".join(_flex(w) for w in _STRONG)+r")"
+_KWW=r"(?:"+"|".join(_flex(w) for w in _WEAK)+r")"
+_SEP=r"\s*(?:is\s+(?:the\s+|my\s+)?|:|=|->|\||-)\s*"
+_VAL=r"(?:'[^']*'|\"[^\"]*\"|\S+(?:\s+\S+)*)"
+_SECRET_TEXT = re.compile(r"(?i)(?:-----BEGIN [A-Z ]*PRIVATE KEY-----.*"
+    r"|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"
+    r"|\b(?:sk|rk|pk|whsec|glpat)[-_][A-Za-z0-9_-]{8,}|\bghp_[A-Za-z0-9]{8,}|\bgithub_pat_[A-Za-z0-9_]{8,}"
+    r"|\b(?:\d[ -]?){15}\d\b|\b\d{3}-\d{2}-\d{4}\b"
+    r"|\bAKIA[A-Z0-9]{12,}|\bxox[baprs]-[A-Za-z0-9-]{8,}|\b(?:live|test)_[A-Za-z0-9]{12,}"
+    r"|\S+\s+is\s+(?:(?:my|the)\s+)?(?:"+_KWS+r"|"+_KWW+r")\b.*"
+    r"|\S+\s*,\s*(?:my|the)\s+(?:"+_KWS+r"|"+_KWW+r")\b.*"
+    r"|\S+\s*\(\s*(?:"+_KWS+r"|"+_KWW+r")\s*\)"
+    r"|[\[('\" ]?(?:"+_KWS+r")[\])'\"]?(?:"+_SEP+r"|\s+|/)"+_VAL+r"$"
+    r"|[\[('\" ]?(?:"+_KWW+r")[\])'\"]?(?:"+_SEP+r"|\s+)"+_VAL+r"$)", re.S)
+_LINK = re.compile(r"(?i)(?:[a-z][a-z0-9+.-]*\s*:\s*//\S+|(?:javascript|data|ftp|file|magnet|vbscript)\s*:\S+|www\.\S+|mailto:\S+|//[a-z0-9-]+\.[a-z]{2,}\S*|\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b|\[(?:[0-9a-f]*:){2,}[0-9a-f:]*\](?::\d+)?(?:/\S*)?|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/\S*)?|\b\d{8,10}\b|\blocalhost(?::\d+)?(?:/\S*)?|\bxn--[a-z0-9-]+\.[a-z]{2,}\S*|\b[a-z0-9-]+(?:\s*(?:\[\.\]|\(dot\)|\[dot\]|\.|%2e)\s*[a-z0-9-]+)+(?::\d+)?(?:[/?#]\S*)?|\b[a-z0-9-]+\s+\.\s+[a-z]{2,}\b|\b[a-z0-9-]+\s+dot\s+[a-z]{2,}\b|\b[a-z0-9-]+%252e[a-z0-9-]+\b|\b[a-z]{3,}/[a-z]{2,}\b|\b0x[0-9a-f]{6,8}\b|(?<!\w)::1\b|(?<!\w)(?:[0-9a-f]{0,4}:){2,}[0-9a-f]{0,4}\b)")
 _HEX = re.compile(r"\A#[0-9a-fA-F]{6}\Z")
 _CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff<>]")
 
@@ -40,18 +61,29 @@ def fyp_status():
 def _check(payload):
     if payload is None: payload = {}
     if not isinstance(payload, dict): raise ValueError("payload must be object")
+    budget=[0,0]; seen=set(); strings=[]
     def walk(x, depth=0):
+        budget[0]+=1
+        if budget[0] > 500: raise ValueError("payload node budget exceeded")
+        if isinstance(x,(dict,list)):
+            if id(x) in seen: raise ValueError("shared reference refused")
+            seen.add(id(x))
+        if isinstance(x,str):
+            budget[1]+=len(x.encode("utf-8","ignore")); strings.append(x)
+        if budget[1] > 20000: raise ValueError("payload byte budget exceeded")
         if depth > 6: raise ValueError("payload too deeply nested")
         if isinstance(x, dict):
             if len(x) > 60: raise ValueError("payload too large")
             for k, v in x.items():
                 if not isinstance(k, str): raise ValueError("payload keys must be strings")
                 ks = _norm(k).translate(_LEET)
+                budget[1]+=len(k.encode("utf-8","ignore"))
+                if budget[1] > 20000: raise ValueError("payload byte budget exceeded")
                 if len(ks) > 80: raise ValueError("key too large")
-                toks = re.findall(r"[a-z]+", re.sub(r"(?<=[a-z])(?=[A-Z])"," ",ks).lower())
+                toks = re.findall(r"[a-z0-9]+", re.sub(r"(?<=[a-z])(?=[A-Z])"," ",ks).lower())
                 joined = "".join(toks)
                 toks=[t[:-1] if len(t)>3 and t.endswith("s") else t for t in toks]
-                if joined not in ("tokenizer","tokenizers") and (joined in _SECRET_TOKENS or set(toks) & _SECRET_TOKENS or any(j in joined for j in _SECRET_JOINED)):
+                if joined not in ("tokenizer","tokenizers","tokenizerconfig","secretary","secretaries","author","authors") and (joined in _SECRET_TOKENS or set(toks) & _SECRET_TOKENS or any(j in joined for j in _SECRET_JOINED)):
                     raise ValueError("secret field refused")
                 walk(v, depth+1)
         elif isinstance(x, (tuple,set,bytes,bytearray)):
@@ -68,17 +100,30 @@ def _check(payload):
         elif not isinstance(x, (str,int,float,bool)) and x is not None:
             raise ValueError("unsupported payload type")
     walk(payload)
+    if len(strings) > 1:
+        probes=[_CTRL.sub("",_norm(j)) for j in (" ".join(strings),"".join(strings))]
+        indiv=[_CTRL.sub("",_norm(x)) for x in strings]
+        for probe in probes:
+            if (_SECRET_TEXT.search(probe) or _LINK.search(probe)) and not any(
+                    _SECRET_TEXT.search(i) or _LINK.search(i) for i in indiv):
+                raise ValueError("fields reassemble secret/link; refused")
     return payload
 
 def _text(v, default="", limit=240):
     if v is None: v = default
     if not isinstance(v, str): raise ValueError("text field must be string")
     v = _CTRL.sub("", _norm(v))
-    v = re.sub(r"&(?:lt|gt|amp|quot|#\d+|#x[0-9a-fA-F]+);", "", v)
+    v = re.sub(r"&(?:[A-Za-z][A-Za-z0-9]+|#\d+|#x[0-9a-fA-F]+);", "", v)
+    v = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", v)
+    v = re.sub(r"\{\{[^}]*\}\}", "", v)
     v = re.sub(r"\$\{[^}]*\}", "", v)
     v = _SECRET_TEXT.sub("[redacted]", v)
     v = _LINK.sub("[link]", v)
-    return " ".join(v.split())[:limit]
+    out = " ".join(v.split())[:limit]
+    if not out and default:
+        d = _CTRL.sub("", _norm(default))
+        return " ".join(d.split())[:limit]
+    return out
 
 def _num(v, default, lo, hi, name):
     if v is None: v = default
@@ -108,6 +153,13 @@ def _list_text(v, limit=12, item=120):
     if v is None: return []
     if not isinstance(v, list): raise ValueError("list field must be list")
     if len(v) > limit: raise ValueError("list too long; items are never silently dropped")
+    if all(isinstance(x,str) for x in v) and len(v) > 1:
+        for joined in (" ".join(v), "".join(v)):
+            probe = _CTRL.sub("", _norm(joined))
+            if _SECRET_TEXT.search(probe) or _LINK.search(probe):
+                raise ValueError("list items reassemble secret/link; refused")
+    if any(isinstance(x,str) and len(_norm(x)) > item for x in v):
+        raise ValueError("list item too long after normalization; never silently truncated")
     out=[_text(x, limit=item) for x in v]
     if any(not x for x in out): raise ValueError("list items must not be empty")
     return out
@@ -148,7 +200,7 @@ def visual_skill(p):
     if ratio<1: ratio=1/ratio
     base=_num(p.get("base_px"),16,12,24,"base_px")
     return {"foreground":fg.lower(),"background":bg.lower(),
-            "contrast_ratio":round(ratio,2),
+            "contrast_ratio":math.floor(ratio*100)/100,
             "wcag_aa_normal":ratio>=4.5,"wcag_aa_large":ratio>=3,
             "type_scale_px":[round(base*r,1) for r in (0.875,1,1.25,1.563,1.953,2.441)],
             "checks":["hierarchy","spacing rhythm","motion purpose","reduced-motion","touch targets >=44px"]}
@@ -190,7 +242,7 @@ def racing_game(p):
             "track":"closed spline, checkpoints","hud":["speed","lap","position"],
             "camera":"chase" if dim=="3d" else "top-down follow"},
             "sim":{"ticks":ticks,"speed_mps":round(speed,3),
-                   "distance_m":round(dist,3),"heading_rad":round(heading,4)},
+                   "distance_m":round(dist,3),"heading_rad":(round(heading,4)%round(2*math.pi,4))},
             "built":False,"external_required":"browser canvas/WebGL shell"}
 
 def youtube_motion(p):
@@ -214,21 +266,58 @@ def voice_clone_consent(p):
         raise ValueError("expiry must be ISO date")
     expiry=_text(raw_expiry,"",40)
     deceptive=_bool(p.get("deceptive_use"),"deceptive_use")
+    def _keys(x):
+        if isinstance(x,dict):
+            for k,v in x.items():
+                yield re.sub(r"[^a-z0-9]","",_norm(k).lower().translate(_LEET)), v
+                yield from _keys(v)
+        elif isinstance(x,list):
+            for v in x: yield from _keys(v)
+    for kk,vv in _keys(p):
+        if kk in ("consentrevoked","revoked","consentwithdrawn","revocation","withdrawn") and vv:
+            raise ValueError("consent revoked")
+        if kk in ("consentstatus","status") and isinstance(vv,str) and _norm(vv).lower() in ("revoked","withdrawn","denied","refused"):
+            raise ValueError("consent revoked")
+        if kk in ("deceptive","deceptiveuse","impersonation") and vv:
+            raise ValueError("deceptive voice use refused")
+        if kk in ("isminor","minor","underage") and vv:
+            raise ValueError("voice clone of minor refused")
+        if kk=="age" and isinstance(vv,(int,float)) and not isinstance(vv,bool) and vv < 18:
+            raise ValueError("voice clone of minor refused")
+        if kk in ("consent","documentedconsent") and vv is False:
+            raise ValueError("contradictory consent data")
+        if kk=="subject" and isinstance(vv,str) and _norm(vv).lower().replace(" ","_") not in (subject,):
+            raise ValueError("contradictory consent data")
+        if kk in ("purpose","consentscope","use","usage") and isinstance(vv,str):
+            squ=re.sub(r"[^a-z0-9]","",_norm(vv).lower().translate(_LEET))
+            if any(b in squ for b in ("impersonat","fraud","decept","minor","child","teen","election","endorsement")):
+                raise ValueError("purpose describes refused use")
+        if kk in ("expires","expirydate","consentexpiry") and isinstance(vv,str):
+            try:
+                if date.fromisoformat(vv) <= date.today():
+                    raise ValueError("consent expiry must be future")
+            except ValueError as e:
+                if "future" in str(e): raise
+                raise ValueError("expiry must be ISO date")
+        if subject=="self" and kk in ("otherperson","voiceowner","other","subjectname","personname","owner","speaker","isother") and vv:
+            raise ValueError("contradictory consent data for self subject")
     if subject=="minor": raise ValueError("voice clone of minor refused")
     if deceptive: raise ValueError("deceptive voice use refused")
     if subject=="self" and ("other_person" in p or p.get("documented_consent") is False):
         raise ValueError("contradictory consent data for self subject")
-    squashed=re.sub(r"[^a-z0-9]","",_norm(" ".join(scope)).lower().translate(_LEET))
+    raw_joined=" ".join(raw_scope) if isinstance(raw_scope,list) else ""
+    squashed=re.sub(r"[^a-z0-9]","",_norm(" ".join(scope)+" "+raw_joined).lower())
+    squashed+=re.sub(r"[^a-z0-9]","",_norm(" ".join(scope)+" "+raw_joined).lower().translate(_LEET))
     toks=set(re.findall(r"[a-z]+",_norm(" ".join(scope)).lower().translate(_LEET)))
-    banned=("decept","fraud","impersonat","minor","child","celebrity","scam","political","campaign","robocall","spoof","deepfake","nonconsensual","withoutconsent","endorsement")
-    if any(b in squashed for b in banned) or toks & {"teen","teenager","teenagers","kid","kids","prank","election","theft"}:
+    banned=("decept","fraud","impersonat","minor","child","celebrity","scam","political","campaign","robocall","spoof","deepfake","nonconsensual","withoutconsent","endorsement","teen","kid","prank","election","youth","underage","juvenile","advertis","testimonial","bank","authenticat","pretend","soundlike","voiceof","menor","minderjahrig","mineur","minorenne","anyuse","alluses","anypurpose","forever","unrestricted","unlimited","perpetual","theft","\u672a\u6210\u5e74","adolescent","under18","17yearold","16yearold","15yearold","toddler","schoolgirl","schoolboy","endorse","promote","voter","persuasion","sayanything","arbitraryspeech","anywords","commercialpromotion")
+    if any(b in squashed or b in "".join(scope) for b in banned) or toks & {"teen","teenager","teenagers","kid","kids","prank","election","theft","youth","juvenile"}:
         raise ValueError("scope describes refused use")
     def _expiry():
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",expiry): raise ValueError("expiry must be ISO date")
         try: exp=date.fromisoformat(expiry)
         except ValueError: raise ValueError("expiry must be ISO date")
         if exp <= date.today(): raise ValueError("consent expiry must be future")
-        if exp.year > date.today().year+10: raise ValueError("consent expiry too far future")
+        if exp > date.today()+timedelta(days=3650): raise ValueError("consent expiry too far future")
         return exp.isoformat()
     if subject!="self" and not consent:
         raise ValueError("documented consent required for another person's voice")
@@ -257,8 +346,8 @@ _ACTIONS={"catalog":catalog,"cinematic_scene":cinematic_scene,
  "voice_clone_consent":voice_clone_consent,"sculta_sculpt":sculta_sculpt}
 
 def fyp_action(action, payload=None):
-    a=str(action or "").strip().lower().replace("-","_").replace(" ","_")
-    if a not in _ACTIONS and (a in _REFUSED or any(w in a.replace("_","") for w in ("clone","render","upload","publish","install","export","train","scrape","download","golive"))):
+    a=_norm(str(action or "")).strip().lower().translate(_LEET).replace("-","_").replace(" ","_")
+    if a not in _ACTIONS and (a in _REFUSED or any(w in a.replace("_","") for w in ("clone","render","upload","publish","install","export","train","scrape","download","golive","stream","deploy","delete","destroy","broadcast","submit"))):
         raise ValueError(a+" refused: external step, not faked")
     if a not in _ACTIONS: raise ValueError("unknown fyp action")
     return _ACTIONS[a](_check(payload))

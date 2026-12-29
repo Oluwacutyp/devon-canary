@@ -83,3 +83,95 @@ class Breaker2Regressions(unittest.TestCase):
             with self.assertRaises(ValueError): fyp.fyp_action(a,p)
         self.assertLess(fyp.fyp_action("racing_game",{"ticks":60,"throttle":1,"brake":1})["sim"]["distance_m"],
                         fyp.fyp_action("racing_game",{"ticks":60,"throttle":1})["sim"]["distance_m"])
+
+class Breaker3Regressions(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_scope3(self):
+        for scope in [["t e e n voice"],["teens"],["k i d s"],["pranks"],["elections"],
+                      ["youth voice"],["underage"],["juvenile"],["advertising testimonial"],
+                      ["bank authentication"],["pretend to be Jane"],["sound like Jane"],
+                      ["voice of Jane"],["menor"],["any use forever"],["unrestricted use"],
+                      ["password is a b c d e f VALUE"]]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+    def test_contradictory_keys_expiry(self):
+        for p in [{"subject":"self","voice_owner":"Jane"},{"subject":"self","otherPerson":"Jane"},
+                  {"subject":"self","nested":{"other_person":"Jane"}},
+                  {"subject":"self","consent_revoked":True},{"subject":"self","deceptive":True},
+                  {**self.BASE,"scope":["narration"],"expiry":"2037-01-01"}]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",p)
+    def test_secret_text3(self):
+        for t in ["password is a b c d e VALUE123","p4ssw0rd: VALUE123","pass-word: VALUE123",
+                  "pass_word: VALUE123","p\u00e4ssword: VALUE123","key: VALUE123","auth: VALUE123",
+                  "pass: VALUE123","verification code VALUE123","seed phrase VALUE123",
+                  "recovery phrase VALUE123","p.a.s.s.w.o.r.d VALUE123","sk-VALUE12345678",
+                  "ghp_VALUE12345678","AKIAVALUE123456789"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("VALUE123",out,t)
+    def test_split_list(self):
+        for beats in [["password","is VALUE123"],["evil",".com"],["https://evil",".example/x"]]:
+            with self.assertRaises(ValueError): fyp.fyp_action("ai_film",{"beats":beats})
+    def test_secret_fields3(self):
+        for k in ["verification_code","recovery_code","seed_phrase","mnemonic","totp",
+                  "access_code","security_answer","ssn","credit_card","client_id","dsn","pw",
+                  "\u03baey","\u03c0\u03b9\u03bd"]:
+            with self.assertRaises(ValueError): fyp.fyp_action("catalog",{k:"x"})
+        fyp.fyp_action("catalog",{"tokenizer_config":{},"secretary":"x"})
+    def test_links_echo3(self):
+        for t in ["evil[dot]com","evil . com","user@evil.com","[::1]:8080/x","2130706433",
+                  "xn--evil-2ya.com","file:///etc/passwd","magnet:?xt=urn","javascript :alert(1)"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("evil",out,t); self.assertNotIn("passwd",out,t)
+            self.assertNotIn("alert",out,t)
+        out=fyp.fyp_action("ai_film",{"title":"hi\u2060\U000e0041 ![x](y) {{tmpl}} &Tab;&colon;"})["title"]
+        for bad in ["\u2060","![","{{","&Tab;","&colon;"]: self.assertNotIn(bad,out)
+    def test_numeric_refused_budget(self):
+        r=fyp.fyp_action("visual_skill",{"foreground":"#767676","background":"#ffffff"})
+        self.assertEqual(r["wcag_aa_normal"], r["contrast_ratio"]>=4.5)
+        h=fyp.fyp_action("racing_game",{"ticks":3600,"steer":1,"throttle":1})["sim"]["heading_rad"]
+        self.assertLess(h,6.2832)
+        self.assertEqual(fyp.fyp_action("ai_film",{"title":""})["title"],"untitled film")
+        for a in ["str3am","d3ploy","delete","deploy","stream"]:
+            with self.assertRaises(ValueError): fyp.fyp_action(a,{})
+        shared={"x":1}
+        with self.assertRaises(ValueError): fyp.fyp_action("catalog",{"a":shared,"b":shared})
+        with self.assertRaises(ValueError): fyp.fyp_action("catalog",{"a":["x"*4000]*6})
+
+class Breaker3bRegressions(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_scope3b(self):
+        for scope in [["adolescent voice"],["under 18 voice"],["17 year old voice"],
+                      ["toddler voice"],["schoolgirl voice"],["endorse products"],
+                      ["promote products"],["voter persuasion calls"],["make Jane say anything"],
+                      ["arbitrary speech"],["any words I want"],["\ufb01"*30+" fraud"]]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+    def test_contradictory3b(self):
+        for extra in [{"age":9},{"is_minor":True},{"minor":True},{"consent_status":"revoked"},
+                      {"revocation":True},{"withdrawn":True},{"consent":False},
+                      {"details":{"documented_consent":False}},{"Subject":"minor"},
+                      {"Documented_Consent":False},{"purpose":"impersonation fraud"},
+                      {"consent_scope":"impersonation"},{"expires":"2020-01-01"}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        for extra in [{"owner":"Jane"},{"speaker":"Jane"},{"is_other":True},
+                      {"details":{"subject":"minor"}}]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",{"subject":"self",**extra})
+    def test_fields_text_links3b(self):
+        for k in ["tokenizer_password","tokenizer_api_key","oauth","authz","hmac","mfa_code",
+                  "2fa","verification","recovery","keystore","passwort","clave","senha",
+                  "\u1d18\u1d00ss\u1d21\u1d0f\u1d19\u1d05"]:
+            with self.assertRaises(ValueError): fyp.fyp_action("catalog",{k:"x"})
+        for t in ["secret VALUE123","token VALUE123","pin VALUE123","password/VALUE123",
+                  "(password) VALUE123","VALUE123 is password","VALUE123, my password",
+                  "sk_live_abcdefghijklmnop","whsec_abcdefghijklmnop","glpat-abcdefghijklmnop",
+                  "4111 1111 1111 1111","123-45-6789","evil dot com","evil%252ecom",
+                  "evil\u00b7com","evil/com","0x7f000001","::1"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("VALUE123",out,t); self.assertNotIn("evil",out,t)
+            self.assertNotIn("abcdefghijklmnop",out,t)
+    def test_cross_field_budget3b(self):
+        for a,p in [("ai_film",{"beats":["secret","VALUE123"]}),
+                    ("ai_film",{"beats":["evil","dot","com"]}),
+                    ("ai_film",{"title":"evil","beats":[".com narration"]}),
+                    ("cinematic_scene",{"title":"password","lighting":"VALUE123","shots":["a"]}),
+                    ("catalog",{"a":[{("k%d"%i)+"x"*70:None for i in range(60)} for _ in range(8)]})]:
+            with self.assertRaises(ValueError): fyp.fyp_action(a,p)
