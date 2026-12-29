@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v2")
+        self.assertEqual(r["version"], "stickman-v3")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -64,7 +64,13 @@ class Stickman(unittest.TestCase):
         self.assertFalse(stickman.director_packet({"topic": 5})["ok"])
         self.assertFalse(stickman.storyboard("x" * 20001)["ok"])
         r = stickman.storyboard("hello world", target_seconds=float("nan"))
-        self.assertTrue(r["ok"])
+        self.assertFalse(r["ok"])
+        self.assertFalse(stickman.storyboard("hello", target_seconds=True)["ok"])
+        self.assertFalse(stickman.caption_plan([{"caption":"hi"}], max_chars=float("nan"))["ok"])
+        self.assertTrue(stickman.caption_plan(({"caption":"hi there"},))["ok"])
+        self.assertFalse(stickman.director_packet({"topic":"my bank pin is ZQX1 tale"})["ok"])
+        self.assertFalse(stickman.director_packet({"topic":"please publish my video"})["ok"])
+        self.assertTrue(stickman.director_packet({"topic":"password managers explained"})["ok"])
 
     def test_no_render_claim(self):
         r = stickman.director_packet({"topic": "how bees make honey in hives"})
