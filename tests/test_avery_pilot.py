@@ -102,7 +102,7 @@ class AveryV5Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v5(self):
-        self.assertEqual(avery.VERSION, "avery-v5")
+        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6"))
         for t in ["secret is zqxbluetiger", "secret garden zqxbluetiger",
                   "secrets zqxbluetiger", "pin4829", "credential zqxbluetiger",
                   "password history garden school island",
@@ -114,3 +114,24 @@ class AveryV5Breaker(unittest.TestCase):
             self.assertTrue(self.packet(title=t)["ok"], t)
         self.assertFalse(self.packet(ask="make it watchable by anyone")["ok"])
         self.assertFalse(self.packet(extra={"secretValue": "zqxbluetiger"})["ok"])
+
+class AveryV6Breaker(unittest.TestCase):
+    def packet(self, **kw):
+        r = {"topic": "Why tides lag the moon", "target_seconds": 60,
+             "scenes": [{"seconds": 5, "line": "The sea is late."},
+                        {"seconds": 25, "line": "Gravity pulls."},
+                        {"seconds": 30, "line": "High tide chases."}]}
+        r.update(kw); return avery.pilot_packet(r)
+    def test_v6(self):
+        self.assertEqual(avery.VERSION, "avery-v6")
+        for t in ["pass zqxbluetiger", "bank details zqxbluetiger",
+                  "password is garden", "api key garden",
+                  "authorization header zqxbluetiger"]:
+            self.assertFalse(self.packet(title=t)["ok"], t)
+        for t in ["private detective stories", "secret garden party planning",
+                  "cookie recipe for beginners", "publishing house history"]:
+            self.assertTrue(self.packet(title=t)["ok"], t)
+        for a in ["unveil the video", "not draft upload it",
+                  "clone their video", "cloned voice narration",
+                  "use licensed songs", "not original copy their script"]:
+            self.assertFalse(self.packet(ask=a)["ok"], a)

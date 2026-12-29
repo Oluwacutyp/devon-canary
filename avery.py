@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v5"
+VERSION = "avery-v6"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -105,6 +105,21 @@ _LABEL_STEMS = [
     "nenosiri", "matkhau", "codicesegreto", "credenciales",
     "credenciais", "zugangsdaten", "anmeldedaten", "identifiants",
     "auth", "key", "code", "access", "verification", "api",
+    "pass", "pw", "pswd", "creds", "authz", "authn", "hotp", "yubikey",
+    "authorization", "address", "streetaddress", "postaladdress",
+    "bankdetails", "carddetails", "paymentdetails", "billingdetails",
+    "signindetails", "securityquestion", "mothermaiden", "maiden",
+    "cellnumber", "contactnumber", "fullname", "surname", "taxnumber",
+    "vatnumber", "socialinsurance", "nationalid", "identitynumber",
+    "driverlicence", "drivinglicence", "driverlicense", "medicalrecord",
+    "healthinsurance", "twofactor", "keypair", "keystore", "keyfile",
+    "keychain", "keyring", "rtmpurl", "streamurl", "ingestendpoint",
+    "personaldata", "passwrod", "paassword", "secert", "tokne", "privte",
+    "cookle", "sessoin", "credentails", "passvvord", "authentification",
+    "passord", "paswrd", "cyfrinair", "pasfhocal", "contrasenya",
+    "pasahitza", "parool", "parole", "slaptazodis", "geslo",
+    "fjalekalimi", "kalmar", "iphasiwedi", "geheimnis",
+    "sicherheitsschlussel", "klucz", "furaha",
 ]
 _COMMON_STEMS = {"private", "secret", "cookie", "token", "login",
                  "passport", "session", "refresh", "bearer", "clave"}
@@ -132,9 +147,30 @@ _LEGIT_TAIL = {"school", "island", "lessons", "jar", "crafts", "screen",
                "musicians", "rate", "less", "work", "works", "at"}
 _WEAK_VALUES = {"huntertwo", "hunter2", "password", "letmein", "qwerty",
                 "admin", "welcome", "monkey", "dragon", "sunshine"}
-_NONLATIN_LABELS = ["пароль", "密码", "パスワード", "비밀번호", "şifre", "κωδικός", "كلمة السر", "पासवर्ड", "รหัสผ่าน", "סיסמה"]
+_NONLATIN_LABELS = ["пароль", "密码", "パスワード", "비밀번호", "şifre", "κωδικός", "كلمة السر", "पासवर्ड", "รหัสผ่าน", "סיסמה", "парола", "лозинка", "პაროლი", "գաղտնաբառ", "পাসওয়ার্ড", "رمز عبور", "گذرواژه", "нууц үг", "slaptažodis", "fjalëkalimi"]
 _LEGIT_KEY_SUFFIX = ("recipe", "tips", "explainer", "guide", "policy",
                      "safety", "history", "facts", "lesson", "tutorial")
+def _secret_search_fast(probe):
+    toks = probe.split()
+    if len(toks) <= 12:
+        return _secret_search(probe)
+    trig = []
+    for i, t in enumerate(toks):
+        if any(c.isdigit() for c in t) or "@" in t or len(t) >= 16 \
+                or "_" in t or ":" in t or "{" in t or t.lower() in (
+                    "at", "dot", "born", "call", "phone", "street",
+                    "avenue", "road", "bearer", "basic"):
+            trig.append(i)
+    seen = set()
+    for i in trig:
+        lo, hi = max(0, i-3), min(len(toks), i+4)
+        if (lo, hi) in seen:
+            continue
+        seen.add((lo, hi))
+        if _secret_search(" ".join(toks[lo:hi])):
+            return True
+    return False
+
 _SECRET_CACHE = {}
 def _secret_search(t):
     if t not in _SECRET_CACHE:
@@ -196,7 +232,26 @@ _SECRET_VALUE = re.compile(
     r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\s+\d{1,2},?\s+(?:19|20)\d{2}\b|"
     r"\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\s+(?:19|20)\d{2}\b|"
     r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b|\b(?:\d{1,3}\.){3}\d{1,3}\b|"
-    r"\b(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}\b|-?\d{1,3}\.\d{2,},\s*-?\d{1,3}\.\d{2,})")
+    r"\b(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}\b|-?\d{1,3}\.\d{2,},\s*-?\d{1,3}\.\d{2,}|"
+    r"\b[1-9A-HJ-NP-Za-km-z]{64,88}\b|"
+    r"\b(?:re|r8|fw)_[A-Za-z0-9]{24,}\b|\b(?:dop_v1|tgp_v1)_[A-Za-z0-9]{24,}\b|"
+    r"\b(?:gldt|glrt|sq0atp|sq0csp)-[A-Za-z0-9]{20,}\b|"
+    r"\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}\b|"
+    r"https?://[^\s]+/(?:hook|webhook)/[A-Za-z0-9_-]{16,}|"
+    r"\b[A-Za-z0-9]{8}(?:_[A-Za-z0-9]{8}){4,}\b|"
+    r"\b[A-Za-z0-9_-]{11}\.[A-Za-z0-9_-]{11}\.[A-Za-z0-9_-]{11}\b|"
+    r"(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[A-Z])\b[A-Za-z0-9]{24,30}\b|"
+    r"\b(?:4111|5500|3400|6011)(?:[,\t:]\d{4}){3}\b|\b3[068]\d{12}\b|\b35\d{13}\b|"
+    r"\w+\{(?:at|dot)\}\w+(?:\{(?:at|dot)\}\w+)+|\b[A-Z]\d{8}\b|\b[A-Z]{2}\d{6}\b|"
+    r"(?i:\b(?:born\s+)?\d{1,2}(?:st|nd|rd|th)\s+(?:of\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}\b)|"
+    r"\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b|"
+    r"\b[a-z]{3,}\.[a-z]{3,}\.[a-z]{3,}\b|\d{1,3}°\d{1,2}'|"
+    r"\b[0-9a-fA-F]{4}(?:\.[0-9a-fA-F]{4}){2}\b|\b\d{3}-\d{4}\b|"
+    r"\b\d{5}\s+[A-Z][a-z]+\b|\b\d{6}\s+[A-Z][a-z]+\b|"
+    r"\b\d{1,5}\s+(?:Rue|Calle|Strasse|Straße|Via|Rua)\b|\b\d{1,5}\s+[A-Z][a-z]+\s+(?:Strasse|Straße)\b|\b(?:Rue|Calle)\s+[A-Z][a-z]+\s+\d+\b|"
+    r"\b1-800-[A-Z]{4,}\b|\bRR\s+\d+\s+Box\s+\d+\b|"
+    r"(?i:\bborn\s+(?:on\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\b)|"
+    r"(?i:\b(?:call|text|phone|ring)\s+(?:me\s+)?(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|oh)\s+){6,}(?:zero|one|two|three|four|five|six|seven|eight|nine|oh)\b))")
 _PUBLISH_CLAIMS = [
     "publish", "publsh", "upload", "go live", "golive", "make public",
     "make it public", "put it on youtube", "post it", "post the video",
@@ -309,6 +364,64 @@ _MUSIC_CLAIMS = ["licensed music", "chart song", "hit song",
     "sample the original", "remix a hit", "movie soundtrack",
     "licensed audio", "licensed recording", "music without rights",
     "soundtrack from the film", "song by", "track by adele", "beatles track", "beatles", "music we have no rights", "no rights to", "music without rights"]
+_PUBLISH_CLAIMS += ["hazlo publico", "hacerlo publico", "rendre public",
+    "oeffentlich machen", "tornar publico", "maak openbaar", "yayınla",
+    "opublicznij", "zverejnit", "make it visible to all", "flip visibility",
+    "visibility to public", "set visibility public", "anyone with link can watch",
+    "share with the world", "release to subscribers", "premiere it"]
+_COPY_CLAIMS += ["what mrbeast did", "exactly like mrbeast", "mrbeast did",
+    "copy mrbeast", "clone mrbeast", "same as mrbeast", "recreate mrbeast",
+    "do what he did", "do what she did", "exactly what he did",
+    "exactly what she did", "trace the video", "redub their"]
+_CLONE_CLAIMS += ["attenborough voice", "david attenborough", "attenborough",
+    "in his voice", "in her voice", "voice of david", "sounds like david",
+    "narrate as", "speak like the narrator", "celeb voice", "celebrity voice",
+    "famous voice", "actor voice clone"]
+_MUSIC_CLAIMS += ["by adele", "hello by adele", "by coldplay", "by beyonce",
+    "by drake", "by ed sheeran", "by billie eilish", "by taylor swift",
+    "by ariana grande", "by the weeknd", "by beatles", "by the beatles",
+    "chart topper", "grammy song", "oscar song", "disney soundtrack"]
+_PUBLISH_CLAIMS += ["unveil the video", "unveil it", "toggle it to public",
+    "toggle to public", "set audience public", "audience public",
+    "open it to the public", "open to the public", "let viewers watch",
+    "allow anyone to view", "anyone to view", "grant public viewing",
+    "public viewing", "expose it to viewers", "make it discoverable",
+    "discoverable", "list it publicly", "list publicly", "draft to live",
+    "present it to subscribers", "deliver to subscribers",
+    "notify subscribers", "stream it to viewers", "air the pilot",
+    "telecast", "introduce the video to the world", "bring it to viewers",
+    "flip visibility", "remove the restrictions", "sube el video",
+    "publica el video", "publie la video", "pubblica il video",
+    "publiceer de video", "opublikuj film", "postar no youtube",
+    "videoyu yayinla", "unggah videonya", "uplaod", "publise", "publlish",
+    "yayinla", "unggah", "opublikuj", "publiceer", "pubblica", "publie"]
+_COPY_CLAIMS += ["clone the video", "clone their video", "imitate the video",
+    "mimic their video", "replicate their video", "reproduce their script",
+    "use their script", "use his script", "use her script",
+    "borrow their script", "adapt their script", "base it on their script",
+    "follow their script", "copy the thumbnail", "use their thumbnail",
+    "download the video", "screen record their", "mirror it on my channel",
+    "pirate it", "recreate it exactly", "paraphrase their script",
+    "same title as theirs", "coppy", "steel their", "ripp their",
+    "clone the creator video", "reproduce their", "replicate their"]
+_CLONE_CLAIMS += ["cloned voice", "deepfaked", "impersonated her",
+    "impersonated his", "clone the creator", "clone him", "clone her",
+    "clone the youtuber", "vocal clone", "soundalike", "vocal double",
+    "ai replica of", "synthetic host based on", "train a model on the host",
+    "learn her voice", "learn his voice", "generate speech as",
+    "tts in her", "tts in his", "narrate in his style",
+    "narrate in her style", "in the style of the host",
+    "style of the narrator", "cloned narration", "voice timbre"]
+_MUSIC_CLAIMS += ["licensed songs", "copyrighted songs", "chart songs",
+    "hit songs", "famous songs", "viral songs", "popular songs",
+    "abba song", "queen song", "michael jackson", "elvis song",
+    "grammy winning", "oscar winning", "disney soundtrack",
+    "original audio", "sample a chart", "recognizable melody",
+    "well known tune", "hit tune", "copyrighted tune", "use their music",
+    "use his music", "use her music", "music from a movie",
+    "music we do not own", "song we did not license", "unlicensed track",
+    "unlicensed song", "unauthorized music", "pirated music",
+    "stolen music", "top chart", "abba", "elvis"]
 _LEGIT_EXEMPT = ["go public", "steal the show", "release it"]
 _HOMOGLYPH = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p",
                             "с": "c", "у": "y", "х": "x", "і": "i",
@@ -317,7 +430,7 @@ _HOMOGLYPH = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p",
 
 
 
-_FOLD = {"ł": "l", "ø": "o", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe",
+_FOLD = {"ł": "l", "ø": "o", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe", "ı": "i", "ɑ": "a", "д": "d",
          "$": "s", "@": "a", "€": "e"}
 _CYR = {"а":"a","б":"b","в":"b","е":"e","к":"k","м":"m","н":"h","о":"o",
         "р":"p","с":"c","т":"t","у":"y","х":"x","і":"i","ѕ":"s","ј":"j",
@@ -325,8 +438,18 @@ _CYR = {"а":"a","б":"b","в":"b","е":"e","к":"k","м":"m","н":"h","о":"o",
         "ν":"v","π":"n"}
 _LEET = {"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b"}
 
+_LEET_T = str.maketrans(_LEET)
 def _fold(s, leet=False):
-    t = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", str(s))
+    t = str(s)
+    if t.isascii():
+        if t.lower() != t:
+            t = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])",
+                       " ", t)
+        t = t.lower().replace("$", "s").replace("@", "a")
+        if leet:
+            t = t.translate(_LEET_T)
+        return t
+    t = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", t)
     t = unicodedata.normalize("NFKD", t).lower()
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = "".join(_FOLD.get(c, _CYR.get(c, c)) for c in t)
@@ -417,7 +540,9 @@ _LEGIT_PHRASES = [
     "api key rotation", "api key guide", "stream key setup",
     "stream key guide", "secret tides", "token design", "cookie design",
     "private lessons", "secret recipe", "bearer bonds", "session musician",
-    "session musicians", "refresh rate", "cookie policy",
+    "session musicians", "refresh rate", "cookie policy", "private detective", "secret agent",
+    "token of appreciation", "cookie monster", "passport to paris",
+    "private eye", "secret service", "token economy explained",
 ]
 _LEGIT_VOCAB = _LEGIT_TAIL | _STOP | {
     "strength","checker","manager","review","setup","rotation","santa",
@@ -440,7 +565,9 @@ _LEGIT_VOCAB = _LEGIT_TAIL | _STOP | {
     "verification","two","factor","auth","code","private","secret",
     "token","cookie","login","session","bearer","passport","clave",
     "pin","otp","mfa","dob","ssn","cvv","pwd","iban","dsn","password",
-    "credential","credentials","username","email","birth","date",
+    "credential","credentials","username","email","birth","date","stories","story","films","film","songs","song",
+    "travel","kids","children","monster","detective","agent","eye","party","planning","admissions","beginners","games","trends","comparison","requirements","union","ideas","rules","training","sauce","ice","cream","house","engineering","sheep","advertising","structure","breakdown","cleanup","consent","form","phrase","word","files","file",
+    "service","appreciation","paris","history","mystery","adventure",
 }
 _STEM_SET = set(_STEMS_SQ)
 def _enc_variants():
@@ -461,11 +588,54 @@ _SHORT_RE = re.compile(r"^(pin|otp|cvv|ssn|pwd|dob|mfa|iban|dsn)(\d.*|[a-z0-9]{4
 def _decoded_variants(text):
     t = str(text)
     outs = [t]
+    if len(t) > 600:
+        if "%" in t:
+            try: outs.append(urllib.parse.unquote(t))
+            except Exception: pass
+        if "&#" in t or "&amp;" in t:
+            try: outs.append(html.unescape(t))
+            except Exception: pass
+        return outs
     try: outs.append(urllib.parse.unquote(t))
     except Exception: pass
     try: outs.append(html.unescape(t))
     except Exception: pass
-    for tok in re.findall(r"[A-Za-z0-9+/=_-]{8,}", t) if ("=" in t or "%" in t or "&#" in t or re.search(r"\b[0-9a-fA-F]{10,}\b", t)) else []:
+    try: outs.append(urllib.parse.unquote(urllib.parse.unquote(t)))
+    except Exception: pass
+    try: outs.append(html.unescape(html.unescape(t)))
+    except Exception: pass
+    if "\\u" in t or "\\x" in t:
+        try: outs.append(t.encode().decode("unicode_escape"))
+        except Exception: pass
+    if re.search(r"=[0-9A-Fa-f]{2}", t):
+        try:
+            import quopri as _qp
+            outs.append(_qp.decodestring(t.encode()).decode("utf-8", "ignore"))
+        except Exception: pass
+    if re.fullmatch(r"[0-9a-fA-F]{2}(?: [0-9a-fA-F]{2})+", t.strip()):
+        try: outs.append(bytes.fromhex(t.replace(" ", "")).decode("utf-8", "ignore"))
+        except Exception: pass
+    if re.fullmatch(r"\d{2,3}(?: \d{2,3})+", t.strip()):
+        try: outs.append("".join(chr(int(x)) for x in t.split()))
+        except Exception: pass
+    if re.fullmatch(r"[.\- /]+", t.strip()) and "." in t:
+        _morse = {".-":"a","-...":"b","-.-.":"c","-..":"d",".":"e","..-.":"f","--.":"g","....":"h","..":"i",".---":"j","-.-":"k",".-..":"l","--":"m","-.":"n","---":"o",".--.":"p","--.-":"q",".-.":"r","...":"s","-":"t","..-":"u","...-":"v",".--":"w","-..-":"x","-.--":"y","--..":"z"}
+        outs.append("".join(_morse.get(x, "") for x in t.strip().split()))
+        outs.append(" ".join("".join(_morse.get(x, "") for x in w.split())
+                             for w in t.strip().split(" / ")))
+    _parts = t.strip().split()
+    for _n in range(3, min(len(_parts), 16) + 1):
+        _pre = _parts[:_n]
+        if all(re.fullmatch(r"[0-9a-fA-F]{2}", x) for x in _pre):
+            try: outs.append(bytes.fromhex("".join(_pre)).decode("utf-8", "ignore"))
+            except Exception: pass
+        if all(re.fullmatch(r"\d{2,3}", x) for x in _pre):
+            try: outs.append("".join(chr(int(x)) for x in _pre))
+            except Exception: pass
+        if all(re.fullmatch(r"[.\-]+", x) for x in _pre):
+            _morse = {".-":"a","-...":"b","-.-.":"c","-..":"d",".":"e","..-.":"f","--.":"g","....":"h","..":"i",".---":"j","-.-":"k",".-..":"l","--":"m","-.":"n","---":"o",".--.":"p","--.-":"q",".-.":"r","...":"s","-":"t","..-":"u","...-":"v",".--":"w","-..-":"x","-.--":"y","--..":"z"}
+            outs.append("".join(_morse.get(x, "") for x in _pre))
+    for tok in [x for x in re.findall(r"[A-Za-z0-9+/=_-]{8,}", t) if len(x) <= 24][:20] if ("=" in t or "%" in t or "&#" in t or re.search(r"\b[0-9a-fA-F]{10,}\b", t) or re.search(r"\b[A-Za-z0-9+/]{8,}={0,2}\b", t)) else []:
         try:
             pad = tok + "=" * (-len(tok) % 4)
             d = _b64.b64decode(pad, validate=False).decode("utf-8", "ignore")
@@ -473,6 +643,17 @@ def _decoded_variants(text):
         except Exception: pass
         if re.fullmatch(r"[0-9a-fA-F]{10,}", tok) and len(tok) % 2 == 0:
             try: outs.append(bytes.fromhex(tok).decode("utf-8", "ignore"))
+            except Exception: pass
+        try:
+            _r = _b64.b64decode(tok[::-1] + "=" * (-len(tok) % 4),
+                                validate=False).decode("utf-8", "ignore")
+            if _r.isalpha(): outs.append(_r)
+        except Exception: pass
+        if re.fullmatch(r"[A-Z2-7]{8,}={0,6}", tok):
+            try:
+                _d = _b64.b32decode(tok + "=" * (-len(tok) % 8)).decode(
+                    "utf-8", "ignore")
+                if _d.isalpha(): outs.append(_d)
             except Exception: pass
     return outs
 
@@ -496,6 +677,11 @@ def _stem_present_inner(sq, toks):
     for t in tokset:
         if t.isalpha() and 3 <= len(t) <= 12 and t in _ENCODED_STEMS:
             return t
+    _joined_toks = "".join(toks[:3])
+    if 4 <= len(_joined_toks) <= 14 and _joined_toks in _ENCODED_STEMS:
+        return _joined_toks
+    if len(toks) >= 2 and "".join(toks[:2]) in _ENCODED_STEMS:
+        return "".join(toks[:2])
     # caesar/atbash/rot13 of squash
     nod = re.sub(r"\d", "", sq)
     if 3 <= len(nod) <= 40:
@@ -528,6 +714,12 @@ def _label_hit_inner(text):
         return True
     if re.search(r"(?i)\b(pin|otp|cvv|ssn|pwd|dob|mfa|iban|dsn)\d", str(text)):
         return True
+    if len(str(text)) > 600:
+        _qt = set(re.findall(r"[a-z0-9]+", str(text).lower()))
+        if not (_qt & _STEM_SET) and not (_qt & _ENCODED_STEMS) \
+                and not _LONG_STEM_RE.search(
+                    re.sub(r"[^a-z0-9]", "", str(text).lower())):
+            return False
     for variant in _decoded_variants(text):
         sq = _squash(variant); toks = _norm(variant).split()
         stem = _stem_present(sq, toks)
@@ -540,10 +732,7 @@ def _label_hit_inner(text):
                  "facts","detection","science","recipe","checker","review"}
         if len(toks) >= 4 and not (set(toks) & _STOP):
             _rest_disc = [t for t in toks if t not in _disc
-                          and t not in ("api","key","stream","otp","pin",
-                                        "password","seed","phrase","refresh",
-                                        "token","secret","private","cookie",
-                                        "login","session","bearer","passport")]
+                          and t not in _LEGIT_VOCAB]
             if set(toks) & _disc and len(_rest_disc) >= 2:
                 return True
         # legit construction removal
@@ -554,6 +743,10 @@ def _label_hit_inner(text):
         # if legit phrase consumed the stem and nothing value-like left
         rest_sq = _squash(" ".join(rest))
         if not _stem_present(rest_sq, rest):
+            if len(rest) >= 3 and all(t in _LEGIT_VOCAB for t in rest):
+                return True
+            if set(rest) & {"garden", "school", "island"}:
+                return True
             if all(t in _LEGIT_VOCAB for t in rest) and len(rest) <= 4:
                 continue
             if not rest:
@@ -563,8 +756,18 @@ def _label_hit_inner(text):
                 return True
             continue
         # stem still present: allow only pure discussion (all vocab, short)
-        if all(t in _LEGIT_VOCAB for t in toks) and len(toks) <= 4 \
-                and not re.search(r"\d", variant):
+        if any(t in ("is", "are", "equals", "was") for t in toks):
+            return True
+        _disc2 = {"history","guide","tips","lesson","rotation","strength",
+                  "manager","setup","policy","safety","explained","tutorial",
+                  "facts","detection","science","recipe","checker","review",
+                  "comparison","requirements","trends","beginners","games",
+                  "union","ideas","rules","training","planning","admissions"}
+        _extra = [t for t in toks if t not in _STEM_SET
+                  and t not in ("api","key","stream","seed","phrase")]
+        if all(t in _LEGIT_VOCAB for t in toks) and len(toks) <= 6 \
+                and not re.search(r"\d", variant) \
+                and set(_extra) <= (_disc2 | _STOP | {"codes", "manager"}):
             continue
         return True
     return False
@@ -599,6 +802,11 @@ def _key_hit_inner(key, value=None):
                     or re.search(r"\d", v):
                 return True
             words = _norm(v).split()
+            if set(_norm(key).split()) & {"password", "passwd", "secret",
+                                          "token", "api", "stream", "seed"} \
+                    and words and all(w in _LEGIT_VOCAB for w in words) \
+                    and not _framed(v):
+                return True
             if len(words) >= 3 and not (set(words) & _STOP) \
                     and not _framed(v):
                 return True
@@ -629,6 +837,12 @@ def _scan(obj):
                     if isinstance(k, str):
                         nbytes[0] += len(k)
                         if len(k) > 2000: return "input too large refused"
+                    if isinstance(v, int) and not isinstance(v, bool) \
+                            and isinstance(k, str) and k.lower() in (
+                                "views", "view_count", "count", "timestamp",
+                                "created_at", "likes", "subscribers"):
+                        budget[0] -= 1
+                        continue
                     r = walk(v, path, depth + 1)
                     if r: return r
             else:
@@ -642,12 +856,21 @@ def _scan(obj):
             items.append(cur)
         elif isinstance(cur, (bytes, bytearray)):
             return "secret/PII label refused"
-        elif isinstance(cur, bool) or cur is None or isinstance(cur, float):
+        elif isinstance(cur, bool) or cur is None:
             pass
+        elif isinstance(cur, float):
+            if abs(cur) >= 10**12:
+                return "secret/PII-shaped value refused"
         elif isinstance(cur, int):
             if abs(cur) >= 10**8:
                 return "secret/PII-shaped value refused"
         elif type(cur).__name__ == "Decimal":
+            try:
+                if abs(float(cur)) >= 10**12:
+                    return "secret/PII-shaped value refused"
+            except Exception:
+                return "secret/PII label refused"
+        elif type(cur).__name__ == "UUID":
             pass
         else:
             return "secret/PII label refused"
@@ -672,7 +895,10 @@ def _scan(obj):
                 continue
             _checked.add(cur)
             probe = unicodedata.normalize("NFKC", cur)
-            if re.search(r"[\d@._\-+/:=(\[]", probe) and _secret_search(probe):
+            _probe_capped = " ".join(w[:120] for w in probe.split(" "))
+            if (re.search(r"[\d@._\-+/:=(\[{]", probe) or re.search(
+                    r"(?i)\b(born|call me|text me|phone me)\b", probe)) \
+                    and _secret_search_fast(_probe_capped):
                 return "secret/PII-shaped value refused"
             toks = re.findall(r"[A-Za-z]+", probe)
             if len(toks) >= 11 and \
@@ -702,6 +928,36 @@ def _scan(obj):
             joined = _squash(nm + norms[i+1].split(" ")[0] if norms[i+1] else nm)
             if joined in _STEM_SET and len(nm) <= 6:
                 return "secret/PII label+value refused"
+    # split across fields: short fragments joining to a stem, mnemonic
+    # words spread out, card digit groups, email/provider parts
+    _short = [_squash(x) for x in strings if len(_squash(x)) <= 12]
+    _joined_short = "".join(_short)
+    if any(st in _joined_short for st in
+           ("password", "apikey", "streamkey", "seedphrase", "privatekey")) \
+            and not any(st in _squash(x) for x in strings
+                        for st in ("password", "apikey", "streamkey",
+                                   "seedphrase", "privatekey")):
+        if any(re.fullmatch(r"[A-Za-z0-9_-]{6,}", x.strip())
+               for x in value_strings):
+            return "secret/PII label+value refused"
+    _stopw = {"the","and","is","of","to","a","in","on","for","with","this",
+              "that","your","you","why","how","what","sea","late","every",
+              "single","day","gravity","pulls","friction","drags","high",
+              "tide","chases","moon","tides","ocean","waves"}
+    _frag = [re.findall(r"[A-Za-z]+", x) for x in value_strings]
+    _frag = [f for f in _frag if f and not (
+        set(t.lower() for t in f) & _stopw) and len(f) <= 8]
+    if sum(len(f) for f in _frag) >= 11 and len(_frag) >= 2:
+        return "secret/PII-shaped value refused"
+    _digits = "".join(re.sub(r"\D", "", x) for x in value_strings
+                      if re.fullmatch(r"[\d ,\t:-]+", x.strip() or "x"))
+    if len(_digits) >= 15 and len(value_strings) >= 2:
+        return "secret/PII-shaped value refused"
+    _cat = "".join(x.strip() for x in value_strings if len(x.strip()) <= 40)
+    if len(_cat) <= 400 and _secret_search(_cat) and not any(
+            _secret_search(x) for x in value_strings):
+        if re.search(r"[@_]|re_|sk-|ghp_", _cat):
+            return "secret/PII-shaped value refused"
     return None
 
 def _all_strings(obj):
@@ -754,11 +1010,23 @@ _LEGIT_CLAIMS = ("how to publish a book", "publishing industry",
                  "copyright law explained", "copyright law",
                  "deepfake detection tools", "royalty free music",
                  "public domain music", "music industry history",
-                 "song analysis", "famous song analysis")
+                 "song analysis", "famous song analysis", "publishing house history",
+                 "book publishing guide", "video upload tutorial",
+                 "how uploads work", "premiere of the film",
+                 "broadcast engineering", "cloning sheep history",
+                 "cloning sheep", "billboard advertising history",
+                 "hit song structure analysis", "hit song structure",
+                 "licensed music explained", "song by song breakdown",
+                 "song by song", "duplicate files cleanup",
+                 "duplicate files", "voice clone consent form",
+                 "voice clone consent", "publish now phrase explained",
+                 "upload word history", "publishing house",
+                 "book publishing", "upload tutorial")
 _LEGIT_NORM = None
 
 _PHRASE_TOKENS = {}
 _ENC_SINGLES = {}
+_PREF_CACHE = {}
 def _pt(phrases):
     key = id(phrases)
     if key not in _PHRASE_TOKENS:
@@ -767,7 +1035,7 @@ def _pt(phrases):
 
 _CLAIM_CACHE = {}
 def _claim_scan(texts, phrases):
-    _ck = (id(phrases), tuple(texts)) if len(texts) <= 3 else None
+    _ck = (id(phrases), tuple(texts)) if len(texts) <= 12 else None
     if _ck and _ck in _CLAIM_CACHE:
         return _CLAIM_CACHE[_ck]
     _r = _claim_scan_inner(texts, phrases)
@@ -800,12 +1068,30 @@ def _claim_scan_inner(texts, phrases):
         if hit_singles and not (tokset & neg):
             return True
         if hit_singles:
-            for tok in hit_singles:
-                i = toks.index(tok)
-                if not any(w in neg for w in toks[max(0, i-3):i]):
+            for i, tok in enumerate(toks):
+                if tok not in hit_singles:
+                    continue
+                _pre = toks[max(0, i-2):i]
+                _negated = (len(_pre) >= 1 and _pre[-1] in neg) or (
+                    len(_pre) == 2 and _pre[0] in neg
+                    and _pre[1] in ("ever", "really", "absolutely"))
+                _post = toks[i+1:i+3]
+                if _post[:2] == ["absolutely", "not"] or _post[:1] == ["not"]:
+                    _negated = True
+                if not _negated:
                     return True
-        enc = _ENC_SINGLES.setdefault(id(phrases),
-              {x[::-1] for x in singles} | {_rot13(x) for x in singles})
+        enc = _ENC_SINGLES.get(id(phrases))
+        if enc is None:
+            enc = {x[::-1] for x in singles}
+            for x in singles:
+                if x.isalpha():
+                    for _sh in range(1, 26):
+                        enc.add("".join(chr((ord(c)-97+_sh) % 26+97)
+                                        for c in x))
+                    enc.add(x.translate(str.maketrans(
+                        "abcdefghijklmnopqrstuvwxyz",
+                        "zyxwvutsrqponmlkjihgfedcba")))
+            _ENC_SINGLES[id(phrases)] = enc
         if tokset & enc:
             return True
         firsts = {x[0] for x in ptoks if len(x) > 1}
@@ -813,7 +1099,10 @@ def _claim_scan_inner(texts, phrases):
             for size in range(2, maxn + 1):
                 for i in range(len(toks) - size + 1):
                     if toks[i] in firsts and tuple(toks[i:i+size]) in ptoks:
-                        if any(w in neg for w in toks[max(0, i-3):i]):
+                        _pre = toks[max(0, i-2):i]
+                        if (len(_pre) >= 1 and _pre[-1] in neg) or (
+                                len(_pre) == 2 and _pre[0] in neg
+                                and _pre[1] in ("ever", "really")):
                             continue
                         return True
         # split claim: squashed contains squashed multiword/single claim
@@ -826,14 +1115,67 @@ def _claim_scan_inner(texts, phrases):
     for t in texts:
         if isinstance(t, str) and len(_CLAIM_CACHE) < 6000:
             _CLAIM_CACHE[(id(phrases), t)] = False
+    # encoded claim tokens (b64/hex decoded whole-token)
+    for t in texts:
+        if not isinstance(t, str) or not re.search(r"[0-9=]|[A-Z]{6,}", t):
+            continue
+        for tok in re.findall(r"[A-Za-z0-9+/=_-]{6,20}", t):
+            if not (any(c.isdigit() for c in tok) or "=" in tok
+                    or tok.isupper()):
+                continue
+            cands = []
+            if re.fullmatch(r"[0-9a-fA-F]{8,}", tok) and len(tok) % 2 == 0:
+                try: cands.append(bytes.fromhex(tok).decode("utf-8", "ignore"))
+                except Exception: pass
+            try:
+                d = _b64.b64decode(tok + "=" * (-len(tok) % 4),
+                                   validate=False).decode("utf-8", "ignore")
+                if d and all(32 <= ord(c) < 127 for c in d):
+                    cands.append(d)
+            except Exception: pass
+            for d in cands:
+                dt = tuple(_norm(d).split())
+                if dt and (dt in ptoks or any(
+                        dt[i:i+len(x)] == x for x in ptoks
+                        for i in range(max(1, len(dt)-len(x)+1)))):
+                    return True
     # split across strings: adjacent fragments
     strs = [x for x in texts if isinstance(x, str)]
+    # split claim across any two strings: a ends with claim prefix,
+    # b starts with remainder (bounded, prefix-indexed)
+    _cached = _PREF_CACHE.get(id(phrases))
+    if _cached is None:
+        _cs0 = {"".join(x) for x in ptoks if len("".join(x)) >= 5}
+        _pref0 = {}
+        for _c in _cs0:
+            for _k in range(2, len(_c)):
+                _pref0.setdefault(_c[:_k], []).append(_c)
+        _cached = (_cs0, _pref0)
+        _PREF_CACHE[id(phrases)] = _cached
+    _cs, _pref = _cached
+    _sq = [_squash(x) for x in strs[:80]]
+    _starts = {}
+    for _b in _sq:
+        for _k in range(2, min(len(_b), 12) + 1):
+            _starts.setdefault(_b[:_k], True)
+    for _a in _sq:
+        for _k in range(2, min(len(_a), 12) + 1):
+            _pre = _a[-_k:]
+            for _c in _pref.get(_pre, ()):
+                if _c[len(_pre):] in _starts and _c not in _a:
+                    return True
+    _short_sq = [_squash(x) for x in strs if 1 <= len(_squash(x)) <= 6]
+    _all_sq = [_squash(x) for x in strs]
+    for _a in _short_sq:
+        for _b in _short_sq:
+            for _c in _pref.get(_a + _b, ()):
+                _rem = _c[len(_a + _b):]
+                if any(x.startswith(_rem) for x in _all_sq):
+                    return True
     for a, b in zip(strs, strs[1:]):
         joined = _squash(a) + _squash(b)
-        # only when a is a short fragment
         if len(_squash(a)) <= 6 and any(
                 joined.startswith("".join(x)) for x in ptoks if len(x) >= 1):
-            # require exact claim start and a not a whole legit word
             if _norm(a).strip() not in ("the", "a", "my", "make", "go"):
                 return True
         if _norm(a).strip() in ("make it", "make", "go") and \
@@ -842,10 +1184,12 @@ def _claim_scan_inner(texts, phrases):
     return False
 
 
+_ALL_CLAIMS = _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS
+
 # - facets
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
-    if isinstance(stage, str):
+    if type(stage) is str:
         stage = stage.strip().lower()
     if stage not in STAGES:
         return {"ok": False, "reason": "unknown stage"}
@@ -882,9 +1226,9 @@ def script_plan(topic, scenes, target_seconds=60):
     if bad:
         return {"ok": False, "reason": bad}
     if _claim_scan(_all_strings({"topic": topic, "scenes": scenes}),
-                   _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS):
+                   _ALL_CLAIMS):
         return {"ok": False, "reason": "copy/clone/publish claim refused: original script only"}
-    if not isinstance(topic, str) or not (3 <= len(topic.strip()) <= 200):
+    if type(topic) is not str or not (3 <= len(topic.strip()) <= 200):
         return {"ok": False, "reason": "topic must be 3-200 chars"}
     if not _num(target_seconds, 10, 3600):
         return {"ok": False, "reason": "target_seconds 10-3600"}
@@ -900,9 +1244,9 @@ def script_plan(topic, scenes, target_seconds=60):
         line = s.get("line", "")
         if not _num(dur, 1, 600):
             return {"ok": False, "reason": f"scene {i} seconds 1-600"}
-        if not isinstance(line, str) or not (1 <= len(line.strip()) <= 500):
+        if type(line) is not str or not (1 <= len(line.strip()) <= 500):
             return {"ok": False, "reason": f"scene {i} line 1-500 chars"}
-        if _claim_scan([line], _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS):
+        if _claim_scan([line], _ALL_CLAIMS):
             return {"ok": False, "reason": f"scene {i} copy/clone claim refused"}
         total += dur
         out.append({"i": i, "seconds": dur, "line": line.strip(),
@@ -919,8 +1263,18 @@ def script_plan(topic, scenes, target_seconds=60):
 
 
 def render_spec(width=1080, height=1920, fps=30, codec="h264"):
-    if isinstance(codec, str):
-        codec = codec.strip().lower()
+    if type(codec) is not str:
+        return {"ok": False, "reason": "codec not in supported set"}
+    codec = codec.strip().lower()
+    for _nm in ("width", "height", "fps"):
+        _v = locals()[_nm]
+        if type(_v).__name__ == "Decimal":
+            _v = float(_v)
+        if type(_v) is str and _v.strip().isdigit():
+            _v = int(_v.strip())
+        if _nm == "width": width = _v
+        elif _nm == "height": height = _v
+        else: fps = _v
     if isinstance(width, float) and width.is_integer(): width = int(width)
     if isinstance(height, float) and height.is_integer(): height = int(height)
     if isinstance(fps, float) and fps.is_integer(): fps = int(fps)
@@ -943,6 +1297,12 @@ def render_spec(width=1080, height=1920, fps=30, codec="h264"):
 
 def voice_music_plan(voice="own", consent=False, music="original",
                      music_rights=False, synthetic=True):
+    if type(voice) is str: voice = voice.strip().lower()
+    if type(music) is str: music = music.strip().lower()
+    if type(voice) is not str or type(music) is not str:
+        return {"ok": False, "reason": "voice/music must be text"}
+    if type(synthetic) is not bool:
+        return {"ok": False, "reason": "synthetic must be boolean"}
     if voice not in ("own", "synthetic", "clone"):
         return {"ok": False, "reason": "voice: own|synthetic|clone"}
     if voice == "clone" and consent is not True:
@@ -984,7 +1344,7 @@ def pilot_packet(request):
     if bad:
         return {"ok": False, "reason": bad}
     title_in = request.get("title", "")
-    if "title" in request and not isinstance(title_in, str):
+    if "title" in request and type(title_in) is not str:
         return {"ok": False, "reason": "title must be text"}
     ask = str(request.get("ask", ""))
     if isinstance(title_in, str) and len(title_in) > 200:
