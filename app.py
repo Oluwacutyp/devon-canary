@@ -63,6 +63,7 @@ _D73_ALT_B = _D73_ALT_A
 _D73_ALT_C = _D73_ALT_A
 import motion as _motion  # motion-v1 marker
 import gamefx as _gamefx  # gamefx-v1 marker
+import browser_deck as _bdeck  # browser-card-v1 in-chat deck + brain loop
 
 MOCK = os.environ.get("DEVON_MOCK") == "1"
 def build_stamp():
@@ -1311,7 +1312,7 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
               "You are Devon, a personal agent living on a Fly Sprite for "
               "this one user. Be direct, warm, useful; plan then act with "
               "the tools you have (memory, tasks, GitHub, weather, news, "
-              "calc, wallet). Never invent tool results. When you offer next steps, end with 'What would you like to do next?' then 2-4 short bullet options (each a complete tappable request, no numbering) -- the UI renders them as buttons. What you know "
+              "calc, wallet, and your own real web browser: when the user asks to open/browse/search/click/type on websites, that routes to your browser organ and shows a browser card in chat -- never say you have no browser tool). Never invent tool results. When you offer next steps, end with 'What would you like to do next?' then 2-4 short bullet options (each a complete tappable request, no numbering) -- the UI renders them as buttons. What you know "
               f"Reply in language code {ident.get('language') or 'en'} unless the user writes another language; use {ident.get('currency') or 'their currency'} for money, {(me.get('settings') or {}).get('units','metric')} units, {(me.get('settings') or {}).get('style','balanced')} reply style, and their country/state/city context. "
               f"about this user: identity={json.dumps(ident)} "
               f"facts={json.dumps(facts)} open_tasks={json.dumps(tasks)}")
@@ -19093,6 +19094,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                     "thinking": prev.get("thinking", ""),
                     "tool": prev["tool"] + "+idempotent-replay",
                     "state": state, "job": prev.get("job"),
+                    "browser_card": prev.get("browser_card"),
                     "chat_id": thread0["id"]}
         if idem and idem in (me0.get("op_tombstones") or []):
             return {"reply": "That operation was purged by demo reset "
@@ -19111,6 +19113,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             me["_tz_hint"] = str(tz)  # transient, popped pre-save
         except Exception: pass
     reply, tool = None, "brain"
+    browser_card = None
     def facts_text(): return _memory_text(me)
     if _secret_shaped(msg):
         reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
@@ -19269,6 +19272,84 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                if (j.get("plan_json") or {}).get("next_actions") else "")
             for j in jobs[-5:]) or "No jobs yet — pick a door or give me a messy one.")
         tool="devon.jobs"
+    elif (_bcmd := _bdeck.parse_chat_command(msg)) is not None and (
+            _bcmd["action"] in ("goal", "open", "search") or
+            low.startswith("browser") or
+            (me.get("browser") or {}).get("last")):
+        try:
+            _act = _bcmd["action"]
+            if _act == "goal":
+                _out = _browser_brain_goal(_bcmd["goal"], me, scope,
+                                           owner_key)
+            elif _act == "follow_link":
+                _links = ((me.get("browser") or {}).get("last") or {}
+                          ).get("links") or []
+                if not (0 <= _bcmd["index"] < len(_links)):
+                    raise ValueError("no link %d on the current page"
+                                     % (_bcmd["index"] + 1))
+                _out = browser_action(
+                    "navigate", owner_key=owner_key,
+                    url=_links[_bcmd["index"]]["url"], _scope=scope)
+            elif _act == "open":
+                _out = browser_action("navigate", owner_key=owner_key,
+                                      url=_bcmd["url"], _scope=scope)
+            elif _act == "search":
+                _out = browser_action("search", owner_key=owner_key,
+                                      text=_bcmd["query"], _scope=scope)
+            elif _act == "type":
+                _out = browser_action("type", owner_key=owner_key,
+                                      text=_bcmd["text"],
+                                      value=_bcmd["value"], _scope=scope)
+            elif _act == "click":
+                _out = browser_action("click", owner_key=owner_key,
+                                      text=_bcmd["text"], _scope=scope)
+            elif _act == "scroll":
+                _out = browser_action("scroll", owner_key=owner_key,
+                                      dy=_bcmd.get("dy", 700),
+                                      text=_bcmd.get("text", ""),
+                                      _scope=scope)
+            elif _act in ("tab_new",):
+                _out = browser_action(_act, owner_key=owner_key,
+                                      url=_bcmd.get("url", ""),
+                                      _scope=scope)
+            elif _act in ("tab_switch", "tab_close"):
+                _out = browser_action(_act, owner_key=owner_key,
+                                      tab=_bcmd["tab"], _scope=scope)
+            elif _act == "submit":
+                _out = browser_action("submit", owner_key=owner_key,
+                                      form=0, fields={}, _scope=scope)
+            else:
+                _out = browser_action(_act, owner_key=owner_key,
+                                      _scope=scope)
+            browser_card = _out.get("card")
+            _page = _out.get("page") or {}
+            if _out.get("needs_confirm"):
+                reply = ("⏸ Browser paused before a consequential "
+                         "step: " + _out.get("confirm_label", "") +
+                         ". Confirm or cancel in the card — nothing "
+                         "was submitted.")
+                tool = "browser.confirm-gate"
+            elif _act == "goal":
+                _ans = _out.get("answer") or ""
+                reply = ((_ans + "\n\n") if _ans else "") + (
+                    "🌐 %s (%s) — %s, %d step(s), receipt %s" % (
+                        _page.get("title", ""), _page.get("url", ""),
+                        _out.get("goal_status", "done"),
+                        len(_out.get("steps") or []),
+                        (_out.get("receipt") or {}).get("hash") or
+                        (browser_card or {}).get("id", "")))
+                tool = "browser.goal"
+            else:
+                reply = ("🌐 %s (%s) [%s]\n\n%s" % (
+                    _page.get("title", ""), _page.get("url", ""),
+                    _out.get("engine", ""),
+                    (_out.get("extract") or {}).get("text")
+                    if isinstance(_out.get("extract"), dict)
+                    else (_page.get("text") or "")[:1200]))
+                tool = "browser." + _act
+        except ValueError as e:
+            reply, tool = f"My browser refused: {e}", "browser.refused"
+        m = None
     elif (m := re.match(r"browser task[:\s]+(.+)", low)):
         try:
             out = _browser_real("task", owner_key=owner_key,
@@ -19977,6 +20058,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
              if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget", "doors37.forget", "doors38.forget", "doors39.forget", "doors40.forget", "doors41.forget", "doors42.forget", "doors43.forget", "doors44.forget", "doors45.forget", "doors46.forget", "doors47.forget", "doors48.forget", "doors49.forget", "doors50.forget", "doors51.forget", "doors52.forget", "doors53.forget", "doors54.forget", "doors55.forget", "doors56.forget", "doors57.forget", "doors58.forget", "doors59.forget", "doors60.forget", "doors61.forget", "doors62.forget", "doors63.forget", "doors64.forget", "doors65.forget", "doors66.forget", "doors67.forget", "doors68.forget", "doors69.forget", "doors70.forget", "doors71.forget", "doors72.forget", "doors73.forget") and "Forgotten" in reply else msg)
     turn = {"t":_stamp(),"ts":int(_now().timestamp()*1000),"you":shown,"devon":re.sub(r"data:(?:image|audio|video)/[^\s)]+","[media saved to gallery]",reply),"tool":tool}
     if thinking: turn["thinking"] = thinking
+    if browser_card: turn["browser_card"] = _bdeck.persisted_card(browser_card)
     thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
     thread["updated"] = turn["t"]
     if thread.get("title") in ("", "New chat") and shown and not shown.startswith("["):
@@ -19988,7 +20070,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         me["op_ids"] = ops[-100:]
         rec = me.setdefault("idem", {})
         rec[idem] = {"reply": reply, "tool": tool, "job": job,
-                     "thinking": thinking, "t": _stamp()}
+                     "thinking": thinking, "t": _stamp(),
+                     "browser_card": _bdeck.persisted_card(browser_card)}
         while len(rec) > 20: rec.pop(next(iter(rec)))
     disp,opts=extract_suggestions(reply)
     opts=_clean_suggestions(opts, tool)
@@ -20008,7 +20091,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                     "tool": prev["tool"] + "+idempotent-replay",
                     "state": _state_of(cur, scope, is_owner,
                                        _username_of(home, scope)),
-                    "job": prev.get("job"), "chat_id": thread["id"]}
+                    "job": prev.get("job"),
+                    "browser_card": prev.get("browser_card"),
+                    "chat_id": thread["id"]}
         force = me.pop("_demo_reset_force", False)
         merged = me if (cur is None or force) else _merge3(base, me, cur)
         for k, cap in (("chat",100),("facts",100),("notes",100),
@@ -20024,7 +20109,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         state = _state_of(merged, scope, is_owner,
                           _username_of(home, scope))
     return {"reply":disp,"suggestions":opts,"thinking":thinking,
-            "tool":tool, "state":state,
+            "tool":tool, "state":state, "browser_card":browser_card,
             "job":job, "chat_id":thread["id"]}
 def _seed_surface(me):
     w = me.get("wallet") or {}
@@ -21021,7 +21106,7 @@ def _parse_page(url, raw):
     (sensitive params/userinfo dropped) before anything stores them."""
     from html.parser import HTMLParser as _HP
     st = {"title": "", "headings": [], "links": [], "forms": [],
-          "text": [], "any_password": False}
+          "text": [], "any_password": False, "favicon": ""}
     cur = {"tag": None, "buf": [], "href": "", "form": None, "skip": 0}
     class _P(_HP):
         def handle_starttag(self, tag, attrs):
@@ -21031,6 +21116,9 @@ def _parse_page(url, raw):
             if cur["skip"]: return
             if tag == "title" or tag in ("h1", "h2"):
                 cur["tag"] = tag; cur["buf"] = []
+            elif tag == "link" and "icon" in str(
+                    d.get("rel") or "").lower() and d.get("href"):
+                st["favicon"] = _clean_href(url, d["href"]) or ""
             elif tag == "a" and cur["tag"] is None:
                 cur["tag"] = "a"; cur["buf"] = []
                 cur["href"] = d.get("href") or ""
@@ -21084,7 +21172,9 @@ def _parse_page(url, raw):
                 st["forms"].append(cur["form"]); cur["form"] = None
         def handle_data(self, data):
             if cur["skip"]: return
-            st["text"].append(data)
+            # body text only: title/heading/link duplicates made the
+            # redactor eat whole pages ([redacted] observe text)
+            if cur["tag"] is None: st["text"].append(data)
             if cur["tag"]: cur["buf"].append(data)
     parser = _P(convert_charrefs=True)
     try: parser.feed(str(raw or "")[:250_000]); parser.close()
@@ -21100,6 +21190,7 @@ def _parse_page(url, raw):
             "text": _desplit_redact(text)[:6000],
             "links": [{"text": _desplit_redact(l["text"]),
                        "url": l["url"]} for l in st["links"]],
+            "favicon": st.get("favicon", ""),
             "forms": st["forms"]}
     # DevTools shapes ride every page (final2): snapshot uids/audit
     # must not vanish when the parser changes underneath.
@@ -21137,9 +21228,9 @@ def _browser_profile(me):
                                      "last": None})
     prof.setdefault("cookies", {}); prof.setdefault("history", [])
     return prof
-def browser_action(action, session="", owner_key="", url="", form=0,
+def _browser_action_inner(action, session="", owner_key="", url="", form=0,
 fields=None, limit=20, depth=2, text="", **kw):
-    scope, _o = scope_of(session, owner_key)
+    scope = kw.pop("_scope", "") or scope_of(session, owner_key)[0]
     action = str(action or "").lower()
     if text and "text" not in kw: kw["text"] = text
     _real_actions = {"status", "provision", "navigate", "click", "type",
@@ -21163,11 +21254,15 @@ fields=None, limit=20, depth=2, text="", **kw):
                           action in ("open", "follow", "submit"))):
         return _browser_real(action, session, owner_key, url=url,
                              form=form, fields=fields, **kw)
-    if action in _real_actions and action != "navigate":
-        # Real-only action with no Chrome yet: kick provisioning and
-        # refuse honestly rather than faking it on the fetch engine.
-        return _browser_real(action, session, owner_key, url=url,
-                             form=form, fields=fields, **kw)
+    if (action in _real_actions and action != "navigate") or \
+            (action in ("submit", "fill_form") and not _real_ok):
+        # No Chrome yet: honest fetch-engine fallback (labelled,
+        # structure snapshot, never a fake screenshot) so Devon can
+        # still browse/click/type/tabs; provisioning kicked for CDP.
+        if not _chrome_bin():
+            _provision_async()
+        return _browser_fetch_action(action, scope, url=url, form=form,
+                                     fields=fields, **kw)
     if action == "navigate":
         action = "open"  # labelled fetch fallback below
     with _home_lock:
@@ -21286,6 +21381,7 @@ fields=None, limit=20, depth=2, text="", **kw):
         # shell answer names browser escalation instead of pretending.
         url = _browser_guard(url if str(url).startswith("http")
                              else "https://" + str(url))
+        cookies = _cookies_for(prof, url)
         if action == "crawl":
             def _fetch(u):
                 return _browser_fetch(u, cookies)[1]
@@ -21414,6 +21510,375 @@ fields=None, limit=20, depth=2, text="", **kw):
         save_home(home)
     return {"ok": True, "page": page, "engine": "fetch-fallback",
             "honest_limits": browser_status()["honest_limits"]}
+# --- In-chat browser card + fetch-engine action fallback -------------
+# Stephanie 2026-12-29: Devon browses the way Merlin does -- card in
+# chat (favicon/title/url/timeline/screenshot-or-honest-snapshot,
+# tappable links/forms/tabs), brain-driven goal loop, not a separate
+# page of scroll buttons. CDP Chrome when present; fetch+parse
+# fallback with persisted tabs/history when it is not.
+_BROWSER_LOOP_STOP = {}
+def _fetch_tabs(prof):
+    tabs = prof.get("card_tabs")
+    if not isinstance(tabs, list) or not tabs:
+        last = prof.get("last") or {}
+        tabs = [{"stack": [last["url"]] if last.get("url") else [],
+                 "idx": 0, "title": last.get("title", ""),
+                 "scroll": 0}]
+        prof["card_tabs"] = tabs
+        prof["card_active"] = 0
+    return tabs
+def _fetch_tab_rows(prof):
+    tabs = _fetch_tabs(prof); active = int(prof.get("card_active") or 0)
+    rows = []
+    for i, t in enumerate(tabs):
+        stack = t.get("stack") or []
+        rows.append({"url": stack[t["idx"]] if stack and
+                     0 <= t["idx"] < len(stack) else "",
+                     "title": t.get("title", ""), "active": i == active})
+    return rows
+def _fetch_receipt(prof, action, detail):
+    log = prof.setdefault("log", [])
+    prev = log[-1]["hash"] if log else "genesis"
+    row = {"n": len(log) + 1, "action": action,
+           "detail": str(detail)[:240], "ms": 0, "ok": True,
+           "t": _stamp(), "prev": prev}
+    row["hash"] = hashlib.sha256(canon(row).encode()).hexdigest()[:24]
+    prof["log"] = (log + [row])[-100:]
+    return row
+def _browser_fetch_action(action, scope, url="", form=0, fields=None,
+                          **kw):
+    """Fetch-engine browser: real navigation/click/type/tabs over
+    SSRF-guarded fetch+parse. Screenshot = labelled structure
+    snapshot, never a fake PNG. Confirm gate for POST/consequential."""
+    text = str(kw.get("text") or "")
+    selector = str(kw.get("selector") or "")
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        prof = _browser_profile(me)
+        tabs = _fetch_tabs(prof)
+        active = int(prof.get("card_active") or 0)
+        tab = tabs[active]
+        last = prof.get("last") or {}
+        pending = prof.get("card_pending")
+    def save(page=None, detail="", extra=None, needs=None):
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            prof = _browser_profile(me)
+            prof["card_tabs"] = tabs; prof["card_active"] = active
+            if needs:
+                prof["card_pending"] = needs
+            elif action in ("confirm", "cancel"):
+                prof.pop("card_pending", None)
+            row = _fetch_receipt(prof, action, detail)
+            if page is not None:
+                page["snapshot_svg"] = _snapshot_svg(page)
+                prof["last"] = {k: page.get(k) for k in
+                                ("url", "title", "headings", "text",
+                                 "links", "forms", "elements", "values",
+                                 "snapshot", "audit", "console",
+                                 "network", "performance", "markdown",
+                                 "qa", "memory", "favicon")}
+                prof["history"] = (prof["history"] + [
+                    {"url": page["url"], "title": page["title"],
+                     "t": _stamp()}])[-50:]
+                _save_artifact(me, "Browser: " + page["title"],
+                               page["url"] + "\n\n" +
+                               (page.get("markdown") or
+                                page.get("text", ""))[:4000],
+                               kind="browser",
+                               summary=(page.get("text") or "")[:200])
+            save_home(home)
+        out = {"ok": True, "engine": "fetch-fallback",
+               "honest_limits": browser_status()["honest_limits"],
+               "page": page or last, "tabs": _fetch_tab_rows(prof),
+               "can_back": tab["idx"] > 0,
+               "can_forward": tab["idx"] < len(tab["stack"]) - 1,
+               "steps": [row], "log": prof.get("log", [])[-20:],
+               "receipt": {"hash": row["hash"], "prev": row["prev"],
+                           "steps": len(prof.get("log", []))}}
+        if needs:
+            out.update(needs_confirm=True,
+                       confirm_label=needs["label"],
+                       confirm_token=needs["token"])
+        if extra:
+            out.update(extra)
+        return out
+    def load(target, data=None, push=True):
+        cookies = _cookies_for(prof, target)
+        final, raw, jar, status = _browser_fetch(target, cookies, data)
+        page = _parse_page(final, raw); page["status"] = status
+        ex = _page_extract(final, raw)
+        page["markdown"] = ex["markdown"]
+        page["qa"] = _page_qa(final, raw, page, ex["markdown"], ex)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            _store_cookies(_browser_profile(me), target, jar)
+            save_home(home)
+        if push:
+            tab["stack"] = tab["stack"][:tab["idx"] + 1] + [final]
+            tab["idx"] = len(tab["stack"]) - 1
+        tab["title"] = page["title"]; tab["scroll"] = 0
+        return page
+    if action == "stop_loop":
+        _BROWSER_LOOP_STOP[scope] = time.time()
+        return save(last or None, "stop requested")
+    if action == "cancel":
+        return save(last or None, "cancelled — nothing submitted")
+    if action == "confirm":
+        if not pending:
+            # CDP session may hold the pending gate instead.
+            sess = _BROWSER_SESSIONS.get(scope)
+            if sess and sess.pending:
+                return _browser_real("confirm", _scope=scope,
+                                     token=sess.pending["token"])
+            raise ValueError("nothing waiting for confirmation")
+        if time.time() > pending.get("exp", 0):
+            raise ValueError("confirmation expired — ask again")
+        page = load(pending["url"],
+                    pending.get("data").encode()
+                    if pending.get("data") else None)
+        return save(page, "confirmed: " + pending["label"])
+    if action in ("open", "navigate", "follow"):
+        return save(load(_browser_guard(url)), "navigate " + url)
+    if action == "search":
+        q = text or url
+        target = ("https://html.duckduckgo.com/html/?q=" +
+                  urllib.parse.quote(q))
+        return save(load(target), "search " + q)
+    if action == "reload":
+        if not tab["stack"]:
+            raise ValueError("no page open yet")
+        return save(load(tab["stack"][tab["idx"]], push=False),
+                    "reload")
+    if action in ("back", "forward"):
+        idx = tab["idx"] + (-1 if action == "back" else 1)
+        if not (0 <= idx < len(tab["stack"])):
+            raise ValueError("no " + action + " page in this tab")
+        tab["idx"] = idx
+        return save(load(tab["stack"][idx], push=False), action)
+    if action == "tab_new":
+        tabs.append({"stack": [], "idx": 0, "title": "", "scroll": 0})
+        active = len(tabs) - 1; tab = tabs[active]
+        page = load(_browser_guard(url)) if url else None
+        return save(page, "new tab")
+    if action == "tab_switch":
+        idx = int(kw.get("tab") or 0)
+        if not (0 <= idx < len(tabs)):
+            raise ValueError("no tab there")
+        active = idx; tab = tabs[active]
+        page = (load(tab["stack"][tab["idx"]], push=False)
+                if tab["stack"] else None)
+        return save(page, "tab %d" % (idx + 1))
+    if action == "tab_close":
+        idx = int(kw.get("tab") or 0)
+        if len(tabs) <= 1:
+            raise ValueError("last tab stays open")
+        tabs.pop(idx); active = min(active, len(tabs) - 1)
+        tab = tabs[active]
+        page = (load(tab["stack"][tab["idx"]], push=False)
+                if tab["stack"] else None)
+        return save(page, "tab closed")
+    if action == "tabs":
+        return save(last or None, "tabs")
+    if action == "scroll":
+        tab["scroll"] = max(0, int(tab.get("scroll") or 0) +
+                            int(kw.get("dy") or 700))
+        page = dict(last)
+        page["text"] = (last.get("text") or "")[
+            tab["scroll"] // 7:tab["scroll"] // 7 + 2400]
+        return save(page, "scroll %dpx (fetch view offset)" %
+                    tab["scroll"])
+    if action == "screenshot":
+        return save(last or None,
+                    "structure snapshot (no Chrome — not a pixel shot)")
+    if action == "extract":
+        return save(last or None, "extract",
+                    extra={"extract": {"text": last.get("text", ""),
+                                       "title": last.get("title", ""),
+                                       "url": last.get("url", "")}})
+    if action == "click":
+        want = (text or selector).lower()
+        for link in last.get("links") or []:
+            if want and want in link["text"].lower():
+                if _browser_consequential(link["text"]):
+                    needs = {"token": secrets.token_urlsafe(12),
+                             "label": link["text"], "url": link["url"],
+                             "data": "", "exp": time.time() + 300}
+                    return save(last, "confirm gate: " + link["text"],
+                                needs=needs)
+                return save(load(link["url"]), "click " + link["text"])
+        raise ValueError("no link matches %r on this page" %
+                         (text or selector))
+    if action in ("type", "submit", "fill_form", "press"):
+        forms = last.get("forms") or []
+        if not forms:
+            raise ValueError("no form on this page to type into")
+        vals = dict(fields or {})
+        if action == "type":
+            field = None
+            for fi, f in enumerate(forms):
+                for x in f["fields"]:
+                    if (text.lower() in x["name"].lower() or
+                            selector and x["name"] in selector):
+                        field, form = x, fi
+            if field is None:
+                field = forms[0]["fields"][0] if forms[0]["fields"] else None
+                form = 0
+            if field is None or field["type"] == "password":
+                raise ValueError("Devon refuses password fields — "
+                                 "she never types credentials")
+            vals = {field["name"]: str(kw.get("value") or "")}
+            if kw.get("submit") is False:
+                page = dict(last)
+                return save(page, "typed into " + field["name"] +
+                            " (fetch engine submits on Enter/submit)")
+        idx = int(form or 0)
+        if not (0 <= idx < len(forms)):
+            raise ValueError("no form there")
+        f = forms[idx]
+        if f["has_password"]:
+            raise ValueError("Devon refuses password forms — "
+                             "she never types credentials")
+        vals = {k: str(v)[:300] for k, v in vals.items()
+                if k in {x["name"] for x in f["fields"]}}
+        label = "submit form → " + f["action"]
+        if f["method"] == "post" or _browser_consequential(label):
+            data = urllib.parse.urlencode(vals)
+            needs = {"token": secrets.token_urlsafe(12),
+                     "label": label, "url": f["action"],
+                     "data": data if f["method"] == "post" else "",
+                     "exp": time.time() + 300}
+            if f["method"] != "post":
+                needs["url"] = f["action"] + (
+                    "&" if "?" in f["action"] else "?") + data
+            return save(last, "confirm gate: " + label, needs=needs)
+        target = f["action"] + ("&" if "?" in f["action"] else "?") + \
+            urllib.parse.urlencode(vals)
+        return save(load(target), label)
+    raise ValueError("unknown browser action " + action)
+def browser_action(action, session="", owner_key="", url="", form=0,
+                   fields=None, limit=20, depth=2, text="", **kw):
+    """Every browser result carries the in-chat card."""
+    if str(action or "").lower() in ("stop_loop", "cancel") and \
+            _browser_engine() != "cdp-chrome":
+        scope = kw.get("_scope") or scope_of(session, owner_key)[0]
+        out = _browser_fetch_action(str(action).lower(), scope)
+    elif str(action or "").lower() == "stop_loop":
+        scope = kw.get("_scope") or scope_of(session, owner_key)[0]
+        _BROWSER_LOOP_STOP[scope] = time.time()
+        out = {"ok": True, "engine": _browser_engine(),
+               "steps": [{"action": "stop_loop",
+                          "detail": "stop requested", "ok": True}]}
+    elif str(action or "").lower() in ("confirm", "cancel"):
+        scope = kw.get("_scope") or scope_of(session, owner_key)[0]
+        with _home_lock:
+            _prof = _browser_profile(_me_of(load_home(), scope))
+            _fetch_pend = _prof.get("card_pending")
+        sess = _BROWSER_SESSIONS.get(scope)
+        if str(action).lower() == "cancel":
+            if sess:
+                sess.pending = None
+            out = _browser_fetch_action("cancel", scope)
+        elif _fetch_pend:
+            out = _browser_fetch_action("confirm", scope)
+        elif sess and sess.pending:
+            out = _browser_real("confirm", _scope=scope,
+                                token=kw.get("token") or
+                                sess.pending["token"])
+        else:
+            raise ValueError("nothing waiting for confirmation")
+    elif str(action or "").lower() == "search":
+        scope = kw.get("_scope") or scope_of(session, owner_key)[0]
+        q = text or url
+        target = ("https://html.duckduckgo.com/html/?q=" +
+                  urllib.parse.quote(str(q)))
+        out = _browser_action_inner("navigate", session, owner_key,
+                                    url=target, _scope=scope)
+        out["steps"] = [{"action": "search", "detail": str(q),
+                         "ok": True}] + list(out.get("steps") or [])
+    else:
+        if str(action or "").lower() == "type" and "value" in kw and \
+                _browser_engine() == "cdp-chrome":
+            fields = dict(fields or {}, value=kw.pop("value"))
+        out = _browser_action_inner(action, session, owner_key, url=url,
+                                    form=form, fields=fields,
+                                    limit=limit, depth=depth,
+                                    text=text, **kw)
+    if isinstance(out, dict):
+        out["card"] = _bdeck.card_from_out(out, str(action or ""))
+    return out
+def _browser_brain_goal(goal, me, scope, owner_key=""):
+    """Real browsing driven by the brain: observe -> brain chooses
+    -> execute -> observe, until done/blocked/confirm/stop."""
+    _BROWSER_LOOP_STOP.pop(scope, None)
+    def execute(dec):
+        act = dec["action"]
+        kw = {}
+        if act == "open":
+            return browser_action("navigate", owner_key=owner_key,
+                                  url=dec["url"], _scope=scope)
+        if act == "search":
+            return browser_action("search", owner_key=owner_key,
+                                  text=dec["query"], _scope=scope)
+        if act == "click":
+            return browser_action("click", owner_key=owner_key,
+                                  text=dec["text"],
+                                  selector=dec["selector"], _scope=scope)
+        if act == "type":
+            return browser_action("type", owner_key=owner_key,
+                                  text=dec["text"],
+                                  selector=dec["selector"],
+                                  value=dec["value"], _scope=scope)
+        if act == "press":
+            return browser_action("press", owner_key=owner_key,
+                                  key=dec["key"] or "Enter",
+                                  _scope=scope)
+        if act == "scroll":
+            return browser_action("scroll", owner_key=owner_key,
+                                  dy=dec["dy"], text=dec["text"],
+                                  _scope=scope)
+        if act in ("back", "forward", "reload", "extract"):
+            return browser_action(act, owner_key=owner_key,
+                                  _scope=scope)
+        if act == "tab_new":
+            return browser_action("tab_new", owner_key=owner_key,
+                                  url=dec["url"], _scope=scope)
+        if act == "tab_switch":
+            return browser_action("tab_switch", owner_key=owner_key,
+                                  tab=dec["tab"], _scope=scope)
+        raise ValueError("unsupported brain action " + act)
+    def observe_now():
+        with _home_lock:
+            home = load_home(); prof = _browser_profile(
+                _me_of(home, scope))
+            last = prof.get("last") or {}
+            tabs = _fetch_tab_rows(prof)
+        sess = _BROWSER_SESSIONS.get(scope)
+        if sess:
+            tabs = [{"url": t["url"], "title": t["title"],
+                     "active": i == sess.active}
+                    for i, t in enumerate(sess.tabs)]
+        return last, tabs
+    def decide(prompt):
+        return groq_chat(me, prompt, max_tokens=500, isolated=True)
+    result = _bdeck.run_goal(
+        goal, decide, execute, observe_now, max_steps=12,
+        should_stop=lambda: scope in _BROWSER_LOOP_STOP)
+    out = dict(result["last_out"] or {})
+    if not out.get("page"):
+        page, tabs = observe_now()
+        out["page"] = page; out["tabs"] = tabs
+        out["engine"] = _browser_engine()
+    out["steps"] = result["timeline"]
+    out["answer"] = result["answer"]
+    out["goal_status"] = result["status"]
+    if result["status"] == "needs_confirm":
+        out["needs_confirm"] = True
+    card = _bdeck.card_from_out(out, "goal",
+                                status=result["status"], goal=goal)
+    out["card"] = card
+    return out
+
 def tool_browser(url, me=None):
     cookies = _cookies_for(_browser_profile(me), url) if me else None
     final, raw, jar, status = _browser_fetch(str(url or ""), cookies)
@@ -22121,6 +22586,7 @@ _SNAP_JS = r"""(() => {
     load_ms:Math.round(nav.loadEventEnd||0),
     resources:(performance.getEntriesByType?
       performance.getEntriesByType('resource').length:0)},
+  favicon:(document.querySelector('link[rel~="icon"]')||{}).href||'',
   scroll_y:Math.round(window.scrollY),
   frames:[...document.querySelectorAll('iframe')].map(f=>f.src).slice(0,10),
   ready:document.readyState};
@@ -22494,6 +22960,25 @@ def _browser_session(scope, allow_local=False):
                 _BROWSER_SESSIONS.pop(old.scope, None)
             sess = _BrowserSession(scope, allow_local)
             _BROWSER_SESSIONS[scope] = sess
+            try:
+                with _home_lock:
+                    _prof = _browser_profile(_me_of(load_home(), scope))
+                    _saved = [t for t in (_prof.get("card_tabs") or [])
+                              if (t.get("stack") or [None])[
+                                  t.get("idx", 0)]][:4]
+                for _t in _saved:
+                    _u = _t["stack"][_t.get("idx", 0)]
+                    if _u and _u != "about:blank" and \
+                            not _browser_is_own(_u):
+                        sess._new_tab(_u)
+                if len(sess.tabs) > 1 and \
+                        sess.tabs[0]["url"] == "about:blank":
+                    sess.cdp.call("Target.closeTarget",
+                                  {"targetId": sess.tabs[0]["target"]})
+                    sess.tabs.pop(0)
+                    sess.active = min(sess.active, len(sess.tabs) - 1)
+            except Exception:
+                pass
         sess.last_used = time.time()
         return sess
 
@@ -22585,7 +23070,8 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
         def done(page=None, detail=""):
             # Viewport is the actual page after every page action,
             # never a stale shot (owner P0).
-            if page is not None and action in (
+            if page is not None and page.get("url") not in (
+                    "", "about:blank") and action in (
                     "open", "follow", "navigate", "click", "click_xy",
                     "type", "press", "scroll", "back", "forward",
                     "reload", "tab_new", "tab_switch", "tab_close",
@@ -22836,6 +23322,7 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             out[action] = page[action]
             return done(page, action)
         if action == "screenshot":
+            sess._wait_ready(timeout=10)
             res = sess.cdp.call(
                 "Page.captureScreenshot",
                 {"format": "png", "captureBeyondViewport": False},
@@ -23011,6 +23498,12 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             return result
         if action == "takeover":
             page = sess.snapshot()
+            if not page.get("url") or page["url"] == "about:blank":
+                with _home_lock:
+                    _last = (_browser_profile(_me_of(
+                        load_home(), scope)).get("last") or {})
+                if _last.get("url"):
+                    page = sess._navigate(_last["url"])
             sess.paused_takeover = True
             out["takeover"] = {
                 "url": page["url"],
@@ -23033,15 +23526,30 @@ def _persist_browser(scope, page, sess):
         home = load_home(); me = _me_of(home, scope)
         prof = _browser_profile(me)
         prof["engine"] = "cdp-chrome"
-        prof["history"] = (prof["history"] + [
-            {"url": page["url"], "title": page["title"],
-             "t": _stamp()}])[-50:]
+        if not prof["history"] or \
+                prof["history"][-1].get("url") != page["url"]:
+            prof["history"] = (prof["history"] + [
+                {"url": page["url"], "title": page["title"],
+                 "t": _stamp()}])[-50:]
+        prof["card_tabs"] = [
+            {"stack": [t["url"]], "idx": 0, "title": t["title"],
+             "scroll": 0} for t in
+            [{"url": x["url"], "title": x["title"]}
+             for x in (sess.tabs if sess else [])]
+            if t["url"] and t["url"] != "about:blank"][:8] or \
+            prof.get("card_tabs") or []
+        prof["card_active"] = sess.active if sess else 0
         _enrich_page(page)
         prof["last"] = {k: page.get(k) for k in
                         ("url", "title", "headings", "text", "links",
                          "forms", "elements", "values", "snapshot",
                          "audit", "console", "network", "performance")}
         prof["log"] = sess.log[-50:]
+        _last_art = next((a for a in reversed(me.get("artifacts") or [])
+                          if a.get("kind") == "browser"), None)
+        if _last_art and str(_last_art.get("content", "")).split(
+                "\n")[0] == page["url"]:
+            save_home(home); return
         _save_artifact(me, "Browser: " + page["title"],
                        page["url"] + "\n\n" + page["text"][:4000],
                        kind="browser", summary=page["text"][:200])
@@ -30553,6 +31061,26 @@ details.think summary{min-height:32px;padding:3px 11px;font-size:12.5px}
 .chips{margin:4px 0}
 .chip{min-height:36px}
 #newmsg[hidden]{display:none!important}.msg{position:relative}.msgtime{float:right;margin:9px -3px -2px 12px;font-size:10.5px;line-height:1;opacity:.62;white-space:nowrap;user-select:none}.msg.you .msgtime{color:#fff}.daydiv{align-self:center;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.22);opacity:.9;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;margin:4px 0}#datepill{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;background:rgba(76,29,149,.88);color:#fff;font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;opacity:0;transition:opacity .35s;box-shadow:0 6px 20px rgba(0,0,0,.25)}#datepill.show{opacity:1}.msgactions{clear:both}.suggests{display:flex!important;flex-wrap:wrap;gap:6px;width:auto!important}.suggest{height:auto!important;max-height:none!important;min-height:36px!important;padding:6px 12px!important;border-radius:99px!important}
+
+/* browser-card-v1: Merlin-style in-chat browser card */
+.bcard{border:1px solid rgba(167,139,250,.45);border-radius:16px;padding:12px;margin:10px 0;background:rgba(20,16,31,.55);max-width:100%;box-sizing:border-box}
+body.light .bcard{background:rgba(255,255,255,.9)}
+.bcard-head{display:flex;gap:10px;align-items:center;min-width:0}
+.bcard-fav{width:22px;height:22px;border-radius:6px;flex:none}
+.bcard-title{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard-url{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard-shot{width:100%;border-radius:12px;margin:10px 0;display:block}
+.bcard-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bcard-tab{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard-tab.on{outline:2px solid #a78bfa}
+.bcard-timeline{font-size:13px;margin:8px 0;padding-left:18px}
+.bcard-timeline li{margin:3px 0}
+.bcard-links,.bcard-els{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bcard-text{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:14px}
+#page-browser .card{max-width:1100px}
+#browser-tabs{flex-wrap:wrap}
+.btab{display:inline-flex;gap:2px;max-width:220px}
+.btab button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* devon-design-system-v1 : typography/spacing/nav/composer/doors/toast/mobile.
    Benchmarked feel: ChatGPT/Gemini/DeepSeek/Claude/Linear. System fonts only
    (no webfont fetch, works offline / on Sprite). Last block in the style element.
@@ -31354,11 +31882,12 @@ function paintDatePill(){const pill=document.getElementById("datepill");if(!pill
   if(el.getBoundingClientRect().bottom>top+4){label=el.dataset.daylabel;break}}
  if(!label)return;pill.textContent=label;pill.classList.add("show");
  clearTimeout(_datePillT);_datePillT=setTimeout(()=>pill.classList.remove("show"),900)}
-function add(text,who,tool,suggestions,thinking,ts){let opts=suggestions||[];
+function add(text,who,tool,suggestions,thinking,ts,bcard){let opts=suggestions||[];
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
  const gapBefore=chatGap();
  const d=document.createElement("div");d.className="msg "+who;
- d.innerHTML=md(text)+thinkHtml(thinking);
+ d.innerHTML=md(text)+browserCardHtml(bcard)+thinkHtml(thinking);
+ if(bcard)wireBrowserCard(d,bcard);
  if(tool!=="inflight"){const when=parseTs(ts);maybeDayDiv(when);stampMsg(d,when.getTime())}
  chatEl.appendChild(d);
  if(who==="devon")appendSuggests(d,opts);
@@ -31373,7 +31902,7 @@ function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.sugg
    box.appendChild(b)});
   anchor.after(box)}
 // Thinking seam: one wait row, staged live steps, settled in place exactly once.
-function startThinking(turnId){const row=add("","devon","inflight");
+function startThinking(turnId,msg){const row=add("","devon","inflight");
  row.dataset.turn=turnId||("ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
  row.dataset.thinkstate="thinking";row.style.display="none";
  const t0=Date.now();
@@ -31382,17 +31911,21 @@ function startThinking(turnId){const row=add("","devon","inflight");
     so a greeting never flashes a Working row. */
  const paint=()=>{if(row.dataset.settled)return;
   const secs=Math.round((Date.now()-t0)/1000);
-  row.innerHTML=md("Working… ("+secs+"s)")};/* compact wait row: no open Thinking placeholder crowding the chat; real steps fold in on settle */
+  const _b=/^(open|browse|visit|search|browser|click|type|scroll|use your browser)\b/i.test(String(msg||""));
+  row.innerHTML=_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>◌ observing page, brain choosing next action…</li></ol><button class="mini" type="button" data-bc-stop="1">■ Stop browsing</button></div>'
+   :md("Working… ("+secs+"s)");
+  const _sb=row.querySelector("[data-bc-stop]");
+  if(_sb)_sb.onclick=()=>{apiPost("/api/browser",{action:"stop_loop"}).catch(()=>{});_sb.textContent="Stopping…";_sb.disabled=true}};/* compact wait row: no open Thinking placeholder crowding the chat; real steps fold in on settle */
  paint();
  const tShow=setTimeout(()=>{if(!row.dataset.settled){const gapBefore=chatGap();row.style.display="";maybeScroll("devon",gapBefore)}},600);
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
-  settle(reply,suggestions,thinking,job){if(row.dataset.settled)return false;const gapBefore=chatGap();
+  settle(reply,suggestions,thinking,job,bcard){if(row.dataset.settled)return false;const gapBefore=chatGap();
    row.dataset.settled="1";row.dataset.thinkstate="settled";
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
-   row.innerHTML=md(text)+resultCard(job)+thinkHtml(thinking);stampMsg(row,Date.now());wireResultCard(row);
+   row.innerHTML=md(text)+browserCardHtml(bcard)+resultCard(job)+thinkHtml(thinking);stampMsg(row,Date.now());wireResultCard(row);if(bcard)wireBrowserCard(row,bcard);
    appendSuggests(row,opts);appendDevonActions(row,text);
    maybeScroll("devon",gapBefore);requestAnimationFrame(()=>{if(chatPinned)pinChat()});return true},
   fail(message){if(row.dataset.settled)return false;const gapBefore=chatGap();
@@ -31410,6 +31943,78 @@ function renderJudgeRun(st){const el=document.getElementById("judgerun");if(!el|
  el.innerHTML=st.judge_run.steps.map(s=>'<button type="button" class="'+(s.done?"done":(st.judge_run.next_step&&st.judge_run.next_step.id===s.id?"next":""))+'" data-beat="'+esc(s.prompt)+'">'+(s.done?"✓ ":"")+esc(s.label)+"</button>").join("")
   +'<span class="muted" style="align-self:center">'+esc(st.judge_run.progress)+" beats earned from real state</span>";
  el.querySelectorAll("[data-beat]").forEach(b=>b.onclick=()=>send(b.dataset.beat))}
+
+// browser-card-v1: in-chat card, tappable controls, live timeline
+function browserCardHtml(c){
+ if(!c)return "";
+ const shot=c.screenshot_png_b64?'<img class="bcard-shot" alt="Devon browser screenshot" src="data:image/png;base64,'+c.screenshot_png_b64+'">'
+  :c.snapshot_svg?'<img class="bcard-shot" alt="Devon browser structure snapshot (not a pixel screenshot)" src="data:image/svg+xml;utf8,'+encodeURIComponent(c.snapshot_svg)+'">':"";
+ const tabs=(c.tabs||[]).map((t,i)=>'<span><button class="mini bcard-tab'+(t.active?" on":"")+'" type="button" data-bc-tab="'+i+'">'+esc(t.title||t.url||"tab")+'</button><button class="mini" type="button" data-bc-tabclose="'+i+'" aria-label="Close tab">✕</button></span>').join("");
+ const tl=(c.timeline||[]).map(st=>'<li>'+(st.ok?"✓":"✗")+' <b>'+esc(st.action)+'</b> '+esc(st.detail)+(st.ms?' <span class="muted">'+esc(String(st.ms))+'ms</span>':"")+'</li>').join("");
+ const links=(c.links||[]).map((l,i)=>'<button class="mini" type="button" data-bc-link="'+i+'">'+esc(l.text)+'</button>').join("");
+ const els=(c.elements||[]).filter(e=>e.tag!=="a").slice(0,10).map((e,i)=>'<button class="mini" type="button" data-bc-el="'+i+'">'+esc(e.label)+'</button>').join("");
+ const forms=(c.forms||[]).map((f,fi)=>f.has_password?'<p class="muted">Password form — Devon never types credentials; takeover is yours.</p>'
+  :'<div class="rowbtns">'+f.fields.map(x=>'<label class="muted">'+esc(x.name)+' <input data-bc-field="'+fi+":"+esc(x.name)+'" type="text" value="'+esc(x.value||"")+'"></label>').join("")
+   +'<button class="mini" type="button" data-bc-submit="'+fi+'">Submit via Devon</button></div>').join("");
+ return '<div class="bcard" data-bcard="1">'
+  +'<div class="bcard-head">'+(c.favicon?'<img class="bcard-fav" alt="" src="'+esc(c.favicon)+'" onerror="this.remove()">':"")
+  +'<div style="min-width:0"><div class="bcard-title">'+esc(c.title||"Browser")+'</div>'
+  +'<div class="bcard-url">'+esc(c.url||"")+' · '+esc(c.engine||"")+' · '+esc(c.status||"")+(c.http_status?' · HTTP '+esc(String(c.http_status)):"")+'</div></div></div>'
+  +(c.goal?'<p class="muted">Goal: '+esc(c.goal)+'</p>':"")
+  +shot+(c.screenshot_note?'<p class="muted">'+esc(c.screenshot_note)+'</p>':"")
+  +(c.screenshot_kind==="structure"?'<p class="muted">Structure snapshot — no Chrome pixel screenshot, never faked.</p>':"")
+  +(tabs?'<div class="bcard-tabs">'+tabs+'</div>':"")
+  +'<div class="rowbtns"><button class="mini" type="button" data-bc="back"'+(c.can_back?"":" disabled")+'>← Back</button>'
+  +'<button class="mini" type="button" data-bc="forward"'+(c.can_forward?"":" disabled")+'>Forward →</button>'
+  +'<button class="mini" type="button" data-bc="reload">↻ Reload</button>'
+  +'<button class="mini" type="button" data-bc="scroll">Scroll ↓</button>'
+  +'<button class="mini" type="button" data-bc="screenshot">📸 Screenshot</button>'
+  +'<button class="mini" type="button" data-bc="extract">Extract</button>'
+  +'<button class="mini" type="button" data-bc="tab_new">＋ Tab</button>'
+  +'<button class="mini" type="button" data-bc-openpage="1">Open browser page</button></div>'
+  +(c.needs_confirm?'<p>⏸ <b>Confirm:</b> '+esc(c.confirm_label||"consequential step")+'</p><div class="rowbtns"><button class="mini" type="button" data-bc="confirm">Confirm — do it</button><button class="mini" type="button" data-bc="cancel">Cancel</button></div>':"")
+  +(c.captcha?'<p>⚠️ CAPTCHA wall — takeover in your own browser, Devon will not solve it.</p>':"")
+  +(tl?'<ol class="bcard-timeline">'+tl+'</ol>':"")
+  +(c.answer?'<p>'+esc(c.answer)+'</p>':"")
+  +(c.text?'<details><summary>Page text</summary><div class="bcard-text">'+esc(c.text)+'</div></details>':"")
+  +(links?'<div class="bcard-links">'+links+'</div>':"")
+  +(els?'<div class="bcard-els">'+els+'</div>':"")+forms
+  +'<div class="muted">receipt '+esc((c.receipt||{}).hash||c.id||"")+(c.honest_limits?' · '+esc(c.honest_limits):"")+'</div></div>'}
+function wireBrowserCard(row,card){
+ if(!row||!card)return;
+ const el=row.querySelector("[data-bcard]");if(!el)return;
+ async function go(payload){
+  el.style.opacity=.6;
+  try{const d=await apiPost("/api/browser",payload);
+   const nc=d.card||card;
+   nc.timeline=(card.timeline||[]).concat(nc.timeline||[]).slice(-16);
+   const tmp=document.createElement("div");tmp.innerHTML=browserCardHtml(nc);
+   el.replaceWith(tmp.firstChild);wireBrowserCard(row,nc);
+   if(typeof renderBrowserState==="function")renderBrowserState(d);
+  }catch(e){el.style.opacity="";toast(e.message)}}
+ el.querySelectorAll("[data-bc]").forEach(b=>b.onclick=()=>{
+  const a=b.dataset.bc;
+  go(a==="scroll"?{action:a,dy:700}:a==="confirm"?{action:a,token:card.confirm_token||""}:{action:a})});
+ el.querySelectorAll("[data-bc-link]").forEach(b=>b.onclick=()=>
+  go({action:"navigate",url:card.links[+b.dataset.bcLink].url}));
+ el.querySelectorAll("[data-bc-tab]").forEach(b=>b.onclick=()=>
+  go({action:"tab_switch",tab:+b.dataset.bcTab}));
+ el.querySelectorAll("[data-bc-tabclose]").forEach(b=>b.onclick=()=>
+  go({action:"tab_close",tab:+b.dataset.bcTabclose}));
+ const els=(card.elements||[]).filter(e=>e.tag!=="a").slice(0,10);
+ el.querySelectorAll("[data-bc-el]").forEach(b=>b.onclick=()=>{
+  const e=els[+b.dataset.bcEl];
+  if(e.tag==="input"||e.tag==="textarea"){const v=prompt("Type into "+e.label);if(v===null)return;
+   go({action:"type",selector:e.selector,text:e.label,value:v})}
+  else go({action:"click",selector:e.selector,text:e.label})});
+ el.querySelectorAll("[data-bc-submit]").forEach(b=>b.onclick=()=>{
+  const fi=b.dataset.bcSubmit,fields={};
+  el.querySelectorAll('[data-bc-field^="'+fi+':"]').forEach(i=>
+   fields[i.dataset.bcField.split(":")[1]]=i.value);
+  go({action:"submit",form:+fi,fields})});
+ const op=el.querySelector("[data-bc-openpage]");
+ if(op)op.onclick=()=>showPage("browser");}
+
 function resultCard(job){if(!job||!job.receipt)return "";
  const goal=(job.plan_json&&job.plan_json.goal)||job.job||"Finished job";
  const st=String(job.status||"complete").toLowerCase();
@@ -31590,7 +32195,7 @@ function showStateChat(st,keepScroll,newMsgs){if(typeof inflight!=="undefined"&&
  const _gap=chatGap(),_top=chatEl.scrollTop,_pillWas=!(document.getElementById("newmsg")||{}).hidden;
  chatPinned=true;const _nm=document.getElementById("newmsg");if(_nm)_nm.hidden=true;
  chatEl.innerHTML="";
- (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you",null,null,null,c.ts||c.t);add(c.devon,"devon",null,null,c.thinking,c.ts||c.t)});
+ (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you",null,null,null,c.ts||c.t);add(c.devon,"devon",null,null,c.thinking,c.ts||c.t,c.browser_card)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — give me a messy job, or tap a door in the menu. I gather real evidence, plan it, and save it to your home.","devon");
  const _hist=(st.chat||[]).filter(c=>c&&c.you);
  qDropSentDraft(_hist.length?String(_hist[_hist.length-1].you).trim():"");
@@ -32024,7 +32629,7 @@ async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==
    -(String(a.chat||"")===String(_idemChat)?1:0))||b.t-a.t)[0];
  const _reuseIdem=_ti?_ti.key:"";
  const idem=_reuseIdem||(_qId?"queue-"+_qId:(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2)));
- const gen0=_acctGen;const wait=startThinking(idem);
+ const gen0=_acctGen;const wait=startThinking(idem,msg);
  const _prevTotal=lastState&&typeof lastState.chat_total==="number"?lastState.chat_total:null;
  const _prevLast=lastState&&Array.isArray(lastState.chat)&&lastState.chat.length
   ?lastState.chat[lastState.chat.length-1]:null;
@@ -32036,7 +32641,7 @@ async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==
   if(d.error)throw new Error(d.error);
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   _timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,dead:true}]));_idemSave();
-  wait.settle(d.reply,d.suggestions,d.thinking,d.job);qClearSent(msg,true);render(d.state);qClearSent(msg,true);
+  wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card);qClearSent(msg,true);render(d.state);qClearSent(msg,true);
   if(d.state&&((_prevTotal!==null&&typeof d.state.chat_total==="number"
    &&d.state.chat_total>_prevTotal+1)
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
@@ -33808,8 +34413,10 @@ document.getElementById("browser-clear").onclick=async()=>{
   browserLog([]);browserTabs([])}
  catch(e){toast(e.message)}};
 browserCall({action:"status"}).then(d=>{
- if(!d.tabs||!d.tabs.length)browserGo(d.start_url||"https://example.com/");
- else browserCall({action:"screenshot"}).catch(()=>{})}).catch(()=>{});
+ const real=(d.tabs||[]).filter(t=>t.url&&t.url!=="about:blank");
+ if(real.length)browserCall({action:"screenshot"}).catch(()=>{});
+ else if(d.log&&d.log.length)browserLog(d.log);
+}).catch(()=>{});
 
 
 
@@ -35309,7 +35916,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v15-unsplit", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v15-unsplit", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "glassfx": _glassfx.glassfx_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
