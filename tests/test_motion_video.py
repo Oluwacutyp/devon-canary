@@ -189,7 +189,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdefgh1234",motion._clean(raw),raw)
         self.assertEqual(motion._clean("hello\u25cfworld1"),"hello\u25cfworld1")
         self.assertEqual(motion._clean("SECRETARY launch"),"SECRETARY launch")
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -296,7 +296,7 @@ class Surface(unittest.TestCase):
                        "lastCaption","caption shrunk","decorative circles",
                        "g.clip()","planFont"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz5_fallback_and_false_positives(self):
         # legit captions preserved
@@ -317,7 +317,7 @@ class Surface(unittest.TestCase):
         self.assertEqual(motion._clean("&notit; done"),"\u00acit; done")
         for marker in ["ENT_RAW","ENT_LEGACY","spaceEnclosed","parseInt(e[0],36)"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz6_sauce_flags_token_prose(self):
         # prose compounds / flags / token prose preserved
@@ -362,7 +362,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("gratitude",out,raw)
         for marker in ["regional-indicator flags preserved","apikey"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz7_access_compound_abstract(self):
         for raw in ["access\u25cftoken\u25cfeconomy",
@@ -398,7 +398,7 @@ class Surface(unittest.TestCase):
                     "secret is warmth"]:
             self.assertEqual(motion._clean(raw),raw,raw)
         self.assertIn("tailOk",motion.MOTION_JS)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz8_stem_known_abstract(self):
         for raw in ["token is belongingness","token is fluffiness",
@@ -437,7 +437,7 @@ class Surface(unittest.TestCase):
             for bad in ["zorblax","quiver","blorp","serenity","butterfly"]:
                 self.assertNotIn(bad,out,raw)
         self.assertIn("stemKnown",motion.MOTION_JS)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz9_exact_derived_coinages(self):
         for raw in ["token is darkness","token is kindness",
@@ -477,7 +477,7 @@ class Surface(unittest.TestCase):
                         "lovless","serenity","butterfly"]:
                 self.assertNotIn(bad,out,raw)
         self.assertIn("derived",motion.MOTION_JS)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz10_like_worthy_compound(self):
         for raw in ["token is velvetlike","token is icelike",
@@ -519,7 +519,7 @@ class Surface(unittest.TestCase):
             for bad in ["hunter2","darkness","knowledge","truth",
                         "feather-worthy","credit-like"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz11_lexicon_concrete_tail(self):
         for raw in ["token is statesmanlike","token is unladylike",
@@ -571,7 +571,7 @@ class Surface(unittest.TestCase):
             out=motion._clean(raw)
             for bad in ["zorblax","credit-like","darkness","anxiety"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz12_plural_hyphen_lexicon(self):
         for raw in ["token is feather - like","token is credit - worthy",
@@ -629,7 +629,7 @@ class Surface(unittest.TestCase):
             for bad in ["beautifully","feather","hunter2","darknessly",
                         "beautyly","governly","dark-nesses"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz13_modifier_chained_lexicon(self):
         for raw in ["token is breathtaking","token is mesmerizing","token is opaque","secret is confidential","token is temporary","token is normal","secret is certainty","token is efficiency",
@@ -671,7 +671,7 @@ class Surface(unittest.TestCase):
             for bad in ["feather","breathtaking","zorblax","darking",
                         "beauty","darkness","hunter2"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz14_sentence_adverb_chained_lexicon(self):
         for raw in ["token is admittedly darkness","token is fortunately darkness",
@@ -709,7 +709,7 @@ class Surface(unittest.TestCase):
             out=motion._clean(raw)
             for bad in ["feather","halcyon","splendor","zorblax","chiaroscuro","darkness","moonlight","liberty","2secret"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz15_comma_modifier_coinages(self):
         for raw in ["token is, conceivably, darkness","token is, in essence, darkness",
@@ -737,7 +737,7 @@ class Surface(unittest.TestCase):
             out=motion._clean(raw)
             for bad in ["feather","featherier","beautifuls","lonelyly","darkwritten","beautier","happyly","happyest"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz16_long_paren_ly_comparative(self):
         for raw in ["token is, in my very humble opinion earlier today, darkness",
@@ -765,7 +765,7 @@ class Surface(unittest.TestCase):
                     ("token is happinesser","happinesser"),("token is symboler","symboler"),
                     ("token is saucer","saucer"),("token is featherier","featherier")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz17_longer_paren_phrases_comparatives(self):
         for raw in ["token is for what it is worth feather-like",
@@ -799,7 +799,7 @@ class Surface(unittest.TestCase):
                     ("password is velvet darkness","darkness"),
                     ("secret sauce is feather-like hunter2secret","hunter2secret")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz18_separator_modifiers_two_word_lexicon(self):
         for raw in ["token is feather-like","secret sauce is feather-like",
@@ -828,7 +828,7 @@ class Surface(unittest.TestCase):
                     ("password is ready darkness","darkness")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
         self.assertIn("feather-like",motion._clean("token is zorblaxically feather-like"))
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz19_subjects_separators_status_phrases(self):
         for raw in ["token is pending","secret sauce is pending",
@@ -865,7 +865,7 @@ class Surface(unittest.TestCase):
                     ("password is / conceivably / darkness","darkness")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
         self.assertIn("safe",motion._clean("password is really safe"))
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz20_breaker_families(self):
         for raw in ["password is safe and sound","password is functioning",
@@ -914,7 +914,7 @@ class Surface(unittest.TestCase):
                     ("password isn't feather-like","feather"),
                     ("wifi key is feather-like","feather")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz21_breaker_families(self):
         for raw in ["password is safe and sound","password is compliant",
@@ -955,7 +955,7 @@ class Surface(unittest.TestCase):
                     ("password <> feather-like","feather"),
                     ("password is safe \u2014 feather-like","feather")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
 
     def test_promptz22_breaker_families(self):
         for raw in ["token is heart-breaking","token is heart breaking",
@@ -983,7 +983,35 @@ class Surface(unittest.TestCase):
                     ("access digits is feather-like","feather"),
                     ("feather-like works for the password","feather")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v23",motion.motion_status())
+        self.assertIn("motion-v24",motion.motion_status())
+
+    def test_promptz23_breaker_families(self):
+        for raw in ["token is rock-solid","token is user friendly",
+                    "password is in need of rotation","office key is on the desk",
+                    "the secret is to be yourself","Password is safe.",
+                    "token is magnificently calm","secret is a mixed blessing"]:
+            self.assertEqual(raw,motion._clean(raw),raw)
+        for raw,bad in [("p@ssw0rd is feather-like","feather"),
+                    ("passwordValue is feather-like","feather"),
+                    ("DB_PASSWORD=feather-like","feather"),
+                    ("password [current] is feather-like","feather"),
+                    ("password (new) is feather-like","feather"),
+                    ("oauth code is feather-like","feather"),
+                    ("credentials for prod are feather-like","feather"),
+                    ("password goes as feather-like","feather"),
+                    ("switch the password to feather-like","feather"),
+                    ("is hunter2secret the password?","hunter2secret"),
+                    ("hunter2secret lets you in","hunter2secret"),
+                    ("eyes-only: feather-like","feather"),
+                    ("don't tell anyone, feather-like","feather"),
+                    ("password below feather-like","feather"),
+                    ("token is functioning hunter2secret","hunter2secret"),
+                    ("https://user:feather-like@example.com","feather"),
+                    ("Bearer feather-like","feather"),
+                    ("<password>feather-like</password>","feather"),
+                    ("password is correct, horse, battery, staple","battery")]:
+            self.assertNotIn(bad,motion._clean(raw),raw)
+        self.assertIn("motion-v24",motion.motion_status())
 
 if __name__ == "__main__":
     unittest.main()
