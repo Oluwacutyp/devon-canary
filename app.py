@@ -69,7 +69,17 @@ class _LazyReserved:
             import lexicon_deck as _deck
             self._val = _deck._FACET_RESERVED
         return self._val
+    # Ordinary purpose labels a bursary/grant is FOR: the generated
+    # 1.7M-word reserved lexicon swallowed them (travel/tuition/rent),
+    # breaking doors34 lifecycle + sanitize. Other-kind money words
+    # (prize/voucher/coupon/award/bursary/grant) stay reserved.
+    _COMMON_PURPOSE = frozenset(
+        "travel tuition rent transport housing food books fees school "
+        "medical family childcare groceries utilities insurance "
+        "relocation conference workshop training exam".split())
     def __contains__(self, item):
+        if item in self._COMMON_PURPOSE:
+            return False
         real = self._real()
         if item in real: return True
         # Derived forms the generated lists miss (sauriannesss =
@@ -22264,6 +22274,10 @@ def _parse_page(url, raw):
     except Exception: pass
     if cur["form"] is not None: st["forms"].append(cur["form"])
     text = re.sub(r"\s+", " ", " ".join(st["text"])).strip()
+    if not text and st["headings"]:
+        # Heading-only page: body-text exclusion must not yield
+        # empty page text (named-residual fix8).
+        text = " ".join(st["headings"])
     if st["any_password"]:
         for f in st["forms"]: f["has_password"] = True
     clean_url = _clean_href(url, url) or ""
@@ -22882,6 +22896,42 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
             tab["scroll"] // 7:tab["scroll"] // 7 + 2400]
         return save(page, "scroll %dpx (fetch view offset)" %
                     tab["scroll"])
+    if action == "wait":
+        # Fetch engine: no JS to wait on; honest text-presence wait
+        # over the parsed page (re-fetch once if absent + url known).
+        needle = str(text or kw.get("selector") or "").strip()
+        hay = " ".join([str(last.get("title", "")),
+                        str(last.get("text", "")),
+                        " ".join(last.get("headings") or [])])
+        found = bool(needle) and needle.lower() in hay.lower()
+        if needle and not found and tab["stack"]:
+            page = load(tab["stack"][tab["idx"]], push=False)
+            hay = " ".join([str(page.get("title", "")),
+                            str(page.get("text", "")),
+                            " ".join(page.get("headings") or [])])
+            return save(page, "wait " + needle,
+                        extra={"found": needle.lower() in hay.lower(),
+                               "waited_for": needle})
+        return save(last or None, "wait " + needle,
+                    extra={"found": found, "waited_for": needle})
+    if action == "download":
+        link = _find_label(last.get("links") or [], text or selector)
+        target = (link or {}).get("url") or url
+        if not target:
+            raise ValueError("no download link matches %r"
+                             % (text or selector))
+        target = _browser_guard(target)
+        cookies = _cookies_for(prof, target)
+        final, raw, jar, status = _browser_fetch(target, cookies)
+        raw_b = raw.encode() if isinstance(raw, str) else bytes(raw)
+        if len(raw_b) > 2_000_000:
+            raise ValueError("download over ~2MB stays out of the card")
+        fname = (urllib.parse.urlsplit(final).path.rsplit("/", 1)[-1]
+                 or "download")[:120]
+        return save(last or None, "download " + fname,
+                    extra={"download": {
+                        "filename": fname, "bytes": len(raw_b),
+                        "data_b64": base64.b64encode(raw_b).decode()}})
     if action == "screenshot":
         return save(last or None,
                     "structure snapshot (no Chrome — not a pixel shot)")
@@ -23641,8 +23691,12 @@ def browser_status():
             "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
-                            else ["navigate", "follow", "forms", "history",
-                                  "watch"],
+                            else ["navigate", "follow", "click", "type",
+                                  "press", "scroll", "back", "forward",
+                                  "reload", "tabs", "screenshot",
+                                  "extract", "forms", "history",
+                                  "watch", "download", "wait", "confirm-gate",
+                                  "captcha-handoff", "receipts"],
             "provision": ({"state": "ready",
                            "detail": os.path.basename(binary)}
                           if binary else dict(_BROWSER_PROVISION)),
