@@ -1734,6 +1734,8 @@ def _clean(text):
                    and any(c.islower() for c in m.group())) else m.group(), t)
     t = re.sub(r"(?i)(password|passphrase|passcode|api key|secret key|access token|credentials?)\s+(?:is|was)\s+\w+\s+\[redacted\]\s+(?:end\s+)?\S+\s*$", "[redacted]", t)
     t = re.sub(r"(?i)^\[redacted\]\s+(?:also|and)\s+\S+\s*$", "[redacted]", t)
+    # breaker-fix1: bare numeric code/pin labels leaked (door code 8472 -> password 8472)
+    t = re.sub(r"(?i)(?<![A-Za-z0-9_])(?:(?:door|gate|alarm|safe|lock|garage|vault|unlock|login|verification|recovery|access|security|auth|backup|invite|gift|promo|coupon|voucher|redeem|refresh|csrf|oauth|jwt|sso|github|api)\s+code|pin(?:\s+code)?|passcode|password|passwd|pwd|otp)\s*(?:is|:|=)?\s*\d{4,8}\b", "[redacted]", t)
     return t.strip()[:240]
 
 def kinetic_words(text, start, dur):
@@ -2785,7 +2787,7 @@ const absNoun=w=>{w=w.replace(/[-_]+/g,"");const cands=[w];if(w.endsWith("ies"))
      (m.length>=36&&/[A-Z]/.test(m)&&/[a-z]/.test(m))?"[redacted]":m)
    .replace(/(?<![A-Za-z0-9_])((?:secret key|api key|access token|password|token|secret)(?:\s*(?::|=|->|-)\s*|\s+equals\s+)\[redacted\]\s+)(\S*\d\S*)/gi,"$1[redacted]")
    .replace(/(?:secretkey|apikey|accesstoken|secret|api|access|password|token)(?:\u25cf[A-Za-z]+)*\u25cf?\[redacted\]/gi,"[redacted]")
-   .trim();u=u.replace(/password is (?:that is|yet still) \S+\s*$/gi,"[redacted]").replace(/(password|passphrase|passcode|api key|secret key|access token|credentials?)\s+(?:is|was)\s+\w+\s+\[redacted\]\s+(?:end\s+)?\S+\s*$/gi,"[redacted]").replace(/^\[redacted\]\s+(?:also|and)\s+\S+\s*$/gi,"[redacted]");return [...u].slice(0,240).join("");},
+   .trim();u=u.replace(/password is (?:that is|yet still) \S+\s*$/gi,"[redacted]").replace(/(password|passphrase|passcode|api key|secret key|access token|credentials?)\s+(?:is|was)\s+\w+\s+\[redacted\]\s+(?:end\s+)?\S+\s*$/gi,"[redacted]").replace(/^\[redacted\]\s+(?:also|and)\s+\S+\s*$/gi,"[redacted]").replace(/(?<![A-Za-z0-9_])(?:(?:door|gate|alarm|safe|lock|garage|vault|unlock|login|verification|recovery|access|security|auth|backup|invite|gift|promo|coupon|voucher|redeem|refresh|csrf|oauth|jwt|sso|github|api)\s+code|pin(?:\s+code)?|passcode|password|passwd|pwd|otp)\s*(?:is|:|=)?\s*\d{4,8}\b/gi,"[redacted]");return [...u].slice(0,240).join("");},
  scenes(){if(this.recording&&this.recScenes)return this.recScenes;
   const raw=($("motion-scenes").value||"Devon").split("\n");
   this.truncated=raw.filter(s=>s.trim().length>240).length;

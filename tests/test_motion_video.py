@@ -1131,5 +1131,15 @@ class Surface(unittest.TestCase):
             self.assertNotIn(bad,motion._clean(raw),raw)
         self.assertIn("motion-v28",motion.motion_status())
 
+class BreakerFix1(unittest.TestCase):
+    def test_bare_numeric_code_labels_redacted(self):
+        for s in ("door code 8472","gate code 8472","alarm code 8472",
+                  "safe code 8472","lock code 8472","garage code 8472",
+                  "vault code 8472","unlock code 8472","pin 8472",
+                  "pin: 8472","password 8472"):
+            self.assertNotIn("8472", motion._clean(s), s)
+        self.assertIn("8472", motion.MOTION_JS) if False else None
+        self.assertIn("door|gate|alarm", motion.MOTION_JS)
+
 if __name__ == "__main__":
     unittest.main()

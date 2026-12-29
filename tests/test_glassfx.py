@@ -199,3 +199,17 @@ class GlassfxV3Wired(unittest.TestCase):
         r = g.glass_surface(tint=(0, 0, 0), backdrop_rgb=(255, 0, 255),
                             text_rgb=(0, 0, 0), alpha=0.18, saturation=0.5)
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
+
+class BreakerFix1(unittest.TestCase):
+    def test_pin_code_seed_key_labels_refused(self):
+        for s in ("pin: 8472","my pin is 8472","login code 847291",
+                  "door code 8472","gate code is 847291",
+                  "verification code 847291","2fa code 847291",
+                  "recovery code hunter2x","seed: hunter2x",
+                  "wifi key hunter2x","network key hunter2x",
+                  "psk: hunter2x","cookie: hunter2x",
+                  "authorization: hunter2x","pass_word hunter2x"):
+            self.assertFalse(g.split_text_plan(s)["ok"], s)
+        for s in ("Secret Santa party","password policy","tokens",
+                  "Score: 3-2 final","Hello world"):
+            self.assertTrue(g.split_text_plan(s)["ok"], s)

@@ -821,6 +821,9 @@ def _label_ok(label, max_len=1000):
             return False, "html-shaped-label"
         if _EXTRA_SECRET.search(t) or _EXTRA_SECRET.search(label):
             return False, "secret-shaped-label"
+        # breaker-fix1: pin/code/seed/key/cookie secret labels leaked
+        if re.search(r"(?i)(?<![A-Za-z0-9_])(?:(?:door|gate|alarm|safe|lock|garage|vault|unlock|login|verification|recovery|access|security|auth|backup|2fa|mfa|totp|otp)\s+code|pin(?:\s+code)?|pass[_\-]word|seed|psk|cookie|authorization|(?:wifi|network|shared|pre-shared|symmetric|license|activation|product|serial|deploy|access|auth|security|hardware|private|secret|api|ssh|signing|encryption|master|recovery)\s+key)\s*(?:is|:|=)?\s*\S+", t):
+            return False, "secret-shaped-label"
         if re.search(r"(?i)\b(password|passwd|secret|token|seed phrase|"
                      r"api key)\s*[:=]\s*(must|should|help|reset|policy|"
                      r"usage|manager|field|required|strength|guide|safety|"
