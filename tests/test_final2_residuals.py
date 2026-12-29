@@ -171,29 +171,29 @@ class BrainLadder(unittest.TestCase):
         self.assertEqual(reply, "small hi")
         models = [c["model"] for c in self.calls]
         self.assertEqual(models[0], app.BRAIN_MODEL)
-        self.assertIn("openai/gpt-oss-20b", models)
-        small = self.calls[models.index("openai/gpt-oss-20b")]
+        self.assertIn("qwen/qwen3.8-27b", models)
+        small = self.calls[models.index("qwen/qwen3.8-27b")]
         self.assertLessEqual(small["max_tokens"], 2400)
         # TPD-exhausted model is cooled down: next call skips it.
         self.calls.clear()
         app.groq_chat(self._me(), "again", max_tokens=800)
         self.assertNotIn(app.BRAIN_MODEL,
                          [c["model"] for c in self.calls])
-    def test_llama_rung_drops_reasoning_effort_and_fits_tokens(self):
+    def test_qwen_rung_low_effort_and_token_fit(self):
         def post(gw, payload):
             self.calls.append(dict(payload))
-            if not payload["model"].startswith("llama"):
+            if not payload["model"].startswith("qwen"):
                 raise _http429("tokens per day (TPD) exhausted")
-            return {"choices": [{"message": {"content": "llama hi"}}],
+            return {"choices": [{"message": {"content": "qwen hi"}}],
                     "usage": {}}
         app._groq_post = post
         reply = app.groq_chat(self._me(), "x" * 40000, max_tokens=2400)
-        self.assertEqual(reply, "llama hi")
-        llama = [c for c in self.calls
-                 if c["model"].startswith("llama")][0]
-        self.assertNotIn("reasoning_effort", llama)
+        self.assertEqual(reply, "qwen hi")
+        qwen = [c for c in self.calls
+                if c["model"].startswith("qwen")][0]
+        self.assertEqual(qwen.get("reasoning_effort"), "low")
         # token fit: prompt estimate + max_tokens stays in TPM window
-        self.assertLessEqual(llama["max_tokens"], 1600)
+        self.assertLessEqual(qwen["max_tokens"], 1600)
     def test_gemini_env_key_after_groq_ladder_exhausted(self):
         os.environ["GEMINI_API_KEY"] = "AIza-test-key"
         def post(gw, payload):
@@ -239,7 +239,7 @@ class BrainLadder(unittest.TestCase):
         app._byok_http = http
         reply = app.groq_chat(me, "synthesize", max_tokens=2400)
         self.assertEqual(reply, "byok small")
-        self.assertIn("openai/gpt-oss-20b",
+        self.assertIn("qwen/qwen3.8-27b",
                       [c["model"] for c in self.calls])
 
     def test_all_rungs_tpm_waits_out_window_then_answers(self):

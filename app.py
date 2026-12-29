@@ -1164,14 +1164,15 @@ def _thinking_render(plan_lines, decisions, model_summary,
 # exists. A TPD-exhausted model cools down (retry-after honoured) so
 # research repair attempts don't re-burn calls on a dead pool.
 _MODEL_COOLDOWN = {}   # model -> epoch until which it is skipped
+# Live-verified 2026-12-28: llama-3.3-70b/llama-3.1-8b are retired
+# on free/developer Groq (404); current pools are gpt-oss-120b,
+# qwen3.8-27b, gpt-oss-20b (each 8K TPM / 200K TPD free).
 _GROQ_TPM = {"openai/gpt-oss-120b": 8000, "openai/gpt-oss-20b": 8000,
-             "llama-3.3-70b-versatile": 12000,
-             "llama-3.1-8b-instant": 6000}
+             "qwen/qwen3.8-27b": 8000}
 def _groq_models():
     raw = os.environ.get("DEVON_MODEL_LADDER", "")
     models = [m.strip() for m in raw.split(",") if m.strip()] or [
-        BRAIN_MODEL, "openai/gpt-oss-20b",
-        "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+        BRAIN_MODEL, "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
     out = []
     for m in models:
         if m not in out:
@@ -1302,6 +1303,7 @@ def groq_chat(me, msg, max_tokens=800):
     # while gpt-oss-20b / llama pools still answer (live 6421ddf).
     d = None
     used_model = ""
+    used_effort = _effort
     _tpm_wait = 0.0
     for _pass in range(2):
         for model in _groq_models():
@@ -1318,6 +1320,7 @@ def groq_chat(me, msg, max_tokens=800):
                     # token budget for the report itself, not thinking.
                     payload["reasoning_effort"] = (
                         _effort if model == BRAIN_MODEL else "low")
+                    used_effort = payload["reasoning_effort"]
                 try:
                     d = _groq_post(gw, payload)
                     used_model, max_tokens = model, mt
@@ -1387,13 +1390,13 @@ def groq_chat(me, msg, max_tokens=800):
     _reason = str(_msg.get("reasoning") or
                   _msg.get("reasoning_content") or "").strip()
     _trace_local.last_model = {
-        "model": used_model, "effort": _effort,
+        "model": used_model, "effort": used_effort,
         "usage": {k: _usage.get(k) for k in
                   ("prompt_tokens", "completion_tokens", "total_tokens")
                   if _usage.get(k) is not None},
         "reasoning_summary": _reason[:600]}
     _trace_event("model", f"groq {used_model}",
-                 f"reasoning_effort={_effort}, max_tokens={max_tokens}"
+                 f"reasoning_effort={used_effort}, max_tokens={max_tokens}"
                  + (f", tokens={_usage.get('total_tokens')}"
                     if _usage.get("total_tokens") else "")
                  + (("; ladder: " + ", ".join(attempts)[:160])
@@ -1493,9 +1496,8 @@ def _byok_call(me, prov, messages, max_tokens):
     # errors fail fast to the next key.
     _variants = [model]
     if prov == "groq":
-        _variants += [m for m in ("openai/gpt-oss-20b",
-                                  "llama-3.3-70b-versatile",
-                                  "llama-3.1-8b-instant")
+        _variants += [m for m in ("qwen/qwen3.8-27b",
+                                  "openai/gpt-oss-20b")
                       if m != model]
     elif prov == "gemini" and model != "gemini-2.5-flash-lite":
         _variants.append("gemini-2.5-flash-lite")
@@ -7006,17 +7008,17 @@ def _research_prompt(topic, sources, repair_reasons=None,
         + "\n\n---\n\n".join(pack)
         + "\n\nWrite the report in markdown, exactly this shape:\n"
         "# <document title, not the question>\n\n"
-        "## Executive summary\n<3-5 sentences: the answer first, cited>\n\n"
+        "## Executive summary\n<3-5 sentences: the answer first, each sentence ending with its [S#] citation>\n\n"
         "## Findings\n<4-7 bullets, each a synthesized finding with "
-        "citations, strongest first>\n\n"
+        "ending with [S#] citations, strongest first>\n\n"
         "## Evidence\n<2-4 short paragraphs walking the key evidence, "
-        "who says what, how strong it is, cited>\n\n"
+        "who says what, how strong it is, every paragraph cited [S#]>\n\n"
         "## Disagreements\n<where sources conflict or tension exists, "
-        "cited; if none, say so and why that itself matters>\n\n"
+        "cited [S#]; if none, say so and why that itself matters, cited [S#]>\n\n"
         "## Gaps\n<what the evidence does not establish, cited where "
-        "relevant>\n\n"
+        "relevant, cited [S#]>\n\n"
         "## Implications\n<so what: decisions, risks, next moves for "
-        "the reader, grounded in findings>\n\n"
+        "the reader, grounded in findings and cited [S#]>\n\n"
         "## Follow-up questions\n<3 sharp questions worth researching "
         "next, as bullets ending in ?>\n\n"
         "## Sources\n<one line per source used: - [S#] Title — URL>\n\n"
