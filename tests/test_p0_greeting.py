@@ -875,6 +875,8 @@ class Greeting20(unittest.TestCase):
 
 class Breaker20(unittest.TestCase):
     def test_breaker20(self):
+        g=vars(app)
+        def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in lamu","Africa/Nairobi"),("time in nbo","Africa/Nairobi"),
                     ("time in são paulo","America/Sao_Paulo"),("time in lamu and wajir","Africa/Nairobi")]:
             self.assertIn(z,T(q),q)

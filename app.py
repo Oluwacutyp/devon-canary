@@ -5740,7 +5740,7 @@ def _time_reply(me,tz,low,_depth=0):
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
-            if _z and _z in _seen: continue
+            if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
             _keep.append(_s)
         _r="; ".join(_keep)
@@ -5784,6 +5784,24 @@ def _facts17(me):
                 if z: out["timezone"]=z
     except Exception: pass
     return out
+
+
+# fix16 greeting/tz residual repair: greeting20 AMBIG20 swept single-zone
+# countries into ambiguous, and abbrev-canonical CORE/city entries hijacked
+# abbrev-truth labels (pst/pyt/aest/npt) and ambiguous abbrevs (ist).
+_FIX16_COUNTRIES={"algeria":"Africa/Algiers","angola":"Africa/Luanda","benin":"Africa/Porto-Novo","botswana":"Africa/Gaborone","burundi":"Africa/Bujumbura","cameroon":"Africa/Douala","chad":"Africa/Ndjamena","comoros":"Indian/Comoro","congo":"Africa/Brazzaville","djibouti":"Africa/Djibouti","egypt":"Africa/Cairo","eritrea":"Africa/Asmara","eswatini":"Africa/Mbabane","ethiopia":"Africa/Addis_Ababa","gabon":"Africa/Libreville","gambia":"Africa/Banjul","ghana":"Africa/Accra","guinea":"Africa/Conakry","jordan":"Asia/Amman","kenya":"Africa/Nairobi","lesotho":"Africa/Maseru","liberia":"Africa/Monrovia","libya":"Africa/Tripoli","madagascar":"Indian/Antananarivo","malawi":"Africa/Blantyre","mali":"Africa/Bamako","mauritius":"Indian/Mauritius","morocco":"Africa/Casablanca","mozambique":"Africa/Maputo","namibia":"Africa/Windhoek","niger":"Africa/Niamey","nigeria":"Africa/Lagos","rwanda":"Africa/Kigali","senegal":"Africa/Dakar","seychelles":"Indian/Mahe","somalia":"Africa/Mogadishu","sudan":"Africa/Khartoum","tanzania":"Africa/Dar_es_Salaam","togo":"Africa/Lome","tunisia":"Africa/Tunis","uganda":"Africa/Kampala","zambia":"Africa/Lusaka","zimbabwe":"Africa/Harare"}
+for _k,_v in _FIX16_COUNTRIES.items():
+    _AMBIG20.discard(_k); _AMBIG_PLACES.pop(_k,None); _TIME_CITIES[_k]=_v
+for _k in list(_TZ_ABBREV)+list(_TZ_AMBIG):
+    if _k=="samara": continue
+    _TIME_CITIES.pop(_k,None); _CORE20.pop("time in "+_k,None)
+_valid_tz_fix16=_valid_tz
+def _valid_tz(tz):
+    if isinstance(tz,str):
+        _k16=re.sub(r"\s+"," ",tz.strip().lower()).strip()
+        if _k16=="cet": return "CET"
+        if _k16=="newcastle": return ""
+    return _valid_tz_fix16(tz)
 
 def _sunset_key(home_key=None):
     # Identity for rename/restore-proof markers: the persisted
