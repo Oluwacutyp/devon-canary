@@ -189,7 +189,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdefgh1234",motion._clean(raw),raw)
         self.assertEqual(motion._clean("hello\u25cfworld1"),"hello\u25cfworld1")
         self.assertEqual(motion._clean("SECRETARY launch"),"SECRETARY launch")
-        self.assertIn("motion-v8",motion.motion_status())
+        self.assertIn("motion-v9",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -296,7 +296,7 @@ class Surface(unittest.TestCase):
                        "lastCaption","caption shrunk","decorative circles",
                        "g.clip()","planFont"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v8",motion.motion_status())
+        self.assertIn("motion-v9",motion.motion_status())
 
     def test_promptz5_fallback_and_false_positives(self):
         # legit captions preserved
@@ -317,7 +317,7 @@ class Surface(unittest.TestCase):
         self.assertEqual(motion._clean("&notit; done"),"\u00acit; done")
         for marker in ["ENT_RAW","ENT_LEGACY","spaceEnclosed","parseInt(e[0],36)"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v8",motion.motion_status())
+        self.assertIn("motion-v9",motion.motion_status())
 
     def test_promptz6_sauce_flags_token_prose(self):
         # prose compounds / flags / token prose preserved
@@ -362,7 +362,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("gratitude",out,raw)
         for marker in ["regional-indicator flags preserved","apikey"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v8",motion.motion_status())
+        self.assertIn("motion-v9",motion.motion_status())
 
     def test_promptz7_access_compound_abstract(self):
         for raw in ["access\u25cftoken\u25cfeconomy",
@@ -398,7 +398,46 @@ class Surface(unittest.TestCase):
                     "secret is warmth"]:
             self.assertEqual(motion._clean(raw),raw,raw)
         self.assertIn("tailOk",motion.MOTION_JS)
-        self.assertIn("motion-v8",motion.motion_status())
+        self.assertIn("motion-v9",motion.motion_status())
+
+    def test_promptz8_stem_known_abstract(self):
+        for raw in ["token is belongingness","token is fluffiness",
+                    "secret is snazziness","token is serendipity",
+                    "token is solace","token is reverie","token is epiphany",
+                    "token is catharsis","token is childhood",
+                    "token is effectiveness","token is sensitivity",
+                    "token is beautiful","token is dangerous",
+                    "token is creative","token is readable",
+                    "token is visible","token is childish",
+                    "token is dreamlike","token is praiseworthy",
+                    "token is peacefulness","token is readability",
+                    "token is childishness","token is trustworthiness",
+                    "access\u25cftoken\u25cfeconomy","secret\u25cfserenity",
+                    "token is tenderness","secret is democracy",
+                    "token is awful","token is stable","token is irish",
+                    "token is isolation","token is washable",
+                    "token is sorrowful","token is expanding",
+                    "secret\u25cfdreamlike","secret\u25cfjoyful",
+                    "access\u25cftoken\u25cfreadable",
+                    "secret\u25cfsauce\u25cfnight"]:
+            self.assertEqual(motion._clean(raw),raw,raw)
+        for raw in ["token is zorblaxness","secret is quiverness",
+                    "token is blorptitude","token is zorblaxful",
+                    "token is blorpous","token is quiverable",
+                    "access\u25cftoken\u25cfzorblaxness",
+                    "secret\u25cfzorblaxness","token is zorblaxlike",
+                    "token is blorpworthy","secret is quiverhood",
+                    "token is zorblaxism","password is serenity",
+                    "token: serenity","token is butterfly",
+                    "access\u25cftoken\u25cfkindzorblax",
+                    "secret\u25cfkindzorblax",
+                    "secret\u25cfsauce\u25cfzorblaxness",
+                    "secret\u25cfsauce\u25cfblorpful"]:
+            out=motion._clean(raw)
+            for bad in ["zorblax","quiver","blorp","serenity","butterfly"]:
+                self.assertNotIn(bad,out,raw)
+        self.assertIn("stemKnown",motion.MOTION_JS)
+        self.assertIn("motion-v9",motion.motion_status())
 
 if __name__ == "__main__":
     unittest.main()
