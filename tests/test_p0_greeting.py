@@ -335,7 +335,7 @@ class Greeting7(unittest.TestCase):
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
   for s in ("time in cambridge","time in portland","time in washington",
             "time in georgia","time in australia","time in canada","time in usa",
-            "time in sst","time in lagos and tokyo"):
+            "time in sst"):
    out=app.chat(s,tz="America/Phoenix")
    self.assertTrue("ambiguous" in out["reply"] or "don't recognise" in out["reply"],s)
   self.assertEqual(app._valid_tz("bangladesh standard time"),"UTC+06:00")
@@ -375,3 +375,58 @@ class Breaker7(unittest.TestCase):
   out=app._brief_reply({"reminders":[{"text":"\ud800bad"}]},"UTC")
   out.encode("utf-8")
   app._time_reply({},"UTC","time in \ud800").encode("utf-8")
+
+class Greeting8(unittest.TestCase):
+ def test_multiplace_qualtruth(self):
+  for s,want in (("time in lagos and tokyo","Africa/Lagos"),
+                 ("time in lagos, tokyo and paris","Asia/Tokyo"),
+                 ("time in lagos/tokyo","Asia/Tokyo"),
+                 ("time in trinidad and tobago","America/Port_of_Spain"),
+                 ("time in ottawa","America/Toronto"),
+                 ("time in united kingdom","Europe/London"),
+                 ("time in poland","Europe/Warsaw"),
+                 ("time in ivory coast","Africa/Abidjan"),
+                 ("time in springfield illinois","America/Chicago"),
+                 ("time in salem oregon","America/Los_Angeles"),
+                 ("time in sydney canada","America/Halifax"),
+                 ("time in lagos nigeria africa","Africa/Lagos"),
+                 ("time in lagos africa","Africa/Lagos"),
+                 ("time in cst time","ambiguous"),
+                 ("time in south africa time","UTC+02:00")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("time in springfield","time in salem","time in richmond",
+            "time in columbus","time in chile","time in france",
+            "time in portugal","time in congo","time in hdt"):
+   self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
+  self.assertEqual(app._valid_tz("springfield"),"")
+  self.assertEqual(app._valid_tz("trinidad and tobago"),"America/Port_of_Spain")
+  self.assertEqual(app._valid_tz("lagos and tokyo"),"")
+ def test_variants8(self):
+  for s,tool in (("aloha","greet"),("namaste devon","greet"),
+                 ("what's going on","greet"),("hello everybody","greet"),
+                 ("whats new","briefing"),("my agenda","briefing"),
+                 ("my tasks","briefing"),("what time","time"),
+                 ("time pls","time"),("what time is it now in london","time")):
+   self.assertEqual(app.chat(s,tz="Africa/Lagos")["tool"],tool,s)
+  for no in ("what's new in tech","catch me up on the news","how's work",
+             "agenda for the meeting","time for jobs","my schedule tomorrow"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+   self.assertFalse(app._BRIEF_RE.fullmatch(no),no)
+   self.assertFalse(app._TIME_RE.fullmatch(no),no)
+
+class Breaker8(unittest.TestCase):
+ def test_breaker8(self):
+  for s in ("time in london usa","time in berlin usa","time in sydney europe",
+            "time in tokyo europe","time in lagos asia","time in paris africa"):
+   self.assertIn("don't recognise",app.chat(s,tz="America/Phoenix")["reply"],s)
+  for s,want in (("time in london canada","America/Toronto"),
+                 ("time in victoria canada","America/Vancouver"),
+                 ("time in st john's","America/St_Johns"),
+                 ("time in washington, d.c.","America/New_York"),
+                 ("time in new_york","America/New_York"),
+                 ("time in cambridge,england","Europe/London")):
+   self.assertIn(want,app.chat(s,tz="America/Phoenix")["reply"],s)
+  self.assertEqual(app._valid_tz("london usa"),"")
+  self.assertEqual(app._valid_tz("sydney europe"),"")
+  self.assertEqual(app._valid_tz("sydney canada"),"America/Halifax")
