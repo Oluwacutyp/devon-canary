@@ -1164,6 +1164,18 @@ def groq_chat(me, msg, max_tokens=800):
               f"Reply in language code {ident.get('language') or 'en'} unless the user writes another language; use {ident.get('currency') or 'their currency'} for money, {(me.get('settings') or {}).get('units','metric')} units, {(me.get('settings') or {}).get('style','balanced')} reply style, and their country/state/city context. "
               f"about this user: identity={json.dumps(ident)} "
               f"facts={json.dumps(facts)} open_tasks={json.dumps(tasks)}")
+    # Agent Skills progressive disclosure + per-user context file:
+    # only the matched skill body loads, never the whole catalog.
+    try:
+        _matched = skill_match(me, msg)
+        if _matched:
+            system += (" Loaded skill " + _matched[0]["name"] + ": "
+                       + _matched[0]["body"][:1200])
+        _ctx = (_toolkit(me).get("context") or "").strip()
+        if _ctx and not _secret_shaped(_ctx):
+            system += " User context file: " + _ctx[:1200]
+    except Exception:
+        pass
     history = [{"role": r, "content": clean_reply(c) if r == "assistant" else c}
                for turn in me.get("chat", [])[-6:]
                for r, c in (("user", turn.get("you", "")),
@@ -1638,7 +1650,7 @@ def _blank():
             "settings":{"theme":"aurora","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
-            "born":"","judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
+            "born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
                         r"|gsk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{20,}|dvk_[A-Za-z0-9_-]{16,}"
@@ -11958,6 +11970,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         reply, tool = media_out; m = None
     elif (game_out := _game_command(me, msg, low)) is not None:
         reply, tool = game_out; m = None
+    elif (toolkit_out := _toolkit_chat(me, msg, low)) is not None:
+        reply, tool = toolkit_out; m = None
     elif (m := re.match(r"what(?:'s| is) my (.+?)\??$", low)) and _fact_list(me):
         qwords=[w for w in re.findall(r"[a-z0-9]+",m.group(1)) if len(w)>2]
         hits=[r["text"] for r in map(_fact_row,_fact_list(me))
@@ -12828,7 +12842,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"toolkit":toolkit_surface(me),"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id="", since=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -13466,13 +13480,16 @@ def _browser_guard(url):
     return str(url)
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
+_browser_net = threading.local()  # DevTools-style network receipts
 def _browser_fetch(url, cookies=None, data=None):
     """Fetch with manual redirects (SSRF re-checked every hop), cookie
     jar in/out. Returns (final_url, html, set_cookies, status)."""
     url = _browser_guard(url)
     jar = dict(cookies or {})
     jar_host = urllib.parse.urlsplit(url).hostname
+    _browser_net.log = []
     for _hop in range(6):
+        _t0 = time.time()
         headers = {"User-Agent": "DevonBrowser/1.0 (+personal agent)",
                    "Accept": "text/html,application/xhtml+xml"}
         # Cookies are host-scoped: a redirect to another host must not
@@ -13498,6 +13515,11 @@ def _browser_fetch(url, cookies=None, data=None):
             if "=" in pair:
                 k, v = pair.split("=", 1)
                 jar[k.strip()] = v.strip()[:300]
+        _browser_net.log.append({
+            "url": url[:500], "status": status,
+            "ms": round((time.time() - _t0) * 1000),
+            "bytes": len(raw.encode("utf-8", "replace")),
+            "content_type": (hdrs.get("Content-Type") or "")[:80]})
         loc = hdrs.get("Location")
         if status in (301, 302, 303, 307, 308) and loc:
             url = _browser_guard(urllib.parse.urljoin(url, loc))
@@ -13547,8 +13569,18 @@ def _parse_page(url, raw):
                       "has_password": any(f["type"] == "password"
                                           for f in fields)})
         if len(forms) >= 8: break
-    return {"url": url, "title": title[:160] or url, "headings": heads,
+    page = {"url": url, "title": title[:160] or url, "headings": heads,
             "text": _page_text(raw)[:6000], "links": links, "forms": forms}
+    # DevTools-MCP shapes (helpers defined in the toolkit lane below;
+    # resolved at call time). Console is honest: the fetch engine has
+    # no JS runtime, CDP lane captures real console messages.
+    page["snapshot"] = _page_snapshot(url, raw, page)
+    page["audit"] = _page_audit(url, raw, page)
+    page["console"] = {"messages": [],
+                       "note": "no JS engine in fetch browser — "
+                               "console capture rides the CDP lane; "
+                               "structure issues are in audit"}
+    return page
 def _snapshot_svg(page):
     import html as _html
     esc = lambda s: _html.escape(str(s)[:110])
@@ -13575,7 +13607,7 @@ def _browser_profile(me):
     prof.setdefault("cookies", {}); prof.setdefault("history", [])
     return prof
 def browser_action(action, session="", owner_key="", url="", form=0,
-                   fields=None):
+                   fields=None, text=""):
     scope, _o = scope_of(session, owner_key)
     action = str(action or "").lower()
     with _home_lock:
@@ -13590,18 +13622,70 @@ def browser_action(action, session="", owner_key="", url="", form=0,
             me["browser"] = {"cookies": {}, "history": [], "last": None}
             save_home(home)
         return {"ok": True, "cleared": True}
+    # DevTools-MCP read tools over the last opened page.
+    if action in ("snapshot", "network", "console", "performance",
+                  "audit", "wait_for", "list_pages"):
+        if action == "list_pages":
+            return {"ok": True, "pages": prof["history"][-10:],
+                    "selected": (last or {}).get("url", "")}
+        if not last:
+            raise ValueError("no page open yet (Fix: open a URL first, "
+                             "then " + action + ")")
+        if action == "snapshot":
+            return {"ok": True, "snapshot": last.get("snapshot") or {}}
+        if action == "network":
+            return {"ok": True,
+                    "network": last.get("network") or []}
+        if action == "console":
+            return {"ok": True, "console": last.get("console") or {}}
+        if action == "performance":
+            return {"ok": True,
+                    "performance": last.get("performance") or {}}
+        if action == "audit":
+            return {"ok": True, "audit": last.get("audit") or {}}
+        if action == "wait_for":
+            needle = str(text or url or "").strip()
+            if not needle:
+                raise ValueError("wait_for needs text (Fix: pass "
+                                 "text='the words you expect')")
+            hay = (last.get("title", "") + "\n" + last.get("text", ""))
+            found = needle.lower() in hay.lower()
+            near = [h for h in last.get("headings", [])
+                    if any(w in h.lower()
+                           for w in needle.lower().split() if len(w) > 3)]
+            return {"ok": True, "found": found, "text": needle,
+                    "url": last.get("url", ""),
+                    "fix": ("" if found else
+                            "text not on page — headings present: "
+                            + ("; ".join(near or
+                                         last.get("headings", [])[:4])
+                               or "none")
+                            + ". Fix: snapshot first, act on uids, "
+                              "then wait_for the result text")}
     data = None
-    if action == "submit":
+    if action in ("submit", "fill_form"):
         if not last or not last.get("forms"):
-            raise ValueError("open a page with a form first")
+            raise ValueError("open a page with a form first (Fix: open, "
+                             "snapshot to get field uids, then fill_form)")
+        fields = dict(fields or {})
+        # fill_form by snapshot uid -> field name + form index
+        uid_map = {e["uid"]: e for e in
+                   (last.get("snapshot") or {}).get("elements", [])
+                   if e.get("field")}
+        if any(k in uid_map for k in fields):
+            form = next(uid_map[k].get("form", 0) for k in fields
+                        if k in uid_map)
+            fields = {uid_map[k]["field"]: v for k, v in fields.items()
+                      if k in uid_map}
         idx = int(form or 0)
         if not (0 <= idx < len(last["forms"])):
-            raise ValueError("no form there")
+            raise ValueError("no form there (Fix: snapshot lists forms "
+                             "and field uids)")
         f = last["forms"][idx]
         if f["has_password"]:
             raise ValueError("Devon's browser refuses password forms — "
                              "she never types your credentials")
-        vals = {k: str(v)[:300] for k, v in (fields or {}).items()
+        vals = {k: str(v)[:300] for k, v in fields.items()
                 if k in {x["name"] for x in f["fields"]}}
         if f["method"] == "post":
             url = f["action"]
@@ -13609,22 +13693,36 @@ def browser_action(action, session="", owner_key="", url="", form=0,
         else:
             url = f["action"] + ("&" if "?" in f["action"] else "?") + \
                 urllib.parse.urlencode(vals)
-    elif action in ("open", "follow"):
+    elif action in ("open", "follow", "navigate_page", "new_page"):
         url = _browser_guard(url)
     else:
-        raise ValueError("unknown browser action")
+        raise ValueError("unknown browser action " + action +
+                         " (Fix: open|snapshot|wait_for|fill_form|"
+                         "network|console|performance|audit|history|"
+                         "clear)")
+    _t0 = time.time()
+    _browser_net.log = []
     final, raw, jar, status = _browser_fetch(url, cookies, data)
     page = _parse_page(final, raw)
     page["status"] = status
     page["snapshot_svg"] = _snapshot_svg(page)
+    net = list(getattr(_browser_net, "log", []) or [])
+    page["network"] = net
+    page["performance"] = {
+        "total_ms": round((time.time() - _t0) * 1000),
+        "hops": len(net), "bytes": sum(n.get("bytes", 0) for n in net),
+        "summary": f"{status} in {round((time.time() - _t0) * 1000)}ms, "
+                   f"{len(net)} hop(s)"}
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
         prof = _browser_profile(me)
-        prof["cookies"] = {k: v for k, v in jar.items()} 
+        prof["cookies"] = {k: v for k, v in jar.items()}
         prof["history"] = (prof["history"] + [
             {"url": final, "title": page["title"], "t": _stamp()}])[-50:]
-        prof["last"] = {k: page[k] for k in
-                        ("url", "title", "headings", "text", "links", "forms")}
+        prof["last"] = {k: page.get(k) for k in
+                        ("url", "title", "headings", "text", "links",
+                         "forms", "snapshot", "audit", "console",
+                         "network", "performance")}
         _save_artifact(me, "Browser: " + page["title"],
                        page["url"] + "\n\n" + page["text"][:4000],
                        kind="browser", summary=page["text"][:200])
@@ -14205,6 +14303,1347 @@ def _chart_command(me, msg, low):
                          "chart theme for game: cyberpunk neon stars"]),
                 "chart.hub")
     return None
+
+# --- Gemini toolkit lane (mined 2026-12-28, adapted patterns) ----------
+# Sources inspected shallow; verdicts in docs/GEMINI-TOOLKIT.md. Adapted,
+# original implementations (stdlib only): DESIGN.md tokens+lint+diff,
+# A2UI data-not-code agent surfaces, ChromeDevTools-MCP snapshot/network/
+# audit/wait_for/fill_form patterns for Devon's browser, LangExtract-style
+# span-grounded extraction, elephant-goldfish plan+verify gate, Agent
+# Skills progressive disclosure, A2A agent card + JSON-RPC tasks, ADK-style
+# workflow graphs, Workspace discovery-driven operations, AI-Edge offline
+# capability tiers + on-device vision hooks, Artemis observe-act-verify
+# device plans (queued honestly: no Android device on the Sprite),
+# Gemini-CLI context file / confirmation policy / checkpoints.
+# TimesFM is a GoldenSwing note only (docs), never a Canary forecaster.
+def toolkit_status():
+    return ("gemini-toolkit-v1-designmd-lint-diff+a2ui-data-surfaces+"
+            "devtools-snapshot-network-audit+langextract-grounded+"
+            "planverify-goldfish+skills-progressive+a2a-card-jsonrpc+"
+            "adk-workflow+discovery-ops+edge-offline-vision")
+A2UI_CATALOG_ID = "devon://a2ui/catalogs/basic/v1"
+def _toolkit(me):
+    tk = me.setdefault("toolkit", {})
+    if not isinstance(tk, dict):
+        tk = {}; me["toolkit"] = tk
+    for k, v in (("design", None), ("skills", []), ("surfaces", []),
+                 ("reviews", []), ("a2a_tasks", []), ("context", ""),
+                 ("confirm_mode", "careful"), ("checkpoints", []),
+                 ("device_plans", []), ("discovery", [])):
+        tk.setdefault(k, copy.deepcopy(v))
+    return tk
+
+# ---- DESIGN.md: tokens (machine) + rationale (human), lint, diff, CSS --
+_DESIGN_DEFAULT = {
+    "name": "Devon Aurora",
+    "colors": {"primary": "#7c3aed", "secondary": "#ec4899",
+               "tertiary": "#06b6d4", "neutral": "#f5f3ff",
+               "surface": "#ffffff", "ink": "#1e1b4b",
+               "muted": "#5b21b6"},
+    "typography": {"h1": {"fontFamily": "Inter", "fontSize": "2rem"},
+                   "body-md": {"fontFamily": "Inter", "fontSize": "1rem"},
+                   "label-caps": {"fontFamily": "Inter",
+                                  "fontSize": "0.75rem"}},
+    "rounded": {"sm": "8px", "md": "14px", "lg": "20px"},
+    "spacing": {"sm": "8px", "md": "16px", "lg": "24px"},
+    "components": {
+        "button-primary": {"backgroundColor": "{colors.primary}",
+                           "textColor": "#ffffff",
+                           "rounded": "{rounded.md}"},
+        "card": {"backgroundColor": "{colors.surface}",
+                 "textColor": "{colors.ink}", "rounded": "{rounded.lg}"}}}
+_DESIGN_PROSE = ("## Overview\nPurple aurora on a light field — never a "
+                 "black background. Tokens give exact values; this prose "
+                 "says why: warmth and proof, readable on a phone in "
+                 "daylight.\n\n## Colors\nPrimary violet carries action, "
+                 "pink is the spark, cyan is focus. Ink on neutral "
+                 "passes WCAG AA.\n")
+def _yaml_scalar(s):
+    s = s.strip().strip('"').strip("'")
+    return s
+def _parse_yaml_block(lines):
+    """Tiny YAML subset: nested maps by 2-space indent, scalar leaves,
+    inline [a, b] lists. Enough for DESIGN.md / SKILL.md front matter;
+    anything else is a named error, never a silent misread."""
+    root, stack = {}, [(-1, None)]
+    # stack entries: (indent, dict)
+    stack = [(-2, root)]
+    for raw in lines:
+        if not raw.strip() or raw.strip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        line = raw.strip()
+        if ":" not in line:
+            raise ValueError("front matter line needs 'key: value': " + line[:60])
+        key, _, val = line.partition(":")
+        key, val = key.strip(), val.strip()
+        while stack and indent <= stack[-1][0]:
+            stack.pop()
+        if not stack:
+            raise ValueError("front matter indent broken at: " + line[:60])
+        parent = stack[-1][1]
+        if val == "":
+            node = {}
+            parent[key] = node
+            stack.append((indent, node))
+        elif val.startswith("[") and val.endswith("]"):
+            parent[key] = [_yaml_scalar(x) for x in val[1:-1].split(",")
+                           if x.strip()]
+        else:
+            parent[key] = _yaml_scalar(val)
+    return root
+def _front_matter(text):
+    t = str(text or "").lstrip("\ufeff")
+    if not t.startswith("---"):
+        raise ValueError("needs YAML front matter starting with ---")
+    end = t.find("\n---", 3)
+    if end < 0:
+        raise ValueError("front matter never closes with ---")
+    head = t[3:end].strip("\n")
+    body = t[end + 4:].lstrip("\n")
+    return _parse_yaml_block(head.splitlines()), body
+def parse_design_md(text):
+    tokens, prose = _front_matter(text)
+    if not isinstance(tokens.get("colors"), dict):
+        raise ValueError("DESIGN.md needs a colors: token group")
+    return tokens, prose
+def _design_resolve(tokens, value, seen=None):
+    seen = seen or set()
+    v = str(value)
+    m = re.fullmatch(r"\{([\w.-]+)\}", v.strip())
+    if not m:
+        return v
+    path = m.group(1)
+    if path in seen:
+        raise ValueError("token reference cycle: " + path)
+    node = tokens
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            raise ValueError("broken token reference {" + path + "} — "
+                             "no such token (missing)")
+        node = node[part]
+    return _design_resolve(tokens, node, seen | {path})
+def _hex_rgb(v):
+    m = re.fullmatch(r"#([0-9a-fA-F]{6})", str(v or "").strip())
+    if not m:
+        return None
+    h = m.group(1)
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+def _contrast(a, b):
+    def lum(rgb):
+        f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+        r, g, bl = (f(c) for c in rgb)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+    la, lb = lum(a), lum(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+def lint_design(tokens):
+    findings = []
+    def add(sev, path, msg):
+        findings.append({"severity": sev, "path": path, "message": msg})
+    colors = tokens.get("colors") or {}
+    for req in ("primary", "neutral", "ink"):
+        if req not in colors:
+            add("error", "colors." + req, "required color token missing")
+    for name, val in colors.items():
+        if _hex_rgb(val) is None:
+            add("error", "colors." + name,
+                f"color {val!r} is not a #rrggbb hex value")
+    for bg in ("neutral", "surface"):
+        rgb = _hex_rgb(colors.get(bg, ""))
+        if rgb and max(rgb) < 0.08:
+            add("error", "colors." + bg,
+                "near-black background refused — Devon never ships a "
+                "black background (contrast + owner law)")
+    pairs = [("ink", "neutral"), ("ink", "surface"), ("muted", "neutral")]
+    for fg, bg in pairs:
+        a, b = _hex_rgb(colors.get(fg, "")), _hex_rgb(colors.get(bg, ""))
+        if a and b:
+            ratio = _contrast(a, b)
+            if ratio < 4.5:
+                add("error", f"colors.{fg}",
+                    f"textColor {colors[fg]} on {bg} {colors[bg]} has "
+                    f"contrast ratio {ratio:.2f}:1 — fails WCAG AA (4.5:1)")
+            else:
+                add("info", f"colors.{fg}",
+                    f"contrast {ratio:.2f}:1 on {bg} passes WCAG AA")
+    def walk(node, path):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, path + "." + k if path else k)
+        elif isinstance(node, str) and node.strip().startswith("{"):
+            try:
+                _design_resolve(tokens, node)
+            except ValueError as e:
+                add("error", path, str(e))
+    walk(tokens.get("components") or {}, "components")
+    for group in ("typography", "rounded", "spacing"):
+        if group not in tokens:
+            add("warning", group, f"no {group} tokens — agents will guess")
+    summary = {"errors": sum(1 for f in findings if f["severity"] == "error"),
+               "warnings": sum(1 for f in findings
+                               if f["severity"] == "warning"),
+               "infos": sum(1 for f in findings if f["severity"] == "info")}
+    return {"findings": findings, "summary": summary,
+            "ok": summary["errors"] == 0}
+def design_css(tokens):
+    lines = [":root{"]
+    for group in ("colors", "rounded", "spacing"):
+        for name, val in (tokens.get(group) or {}).items():
+            try:
+                v = _design_resolve(tokens, val)
+            except ValueError:
+                continue
+            prefix = {"colors": "color", "rounded": "radius",
+                      "spacing": "space"}[group]
+            lines.append(f"--{prefix}-{name}:{v};")
+    lines.append("}")
+    return "".join(lines)
+def _design_md_render(tokens, prose=""):
+    def emit(node, indent):
+        out = []
+        for k, v in node.items():
+            if isinstance(v, dict):
+                out.append(" " * indent + k + ":")
+                out += emit(v, indent + 2)
+            else:
+                out.append(" " * indent + f'{k}: "{v}"' if str(v).startswith("#")
+                           else " " * indent + f"{k}: {v}")
+        return out
+    return ("---\n" + "\n".join(emit(tokens, 0)) + "\n---\n\n"
+            + (prose or _DESIGN_PROSE))
+def design_diff(before, after):
+    out = {}
+    for group in ("colors", "typography", "rounded", "spacing",
+                  "components"):
+        b, a = before.get(group) or {}, after.get(group) or {}
+        out[group] = {"added": sorted(set(a) - set(b)),
+                      "removed": sorted(set(b) - set(a)),
+                      "modified": sorted(k for k in set(a) & set(b)
+                                         if a[k] != b[k])}
+    return out
+def _design_of(me):
+    tk = _toolkit(me)
+    return copy.deepcopy(tk["design"] or _DESIGN_DEFAULT)
+
+# ---- A2UI: agent UI as data, never code ---------------------------------
+_A2UI_CATALOG = {
+    "Text": {"required": ("text",), "props": {"text", "variant"}},
+    "Card": {"required": ("child",), "props": {"child"}},
+    "Column": {"required": ("children",), "props": {"children", "align"}},
+    "Row": {"required": ("children",), "props": {"children", "align"}},
+    "Divider": {"required": (), "props": set()},
+    "Button": {"required": ("label",), "props": {"label", "action", "variant"}},
+    "TextField": {"required": ("label",), "props": {"label", "value", "name"}},
+    "CheckBox": {"required": ("label",), "props": {"label", "checked", "name"}},
+    "Image": {"required": ("url",), "props": {"url", "fit", "variant", "alt"}},
+    "Icon": {"required": ("name",), "props": {"name"}},
+    "Chip": {"required": ("label",), "props": {"label"}},
+    "List": {"required": ("children",), "props": {"children"}},
+}
+_A2UI_EVENTS = {"open_tasks", "open_memory", "open_artifacts", "open_day",
+                "refresh", "dismiss", "submit_form", "open_browser"}
+def _a2ui_components(payload):
+    if isinstance(payload, dict) and isinstance(payload.get("messages"), list):
+        comps, data = [], {}
+        for msg in payload["messages"]:
+            if not isinstance(msg, dict):
+                continue
+            uc = msg.get("updateComponents") or {}
+            comps += uc.get("components") or []
+            ud = msg.get("updateDataModel") or {}
+            if isinstance(ud.get("value"), dict):
+                data.update(ud["value"])
+        return comps, data
+    if isinstance(payload, dict):
+        return payload.get("components") or [], payload.get("data") or {}
+    return [], {}
+def validate_a2ui(components):
+    errors, ids = [], {}
+    if not isinstance(components, list) or not components:
+        return ["surface needs at least one component"]
+    if len(components) > 200:
+        return ["surface too large: 200 components max"]
+    for c in components:
+        if not isinstance(c, dict):
+            errors.append("component is not an object"); continue
+        cid, kind = str(c.get("id") or ""), str(c.get("component") or "")
+        if not cid:
+            errors.append("component without id"); continue
+        if cid in ids:
+            errors.append(f"duplicate component id {cid}")
+        ids[cid] = c
+        if kind not in _A2UI_CATALOG:
+            errors.append(f"unknown component {kind or '?'} at {cid} — "
+                          "agent UI is data from the catalog, never code")
+            continue
+        spec = _A2UI_CATALOG[kind]
+        for req in spec["required"]:
+            if req not in c:
+                errors.append(f"{kind} {cid} missing required {req}")
+        for prop in c:
+            if prop in ("id", "component"):
+                continue
+            if prop.lower().startswith("on") or prop in (
+                    "script", "code", "html", "href", "srcdoc"):
+                errors.append(f"executable prop {prop} refused at {cid}")
+            elif prop not in spec["props"]:
+                errors.append(f"unknown prop {prop} on {kind} {cid}")
+        act = c.get("action")
+        if act is not None:
+            name = ((act.get("event") or {}).get("name")
+                    if isinstance(act, dict) else None)
+            if name not in _A2UI_EVENTS:
+                errors.append(f"action event {name!r} not in allowlist "
+                              f"{sorted(_A2UI_EVENTS)}")
+        for prop in ("url",):
+            v = c.get(prop)
+            if isinstance(v, str) and re.match(
+                    r"(?i)\s*(javascript|data:text/html|vbscript):", v):
+                errors.append(f"unsafe url scheme at {cid}")
+    if "root" not in ids:
+        errors.append("surface needs a component with id 'root'")
+    for c in components:
+        if not isinstance(c, dict):
+            continue
+        refs = []
+        if c.get("child"):
+            refs.append(c["child"])
+        refs += [x for x in (c.get("children") or []) if isinstance(x, str)]
+        for ref in refs:
+            if ref not in ids:
+                errors.append(f"dangling child reference {ref} from "
+                              f"{c.get('id')}")
+    # cycle check from root
+    seen, stack = set(), ["root"]
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            errors.append("component cycle through " + cur); break
+        seen.add(cur)
+        node = ids.get(cur) or {}
+        if node.get("child"):
+            stack.append(node["child"])
+        stack += [x for x in (node.get("children") or [])
+                  if isinstance(x, str)]
+    return errors
+def _a2ui_value(v, data):
+    if isinstance(v, dict) and "path" in v:
+        node = data
+        for part in str(v["path"]).strip("/").split("/"):
+            if not part:
+                continue
+            if isinstance(node, dict) and part in node:
+                node = node[part]
+            else:
+                return ""
+        return node
+    return v
+def render_a2ui_html(components, data=None, tokens=None):
+    import html as _html
+    errors = validate_a2ui(components)
+    if errors:
+        raise ValueError("; ".join(errors))
+    data = data or {}
+    tokens = tokens or _DESIGN_DEFAULT
+    colors = tokens.get("colors") or {}
+    primary = colors.get("primary", "#7c3aed")
+    surface = colors.get("surface", "#ffffff")
+    ink = colors.get("ink", "#1e1b4b")
+    by_id = {c["id"]: c for c in components}
+    esc = lambda s: _html.escape(str(s if s is not None else ""))
+    def render(cid, depth=0):
+        if depth > 30 or cid not in by_id:
+            return ""
+        c = by_id[cid]; kind = c["component"]
+        if kind == "Text":
+            var = c.get("variant", "body")
+            tag = var if var in ("h1", "h2", "h3", "h4") else "p"
+            return f"<{tag}>{esc(_a2ui_value(c.get('text'), data))}</{tag}>"
+        if kind == "Card":
+            return (f'<section class="a2ui-card" style="background:{surface};'
+                    f'color:{ink};border-radius:20px;padding:20px;'
+                    f'box-shadow:0 8px 30px rgba(124,58,237,.18)">'
+                    + render(c["child"], depth + 1) + "</section>")
+        if kind in ("Column", "List"):
+            inner = "".join(render(x, depth + 1)
+                            for x in c.get("children") or [])
+            return f'<div class="a2ui-col">{inner}</div>'
+        if kind == "Row":
+            inner = "".join(render(x, depth + 1)
+                            for x in c.get("children") or [])
+            return ('<div class="a2ui-row" style="display:flex;gap:12px;'
+                    f'align-items:center">{inner}</div>')
+        if kind == "Divider":
+            return '<hr class="a2ui-divider">'
+        if kind == "Button":
+            name = ((c.get("action") or {}).get("event") or {}).get("name", "")
+            return (f'<button type="button" data-a2ui-action="{esc(name)}" '
+                    f'style="background:{primary};color:#fff;border:0;'
+                    f'border-radius:14px;padding:12px 18px;min-height:44px">'
+                    f'{esc(_a2ui_value(c.get("label"), data))}</button>')
+        if kind == "TextField":
+            return (f'<label>{esc(c.get("label"))} <input name="'
+                    f'{esc(c.get("name", ""))}" value="'
+                    f'{esc(_a2ui_value(c.get("value", ""), data))}"></label>')
+        if kind == "CheckBox":
+            chk = " checked" if _a2ui_value(c.get("checked"), data) else ""
+            return (f'<label><input type="checkbox"{chk}> '
+                    f'{esc(c.get("label"))}</label>')
+        if kind == "Image":
+            url = str(_a2ui_value(c.get("url"), data))
+            if not url.startswith(("https://", "http://", "data:image/")):
+                return ""
+            return f'<img src="{esc(url)}" alt="{esc(c.get("alt", ""))}">'
+        if kind == "Icon":
+            return f'<span aria-hidden="true">{esc(c.get("name"))}</span>'
+        if kind == "Chip":
+            return f'<span class="a2ui-chip">{esc(c.get("label"))}</span>'
+        return ""
+    return render("root")
+def _a2ui_surface(surface_id, components, data=None):
+    msgs = [{"version": "v0.9",
+             "createSurface": {"surfaceId": surface_id,
+                               "catalogId": A2UI_CATALOG_ID,
+                               "sendDataModel": True}},
+            {"version": "v0.9",
+             "updateComponents": {"surfaceId": surface_id,
+                                  "components": components}}]
+    if data:
+        msgs.append({"version": "v0.9",
+                     "updateDataModel": {"surfaceId": surface_id,
+                                         "path": "/", "value": data}})
+    return {"surface_id": surface_id, "messages": msgs}
+def build_agent_ui(me, kind="day", prompt=""):
+    kind = str(kind or "day").lower()
+    comps = [{"id": "root", "component": "Card", "child": "col"},
+             {"id": "col", "component": "Column", "children": ["title"]}]
+    data = {}
+    def add(cid, comp):
+        comps.append({"id": cid, **comp})
+        comps[1]["children"].append(cid)
+    if kind == "tasks":
+        comps.append({"id": "title", "component": "Text",
+                      "text": {"path": "/title"}, "variant": "h2"})
+        data["title"] = "Your tasks"
+        open_tasks = [t for t in me.get("tasks", []) if not t.get("done")]
+        if not open_tasks:
+            add("empty", {"component": "Text",
+                          "text": "No open tasks — clear deck."})
+        for i, t in enumerate(open_tasks[:12]):
+            add(f"task{i}", {"component": "CheckBox",
+                             "label": str(t.get("text", ""))[:120],
+                             "checked": False})
+        add("go", {"component": "Button", "label": "Open tasks",
+                   "action": {"event": {"name": "open_tasks"}}})
+    elif kind == "memory":
+        comps.append({"id": "title", "component": "Text",
+                      "text": {"path": "/title"}, "variant": "h2"})
+        data["title"] = "What Devon remembers"
+        facts = [_fact_text(f) for f in _fact_list(me)][:10]
+        if not facts:
+            add("empty", {"component": "Text",
+                          "text": "Nothing taught yet — say "
+                                  "'remember that …'."})
+        for i, f in enumerate(facts):
+            add(f"fact{i}", {"component": "Text", "text": "• " + f[:160]})
+        add("go", {"component": "Button", "label": "Open memory",
+                   "action": {"event": {"name": "open_memory"}}})
+    elif kind == "identity":
+        ident = me.get("identity") or {}
+        comps.append({"id": "title", "component": "Text",
+                      "text": {"path": "/name"}, "variant": "h2"})
+        data["name"] = str(ident.get("name") or "Your Devon card")
+        for i, (k, v) in enumerate(sorted(ident.items())[:8]):
+            if _secret_shaped(str(v)):
+                continue
+            add(f"id{i}", {"component": "Text", "text": f"{k}: {v}"})
+    else:
+        kind = "day"
+        comps.append({"id": "title", "component": "Text",
+                      "text": {"path": "/title"}, "variant": "h2"})
+        data["title"] = (str(prompt)[:80] or "Your day at a glance")
+        open_tasks = [t for t in me.get("tasks", []) if not t.get("done")]
+        add("tasks-line", {"component": "Text",
+                           "text": f"{len(open_tasks)} open task(s)"})
+        for i, t in enumerate(open_tasks[:5]):
+            add(f"task{i}", {"component": "CheckBox",
+                             "label": str(t.get("text", ""))[:120],
+                             "checked": False})
+        add("wallet", {"component": "Chip",
+                       "label": f"🪙 {(me.get('wallet') or {}).get('balance', 0)}"})
+        add("go", {"component": "Button", "label": "Open tasks",
+                   "action": {"event": {"name": "open_tasks"}}})
+    errors = validate_a2ui(comps)
+    if errors:
+        raise ValueError("; ".join(errors))
+    sid = "devon-" + kind + "-" + secrets.token_hex(4)
+    surface = _a2ui_surface(sid, comps, data)
+    html_out = render_a2ui_html(comps, data, _design_of(me))
+    tk = _toolkit(me)
+    tk["surfaces"] = (tk["surfaces"] + [
+        {"id": sid, "kind": kind, "t": _stamp(),
+         "components": len(comps)}])[-20:]
+    return {"ok": True, "kind": kind, "surface": surface, "html": html_out,
+            "data": data}
+
+# ---- LangExtract-style grounded extraction ------------------------------
+_EXTRACTORS = [
+    ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
+    ("url", re.compile(r"https?://[^\s<>\")]+")),
+    ("money", re.compile(r"(?:₦|NGN|\$|USD|£|€)\s?\d[\d,]*(?:\.\d{1,2})?"
+                         r"|\d[\d,]*(?:\.\d{1,2})?\s?(?:naira|dollars|NGN|USD)\b",
+                         re.I)),
+    ("date", re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4}\b", re.I)),
+    ("time", re.compile(r"\b\d{1,2}:\d{2}(?:\s?[ap]m)?\b", re.I)),
+    ("percent", re.compile(r"\b\d+(?:\.\d+)?%")),
+    ("phone", re.compile(r"(?<!\d)(?:\+\d{1,3}[\s-]?)?(?:\d[\s-]?){9,14}\d(?!\d)")),
+    ("hashtag", re.compile(r"#\w{2,}")),
+    ("mention", re.compile(r"(?<!\w)@\w{2,}")),
+]
+def extract_grounded(text, classes=None, chunk=4000, overlap=200):
+    """Every extraction maps to its exact source span; long text is
+    chunked with overlap and deduped, so recall survives chunk borders.
+    Deterministic offline rung; a brain rung may add classes, never
+    ungrounded values."""
+    text = str(text or "")
+    if len(text) > 200_000:
+        raise ValueError("extraction text capped at 200k chars")
+    pats = list(_EXTRACTORS)
+    for name, pat in (classes or {}).items():
+        if not re.fullmatch(r"[a-z][a-z0-9_-]{1,40}", str(name)):
+            raise ValueError("bad extraction class name: " + str(name))
+        if len(str(pat)) > 300:
+            raise ValueError("extraction pattern too long for " + str(name))
+        try:
+            pats.append((str(name), re.compile(str(pat))))
+        except re.error as e:
+            raise ValueError(f"bad regex for class {name}: {e}")
+    found, seen = [], set()
+    starts = list(range(0, max(len(text), 1), max(chunk - overlap, 1))) or [0]
+    for base in starts:
+        piece = text[base:base + chunk]
+        if not piece:
+            continue
+        for cls, pat in pats:
+            for m in pat.finditer(piece):
+                s, e = base + m.start(), base + m.end()
+                val = text[s:e]
+                if cls == "phone" and len(re.sub(r"\D", "", val)) < 10:
+                    continue
+                if cls == "mention" and s > 0 and text[s - 1].isalnum():
+                    continue
+                key = (cls, s, e)
+                if key in seen:
+                    continue
+                seen.add(key)
+                attrs = {}
+                if cls == "money":
+                    attrs["currency"] = ("NGN" if "₦" in val or
+                                         "naira" in val.lower() else
+                                         "USD" if "$" in val else "")
+                found.append({"class": cls, "text": val, "start": s,
+                              "end": e, "attributes": attrs})
+    # overlap resolution: longest span wins at the same start; a span
+    # fully inside a longer kept span of another class is dropped
+    found.sort(key=lambda x: (x["start"], -(x["end"] - x["start"])))
+    kept = []
+    for x in found:
+        if any(k["start"] <= x["start"] and x["end"] <= k["end"]
+               and (k["end"] - k["start"]) > (x["end"] - x["start"])
+               for k in kept):
+            continue
+        kept.append(x)
+    kept.sort(key=lambda x: (x["start"], x["class"]))
+    return kept[:500]
+def extract_visual_html(text, extractions):
+    import html as _html
+    out, pos = [], 0
+    for x in sorted(extractions, key=lambda r: r["start"]):
+        if x["start"] < pos:
+            continue
+        out.append(_html.escape(text[pos:x["start"]]))
+        out.append(f'<mark data-class="{_html.escape(x["class"])}" '
+                   f'title="{_html.escape(x["class"])}">'
+                   f'{_html.escape(text[x["start"]:x["end"]])}</mark>')
+        pos = x["end"]
+    out.append(_html.escape(text[pos:]))
+    return "".join(out)
+
+# ---- Elephant-goldfish plan+verify + lifecycle gates --------------------
+_LIFECYCLE = ("define", "plan", "build", "verify", "review", "ship")
+def plan_review(text, confirm_mode="careful"):
+    """Elephant drafts with context; goldfish review fresh, seeing only
+    the plan text — unstated assumptions are the findings. Approval is
+    a gate: error findings block it, they are not advice."""
+    plan = str(text or "").strip()
+    if len(plan) < 8:
+        raise ValueError("plan check needs the actual plan text")
+    low = plan.lower()
+    steps = [s.strip(" -•\t") for s in re.split(r"\n|(?<=[.;])\s+|\d+[.)]\s*",
+                                                plan) if len(s.strip()) > 3]
+    findings = []
+    def add(sev, msg):
+        findings.append({"severity": sev, "message": msg})
+    phases = {p: bool(re.search(r"\b" + p + r"\b", low)) for p in _LIFECYCLE}
+    phases["verify"] = phases["verify"] or bool(re.search(
+        r"\b(test|tests|verify|check|prove|validate|live check)\b", low))
+    phases["build"] = phases["build"] or bool(re.search(
+        r"\b(build|implement|write|create|fix|add)\b", low))
+    phases["ship"] = phases["ship"] or bool(re.search(
+        r"\b(ship|deploy|release|push|launch)\b", low))
+    phases["define"] = phases["define"] or bool(re.search(
+        r"\b(spec|define|requirements|goal)\b", low))
+    phases["review"] = phases["review"] or bool(re.search(
+        r"\b(review|diff|audit)\b", low))
+    if not phases["verify"]:
+        add("error", "no verification step — goldfish cannot tell how "
+                     "anyone proves this worked (add tests / a live check)")
+    destructive = re.search(
+        r"\b(delete|drop|wipe|purge|destroy|overwrite|truncate)\b", low)
+    if destructive and not re.search(r"rollback|backup|restore|undo", low):
+        add("error", "destructive step without rollback/backup — name "
+                     "how you undo it before approving")
+    if destructive and confirm_mode == "confirm-all" and not re.search(
+            r"confirm|approve|ask", low):
+        add("error", "confirm-all policy: destructive step needs an "
+                     "explicit confirmation gate in the plan")
+    external = re.search(r"\b(send|email|post|publish|message|pay|charge)\b",
+                         low)
+    if external and not re.search(r"confirm|approve|review|ask", low):
+        add("warning", "external send/pay step with no approval gate named")
+    if _secret_shaped(plan):
+        add("error", "plan contains secret-shaped text — credentials "
+                     "never ride in plans")
+    vague = [s for s in steps if re.fullmatch(
+        r"(?i)(do it|fix it|handle it|sort it|stuff|things|misc)\.?", s)]
+    if vague:
+        add("warning", "vague step(s) a fresh reviewer cannot execute: "
+                       + "; ".join(vague[:3]))
+    if phases["ship"] and not phases["verify"]:
+        add("error", "ships before it verifies — sequence is "
+                     "build → verify → review → ship")
+    if len(steps) < 2:
+        add("warning", "single-step plan — small atomic tasks verify "
+                       "better than one leap")
+    verdict = ("blocked" if any(f["severity"] == "error" for f in findings)
+               else "pass")
+    return {"verdict": verdict, "findings": findings, "steps": steps[:20],
+            "lifecycle": phases,
+            "reviewer": "goldfish-fresh-context (plan text only)"}
+
+# ---- Agent Skills: progressive disclosure --------------------------------
+_BUILTIN_SKILLS = [
+    {"name": "deep-research", "source": "builtin",
+     "description": "Multi-source research: independent angles, primary "
+                    "sources, per-claim citations, unknowns named",
+     "triggers": ["research", "investigate", "compare", "evidence"],
+     "body": "Split the question into independent angles. Prefer primary "
+             "sources. Cite every load-bearing claim to its source. Name "
+             "unknowns instead of filling them. Synthesize, never paste "
+             "snippets."},
+    {"name": "frontend-design", "source": "builtin",
+     "description": "Polished web UI from DESIGN.md tokens: layout, "
+                    "color, type, motion, phone-first",
+     "triggers": ["design", "ui", "landing", "website", "frontend"],
+     "body": "Read the DESIGN.md tokens first and use exact values. "
+             "Light aurora field, purple action color, 8px rhythm, "
+             "44px tap targets, no black background, no decorative "
+             "dead controls."},
+    {"name": "modern-web", "source": "builtin",
+     "description": "Modern web platform patterns over legacy JS: "
+                    "dialog, popover, :has, container queries, view "
+                    "transitions, with responsible fallbacks",
+     "triggers": ["html", "css", "modal", "dialog", "legacy", "web"],
+     "body": "Prefer native platform APIs with built-in accessibility. "
+             "Scan for legacy patterns and replace, with a lightweight "
+             "fallback instead of a polyfill library."},
+    {"name": "plan-verify", "source": "builtin",
+     "description": "Define-plan-build-verify-review-ship with a fresh-"
+                    "context goldfish review before approval",
+     "triggers": ["plan", "spec", "ship", "review"],
+     "body": "Spec before code, small atomic tasks, tests are proof, "
+             "review before merge, rollback named for destructive steps."},
+    {"name": "browser-debug", "source": "builtin",
+     "description": "DevTools-style browser debugging: snapshot uids, "
+                    "network log, console/audit, wait_for, fill_form",
+     "triggers": ["browser", "debug", "page", "website", "form"],
+     "body": "Snapshot first (stable uids), act on uids not guesses, "
+             "check network + audit, wait_for the result text, and "
+             "report actionable errors with the fix."},
+    {"name": "grounded-extraction", "source": "builtin",
+     "description": "Structured extraction where every value maps to "
+                    "its exact source span",
+     "triggers": ["extract", "parse", "entities", "structured"],
+     "body": "Define classes with examples. Extract exact text, never "
+             "paraphrase. Ground every value to start/end offsets and "
+             "show the highlighted source."},
+]
+def parse_skill_md(text):
+    if _secret_shaped(str(text or "")):
+        raise ValueError("skill refused: secret-shaped text inside — "
+                         "skills never carry credentials")
+    meta, body = _front_matter(text)
+    name = str(meta.get("name") or "").strip()
+    desc = str(meta.get("description") or "").strip()
+    if not re.fullmatch(r"[a-z][a-z0-9-]{1,48}", name):
+        raise ValueError("skill needs a slug name: in front matter")
+    if len(desc) < 8:
+        raise ValueError("skill needs a description: (when to use it)")
+    triggers = meta.get("triggers") or []
+    if isinstance(triggers, str):
+        triggers = [t.strip() for t in triggers.split(",") if t.strip()]
+    if not body.strip():
+        raise ValueError("skill body is empty — guidance is the skill")
+    return {"name": name, "description": desc[:240],
+            "triggers": [str(t).lower()[:40] for t in triggers][:12],
+            "body": body.strip()[:6000], "source": "user"}
+def _skills_of(me):
+    return _BUILTIN_SKILLS + list(_toolkit(me)["skills"])
+def _skill_index(me):
+    return [{"name": s["name"], "description": s["description"],
+             "triggers": s.get("triggers", []),
+             "source": s.get("source", "user")} for s in _skills_of(me)]
+def skill_match(me, text):
+    low = str(text or "").lower()
+    hits = []
+    for s in _skills_of(me):
+        score = sum(1 for t in s.get("triggers", [])
+                    if t and t in low)
+        if s["name"] in low:
+            score += 3
+        if score:
+            hits.append((score, s))
+    hits.sort(key=lambda x: -x[0])
+    return [dict(s) for _sc, s in hits[:3]]
+_MODERN_RULES = [
+    ("document.write", r"document\.write\s*\(",
+     "DOM APIs / template + textContent; document.write blocks parsing"),
+    ("XMLHttpRequest", r"XMLHttpRequest",
+     "fetch() with AbortController timeout"),
+    ("marquee", r"<marquee\b", "CSS animation with prefers-reduced-motion"),
+    ("inline-handler", r"\son\w+\s*=\s*[\"']",
+     "addEventListener + CSP without unsafe-inline"),
+    ("jquery", r"jquery|\$\(\s*[\"']#",
+     "querySelector + native APIs; drop the library weight"),
+    ("float-layout", r"float\s*:\s*(left|right)",
+     "flex/grid layout"),
+    ("var-decl", r"\bvar\s+\w+\s*=", "let/const with block scope"),
+    ("alert-dialog", r"\balert\s*\(", "<dialog> element, focus-trapped"),
+    ("div-modal", r"class=[\"'][^\"']*modal",
+     "<dialog>/popover top-layer with ::backdrop"),
+    ("px-media-only", r"@media[^{]*max-width",
+     "container queries for components, media queries for pages"),
+]
+def modern_web_scan(html_text):
+    text = str(html_text or "")
+    findings = []
+    for name, pat, modern in _MODERN_RULES:
+        hits = len(re.findall(pat, text, re.I))
+        if hits:
+            findings.append({"pattern": name, "count": hits,
+                             "modern": modern})
+    modern_present = [name for name, pat in (
+        ("dialog", r"<dialog\b"), ("popover", r"popover"),
+        ("has-selector", r":has\("), ("container-queries", r"@container"),
+        ("view-transitions", r"view-transition"),
+        ("custom-properties", r"--[\w-]+\s*:"),
+        ("semantic-landmarks", r"<(main|nav|header|footer)\b"))
+        if re.search(pat, text, re.I)]
+    return {"findings": findings, "modern_present": modern_present,
+            "score": max(0, 100 - 12 * len(findings)
+                         + 4 * len(modern_present))}
+
+# ---- A2A: agent card + JSON-RPC task lifecycle ---------------------------
+def agent_card(base=""):
+    base = str(base or "").rstrip("/")
+    return {"name": "Devon", "description": "Personal agent: memory, "
+            "tasks, research, browser, artifacts, games — with receipts.",
+            "url": (base + "/api/toolkit") if base else "/api/toolkit",
+            "version": "1.0", "protocolVersion": "0.3.0",
+            "capabilities": {"streaming": False,
+                             "pushNotifications": True,
+                             "stateTransitionHistory": True},
+            "defaultInputModes": ["text/plain"],
+            "defaultOutputModes": ["text/plain", "application/json"],
+            "securitySchemes": {"bearer": {"type": "http",
+                                          "scheme": "bearer"}},
+            "wellKnown": "/.well-known/agent-card.json",
+            "skills": [
+                {"id": "research", "name": "Research desk",
+                 "description": "Multi-source cited research",
+                 "tags": ["research", "citations"]},
+                {"id": "day", "name": "Do my day",
+                 "description": "Messy job to finished plan + artifact",
+                 "tags": ["planning", "tasks"]},
+                {"id": "browser", "name": "Devon browser",
+                 "description": "Open, snapshot, fill forms, audit pages",
+                 "tags": ["browser", "devtools"]},
+                {"id": "extract", "name": "Grounded extraction",
+                 "description": "Structured values with exact spans",
+                 "tags": ["extraction"]},
+                {"id": "design", "name": "Design system",
+                 "description": "DESIGN.md tokens, lint, agent UI",
+                 "tags": ["design", "a2ui"]}]}
+
+# ---- ADK-style workflow graph over Devon tools ---------------------------
+def _workflow_tools(me):
+    return {
+        "calc": lambda a: tool_calc(str(a.get("expr", ""))),
+        "extract": lambda a: {"extractions": extract_grounded(
+            str(a.get("text", "")), a.get("classes"))},
+        "plan_review": lambda a: plan_review(
+            str(a.get("text", "")), _toolkit(me)["confirm_mode"]),
+        "design_lint": lambda a: lint_design(
+            parse_design_md(str(a["text"]))[0] if a.get("text")
+            else _design_of(me)),
+        "modern_scan": lambda a: modern_web_scan(str(a.get("text", ""))),
+        "memory": lambda a: _memory_text(me),
+        "tasks": lambda a: [t.get("text") for t in me.get("tasks", [])
+                            if not t.get("done")],
+        "build_ui": lambda a: build_agent_ui(
+            me, str(a.get("kind", "day")), str(a.get("prompt", ""))),
+        "skill_match": lambda a: [s["name"] for s in
+                                  skill_match(me, str(a.get("text", "")))],
+    }
+def workflow_run(me, payload):
+    if not isinstance(payload, dict):
+        raise ValueError("workflow needs an object {kind, nodes}")
+    kind = str(payload.get("kind") or "sequential")
+    nodes = payload.get("nodes") or []
+    if kind not in ("sequential", "parallel", "loop"):
+        raise ValueError("workflow kind must be sequential|parallel|loop")
+    if not nodes or len(nodes) > 20:
+        raise ValueError("workflow needs 1-20 nodes")
+    tools = _workflow_tools(me)
+    for n in nodes:
+        if not isinstance(n, dict) or n.get("tool") not in tools:
+            raise ValueError("unknown workflow tool "
+                             + str((n or {}).get("tool"))
+                             + " — allowed: " + ", ".join(sorted(tools)))
+    max_iter = int(payload.get("max_iterations") or 1)
+    if kind == "loop" and not (1 <= max_iter <= 5):
+        raise ValueError("loop max_iterations capped at 5 — unbounded "
+                         "agent loops are refused")
+    state, events = {}, []
+    rounds = max_iter if kind == "loop" else 1
+    for rnd in range(rounds):
+        for n in nodes:
+            args = dict(n.get("args") or {})
+            # state chaining: {state.key} placeholders in string args
+            for k, v in list(args.items()):
+                if isinstance(v, str):
+                    for sk, sv in state.items():
+                        v = v.replace("{state." + sk + "}",
+                                      json.dumps(sv)[:500]
+                                      if not isinstance(sv, str) else sv)
+                    args[k] = v
+            out = tools[n["tool"]](args)
+            key = str(n.get("output_key") or n.get("name") or n["tool"])
+            state[key] = out
+            events.append({"round": rnd, "node": n.get("name", n["tool"]),
+                           "tool": n["tool"], "output_key": key,
+                           "t": _stamp()})
+    return {"ok": True, "name": str(payload.get("name") or "workflow"),
+            "kind": kind, "state": state, "events": events}
+
+# ---- Workspace-style discovery-driven operations -------------------------
+def discovery_parse(doc):
+    if not isinstance(doc, dict):
+        raise ValueError("discovery document must be a JSON object")
+    ops = []
+    if doc.get("openapi") or doc.get("swagger"):
+        servers = doc.get("servers") or []
+        base = (servers[0].get("url") if servers else "") or ""
+        for path, methods in (doc.get("paths") or {}).items():
+            if not isinstance(methods, dict):
+                continue
+            for method, spec in methods.items():
+                if method.lower() not in ("get", "post", "put", "patch",
+                                          "delete"):
+                    continue
+                spec = spec if isinstance(spec, dict) else {}
+                ops.append({"id": spec.get("operationId")
+                            or f"{method}:{path}",
+                            "method": method.upper(), "path": path,
+                            "summary": str(spec.get("summary") or "")[:160],
+                            "base": base})
+        return {"ok": True, "kind": "openapi",
+                "title": str((doc.get("info") or {}).get("title") or ""),
+                "operations": ops[:200]}
+    if doc.get("resources") or doc.get("rootUrl"):
+        base = str(doc.get("rootUrl") or "")
+        def walk(res):
+            for _name, node in (res or {}).items():
+                if not isinstance(node, dict):
+                    continue
+                for _m, spec in (node.get("methods") or {}).items():
+                    if isinstance(spec, dict):
+                        ops.append({
+                            "id": spec.get("id") or _m,
+                            "method": str(spec.get("httpMethod")
+                                          or "GET").upper(),
+                            "path": str(spec.get("path") or ""),
+                            "summary": str(spec.get("description")
+                                           or "")[:160],
+                            "base": base})
+                walk(node.get("resources"))
+        walk(doc.get("resources"))
+        return {"ok": True, "kind": "google-discovery",
+                "title": str(doc.get("name") or ""),
+                "operations": ops[:200]}
+    raise ValueError("unrecognised discovery document — needs OpenAPI "
+                     "paths or Google discovery resources")
+
+# ---- AI Edge offline tiers + Artemis device plan -------------------------
+def offline_capabilities(me):
+    return {"local_tasks": ["calc", "tasks", "notes", "memory recall",
+                            "grounded extraction", "design lint",
+                            "plan review", "games", "modern-web scan"],
+            "queued_when_offline": ["brain chat", "research", "browser",
+                                    "image generation"],
+            "vision": {"engine": "browser ShapeDetector (Face/Text/"
+                                 "Barcode) when the phone exposes it; "
+                                 "MediaPipe-class on-device models are "
+                                 "the upgrade rung, never a cloud "
+                                 "round-trip for camera frames",
+                       "tasks": ["barcode", "text", "face-count"],
+                       "honest_fallback": "unsupported browser says so; "
+                                          "no fake detections"},
+            "model_tiers": [
+                {"tier": "deterministic", "where": "on-device + Sprite",
+                 "offline": True},
+                {"tier": "small-model", "where": "phone (AI Edge "
+                 "Gallery pattern: allowlisted model, size + task "
+                 "named before download)", "offline": True,
+                 "status": "catalog pattern adopted; no model bundled"},
+                {"tier": "brain", "where": "connector", "offline": False}],
+            "skills_installed": len(_toolkit(me)["skills"])}
+def device_plan(me, task):
+    task = str(task or "").strip()
+    if len(task) < 4:
+        raise ValueError("device plan needs the task in words")
+    steps = [
+        {"step": "observe: screenshot + accessibility tree, index "
+                 "every element", "fallback": "visual grounding"},
+        {"step": "act: " + task[:160],
+         "targeting": "element index first, coordinates second, "
+                      "visual locate last"},
+        {"step": "verify: re-observe and compare against the goal; "
+                 "log screenshot + logcat tail per step"},
+        {"step": "report: structured result with step receipts, "
+                 "never a bare 'done'"}]
+    plan = {"id": secrets.token_hex(6), "task": task[:240],
+            "status": "queued-no-device", "steps": steps, "t": _stamp(),
+            "note": "No Android device is paired to this Sprite, so "
+                    "this is a queued plan — not executed, not faked."}
+    tk = _toolkit(me)
+    tk["device_plans"] = (tk["device_plans"] + [plan])[-10:]
+    return {"ok": True, **plan}
+def harness_components(me):
+    tk = _toolkit(me)
+    return {"system_prompt": "Devon identity + ground-truth date + "
+                             "user context file",
+            "guardrails": "secret refusal, SSRF guard, confirm policy: "
+                          + tk["confirm_mode"],
+            "memory": f"{len(_fact_list(me))} facts, provenance-scoped",
+            "tools": sorted(_workflow_tools(me)),
+            "skills": [s["name"] for s in _skills_of(me)],
+            "subagents": sorted(DOORS) if isinstance(DOORS, dict) else [],
+            "plugins": sorted((me.get("connectors") or {}).keys()),
+            "scripts": sorted((me.get("born_tools") or {}).keys())}
+
+# ---- DevTools-MCP patterns for Devon's browser ---------------------------
+# Token-optimized text snapshot with stable uids (act on uids, not
+# guesses), network/performance receipts per fetch, lighthouse-lite
+# audit, wait_for with self-healing errors, fill_form by uid. These
+# compose with the CDP real-browser lane: same tool names/shapes, the
+# CDP engine swaps in underneath.
+def _page_snapshot(url, raw, page):
+    import html as _html
+    elements, lines = [], []
+    def clean(s):
+        return re.sub(r"\s+", " ",
+                      _html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+    def add(role, name, extra=None):
+        uid = "e" + str(len(elements) + 1)
+        row = {"uid": uid, "role": role, "name": (name or "")[:90]}
+        if extra:
+            row.update(extra)
+        elements.append(row)
+        lines.append(f'{uid} {role} "{row["name"]}"')
+        return row
+    for lvl, inner in re.findall(r"(?is)<(h[1-3])[^>]*>(.*?)</\1>",
+                                 raw or ""):
+        add("heading", clean(inner), {"level": int(lvl[1])})
+    for href, label in re.findall(
+            r'(?is)<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',
+            raw or ""):
+        add("link", clean(label) or href,
+            {"url": urllib.parse.urljoin(url, _html.unescape(href))[:500]})
+    form_idx = -1
+    # walk forms/inputs/buttons in document order-ish: forms first pass
+    # records field uids with their form index for fill_form.
+    for fi, (_attrs, inner) in enumerate(re.findall(
+            r"(?is)<form([^>]*)>(.*?)</form>", raw or "")):
+        for tag in re.findall(r"(?is)<(input|select|textarea|button)\b([^>]*)>",
+                              inner):
+            kind, attrs = tag
+            name = re.search(r'(?i)name=["\']([^"\']+)["\']', attrs)
+            typ = re.search(r'(?i)type=["\'](\w+)["\']', attrs)
+            ph = re.search(r'(?i)placeholder=["\']([^"\']+)["\']', attrs)
+            role = ("button" if kind == "button" or
+                    (typ and typ.group(1) in ("submit", "button"))
+                    else "textbox")
+            add(role, (name.group(1) if name else
+                       ph.group(1) if ph else kind),
+                {"form": fi, "field": name.group(1) if name else "",
+                 "type": (typ.group(1) if typ else "text").lower()})
+    for label in re.findall(r"(?is)<button[^>]*>(.*?)</button>", raw or ""):
+        if clean(label) and not any(e["role"] == "button" and
+                                    e["name"] == clean(label)
+                                    for e in elements):
+            add("button", clean(label))
+    return {"url": url, "title": page.get("title", ""),
+            "elements": elements[:120],
+            "text": "\n".join(lines[:120])}
+def _page_audit(url, raw, page):
+    issues = []
+    def add(sev, issue, fix):
+        issues.append({"severity": sev, "issue": issue, "fix": fix})
+    if not page.get("title") or page["title"] == url:
+        add("warning", "missing <title>", "add a descriptive title")
+    if not re.search(r"(?is)<html[^>]+lang=", raw or ""):
+        add("warning", "missing lang attribute on <html>",
+            "set lang for screen readers + translation")
+    if "viewport" not in (raw or "").lower():
+        add("warning", "missing viewport meta",
+            "add <meta name=viewport content='width=device-width'>")
+    imgs = re.findall(r"(?is)<img\b[^>]*>", raw or "")
+    no_alt = [i for i in imgs if "alt=" not in i.lower()]
+    if no_alt:
+        add("error", f"{len(no_alt)} image(s) without alt text",
+            "alt describes the image; empty alt='' for decoration")
+    h1s = len(re.findall(r"(?is)<h1\b", raw or ""))
+    if h1s == 0:
+        add("warning", "no h1 heading", "one h1 naming the page")
+    elif h1s > 1:
+        add("info", f"{h1s} h1 headings", "usually one h1 per page")
+    if url.startswith("http://"):
+        add("error", "page served over http", "https everywhere")
+    score = max(0, 100 - 15 * sum(1 for i in issues
+                                  if i["severity"] == "error")
+                - 7 * sum(1 for i in issues
+                          if i["severity"] == "warning"))
+    return {"score": score, "issues": issues,
+            "kind": "lighthouse-lite (structure/a11y, no JS engine)"}
+def toolkit_surface(me):
+    tk = _toolkit(me)
+    design = _design_of(me)
+    return {"status": toolkit_status(),
+            "design": {"name": design.get("name"),
+                       "colors": design.get("colors")},
+            "skills": _skill_index(me),
+            "surfaces": tk["surfaces"][-5:],
+            "reviews": [{"id": r["id"], "verdict": r["verdict"],
+                         "approved": r.get("approved", False)}
+                        for r in tk["reviews"][-5:]],
+            "confirm_mode": tk["confirm_mode"],
+            "offline": offline_capabilities(me)}
+def toolkit_action(action, session="", owner_key="", text="", kind="",
+                   payload=None):
+    action = str(action or "").lower()
+    payload = payload if isinstance(payload, dict) else {}
+    if action == "agent_card":
+        return {"ok": True, "card": agent_card(str(payload.get("base", "")))}
+    scope, _is_owner = scope_of(session, owner_key)
+    # A2A message/send runs the real chat path outside the home lock,
+    # then records the task lifecycle in this scope.
+    if action == "a2a" and payload.get("method") == "message/send":
+        params = payload.get("params") or {}
+        parts = ((params.get("message") or {}).get("parts") or [])
+        msg_text = " ".join(str(p.get("text", "")) for p in parts
+                            if isinstance(p, dict)).strip()
+        if not msg_text:
+            return {"jsonrpc": "2.0", "id": payload.get("id"),
+                    "error": {"code": -32602,
+                              "message": "message needs a text part"}}
+        out = chat(msg_text, session, owner_key)
+        task = {"id": "task-" + secrets.token_hex(6), "kind": "task",
+                "status": {"state": "completed", "timestamp": _stamp()},
+                "artifacts": [{"name": "reply", "parts": [
+                    {"kind": "text", "text": out.get("reply", "")}]}],
+                "history": [{"role": "user", "parts": [
+                    {"kind": "text", "text": msg_text}]}]}
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            tk = _toolkit(me)
+            tk["a2a_tasks"] = (tk["a2a_tasks"] + [task])[-20:]
+            save_home(home)
+        return {"jsonrpc": "2.0", "id": payload.get("id"), "result": task}
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        tk = _toolkit(me)
+        result, save = None, True
+        if action in ("overview", "status"):
+            result = {"ok": True, **toolkit_surface(me),
+                      "harness": harness_components(me),
+                      "agent_card": agent_card()}
+            save = False
+        elif action == "design":
+            design = _design_of(me)
+            result = {"ok": True, "design": design,
+                      "design_md": _design_md_render(design),
+                      "lint": lint_design(design),
+                      "css": design_css(design)}
+            save = False
+        elif action == "design_lint":
+            tokens, _prose = parse_design_md(text)
+            result = {"ok": True, "lint": lint_design(tokens),
+                      "css": design_css(tokens)}
+            save = False
+        elif action == "design_set":
+            tokens, prose = parse_design_md(text)
+            lint = lint_design(tokens)
+            if lint["summary"]["errors"]:
+                raise ValueError("design refused: " + "; ".join(
+                    f["message"] for f in lint["findings"]
+                    if f["severity"] == "error")[:400])
+            diff = design_diff(_design_of(me), tokens)
+            tk["design"] = tokens
+            _save_artifact(me, "DESIGN.md — " + str(tokens.get("name")),
+                           _design_md_render(tokens, prose),
+                           kind="design", summary="design system tokens")
+            result = {"ok": True, "saved": True, "diff": diff,
+                      "lint": lint, "css": design_css(tokens)}
+        elif action == "build_ui":
+            result = build_agent_ui(me, kind or payload.get("kind", "day"),
+                                    text or payload.get("prompt", ""))
+            _save_artifact(me, "Agent UI — " + result["kind"],
+                           json.dumps(result["surface"], indent=1)[:8000],
+                           kind="a2ui", summary="agent UI surface (data)")
+        elif action in ("a2ui_validate", "a2ui_render"):
+            comps, data = _a2ui_components(payload)
+            errors = validate_a2ui(comps)
+            result = {"ok": not errors, "valid": not errors,
+                      "errors": errors}
+            if not errors and action == "a2ui_render":
+                result["html"] = render_a2ui_html(comps, data,
+                                                  _design_of(me))
+            save = False
+        elif action == "extract":
+            xs = extract_grounded(text, payload.get("classes"))
+            result = {"ok": True, "extractions": xs,
+                      "visual_html": extract_visual_html(str(text), xs)}
+            _save_artifact(me, "Extraction — " + str(len(xs)) + " grounded",
+                           json.dumps(xs, indent=1)[:8000],
+                           kind="extract",
+                           summary="span-grounded extractions")
+        elif action == "plan_review":
+            review = plan_review(text, tk["confirm_mode"])
+            row = {"id": secrets.token_hex(6), "t": _stamp(),
+                   "approved": False, **review}
+            tk["reviews"] = (tk["reviews"] + [row])[-20:]
+            result = {"ok": True, "review_id": row["id"], **review}
+        elif action == "plan_approve":
+            row = next((r for r in tk["reviews"]
+                        if r["id"] == payload.get("review_id")), None)
+            if not row:
+                raise ValueError("no such plan review — run plan check "
+                                 "first (Fix: plan_review, then approve)")
+            if row["verdict"] != "pass":
+                raise ValueError("approval gate blocked: goldfish "
+                                 "findings are errors, fix the plan and "
+                                 "re-review")
+            row["approved"] = True
+            result = {"ok": True, "approved": True,
+                      "review_id": row["id"]}
+        elif action == "skills":
+            result = {"ok": True, "skills": _skill_index(me)}
+            save = False
+        elif action == "skill_add":
+            skill = parse_skill_md(text)
+            tk["skills"] = [s for s in tk["skills"]
+                            if s["name"] != skill["name"]] + [skill]
+            tk["skills"] = tk["skills"][-30:]
+            result = {"ok": True, "skill": {k: skill[k] for k in
+                      ("name", "description", "triggers")}}
+        elif action == "skill_match":
+            result = {"ok": True, "matched": skill_match(me, text)}
+            save = False
+        elif action == "modern_scan":
+            result = {"ok": True, **modern_web_scan(text)}
+            save = False
+        elif action == "a2a":
+            method = str(payload.get("method") or "")
+            if method == "tasks/get":
+                tid = (payload.get("params") or {}).get("id")
+                task = next((t for t in tk["a2a_tasks"]
+                             if t["id"] == tid), None)
+                result = ({"jsonrpc": "2.0", "id": payload.get("id"),
+                           "result": task} if task else
+                          {"jsonrpc": "2.0", "id": payload.get("id"),
+                           "error": {"code": -32001,
+                                     "message": "task not found"}})
+            elif method == "tasks/cancel":
+                tid = (payload.get("params") or {}).get("id")
+                task = next((t for t in tk["a2a_tasks"]
+                             if t["id"] == tid), None)
+                if task and task["status"]["state"] not in (
+                        "completed", "failed"):
+                    task["status"] = {"state": "canceled",
+                                      "timestamp": _stamp()}
+                result = {"jsonrpc": "2.0", "id": payload.get("id"),
+                          "result": task}
+            else:
+                result = {"jsonrpc": "2.0", "id": payload.get("id"),
+                          "error": {"code": -32601,
+                                    "message": "method not found: "
+                                               + method}}
+            save = method == "tasks/cancel"
+        elif action == "workflow_run":
+            result = workflow_run(me, payload)
+        elif action == "discovery_parse":
+            result = discovery_parse(payload)
+            tk["discovery"] = result["operations"][:50]
+        elif action == "device_plan":
+            result = device_plan(me, text)
+        elif action == "context":
+            result = {"ok": True, "context": tk["context"]}
+            save = False
+        elif action == "context_set":
+            if _secret_shaped(str(text)):
+                raise ValueError("context file refused: secret-shaped "
+                                 "text never persists")
+            tk["context"] = str(text or "")[:4000]
+            result = {"ok": True, "context": tk["context"]}
+        elif action == "confirm_policy":
+            mode = str(payload.get("mode") or text or "")
+            if mode not in ("careful", "confirm-all", "auto"):
+                raise ValueError("confirm mode must be careful | "
+                                 "confirm-all | auto")
+            tk["confirm_mode"] = mode
+            result = {"ok": True, "mode": mode}
+        elif action == "checkpoint":
+            snap = {"id": secrets.token_hex(6), "t": _stamp(),
+                    "tasks": copy.deepcopy(me.get("tasks", [])),
+                    "notes": copy.deepcopy(me.get("notes", [])),
+                    "toolkit": {k: copy.deepcopy(tk[k]) for k in
+                                ("design", "skills", "context",
+                                 "confirm_mode")}}
+            tk["checkpoints"] = (tk["checkpoints"] + [snap])[-10:]
+            result = {"ok": True, "checkpoint_id": snap["id"]}
+        elif action == "checkpoint_restore":
+            snap = next((c for c in tk["checkpoints"]
+                         if c["id"] == payload.get("checkpoint_id")),
+                        None)
+            if not snap:
+                raise ValueError("no such checkpoint")
+            me["tasks"] = copy.deepcopy(snap["tasks"])
+            me["notes"] = copy.deepcopy(snap["notes"])
+            for k, v in snap["toolkit"].items():
+                tk[k] = copy.deepcopy(v)
+            result = {"ok": True, "restored": snap["id"]}
+        elif action == "harness_eval":
+            cases = payload.get("cases") or []
+            if not cases or len(cases) > 20:
+                raise ValueError("harness eval needs 1-20 cases")
+            rows, passed = [], 0
+            for case in cases:
+                inp = str((case or {}).get("input", ""))
+                expect = str((case or {}).get("expect", ""))
+                probe = copy.deepcopy(me)
+                got = _toolkit_chat(probe, inp, inp.lower())
+                reply = got[0] if got else ""
+                if not reply and inp.lower().startswith("calc "):
+                    try:
+                        reply = tool_calc(inp[5:].strip())
+                    except Exception as e:
+                        reply = str(e)
+                ok = bool(expect) and expect.lower() in reply.lower()
+                passed += 1 if ok else 0
+                rows.append({"input": inp, "expect": expect, "ok": ok,
+                             "reply": reply[:200]})
+            result = {"ok": True, "passed": passed, "total": len(cases),
+                      "cases": rows, "harness": harness_components(me)}
+            save = False
+        else:
+            raise ValueError("unknown toolkit action " + action +
+                             " (Fix: overview|design|build_ui|extract|"
+                             "plan_review|skills|a2a|workflow_run|"
+                             "discovery_parse|device_plan|context|"
+                             "checkpoint|harness_eval)")
+        if save:
+            save_home(home)
+        return result
+def _toolkit_chat(me, msg, low):
+    """Specific-prefix chat commands; never swallows general chat."""
+    tk = _toolkit(me)
+    if re.fullmatch(r"design system[.!]?", low):
+        design = _design_of(me)
+        lint = lint_design(design)
+        colors = ", ".join(f"{k} {v}" for k, v in
+                           (design.get("colors") or {}).items())
+        return (f"🎨 {design.get('name')} design system — {colors}. "
+                f"Lint: {lint['summary']['errors']} errors, "
+                f"{lint['summary']['warnings']} warnings. Open Toolkit "
+                "for tokens, CSS and the DESIGN.md artifact.",
+                "toolkit.design")
+    m = re.match(r"extract[:\s]+(.+)", msg, re.I | re.S)
+    if m:
+        xs = extract_grounded(m.group(1))
+        if not xs:
+            return ("No grounded values found in that text — try "
+                    "money, dates, emails or links.", "toolkit.extract")
+        lines = "\n".join(f"• {x['class']}: {x['text']} "
+                          f"[{x['start']}:{x['end']}]" for x in xs[:15])
+        _save_artifact(me, "Extraction — grounded",
+                       json.dumps(xs, indent=1)[:8000], kind="extract",
+                       summary="span-grounded extractions")
+        return (f"🔎 {len(xs)} grounded extraction(s), each mapped to "
+                f"its exact source span:\n{lines}", "toolkit.extract")
+    m = re.match(r"plan check[:\s]+(.+)", msg, re.I | re.S)
+    if m:
+        review = plan_review(m.group(1), tk["confirm_mode"])
+        row = {"id": secrets.token_hex(6), "t": _stamp(),
+               "approved": False, **review}
+        tk["reviews"] = (tk["reviews"] + [row])[-20:]
+        finds = "\n".join(f"• [{f['severity']}] {f['message']}"
+                          for f in review["findings"]) or "• clean"
+        return (f"🐘🐠 Goldfish verdict: {review['verdict']}.\n{finds}",
+                "toolkit.plan_review")
+    m = re.match(r"build ui[:\s]+(\w+)", low)
+    if m:
+        kind = m.group(1) if m.group(1) in ("tasks", "memory",
+                                             "identity", "day") else "day"
+        out = build_agent_ui(me, kind)
+        _save_artifact(me, "Agent UI — " + kind,
+                       json.dumps(out["surface"], indent=1)[:8000],
+                       kind="a2ui", summary="agent UI surface (data)")
+        return (f"🧩 Agent UI built ({kind}) as data, not code — "
+                f"{len(out['surface']['messages'][1]['updateComponents']['components'])} "
+                "catalog components, saved as an artifact. Open "
+                "Toolkit to see it rendered.", "toolkit.a2ui")
+    if re.fullmatch(r"skills[.!]?", low):
+        names = ", ".join(s["name"] for s in _skill_index(me))
+        return (f"🧰 Skills I can load on demand: {names}. Bodies load "
+                "only when a task matches — progressive disclosure.",
+                "toolkit.skills")
+    if re.fullmatch(r"agent card[.!]?", low):
+        card = agent_card()
+        return ("🪪 My A2A agent card lives at "
+                "/.well-known/agent-card.json — skills: "
+                + ", ".join(s["id"] for s in card["skills"]) + ".",
+                "toolkit.a2a")
+    m = re.match(r"modern scan[:\s]+(.+)", msg, re.I | re.S)
+    if m:
+        out = modern_web_scan(m.group(1))
+        lines = "\n".join(f"• {f['pattern']} ×{f['count']} → {f['modern']}"
+                          for f in out["findings"]) or "• no legacy patterns"
+        return (f"🌐 Modern-web scan score {out['score']}/100:\n{lines}",
+                "toolkit.modern_scan")
+    return None
+
 
 SW_JS = r"""
 const C='devon-v45';
@@ -15180,6 +16619,7 @@ body.light .mines-tile{color:#1e1b4b}
 <button class="navbtn" data-page="charts" type="button">📊 <span class="nl">Charts</span></button>
 <button class="navbtn" data-page="game" type="button">🎮 <span class="nl">Arcade</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
+<button class="navbtn" data-page="toolkit" type="button">🧰 <span class="nl">Toolkit</span></button>
 <button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
 <button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
 <button class="navbtn" data-page="account" type="button">👤 <span class="nl">Account</span></button>
@@ -15375,6 +16815,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <h3>🛒 Shop</h3><div id="game-shop"></div>
 <p class="muted" id="game-msg" role="status"></p></section></section>
 <section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔑 Your API keys (BYOK)</h2><div id="byok"><p class="muted">Loading…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
+<section class="page" id="page-toolkit"><section class="card"><h2>🧰 Toolkit — design, agent UI, extraction, plan gate</h2><p class="muted">DESIGN.md tokens with WCAG lint, agent UI as data (never code), span-grounded extraction, elephant-goldfish plan review, skills that load on demand, A2A agent card, offline tiers and on-device vision. Everything here runs for real on your home.</p><div id="toolkitout"><p class="muted">Loading your toolkit…</p></div><h3>Build agent UI</h3><div class="rowbtns"><button class="mini" type="button" id="tk-ui-day" data-tk-ui="day">Day board</button><button class="mini" type="button" id="tk-ui-tasks" data-tk-ui="tasks">Tasks</button><button class="mini" type="button" id="tk-ui-memory" data-tk-ui="memory">Memory</button><button class="mini" type="button" id="tk-ui-identity" data-tk-ui="identity">Identity card</button></div><div id="tk-surface"></div><h3>Grounded extraction</h3><textarea id="tk-extract" rows="3" placeholder="Paste text — pay ₦50,000 to ada@example.com on 2026-12-30" aria-label="Text to extract from" style="width:100%"></textarea><div class="rowbtns"><button class="mini" id="tk-extract-go" type="button">Extract with spans</button></div><div id="tk-extract-out"></div><h3>Plan check (goldfish review)</h3><textarea id="tk-plan" rows="3" placeholder="Build it. Verify with tests. Review the diff. Ship with rollback." aria-label="Plan to review" style="width:100%"></textarea><div class="rowbtns"><button class="mini" id="tk-plan-go" type="button">Review plan</button></div><div id="tk-plan-out"></div><h3>On-device vision</h3><p class="muted">Uses this phone's built-in barcode/text/face detectors when present — frames never leave the device. Unsupported browsers say so honestly.</p><input type="file" id="tk-vision-file" accept="image/*" aria-label="Image for on-device vision"><div class="rowbtns"><button class="mini" id="tk-vision-go" type="button">Detect on-device</button></div><div id="tk-vision-out"></div></section></section>
 <section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
 <div id="devout"><p class="muted">Loading your developer home…</p></div></section></section>
@@ -17531,6 +18972,9 @@ function renderBrowserPage(page){browserPage=page;
   +' · HTTP '+esc(String(page.status||200))+'</p>'
   +(page.headings&&page.headings.length?'<p><b>'+page.headings.map(esc).join(" · ")+"</b></p>":"")
   +'<p>'+esc(page.text.slice(0,2400))+'</p>'
+  +(page.performance?'<p class="muted">⚡ '+esc(page.performance.summary||"")+(page.audit?' · audit '+esc(String(page.audit.score))+"/100":"")+"</p>":"")
+  +(page.snapshot&&page.snapshot.text?'<details><summary>DevTools snapshot (uids)</summary><pre>'+esc(page.snapshot.text)+"</pre></details>":"")
+  +(page.audit&&page.audit.issues&&page.audit.issues.length?'<details><summary>Audit issues</summary>'+page.audit.issues.map(i=>'<div class="item">['+esc(i.severity)+"] "+esc(i.issue)+' — <span class="muted">'+esc(i.fix)+"</span></div>").join("")+"</details>":"")
   +'<div class="rowbtns"><button class="mini" id="browser-snap" type="button">Download snapshot card</button>'
   +'<button class="mini" id="browser-watch" type="button">👀 Watch this page for changes</button></div>'
   +(page.links&&page.links.length?'<h4>Links Devon can follow</h4>'
@@ -17582,6 +19026,46 @@ document.getElementById("browser-clear").onclick=async()=>{
  catch(e){toast(e.message)}};
 
 
+
+// --- Gemini toolkit page: design/A2UI/extract/plan/skills/vision ---
+async function renderToolkit(){const el=document.getElementById("toolkitout");if(!el)return;
+ try{const d=await apiPost("/api/toolkit",{action:"overview"});
+  const cols=Object.entries(d.design.colors||{}).map(([k,v])=>'<span class="chip" style="background:'+esc(v)+'22;border:1px solid '+esc(v)+'">'+esc(k)+" "+esc(v)+"</span>").join(" ");
+  el.innerHTML="<h3>"+esc(d.design.name||"Design")+" design system</h3><p>"+cols+"</p>"
+   +"<h3>Skills (load on demand)</h3>"+(d.skills||[]).map(s=>'<div class="item"><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.description)+"</span></div>").join("")
+   +"<h3>Offline tiers</h3><p class='muted'>Local: "+esc((d.offline.local_tasks||[]).join(", "))+". Queued offline: "+esc((d.offline.queued_when_offline||[]).join(", "))+".</p>"
+   +"<p class='muted'>A2A agent card: <a href='/.well-known/agent-card.json'>/.well-known/agent-card.json</a> · confirm policy: "+esc(d.confirm_mode)+"</p>";
+ }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+' <button class="mini" type="button" onclick="renderToolkit()">Retry</button></p>'}}
+window.renderToolkit=renderToolkit;
+["tk-ui-day","tk-ui-tasks","tk-ui-memory","tk-ui-identity"].map(id=>document.getElementById(id)).filter(Boolean).forEach(b=>b.onclick=async()=>{
+ const el=document.getElementById("tk-surface");el.innerHTML='<p class="muted">Building…</p>';
+ try{const d=await apiPost("/api/toolkit",{action:"build_ui",kind:b.dataset.tkUi});
+  el.innerHTML=d.html;el.querySelectorAll("[data-a2ui-action]").forEach(x=>x.onclick=()=>{
+   const map={open_tasks:"tasks",open_memory:"memory",open_artifacts:"artifacts",open_browser:"browser"};
+   if(map[x.dataset.a2uiAction])showPage(map[x.dataset.a2uiAction])});
+ }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}});
+const _tkExtractGo=document.getElementById("tk-extract-go");
+if(_tkExtractGo)_tkExtractGo.onclick=async()=>{const el=document.getElementById("tk-extract-out");
+ try{const d=await apiPost("/api/toolkit",{action:"extract",text:document.getElementById("tk-extract").value});
+  el.innerHTML="<p>"+d.visual_html+"</p>"+d.extractions.map(x=>'<div class="item"><b>'+esc(x.class)+"</b> "+esc(x.text)+' <span class="muted">['+x.start+":"+x.end+"]</span></div>").join("");
+ }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}};
+const _tkPlanGo=document.getElementById("tk-plan-go");
+if(_tkPlanGo)_tkPlanGo.onclick=async()=>{const el=document.getElementById("tk-plan-out");
+ try{const d=await apiPost("/api/toolkit",{action:"plan_review",text:document.getElementById("tk-plan").value});
+  el.innerHTML="<p><b>Goldfish verdict: "+esc(d.verdict)+"</b></p>"+(d.findings.map(f=>'<div class="item">['+esc(f.severity)+"] "+esc(f.message)+"</div>").join("")||'<p class="muted">Clean.</p>');
+ }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}};
+const _tkVisionGo=document.getElementById("tk-vision-go");
+if(_tkVisionGo)_tkVisionGo.onclick=async()=>{const el=document.getElementById("tk-vision-out");
+ const f=document.getElementById("tk-vision-file").files[0];
+ if(!f){el.innerHTML='<p class="muted">Pick an image first.</p>';return}
+ const kinds=[["BarcodeDetector","barcode"],["TextDetector","text"],["FaceDetector","faces"]];
+ const avail=kinds.filter(([k])=>k in window);
+ if(!avail.length){el.innerHTML='<p class="muted">This browser exposes no on-device detectors — honest fallback: no fake detections. Try Chrome on Android.</p>';return}
+ try{const bmp=await createImageBitmap(f);let out=[];
+  for(const [ctor,label] of avail){try{const det=new window[ctor]();const hits=await det.detect(bmp);
+   out.push(label+": "+hits.length+(hits[0]&&hits[0].rawValue?" ("+hits[0].rawValue+")":""))}catch(_){out.push(label+": failed")}}
+  el.innerHTML='<p class="muted">On-device only, nothing uploaded — '+esc(out.join(" · "))+"</p>";
+ }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}};
 
 // --- DX + DI page: keys/webhooks/docs/traces/insights/design, all live ---
 let _devBusy=false;
@@ -17792,7 +19276,7 @@ _wireGamePage();
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1,charts:1,game:1};
+ notes:1,settings:1,account:1,browser:1,support:1,developer:1,toolkit:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1,charts:1,game:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -17819,7 +19303,7 @@ const _showPage=showPage;
 showPage=function(name,fromHash){
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="toolkit"&&window.renderToolkit)renderToolkit();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
@@ -18808,7 +20292,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v4-multilabel-structfence-claimcited", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63",
-                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded+devtools-snapshot-network-audit-waitfor-fillform", "gemini_toolkit": toolkit_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -18821,6 +20305,10 @@ class H(BaseHTTPRequestHandler):
                        self.headers.get("x-devon-owner-key", ""),
                        (qs.get("chat") or [""])[0],
                        (qs.get("since") or [""])[0]))
+        elif path == "/.well-known/agent-card.json":
+            host = self.headers.get("Host", "")
+            self._json(200, agent_card(
+                ("https://" + host) if host else ""))
         elif path == "/api/catalog":
             self._json(200, {"catalog": [{k: v for k, v in c.items()
                              if k != "born_from"} for c in CATALOG],
@@ -18872,7 +20360,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600), "/api/toolkit": (60, 60)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -18983,7 +20471,13 @@ class H(BaseHTTPRequestHandler):
                            self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("url", ""), d.get("form", 0),
-                           d.get("fields")))
+                           d.get("fields"), d.get("text", "")))
+            elif path == "/api/toolkit":
+                self._json(200, toolkit_action(
+                    d.get("action", ""), self._sess(d.get("session", "")),
+                    self.headers.get("x-devon-owner-key", ""),
+                    d.get("text", ""), d.get("kind", ""),
+                    d.get("payload")))
             elif path == "/api/watch":
                 self._json(200, watch_action(d.get("action", ""),
                            self._sess(d.get("session", "")),

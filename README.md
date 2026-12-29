@@ -55,6 +55,16 @@ Sprite may take a few seconds to wake — the page says so honestly.
 - **Settings that are real**: country/state/city, timezone, language
   (with IP detection), currency, theme (light aurora default),
   notifications/Web Push, background sync, export/import your data.
+- **Toolkit** (`#/toolkit`, `docs/GEMINI-TOOLKIT.md`): DESIGN.md design
+  system with WCAG lint + token diff, agent UI as validated data
+  (A2UI shapes, never code), span-grounded extraction, elephant-
+  goldfish plan review with an approval gate, skills that load on
+  demand, A2A agent card (`/.well-known/agent-card.json`) + JSON-RPC
+  tasks, ADK-style workflow graphs, discovery-driven API catalogs,
+  DevTools-style browser snapshot/network/audit/wait_for/fill_form,
+  offline tiers and on-device vision. Try: `design system` ·
+  `extract: pay $9 to ada@example.com` · `plan check: build, verify,
+  ship with rollback` · `build ui: tasks` · `skills`
 
 Try: `brief me` · `what do you know about me?` · `my repos` ·
 `weather in your city` · `news` · `/game` · `generate image of a
