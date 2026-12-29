@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v4-tabtyped-queueclaim-idemchat-refillguard-pollsig"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v5-typedlist-queueunion-idemunion-cleartruth"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -55,7 +55,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("ambigErr(e)", send)
         self.assertIn("slice(-5)", SRC)
         # fresh typed duplicate queues instead of eaten; dequeue requeues on busy
-        self.assertIn("_typedAt>=_ent0.t", send)
+        self.assertIn("if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId});return}", send)
         self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId})", send)
         self.assertIn("await queueOp", send)
         # pill branch unpins; keepScroll preserves pill; livePoll repaints via chat_total
@@ -110,8 +110,9 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedProtected(msg,stored)", SRC)
         self.assertIn("tab:_tabId", SRC)
         self.assertIn("Date.now()-_tp.t<_SENT_TTL", SRC)
+        self.assertIn("function _typedEntries(raw)", SRC)
         self.assertIn('e.key==="devon-draft-typed"', SRC)
-        self.assertIn("_typedOwn=false;_typedPersist();localStorage.removeItem(\"devon-draft\")", SRC)
+        self.assertIn("_typedOwn=false;_typedPersist();", SRC)
         # queue claim ids, cross-tab sync, busy requeue keeps chat
         self.assertIn("function _drainQueue()", SRC)
         self.assertIn('e.key==="devon-send-queue"', SRC)
@@ -132,6 +133,24 @@ class ComposerStatic(unittest.TestCase):
         # offline chat_id end to end
         self.assertIn("chat_id:_qChat||activeChat", send)
         self.assertIn('str(op.get("chat_id") or "")', SRC)
+
+
+    def test_composer5_breaker_wiring(self):
+        send = extract("async function send(text", "let judgeBusy")
+        self.assertIn("devon-send-queue-done", SRC)
+        self.assertIn("function _queueMerge(raw)", SRC)
+        self.assertIn("function _queueRetry()", SRC)
+        self.assertIn('navigator.locks.request("devon-send-queue"', SRC)
+        self.assertIn("if(!text){", send)  # explicit composer duplicate queues
+        self.assertIn("_idemMerge((Array.isArray(_st)?_st:[]).concat(_timeoutIdem))", SRC)
+        self.assertIn("x.dead||!old.dead", SRC)
+        self.assertIn("_typedDropVal(_sv)", SRC)
+        self.assertIn("_lastA.ts||_lastA.t", SRC)
+        self.assertIn('sessionStorage.getItem("devon-tab")', SRC)
+        self.assertIn("_typedOwn=_te[_te.length-1].tab===_tabId", SRC)
+        self.assertIn("function _typedProtectedOther(msg,stored)", SRC)
+        self.assertIn('out.get("busy")', SRC)
+        self.assertIn("_prevLast", send)
 
 
 class ComposerHarness(unittest.TestCase):
@@ -278,10 +297,10 @@ class ComposerHarness(unittest.TestCase):
         // 14 offline refill (fast) not eaten by settle clear
         reset(); _typedVal="Hey"; _typedAt=Date.now()-10; q.value="Hey"; qPaint(true);
         qMarkSent("Hey",true); qClearSent("Hey",false);
-        q.value="Hey"; _typedVal="Hey"; _typedAt=Date.now(); _typedPersist(); qPaint();
+        q.value="Hey"; _typedVal="Hey"; _typedAt=Date.now(); _typedOwn=true; _typedPersist(); qPaint();
         assert.strictEqual(qClearSent("Hey",true),false); assert.strictEqual(q.value,"Hey");
         // 15 door tap identical to unsent typed draft: settle + reload keep it
-        reset(); q.value="Hey"; _typedVal="Hey"; _typedAt=Date.now()-5000; _typedPersist();
+        reset(); q.value="Hey"; _typedVal="Hey"; _typedAt=Date.now()-5000; _typedOwn=true; _typedPersist();
         store["devon-draft"]="Hey"; store["devon-draft-t"]=String(_typedAt);
         qMarkSent("Hey",false);
         assert.strictEqual(qClearSent("Hey",true),false); assert.strictEqual(q.value,"Hey");
@@ -370,6 +389,46 @@ class ComposerHarness(unittest.TestCase):
         listeners["storage"]({key:"devon-draft",oldValue:"from other tab",
           newValue:"newer other"});
         assert.strictEqual(q.value,"my divergent");
+        // --- composer5 breaker regressions ---
+        // 26 expired/future typed in memory + storage never shields
+        reset(); store["devon-draft"]="Hey";
+        store["devon-draft-typed"]=JSON.stringify({val:"Hey",t:Date.now()-90000000,tab:"other"});
+        _typedVal="Hey"; _typedAt=Date.now()-90000000;
+        assert.strictEqual(_typedProtected("Hey","Hey"),false);
+        store["devon-draft-typed"]=JSON.stringify({val:"Hey",t:Date.now()+3600000,tab:"other"});
+        _typedAt=Date.now()+3600000;
+        assert.strictEqual(_typedProtected("Hey","Hey"),false);
+        // 27 typed list: persist/consume preserve other tab entry
+        reset(); store["devon-draft-typed"]=JSON.stringify(
+          [{val:"Hey",t:Date.now()-1000,tab:"tabA"}]);
+        _typedVal="Yo"; _typedAt=Date.now(); _typedOwn=true; _typedPersist();
+        assert.ok(store["devon-draft-typed"].includes("Hey"));
+        assert.ok(store["devon-draft-typed"].includes("Yo"));
+        qMarkSent("Yo",true);
+        assert.ok(store["devon-draft-typed"].includes("Hey"));
+        assert.ok(!store["devon-draft-typed"].includes("Yo"));
+        // 28 door tap never refreshes sent t: typed-before-tap stays fresh
+        reset(); _sentList=[{msg:"Hey",t:Date.now()-10000}];
+        store["devon-last-sent"]=JSON.stringify(_sentList);
+        q.value="Hey"; _typedVal="Hey"; _typedAt=Date.now()-5000; _typedOwn=true;
+        qMarkSent("Hey",false);
+        assert.strictEqual(_freshIdentical("Hey",_sentEntry("Hey"),"Yo",Date.now()),true);
+        // 29 NFD lastYou draft dropped
+        reset(); store["devon-draft"]="cafe\u0301"; q.value="cafe\u0301";
+        assert.strictEqual(qDropSentDraft("cafe\u0301"),true);
+        assert.strictEqual(q.value,"");
+        // 30 draft-null clears adopted copy, keeps own fresh typed
+        reset(); q.value="Hey";
+        listeners["storage"]({key:"devon-draft",oldValue:"Hey",newValue:null});
+        assert.strictEqual(q.value,"");
+        reset(); q.value="Hey"; _typedVal="Hey"; _typedAt=Date.now(); _typedOwn=true;
+        listeners["storage"]({key:"devon-draft",oldValue:"Hey",newValue:null});
+        assert.strictEqual(q.value,"Hey");
+        // 31 qPaint input-delete never removes other-tab protected stored
+        reset(); store["devon-draft"]="Hey";
+        store["devon-draft-typed"]=JSON.stringify([{val:"Hey",t:Date.now(),tab:"tabA"}]);
+        q.value=""; qPaint(true);
+        assert.strictEqual(store["devon-draft"],"Hey");
         console.log("composer harness OK");
         """)
         r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
