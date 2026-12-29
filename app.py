@@ -8126,7 +8126,7 @@ def _tool_registry(me, is_owner):
         "fetch": ("public web page text, args {url}",
                   lambda a: tool_fetch_url(str(a.get("url", "")))),
         "browser": ("Devon's real Chrome browser: JS-rendered page, title/text/links, args {url}; full click/type/tabs/screenshot on the browser page",
-                    lambda a: tool_browser(str(a.get("url", "")))),
+                    lambda a: tool_browser(str(a.get("url", "")), me)),
         "memory": ("what Devon knows about this user",
                    lambda a: _memory_text(me)),
         "tasks.add": ("add a task, args {text}",
@@ -15126,7 +15126,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                          "\nFull markdown saved as an artifact.")
             else:
                 final, raw, jar, _status = _browser_fetch(url, cookies)
-                prof = _browser_profile(me); prof["cookies"] = jar
+                prof = _browser_profile(me); _store_cookies(prof, url, jar)
                 if verb == "map":
                     urls = _mined.map_urls(raw, final)
                     reply = ("🗺 %d URLs on %s:\n" % (len(urls), final) +
@@ -15181,19 +15181,30 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                 # fall through to shared tail via marker below
                 raise _BrowserDone
             final, raw, jar, _status = _browser_fetch(
-                url, (me.get("browser") or {}).get("cookies"))
+                url, _cookies_for(_browser_profile(me), url))
             page = _parse_page(final, raw)
-            prof = _browser_profile(me); prof["cookies"] = jar
+            ex = _page_extract(final, raw)
+            page["markdown"] = ex["markdown"]
+            page["qa"] = _page_qa(final, raw, page, ex["markdown"], ex)
+            prof = _browser_profile(me); _store_cookies(prof, url, jar)
             prof["history"] = (prof["history"] + [
-                {"url": final, "title": page["title"], "t": _stamp()}])[-50:]
+                {"url": page["url"], "title": page["title"],
+                 "t": _stamp()}])[-50:]
+            page["memory"] = _remember_page(prof, page, ex["markdown"],
+                                            page["qa"], ex["digest"],
+                                            ex["full_words"])
             prof["last"] = {k: page[k] for k in
-                            ("url", "title", "headings", "text", "links", "forms")}
+                            ("url", "title", "headings", "text", "links",
+                             "forms", "markdown", "qa", "memory")}
             _save_artifact(me, "Browser: " + page["title"],
-                           final + "\n\n" + page["text"][:4000],
-                           kind="browser", summary=page["text"][:200])
+                           page["url"] + "\n\n" + ex["markdown"][:4000],
+                           kind="browser", summary=ex["markdown"][:200])
             links = "\n".join("• " + l["text"] for l in page["links"][:6])
-            reply = (f"🌐 {page['title']} ({final})\n\n"
-                     + page["text"][:1200]
+            reply = (f"🌐 {page['title']} ({page['url']}) "
+                     f"[qa {page['qa']['verdict']} "
+                     f"{page['qa']['passed']}/{page['qa']['total']} "
+                     f"static-html-no-js]\n\n"
+                     + ex["markdown"][:1200]
                      + (f"\n\nLinks I can follow:\n{links}" if links else "")
                      + "\n\nOpen the Devon browser page to tap links, "
                        "submit forms, or watch it for changes.")
@@ -15208,8 +15219,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         try:
             _browser_guard(url)
             me.setdefault("watches", []).append(
-                {"id": secrets.token_urlsafe(9), "url": url[:500],
-                 "label": url[:80], "interval_min": 60, "hash": "",
+                {"id": secrets.token_urlsafe(9),
+                 "url": (_clean_href(url, url) or url)[:500],
+                 "label": (_clean_href(url, url) or url)[:80], "interval_min": 60, "hash": "",
                  "last_check": "", "last_check_ts": 0})
             me["watches"] = me["watches"][-20:]
             reply = (f"👀 Watching {url} — I'll check in the background "
@@ -16601,8 +16613,9 @@ def watch_action(action, session="", owner_key="", url="", label="",
         watches = me.setdefault("watches", [])
         if action == "add":
             _browser_guard(url)
-            row = {"id": secrets.token_urlsafe(9), "url": str(url)[:500],
-                   "label": str(label or url)[:80],
+            clean = _clean_href(url, url) or str(url)
+            row = {"id": secrets.token_urlsafe(9), "url": clean[:500],
+                   "label": _desplit_redact(str(label or clean))[:80],
                    "interval_min": max(15, min(1440, int(interval_min or 60))),
                    "hash": "", "last_check": "", "last_check_ts": 0}
             watches.append(row); me["watches"] = watches[-20:]
@@ -16614,7 +16627,8 @@ def watch_action(action, session="", owner_key="", url="", label="",
         return {"ok": True, "watches": me["watches"]}
 # --- Devon's own browser -------------------------------------------------
 def _browser_guard(url):
-    u = urllib.parse.urlsplit(str(url or ""))
+    url = str(url or "").strip()
+    u = urllib.parse.urlsplit(url)
     if u.scheme not in ("http", "https") or not u.hostname:
         raise ValueError("browser needs a public http(s) URL")
     if u.username or u.password:
@@ -16633,7 +16647,8 @@ def _browser_guard(url):
     for info in infos:
         if _is_private_host(info[4][0]):
             raise ValueError("browser refused: non-public address")
-    return str(url)
+    return urllib.parse.urlunsplit((u.scheme.lower(), u.netloc,
+                                    u.path, u.query, u.fragment))
 class _BrowserDone(Exception): pass
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
@@ -16671,7 +16686,8 @@ def _browser_fetch(url, cookies=None, data=None):
             pair = sc.split(";")[0]
             if "=" in pair:
                 k, v = pair.split("=", 1)
-                jar[k.strip()] = v.strip()[:300]
+                if len(jar) < 50:
+                    jar[k.strip()[:80]] = v.strip()[:300]
         _browser_net.log.append({
             "url": url[:500], "status": status,
             "ms": round((time.time() - _t0) * 1000),
@@ -16679,69 +16695,116 @@ def _browser_fetch(url, cookies=None, data=None):
             "content_type": (hdrs.get("Content-Type") or "")[:80]})
         loc = hdrs.get("Location")
         if status in (301, 302, 303, 307, 308) and loc:
-            url = _browser_guard(urllib.parse.urljoin(url, loc))
-            if status == 303: data = None
+            nxt = urllib.parse.urljoin(url, str(loc).strip())
+            if urllib.parse.urlsplit(url).scheme.lower() == "https" \
+                    and urllib.parse.urlsplit(nxt).scheme.lower() \
+                    == "http":
+                raise ValueError("browser refused: https downgrade")
+            if status in (301, 302, 303) or urllib.parse.urlsplit(
+                    nxt).hostname != urllib.parse.urlsplit(url).hostname:
+                data = None  # never resend a form body cross-host
+            url = _browser_guard(nxt)
             continue
         return url, raw, jar, status
     raise ValueError("too many redirects")
 def _page_text(raw):
-    text = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", raw or "")
-    text = re.sub(r"<[^>]+>", " ", text)
-    import html as _html
-    return re.sub(r"\s+", " ", _html.unescape(text)).strip()
+    from html.parser import HTMLParser as _HP
+    parts, skip = [], [0]
+    class _T(_HP):
+        def handle_starttag(self, tag, attrs):
+            if tag in ("script", "style", "noscript"): skip[0] += 1
+        def handle_endtag(self, tag):
+            if tag in ("script", "style", "noscript") and skip[0]:
+                skip[0] -= 1
+        def handle_data(self, data):
+            if not skip[0]: parts.append(data)
+    t = _T(convert_charrefs=True)
+    try: t.feed(str(raw or "")[:250_000]); t.close()
+    except Exception: pass
+    return re.sub(r"\s+", " ", " ".join(parts)).strip()
 def _parse_page(url, raw):
-    import html as _html
-    title = ""
-    m = re.search(r"(?is)<title[^>]*>(.*?)</title>", raw or "")
-    if m: title = re.sub(r"\s+", " ", _html.unescape(m.group(1))).strip()
-    heads = [re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
-             for h in re.findall(r"(?is)<h[12][^>]*>(.*?)</h[12]>", raw or "")][:12]
-    links, seen = [], set()
-    for href, label in re.findall(
-            r'(?is)<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw or ""):
-        full = urllib.parse.urljoin(url, _html.unescape(href))
-        if not full.startswith(("http://", "https://")) or full in seen:
-            continue
-        seen.add(full)
-        text = re.sub(r"\s+", " ",
-                      _html.unescape(re.sub(r"<[^>]+>", " ", label))).strip()
-        links.append({"text": (text or full)[:90], "url": full[:500]})
-        if len(links) >= 40: break
-    forms = []
-    for attrs, inner in re.findall(
-            r"(?is)<form([^>]*)>(.*?)</form>", raw or ""):
-        action = re.search(r'(?i)action=["\']([^"\']*)["\']', attrs)
-        method = re.search(r'(?i)method=["\'](\w+)["\']', attrs)
-        fields = []
-        for tag in re.findall(r"(?is)<input[^>]*>", inner):
-            name = re.search(r'(?i)name=["\']([^"\']+)["\']', tag)
-            typ = re.search(r'(?i)type=["\'](\w+)["\']', tag)
-            val = re.search(r'(?i)value=["\']([^"\']*)["\']', tag)
-            if name:
-                _t = (typ.group(1) if typ else "text").lower()
-                fields.append({"name": name.group(1)[:60],
-                               "type": _t,
-                               "value": "" if _t == "password" or not val
-                               else val.group(1)[:160]})
-        forms.append({"action": urllib.parse.urljoin(
-                          url, _html.unescape(action.group(1)) if action else url)[:500],
-                      "method": (method.group(1) if method else "get").lower(),
-                      "fields": fields[:12],
-                      "has_password": any(f["type"] == "password"
-                                          for f in fields)})
-        if len(forms) >= 8: break
-    page = {"url": url, "title": title[:160] or url, "headings": heads,
-            "text": _page_text(raw)[:6000], "links": links, "forms": forms}
-    # DevTools-MCP shapes (helpers defined in the toolkit lane below;
-    # resolved at call time). Console is honest: the fetch engine has
-    # no JS runtime, CDP lane captures real console messages.
-    page["snapshot"] = _page_snapshot(url, raw, page)
-    page["audit"] = _page_audit(url, raw, page)
-    page["console"] = {"messages": [],
-                       "note": "no JS engine in fetch browser — "
-                               "console capture rides the CDP lane; "
-                               "structure issues are in audit"}
-    return _enrich_page(page, raw)
+    """Linear parser; titles/text/links/forms redacted + hrefs cleaned
+    (sensitive params/userinfo dropped) before anything stores them."""
+    from html.parser import HTMLParser as _HP
+    st = {"title": "", "headings": [], "links": [], "forms": [],
+          "text": [], "any_password": False}
+    cur = {"tag": None, "buf": [], "href": "", "form": None, "skip": 0}
+    class _P(_HP):
+        def handle_starttag(self, tag, attrs):
+            d = dict(attrs)
+            if tag in ("script", "style", "noscript", "template"):
+                cur["skip"] += 1; return
+            if cur["skip"]: return
+            if tag == "title" or tag in ("h1", "h2"):
+                cur["tag"] = tag; cur["buf"] = []
+            elif tag == "a" and cur["tag"] is None:
+                cur["tag"] = "a"; cur["buf"] = []
+                cur["href"] = d.get("href") or ""
+            elif tag == "form" and len(st["forms"]) < 8:
+                cur["form"] = {"action": _clean_href(
+                    url, d.get("action") or url)
+                    or _clean_href(url, url) or "",
+                    "method": _desplit_redact(str(
+                        d.get("method") or "get").strip().lower())[:10],
+                    "fields": [], "has_password": False}
+            elif tag == "input":
+                if str(d.get("type") or "").strip().lower() == "password" \
+                        or "password" in str(
+                            d.get("autocomplete") or "").lower():
+                    st["any_password"] = True
+                if cur["form"] is None: return
+                typ = str(d.get("type") or "text").strip().lower()
+                auto = str(d.get("autocomplete") or "").lower()
+                if typ == "password" or "password" in auto:
+                    cur["form"]["has_password"] = True
+                if d.get("name") and len(cur["form"]["fields"]) < 12:
+                    cur["form"]["fields"].append(
+                        {"name": re.sub(
+                            r"(?i)[\w\-\[\]]*(session|token|secret|password|"
+                            r"auth|key|code|jwt|csrf|otp|pin)[\w\-\[\]]*"
+                            r"\s*[:=]\s*[^\s&]+",
+                            r"\1=[redacted]",
+                            _desplit_redact(str(d["name"])))[:60],
+                         "type": _desplit_redact(typ)[:30]})
+        def handle_endtag(self, tag):
+            if tag in ("script", "style", "noscript", "template"):
+                if cur["skip"]: cur["skip"] -= 1
+                return
+            if cur["skip"]: return
+            if cur["tag"] == tag and tag in ("title", "h1", "h2", "a"):
+                text = re.sub(r"\s+", " ", "".join(cur["buf"])).strip()
+                if tag == "title": st["title"] = text[:160]
+                elif tag in ("h1", "h2"):
+                    if text and len(st["headings"]) < 12:
+                        st["headings"].append(text[:160])
+                else:
+                    full = _clean_href(url, cur["href"])
+                    if full and len(st["links"]) < 40 and \
+                            full not in {l["url"] for l in st["links"]}:
+                        st["links"].append(
+                            {"text": (text or full)[:90], "url": full[:500]})
+                cur["tag"] = None; cur["buf"] = []
+            elif tag == "form" and cur["form"] is not None:
+                st["forms"].append(cur["form"]); cur["form"] = None
+        def handle_data(self, data):
+            if cur["skip"]: return
+            st["text"].append(data)
+            if cur["tag"]: cur["buf"].append(data)
+    parser = _P(convert_charrefs=True)
+    try: parser.feed(str(raw or "")[:250_000]); parser.close()
+    except Exception: pass
+    if cur["form"] is not None: st["forms"].append(cur["form"])
+    text = re.sub(r"\s+", " ", " ".join(st["text"])).strip()
+    if st["any_password"]:
+        for f in st["forms"]: f["has_password"] = True
+    clean_url = _clean_href(url, url) or ""
+    return {"url": clean_url,
+            "title": _desplit_redact(st["title"]) or clean_url,
+            "headings": [_desplit_redact(h) for h in st["headings"]],
+            "text": _desplit_redact(text)[:6000],
+            "links": [{"text": _desplit_redact(l["text"]),
+                       "url": l["url"]} for l in st["links"]],
+            "forms": st["forms"]}
 def _snapshot_svg(page):
     import html as _html
     esc = lambda s: _html.escape(str(s)[:110])
@@ -16803,9 +16866,52 @@ fields=None, limit=20, depth=2, text="", **kw):
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
         prof = _browser_profile(me)
-        cookies = dict(prof["cookies"]); last = prof.get("last")
+        last = prof.get("last")
     if action == "history":
-        return {"ok": True, "history": prof["history"][-20:]}
+        return {"ok": True, "history": [
+            {"url": _clean_href(h.get("url", ""), h.get("url", "")),
+             "title": _research_redact(str(h.get("title") or "")),
+             "t": h.get("t", "")} for h in prof["history"][-20:]]}
+    if action == "recall":
+        return {"ok": True, "hits": _recall_pages(
+            prof, (fields or {}).get("q", ""))}
+    if action == "forget_page":
+        canon = _canon_url(url)  # ValueError on non-http(s)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            prof = _browser_profile(me)
+            def _is(u):
+                try: return _canon_url(str(u or "").strip()) == canon
+                except ValueError: return False
+            n_pages = len(prof.get("pages") or [])
+            prof["pages"] = [r for r in prof.get("pages") or []
+                             if not _is(r.get("url"))]
+            n_hist = len(prof["history"])
+            prof["history"] = [h for h in prof["history"]
+                               if not _is(h.get("url"))]
+            had_last = bool(prof.get("last")
+                            and _is(prof["last"].get("url")))
+            if had_last: prof["last"] = None
+            n_art = len(me.get("artifacts") or [])
+            me["artifacts"] = [a for a in me.get("artifacts") or []
+                               if not (a.get("kind") == "browser" and (
+                                   _is(str(a.get("content", ""))
+                                       .split(chr(10))[0])
+                                   or canon in str(
+                                       a.get("content", ""))))]
+            n_watch = len(me.get("watches") or [])
+            me["watches"] = [w for w in me.get("watches") or []
+                             if not _is(w.get("url"))]
+            watches_removed = n_watch - len(me["watches"])
+            save_home(home)
+        removed = {"pages": n_pages - len(prof["pages"]),
+                   "history": n_hist - len(prof["history"]),
+                   "artifacts": n_art - len(me["artifacts"]),
+                   "last": 1 if had_last else 0,
+                   "watches": watches_removed}
+        return {"ok": True, "forgotten": sum(removed.values()),
+                "removed": removed, "url": canon,
+                "cookies_kept": True}
     if action == "clear":
         with _BROWSER_LOCK:
             _sess = _BROWSER_SESSIONS.pop(scope, None)
@@ -16815,7 +16921,8 @@ fields=None, limit=20, depth=2, text="", **kw):
             _shutil.rmtree(_sess.profile, ignore_errors=True)
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
-            me["browser"] = {"cookies": {}, "history": [], "last": None}
+            me["browser"] = {"cookies": {}, "history": [], "last": None,
+                             "pages": []}
             save_home(home)
         return {"ok": True, "cleared": True}
     # DevTools-MCP read tools over the last opened page.
@@ -16963,9 +17070,13 @@ fields=None, limit=20, depth=2, text="", **kw):
                          "clear)")
     _t0 = time.time()
     _browser_net.log = []
+    cookies = _cookies_for(prof, url)
     final, raw, jar, status = _browser_fetch(url, cookies, data)
     page = _parse_page(final, raw)
     page["status"] = status
+    _ex = _page_extract(final, raw)
+    page["markdown"] = _ex["markdown"]
+    page["qa"] = _page_qa(final, raw, page, page["markdown"], _ex)
     page["snapshot_svg"] = _snapshot_svg(page)
     net = list(getattr(_browser_net, "log", []) or [])
     page["network"] = net
@@ -16977,25 +17088,50 @@ fields=None, limit=20, depth=2, text="", **kw):
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
         prof = _browser_profile(me)
-        prof["cookies"] = {k: v for k, v in jar.items()}
+        _store_cookies(prof, url, jar)
         prof["history"] = (prof["history"] + [
-            {"url": final, "title": page["title"], "t": _stamp()}])[-50:]
+            {"url": page["url"], "title": page["title"],
+             "t": _stamp()}])[-50:]
+        page["memory"] = _remember_page(prof, page, page["markdown"],
+                                        page["qa"], _ex["digest"],
+                                        _ex["full_words"])
         prof["last"] = {k: page.get(k) for k in
                         ("url", "title", "headings", "text", "links",
                          "forms", "elements", "values", "snapshot",
-                         "audit", "console", "network", "performance")}
+                         "audit", "console", "network", "performance",
+                         "markdown", "qa", "memory")}
         _save_artifact(me, "Browser: " + page["title"],
-                       page["url"] + "\n\n" + page["text"][:4000],
-                       kind="browser", summary=page["text"][:200])
+                       page["url"] + "\n\n" + page["markdown"][:4000],
+                       kind="browser", summary=page["markdown"][:200])
         save_home(home)
     return {"ok": True, "page": page, "engine": "fetch-fallback",
             "honest_limits": browser_status()["honest_limits"]}
-def tool_browser(url):
-    final, raw, _jar, status = _browser_fetch(str(url or ""))
+def tool_browser(url, me=None):
+    cookies = _cookies_for(_browser_profile(me), url) if me else None
+    final, raw, jar, status = _browser_fetch(str(url or ""), cookies)
     page = _parse_page(final, raw)
+    ex = _page_extract(final, raw)
+    md = ex["markdown"]
+    qa = _page_qa(final, raw, page, md, ex)
+    if me is not None:
+        prof = _browser_profile(me); _store_cookies(prof, url, jar)
+        prof["history"] = (prof["history"] + [
+            {"url": page["url"], "title": page["title"],
+             "t": _stamp()}])[-50:]
+        page["memory"] = _remember_page(prof, page, md, qa,
+                                        ex["digest"], ex["full_words"])
+        prof["last"] = {k: page[k] for k in
+                        ("url", "title", "headings", "text", "links",
+                         "forms")} | {"markdown": md, "qa": qa,
+                                     "memory": page["memory"]}
+        _save_artifact(me, "Browser: " + page["title"],
+                       page["url"] + "\n\n" + md[:4000],
+                       kind="browser", summary=md[:200])
     links = "; ".join(l["text"] + " -> " + l["url"]
                       for l in page["links"][:8])
-    return (f"[{status}] {page['title']} ({final})\n{page['text'][:1800]}"
+    return (f"[{status}] {page['title']} ({page['url']}) "
+            f"[qa {qa['verdict']} {qa['passed']}/{qa['total']} "
+            f"static-html-no-js]\n{md[:1800]}"
             + (f"\nLinks: {links}" if links else ""))
 
 def tool_scrape(url):
@@ -17206,6 +17342,8 @@ def browser_status():
     engine = _browser_engine()
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
+            "extract_qa_memory":
+            "markdown-extract-qa-page-memory-v1",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -18373,6 +18511,534 @@ def _persist_browser(scope, page, sess):
         save_home(home)
 
 
+# --- Page extract + QA + visited-page memory (danikkk 12-repo mine) -----
+# Firecrawl/browser-harness lesson: flat tag-stripped text keeps nav/
+# footer boilerplate and loses structure. gstack lesson: a visit carries
+# a deterministic QA verdict with hard fails. claude-mem lesson: visited
+# pages are memory — recallable with provenance, deduped by canonical
+# URL + content hash, forgettable one at a time. Extraction is a linear
+# HTMLParser walk (regex extraction was quadratic on unclosed tags —
+# breaker-proven), static HTML only: no JS executed, QA names that.
+from html.parser import HTMLParser as _HTMLParser
+def _sensitive_q(key, value=""):
+    k = str(key or "").lower().replace("-", "_")
+    if k in ("key", "sig", "otp", "pin", "code", "jwt", "bearer",
+             "pwd", "pass", "csrf", "refresh", "accesskey") \
+            or k.endswith("_key") or any(
+            w in k for w in ("token", "secret", "password", "passwd",
+                             "session", "auth", "credential", "private",
+                             "api_key", "apikey", "signature", "otp",
+                             "verif", "csrf")):
+        return True
+    return bool(value) and bool(_RESEARCH_SECRET_RE.search(str(value)))
+def _desplit_redact(text):
+    t = str(text or "").replace("\u00ad", "")
+    for _ in range(5):
+        t2 = re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(
+            int(m.group(1), 16)) if chr(int(m.group(1), 16)) in
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+            "0123456789-._~%" else m.group(0), t)
+        if t2 == t: break
+        t = t2
+    for _ in range(4):
+        t2 = re.sub(r"(?i)&amp;(?=#|lt;|gt;|amp;)", "&", t)
+        t2 = re.sub(r"(?i)&#0*(9|10|13|32|46|47|58|59|124);?"
+                    r"|&#x0*(9|a|d|20|2e|2f|3a|3b|7c);?",
+                    lambda m: chr(int(m.group(1))) if m.group(1)
+                    else chr(int(m.group(2), 16)), t2)
+        t2 = re.sub(r"(?i)&#0*(6[02]|38);?|&#x0*3[ce];?|&#x0*26;?",
+                    lambda m: "<" if "3c" in m.group(0).lower()
+                    or "60" in m.group(0) else
+                    "&" if "38" in m.group(0)
+                    or "26" in m.group(0).lower() else ">", t2)
+        if t2 == t: break
+        t = t2
+    # Scanner: prefix + body chunks separated by filler; redact when
+    # total body >=16 (multi-split small chunks included), linear.
+    out, i = [], 0
+    pre = re.compile(r"(?i)sk-|ghp_|gsk_|AIza|dvk_|github_pat_")
+    filler = re.compile(r"(?:[\s\*`><|\\\u226b\u226a\-.:/()\"'=~\u00bb\u00b7;,+&]|&gt;|&lt;)+",
+                        re.I)
+    chunk = re.compile(r"[A-Za-z0-9_-]+")
+    while True:
+        m = pre.search(t, i)
+        if not m:
+            out.append(t[i:]); break
+        j, total, chunks = m.end(), 0, 0
+        f0 = filler.match(t, j)
+        if f0 and chunk.match(t, f0.end()): j = f0.end()
+        while True:
+            c = chunk.match(t, j)
+            if not c: break
+            if chunks:
+                w = c.group(0)
+                if w.isalpha() and w.islower() and len(w) > 4:
+                    break
+            total += c.end() - c.start(); chunks += 1; j = c.end()
+            f = filler.match(t, j)
+            if not f: break
+            if not chunk.match(t, f.end()): break
+            j = f.end()
+        if total >= 16:
+            out.append(t[i:m.start()]); out.append("[redacted]"); i = j
+        else:
+            out.append(t[i:m.end()]); i = m.end()
+    t = "".join(out)
+    t = re.sub(r"(?i)(?<![\w\-\[\]])(?:[\w\-\\\[\]]|%5[bd]){0,40}"
+               r"(session|token|secret|password|auth|key|code|jwt|csrf|"
+               r"otp|pin)(?:[\w\-\\\[\]]|%5[bd]|%20){0,40}"
+               r"(?:\s*[:=]\s*|%3d|%3a)[^\s&]+", "[redacted]", t)
+    t = re.sub(r"(?i)(?:\\?\[|%5b)(?:\s|%20)*[\w\-]*"
+               r"(session|token|secret|password|auth|key|code|jwt|"
+               r"csrf|otp|pin)[\w\-]*"
+               r"(?:\s|%20)*(?:\\?\]|%5d)[\'\"]?\s*(?::=|[:=])\s*"
+               r"[^\s&]+", "[redacted]", t)
+    return _research_redact(t)
+def _path_desplit(path):
+    t = str(path)
+    for _ in range(5):
+        t2 = re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(
+            int(m.group(1), 16)) if chr(int(m.group(1), 16)) in
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+            "0123456789-._~%" else m.group(0), t)
+        t2 = re.sub(r"(?i)%26", "&", t2)
+        t2 = re.sub(r"(?i)%23", "#", t2)
+        t2 = re.sub(r"(?i)%3b", ";", t2)
+        t2 = re.sub(r"(?i)&amp;(?=#|lt;|gt;|amp;)", "&", t2)
+        if t2 == t: break
+        t = t2
+    t = re.sub(r"(?i)(sk-|github_pat_|ghp_|gsk_|AIza|dvk_)"
+               r"((?:[A-Za-z0-9_-]|%(?:25)*(?:20|09|0a|0d|0c|0b|a0)"
+               r"|&gt;|&lt;|\s)+)",
+               lambda m: "[redacted]" if len(re.sub(
+                   r"(?i)%(?:25)*(?:20|09|0a|0d|0c|0b|a0)|&gt;|&lt;|\s",
+                   "", m.group(2))) >= 16 else m.group(0), t)
+    return _desplit_redact(t)
+def _host_netloc(scheme, hostname, port):
+    host = str(hostname or "").lower().rstrip(".")
+    try: host = host.encode("idna").decode()
+    except Exception: pass
+    if ":" in host: host = "[%s]" % host  # IPv6
+    default = 443 if scheme == "https" else 80
+    return host + ((":%d" % port) if port and port != default else "")
+def _clean_href(url, href):
+    try:
+        full = urllib.parse.urljoin(url, str(href or "").strip())
+        u = urllib.parse.urlsplit(full)
+        port = u.port
+    except ValueError:
+        return ""
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return ""
+    q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query.replace(";", "&"),
+         keep_blank_values=True) if not _sensitive_q(k, v)]
+    path = _path_desplit(re.sub(r"[<>\"\s`]", "", u.path or "/"))
+    return urllib.parse.urlunsplit(
+        (u.scheme, _host_netloc(u.scheme, u.hostname, port), path,
+         urllib.parse.urlencode(q), ""))
+def _canon_url(url):
+    raw = str(url or "").strip()
+    try:
+        u = urllib.parse.urlsplit(raw); port = u.port
+    except ValueError:
+        raise ValueError("page URL must be http(s)")
+    if u.scheme not in ("http", "https") or not u.hostname:
+        raise ValueError("page URL must be http(s)")
+    host = u.hostname.lower().rstrip(".")
+    if host.startswith("www."): host = host[4:]
+    # dot-segments + unreserved %-decoding
+    segs = []
+    for seg in (u.path or "/").split("/"):
+        seg = re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1), 16))
+                     if chr(int(m.group(1), 16)) in
+                     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+                     "0123456789-._~" else m.group(0), seg)
+        if seg == "..":
+            if segs: segs.pop()
+        elif seg not in ("", "."):
+            segs.append(seg)
+    path = _path_desplit("/" + "/".join(segs))
+    q = sorted((k, v) for k, v in urllib.parse.parse_qsl(
+        u.query.replace(";", "&"), keep_blank_values=True)
+        if not k.lower().startswith("utm_") and k.lower() not in
+        ("fbclid", "gclid") and not _sensitive_q(k, v))
+    return urllib.parse.urlunsplit(
+        (u.scheme.lower(), _host_netloc(u.scheme.lower(), host, port),
+         path, urllib.parse.urlencode(q), ""))
+def _cookies_for(prof, url):
+    """Host-scoped jar; legacy flat (unscoped) cookies are dropped,
+    never sent cross-host."""
+    jar = prof.get("cookies") or {}
+    if jar and all(isinstance(v, str) for v in jar.values()):
+        prof["cookies"] = {}; return {}
+    u = urllib.parse.urlsplit(str(url or ""))
+    if u.scheme != "https": return {}  # never send session cookies http
+    return dict(jar.get(u.hostname or "") or {})
+def _store_cookies(prof, url, jar):
+    u = urllib.parse.urlsplit(str(url or ""))
+    if u.scheme.lower() != "https": return  # no http fixation/overwrite
+    host = u.hostname or ""
+    cur = prof.get("cookies") or {}
+    if cur and all(isinstance(v, str) for v in cur.values()): cur = {}
+    if host:
+        cur[host] = {str(k)[:80]: str(v)[:300] for k, v in
+                     list((jar or {}).items())[:50]}
+    while len(cur) > 20: cur.pop(next(iter(cur)))
+    prof["cookies"] = cur
+_SKIP_TAGS = {"script", "style", "noscript", "svg", "iframe", "template",
+              "nav", "footer", "select", "textarea", "input"}
+_BLOCK_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "blockquote",
+               "pre", "tr", "figcaption", "dt", "dd", "summary", "div",
+               "section", "article", "main", "header", "aside", "form",
+               "button", "table", "ul", "ol", "dl", "figure", "details"}
+_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+         "link", "meta", "param", "source", "track", "wbr"}
+class _Extract(_HTMLParser):
+    def __init__(self, url):
+        super().__init__(convert_charrefs=True)
+        self.url = url; self.blocks = []
+        self.buf = []; self.skip_stack = []; self.main_stack = []
+        self.skip_counts = {}; self.main_counts = {}
+        self.link = None; self.in_cell = False; self.cell_buf = None
+        self.links = []; self.imgs = []; self.h1 = 0
+        self.password_form = False; self.http_res = 0
+        self.meta = {}; self.lang = ""; self.canonical = ""
+        self._pre = 0; self.pending_prefix = ""; self.quote_depth = 0
+        self.has_main = False
+    def _hidden(self, attrs):
+        d = dict(attrs)
+        style = re.sub(r"\s+", "", str(d.get("style") or "").lower())
+        return ("hidden" in d or "display:none" in style
+                or "visibility:hidden" in style or "opacity:0" in style
+                or "visibility:collapse" in style
+                or "font-size:0" in style or "left:-999" in style
+                or "top:-999" in style or "color:transparent" in style
+                or re.search(r"opacity:0*\.0+(;|$)", style)
+                or "clip-path:inset(100%)" in style
+                or "text-indent:-999" in style
+                or str(d.get("aria-hidden") or "").lower() == "true")
+    def _flush(self, prefix=None):
+        if not self.buf: return
+        text = re.sub(r"[ \t]+", " ", "".join(self.buf)).strip()
+        text = re.sub(r"\n{3,}", "\n\n", text)
+        self.buf = []
+        pfx = self.pending_prefix if prefix is None else prefix
+        self.pending_prefix = ""
+        if text:
+            if text[0] in "#>-" and not pfx: text = "\\" + text
+            self.blocks.append((bool(self.main_stack), pfx + text))
+    def handle_starttag(self, tag, attrs):
+        d = dict(attrs)
+        if True:
+            if tag == "html" and not self.skip_stack:
+                self.lang = str(d.get("lang") or "")[:20]
+            if tag == "meta" and not self.skip_stack:
+                name = str(d.get("name") or d.get("property") or "").lower()
+                if name and name not in self.meta:
+                    self.meta[name] = str(d.get("content") or "")[:300]
+            if tag == "link" and not self.skip_stack and str(
+                    d.get("rel") or "").lower() == "canonical" \
+                    and not self.canonical:
+                self.canonical = str(d.get("href") or "")[:500]
+            for attr in ("src", "href", "action", "poster", "data",
+                         "background"):
+                if str(d.get(attr) or "").strip().lower().startswith(
+                        "http://"):
+                    self.http_res += 1
+            if "http://" in str(d.get("srcset") or "").lower() or \
+                    re.search(r"url\(\s*['\"]?http://",
+                              str(d.get("style") or "").lower()) or \
+                    (tag == "meta" and "url=http://" in re.sub(
+                        r"[\s'\"]+", "",
+                        str(d.get("content") or "").lower())):
+                self.http_res += 1
+            if tag == "input" and (str(d.get("type") or "").lower()
+                                   == "password" or "password" in
+                                   str(d.get("autocomplete") or "").lower()):
+                self.password_form = True
+            if tag == "img":
+                self.imgs.append(d.get("alt"))
+                alt = re.sub(r"\s+", " ", str(d.get("alt") or "")).strip()
+                if alt and not self.skip_stack \
+                        and not self._hidden(attrs):
+                    src = _clean_href(self.url, d.get("src") or "")
+                    if src:
+                        self.buf.append("![%s](%s) " % (
+                            alt.replace("[", "(").replace("]", ")")[:120],
+                            src.replace(")", "%29").replace(" ", "%20")))
+                return
+        if self.skip_stack or tag in _SKIP_TAGS or self._hidden(attrs) \
+                or (tag == "details" and "open" not in d):
+            if tag not in _VOID:
+                self.skip_stack.append(tag)
+                self.skip_counts[tag] = self.skip_counts.get(tag, 0) + 1
+            return
+        if tag in ("main", "article"):
+            self._flush(); self.main_stack.append(tag)
+            self.main_counts[tag] = self.main_counts.get(tag, 0) + 1
+            self.has_main = True
+            return
+        if tag == "h1": self.h1 += 1
+        if tag == "hr":
+            self._flush()
+            self.blocks.append((bool(self.main_stack), "---")); return
+        if tag == "br":
+            self.buf.append("\n"); return
+        if tag in ("td", "th"):
+            if not self.in_cell:
+                self.in_cell = True; self.cell_buf = self.buf; self.buf = []
+            return
+        if tag in _BLOCK_TAGS:
+            if self.in_cell:
+                self.buf.append(" "); return
+            self._flush()
+            if tag == "pre": self._pre += 1
+            if tag == "blockquote": self.quote_depth += 1
+            self.pending_prefix = (
+                "#" * int(tag[1]) + " " if tag.startswith("h")
+                and len(tag) == 2 else "- " if tag == "li" else
+                "> " if tag == "blockquote" or self.quote_depth else "")
+            return
+        if tag == "a":
+            if self.link is None:
+                self.link = (d.get("href") or "", len(self.buf))
+            return
+        if tag in ("strong", "b"): self.buf.append("**")
+        elif tag in ("em", "i"): self.buf.append("*")
+        elif tag == "code" and not self._pre: self.buf.append("`")
+    def handle_endtag(self, tag):
+        if self.skip_stack:
+            if self.skip_counts.get(tag):
+                while self.skip_stack and self.skip_stack[-1] != tag:
+                    t = self.skip_stack.pop()
+                    self.skip_counts[t] -= 1
+                if self.skip_stack:
+                    self.skip_stack.pop(); self.skip_counts[tag] -= 1
+            return
+        if tag in ("main", "article"):
+            if self.main_counts.get(tag):
+                self._flush()
+                while self.main_stack and self.main_stack[-1] != tag:
+                    t = self.main_stack.pop(); self.main_counts[t] -= 1
+                if self.main_stack:
+                    self.main_stack.pop(); self.main_counts[tag] -= 1
+            return
+        if tag == "a" and self.link is not None:
+            href, mark = self.link; self.link = None
+            label = re.sub(r"\s+", " ", "".join(self.buf[mark:])) \
+                .strip()[:300]
+            del self.buf[mark:]
+            full = _clean_href(self.url, href)
+            self.links.append({"text": label, "url": full})
+            if full and label:
+                self.buf.append("[%s](%s) " % (
+                    label.replace("[", "(").replace("]", ")"),
+                    full.replace(")", "%29").replace(" ", "%20")))
+            elif label:
+                self.buf.append(label + " ")
+            return
+        if tag in ("td", "th") and self.in_cell:
+            cell = re.sub(r"\s+", " ", "".join(self.buf)).strip()
+            self.buf = self.cell_buf; self.cell_buf = None
+            self.in_cell = False
+            if cell: self.buf.append(cell.replace("|", "\\|") + " | ")
+            return
+        if tag in ("strong", "b"): self.buf.append("**"); return
+        if tag in ("em", "i"): self.buf.append("*"); return
+        if tag == "code" and not self._pre: self.buf.append("`"); return
+        if tag in _BLOCK_TAGS:
+            if self.in_cell: return
+            if tag == "blockquote" and self.quote_depth:
+                self.quote_depth -= 1
+            if tag == "tr":
+                text = re.sub(r"[ \t]+", " ", "".join(self.buf)).strip()
+                self.buf = []; self.pending_prefix = ""
+                if text:
+                    self.blocks.append((bool(self.main_stack),
+                                        "| " + text.rstrip("| ").strip()
+                                        + " |"))
+                return
+            if tag == "pre":
+                if self._pre: self._pre -= 1
+                code = "".join(self.buf).strip(); self.buf = []
+                self.pending_prefix = ""
+                if code:
+                    fence = "`" * max(3, max(
+                        (len(r) for r in re.findall(r"`+", code)),
+                        default=0) + 1)
+                    self.blocks.append((bool(self.main_stack),
+                                        fence + "\n" + code[:2000]
+                                        + "\n" + fence))
+                return
+            self._flush()
+    def handle_data(self, data):
+        if self.skip_stack: return
+        if self._pre:
+            self.buf.append(data); return
+        self.buf.append(data.replace("[", "\\[").replace("]", "\\]")
+                        .replace("`", "\\`").replace("<", "&lt;")
+                        .replace(">", "&gt;"))
+def _page_extract(url, raw, cap=8000):
+    ex = _Extract(url)
+    try: ex.feed(str(raw or "")[:250_000]); ex.close()
+    except Exception: pass
+    ex._flush()
+    main_blocks = [t for m, t in ex.blocks if m]
+    all_blocks = [t for _m, t in ex.blocks]
+    main_words = sum(len(b.split()) for b in main_blocks)
+    chosen = main_blocks if main_words >= 40 else all_blocks
+    blocks = []
+    for b in chosen:  # consecutive dedupe only; legit repeats survive
+        if not blocks or blocks[-1] != b: blocks.append(b)
+    joined = "\n\n".join(blocks).replace("\u00ad", "")
+    joined = _desplit_redact(joined)
+    full = _research_redact(joined)
+    md, used = [], 0
+    for b in full.split("\n\n"):
+        if used + len(b) > cap and md: break
+        md.append(b); used += len(b) + 2
+    return {"markdown": "\n\n".join(md)[:cap], "full_words":
+            len(full.split()), "digest":
+            hashlib.sha256(full.encode()).hexdigest(),
+            "links": ex.links, "imgs": ex.imgs, "h1": ex.h1,
+            "password_form": ex.password_form, "http_res": ex.http_res,
+            "meta": ex.meta, "lang": ex.lang, "canonical": ex.canonical,
+            "has_main": ex.has_main, "main_words": main_words,
+            "distinct_words": len(set(full.lower().split())),
+            "main_distinct": len(set(" ".join(main_blocks)
+                                     .lower().split()))}
+def _page_markdown(url, raw, cap=8000):
+    return _page_extract(url, raw, cap)["markdown"]
+def _page_meta(raw):
+    ex = _page_extract("", raw)
+    m = ex["meta"]
+    return {"description": (m.get("description")
+                            or m.get("og:description") or "")[:300],
+            "canonical": ex["canonical"], "lang": ex["lang"],
+            "viewport": "width=" in str(m.get("viewport") or "")}
+def _page_qa(url, raw, page, markdown, extract=None):
+    """Deterministic static-HTML QA with hard fails. No JS/render claim."""
+    ex = extract or _page_extract(url, raw)
+    checks, hard = [], []
+    def chk(cid, ok, detail, is_hard=False):
+        checks.append({"id": cid, "ok": bool(ok),
+                       "detail": str(detail)[:160]})
+        if is_hard and not ok: hard.append(cid)
+    meta = {"description": (ex["meta"].get("description")
+                            or ex["meta"].get("og:description") or ""),
+            "canonical": ex["canonical"], "lang": ex["lang"],
+            "viewport": bool(re.search(
+                r"width\s*=\s*(device-width|[0-9]+)",
+                str(ex["meta"].get("viewport") or "")))}
+    chk("title", bool(page.get("title")) and page["title"] != url,
+        page.get("title") or "missing")
+    chk("meta_description",
+        len(set(meta["description"].lower().split())) >= 4,
+        meta["description"][:80] or "missing/short")
+    chk("viewport", meta["viewport"],
+        "present" if meta["viewport"] else "missing")
+    lang_ok = bool(re.fullmatch(
+        r"[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|[0-9]{3}))?"
+        r"(-[a-z0-9]{5,8})*", (meta["lang"] or "").lower())) \
+        and (meta["lang"] or "").lower()[:2] not in ("xx", "zz")
+    chk("lang", lang_ok, meta["lang"] or "missing/invalid")
+    chk("single_h1", ex["h1"] == 1, "%d h1" % ex["h1"])
+    bad_alt = [a for a in ex["imgs"]
+               if a is None or (a != "" and not str(a).strip())]
+    chk("img_alt", not bad_alt,
+        "%d/%d images missing alt" % (len(bad_alt), len(ex["imgs"])))
+    weak = [l for l in ex["links"] if re.sub(
+        r"[^a-z ]", "", l["text"].strip().lower()).strip()
+        in ("click here", "click here now", "here", "link", "")]
+    chk("link_text", not weak, "%d weak link labels" % len(weak))
+    _https = urllib.parse.urlsplit(str(url)).scheme.lower() == "https"
+    mixed = ex["http_res"] if _https else 0
+    if mixed == 0 and _https and re.search(
+            r"@import\s+['\"]http://|url\(\s*['\"]?http://",
+            str(raw or "")[:250_000].lower()):
+        mixed = 1
+    chk("no_mixed_content", not mixed,
+        "%d http resources on https page" % mixed, is_hard=True)
+    chk("no_password_form", not ex["password_form"],
+        "password form present" if ex["password_form"] else "none",
+        is_hard=True)
+    canon_host = urllib.parse.urlsplit(
+        _clean_href(url, meta["canonical"])).hostname if meta["canonical"] \
+        else None
+    page_host = urllib.parse.urlsplit(str(url)).hostname
+    chk("canonical_same_host",
+        not meta["canonical"] or canon_host in (page_host,
+                                                "www." + str(page_host))
+        or str(page_host) == "www." + str(canon_host),
+        meta["canonical"][:80] or "absent")
+    words = min(ex["main_words"], ex.get("main_distinct", 0) * 3) \
+        if ex.get("has_main") else min(
+            ex["full_words"], ex.get("distinct_words", 0) * 3)
+    chk("extract_substance", words >= 40, "%d markdown words" % words,
+        is_hard=True)
+    passed = sum(1 for c in checks if c["ok"])
+    score = round(passed / len(checks), 3) if checks else 0
+    return {"score": score, "passed": passed, "total": len(checks),
+            "verdict": "fail" if hard else
+                       "pass" if score >= 0.85 else
+                       "warn" if score >= 0.6 else "fail",
+            "hard_fails": hard, "basis": "static-html-no-js",
+            "checks": [{**c, "detail": _research_redact(c["detail"])}
+                       for c in checks],
+            "meta": {k: (_research_redact(v) if isinstance(v, str)
+                         else v) for k, v in meta.items()}}
+def _remember_page(prof, page, markdown, qa, digest=None, words=None):
+    """Upsert visited-page memory (LRU); returns change receipt."""
+    canon = _canon_url(page["url"])
+    digest = digest or hashlib.sha256(markdown.encode()).hexdigest()
+    title = _research_redact(str(page.get("title") or ""))[:160]
+    pages = prof.setdefault("pages", [])
+    evicted = 0
+    for i, row in enumerate(pages):
+        try: same = _canon_url(row.get("url", "")) == canon
+        except ValueError: same = row.get("url") == canon
+        if same:
+            row["url"] = canon
+            changed = row.get("hash") != digest
+            prev = row.get("hash", "")
+            row.update({"title": title, "t": _stamp(), "hash": digest,
+                        "markdown": markdown[:8000],
+                        "words": words if words is not None
+                        else len(markdown.split()),
+                        "qa_score": qa["score"],
+                        "visits": int(row.get("visits", 1)) + 1})
+            pages.append(pages.pop(i))  # LRU touch
+            while len(pages) > 50: pages.pop(0); evicted += 1
+            return {"url": canon, "changed": changed, "prev_hash": prev,
+                    "hash": digest, "visits": row["visits"],
+                    "evicted": evicted}
+    pages.append({"url": canon, "title": title, "t": _stamp(),
+                  "hash": digest, "markdown": markdown[:8000],
+                  "words": words if words is not None
+                  else len(markdown.split()),
+                  "qa_score": qa["score"], "visits": 1})
+    while len(pages) > 50: pages.pop(0); evicted += 1
+    return {"url": canon, "changed": True, "prev_hash": "",
+            "hash": digest, "visits": 1, "evicted": evicted}
+def _recall_pages(prof, query, limit=5):
+    q = str(query or "").strip().lower()
+    if not q: raise ValueError("recall needs a query")
+    if limit <= 0: return []
+    hits = []
+    for row in reversed(prof.get("pages") or []):
+        hay = (row.get("title", "") + " " + row.get("url", "") + " "
+               + row.get("markdown", ""))
+        i = hay.lower().find(q)
+        if i < 0: continue
+        start = max(0, i - 80)
+        hits.append({"url": _research_redact(row["url"]),
+                     "title": _research_redact(row.get("title", "")),
+                     "t": row.get("t", ""), "hash": row.get("hash", "")[:12],
+                     "visits": row.get("visits", 1),
+                     "snippet": _research_redact(
+                         hay[start:i + len(q) + 120].replace("\n", " "))})
+        if len(hits) >= limit: break
+    return hits
 # --- DX + DI: developer surface + design/data intelligence (owner 09:08) ---
 # API keys: raw shown once, only SHA-256 stored, scoped read/write, revocable.
 # Webhooks: HMAC-SHA256 signed, SSRF-guarded, delivery log per user.

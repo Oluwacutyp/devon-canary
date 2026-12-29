@@ -1,0 +1,360 @@
+import os,sys,tempfile,unittest
+os.environ["DEVON_MOCK"]="1"; os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app
+PAGE="""<html lang="en"><head><title>Widget Guide</title>
+<meta name="description" content="How widgets work">
+<meta name="viewport" content="width=device-width">
+<link rel="canonical" href="https://example.com/widgets"></head><body>
+<nav><a href="/home">Home nav junk</a> menu menu</nav>
+<header>Site header junk</header>
+<main><h1>Widget Guide</h1>
+<p>Widgets <strong>spin</strong> fast and cost little to run daily.</p>
+<h2>Steps</h2><ul><li>Install the widget</li><li>Run <code>widget go</code></li></ul>
+<p>See <a href="/docs">the docs</a> and <a href="javascript:alert(1)">evil</a>.</p>
+<blockquote>Widgets changed everything for small teams everywhere.</blockquote>
+<table><tr><th>Name</th><th>Price</th></tr><tr><td>Mini</td><td>5</td></tr></table>
+<p>"""+" ".join(["Widgets reward careful setup and honest measurement always."]*8)+"""</p>
+<img src="/w.png" alt="A widget"></main>
+<footer>Copyright footer junk</footer></body></html>"""
+class Extract(unittest.TestCase):
+ def test_markdown_structure_boilerplate(self):
+  md=app._page_markdown("https://example.com/widgets",PAGE)
+  self.assertIn("# Widget Guide",md); self.assertIn("## Steps",md)
+  self.assertIn("- Install the widget",md); self.assertIn("**spin**",md)
+  self.assertIn("[the docs](https://example.com/docs)",md)
+  self.assertIn("| Name | Price |",md); self.assertIn("> Widgets changed",md)
+  for junk in ("nav junk","header junk","footer junk","javascript:"):
+   self.assertNotIn(junk,md)
+ def test_markdown_dedupe_and_secret_redact(self):
+  raw="<main><p>Same line here for dedupe testing purposes.</p>"*3+\
+      "<p>api_key = sk-"+"A"*30+"</p></main>"
+  md=app._page_markdown("https://example.com/",raw)
+  self.assertEqual(md.count("Same line here"),1)
+  self.assertNotIn("sk-"+"A"*30,md)
+ def test_qa_pass_and_fail(self):
+  page=app._parse_page("https://example.com/widgets",PAGE)
+  qa=app._page_qa("https://example.com/widgets",PAGE,page,
+                  app._page_markdown("https://example.com/widgets",PAGE))
+  self.assertEqual(qa["basis"],"static-html-no-js")
+  self.assertGreaterEqual(qa["score"],0.85,qa); self.assertEqual(qa["verdict"],"pass")
+  bad="<html><body><h1>A</h1><h1>B</h1><img src=x><a href='http://x.example'>click here</a></body></html>"
+  bp=app._parse_page("https://example.com/",bad)
+  bqa=app._page_qa("https://example.com/",bad,bp,app._page_markdown("https://example.com/",bad))
+  self.assertEqual(bqa["verdict"],"fail",bqa)
+  ids={c["id"] for c in bqa["checks"] if not c["ok"]}
+  self.assertTrue({"title","single_h1","img_alt","link_text","no_mixed_content"}<=ids,ids)
+ def test_canon(self):
+  self.assertEqual(app._canon_url("HTTPS://Example.COM/a?utm_source=x&b=1#frag"),
+                   "https://example.com/a?b=1")
+class Memory(unittest.TestCase):
+ def test_remember_recall_forget(self):
+  prof={"cookies":{},"history":[],"last":None}
+  page={"url":"https://example.com/widgets?utm_source=x","title":"Widget Guide"}
+  md=app._page_markdown(page["url"],PAGE)
+  qa=app._page_qa(page["url"],PAGE,app._parse_page(page["url"],PAGE),md)
+  r1=app._remember_page(prof,page,md,qa)
+  self.assertTrue(r1["changed"]); self.assertEqual(r1["visits"],1)
+  r2=app._remember_page(prof,page,md,qa)
+  self.assertFalse(r2["changed"]); self.assertEqual(r2["visits"],2)
+  self.assertEqual(len(prof["pages"]),1)
+  r3=app._remember_page(prof,page,md+"\n\nNew paragraph arrived.",qa)
+  self.assertTrue(r3["changed"]); self.assertEqual(r3["prev_hash"],r1["hash"])
+  hits=app._recall_pages(prof,"spin")
+  self.assertEqual(len(hits),1); self.assertIn("spin",hits[0]["snippet"])
+  self.assertEqual(app._recall_pages(prof,"nonexistent-topic"),[])
+  with self.assertRaises(ValueError): app._recall_pages(prof,"  ")
+ def test_browser_action_forget_page(self):
+  # seed a home directly, then forget via public action
+  home=app.load_home(); scope="guest:testtoken1234567"; sess=app._signed_session(scope)
+  me=app._me_of(home,scope); prof=app._browser_profile(me)
+  prof["pages"]=[{"url":"https://example.com/widgets","title":"W","t":"t",
+                  "hash":"h","markdown":"spin fast","words":2,"qa_score":1,"visits":1}]
+  prof["history"]=[{"url":"https://example.com/widgets?utm_source=x","title":"W","t":"t"}]
+  prof["last"]={"url":"https://example.com/widgets"}
+  me["artifacts"]=[{"kind":"browser","content":"https://example.com/widgets\n\nbody"},
+                   {"kind":"note","content":"keep me"}]
+  app.save_home(home)
+  out=app.browser_action("recall",session=sess,fields={"q":"spin"})
+  self.assertEqual(len(out["hits"]),1)
+  out=app.browser_action("forget_page",session=sess,
+                         url="https://example.com/widgets#x")
+  self.assertEqual(out["forgotten"],4); self.assertEqual(out["removed"],{"pages":1,"history":1,"artifacts":1,"last":1,"watches":0})
+  home=app.load_home(); me=app._me_of(home,scope); prof=app._browser_profile(me)
+  self.assertEqual(prof["pages"],[]); self.assertEqual(prof["history"],[])
+  self.assertIsNone(prof["last"])
+  self.assertEqual([a["kind"] for a in me["artifacts"]],["note"])
+ def test_health_and_meta(self):
+  src=open(app.__file__).read()
+  self.assertIn("markdown-extract-qa-page-memory-v1",src)
+  self.assertEqual(app._TOOL_META["browser"],("read",{"url":str}))
+if __name__=="__main__": unittest.main()
+class Breaker(unittest.TestCase):
+ def test_redos_linear(self):
+  import time; t0=time.time()
+  app._page_markdown("https://e.example/","<p>"*20000)
+  app._page_markdown("https://e.example/","<main><p>"+"<a href='/x'>"*5000)
+  self.assertLess(time.time()-t0,10)
+ def test_secret_title_url_session(self):
+  prof={"cookies":{},"history":[],"last":None}
+  page={"url":"https://e.example/cb?access_token=TOKVAL123456789&x=1",
+        "title":"T sk-"+"C"*30}
+  app._remember_page(prof,page,"hello spin",{"score":1})
+  row=prof["pages"][0]
+  self.assertNotIn("TOKVAL",row["url"]); self.assertNotIn("sk-"+"C"*30,row["title"])
+  self.assertEqual(app._recall_pages(prof,"TOKVAL123456789"),[])
+  md=app._page_markdown("https://e.example/",
+   "<main><p>go <a href='/cb?session=TOKVAL123456789'>there now</a> please today</p></main>")
+  self.assertNotIn("TOKVAL",md)
+  md2=app._page_markdown("https://e.example/",
+   "<main><p>sk-<span>"+"A"*30+"</span></p></main>")
+  self.assertNotIn("A"*30,md2)
+ def test_qa_hard_fails_gaming(self):
+  raw=('<html lang="xx-invalid"><head><title>T</title>'
+   '<meta name="description" content="x">'
+   '<meta name="viewport" content="x"></head><body><main><h1>T</h1>'
+   '<p style="display:none">'+"filler words here "*30+'</p>'
+   '<img src="http://evil.example/x.png" alt=" ">'
+   '<script src="http://evil.example/x.js"></script>'
+   '<a href="/a">click here!</a>'
+   '<form action="http://evil.example/login"><input type=password></form>'
+   '</main></body></html>')
+  page=app._parse_page("https://e.example/",raw)
+  qa=app._page_qa("https://e.example/",raw,page,app._page_markdown("https://e.example/",raw))
+  self.assertEqual(qa["verdict"],"fail",qa)
+  self.assertTrue({"no_password_form","no_mixed_content","extract_substance"}<=set(qa["hard_fails"]),qa)
+ def test_articles_and_bare_text(self):
+  raw="<body>"+"".join(f"<article><h2>Art{i}</h2><p>"+"word "*30+"</p></article>" for i in range(5))+"</body>"
+  md=app._page_markdown("https://e.example/",raw)
+  for i in range(5): self.assertIn(f"Art{i}",md)
+  md2=app._page_markdown("https://e.example/",
+   "<main>INTRO text here<p>para one is here</p>MIDDLE text<p>para two</p>TAIL text</main>")
+  for t in ("INTRO","MIDDLE","TAIL"): self.assertIn(t,md2)
+  md3=app._page_markdown("https://e.example/",
+   "<main><!-- <p>comment junk</p> --><p>real content here today</p></main>")
+  self.assertNotIn("comment junk",md3)
+ def test_canon_variants_and_forget_validation(self):
+  self.assertEqual(app._canon_url("https://www.example.com:443/widgets/?b=2&a=1"),
+                   app._canon_url("https://example.com/widgets?a=1&b=2"))
+  self.assertNotEqual(app._canon_url("https://e.example/?x=&y=1"),
+                      app._canon_url("https://e.example/?y=1"))
+  with self.assertRaises(ValueError): app._canon_url("javascript:alert(1)")
+  with self.assertRaises(ValueError):
+   app.browser_action("forget_page",session="x",url="")
+ def test_dedupe_consecutive_only_and_md_escape(self):
+  md=app._page_markdown("https://e.example/",
+   "<main><ul><li>Yes</li><li>No</li><li>Yes</li></ul>"
+   "<p>[free money](https://evil.example/phish) claim here</p></main>")
+  self.assertEqual(md.count("- Yes"),2)
+  self.assertIn("\\[free money\\]",md)
+ def test_lru(self):
+  prof={"cookies":{},"history":[],"last":None,"pages":[
+   {"url":f"https://e.example/{i}","title":"t","t":"","hash":"h",
+    "markdown":"m","words":1,"qa_score":1,"visits":1} for i in range(50)]}
+  app._remember_page(prof,{"url":"https://e.example/0","title":"t"},"m2",{"score":1})
+  r=app._remember_page(prof,{"url":"https://e.example/new","title":"t"},"m",{"score":1})
+  urls=[x["url"] for x in prof["pages"]]
+  self.assertIn("https://e.example/0",urls); self.assertEqual(len(urls),50)
+  self.assertEqual(r["evicted"],1)
+class Breaker2(unittest.TestCase):
+ def test_parse_page_linear_redacted(self):
+  import time; t0=time.time()
+  app._parse_page("https://e.example/","<a href='/x'>"*3000)
+  app._parse_page("https://e.example/","<form>"*3000)
+  self.assertLess(time.time()-t0,10)
+  raw=('<html><head><title>T sk-'+"D"*30+'</title></head><body>'
+       '<!-- <title>Fake</title> --><a href="/cb?access_token=TOKVAL123456">go</a>'
+       '<form action="/login?token=TOKVAL123456"><input name=pw type=password></form>'
+       '</body></html>')
+  page=app._parse_page("https://e.example/?access_token=TOKVAL123456",raw)
+  self.assertNotIn("TOKVAL",str(page)); self.assertNotIn("sk-"+"D"*30,str(page))
+  self.assertTrue(page["forms"][0]["has_password"])
+ def test_nested_dos(self):
+  import time; t0=time.time()
+  app._page_extract("https://e.example/","<a href='/x'>"*2000+"</a>"*2000)
+  app._page_extract("https://e.example/","<table>"+"<td>"*1000+"</td>"*1000)
+  self.assertLess(time.time()-t0,10)
+ def test_sensitive_params_and_forget(self):
+  for k in ("auth_token","jwt","id_token","sessionid","client_secret","refresh_token","code"):
+   self.assertNotIn("TOKVAL",app._canon_url(f"https://e.example/x?{k}=TOKVAL123456"),k)
+  md=app._page_markdown("https://e.example/",
+   "<main><p><a href='/cb?auth_token=TOKVAL123456'>go there</a> now please</p></main>")
+  self.assertNotIn("TOKVAL",md)
+ def test_cookie_host_scope(self):
+  prof={"cookies":{},"history":[],"last":None}
+  app._store_cookies(prof,"https://a.example/x",{"session":"s1"})
+  self.assertEqual(app._cookies_for(prof,"https://a.example/y"),{"session":"s1"})
+  self.assertEqual(app._cookies_for(prof,"https://b.example/"),{})
+  legacy={"cookies":{"session":"old"},"history":[],"last":None}
+  self.assertEqual(app._cookies_for(legacy,"https://a.example/"),{})
+ def test_skip_stack_void_hidden(self):
+  md=app._page_markdown("https://e.example/",
+   "<nav><wbr>junk</nav><main><p>real content here today now</p></main>")
+  self.assertIn("real content",md); self.assertNotIn("junk",md)
+  md2=app._page_markdown("https://e.example/",
+   "<main><div hidden></span>SECRETWORD</div><p>visible text here</p></main>")
+  self.assertNotIn("SECRETWORD",md2)
+  md3=app._page_markdown("https://e.example/",
+   '<main><p style="opacity:0">'+"filler "*45+"</p><p>short</p></main>")
+  self.assertNotIn("filler",md3)
+ def test_canon_ipv6_port(self):
+  c=app._canon_url("https://[2606:4700:4700::1111]/x")
+  self.assertEqual(app._canon_url(c),c)
+  self.assertNotEqual(app._canon_url("https://e.example:80/x"),
+                      app._canon_url("https://e.example/x"))
+  self.assertEqual(app._clean_href("https://e.example/","https://e.example:99999/x"),"")
+  qa=app._page_qa("https://e.example/",
+   '<html lang="en"><head><title>T</title><link rel="canonical" href="https://e.example:99999/x"></head><body><main><h1>T</h1><p>'+"word "*45+"</p></main></body></html>",
+   {"title":"T","links":[],"forms":[]},"word "*45)
+  self.assertIn("checks",qa)
+ def test_omitted_end_tags(self):
+  md=app._page_markdown("https://e.example/",
+   "<main><ul><li>one<li>two<li>three</ul><h1>Title<p>body text here</main>")
+  self.assertIn("- one",md); self.assertIn("- two",md); self.assertIn("# Title",md)
+ def test_md_injection(self):
+  md=app._page_markdown("https://e.example/",
+   "<main><p>&lt;script&gt;alert(1)&lt;/script&gt; text</p><p># FAKE heading</p></main>")
+  self.assertNotIn("<script>",md); self.assertIn("\\# FAKE",md)
+ def test_qa_mixed_case_template(self):
+  raw=('<html lang="en"><head><title>T</title><template>'
+       '<meta name="description" content="template desc words here now">'
+       '</template></head><body><main><h1>T</h1><p>'+"word "*45+
+       '</p><img src="HTTP://evil.example/x.png" alt="x"></main></body></html>')
+  page=app._parse_page("https://e.example/",raw)
+  qa=app._page_qa("https://e.example/",raw,page,app._page_markdown("https://e.example/",raw))
+  self.assertIn("no_mixed_content",qa["hard_fails"],qa)
+  self.assertNotIn("template desc",str(qa["meta"]))
+class Breaker3(unittest.TestCase):
+ def test_sensitive_more_and_semicolon(self):
+  for k in ("pwd","pass","api-key","x-api-key","accessKey","otp_code","csrf","refresh","code_verifier"):
+   self.assertNotIn("TOKVAL",app._canon_url(f"https://e.example/x?{k}=TOKVAL123456"),k)
+  self.assertNotIn("TOKVAL",app._canon_url("https://e.example/x?a=1;access_token=TOKVAL123456"))
+  self.assertNotIn("sk-"+"A"*30,app._canon_url("https://e.example/x?q=sk-"+"A"*30))
+ def test_parse_desplit_title_fallback(self):
+  page=app._parse_page("https://e.example/?access_token=TOKVAL123456",
+   "<html><body><p>sk-<span>"+"C"*30+"</span></p></body></html>")
+  self.assertNotIn("TOKVAL",str(page)); self.assertNotIn("C"*30,str(page))
+ def test_stack_quadratic(self):
+  import time; t0=time.time()
+  app._page_extract("https://e.example/","<nav>"*8000+"</x>"*8000)
+  app._page_extract("https://e.example/","<main>"*8000+"</article>"*8000)
+  self.assertLess(time.time()-t0,10)
+ def test_qa_skipped_subtree(self):
+  raw=('<html lang="en"><head><title>T</title>'
+   '<meta name="description" content="real description words here now">'
+   '<meta name="viewport" content="width=device-width"></head><body>'
+   '<nav><img src="http://evil.example/x.png" alt="x">'
+   '<form><input type=password></form></nav>'
+   '<main><h1>T</h1><p>'+" ".join(f"word{i}" for i in range(45))+
+   '</p></main></body></html>')
+  page=app._parse_page("https://e.example/",raw)
+  qa=app._page_qa("https://e.example/",raw,page,app._page_markdown("https://e.example/",raw))
+  self.assertEqual(qa["verdict"],"fail",qa)
+  self.assertTrue({"no_mixed_content","no_password_form"}<=set(qa["hard_fails"]))
+ def test_cookie_https_only_cap(self):
+  prof={"cookies":{},"history":[],"last":None}
+  app._store_cookies(prof,"https://a.example/",{f"k{i}":"v" for i in range(100)})
+  self.assertEqual(len(app._cookies_for(prof,"https://a.example/")),50)
+  self.assertEqual(app._cookies_for(prof,"http://a.example/"),{})
+ def test_method_strip_any_password(self):
+  page=app._parse_page("https://e.example/",
+   '<form action="/go" method=" POST "><input name=q></form>'
+   '<input type=password form=f>')
+  self.assertEqual(page["forms"][0]["method"],"post")
+  self.assertTrue(page["forms"][0]["has_password"])
+class Breaker4(unittest.TestCase):
+ def test_scheme_case_and_key_params(self):
+  self.assertEqual(app._browser_guard(" HTTPS://93.184.216.34/x "),
+                   "https://93.184.216.34/x")
+  for k in ("access_key","signing_key","master-key"):
+   self.assertNotIn("TOKVAL",app._canon_url(f"https://e.example/x?{k}=TOKVAL123456"),k)
+  qa=app._page_qa("HTTPS://e.example/",
+   '<html lang="en"><head><title>T</title></head><body><main><h1>T</h1><p>'
+   +" ".join(f"w{i}" for i in range(45))+
+   '</p><img src="http://evil.example/x.png" alt="x"></main></body></html>',
+   {"title":"T","links":[],"forms":[]},"x")
+  self.assertIn("no_mixed_content",qa["hard_fails"])
+ def test_path_secret_and_github_pat_split(self):
+  page=app._parse_page("https://e.example/sk-"+"A"*30,"<html><body>hi</body></html>")
+  self.assertNotIn("A"*30,str(page))
+  md=app._page_markdown("https://e.example/",
+   "<main><p>github_pat_</p><p>"+"B"*30+"</p></main>")
+  self.assertNotIn("B"*30,md)
+  page2=app._parse_page("https://e.example/",
+   '<form><input name="session=TOKVAL123456"></form>')
+  self.assertNotIn("TOKVAL",str(page2))
+class Breaker5(unittest.TestCase):
+ def test_desplit_gt_and_form_kv_and_pct_path(self):
+  md=app._page_markdown("https://e.example/",
+   "<main><p>github_pat_&gt;"+"B"*30+"</p></main>")
+  self.assertNotIn("B"*30,md)
+  page=app._parse_page("https://e.example/",
+   '<form><input name="session_id=TOKVAL123456"><input name="csrf_token=TOKVAL123456"></form>')
+  self.assertNotIn("TOKVAL",str(page))
+  self.assertNotIn("A"*30,app._canon_url("https://e.example/reset/sk-%20"+"A"*30+"/done"))
+class Breaker6(unittest.TestCase):
+ def test_bracket_form_and_legit_pct_path(self):
+  page=app._parse_page("https://e.example/",
+   '<form><input name="data[session_id]=TOKVAL123456">'
+   '<input name="user[password]=TOKVAL123456"></form>')
+  self.assertNotIn("TOKVAL",str(page))
+  self.assertEqual(app._clean_href("https://e.example/","https://e.example/hello%20world"),
+                   "https://e.example/hello%20world")
+  self.assertEqual(app._canon_url("https://e.example/hello%20world"),
+                   "https://e.example/hello%20world")
+  self.assertNotIn("A"*30,app._canon_url("https://e.example/sk-%0A"+"A"*30))
+  self.assertNotIn("B"*30,app._canon_url("https://e.example/github_pat_&GT;"+"B"*30))
+class Breaker7(unittest.TestCase):
+ def test_bracket_kv_text_lt_midbody(self):
+  page=app._parse_page("https://e.example/",
+   "<html><head><title>sk-&LT;"+"A"*30+"</title></head><body>"
+   "<p>data[session_id]=TOKVAL123456 user[password]=TOKVAL123456</p></body></html>")
+  self.assertNotIn("TOKVAL",str(page)); self.assertNotIn("A"*30,str(page))
+  md=app._page_markdown("https://e.example/",
+   "<main><p>data[session_id]=TOKVAL123456</p><p>sk-Ab3d&GT;"+"C"*24+"</p></main>")
+  self.assertNotIn("TOKVAL",md); self.assertNotIn("C"*24,md)
+  self.assertNotIn("D"*24,app._canon_url("https://e.example/sk-%250A"+"D"*24))
+  self.assertNotIn("E"*24,app._canon_url("https://e.example/sk-Ab3d%0A"+"E"*24))
+  self.assertEqual(app._clean_href("https://e.example/","https://e.example/sk-%20short"),
+                   "https://e.example/sk-%20short")
+class Breaker8(unittest.TestCase):
+ def test_midbody_cap_multisplit_encoded(self):
+  self.assertNotIn("C"*24,app._desplit_redact("sk-"+"B"*16+"&GT;"+"C"*24))
+  self.assertNotIn("E"*24,app._desplit_redact("sk-Ab&GT;Cd&GT;"+"E"*24))
+  self.assertNotIn("A"*30,app._canon_url("https://e.example/sk-%26gt;"+"A"*30))
+  self.assertNotIn("A"*30,app._clean_href("https://e.example/","https://e.example/%73k-"+"A"*30))
+  self.assertNotIn("A"*30,app._canon_url("https://e.example/sk-%250C"+"A"*30))
+  self.assertNotIn("A"*30,app._canon_url("https://e.example/sk-%25250A"+"A"*30))
+  page=app._parse_page("https://e.example/",
+   "<html><body><p>sk-&amp;#60;"+"A"*30+"</p>"
+   "<p>data[ session_id ]=TOKVAL123456</p></body></html>")
+  self.assertNotIn("A"*30,str(page)); self.assertNotIn("TOKVAL",str(page))
+  self.assertEqual(app._canon_url("https://e.example/sk-%20short"),
+                   "https://e.example/sk-%20short")
+class Breaker9(unittest.TestCase):
+ def test_scanner_multisplit_encoded(self):
+  self.assertNotIn("TAIL",app._desplit_redact("sk-"+"B"*65+" TAILMARKER99"))
+  self.assertNotIn("FFFF",app._desplit_redact("sk-AAAA BBBB CCCC DDDD EEEE FFFF"))
+  self.assertNotIn("TAIL",app._canon_url("https://e.example/%2573k-AAAA%20TAILMARKER99"))
+  self.assertNotIn("TAIL",app._canon_url("https://e.example/sk-AAAA%26amp%3bgt%3bTAILMARKER99"))
+  page=app._parse_page("https://e.example/",
+   "<html><body><p>sk-&amp;#38;#62;"+"A"*30+"</p>"
+   "<p>%5b token %5d = TOKVAL123456</p></body></html>")
+  self.assertNotIn("A"*30,str(page)); self.assertNotIn("TOKVAL",str(page))
+  import time; t0=time.time(); app._desplit_redact("a"*50000)
+  self.assertLess(time.time()-t0,10)
+  self.assertIn("sk-abc123",app._desplit_redact("sk-abc123 is a slug"))
+class Breaker10(unittest.TestCase):
+ def test_scanner_stop_encoded(self):
+  self.assertIn("model guide",app._desplit_redact("the sk-12345678 model guide today"))
+  self.assertNotIn("TAIL",app._desplit_redact("sk- TAILMARKER99AAAA"))
+  self.assertNotIn("TAIL",app._desplit_redact("key %2573k-TAILMARKER99AAAA"))
+  self.assertNotIn("TAIL",app._canon_url("https://e.example/x/%2573k-TAILMARKER99AAAA"))
+  self.assertNotIn("VAL123",app._desplit_redact(r"\[ token \] = VAL123456"))
+  self.assertNotIn("FFFF",app._desplit_redact("sk-AAAA BBBB CCCC DDDD EEEE FFFF"))
+class Breaker12(unittest.TestCase):
+ def test_bracket_entity_filler(self):
+  self.assertNotIn("VAL123",app._desplit_redact("[ api_key ] = VAL123456"))
+  self.assertNotIn("DDDD",app._desplit_redact("sk-AAAA&#32;BBBB&#32;CCCC&#32;DDDD"))
+  self.assertNotIn("DDDD",app._desplit_redact("sk-AAAA;BBBB;CCCC;DDDD"))
+  self.assertNotIn("TAIL",app._canon_url("https://e.example/sk-AAAA%26%2332;TAILMARKER99"))
