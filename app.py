@@ -5329,6 +5329,24 @@ def messy_job(me,msg,is_owner):
                "is not complete. " + reply)
     return reply,f"devon.door.{door}+"+brain,artifact
 
+def _clean_suggestions(opts, tool=""):
+    """Tappable options are plain human phrases, never raw JSON/code
+    fragments from a planner/brain reply (live seam f1a39bb)."""
+    out=[]
+    for o in opts or []:
+        t=str(o.get("title") if isinstance(o,dict) else o or "")
+        t=re.sub(r"\*\*","",t).strip().strip("-*\u2022 ").rstrip("?").strip()
+        if not t or len(t)>90 or "\n" in t: continue
+        if any(c in t for c in "{}[]`"): continue
+        if re.search(r'"[A-Za-z_]+"\s*:', t): continue
+        if t.lower() in ("null","none","undefined"): continue
+        if t.lower() not in [x.lower() for x in out]: out.append(t)
+    if not out and tool=="greet":
+        out=["Brief me","Do my day","Help"]
+    elif not out and tool=="calc":
+        out=["Brief me","News","Help"]
+    return out[:4]
+
 def extract_suggestions(reply):
     """Tappable next-step options from a brain reply's closing list.
 
@@ -5353,11 +5371,8 @@ def extract_suggestions(reply):
         "choose","pick one","next step","options","shall i","want me to"))
     questions=sum(1 for _,t in run if t.endswith("?"))
     if not offered and questions<len(run): return reply,[]
-    opts=[]
-    for _,t in run[:4]:
-        t=re.sub(r"\*\*","",t).strip().rstrip("?").strip()
-        if t and t.lower() not in [o.lower() for o in opts]: opts.append(t)
-    if len(opts)<2: return reply,[]
+    opts=_clean_suggestions([t for _,t in run[:4]])
+    if not opts: return reply,[]
     drop={i for i,_ in run}
     kept=[l for i,l in enumerate(lines) if i not in drop]
     dedup=[]
@@ -5896,6 +5911,7 @@ def game_action(action, session="", owner_key="", bet=100, mines=3,
             raise ValueError("unknown game action " + str(action)[:40])
         save_home(home)
         disp, opts = extract_suggestions(reply)
+        opts = _clean_suggestions(opts)
         return {"ok": True, "reply": disp, "suggestions": opts,
                 "state": _state_of(me, scope, is_owner,
                                    _username_of(home, scope))}
@@ -11030,7 +11046,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         if idem and isinstance(me0.get("idem"), dict) and idem in me0["idem"]:
             prev = me0["idem"][idem]
             state = _state_of(me0, scope, is_owner, username)
-            disp,opts=extract_suggestions(clean_reply(prev["reply"]))
+            disp,opts=extract_suggestions(clean_reply(prev["reply"])); opts=_clean_suggestions(opts, prev.get("tool",""))
             return {"reply": disp, "suggestions": opts,
                     "thinking": prev.get("thinking", ""),
                     "tool": prev["tool"] + "+idempotent-replay",
@@ -11221,7 +11237,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     elif not re.match(r"(add task|todo|note|save note|remind me|"
             r"remember|journal)[:\s]", low) and (
             re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or
-            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|create:|memory vault|health & study|health:|research .{8,}|budget|save up",low)):
+            re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|research desk|money desk|life ops|repo rescue|create studio|create:|memory vault|health & study|health:|research(?:\s+desk)?[:\s].{8,}|budget|save up",low)):
         reply,tool,job=messy_job(me,msg,is_owner)
     elif (ident := _learn_identity(me, msg)) is not None:
         field, old, new = ident; m = None
@@ -11646,7 +11662,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                    f"on this Sprite, registered. Shipped: {ship.get('pr_url','(no PR)')}")
         except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
         tool="devon.birth"
-    elif re.search(r"brief|my day|morning|status", low):
+    elif re.search(r"brief|my day|morning|status", low) and not re.match(r"research\b", low):
         loc, tzn = _local_now(me)
         open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
         nm = (me.get("identity") or {}).get("name")
@@ -11735,16 +11751,17 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                      "thinking": thinking, "t": _stamp()}
         while len(rec) > 20: rec.pop(next(iter(rec)))
     disp,opts=extract_suggestions(reply)
-    if job and not opts:
-        opts=[a["title"] for a in
-              (job.get("plan_json") or {}).get("next_actions",[])][:3]
+    opts=_clean_suggestions(opts, tool)
+    if job and len(opts)<2:
+        opts=_clean_suggestions(opts+_clean_suggestions(
+            (job.get("plan_json") or {}).get("next_actions",[])))
     with _home_lock:
         home = load_home(); scopes = home.setdefault("scopes", {})
         cur = scopes.get(scope)
         if idem and isinstance((cur or {}).get("idem"), dict) \
                 and idem in cur["idem"] and idem not in (base.get("idem") or {}):
             prev = cur["idem"][idem]  # twin finished while we computed
-            disp,opts=extract_suggestions(clean_reply(prev["reply"]))
+            disp,opts=extract_suggestions(clean_reply(prev["reply"])); opts=_clean_suggestions(opts, prev.get("tool",""))
             return {"reply": disp, "suggestions": opts,
                     "thinking": prev.get("thinking", ""),
                     "tool": prev["tool"] + "+idempotent-replay",
@@ -17860,6 +17877,18 @@ class DevonServer(ThreadingHTTPServer):
 class H(BaseHTTPRequestHandler):
     timeout = 30
     protocol_version = "HTTP/1.1"
+    def _cookie_session(self):
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k,eq,v=part.strip().partition("=")
+            if eq and k=="devon_session" and re.fullmatch(r"[A-Za-z0-9_.-]{8,200}",v):
+                return v
+        return ""
+    def _sess(self, body_session):
+        # Body session (existing UI) wins; HttpOnly cookie is the
+        # fallback so cookieless-body API calls reuse one guest home
+        # instead of minting a fresh guest per call.
+        if isinstance(body_session,str) and body_session: return body_session
+        return self._cookie_session()
     def _send(self, code, body, ctype="application/json; charset=utf-8", cache="no-store", etag=None, pre_gz=None):
         b = body if isinstance(body, bytes) else body.encode("utf-8")
         if etag and self.headers.get("If-None-Match") == etag:
@@ -17878,6 +17907,8 @@ class H(BaseHTTPRequestHandler):
         self.send_header("referrer-policy", "no-referrer")
         self.send_header("permissions-policy", "microphone=(self)")
         self.send_header("cache-control", cache)
+        if getattr(self,"_set_cookie",None):
+            self.send_header("set-cookie", self._set_cookie)
         if ctype.startswith("text/html"):
             self.send_header("content-security-policy",
                              "default-src 'self'; script-src 'self' 'unsafe-inline'; "
@@ -17886,6 +17917,17 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
     def _json(self, code, obj):
+        if isinstance(obj,dict):
+            tok=obj.get("session") if isinstance(obj.get("session"),str) else ""
+            if not tok and isinstance(obj.get("state"),dict):
+                tok=obj["state"].get("session") or ""
+            if tok and re.fullmatch(r"[A-Za-z0-9_.-]{8,200}",str(tok)):
+                self._set_cookie=(f"devon_session={tok}; Path=/; "
+                    "Max-Age=2592000; HttpOnly; Secure; SameSite=Lax")
+            elif obj.get("session")=="" and obj.get("ok") and \
+                    urllib.parse.urlsplit(self.path).path in ("/api/auth","/api/device"):
+                self._set_cookie=("devon_session=; Path=/; Max-Age=0; "
+                    "HttpOnly; Secure; SameSite=Lax")
         self._send(code, json.dumps(obj, ensure_ascii=False))
     def do_GET(self):
         _t0 = _time.time()
@@ -17923,7 +17965,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -17933,7 +17975,7 @@ class H(BaseHTTPRequestHandler):
             except ValueError as e: self._json(400, {"error": str(e)})
         elif path == "/api/state":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            self._json(200, personal_state((qs.get("session") or [""])[0],
+            self._json(200, personal_state(self._sess((qs.get("session") or [""])[0]),
                        self.headers.get("x-devon-owner-key", ""),
                        (qs.get("chat") or [""])[0],
                        (qs.get("since") or [""])[0]))
@@ -17997,30 +18039,30 @@ class H(BaseHTTPRequestHandler):
             d = self._body(4_500_000 if path in ("/api/voice", "/api/files", "/api/media") else 1_200_000 if path == "/api/support" else MAX_BODY)
             if path == "/api/voice":
                 self._json(200, voice_chat(d.get("audio_b64", ""), d.get("mime", "audio/webm"),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("idempotency_key", ""), d.get("chat_id", "")))
             elif path == "/api/media":
-                self._json(200, media_action(d.get("action", "list"), d.get("session", ""),
+                self._json(200, media_action(d.get("action", "list"), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""), d.get("prompt", ""),
                            d.get("kind", ""), d.get("audio_b64", ""), d.get("mime", "audio/webm"),
                            d.get("media_id", "")))
             elif path == "/api/auth":
                 self._json(200, auth_action(d.get("action", ""),
                            d.get("username", ""), d.get("password", ""),
-                           d.get("session", ""), d.get("recovery_code", ""),
+                           self._sess(d.get("session", "")), d.get("recovery_code", ""),
                            d.get("new_password", ""), d.get("device_pub"),
                            d.get("device_name", "")))
             elif path == "/api/device":
                 self._json(200, device_action(d.get("action", ""),
-                           d.get("session", ""), d.get("pub"),
+                           self._sess(d.get("session", "")), d.get("pub"),
                            d.get("name", ""), d.get("nonce", ""),
                            d.get("sig", ""), d.get("device_id", ""),
                            d.get("username", ""), d.get("password", ""),
                            d.get("recovery_code", ""),
                            bool(d.get("revoke_others"))))
             elif path == "/api/artifacts":
-                self._json(200, artifacts_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, artifacts_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("artifact_id", ""), d.get("title", ""),
                            d.get("content", ""), d.get("kind", "note")))
@@ -18029,80 +18071,80 @@ class H(BaseHTTPRequestHandler):
                            self.headers.get("Fly-Client-IP") or self.headers.get("X-Forwarded-For") or ip,
                            d.get("browser")))
             elif path == "/api/settings":
-                self._json(200, settings_action(d.get("action", "update"), d.get("session", ""),
+                self._json(200, settings_action(d.get("action", "update"), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("settings"), d.get("profile")))
             elif path == "/api/tasks":
-                self._json(200, tasks_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, tasks_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("index", -1), d.get("text", ""), d.get("due", "")))
             elif path == "/api/notes":
-                self._json(200, notes_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, notes_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("index", -1), d.get("text", "")))
             elif path == "/api/memory":
-                self._json(200, memory_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, memory_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""), d.get("text", "")))
             elif path == "/api/search":
-                self._json(200, search_all(d.get("session", ""),
+                self._json(200, search_all(self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""), d.get("query", "")))
             elif path == "/api/files":
-                self._json(200, files_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, files_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""), d.get("file_id", ""),
                            d.get("name", ""), d.get("mime", ""), d.get("data_b64", ""),
                            d.get("query", "")))
             elif path == "/api/connectors":
-                self._json(200, connectors_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, connectors_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""), d.get("name", ""),
                            d.get("base_url", ""), d.get("auth_header", "Authorization"),
                            d.get("auth_value", ""), d.get("test_path", "/"), d.get("path", "")))
             elif path == "/api/byok":
-                self._json(200, byok_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, byok_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("provider", ""), d.get("api_key", ""),
                            d.get("model", ""), d.get("base_url", "")))
             elif path == "/api/schedules":
-                self._json(200, schedules_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, schedules_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("schedule_id", ""), d.get("text", ""),
                            d.get("cadence", "daily"), d.get("at", "09:00"), d.get("kind", "notify")))
             elif path == "/api/goals":
-                self._json(200, goals_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, goals_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("goal_id", ""), d.get("text", ""),
                            d.get("target", 0), d.get("unit", ""), d.get("amount", 0)))
             elif path == "/api/calendar":
-                self._json(200, calendar_action(d.get("action", ""), d.get("session", ""),
+                self._json(200, calendar_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("event_id", ""), d.get("text", ""),
                            d.get("start", ""), d.get("end", ""), d.get("place", "")))
             elif path == "/api/import":
-                self._json(200, import_data(d.get("session", ""),
+                self._json(200, import_data(self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("payload"), d.get("mode", "merge")))
             elif path == "/api/export":
-                self._json(200, export_data(d.get("session", ""),
+                self._json(200, export_data(self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", "")))
             elif path == "/api/chats":
                 self._json(200, chats_action(d.get("action", ""),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("chat_id", ""), d.get("title", "")))
             elif path == "/api/push":
                 self._json(200, push_action(d.get("action", ""),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("subscription"), d.get("endpoint", ""),
                            d.get("ids")))
             elif path == "/api/browser":
                 self._json(200, browser_action(d.get("action", ""),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("url", ""), d.get("form", 0),
                            d.get("fields")))
             elif path == "/api/watch":
                 self._json(200, watch_action(d.get("action", ""),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("url", ""), d.get("label", ""),
                            d.get("watch_id", ""), d.get("interval_min", 60)))
@@ -18113,15 +18155,15 @@ class H(BaseHTTPRequestHandler):
                 self._json(code, out)
             elif path == "/api/support":
                 self._json(200, support_action(d.get("action", ""),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""), d))
             elif path == "/api/offline":
-                self._json(200, offline_sync(d.get("session", ""),
+                self._json(200, offline_sync(self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("ops")))
             elif path == "/api/telegram":
                 self._json(200, telegram_action(d.get("action", ""),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("token", "")))
             elif path.startswith("/api/telegram/webhook/"):
@@ -18130,20 +18172,20 @@ class H(BaseHTTPRequestHandler):
                     self.headers.get("x-telegram-bot-api-secret-token", ""), d))
             elif path == "/api/game":
                 self._json(200, game_action(d.get("action", "state"),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("bet", 100), d.get("mines", 3),
                            d.get("tile", 0), d.get("qty", 1),
                            d.get("num"), d.get("item", "")))
             elif path == "/api/charts":
                 self._json(200, chart_action(d.get("action", "overview"),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("chart_id", "insights"),
                            d.get("prompt", ""), d.get("preset", "")))
             elif path == "/api/dev":
                 self._json(200, dev_action(d.get("action", ""),
-                           d.get("session", ""),
+                           self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("name", ""), d.get("scopes"),
                            d.get("key_id", ""), d.get("url", ""),
@@ -18155,7 +18197,7 @@ class H(BaseHTTPRequestHandler):
                 out = dev_api_call(key, d.get("method", ""), d.get("args"))
                 self._json(200 if out.get("ok") else 401, out)
             elif path == "/api/chat":
-                self._json(200, chat(d.get("message", ""), d.get("session", ""),
+                self._json(200, chat(d.get("message", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("idempotency_key", ""), d.get("chat_id", "")))
             elif path == "/api/run":
@@ -18164,13 +18206,13 @@ class H(BaseHTTPRequestHandler):
                                     self.headers.get("x-devon-owner-key", "")))
             elif path == "/api/demo/reset":
                 code, out = demo_reset_api(
-                    d.get("session", ""),
+                    self._sess(d.get("session", "")),
                     self.headers.get("x-devon-owner-key", ""),
                     d.get("confirm", ""))
                 self._json(code, out)
             elif path == "/api/receipt":
                 self._json(200, verify_receipt_api(
-                    d.get("session", ""),
+                    self._sess(d.get("session", "")),
                     self.headers.get("x-devon-owner-key", ""),
                     d.get("receipt", "")))
             elif path == "/api/judge":
