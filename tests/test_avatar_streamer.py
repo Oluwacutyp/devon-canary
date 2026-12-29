@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v4"
+    assert avatar.avatar_action("status")["version"] == "avatar-v5"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -336,3 +336,37 @@ def test_breaker4_strong_secret_link_field_rig():
         assert "secret/link" in _raises(
             lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
     assert avatar.rig_plan("avatar.png", ["face"], 10, 10)["image"]
+
+
+def test_breaker5_regressions():
+    for text in ("AUTH_KEY=LEAKME123", "DB_PASS=LEAKME123",
+                 "SharedAccessSignature=LEAKME123", "sig=LEAKME123",
+                 "pass is LEAKME123", "the key LEAKME123",
+                 "webhook: LEAKME123", "dsn=LEAKME123",
+                 "security answer is LEAKME123",
+                 "auth is LEAKME123 extraFake",
+                 "p@$$word is LEAKME123", "s3cr3t is LEAKME123",
+                 "t0k3n is LEAKME123",
+                 "p_a_s_s_w_o_r_d is LEAKME123",
+                 "t_o_k_e_n is LEAKME123",
+                 "pass\u2066word is LEAKME123",
+                 "p\u0251ssword is LEAKME123",
+                 "%25252570assword is LEAKME123",
+                 "LEAKME123 is password", "LEAKME123 - my password",
+                 "LEAKME123 (password)", "ASIAFAKEFAKEFAKEFAKE",
+                 "abcd-efgh-ijkl-mnop-qrst", "basic LEAKME-123456",
+                 "visit evil\u2022online/path", "evil{.}online/path",
+                 "evil_site.com/path", "visit 2001:db8::1/admin"):
+        out = avatar.lipsync_timeline(text)["text"]
+        assert "LEAKME" not in out and "evil" not in out, (text, out)
+        assert "ASIAFAKE" not in out and "abcd-efgh" not in out, (text, out)
+    for field in ("pa55word", "p@55w0rd", "5ecret", "7oken",
+                  "pass123word"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action("status", {f: "x"})), field
+    assert "secret field refused" in _raises(
+        lambda: avatar.avatar_action("status", {"x": {"password"}}))
+    err = _raises(lambda: avatar.avatar_action("stream_LEAKME123"))
+    assert "LEAKME" not in err
+    for img in ("s3cr3t.png", "pas sword.png", "evil_site.com.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
