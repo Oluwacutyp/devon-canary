@@ -223,6 +223,10 @@ def chat(me, msg, low, stamp):
             me["doors_receipts"] = [r for r in me["doors_receipts"]
                                     if not r["action"].startswith("design.")]
             me["doors_undo"].pop("design", None)
+        if what in ("everything", "everything about me"):
+            # Doors part cleared above; fall through so the main
+            # memory purge (facts/identity/facets/chat) also runs.
+            return None
         return f"Forgotten: {what} door entries and receipts cleared.", \
             "memory.forget"
     # Readbacks.

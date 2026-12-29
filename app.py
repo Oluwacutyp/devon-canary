@@ -295,6 +295,8 @@ def _facet_variant_ns(t):
     def variant(tok):
         if tok in _FACET_KIND_NS or tok in _FACET_VALUES:
             return None
+        if tok.endswith("ves") and tok[:-3] + "f" in _FACET_KIND_NS:
+            return _FACET_KIND_NS[tok[:-3] + "f"]  # calves -> calf
         for kind, ns in _FACET_KIND_NS.items():
             root = kind[:-1] if kind.endswith("s") else kind
             stem = root[:max(5, len(root) - 2)]
@@ -1553,6 +1555,8 @@ def judge_api(d, write=True):
 # no model key on this Sprite, and she says so instead of faking one.
 import ast, datetime, random
 HOME_FILE = os.environ.get("DEVON_HOME") or os.path.expanduser("~/.devon_home.json")
+if os.path.isdir(HOME_FILE):  # DEVON_HOME may name a directory
+    HOME_FILE = os.path.join(HOME_FILE, ".devon_home.json")
 MODEL_KEY = any(os.environ.get(k) for k in
                 ("OPENAI_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY"))
 # ---- Groq brain via Sprites secure connector ----------------------------
@@ -2420,7 +2424,7 @@ def _facet_plausible(low):
     # gate's stem list unioned with every facet family on main.
     if not any(stem in t for stem in _FACET_STEMS) and not any(
             stem in t for stem in (
-                "holdin", "crossi", "benefice", "ornitholog", "passerine", "raptorial",
+                "calves", "holdin", "crossi", "benefice", "ornitholog", "passerine", "raptorial",
                 "galliform", "scaphoid", "saunter", "cheerful",
                 "sprightly", "winsome", "corrody", "corrodi", "entomolog",
                 "lepidopteran", "hymenopteran", "coleopteran",
@@ -6088,7 +6092,8 @@ def _time_reply(me,tz,low,_depth=0):
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
-            if _z and _z in _seen: continue
+            if _z and _z in _seen and "don't recognise" not in _s \
+                    and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
             _keep.append(_s)
         _r="; ".join(_keep)
@@ -6392,7 +6397,8 @@ def _time_reply(me,tz,low,_depth=0):
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
-            if _z and _z in _seen: continue
+            if _z and _z in _seen and "don't recognise" not in _s \
+                    and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
             _keep.append(_s)
         _r="; ".join(_keep)
@@ -6464,6 +6470,28 @@ _REFUSE22.add("moshi namibia")
 _TIME_CITIES["srt zone22"]="Africa/Kampala"
 _CORE22["time at srt airport"]="time in srt zone22"
 _CORE22["srt time"]="time in srt zone22"
+
+# fix18 sweep residual: greeting21/22 abbrev-canonical entries again
+# hijacked abbrev-truth labels (pdt/wet/chst/adt answered IANA names)
+# and _valid_tz guards (newcastle/cet) that fix16 restored. Re-apply
+# after v22: abbrevs answer as abbrev labels, ambiguous stays refused.
+for _k in list(_TZ_ABBREV)+list(_TZ_AMBIG):
+    if _k in ("samara", "srt"): continue
+    _TIME_CITIES.pop(_k, None)
+    for _core in (_CORE20, _CORE21, _CORE22):
+        _core.pop("time in " + _k, None); _core.pop(_k + " time", None)
+_TIME_CITIES["bendigo"] = "Australia/Melbourne"
+_TIME_CITIES["syracuse"] = "America/New_York"
+_TIME_CITIES.pop("toledo", None)  # ambiguous Spain/Ohio (Greeting13)
+_TIME_CITIES["uyt"] = "America/Montevideo"  # Breaker22 canonical
+_CORE22["time in uyt"] = "time in uyt zone22"
+_valid_tz_fix18 = _valid_tz
+def _valid_tz(tz):
+    if isinstance(tz, str):
+        _k18 = re.sub(r"\s+", " ", tz.strip().lower()).strip()
+        if _k18 == "cet": return "CET"
+        if _k18 in ("newcastle", "toledo"): return ""
+    return _valid_tz_fix18(tz)
 def _sunset_key(home_key=None):
     # Identity for rename/restore-proof markers: the persisted
     # home_key (in every restored HOME since web16), hashed. A
@@ -23451,16 +23479,13 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             sort_keys=True, default=str).encode()).hexdigest()[:16]
         _record_job(me, job)
     thinking = (job or {}).get("thinking", "") if job else ""
-    if tool in ("greet", "help", "identity", "briefing", "time") or (
-            tool == "fallback" and not _trace_events()):
-        thinking = ""
-    elif not thinking:
+    if not thinking:
         # Plain routes: Thinking from the real trace only. A route
         # that ran no tool says so; a tool route names itself as the
         # one command that ran, with its actual result preview.
         _ev = _trace_events()
         if not _ev and tool not in ("greet", "identity", "help",
-                                    "fallback"):
+                                    "briefing", "time", "fallback"):
             _trace_event("tool", tool, str(reply)[:160])
         _lm = getattr(_trace_local, "last_model", {}) or {}
         thinking = _thinking_render(
@@ -23929,6 +23954,8 @@ _offline_inflight = {}
 def offline_sync(session="", owner_key="", ops=None):
     """Execute queued offline ops idempotently; AI/chat ops run for real
     on reconnect and leave a notification. Replays are duplicates."""
+    if not isinstance(ops, list):
+        raise ValueError("offline ops must be a list of queued operations")
     try:
         scope, is_owner = scope_of(session, owner_key)
     except Exception:
@@ -23947,9 +23974,7 @@ def offline_sync(session="", owner_key="", ops=None):
             return hashlib.sha256(
                 (_stamp() + str(id(object()))).encode()).hexdigest()[:8]
     if not isinstance(ops, list):
-        return {"ok": True, "results": [{"op_id": "", "status": "failed",
-                "error": "offline ops must be a list of queued operations"}],
-                "synced_at": _stamp()}
+        raise ValueError("offline ops must be a list of queued operations")
     results = []; _batch_busy = set(); _batch_attempted = {}; _batch_ids = {}
     globals().setdefault("_offline_seen_mem", {})
     _ops_all = ops; ops = ops[:50]
