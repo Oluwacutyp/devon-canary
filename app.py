@@ -271,7 +271,17 @@ def _small_re(pat):
 # reserved label inside one must still refuse.
 _FACET_CANONICAL = {'lineage': ('documented', 'traced', 'unknown'), 'methodology': ('qualitative', 'quantitative', 'mixed'), 'paradigm': ('positivist', 'interpretivist', 'pragmatic'), 'epistemology': ('empiricist', 'rationalist', 'constructivist'), 'ontology': ('flat', 'nested', 'networked'), 'hermeneutics': ('literal', 'contextual', 'symbolic'), 'axiology': ('intrinsic', 'instrumental', 'relational'), 'pteridology': ('leptosporangiate', 'eusporangiate', 'heterosporous'), 'phycology': ('rhodophyte', 'chlorophyte', 'phaeophyte'), 'bryology': ('acrocarpous', 'pleurocarpous', 'cladocarpous'), 'lichenology': ('crustose', 'foliose', 'fruticose'), 'malacology': ('gastropod', 'bivalve', 'cephalopod'), 'entomology': ('lepidopteran', 'hymenopteran', 'coleopteran'), 'ornithology': ('passerine', 'raptorial', 'galliform'), 'herpetology': ('ophidian', 'chelonian', 'saurian'), 'ichthyology': ('freshwater', 'saltwater', 'brackish'), 'prosopography': ('notable', 'ordinary', 'clerical'), 'onomastics': ('anthroponym', 'toponym', 'hydronym'), 'codicology': ('parchment', 'vellum', 'papyrus'), 'epigraphy': ('hieratic', 'demotic', 'cuneiform'), 'genealogy': ('maternal', 'paternal', 'adoptive'), 'palaeography': ('uncial', 'caroline', 'gothic'), 'vexillology': ('naval', 'regimental', 'ceremonial'), 'sigillography': ('monastic', 'municipal', 'royal'), 'numismatics': ('ancient', 'medieval', 'modern'), 'heraldry': ('civic', 'familial', 'ecclesiastical'), 'cartography': ('topographic', 'chorographic', 'thematic'), 'lexicography': ('synchronic', 'diachronic', 'etymological'), 'philology': ('textual', 'comparative', 'historical'), 'pragmatics': ('deictic', 'implicature', 'presupposition'), 'ethnography': ('participant', 'observational', 'autoethnographic'), 'taxonomy': ('hierarchical', 'faceted', 'folksonomy'), 'citation': ('apa', 'mla', 'chicago'), 'sampling': ('systematic', 'stratified', 'convenience'), 'heuristics': ('availability', 'representativeness', 'anchoring'), 'rhetoric': ('ethos', 'pathos', 'logos'), 'semiotics': ('denotative', 'connotative', 'referential'), 'linguistics': ('descriptive', 'prescriptive', 'generative'), 'cosmology': ('expanding', 'contracting', 'cyclic'), 'teleology': ('purposeful', 'functional', 'emergent'), 'posture': ('seated', 'standing', 'walking'), 'tempo': ('steady', 'brisk', 'gentle'), 'cadence': ('daily', 'weekly', 'monthly'), 'rhythm': ('morning', 'evening', 'flexible'), 'horizon': ('dawn', 'midday', 'dusk'), 'season': ('spring', 'summer', 'autumn'), 'chapter': ('opening', 'middle', 'closing'), 'cavort': ('ecstatic', 'exultant', 'triumphant'), 'caper': ('euphoric', 'rapturous', 'overjoyed'), 'gambol': ('jocund', 'lightsome', 'blithesome'), 'traipse': ('vivacious', 'insouciant', 'effervescent'), 'gallivant': ('merry', 'blithe', 'frolicsome'), 'meander': ('gleeful', 'blissful', 'jubilant'), 'saunter': ('cheerful', 'sprightly', 'winsome'), 'ramble': ('mirthful', 'jovial', 'buoyant'), 'outing': ('placid', 'halcyon', 'balmy'), 'getaway': ('peaceful', 'languid', 'mellow'), 'jaunt': ('carefree', 'whimsical', 'breezy'), 'excursion': ('scenic', 'rustic', 'coastal'), 'hiatus': ('dreamy', 'idyllic', 'bucolic'), 'respite': ('serene', 'tranquil', 'meditative'), 'interlude': ('playful', 'mindful', 'contemplative'), 'furlough': ('recovering', 'reconnecting', 'reflecting'), 'retreat': ('solitary', 'guided', 'communal'), 'sabbatical': ('studying', 'traveling', 'exploring'), 'sojourn': ('dwelling', 'wandering', 'lingering'), 'odyssey': ('roaming', 'questing', 'homecoming'), 'pilgrimage': ('journeying', 'seeking', 'arriving'), 'crossroads': ('choosing', 'pausing', 'turning'), 'threshold': ('crossing', 'holding', 'returning'), 'waypoint': ('approaching', 'resting', 'departing'), 'compass': ('inward', 'outward', 'onward'), 'stance': ('advancing', 'pausing', 'retreating'), 'orientation': ('widening', 'narrowing', 'stabilizing'), 'trajectory': ('ascending', 'plateauing', 'descending'), 'velocity': ('accelerating', 'cruising', 'braking'), 'pace': ('swift', 'moderate', 'leisurely'), 'momentum': ('rising', 'easing', 'coasting'), 'stride': ('measured', 'unhurried', 'deliberate'), 'interval': ('focused', 'spaced', 'restful')}
 _FACET_BONES = frozenset(['ankle', 'bicep', 'calcaneus', 'calf', 'capitate', 'chest', 'clavicle', 'coccyx', 'elbow', 'femur', 'fibula', 'forearm', 'hamate', 'heel', 'hip', 'humerus', 'instep', 'lunate', 'metacarpal', 'metatarsal', 'navicular', 'neck', 'patella', 'pelvis', 'phalanx', 'pisiform', 'ribcage', 'scaphoid', 'scapula', 'shoulder', 'sternum', 'talus', 'thigh', 'tibia', 'trapezium', 'tricep', 'triquetrum', 'ulna', 'waist', 'wrist'])
+_FACET_CANON_CACHE = {}
 def _facet_canonical(t):
+    # ~88 guards/chat re-ask this for the same t; memoize bounded.
+    if isinstance(t, str):
+        hit = _FACET_CANON_CACHE.get(t)
+        if hit is not None: return hit
+        out = _facet_canonical_uncached(t)
+        if len(_FACET_CANON_CACHE) >= 1024: _FACET_CANON_CACHE.clear()
+        _FACET_CANON_CACHE[t] = out; return out
+    return _facet_canonical_uncached(t)
+def _facet_canonical_uncached(t):
     u = re.sub(r"\s+please[.!]?$", "", str(t).strip().rstrip(".!"))
     u = re.sub(r"^please\s+", "", u)
     u = re.sub(r"^(?:research|task)\s+", "", u)
@@ -330,20 +340,29 @@ def _facet_variant_ns(t):
                    or re.search(r"[\d.]+\s*cm\b", t)):
             return ns
     return None
+_TOKEN_CACHE = {}
+def _tokens(t):
+    hit = _TOKEN_CACHE.get(t)
+    if hit is None:
+        hit = [(m.group(), m.start(), m.end())
+               for m in _TOKEN_RE.finditer(t)]
+        if len(_TOKEN_CACHE) >= 256: _TOKEN_CACHE.clear()
+        _TOKEN_CACHE[t] = hit
+    return hit
 def _guard(prefix, wordset, t, suffix=""):
     """prefix + word-in-set + suffix, anchored at t start (match)."""
     if _facet_canonical(t): return False
     pre = _small_re(prefix)
     suf = _small_re(suffix) if suffix else None
-    for m in _TOKEN_RE.finditer(t):
-        if (m.group() in wordset and pre.fullmatch(t[:m.start()])
-                and (suf is None or suf.match(t, m.end()))):
+    for word, start, end in _tokens(t):
+        if (word in wordset and pre.fullmatch(t[:start])
+                and (suf is None or suf.match(t, end))):
             return True
     return False
 def _alt_any(wordset, t):
     """\\b(?:WORDS)\\b search: any token of t in the set."""
     if _facet_canonical(t): return False
-    return any(m.group() in wordset for m in _TOKEN_RE.finditer(t))
+    return any(word in wordset for word, _, _ in _tokens(t))
 class _FacetGuard:
     __slots__ = ("parts", "any_set")
     def __init__(self, parts, any_set=None):
@@ -2729,13 +2748,15 @@ _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[
                         r"|xox[baprs]-[A-Za-z0-9-]{10,}|\b\d{8,10}:[A-Za-z0-9_-]{30,}\b"
                         r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 def _secret_shaped(text): return bool(_SECRET_RE.search(str(text)))
+_CRON_KEY_RE = re.compile(r"cron-key-[0-9a-f]{8,}")
+_CRON_KEY_SUB = re.compile(r"cron-key-[0-9a-f]+")
 def _safe_text(text):
     _t = str(text or "")
     for _k in (CANARY, OWNER_KEY,
                os.environ.get("DEVON_AUTOMATION_KEY", "")):
         if _k and _k in _t: _t = _t.replace(_k, "[redacted]")
-    if re.search(r"cron-key-[0-9a-f]{8,}", _t):
-        _t = re.sub(r"cron-key-[0-9a-f]+", "[redacted]", _t)
+    if "cron-key-" in _t and _CRON_KEY_RE.search(_t):
+        _t = _CRON_KEY_SUB.sub("[redacted]", _t)
     return _t
 def _safe_text_orig(text):
     """Redact secret-shaped text whole; safe text passes through."""
@@ -7424,6 +7445,7 @@ def _record_sunset(home_key=None):
         _SUNSET_RECORD_CACHE.pop(key,None)
     return count
 _HOME_PARSE_CACHE = [None, None]  # [stat key, pristine parsed dict]
+_HOME_TOP_CACHE = [None, None]  # [stat key, top-level dict copy]
 def load_home():
     # .bak lives beside the real target (save_home writes through
     # symlinks); link.bak kept for pre-web24 homes.
@@ -7458,6 +7480,8 @@ def load_home():
                 if path == HOME_FILE and _key is not None:
                     _HOME_PARSE_CACHE[0] = _key
                     _HOME_PARSE_CACHE[1] = d
+                    _HOME_TOP_CACHE[0] = _key
+                    _HOME_TOP_CACHE[1] = dict(d)
                     d = _plain_copy(d)
                 if _sunset_sidecar(d.get("home_key")):
                     d["legacy_sig_sunset"] = 1
@@ -7491,6 +7515,13 @@ def _load_home_shallow():
               _st.st_ctime_ns,_st.st_size)
     except OSError:
         _key=None
+    if _key is not None and _HOME_TOP_CACHE[0]==_key:
+        # Top copy primed by save/load: no full payload reparse
+        # just to read home_key/sunset/tombstones per save.
+        d=dict(_HOME_TOP_CACHE[1])
+        if _sunset_sidecar(d.get("home_key")):
+            d["legacy_sig_sunset"]=1
+        return d
     if _key is not None and _HOME_PARSE_CACHE[0]==_key:
         _c=_HOME_PARSE_CACHE[1]
         d=dict(json.loads(_c) if isinstance(_c,str) else _c)
@@ -7621,6 +7652,8 @@ def save_home(d):
         _HOME_PARSE_CACHE[0]=(target,_st.st_ino,_st.st_mtime_ns,
                               _st.st_ctime_ns,_st.st_size)
         _HOME_PARSE_CACHE[1]=payload
+        _HOME_TOP_CACHE[0]=_HOME_PARSE_CACHE[0]
+        _HOME_TOP_CACHE[1]=dict(d)
     except OSError:
         _HOME_LAST_WRITE[0]=None
 _HOME_KEY_CACHE = None
@@ -25062,16 +25095,48 @@ def _receipt_for_tool(me, tool, msg, reply):
     except Exception:
         pass
 
+_SAFE_WALK_CACHE = {}
+_SAFE_WALK_GEN = [None]
 def _redact_me_secrets(me):
     if not isinstance(me, dict): return me
+    # Chat history is re-walked every turn (snapshot + state);
+    # unchanged strings memo-hit and unchanged containers keep
+    # identity instead of rebuilding the whole tree per chat.
+    # Generation = exact secret values, so a rotated key clears.
+    _gen = (CANARY, OWNER_KEY,
+            os.environ.get("DEVON_AUTOMATION_KEY", ""))
+    if _SAFE_WALK_GEN[0] != _gen:
+        _SAFE_WALK_GEN[0] = _gen; _SAFE_WALK_CACHE.clear()
+    _cache = _SAFE_WALK_CACHE
     def walk(v):
-        if isinstance(v, str): return _safe_text(v)
-        if isinstance(v, list): return [walk(x) for x in v]
+        if isinstance(v, str):
+            hit = _cache.get(v)
+            if hit is None:
+                hit = _safe_text(v)
+                if len(_cache) >= 16384: _cache.clear()
+                _cache[v] = hit
+            return hit
+        if isinstance(v, list):
+            out = None
+            for i, x in enumerate(v):
+                y = walk(x)
+                if y is not x:
+                    if out is None: out = list(v)
+                    out[i] = y
+            return v if out is None else out
         if isinstance(v, dict):
-            return {k: walk(x) for k, x in v.items()
-                    if k not in ("hash", "sig", "prev", "undo",
-                                 "code_sha256", "test_sha256",
-                                 "receipt_pruned_sig", "scope_id")}
+            out = None
+            for k, x in v.items():
+                if k in ("hash", "sig", "prev", "undo",
+                         "code_sha256", "test_sha256",
+                         "receipt_pruned_sig", "scope_id"):
+                    if out is None: out = dict(v)
+                    del out[k]; continue
+                y = walk(x)
+                if y is not x:
+                    if out is None: out = dict(v)
+                    out[k] = y
+            return v if out is None else out
         return v
     for k in ("identity", "tasks", "notes", "journal", "reminders",
               "facts", "fact_history", "chat", "chats", "rules",
