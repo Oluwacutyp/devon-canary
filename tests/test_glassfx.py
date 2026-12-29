@@ -149,3 +149,53 @@ class BreakerV2(unittest.TestCase):
             ["café", "café"], "café", "café")["ok"])
         self.assertFalse(g.split_text_plan("safe\u202egnp")["ok"])
         self.assertFalse(g.marquee_plan([{"password": "x"}])["ok"])
+
+
+class GlassfxV3Wired(unittest.TestCase):
+    def test_action_dispatch_and_status(self):
+        self.assertIn("glassfx-v3", g.glassfx_status())
+        r = g.glassfx_action("plan_animation",
+                             {"spec": {"kind": "glass", "label": "hi"}})
+        self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
+        self.assertTrue(g.glassfx_action("health", {})["ok"])
+        self.assertFalse(g.glassfx_action("nope", {})["ok"])
+        self.assertFalse(g.glassfx_action("split_text",
+                                          {"text": "apikey: hunter2"})["ok"])
+        self.assertFalse(g.glassfx_action("plan_animation", "x")["ok"])
+
+    def test_ui_constants_textcontent_only(self):
+        self.assertIn("glassfx-plan", g.GLASSFX_HTML)
+        self.assertIn("textContent", g.GLASSFX_JS)
+        self.assertNotIn("innerHTML", g.GLASSFX_JS)
+        self.assertIn("prefers-reduced-motion", g.GLASSFX_JS + g.GLASSFX_CSS)
+        self.assertIn("/api/glassfx", g.GLASSFX_JS)
+
+    def test_breaker_v3_secret_families(self):
+        for s in ("apikey: hunter2", "api-key: hunter2",
+                  "password: must-hunter2", "pαssword: hunter2",
+                  "pässword: hunter2", "p455word: hunter2",
+                  "пароль: hunter2", "123456",
+                  "<svg onload=alert(1)>", "seedphrase: abandon",
+                  "aws_secret_access_key: hunter2", "password_hunter2",
+                  "abcd1234:efgh5678:ijkl9012:mnop3456"):
+            self.assertFalse(g.split_text_plan(s)["ok"], s)
+        for s in ("Secret Santa: Alice", "secret recipe: soup",
+                  "season pass holder", "bearer token", "tokens",
+                  "Password:", "password manager", "Devon in motion",
+                  "Password: must be 12+ characters"):
+            self.assertTrue(g.split_text_plan(s)["ok"], s)
+
+    def test_breaker_v3_nits(self):
+        self.assertEqual(g.variant_plan(
+            {"a": {"password: hunter2": 1}}, ["a"])["errors"],
+            ["layout-prop-refused"])
+        self.assertFalse(g.variant_plan(
+            {"a": {"opacity": 0}}, ["a"] * 5000)["ok"])
+        parts = [p["text"] for p in g.split_text_plan("🇺🇸👍🏽1️⃣")["parts"]]
+        self.assertEqual(parts, ["🇺🇸", "👍🏽", "1️⃣"])
+        self.assertEqual(g.number_flow(0, -0.0, decimals=2)["display"],
+                         "0.00")
+        self.assertFalse(g.marquee_plan([""])["ok"])
+        r = g.glass_surface(tint=(0, 0, 0), backdrop_rgb=(255, 0, 255),
+                            text_rgb=(0, 0, 0), alpha=0.18, saturation=0.5)
+        self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)

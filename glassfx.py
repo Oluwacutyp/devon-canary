@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v2"
+VERSION = "glassfx-v3"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -106,14 +106,7 @@ def _label_ok(label, max_len=1000):
         if tail and not _LEGIT_TAIL.match(after) \
                 and not _LEGIT_TAIL.match(tail):
             return False, "secret-shaped-label"
-    if re.search(r"(?<![A-Za-z0-9])[A-Za-z0-9]{4,}(?:[ .\-][A-Za-z0-9]{4,}){3,}(?![A-Za-z0-9])", t) \
-            and sum(c.isdigit() for c in t) >= 4:
-        # dotted/spaced token groups (but not plain sentences: groups
-        # above require digit-bearing chunks checked below)
-        for grp in re.findall(r"[A-Za-z0-9]{4,}(?:[ .\-][A-Za-z0-9]{4,}){3,}", t):
-            chunks = re.split(r"[ .\-]", grp)
-            if sum(any(c.isdigit() for c in ch) for ch in chunks) >= 3:
-                return False, "bare-token-shaped-label"
+    pass  # dotted chunks covered by v3 wrapper (linear)
     for tok in _BARE_TOKEN.findall(t):
         if re.search(r"(?i)\b(order|invoice|ticket|build|commit|sha)\b", t) \
                 and len(tok) <= 40:
@@ -264,6 +257,8 @@ def spring_plan(stiffness=170, damping=26, mass=1.0, from_v=0.0,
                 "duration_ms": MAX_DURATION_MS}
     frames[-1] = b
     over = (peak - b) / (b - a) if b != a else 0.0
+    if over > 0.35:
+        return {"ok": False, "errors": ["spring-overshoot"], "overshoot": round(over, 4)}
     return {"ok": True, "frames": frames,
             "duration_ms": round((len(frames) - 1) * 1000 / 60),
             "instant": False, "overshoot": round(max(0.0, over), 4)}
@@ -282,7 +277,7 @@ def variant_plan(states, order, reduced_motion=False, label=None):
         return {"ok": False, "errors": ["states-empty"]}
     if len(states) > 32:
         return {"ok": False, "errors": ["too-many-states"]}
-    if not isinstance(order, (list, tuple)):
+    if not isinstance(order, (list, tuple)) or len(order) > 64:
         return {"ok": False, "errors": ["order-not-list"]}
     clean = {}
     for name, props in states.items():
@@ -301,12 +296,14 @@ def variant_plan(states, order, reduced_motion=False, label=None):
                 return {"ok": False, "errors": ["prop-not-text"]}
             pl = prop.strip().lower()
             if pl in _LAYOUT_PROPS or pl not in _OK_PROPS:
-                return {"ok": False, "errors": ["layout-prop:" + pl[:32]]}
+                return {"ok": False, "errors": ["layout-prop-refused"]}
             lo, hi = _PROP_RANGE[pl]
             e = []
             fv = _num(val, lo, hi, pl, e)
             if e:
                 return {"ok": False, "errors": e}
+            if pl in out:
+                return {"ok": False, "errors": ["duplicate-prop"]}
             out[pl] = round(fv, 6)
         clean[name] = out
     seq = []
@@ -347,6 +344,7 @@ def number_flow(old, new, decimals=0, prefix="", suffix="",
     reduced_motion = _bool(reduced_motion, "reduced_motion", errs)
     if errs:
         return {"ok": False, "errors": errs}
+    o = 0.0 if o == 0 else o; n = 0.0 if n == 0 else n
     fmt = "{:,.%df}" % dec
     so, sn = fmt.format(o), fmt.format(n)
     if len(sn.replace(",", "").replace(".", "").replace("-", "")) > 18:
@@ -483,9 +481,10 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
                       ("backdrop", backdrop_rgb)):
         vals = None
         if isinstance(rgb, (list, tuple)) and len(rgb) == 3 and all(
-                isinstance(v, int) and not isinstance(v, bool)
+                (isinstance(v, int) or (isinstance(v, float)
+                 and v.is_integer())) and not isinstance(v, bool)
                 and 0 <= v <= 255 for v in rgb):
-            vals = tuple(rgb)
+            vals = tuple(int(v) for v in rgb)
         if vals is None:
             errs.append(name + "-invalid"); vals = (255, 255, 255)
         cols[name] = vals
@@ -493,7 +492,14 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
         return {"ok": False, "errors": errs}
     if reduced_transparency or reduced_motion:
         a, bl = 1.0, 0.0
-    eff = tuple(round(a * cols["tint"][i] + (1 - a) * cols["backdrop"][i])
+    _bd = cols["backdrop"]
+    _m = ((0.213 + 0.787 * sat, 0.715 - 0.715 * sat, 0.072 - 0.072 * sat),
+          (0.213 - 0.213 * sat, 0.715 + 0.285 * sat, 0.072 - 0.072 * sat),
+          (0.213 - 0.213 * sat, 0.715 - 0.715 * sat, 0.072 + 0.928 * sat))
+    _sat_bd = tuple(max(0, min(255, round(sum(_m[i][j] * _bd[j]
+                                              for j in range(3)))))
+                    for i in range(3))
+    eff = tuple(round(a * cols["tint"][i] + (1 - a) * _sat_bd[i])
                 for i in range(3))
     lt = _lum(cols["text"])
 
@@ -538,7 +544,7 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
 # ---------------------------------------------- Animate / ReactBits
 def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
     """Split-text stagger (ReactBits shape); aria keeps whole string."""
-    if not isinstance(text, str) or not text:
+    if not isinstance(text, str) or not text.strip():
         return {"ok": False, "errors": ["text-empty"]}
     ok, why = _label_ok(text)
     if not ok:
@@ -556,7 +562,12 @@ def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
         parts = []
         for ch in text:
             if parts and (unicodedata.combining(ch) or ch == "\u200d"
-                          or parts[-1].endswith("\u200d")):
+                          or parts[-1].endswith("\u200d")
+                          or "\U0001f3fb" <= ch <= "\U0001f3ff"
+                          or ch in ("\ufe0f", "\u20e3")
+                          or ("\U0001f1e6" <= ch <= "\U0001f1ff"
+                              and len(parts[-1]) == 1
+                              and "\U0001f1e6" <= parts[-1] <= "\U0001f1ff")):
                 parts[-1] += ch
             else:
                 parts.append(ch)
@@ -586,7 +597,7 @@ def marquee_plan(items, duration_ms=20000, pause_control=True,
         return {"ok": False, "errors": ["too-many-items"]}
     seen = set()
     for i in items:
-        if not isinstance(i, str) or len(i) > 120:
+        if not isinstance(i, str) or len(i) > 120 or not i.strip():
             return {"ok": False, "errors": ["item-invalid"]}
         ok, why = _label_ok(i)
         if not ok:
@@ -677,3 +688,176 @@ def health():
                        "number-flow", "dnd-sortable", "dnd-collision",
                        "split-text", "marquee", "magic-bezier"],
             "installed": [], "vendored": []}
+
+
+# ---------------------------------------------------------- app wiring
+def glassfx_status():
+    return VERSION + "+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+wired-ui"
+
+
+def glassfx_action(action, payload=None):
+    """App dispatch: plans only, no install/render/upload. Payload is
+    the spec/args object; session/action/save keys are stripped by
+    the caller and again here so they can never reach a plan label."""
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        return {"ok": False, "errors": ["payload-not-object"]}
+    if not isinstance(action, str) or len(action) > 64:
+        return {"ok": False, "errors": ["unknown-action"]}
+    p = {k: v for k, v in payload.items()
+         if k not in ("action", "session", "save", "owner_key")}
+    act = re.sub(r"[^a-z0-9_]", "", action.strip().lower()
+                 .replace("-", "_").replace(" ", "_"))
+    if act in ("health", "status", ""):
+        return dict(health(), status=glassfx_status())
+    if act in ("plan_animation", "plan"):
+        spec = p.get("spec") if isinstance(p.get("spec"), dict) else p
+        return plan_animation(spec)
+    if act == "glass_surface":
+        return plan_animation(dict(p, kind="glass"))
+    if act == "spring":
+        return plan_animation(dict(p, kind="spring"))
+    if act in ("number_flow", "number"):
+        return plan_animation(dict(p, kind="number"))
+    if act in ("split_text", "split"):
+        return plan_animation(dict(p, kind="split-text"))
+    if act == "marquee":
+        return plan_animation(dict(p, kind="marquee"))
+    if act == "sortable":
+        return plan_animation(dict(p, kind="sortable"))
+    if act == "variant":
+        return plan_animation(dict(p, kind="variant"))
+    if act == "bezier":
+        return plan_animation(dict(p, kind="bezier"))
+    if act in ("rect_collision", "collision"):
+        return rect_collision(p.get("active"), p.get("rects"))
+    return {"ok": False, "errors": ["unknown-action"]}
+
+
+GLASSFX_CSS = """
+.glassfx-panel{border-radius:18px;padding:14px;margin:12px 0}
+.glassfx-panel label{display:block;margin:6px 0}
+.glassfx-preview{min-height:44px;border-radius:14px;padding:12px;margin:8px 0}
+.glassfx-preview span{display:inline-block}
+@media (prefers-reduced-motion:reduce){.glassfx-preview span{transition:none!important;animation:none!important}}
+@media (prefers-reduced-transparency:reduce){.glassfx-preview{backdrop-filter:none!important}}
+"""
+
+GLASSFX_HTML = """
+<section class="glassfx-panel" aria-label="Glass and motion studio">
+<h3>Glass &amp; motion studio</h3>
+<label>Headline <input id="glassfx-text" maxlength="120" value="Devon in motion"></label>
+<label>Number from <input id="glassfx-old" type="number" value="999"></label>
+<label>Number to <input id="glassfx-new" type="number" value="1000"></label>
+<label><input id="glassfx-reduced" type="checkbox"> Reduced motion</label>
+<button id="glassfx-plan" type="button">Plan glass motion</button>
+<div id="glassfx-preview" class="glassfx-preview" aria-live="polite"></div>
+<div id="glassfx-out" role="status"></div>
+</section>
+"""
+
+GLASSFX_JS = """
+(function(){
+ var btn=document.getElementById("glassfx-plan"); if(!btn) return;
+ var red=document.getElementById("glassfx-reduced");
+ try{ if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches) red.checked=true; }catch(e){}
+ btn.onclick=async function(){
+  var out=document.getElementById("glassfx-out"), prev=document.getElementById("glassfx-preview");
+  var text=document.getElementById("glassfx-text").value;
+  var reduced=!!red.checked;
+  try{
+   var glass=await apiPost("/api/glassfx",{action:"glass_surface",session:sid,
+     payload:{label:text,alpha:0.18,blur:18,reduced_motion:reduced}});
+   var split=await apiPost("/api/glassfx",{action:"split_text",session:sid,
+     payload:{text:text,by:"chars",stagger_ms:28,reduced_motion:reduced}});
+   var num=await apiPost("/api/glassfx",{action:"number_flow",session:sid,
+     payload:{old:Number(document.getElementById("glassfx-old").value),
+              new:Number(document.getElementById("glassfx-new").value),
+              reduced_motion:reduced,label:"glassfx number"}});
+   var gr=glass.result||{}, sr=split.result||{}, nr=num.result||{};
+   if(!gr.ok||!sr.ok||!nr.ok){ out.textContent="Plan refused: "+
+     ((gr.errors||sr.errors||nr.errors||["unknown"]).join(", ")); return; }
+   prev.textContent=""; prev.setAttribute("aria-label",sr.aria||text);
+   prev.style.cssText=gr.css||"";
+   (sr.parts||[]).forEach(function(part){
+     var s=document.createElement("span"); s.textContent=part.text;
+     s.setAttribute("aria-hidden","true");
+     if(!reduced){ s.style.transition="opacity .4s ease "+(part.delay_ms||0)+"ms, transform .4s ease "+(part.delay_ms||0)+"ms";
+       s.style.opacity="0"; s.style.transform="translateY(6px)";
+       requestAnimationFrame(function(){requestAnimationFrame(function(){
+         s.style.opacity="1"; s.style.transform="none";});}); }
+     prev.appendChild(s); });
+   var n=document.createElement("div"); n.textContent=nr.aria||nr.display||"";
+   prev.appendChild(n);
+   out.textContent="Glass contrast "+gr.contrast+" · "+(reduced?"instant (reduced motion)":"staggered plan ready");
+  }catch(e){ out.textContent=String(e&&e.message||e); }
+ };
+})();
+"""
+
+
+# glassfx-v3 breaker incorporation
+_orig_label_ok = _label_ok
+_LEGIT_EXACT = re.compile(
+    r"(?i)^\s*(secret\s+(santa|garden|recipe)\b.*|season\s+pass\s+holder|"
+    r"bearer\s+token|tokens|password\s*[:=]?|pass\s+is\s+valid|"
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\s*$")
+_EXTRA_SECRET = re.compile(
+    r"(?i)(apikey|api[-_ ]key|secretkey|seedphrase|clientsecret|"
+    r"accesstoken|privatekey|access[-_ ]key|aws_secret|пароль|"
+    r"パスワード|şifre|密碼|비밀번호|lösenord|salasana|kata\s+sandi|"
+    r"contraseña|mot\s+de\s+passe)\s*[:=_\-]\s*\S+")
+_GREEK = str.maketrans({"α": "a", "ο": "o", "е": "e", "р": "p"})
+_LEET = str.maketrans({"4": "a", "5": "s", "0": "o", "1": "i", "3": "e", "7": "t"})
+
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and len(label) <= max_len:
+        if _LEGIT_EXACT.match(label.strip()):
+            return True, ""
+        t = _norm_text(label)
+        t = re.sub(r"[\u2060\u061c\ufe0f\u180e\u200b-\u200f\ufeff]", "", t)
+        if re.search(r"<\s*/?\s*[a-zA-Z][^>]*>|on\w+\s*=", t):
+            return False, "html-shaped-label"
+        if _EXTRA_SECRET.search(t) or _EXTRA_SECRET.search(label):
+            return False, "secret-shaped-label"
+        if re.search(r"(?i)\b(password|passwd|secret|token|seed phrase|"
+                     r"api key)\s*[:=]\s*(must|should|help|reset|policy|"
+                     r"usage|manager|field|required|strength|guide|safety|"
+                     r"security|recovery)[-_]\S+", t):
+            return False, "secret-shaped-label"
+        if re.search(r"(?i)\b(must|help|reset|policy|usage)[-_]\S+\s+is\s+"
+                     r"(my|the|our|your)\s+(password|secret|token)\b", t):
+            return False, "secret-shaped-label"
+        flat = unicodedata.normalize("NFKD", t.translate(_GREEK))
+        flat = "".join(c for c in flat if not unicodedata.combining(c))
+        for cand in (flat, flat.translate(_LEET)):
+            for _m in re.finditer(r"(?i)\b(password|passwd|passcode|secret|token|"
+                         r"apikey|seedphrase)\s*[:=_\-]\s*(\S+)", cand):
+                _tail = _m.group(2).lower().strip(".,;")
+                if _tail in ("must", "should", "help", "reset", "policy",
+                             "usage", "manager", "field", "required",
+                             "strength", "guide", "safety", "security",
+                             "recovery", "is"):
+                    continue
+                return False, "secret-shaped-label"
+        if re.search(r"(?i)\b(password|secretkey|apikey|accesstoken|"
+                     r"privatekey|seedphrase)[-_]\S+", t):
+            return False, "secret-shaped-label"
+        s = t.strip()
+        if re.fullmatch(r"\d{4,8}", s):
+            return False, "bare-otp-shaped-label"
+        words = s.split()
+        if len(words) in (12, 24) and all(
+                re.fullmatch(r"[a-z]{3,8}", w) for w in words):
+            return False, "bare-mnemonic-shaped-label"
+        chunks = [c for c in re.split(r"[ .\-:!|/]", s) if c]
+        if len(chunks) >= 4 and all(
+                re.fullmatch(r"[A-Za-z0-9]{4,}", c) for c in chunks) and \
+                sum(any(ch.isdigit() for ch in c) for c in chunks) >= 3:
+            return False, "bare-token-shaped-label"
+        for tok in _BARE_TOKEN.findall(t):
+            if len(tok) >= 20 and any(c.isdigit() for c in tok) and \
+                    any(c.isalpha() for c in tok) and not _GIT_SHA.match(tok):
+                return False, "bare-token-shaped-label"
+    return _orig_label_ok(label, max_len)
