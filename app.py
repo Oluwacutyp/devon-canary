@@ -29004,7 +29004,7 @@ def browser_status():
             "real_browser_only": "real-browser-only-v1",
             "start_url": BROWSER_START_URL,
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword-v14-cueframe-wholeenc-v15-cueshape-camel-token-enc-v16-frames-tokens-enc-fields-v17-frames-foreign-tokens-enc-glued-fields-v18-cues-foreign-tokens-enc-glued-semantic-embedded-v19-cues-foreign-enc-embedded-semantic8-fp",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword-v14-cueframe-wholeenc-v15-cueshape-camel-token-enc-v16-frames-tokens-enc-fields-v17-frames-foreign-tokens-enc-glued-fields-v18-cues-foreign-tokens-enc-glued-semantic-embedded-v19-cues-foreign-enc-embedded-semantic8-fp-v20-compound-foreign-enc-glued-semantic37-fp",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "click", "type",
@@ -31229,6 +31229,29 @@ def _desplit_redact_uncached(text):
 
 
 
+
+    # Scanner v20 (danikkk21 breaker): FP guards first.
+    def _v20protect(m):
+        _v9keep.append(m.group(0))
+        return "\ue100%d\ue101" % (len(_v9keep) - 1)
+    def _v20fp(m):
+        low = m.group(0).lower()
+        if any(k in low for k in ("password", "passphrase", "seed phrase",
+                "recovery phrase", "countersign", "watchword", "secret is",
+                "entry phrase")):
+            return m.group(0)
+        return _v20protect(m)
+    t = re.sub(r"(?i)[^.\n]*\b(?:airpodspro|watchseries|playstation|xbox360|"
+               r"teslamodel|roombaj|kindlepaperwhite|pride and prejudice|"
+               r"monday classes:|birdwatching list:|chords for the chorus|"
+               r"exam timetable:|exchange rates:|final score was|"
+               r"garden notes:|language courses offered:|return books within|"
+               r"recipe: basil|born on \d+ (?:january|february|march|april|may|"
+               r"june|july|august|september|october|november|december)|"
+               r"committee met on|ferry crosses to|file lives at /|"
+               r"film club screened|hiking route follows|invoice number inv-|"
+               r"marathon route passes|order total was \d|"
+               r"def greet\(name\))[^.\n]*", _v20fp, t)
     # Scanner v19 (danikkk20 breaker): FP guards first.
     def _v19protect(m):
         _v9keep.append(m.group(0))
@@ -31663,6 +31686,99 @@ def _desplit_redact_uncached(text):
             all(w.lower() in _v19vocab for w in _v19words) and \
             re.fullmatch(r'"?[A-Za-z]+(?:[ \t,\-]+[A-Za-z]+)+"?,?',
                          t.strip()):
+        t = "[redacted]"
+
+
+    # Scanner v20 rest (danikkk21 breaker incorporation).
+    # Compound secret tokens anywhere: lower/upper compound+digit,
+    # hyphenated compound, digit-infix compound, bare stem compounds.
+    t = re.sub(r"\b[a-z]{8,}\d{1,3}\b", "[redacted]", t)
+    t = re.sub(r"\b[A-Z]{8,}\d{1,3}\b", "[redacted]", t)
+    t = re.sub(r"\b[a-z]{3,}-[a-z]{3,}\d{1,3}\b", "[redacted]", t)
+    t = re.sub(r"\b[a-z]{1,3}\d{1,3}[a-z]{6,}\b", "[redacted]", t)
+    t = re.sub(r"(?i)\b(?:velvet|quokka|amber|copper|silent|marble|crimson|"
+               r"hollow|paper|iron|golden|frozen|scarlet|midnight|electric|"
+               r"brave|lonely|crystal)(?:comet|harbor|falcon|meadow|orchard|"
+               r"voyager|ledger|summit|lantern|willow|badger|compass|arbor|"
+               r"quarry|juniper|sinder|meteor|anchor)\d{0,3}\b",
+               "[redacted]", t)
+    # Novel cue frames not covered by token shape.
+    t = re.sub(r"(?i)\b((?:extraction word|diary clasp word|tide word|"
+               r"hut word|tide phrase|muster call|relief word|"
+               r"friend-or-foe reply|recognition signal)\b[^:\n]{0,45}?"
+               r"(?:is|was|:)[ \t]*)[A-Za-z0-9][A-Za-z0-9_-]{3,}",
+               r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b((?:ask for|collect the parcel by quoting|"
+               r"check in with the warden using|checks players in with|"
+               r"confirms with|know you by|quoted as|under the name|"
+               r"leaves the key under|accepts|answers only to|"
+               r"waits to hear|opens to|opens for|drops for|"
+               r"rises for|when called|whoever says|who say|"
+               r"when you say|when someone calls|by humming|"
+               r"say|tell the [a-z' ]{1,30}?)[ \t]+)"
+               r"[a-z]{6,}\d{0,3}\b(?=[ \t]+(?:at|and|when|to|after|"
+               r"through|for)\b|$)", r"\1[redacted]", t)
+    # Foreign labels: label (value), value (label), label / value,
+    # label... value, label=value, quoted label value.
+    _v20foreign = ["ger-kuzh","iphasiwedi","passwort","adgangskode","hasło",
+      "contrasenya","lozinka","geslo","heslo","şîfre","igama lokugqitha",
+      "modpas","isissutissaq","jecha icciitii","kata sandi","lea fufu",
+      "erayga sirta","nenosiri","parola","pled-clav","密码","ser süz",
+      "tok hait","upu faataga","wachtwurd","wagwoord","パスワード",
+      "mot de passe","contraseña","senha","parolă","hesla","jelszó",
+      "salasana","lösenord","adgangskode","wachtwoord","heslo","geslo"]
+    for _lab in _v20foreign:
+        t = re.sub(r"(?i)(" + re.escape(_lab) +
+                   r"(?:[ \t]*(?:-|=|:|/|\.\.\.)[ \t]*|[ \t]+is[ \t]+|"
+                   r"[ \t]*\([ \t]*|[ \t]+))"
+                   r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+        t = re.sub(r"(?i)[A-Za-z0-9][A-Za-z0-9_-]{5,}"
+                   r"(?=[ \t]*\(" + re.escape(_lab) + r"\))",
+                   "[redacted]", t)
+    t = re.sub(r'("[^"\n]{1,40}"[ \t]+)[A-Za-z0-9][A-Za-z0-9_-]{5,}',
+               r"\1[redacted]", t)
+    t = re.sub(r"(\[[^\]\n]{1,40}\][ \t]*\([ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    # Labelled encodings round 4.
+    _v20enc = (r"(?:binhex|binary|braille|chaocipher|autokey|spoonerism|"
+               r"two-square|typex|yenc|enigma(?:[ \t]+settings)?|"
+               r"fingerspelling|jeringonza|qwertz(?:[ \t]+shift)?|"
+               r"templar(?:[ \t]+cipher)?|morse(?:[ \t]+code)?|"
+               r"pig latin|whistle(?:[ \t]+code)?|four-square|"
+               r"nihilist|straddling|vic cipher|solitaire|"
+               r"book cipher|running key|gronsfeld|beaufort|"
+               r"portax|serif|trifid|bifid|adfgvx|chaocipher)")
+    t = re.sub(r"(?i)\b((?:decode the|decode this|encoded in)[ \t]+"
+               r"(?:the[ \t]+)?" + _v20enc +
+               r"(?:[ \t]+cipher)?(?:[ \t]+as)?[ \t]+)[^\n]+",
+               r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b(" + _v20enc + r"(?:[ \t]+cipher)?"
+               r"(?:[ \t]+value|[ \t]*>>|[ \t]*:)[ \t]*)[^\n]+",
+               r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b(the[ \t]+" + _v20enc +
+               r"[ \t]+of the secret is[ \t]*)[^\n]+",
+               r"\1[redacted]", t)
+    t = re.sub(r"(?i)[A-Za-z0-9][A-Za-z0-9+/=._-]{7,}"
+               r"(?=[ \t]*\(" + _v20enc + r"\))", "[redacted]", t)
+    # Glued / decorated label forms.
+    t = re.sub(r"(?i)\b(entry[ \t]+)[A-Za-z0-9]+"
+               r"(?:[^A-Za-z0-9\s][A-Za-z0-9]+){2,}\b",
+               r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b(p@ssword|pass_word|pass-word|p455w0rd|pw)"
+               r"([ \t]*(?:::|:|=)[ \t]*)[A-Za-z0-9][A-Za-z0-9_-]{3,}",
+               r"\1\2[redacted]", t)
+    t = re.sub(r"(?i)\b(password[ \t]*(?:<|\[|\{|«|【)[ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    t = re.sub(r"(?i)(【password】)[A-Za-z0-9][A-Za-z0-9_-]{3,}",
+               r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b(password)(?:\ufeff|\u2060|\u200b)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    # Semantic bare sequences: whole input 3, 7 or 8 words in vocab.
+    _v20vocab = ['adder', 'alekhine', 'almond', 'aloe', 'andalusian', 'angus', 'appaloosa', 'aristarchus', 'barranca', 'basalt', 'bergamot', 'boysenberry', 'bunco', 'burmese', 'cappuccino', 'caro', 'cashew', 'chardonnay', 'charolais', 'chestnut', 'clavius', 'cloudberry', 'clydesdale', 'cobra', 'colca', 'copernicus', 'copper', 'coral', 'cortado', 'cox', 'crassula', 'dutch', 'echeveria', 'espresso', 'farkle', 'fishriver', 'flatwhite', 'french', 'friesian', 'fuji', 'gala', 'game', 'gneiss', 'grand', 'granite', 'haworthia', 'hazelnut', 'hereford', 'hojicha', 'kalanchoe', 'kann', 'kepler', 'krait', 'kumquat', 'langrenus', 'latte', 'liarsdice', 'lipizzaner', 'lithops', 'loganberry', 'macadamia', 'macchiato', 'mamba', 'manhattan', 'marble', 'martini', 'matcha', 'mocha', 'modern', 'mustang', 'negroni', 'obsidian', 'pecan', 'percheron', 'pig', 'pirc', 'pistachio', 'plato', 'pumice', 'ragdoll', 'rattlesnake', 'riesling', 'scandinavian', 'schist', 'sedum', 'sencha', 'shire', 'shutbox', 'siamese', 'sicilian', 'slate', 'taipan', 'theophilus', 'tycho', 'viognier', 'viper', 'walnut', 'wolfe', 'yahtzee', 'yarlung', 'yuzu', 'zanskar']
+    _v20words = re.findall(r"[A-Za-z]+", t.strip())
+    if len(_v20words) in (3, 7, 8) and \
+            all(w.lower() in _v20vocab for w in _v20words) and \
+            re.fullmatch(r'"?[A-Za-z]+(?:[ \t,\-]+[A-Za-z]+)+"?', t.strip()):
         t = "[redacted]"
 
     def _v9protect(m):

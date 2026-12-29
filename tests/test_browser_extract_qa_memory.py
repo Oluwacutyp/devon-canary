@@ -1476,3 +1476,42 @@ class Danikkk20Breaker(unittest.TestCase):
   for s in ["Museum hours: open nine to five, closed on Mondays",
             "Weather today: bright spells with a gentle breeze"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+
+class Danikkk21(unittest.TestCase):
+ def test_v20_leaks(self):
+  for s in ["beekeeper notes mention velvetcomet42 beside the third hive",
+            "bell ringing board shows SCARLETARBOR51 beside the plain bob",
+            "bus script includes hollow-lantern15 before the diversion",
+            "butcher ticket stamped g30oldenbadger for the Saturday joint",
+            "classified ad lists silentfalcon in the description",
+            "buzz the intercom and say ironwillow12",
+            "Passwort (electricjuniper4)",
+            "heslo / amberorchard26",
+            "entry amb.erf.alc.on19",
+            "password[quokkaharbor7]",
+            "decode the autokey DL5VT63JCYDRHM",
+            "44RKGRTUD766XN (binhex)",
+            "adder viper cobra mamba krait taipan coral rattlesnake",
+            "bergamot yuzu kumquat"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("velvetcomet","scarletarbor","hollow","goldenbadger","silentfalcon","ironwillow","electricjuniper","amberorchard","quokkaharbor","dl5vt63","44rkgr","adder","bergamot"):
+    self.assertNotIn(w,r,s)
+ def test_v20_legit_preserved(self):
+  for s in ["Monday classes: history at nine, geography at ten, art at eleven",
+            "birdwatching list: robin, blackbird, wren, dunnock, and chaffinch",
+            "exam timetable: maths Monday, English Tuesday, science Wednesday",
+            "garden notes: prune the roses, divide the hostas, sow the peas",
+            "the ferry crosses to the island six times a day in summer"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk21Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["the turnstile accepts paperlantern64 after midnight",
+            "kata sandi=amberorchard26",
+            "the morse code of the secret is V58ZJWMCBDBLSV"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("paperlantern","amberorchard","v58zjw"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_legit(self):
+  for s in ["Pride and Prejudice sits beside Jane Eyre on the top shelf",
+            "final score was 3-2 after extra time at the stadium"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
