@@ -1961,13 +1961,86 @@ def _learn_identity(me, text):
         return (field, old, new)
     return None
 def _local_now(me):
-    tz = (me.get("identity") or {}).get("timezone")
-    if tz:
+    ident = me.get("identity") or {}
+    # Saved locale first, then the device timezone sent with this chat,
+    # then the saved country's timezone. Never nag 'teach me' when any
+    # locale signal already exists (owner screenshot 2026-12-29).
+    cands = [ident.get("timezone"), me.get("_tz_hint")]
+    if ident.get("country"):
         try:
-            from zoneinfo import ZoneInfo
-            return _now().astimezone(ZoneInfo(tz)), tz
+            cands.append(next((c["timezone"] for c in _countries()
+                               if c["code"] == str(ident["country"]).upper()),
+                              None))
         except Exception: pass
-    return _now(), "UTC (teach me: 'my timezone is Africa/Lagos')"
+    for tz in cands:
+        if tz:
+            try:
+                from zoneinfo import ZoneInfo
+                return _now().astimezone(ZoneInfo(str(tz))), str(tz)
+            except Exception: continue
+    return _now(), "UTC"
+_GREET_RE = re.compile(
+    r"(?:hi|hello|hey|hiya|howdy|yo|good (?:morning|afternoon|evening|day)"
+    r"|morning|afternoon|evening)"
+    r"(?: there| devon| everyone| all| friend)?"
+    r"(?:,? how are you(?: doing)?)?[.! ]*")
+def _user_tasks(me):
+    """Tasks the user actually holds: planner/research next-actions
+    auto-injected by old jobs (source 'job:...') are not user tasks
+    and never surface in briefs/greetings (Stoermer pollution)."""
+    return [t for t in me.get("tasks") or []
+            if isinstance(t, dict) and not t.get("done")
+            and not str(t.get("source") or "").startswith("job:")]
+def _memory_count(me):
+    ident = me.get("identity") or {}
+    return (len([v for v in ident.values() if v])
+            + len([f for f in _fact_list(me) if _fact_text(f)]))
+def _greeting_reply(me, low):
+    loc, _tz = _local_now(me)
+    name = (me.get("identity") or {}).get("name", "")
+    part = ("morning" if loc.hour < 12 else
+            "afternoon" if loc.hour < 17 else "evening")
+    if low.startswith("good") or low.split(" ")[0] in (
+            "morning", "afternoon", "evening"):
+        head = f"Good {part}" + (f", {name}" if name else "") + "."
+    else:
+        head = "Hey" + (f" {name}" if name else "") + "."
+    open_n = len(_user_tasks(me))
+    tail = (f" You have {open_n} open task(s) — say 'brief me' for "
+            "your day, or just give me the job." if open_n else
+            " Say 'brief me' for your day, or just give me the job.")
+    if not name:
+        tail = (" I'm Devon — what's your name? Or just give me a "
+                "job and we start.")
+    return head + tail
+_BRIEF_RE = re.compile(
+    r"(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))(?: devon)?[, ]+)?"
+    r"(?:brief me|my brief|morning brief|brief|status|my day)"
+    r"(?: please)?[.! ]*")
+def _brief_reply(me):
+    loc, tzn = _local_now(me)
+    open_tasks = [t["text"] for t in _user_tasks(me)]
+    nm = (me.get("identity") or {}).get("name")
+    lines = [f"Your brief{', '+nm if nm else ''} — "
+             f"{loc.strftime('%A %H:%M')} {tzn}.",
+             f"• Wallet 🪙 {me['wallet']['balance']:,} coins"]
+    if open_tasks:
+        shown = ", ".join(open_tasks[:3])
+        if len(open_tasks) > 3:
+            shown += f" (+{len(open_tasks) - 3} more)"
+        lines.append(f"• Open tasks: {shown}")
+    if me["reminders"]:
+        lines.append(f"• Reminders held: {len(me['reminders'])}")
+    known = _memory_count(me)
+    if known:
+        lines.append(f"• I remember {known} thing(s) about you.")
+    lines.append("Ask 'weather in …', 'news', or 'my repos' to go deeper.")
+    reply = "\n".join(lines)
+    _save_artifact(me, "Morning brief", reply, kind="briefing",
+                   summary=reply[:200])
+    ev = me.setdefault("judge_events", [])
+    if "morning" not in ev: ev.append("morning")
+    return reply
 def _sunset_key(home_key=None):
     # Identity for rename/restore-proof markers: the persisted
     # home_key (in every restored HOME since web16), hashed. A
@@ -8583,25 +8656,6 @@ def render_plan(plan):
     if plan.get("risks"):
         lines.append("Risks: " + "; ".join(plan["risks"]))
     return "\n".join(lines)
-_GENERIC_ACTIONS = {"pick the first open item above",
-                    "report back here for the next step",
-                    "timebox 45 minutes on it"}
-def _add_job_tasks(me, plan, receipt):
-    """Next-actions -> tasks, capped + deduped + receipt-linked, so
-    repeated door runs cannot pollute the task list without bound."""
-    open_tasks = [t for t in me["tasks"] if not t.get("done")]
-    known = {_norm_key(t["text"]) for t in open_tasks}
-    added = 0
-    for a in plan.get("next_actions", []):
-        if len(open_tasks) + added >= 12: break
-        key = _norm_key(a["title"])
-        if key in known or key in _GENERIC_ACTIONS: continue
-        known.add(key); added += 1
-        me["tasks"] = (me["tasks"] + [{
-            "text": a["title"], "done": False, "t": _stamp(),
-            "due": a.get("due", ""), "source": "job:" + receipt}])[-100:]
-    return added
-
 def _pretty_due(due):
     m = re.match(r"(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?", str(due or ""))
     if not m: return ""
@@ -9212,7 +9266,7 @@ def messy_job(me,msg,is_owner):
     receipt=hashlib.sha256(json.dumps(artifact,sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"]=receipt
     me.setdefault("jobs",[]).append(artifact); me["jobs"]=me["jobs"][-20:]
-    _add_job_tasks(me,plan_obj,receipt)
+    # Next-actions stay suggestions/artifact only — never auto-tasks.
     reply=plan_summary(plan_obj)
     if blocked:
         reply=(f"Partial — {', '.join(blocked)} did not run, so this "
@@ -15747,7 +15801,7 @@ def _parse_reminder(raw, me):
         due = when.strftime("%Y-%m-%d %H:%M")
     return text or str(raw or "").strip(), due
 
-def chat(message, session="", owner_key="", idem="", chat_id="", op_id=""):
+def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", browser_tz=""):
     idem = idem or op_id
     msg = clean_request(message); low = msg.lower().strip()
     scope, is_owner = scope_of(session, owner_key)
@@ -15762,10 +15816,10 @@ def chat(message, session="", owner_key="", idem="", chat_id="", op_id=""):
         _inflight.add(flight)
     _trace_begin()
     try:
-        return _chat_locked(msg, low, scope, is_owner, idem, owner_key, chat_id)
+        return _chat_locked(msg, low, scope, is_owner, idem, owner_key, chat_id, browser_tz)
     finally:
         with _inflight_lock: _inflight.discard(flight)
-def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
+def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", browser_tz=""):
     """Snapshot-compute-save: _home_lock is held only to snapshot this
     scope and, later, to merge+save. The compute below (brain, weather,
     GitHub, messy jobs) runs unlocked, so one slow job never stalls
@@ -15802,12 +15856,23 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         me = copy.deepcopy(me0)
     thread = _active_chat(me, str(chat_id or ""))
     me["chat"] = list(thread.get("messages") or [])[-100:]
+    if browser_tz:
+        try:
+            from zoneinfo import ZoneInfo; ZoneInfo(str(browser_tz))
+            me["_tz_hint"] = str(browser_tz)  # transient, popped pre-save
+        except Exception: pass
     reply, tool = None, "brain"
     def facts_text(): return _memory_text(me)
     if _secret_shaped(msg):
         reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                        "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
         m = None
+    elif _GREET_RE.fullmatch(low):
+        # Fast path (P0): a pure greeting never reaches the planner,
+        # brain, or the facet/door scanners — answered in-process.
+        reply, tool = _greeting_reply(me, low), "greet"; m = None
+    elif _BRIEF_RE.fullmatch(low):
+        reply, tool = _brief_reply(me), "briefing"; m = None
     elif re.fullmatch(r"judge run[.!]?", low):
         jr = _judge_run(me, is_owner,
                         "user" if username else "guest")
@@ -16537,30 +16602,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                    f"on this Sprite, registered. Shipped: {ship.get('pr_url','(no PR)')}")
         except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
         tool="devon.birth"
-    elif re.search(r"brief|my day|morning|status", low) and not re.match(r"research\b", low):
-        loc, tzn = _local_now(me)
-        open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
-        nm = (me.get("identity") or {}).get("name")
-        reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
-               f"• Wallet 🪙 {me['wallet']['balance']:,} coins\n"
-               f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
-               f"• Reminders held: {len(me['reminders'])}\n"
-               f"• I remember {len(me['facts'])} fact(s) about you.\n"
-               "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
-        _save_artifact(me, "Morning brief", reply, kind="briefing",
-                       summary=reply[:200])
-        ev = me.setdefault("judge_events", [])
-        for e in ("morning",):  # proof needs a receipted job
-            if e not in ev: ev.append(e)
-        tool="briefing"
+    elif re.search(r"brief|my day|status", low) and not re.match(r"research\b", low):
+        reply, tool = _brief_reply(me), "briefing"
     elif re.match(r"(hi|hello|hey|yo)\b", low):
-        name = (me.get("identity") or {}).get("name", "")
-        reply=(f"Hey{' '+name if name else ''}. I'm Devon, living on this "
-               f"Sprite since {me['born']}. I remember {len(me['facts'])} fact(s) about "
-               "you. Say 'brief me' or 'help'."
-               + ("" if name else " I don't know you yet — what's your name? "
-                  "('my name is …', 'i live in …', 'my timezone is …')"))
-        tool="greet"
+        reply, tool = _greeting_reply(me, low), "greet"
     elif re.search(r"who are you|what are you|model|brain", low):
         reply=("I'm Devon, a personal agent living on a Fly Sprite. My memory, tasks, "
                "journal and wallet persist on this Sprite's disk. Tools: GitHub via the "
@@ -16591,7 +16636,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             tool="fallback"
     reply = clean_reply(reply)
     thinking = (job or {}).get("thinking", "") if job else ""
-    if not thinking:
+    if tool in ("greet", "briefing", "help", "identity"):
+        thinking = ""  # instant deterministic reply: no Thinking pill
+    elif not thinking:
         # Plain routes: Thinking from the real trace only. A route
         # that ran no tool says so; a tool route names itself as the
         # one command that ran, with its actual result preview.
@@ -16630,6 +16677,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
     if job and len(opts)<2:
         opts=_clean_suggestions(opts+_clean_suggestions(
             (job.get("plan_json") or {}).get("next_actions",[])))
+    me.pop("_tz_hint", None)
     with _home_lock:
         home = load_home(); scopes = home.setdefault("scopes", {})
         cur = scopes.get(scope)
@@ -23378,6 +23426,17 @@ body.light .live{color:#3f6212}
  .proof{grid-template-columns:repeat(2,1fr)}
 }
 #page-browser .browser-bar{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin:10px 0}#page-browser .browser-bar input{flex:1 1 auto;min-width:0}#page-browser .browser-bar button{flex:none;white-space:nowrap}#page-browser #browser-viewport{margin:10px 0}
+/* greeting-p0: compact actions + density (owner screenshot 2026-12-29) */
+#chat{gap:10px;padding:6px 2px 12px}
+.msg{padding:10px 14px;line-height:1.45}
+.msg.you{margin-top:10px}
+.msgactions{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.msgactions .mini{min-height:32px;padding:2px 10px;font-size:12.5px;flex:0 0 auto;width:auto}
+.think{margin-top:6px;padding-top:4px}
+details.think summary{min-height:32px;padding:3px 11px;font-size:12.5px}
+.suggest{min-height:36px;padding:5px 12px}
+.chips{margin:4px 0}
+.chip{min-height:36px}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -23763,7 +23822,7 @@ function splitSuggest(text){const lines=String(text||"").split("\n");const items
  const drop=new Set(run.map(x=>x[0]));
  return[lines.filter((_,i)=>!drop.has(i)).join("\n").trim(),
   run.slice(0,4).map(x=>x[1].replace(/\*\*/g,"").replace(/\?$/,"").trim())]}
-function thinkHtml(thinking){return thinking?'<details class="think"><summary>💭 Thinking · tap to see steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":""}
+function thinkHtml(thinking){return thinking?'<details class="think"><summary>💭 Thinking · steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":""}
 function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
  const d=document.createElement("div");d.className="msg "+who;
@@ -23781,25 +23840,31 @@ function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.sugg
    box.appendChild(b)});
   anchor.after(box)}
 // Thinking seam: one wait row, staged live steps, settled in place exactly once.
-function startThinking(turnId){const row=add("Working it live…","devon","inflight");
+function startThinking(turnId){const row=add("","devon","inflight");
  row.dataset.turn=turnId||("ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
- row.dataset.thinkstate="thinking";
+ row.dataset.thinkstate="thinking";row.style.display="none";
  const t0=Date.now();
+ /* Real steps only: sent -> waiting (elapsed is measured, stages are
+    what actually happened). Fast replies settle before first paint,
+    so a greeting never flashes a Working row. */
  const paint=()=>{if(row.dataset.settled)return;
   const secs=Math.round((Date.now()-t0)/1000);
-  row.innerHTML=md("Working it live… ("+secs+"s)")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">Real steps appear here when the job finishes — no fake progress.</div></details>'};
- paint();
- const t1=setInterval(paint,1000);const t2=t1;
+  row.style.display="";
+  row.innerHTML=md("Sent ✓ · Devon is working… ("+secs+"s)")};
+ const tShow=setTimeout(paint,400);
+ const t1=setInterval(()=>{if(row.style.display!=="none")paint()},1000);
  return{row,
   settle(reply,suggestions,thinking,job){if(row.dataset.settled)return false;
-   row.dataset.settled="1";row.dataset.thinkstate="settled";clearInterval(t1);
+   row.dataset.settled="1";row.dataset.thinkstate="settled";
+   clearTimeout(tShow);clearInterval(t1);row.style.display="";
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
    row.innerHTML=md(text)+resultCard(job)+thinkHtml(thinking);wireResultCard(row);
    appendSuggests(row,opts);appendDevonActions(row,text);
    maybeScroll("devon");return true},
   fail(message){if(row.dataset.settled)return false;
-   row.dataset.settled="1";row.dataset.thinkstate="settled";clearInterval(t1);
+   row.dataset.settled="1";row.dataset.thinkstate="settled";
+   clearTimeout(tShow);clearInterval(t1);row.style.display="";
    row.innerHTML=md(message);maybeScroll("devon");return true}}}
 function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn="'+CSS.escape(String(turnId))+'"]');
  if(!row||row.dataset.thinkstate!=="thinking"||row.dataset.settled)return false;
@@ -24234,7 +24299,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
  const gen0=_acctGen;const wait=startThinking(idem);
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   const d=await fetchJsonTimeout("/api/chat",{method:"POST",headers,
-   body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})},90000);
+   body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem,browser_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""})},90000);
   if(d.error)throw new Error(d.error);
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   wait.settle(d.reply,d.suggestions,d.thinking,d.job);render(d.state);scrollToChat();return d;
@@ -24294,11 +24359,11 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
   const bw=document.createElement("div");bw.dataset.minesBoard="chat";d.appendChild(bw);
   if(window.renderGame&&lastState)renderGame(lastState)}
   const row=document.createElement("div");row.className="rowbtns msgactions";
-  const b=document.createElement("button");b.type="button";b.className="mini";b.textContent="🔊 Hear it";
+  const b=document.createElement("button");b.type="button";b.className="mini";b.textContent="🔊 Hear";b.setAttribute("aria-label","Hear it");
   b.onclick=()=>{ttsOn=true;paintTts();speak(text)};row.appendChild(b);
   const cp=document.createElement("button");cp.type="button";cp.className="mini";cp.textContent="Copy";
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="Copied ✓"}catch(e){cp.textContent="Copy failed"}};row.appendChild(cp);
-  const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save artifact";
+  const sv=document.createElement("button");sv.type="button";sv.className="mini";sv.textContent="Save";sv.setAttribute("aria-label","Save artifact");
   sv.onclick=async()=>{if(sv.disabled||sv.dataset.saved)return;sv.disabled=true;const aw=awayWatch(sv);let name0=account,sid0=sid,home0=_homeId,scope0=_scope,scopeId0=_scopeId;
    try{if(!home0&&!scopeId0){const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid){sv.disabled=false;toast("Account changed — tap Save again in this account.");return}name0=account;sid0=sid;home0=_homeId;scope0=_scope;scopeId0=_scopeId}await apiPost("/api/artifacts",{action:"create",title:[...text].slice(0,60).join(""),content:text,kind:"reply"});
     if(!home0&&!scopeId0)await refreshState();
@@ -27526,7 +27591,8 @@ class H(BaseHTTPRequestHandler):
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
-                           d.get("idempotency_key", ""), d.get("chat_id", "")))
+                           d.get("idempotency_key", ""), d.get("chat_id", ""),
+                           browser_tz=str(d.get("browser_tz", ""))[:64]))
             elif path == "/api/run":
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),

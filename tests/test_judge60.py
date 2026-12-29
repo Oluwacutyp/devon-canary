@@ -41,11 +41,12 @@ class Judge60(unittest.TestCase):
         self.assertEqual(jr["progress"], "0/5")
         sid = d["state"]["session"]
         app.chat("my name is Zzjudge", sid)
+        app.chat("add task: try the messy job below", sid)
         d = app.chat("Do my day: plan my tomorrow around deep work", sid)
         jr = d["state"]["judge_run"]
         steps = {s["id"]: s["done"] for s in jr["steps"]}
         self.assertTrue(steps["teach"] and steps["job"] and steps["proof"]
-                        and steps["task"])  # job adds next-action tasks
+                        and steps["task"])  # explicit add-task beat; jobs never auto-task
         self.assertEqual(jr["next_step"]["id"], "correct")
 
 if __name__ == "__main__":
