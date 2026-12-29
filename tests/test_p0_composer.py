@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v11-busyedit-genhold-mergegate"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v12-mergecompose-holdskip-savebackguard"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -155,16 +155,16 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer6_breaker_wiring(self):
         self.assertIn("_queueDoneMem", SRC)
-        self.assertIn(".slice(0,30)", SRC)
+        self.assertIn(".slice(0,100)", SRC)
         self.assertIn('x.msg+"\\n"+String(x.chat||"")+"\\n"+_t', SRC)
         self.assertIn("_live=_all.filter(x=>!x.dead)", SRC)
         self.assertIn("const _tsGt=", SRC)
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v11-busyedit", SRC)
+        self.assertIn("v12-mergecompose", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
-        self.assertIn("const x=sendQueue[0];", SRC)
+        self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
         self.assertIn("_typedProtected(_nv,_nv)", SRC)
         self.assertIn("t:_qT,", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v11-busyedit-genhold-mergegate", SRC)
+        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v11-busyedit-genhold-mergegate", SRC)
+        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,7 +200,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v11-busyedit-genhold-mergegate", SRC)
+        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
@@ -209,7 +209,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v11-busyedit-genhold-mergegate", SRC)
+        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -217,6 +217,16 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("queued support context too long", SRC)
         self.assertIn("_batch_attempted", SRC)
         self.assertIn("already used for another kind", SRC)
+
+    def test_composer12_breaker_wiring(self):
+        send = extract("async function send(text", "let judgeBusy")
+        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
+        self.assertIn("_qFx", send)
+        self.assertIn("_qSbSig", SRC)
+        self.assertIn("paused — edit to retry", SRC)
+        self.assertIn("too many queued ops in one batch", SRC)
+        self.assertIn("_offline_seen_mem", SRC)
+        self.assertIn("must not contain whitespace", SRC)
 
 
 class ComposerHarness(unittest.TestCase):
@@ -385,6 +395,19 @@ class ComposerHarness(unittest.TestCase):
         store["devon-send-queue"]=JSON.stringify([
           {msg:"held job",chat:"c1",t:_v11,id:"h11",hold:1}]);
         _queueMerge(); assert.strictEqual(_queueShift(),null,"c11-hold-shift");
+
+        // composer12: merge composes hold/att, hold head skipped
+        sendQueue.length=0; _queueDoneMem.clear();
+        const _v12=Date.now()-1000;
+        sendQueue.push({msg:"held job",chat:"c1",t:_v12,id:"h12",hold:1,att:8});
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"held job",chat:"c1",t:_v12,id:"h12",claim:"peer",claimT:_v12},
+          {msg:"ready job",chat:"c1",t:_v12+1,ord:_v12+1,id:"r12"}]);
+        _queueMerge();
+        const _h12=sendQueue.find(x=>x.id==="h12");
+        assert.strictEqual(_h12.hold,1,"c12-merge-hold");
+        assert.strictEqual(_h12.att,8,"c12-merge-att");
+        assert.strictEqual(_queueShift().id,"r12","c12-hold-skip");
         // --- composer2 breaker regressions ---
         const reset=()=>{for(const k in store)delete store[k];
           _sentList=[];_lastSent={msg:"",t:0};_typedAt=0;_typedVal="";_typedOwn=false;
