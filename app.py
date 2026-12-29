@@ -30541,7 +30541,7 @@ async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==
     else add("Offline — queueing failed and your newer draft is kept; the failed message is in the chat above if you need it.","devon")}}
   if(q.value.trim().normalize("NFC")!==msg||_typedVal!==msg)qClearSent(msg,true);
   }catch(e){if(_refillComposer(msg))
-   add("Offline handling hit a wall — your message is back in the composer. Tap Send when you're reconnected.","devon")
+   add("Offline handling hit a wall — your message is back in the composer. Tap Send when you're reconnected.","devon")}
   finally{inflight=false;_inflightMsg="";btns.forEach(b=>{b.style.opacity=""});
    if(sendQueue.length)_drainQueue()}return}
  const _idemChat=_qChat||activeChat||"";
