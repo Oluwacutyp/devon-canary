@@ -19303,6 +19303,24 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             elif _act == "click":
                 _out = browser_action("click", owner_key=owner_key,
                                       text=_bcmd["text"], _scope=scope)
+            elif _act in ("hover", "check"):
+                _out = browser_action(
+                    _act, owner_key=owner_key, text=_bcmd["text"],
+                    checked=_bcmd.get("checked", True),
+                    toggle=_bcmd.get("toggle", False), _scope=scope)
+            elif _act == "drag":
+                _out = browser_action("drag", owner_key=owner_key,
+                                      text=_bcmd["text"],
+                                      target=_bcmd["target"],
+                                      _scope=scope)
+            elif _act == "select":
+                _out = browser_action("select", owner_key=owner_key,
+                                      text=_bcmd["text"],
+                                      value=_bcmd["value"],
+                                      _scope=scope)
+            elif _act == "key":
+                _out = browser_action("key", owner_key=owner_key,
+                                      key=_bcmd["key"], _scope=scope)
             elif _act == "scroll":
                 _out = browser_action("scroll", owner_key=owner_key,
                                       dy=_bcmd.get("dy", 700),
@@ -21106,8 +21124,11 @@ def _parse_page(url, raw):
     (sensitive params/userinfo dropped) before anything stores them."""
     from html.parser import HTMLParser as _HP
     st = {"title": "", "headings": [], "links": [], "forms": [],
-          "text": [], "any_password": False, "favicon": ""}
-    cur = {"tag": None, "buf": [], "href": "", "form": None, "skip": 0}
+          "text": [], "any_password": False, "favicon": "",
+          "labels": {}, "elements": []}
+    cur = {"tag": None, "buf": [], "href": "", "form": None, "skip": 0,
+           "label_for": None, "label_buf": None, "select": None,
+           "option": None, "button": None, "textarea": None}
     class _P(_HP):
         def handle_starttag(self, tag, attrs):
             d = dict(attrs)
@@ -21129,27 +21150,80 @@ def _parse_page(url, raw):
                     "method": _desplit_redact(str(
                         d.get("method") or "get").strip().lower())[:10],
                     "fields": [], "has_password": False}
+            elif tag == "label":
+                cur["label_for"] = d.get("for") or ""
+                cur["label_buf"] = []
+            elif tag == "select":
+                fld = {"name": _desplit_redact(str(d.get("name") or ""))[:60],
+                       "type": "select", "value": "", "options": [],
+                       "id": str(d.get("id") or "")[:60],
+                       "label": _desplit_redact(str(
+                           d.get("aria-label") or ""))[:90]}
+                cur["select"] = fld
+                if cur["form"] is not None and fld["name"] and \
+                        len(cur["form"]["fields"]) < 12:
+                    cur["form"]["fields"].append(fld)
+            elif tag == "option" and cur["select"] is not None:
+                cur["option"] = {"value": _desplit_redact(str(
+                                     d.get("value") or ""))[:90],
+                                 "label": "", "buf": [],
+                                 "selected": "selected" in d}
+            elif tag == "textarea":
+                cur["textarea"] = {"name": _desplit_redact(str(
+                                       d.get("name") or ""))[:60],
+                                   "type": "textarea", "buf": [],
+                                   "id": str(d.get("id") or "")[:60],
+                                   "label": _desplit_redact(str(
+                                       d.get("aria-label")
+                                       or d.get("placeholder")
+                                       or ""))[:90]}
+            elif tag == "button":
+                cur["button"] = {"buf": [], "type": str(
+                    d.get("type") or "submit").strip().lower(),
+                    "name": _desplit_redact(str(d.get("name") or ""))[:60],
+                    "label": _desplit_redact(str(
+                        d.get("aria-label") or ""))[:90]}
             elif tag == "input":
                 if str(d.get("type") or "").strip().lower() == "password" \
                         or "password" in str(
                             d.get("autocomplete") or "").lower():
                     st["any_password"] = True
-                if cur["form"] is None: return
                 typ = str(d.get("type") or "text").strip().lower()
                 auto = str(d.get("autocomplete") or "").lower()
-                if typ == "password" or "password" in auto:
+                if (typ == "password" or "password" in auto) and \
+                        cur["form"] is not None:
                     cur["form"]["has_password"] = True
-                if d.get("name") and len(cur["form"]["fields"]) < 12:
-                    cur["form"]["fields"].append(
-                        {"name": re.sub(
+                _fld = {"name": re.sub(
                             r"(?i)[\w\-\[\]]*(session|token|secret|password|"
                             r"auth|key|code|jwt|csrf|otp|pin)[\w\-\[\]]*"
                             r"\s*[:=]\s*[^\s&]+",
                             r"\1=[redacted]",
-                            _desplit_redact(str(d["name"])))[:60],
+                            _desplit_redact(str(d.get("name") or "")))[:60],
                          "type": _desplit_redact(typ)[:30],
+                         "id": str(d.get("id") or "")[:60],
+                         "checked": "checked" in d,
+                         "accept": _desplit_redact(str(
+                             d.get("accept") or ""))[:90],
+                         "label": _desplit_redact(str(
+                             d.get("aria-label")
+                             or d.get("placeholder") or ""))[:90],
                          "value": "" if typ == "password" else
-                         _desplit_redact(str(d.get("value") or ""))[:160]})
+                         _desplit_redact(str(d.get("value") or ""))[:160]}
+                if d.get("name") and cur["form"] is not None and \
+                        len(cur["form"]["fields"]) < 12:
+                    cur["form"]["fields"].append(_fld)
+                if len(st["elements"]) < 60 and typ != "hidden":
+                    st["elements"].append(
+                        {"tag": "input", "type": _fld["type"],
+                         "name": _fld["name"], "id": _fld["id"],
+                         "checked": _fld["checked"],
+                         "accept": _fld["accept"],
+                         "value": _fld["value"],
+                         "label": _fld["label"] or _fld["value"]
+                         or _fld["name"], "visible": True,
+                         "selector": ("#" + _fld["id"]) if _fld["id"]
+                         else ('input[name="%s"]' % _fld["name"]
+                               if _fld["name"] else "")})
         def handle_endtag(self, tag):
             if tag in ("script", "style", "noscript", "template"):
                 if cur["skip"]: cur["skip"] -= 1
@@ -21168,6 +21242,67 @@ def _parse_page(url, raw):
                         st["links"].append(
                             {"text": (text or full)[:90], "url": full[:500]})
                 cur["tag"] = None; cur["buf"] = []
+            elif tag == "label" and cur["label_buf"] is not None:
+                _lt = re.sub(r"\s+", " ",
+                             "".join(cur["label_buf"])).strip()[:90]
+                if cur["label_for"] and _lt:
+                    st["labels"][cur["label_for"]] = _desplit_redact(_lt)
+                cur["label_for"] = None; cur["label_buf"] = None
+            elif tag == "option" and cur["option"] is not None:
+                _o = cur["option"]
+                _o["label"] = _desplit_redact(re.sub(
+                    r"\s+", " ", "".join(_o.pop("buf"))).strip())[:90]
+                if not _o["value"]:
+                    _o["value"] = _o["label"]
+                if cur["select"] is not None and \
+                        len(cur["select"]["options"]) < 40:
+                    cur["select"]["options"].append(_o)
+                    if _o["selected"]:
+                        cur["select"]["value"] = _o["value"]
+                cur["option"] = None
+            elif tag == "select" and cur["select"] is not None:
+                _f = cur["select"]
+                if not _f["value"] and _f["options"]:
+                    _f["value"] = _f["options"][0]["value"]
+                if len(st["elements"]) < 60:
+                    st["elements"].append(
+                        {"tag": "select", "type": "select",
+                         "name": _f["name"], "id": _f["id"],
+                         "value": _f["value"], "options": _f["options"],
+                         "label": _f["label"] or _f["name"],
+                         "visible": True,
+                         "selector": ("#" + _f["id"]) if _f["id"]
+                         else ('select[name="%s"]' % _f["name"]
+                               if _f["name"] else "")})
+                cur["select"] = None
+            elif tag == "textarea" and cur["textarea"] is not None:
+                _f = cur["textarea"]
+                _f["value"] = _desplit_redact(re.sub(
+                    r"\s+", " ", "".join(_f.pop("buf"))).strip())[:160]
+                if cur["form"] is not None and _f["name"] and \
+                        len(cur["form"]["fields"]) < 12:
+                    cur["form"]["fields"].append(_f)
+                if len(st["elements"]) < 60:
+                    st["elements"].append(
+                        {"tag": "textarea", "type": "textarea",
+                         "name": _f["name"], "id": _f["id"],
+                         "value": _f["value"],
+                         "label": _f["label"] or _f["name"],
+                         "visible": True,
+                         "selector": ("#" + _f["id"]) if _f["id"]
+                         else ('textarea[name="%s"]' % _f["name"]
+                               if _f["name"] else "")})
+                cur["textarea"] = None
+            elif tag == "button" and cur["button"] is not None:
+                _b = cur["button"]
+                _lab = _b["label"] or _desplit_redact(re.sub(
+                    r"\s+", " ", "".join(_b.pop("buf"))).strip())[:90]
+                if _lab and len(st["elements"]) < 60:
+                    st["elements"].append(
+                        {"tag": "button", "type": _b["type"],
+                         "name": _b["name"], "label": _lab,
+                         "value": "", "visible": True, "selector": ""})
+                cur["button"] = None
             elif tag == "form" and cur["form"] is not None:
                 st["forms"].append(cur["form"]); cur["form"] = None
         def handle_data(self, data):
@@ -21176,6 +21311,14 @@ def _parse_page(url, raw):
             # redactor eat whole pages ([redacted] observe text)
             if cur["tag"] is None: st["text"].append(data)
             if cur["tag"]: cur["buf"].append(data)
+            if cur["label_buf"] is not None:
+                cur["label_buf"].append(data)
+            if cur["option"] is not None:
+                cur["option"]["buf"].append(data)
+            if cur["button"] is not None:
+                cur["button"]["buf"].append(data)
+            if cur["textarea"] is not None:
+                cur["textarea"]["buf"].append(data)
     parser = _P(convert_charrefs=True)
     try: parser.feed(str(raw or "")[:250_000]); parser.close()
     except Exception: pass
@@ -21191,7 +21334,23 @@ def _parse_page(url, raw):
             "links": [{"text": _desplit_redact(l["text"]),
                        "url": l["url"]} for l in st["links"]],
             "favicon": st.get("favicon", ""),
-            "forms": st["forms"]}
+            "forms": st["forms"],
+            "elements": st["elements"],
+            "viewport": {"scroll_y": 0, "width": 1280, "height": 900,
+                         "doc_height": 0},
+            "ready": "complete"}
+    for _f in page["forms"]:
+        for _x in _f["fields"]:
+            if not _x.get("label") and _x.get("id") in st["labels"]:
+                _x["label"] = st["labels"][_x["id"]]
+    for _e in page["elements"]:
+        if _e.get("id") in st["labels"]:
+            _e["label"] = st["labels"][_e["id"]]
+    for _l in page["links"]:
+        if len(page["elements"]) < 60:
+            page["elements"].append(
+                {"tag": "a", "type": "", "name": "", "label": _l["text"],
+                 "value": "", "visible": True, "selector": ""})
     # DevTools shapes ride every page (final2): snapshot uids/audit
     # must not vanish when the parser changes underneath.
     # Snapshot is built by _enrich_page from the redacted page
@@ -21234,10 +21393,12 @@ fields=None, limit=20, depth=2, text="", **kw):
     action = str(action or "").lower()
     if text and "text" not in kw: kw["text"] = text
     _real_actions = {"status", "provision", "navigate", "click", "type",
-                     "press", "scroll", "back", "forward", "reload",
-                     "tab_new", "tab_switch", "tab_close", "screenshot",
-                     "extract", "wait", "download", "cookies", "act", "click_xy",
-                     "task", "confirm", "takeover", "resume", "close"}
+                     "press", "key", "hover", "drag", "select", "check",
+                     "uncheck", "upload", "scroll", "back", "forward",
+                     "reload", "tab_new", "tab_switch", "tab_close",
+                     "screenshot", "extract", "wait", "download",
+                     "cookies", "act", "click_xy", "task", "confirm",
+                     "takeover", "resume", "close"}
     _real_ok = _browser_engine() == "cdp-chrome" or kw.get("_allow_local")
     # DevTools read tools ride the LIVE CDP session when one exists
     # (final2: they used to read a persisted `last` the CDP lane never
@@ -21269,6 +21430,11 @@ fields=None, limit=20, depth=2, text="", **kw):
         home = load_home(); me = _me_of(home, scope)
         prof = _browser_profile(me)
         last = prof.get("last")
+    if prof.get("card_takeover") and action in (
+            "open", "follow", "navigate", "submit", "fill_form",
+            "task", "act"):
+        raise ValueError("browser paused for your takeover — "
+                         "resume when done")
     if action == "history":
         return {"ok": True, "history": [
             {"url": _clean_href(h.get("url", ""), h.get("url", "")),
@@ -21532,15 +21698,26 @@ def _fetch_tab_rows(prof):
     rows = []
     for i, t in enumerate(tabs):
         stack = t.get("stack") or []
-        rows.append({"url": stack[t["idx"]] if stack and
-                     0 <= t["idx"] < len(stack) else "",
-                     "title": t.get("title", ""), "active": i == active})
+        _u = stack[t["idx"]] if stack and 0 <= t["idx"] < len(stack) else ""
+        rows.append({"url": _u,
+                     "title": t.get("title", ""), "active": i == active,
+                     "favicon": t.get("favicon") or (
+                         urllib.parse.urlsplit(_u).scheme + "://" +
+                         urllib.parse.urlsplit(_u).netloc + "/favicon.ico"
+                         if _u.startswith("http") else ""),
+                     "loading": bool(t.get("loading")),
+                     "scroll_y": int(t.get("scroll") or 0)})
     return rows
-def _fetch_receipt(prof, action, detail):
+def _fetch_receipt(prof, action, detail, before="", after="",
+                   intent="", tab=None, ms=0):
     log = prof.setdefault("log", [])
     prev = log[-1]["hash"] if log else "genesis"
     row = {"n": len(log) + 1, "action": action,
-           "detail": str(detail)[:240], "ms": 0, "ok": True,
+           "detail": str(detail)[:240],
+           "intent": str(intent or detail)[:240],
+           "before": str(before or "")[:500],
+           "after": str(after or "")[:500], "tab": tab,
+           "ms": int(ms or 0), "ok": True,
            "t": _stamp(), "prev": prev}
     row["hash"] = hashlib.sha256(canon(row).encode()).hexdigest()[:24]
     prof["log"] = (log + [row])[-100:]
@@ -21560,6 +21737,16 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         tab = tabs[active]
         last = prof.get("last") or {}
         pending = prof.get("card_pending")
+        paused = bool(prof.get("card_takeover"))
+    _before_url = (last or {}).get("url", "")
+    _t0 = time.time()
+    if paused and action not in ("resume", "screenshot", "extract",
+                                 "tabs", "click", "type", "key",
+                                 "press", "scroll", "select", "check",
+                                 "hover", "drag", "upload",
+                                 "confirm", "cancel"):
+        raise ValueError("browser paused for your takeover — "
+                         "resume when done")
     def save(page=None, detail="", extra=None, needs=None):
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
@@ -21569,7 +21756,19 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                 prof["card_pending"] = needs
             elif action in ("confirm", "cancel"):
                 prof.pop("card_pending", None)
-            row = _fetch_receipt(prof, action, detail)
+            if page is not None:
+                page.setdefault("viewport", {"scroll_y": int(
+                    tab.get("scroll") or 0), "width": 1280,
+                    "height": 900, "doc_height": 0})
+                page["viewport"]["scroll_y"] = int(
+                    tab.get("scroll") or 0)
+                tab["favicon"] = page.get("favicon", "")
+                tab["loading"] = False
+            row = _fetch_receipt(
+                prof, action, detail, before=_before_url,
+                after=(page or last or {}).get("url", ""),
+                intent=detail, tab=active,
+                ms=(time.time() - _t0) * 1000)
             if page is not None:
                 page["snapshot_svg"] = _snapshot_svg(page)
                 prof["last"] = {k: page.get(k) for k in
@@ -21577,7 +21776,8 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                                  "links", "forms", "elements", "values",
                                  "snapshot", "audit", "console",
                                  "network", "performance", "markdown",
-                                 "qa", "memory", "favicon")}
+                                 "qa", "memory", "favicon", "viewport",
+                                 "ready")}
                 prof["history"] = (prof["history"] + [
                     {"url": page["url"], "title": page["title"],
                      "t": _stamp()}])[-50:]
@@ -21618,7 +21818,49 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
             tab["stack"] = tab["stack"][:tab["idx"] + 1] + [final]
             tab["idx"] = len(tab["stack"]) - 1
         tab["title"] = page["title"]; tab["scroll"] = 0
+        tab["favicon"] = page.get("favicon", ""); tab["loading"] = False
         return page
+
+    def _find_label(items, want):
+        want = str(want or "").strip().lower()
+        if not want:
+            return None
+        for mode in ("exact", "prefix", "contains"):
+            for it in items:
+                lab = str(it.get("label") or it.get("text")
+                          or it.get("name") or "").strip().lower()
+                if (mode == "exact" and lab == want) or \
+                        (mode == "prefix" and lab.startswith(want)) or \
+                        (mode == "contains" and want in lab):
+                    return it
+        return None
+    def _all_fields():
+        out = []
+        for fi, f in enumerate(last.get("forms") or []):
+            for x in f.get("fields") or []:
+                out.append((fi, x))
+        return out
+    if action == "takeover":
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            _browser_profile(me)["card_takeover"] = {
+                "url": _before_url, "t": _stamp()}
+            save_home(home)
+        return save(last or None, "takeover: same session paused, "
+                    "you drive via the card",
+                    extra={"takeover": {
+                        "url": _before_url, "shared_session": True,
+                        "instructions": "Same browser session, paused "
+                        "for you: tap links/elements, type, select, "
+                        "check in this card — Devon sees the same "
+                        "page. Tap Resume Devon to hand back."}})
+    if action == "resume":
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            _browser_profile(me).pop("card_takeover", None)
+            save_home(home)
+        return save(last or None,
+                    "resumed after takeover at " + _before_url)
     if action == "stop_loop":
         _BROWSER_LOOP_STOP[scope] = time.time()
         return save(last or None, "stop requested")
@@ -21634,6 +21876,18 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
             raise ValueError("nothing waiting for confirmation")
         if time.time() > pending.get("exp", 0):
             raise ValueError("confirmation expired — ask again")
+        if pending.get("kind") == "upload":
+            _bnd = "devon" + secrets.token_hex(8)
+            _raw = base64.b64decode(pending.get("content_b64") or "")
+            _body = ("--" + _bnd + "\r\nContent-Disposition: "
+                     "form-data; name=\"" + pending["field"] +
+                     "\"; filename=\"" + pending["filename"] +
+                     "\"\r\nContent-Type: application/octet-stream"
+                     "\r\n\r\n").encode() + _raw + (
+                     "\r\n--" + _bnd + "--\r\n").encode()
+            page = load(pending["url"], _body)
+            return save(page, "confirmed upload " +
+                        pending["filename"])
         page = load(pending["url"],
                     pending.get("data").encode()
                     if pending.get("data") else None)
@@ -21696,6 +21950,123 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                     extra={"extract": {"text": last.get("text", ""),
                                        "title": last.get("title", ""),
                                        "url": last.get("url", "")}})
+    if action == "hover":
+        el = _find_label(last.get("elements") or [], text or selector) \
+            or _find_label(last.get("links") or [], text or selector)
+        if not el:
+            raise ValueError("no element matches %r" % (text or selector))
+        return save(last or None, "hover " + str(
+            el.get("label") or el.get("text")),
+            extra={"hovered": el.get("label") or el.get("text")})
+    if action == "drag":
+        src = _find_label(last.get("elements") or [], text) or \
+            _find_label(last.get("links") or [], text)
+        dst = _find_label(last.get("elements") or [],
+                          kw.get("target") or "") or \
+            _find_label(last.get("links") or [], kw.get("target") or "")
+        if not src or not dst:
+            raise ValueError("drag needs source and target on page")
+        page = dict(last)
+        for e in page.get("elements") or []:
+            if e is src or e.get("label") == src.get("label"):
+                e["dragged_to"] = dst.get("label") or dst.get("text")
+        return save(page, "drag %s to %s (fetch engine records the "
+                    "drop; CDP Chrome does the real HTML5 drag)" % (
+                        src.get("label") or src.get("text"),
+                        dst.get("label") or dst.get("text")))
+    if action == "select":
+        want_val = str(kw.get("value") or (fields or {}).get("value")
+                       or "")
+        hit = None
+        for fi, x in _all_fields():
+            if x.get("type") == "select" and _find_label(
+                    [x], text or selector):
+                hit = (fi, x); break
+        if not hit:
+            raise ValueError("no select matches %r" % (text or selector))
+        fi, x = hit
+        opt = None
+        for o in x.get("options") or []:
+            if want_val.lower() in (str(o.get("label", "")).lower(),
+                                    str(o.get("value", "")).lower()):
+                opt = o; break
+        if not opt:
+            raise ValueError("no option %r in %s (options: %s)" % (
+                want_val, x.get("label") or x["name"],
+                ", ".join(o.get("label", "") for o in
+                          x.get("options") or [])))
+        page = dict(last)
+        for o in x.get("options") or []:
+            o["selected"] = o is opt
+        x["value"] = opt["value"]
+        for e in page.get("elements") or []:
+            if e.get("name") == x["name"] and e.get("tag") == "select":
+                e["value"] = opt["value"]; e["options"] = x["options"]
+        return save(page, "select %s in %s" % (
+            opt.get("label"), x.get("label") or x["name"]))
+    if action in ("check", "uncheck"):
+        want = text or selector
+        hit = None
+        for fi, x in _all_fields():
+            if x.get("type") in ("checkbox", "radio") and \
+                    _find_label([x], want):
+                hit = (fi, x); break
+        if not hit:
+            raise ValueError("no checkbox/radio matches %r" % want)
+        fi, x = hit
+        page = dict(last)
+        if kw.get("toggle"):
+            x["checked"] = not x.get("checked")
+        else:
+            x["checked"] = action == "check" and \
+                kw.get("checked", True) is not False
+        if x.get("type") == "radio" and x["checked"]:
+            for _fi, _x in _all_fields():
+                if _x is not x and _x.get("name") == x["name"]:
+                    _x["checked"] = False
+        for e in page.get("elements") or []:
+            if e.get("name") == x["name"] and e.get("type") == x["type"]:
+                e["checked"] = x["checked"]
+        return save(page, "%s %s" % (
+            "check" if x["checked"] else "uncheck",
+            x.get("label") or x["name"]))
+    if action in ("key", "press") and kw.get("key"):
+        k = str(kw["key"])
+        if k == "Enter" and (last.get("forms") or []):
+            return _browser_fetch_action(
+                "submit", scope, form=int(form or 0), fields={})
+        if k in ("ArrowDown", "PageDown", " "):
+            tab["scroll"] = int(tab.get("scroll") or 0) + 700
+            return save(dict(last), "key " + k + " (scroll)")
+        if k in ("ArrowUp", "PageUp"):
+            tab["scroll"] = max(0, int(tab.get("scroll") or 0) - 700)
+            return save(dict(last), "key " + k + " (scroll)")
+        return save(last or None, "key " + k)
+    if action == "upload":
+        vals = dict(fields or {})
+        filename = str(vals.get("filename") or kw.get("filename")
+                       or "upload.bin")[:120]
+        content = str(vals.get("content_b64")
+                      or kw.get("content_b64") or "")
+        if len(content) > 2_800_000:
+            raise ValueError("upload over ~2MB stays out of the card")
+        hit = None
+        for fi, x in _all_fields():
+            if x.get("type") == "file" and (
+                    not (text or selector) or _find_label(
+                        [x], text or selector)):
+                hit = (fi, x); break
+        if not hit:
+            raise ValueError("no file field on this page")
+        fi, x = hit
+        f = (last.get("forms") or [])[fi]
+        needs = {"token": secrets.token_urlsafe(12), "kind": "upload",
+                 "label": "upload " + filename + " → " + f["action"],
+                 "url": f["action"], "field": x["name"],
+                 "filename": filename, "content_b64": content,
+                 "data": "", "exp": time.time() + 300}
+        return save(last, "confirm gate: upload " + filename,
+                    needs=needs)
     if action == "click":
         want = (text or selector).lower()
         for link in last.get("links") or []:
@@ -21719,6 +22090,8 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
             for fi, f in enumerate(forms):
                 for x in f["fields"]:
                     if (text.lower() in x["name"].lower() or
+                            text.lower() in str(
+                                x.get("label") or "").lower() or
                             selector and x["name"] in selector):
                         field, form = x, fi
             if field is None:
@@ -21728,10 +22101,14 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                 raise ValueError("Devon refuses password fields — "
                                  "she never types credentials")
             vals = {field["name"]: str(kw.get("value") or "")}
+            field["value"] = vals[field["name"]]
             if kw.get("submit") is False:
                 page = dict(last)
-                return save(page, "typed into " + field["name"] +
-                            " (fetch engine submits on Enter/submit)")
+                for e in page.get("elements") or []:
+                    if e.get("name") == field["name"]:
+                        e["value"] = field["value"]
+                return save(page, "typed into " + (
+                    field.get("label") or field["name"]))
         idx = int(form or 0)
         if not (0 <= idx < len(forms)):
             raise ValueError("no form there")
@@ -21739,7 +22116,15 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         if f["has_password"]:
             raise ValueError("Devon refuses password forms — "
                              "she never types credentials")
-        vals = {k: str(v)[:300] for k, v in vals.items()
+        _persisted = {}
+        for x in f["fields"]:
+            if x.get("type") in ("checkbox", "radio"):
+                if x.get("checked"):
+                    _persisted[x["name"]] = x.get("value") or "on"
+            elif x.get("type") != "file" and x.get("value"):
+                _persisted[x["name"]] = x["value"]
+        _persisted.update(vals)
+        vals = {k: str(v)[:300] for k, v in _persisted.items()
                 if k in {x["name"] for x in f["fields"]}}
         label = "submit form → " + f["action"]
         if f["method"] == "post" or _browser_consequential(label):
@@ -21829,10 +22214,25 @@ def _browser_brain_goal(goal, me, scope, owner_key=""):
                                   text=dec["text"],
                                   selector=dec["selector"],
                                   value=dec["value"], _scope=scope)
-        if act == "press":
-            return browser_action("press", owner_key=owner_key,
+        if act in ("press", "key"):
+            return browser_action("key", owner_key=owner_key,
                                   key=dec["key"] or "Enter",
                                   _scope=scope)
+        if act in ("hover", "check"):
+            return browser_action(act, owner_key=owner_key,
+                                  text=dec["text"],
+                                  selector=dec["selector"],
+                                  checked=dec.get("checked", True),
+                                  _scope=scope)
+        if act == "drag":
+            return browser_action("drag", owner_key=owner_key,
+                                  text=dec["text"],
+                                  target=dec["target"], _scope=scope)
+        if act == "select":
+            return browser_action("select", owner_key=owner_key,
+                                  text=dec["text"],
+                                  selector=dec["selector"],
+                                  value=dec["value"], _scope=scope)
         if act == "scroll":
             return browser_action("scroll", owner_key=owner_key,
                                   dy=dec["dy"], text=dec["text"],
@@ -22551,7 +22951,13 @@ _SNAP_JS = r"""(() => {
    action:f.action, method:(f.method||'get').toLowerCase(),
    fields:[...f.querySelectorAll('input,textarea,select')].slice(0,12)
      .filter(i=>i.name).map(i=>({name:i.name,
-       type:(i.type||'text').toLowerCase(), value:val(i)})),
+       type:(i.type||i.tagName).toLowerCase(), value:val(i),
+       label:t((i.labels&&i.labels[0]&&i.labels[0].innerText)||
+         i.getAttribute('aria-label')||i.placeholder||'').slice(0,90),
+       checked:!!i.checked, accept:i.accept||'',
+       options:i.tagName==='SELECT'?[...i.options].slice(0,40).map(o=>(
+         {value:o.value,label:t(o.text).slice(0,90),
+          selected:o.selected})):[]})),
    has_password:!!f.querySelector('input[type=password]')}));
  const formIdx = el => { const f=el.form||el.closest('form');
    return f ? [...document.querySelectorAll('form')].indexOf(f) : -1; };
@@ -22562,11 +22968,20 @@ _SNAP_JS = r"""(() => {
    els.push({tag:el.tagName.toLowerCase(),
      type:(el.type||'').toLowerCase(), name:el.name||'',
      value:('value' in el)?val(el):'',
+     checked:!!el.checked, accept:el.accept||'',
+     options:el.tagName==='SELECT'?[...el.options].slice(0,40).map(o=>(
+       {value:o.value,label:t(o.text).slice(0,90),
+        selected:o.selected})):[],
      form:formIdx(el),
-     label:t(el.innerText||el.value||el.placeholder||
+     label:t((el.labels&&el.labels[0]&&el.labels[0].innerText)||
+             el.innerText||el.value||el.placeholder||
              el.getAttribute('aria-label')||el.name||'').slice(0,80),
      selector:el.id?('#'+CSS.escape(el.id)):
        (el.name?el.tagName.toLowerCase()+'[name="'+el.name+'"]':''),
+     x:Math.round(r.left), y:Math.round(r.top),
+     w:Math.round(r.width), h:Math.round(r.height),
+     in_viewport:r.bottom>0&&r.top<innerHeight&&r.right>0&&
+       r.left<innerWidth,
      visible:r.width>0&&r.height>0});});
  const values=els.filter(e=>e.value).map(e=>({name:e.name,value:e.value}));
  const nav=(performance.getEntriesByType&&
@@ -22588,6 +23003,10 @@ _SNAP_JS = r"""(() => {
       performance.getEntriesByType('resource').length:0)},
   favicon:(document.querySelector('link[rel~="icon"]')||{}).href||'',
   scroll_y:Math.round(window.scrollY),
+  viewport:{scroll_y:Math.round(window.scrollY),
+    width:innerWidth, height:innerHeight,
+    doc_height:Math.max(document.documentElement.scrollHeight,
+      document.body?document.body.scrollHeight:0)},
   frames:[...document.querySelectorAll('iframe')].map(f=>f.src).slice(0,10),
   ready:document.readyState};
 })()"""
@@ -22851,6 +23270,9 @@ class _BrowserSession:
         _enrich_page(page)
         page["snapshot_svg"] = _snapshot_svg(page)
         self.tab["url"], self.tab["title"] = page["url"], page["title"]
+        self.tab["favicon"] = page.get("favicon", "")
+        self.tab["scroll_y"] = page.get("scroll_y", 0)
+        self.tab["loading"] = page.get("ready") == "loading"
         return page
     def _navigate(self, url):
         if _browser_is_own(url):
@@ -22873,15 +23295,34 @@ class _BrowserSession:
                              "only opens external sites")
         return page
     def _find(self, selector="", text=""):
-        """Resolve selector or visible text to element facts + center."""
+        """Resolve selector or label to element facts + center.
+        Label = form <label>, aria-label, innerText, placeholder,
+        value, name, id -- exact beats prefix beats contains,
+        visible beats hidden."""
         js = """((sel, txt) => {
+          const t = s => (s||'').replace(/\\s+/g,' ').trim();
+          const lab = e => t((e.labels&&e.labels[0]&&
+            e.labels[0].innerText)||e.getAttribute('aria-label')||
+            e.innerText||e.placeholder||e.value||e.name||e.id||'');
           let el = sel ? document.querySelector(sel) : null;
           if (!el && txt) {
             const want = txt.toLowerCase();
-            el = [...document.querySelectorAll(
-              'a,button,input,textarea,select,[role=button],label')]
-              .find(e => ((e.innerText||e.value||e.placeholder||'')
-                .replace(/\\s+/g,' ').trim().toLowerCase()).includes(want));
+            const cands = [...document.querySelectorAll(
+              'a,button,input,textarea,select,[role=button]')]
+              .map(e => ({e, l: lab(e).toLowerCase(),
+                n: (e.name||'').toLowerCase(),
+                r: e.getBoundingClientRect()}))
+              .filter(c => c.l || c.n);
+            const score = c => {
+              const vis = c.r.width>0 && c.r.height>0 ? 0 : 100;
+              if (c.l === want || c.n === want) return vis;
+              if (c.l.startsWith(want)) return vis + 1;
+              if (c.l.includes(want) || c.n.includes(want))
+                return vis + 2;
+              return 999;};
+            cands.sort((a,b) => score(a) - score(b));
+            if (cands.length && score(cands[0]) < 999)
+              el = cands[0].e;
           }
           if (!el) return null;
           el.scrollIntoView({block:'center'});
@@ -22889,10 +23330,15 @@ class _BrowserSession:
           const form = el.form || el.closest('form');
           return {tag: el.tagName.toLowerCase(),
             type: (el.type||'').toLowerCase(),
-            label: (el.innerText||el.value||el.placeholder||
-                    el.getAttribute('aria-label')||el.name||'')
-                    .replace(/\\s+/g,' ').trim().slice(0,120),
+            label: lab(el).slice(0,120),
             href: el.href || '', name: el.name || '',
+            checked: !!el.checked, accept: el.accept || '',
+            value: el.type==='password' ? '' :
+              String(el.value==null?'':el.value).slice(0,160),
+            options: el.tagName==='SELECT' ?
+              [...el.options].slice(0,40).map(o=>({value:o.value,
+                label:t(o.text).slice(0,90), selected:o.selected}))
+              : [],
             form_method: form ? (form.method||'get').toLowerCase() : '',
             form_action: form ? form.action : '',
             has_password: form ? !!form.querySelector(
@@ -22913,10 +23359,16 @@ class _BrowserSession:
                           session=self.tab["session"])
         time.sleep(0.4)
         self._wait_ready(timeout=8)
-    def receipt(self, action, detail, ms, ok=True):
+    def receipt(self, action, detail, ms, ok=True, before="",
+                after="", intent="", tab=None):
         prev = self.log[-1]["hash"] if self.log else "genesis"
         row = {"n": len(self.log) + 1, "action": action,
-               "detail": str(detail)[:240], "ms": int(ms), "ok": ok,
+               "detail": str(detail)[:240],
+               "intent": str(intent or detail)[:240],
+               "before": str(before or "")[:500],
+               "after": str(after or "")[:500],
+               "tab": self.active if tab is None else tab,
+               "ms": int(ms), "ok": ok,
                "t": _stamp(), "prev": prev}
         row["hash"] = hashlib.sha256(
             canon(row).encode()).hexdigest()[:24]
@@ -23029,6 +23481,7 @@ def _browser_attach_shot(sess, out):
 def _browser_real(action, session="", owner_key="", url="", form=0,
                   fields=None, selector="", text="", key="", dy=0,
                   tab=0, plan=None, token="", timeout_ms=8000,
+                  target="", value="", checked=True, toggle=False,
                   _allow_local=False, _confirmed=False, _scope=""):
     scope = _scope or scope_of(session, owner_key)[0]
     action = str(action or "").lower()
@@ -23036,6 +23489,9 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
         st = browser_status()
         sess = _BROWSER_SESSIONS.get(scope)
         st["tabs"] = ([{"url": t["url"], "title": t["title"],
+                        "favicon": t.get("favicon", ""),
+                        "loading": bool(t.get("loading")),
+                        "scroll_y": int(t.get("scroll_y") or 0),
                         "active": i == sess.active}
                        for i, t in enumerate(sess.tabs)
                        if not _browser_is_own(t["url"])] if sess else [])
@@ -23060,11 +23516,19 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
     sess = _browser_session(scope, _allow_local)
     with sess.lock:
         sess.last_used = time.time()
+        # Takeover = same CDP session, owner drives via card
+        # controls (click_xy/type/key/select/check/scroll...);
+        # Devon brain/goal actions pause until resume/handback.
         if sess.paused_takeover and action not in (
-                "resume", "status", "screenshot", "extract", "close"):
+                "resume", "status", "screenshot", "extract", "close",
+                "click", "click_xy", "type", "key", "press", "scroll",
+                "hover", "drag", "select", "check", "uncheck",
+                "upload", "back", "forward", "reload", "tab_switch",
+                "confirm", "cancel"):
             raise ValueError("browser paused for your takeover — "
                              "resume when done")
         started = time.time()
+        _before_url = sess.tab.get("url", "") if sess.tabs else ""
         steps_before = len(sess.log)
         out = {"ok": True, "engine": "cdp-chrome"}
         def done(page=None, detail=""):
@@ -23073,9 +23537,11 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             if page is not None and page.get("url") not in (
                     "", "about:blank") and action in (
                     "open", "follow", "navigate", "click", "click_xy",
-                    "type", "press", "scroll", "back", "forward",
-                    "reload", "tab_new", "tab_switch", "tab_close",
-                    "submit", "resume", "extract"):
+                    "type", "press", "key", "hover", "drag", "select",
+                    "check", "uncheck", "upload", "scroll", "back",
+                    "forward", "reload", "tab_new", "tab_switch",
+                    "tab_close", "submit", "takeover", "resume",
+                    "extract"):
                 _browser_attach_shot(sess, out)
             try:
                 _hist = sess.cdp.call(
@@ -23087,11 +23553,19 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             except Exception:
                 out["can_back"] = out["can_forward"] = False
             sess.receipt(action, detail or (page or {}).get("url", ""),
-                         (time.time() - started) * 1000)
+                         (time.time() - started) * 1000,
+                         before=_before_url,
+                         after=(page or {}).get("url", _before_url),
+                         intent=detail)
             if page is not None:
                 out["page"] = page
+                out["viewport"] = page.get("viewport") or {}
+                out["loading"] = page.get("ready") == "loading"
                 _persist_browser(scope, page, sess)
             out["tabs"] = [{"url": t["url"], "title": t["title"],
+                            "favicon": t.get("favicon", ""),
+                            "loading": bool(t.get("loading")),
+                            "scroll_y": int(t.get("scroll_y") or 0),
                             "active": i == sess.active}
                            for i, t in enumerate(sess.tabs)]
             out["steps"] = sess.log[steps_before:]
@@ -23107,7 +23581,9 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
                             "action": retry_action, "kw": retry_kw,
                             "exp": time.time() + 300}
             sess.receipt(action, "confirm gate: " + label,
-                         (time.time() - started) * 1000)
+                         (time.time() - started) * 1000,
+                         before=_before_url, after=_before_url,
+                         intent="confirm gate: " + label)
             out.update(needs_confirm=True, confirm_token=token_v,
                        confirm_label=label,
                        page=sess.snapshot(),
@@ -23193,7 +23669,117 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             time.sleep(0.2)
             return done(sess.snapshot(),
                         f"type into {el['label'] or selector}")
-        if action == "press":
+        if action == "hover":
+            el = sess._find(selector, text)
+            sess.cdp.call("Input.dispatchMouseEvent",
+                          {"type": "mouseMoved", "x": el["x"],
+                           "y": el["y"]}, session=sess.tab["session"])
+            time.sleep(0.35)
+            return done(sess.snapshot(),
+                        "hover " + (el["label"] or selector))
+        if action == "drag":
+            src = sess._find(selector, text)
+            dst = sess._find("", target or (fields or {}).get(
+                "target", ""))
+            for kind, x, y, btn in (
+                    ("mouseMoved", src["x"], src["y"], "none"),
+                    ("mousePressed", src["x"], src["y"], "left")):
+                sess.cdp.call("Input.dispatchMouseEvent",
+                              {"type": kind, "x": x, "y": y,
+                               "button": btn, "clickCount": 1},
+                              session=sess.tab["session"])
+            for i in range(1, 6):
+                sess.cdp.call("Input.dispatchMouseEvent",
+                              {"type": "mouseMoved",
+                               "x": src["x"] + (dst["x"] - src["x"]) * i / 5,
+                               "y": src["y"] + (dst["y"] - src["y"]) * i / 5,
+                               "button": "left"},
+                              session=sess.tab["session"])
+                time.sleep(0.08)
+            sess.cdp.call("Input.dispatchMouseEvent",
+                          {"type": "mouseReleased", "x": dst["x"],
+                           "y": dst["y"], "button": "left",
+                           "clickCount": 1},
+                          session=sess.tab["session"])
+            time.sleep(0.4); sess._wait_ready(timeout=8)
+            return done(sess.snapshot(), "drag %s to %s" % (
+                src["label"], dst["label"]))
+        if action == "select":
+            el = sess._find(selector, text)
+            if el["tag"] != "select":
+                raise ValueError("%r is not a select" % (
+                    el["label"] or selector))
+            want = str(value or (fields or {}).get("value") or "")
+            opt = next((o for o in el["options"] if want.lower() in (
+                o["label"].lower(), o["value"].lower())), None)
+            if not opt:
+                raise ValueError("no option %r (options: %s)" % (
+                    want, ", ".join(o["label"] for o in el["options"])))
+            sess._eval(
+                "(()=>{const el=document.querySelector(%s)||"
+                "[...document.querySelectorAll('select')].find(e=>"
+                "(e.labels&&e.labels[0]&&e.labels[0].innerText||"
+                "e.name||'').toLowerCase().includes(%s));"
+                "if(!el)return false;el.value=%s;"
+                "el.dispatchEvent(new Event('input',{bubbles:true}));"
+                "el.dispatchEvent(new Event('change',{bubbles:true}));"
+                "return true})()" % (
+                    json.dumps(selector or ""),
+                    json.dumps((text or "").lower()),
+                    json.dumps(opt["value"])))
+            time.sleep(0.3)
+            return done(sess.snapshot(), "select %s in %s" % (
+                opt["label"], el["label"]))
+        if action in ("check", "uncheck"):
+            el = sess._find(selector, text)
+            if el["type"] not in ("checkbox", "radio"):
+                raise ValueError("%r is not a checkbox/radio" % (
+                    el["label"] or selector))
+            want_checked = (not el["checked"]) if toggle else (
+                action == "check" and checked is not False)
+            if el["checked"] != want_checked:
+                sess._click_at(el["x"], el["y"])
+            return done(sess.snapshot(), "%s %s" % (
+                "check" if want_checked else "uncheck", el["label"]))
+        if action == "upload":
+            vals = dict(fields or {})
+            filename = os.path.basename(str(
+                vals.get("filename") or "upload.bin"))[:120]
+            content = str(vals.get("content_b64") or "")
+            if len(content) > 2_800_000:
+                raise ValueError("upload over ~2MB stays out of the card")
+            el = sess._find(selector, text)
+            if el["type"] != "file":
+                raise ValueError("%r is not a file field" % (
+                    el["label"] or selector))
+            if not _confirmed:
+                return gate("upload " + filename + " → " + (
+                    el["form_action"] or _before_url), "upload",
+                    {"selector": selector, "text": text,
+                     "fields": vals})
+            up_dir = os.path.join(sess.profile, "uploads")
+            os.makedirs(up_dir, exist_ok=True)
+            path = os.path.join(up_dir, filename)
+            with open(path, "wb") as f:
+                f.write(base64.b64decode(content) if content else b"")
+            sess.cdp.call("DOM.enable", session=sess.tab["session"])
+            doc = sess.cdp.call("DOM.getDocument",
+                                session=sess.tab["session"])
+            node = sess.cdp.call(
+                "DOM.querySelector",
+                {"nodeId": doc["root"]["nodeId"],
+                 "selector": selector or (
+                     'input[type=file][name="%s"]' % el["name"])},
+                session=sess.tab["session"])
+            if not node.get("nodeId"):
+                raise ValueError("file field vanished before upload")
+            sess.cdp.call("DOM.setFileInputFiles",
+                          {"nodeId": node["nodeId"], "files": [path]},
+                          session=sess.tab["session"])
+            time.sleep(0.3)
+            return done(sess.snapshot(), "upload " + filename +
+                        " into " + (el["label"] or el["name"]))
+        if action in ("press", "key"):
             k = str(key or "Enter")
             if k == "Enter" and not _confirmed:
                 form_info = sess._eval(
@@ -23209,7 +23795,10 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
                     return gate("submit form → " + form_info["action"],
                                 "press", {"key": k})
             codes = {"Enter": 13, "Tab": 9, "Escape": 27,
-                     "ArrowDown": 40, "ArrowUp": 38, "Backspace": 8}
+                     "ArrowDown": 40, "ArrowUp": 38, "ArrowLeft": 37,
+                     "ArrowRight": 39, "Backspace": 8, "Delete": 46,
+                     "Home": 36, "End": 35, "PageDown": 34,
+                     "PageUp": 33, " ": 32}
             for kind in ("keyDown", "keyUp"):
                 sess.cdp.call("Input.dispatchKeyEvent",
                               {"type": kind, "key": k,
@@ -23454,7 +24043,8 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
                     raise ValueError(f"plan step {i} needs an action")
                 kw = {k: step[k] for k in
                       ("url", "selector", "text", "key", "dy", "tab",
-                       "form", "fields", "timeout_ms") if k in step}
+                       "form", "fields", "timeout_ms", "target",
+                       "value", "checked", "toggle") if k in step}
                 last = _browser_real(step["action"], session, owner_key,
                                      _allow_local=_allow_local,
                                      _confirmed=_confirmed, _scope=scope,
@@ -23505,18 +24095,26 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
                 if _last.get("url"):
                     page = sess._navigate(_last["url"])
             sess.paused_takeover = True
+            sess.takeover_from = {"url": page["url"],
+                                  "title": page["title"]}
             out["takeover"] = {
-                "url": page["url"],
-                "instructions": "Open this URL in your own browser to "
-                                "take over (login/CAPTCHA/payment). "
-                                "Devon is paused; tap Resume here when "
-                                "done. Her viewport screenshot is the "
-                                "shared view — there is no live video "
-                                "stream, named honestly."}
-            return done(page, "takeover handed to user")
+                "url": page["url"], "shared_session": True,
+                "instructions": "Same Chrome session, paused for "
+                                "you: drive it from this card — tap "
+                                "the screenshot, links, elements, "
+                                "type/select/check, keys. Devon "
+                                "brain pauses; tap Resume Devon to "
+                                "hand back and she continues from "
+                                "exactly where you left it."}
+            return done(page, "takeover: owner driving same session")
         if action == "resume":
             sess.paused_takeover = False
-            return done(sess.snapshot(), "resumed after takeover")
+            page = sess.snapshot()
+            _from = getattr(sess, "takeover_from", {}) or {}
+            _diff = (" (moved %s → %s)" % (_from.get("url"),
+                     page["url"]) if _from.get("url") and
+                     _from.get("url") != page["url"] else "")
+            return done(page, "resumed after takeover" + _diff)
         raise ValueError("unknown browser action")
 
 def _persist_browser(scope, page, sess):
@@ -23533,9 +24131,9 @@ def _persist_browser(scope, page, sess):
                  "t": _stamp()}])[-50:]
         prof["card_tabs"] = [
             {"stack": [t["url"]], "idx": 0, "title": t["title"],
-             "scroll": 0} for t in
-            [{"url": x["url"], "title": x["title"]}
-             for x in (sess.tabs if sess else [])]
+             "scroll": int(t.get("scroll_y") or 0),
+             "favicon": t.get("favicon", "")} for t in
+            (sess.tabs if sess else [])
             if t["url"] and t["url"] != "about:blank"][:8] or \
             prof.get("card_tabs") or []
         prof["card_active"] = sess.active if sess else 0
@@ -23543,7 +24141,8 @@ def _persist_browser(scope, page, sess):
         prof["last"] = {k: page.get(k) for k in
                         ("url", "title", "headings", "text", "links",
                          "forms", "elements", "values", "snapshot",
-                         "audit", "console", "network", "performance")}
+                         "audit", "console", "network", "performance",
+                         "favicon", "viewport", "ready", "scroll_y")}
         prof["log"] = sess.log[-50:]
         _last_art = next((a for a in reversed(me.get("artifacts") or [])
                           if a.get("kind") == "browser"), None)
@@ -31063,18 +31662,25 @@ details.think summary{min-height:32px;padding:3px 11px;font-size:12.5px}
 #newmsg[hidden]{display:none!important}.msg{position:relative}.msgtime{float:right;margin:9px -3px -2px 12px;font-size:10.5px;line-height:1;opacity:.62;white-space:nowrap;user-select:none}.msg.you .msgtime{color:#fff}.daydiv{align-self:center;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.22);opacity:.9;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;margin:4px 0}#datepill{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;background:rgba(76,29,149,.88);color:#fff;font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;opacity:0;transition:opacity .35s;box-shadow:0 6px 20px rgba(0,0,0,.25)}#datepill.show{opacity:1}.msgactions{clear:both}.suggests{display:flex!important;flex-wrap:wrap;gap:6px;width:auto!important}.suggest{height:auto!important;max-height:none!important;min-height:36px!important;padding:6px 12px!important;border-radius:99px!important}
 
 /* browser-card-v1: Merlin-style in-chat browser card */
-.bcard{border:1px solid rgba(167,139,250,.45);border-radius:16px;padding:12px;margin:10px 0;background:rgba(20,16,31,.55);max-width:100%;box-sizing:border-box}
+.bcard{border:1px solid rgba(167,139,250,.45);border-radius:14px;padding:10px;margin:8px 0;background:rgba(20,16,31,.55);max-width:100%;box-sizing:border-box;overflow:hidden}
+.bcard .rowbtns{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.bcard .rowbtns .mini{flex:none}
+.bcard-tabwrap{display:inline-flex;flex:none;align-items:center;gap:2px;max-width:220px}
+.bcard-tabwrap .bcard-fav{width:14px;height:14px}
+.bcard-vp{font-size:12px;opacity:.75;margin:4px 0}
+.bcard-els .mini{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard select,.bcard input[type=text]{max-width:170px}
 body.light .bcard{background:rgba(255,255,255,.9)}
 .bcard-head{display:flex;gap:10px;align-items:center;min-width:0}
 .bcard-fav{width:22px;height:22px;border-radius:6px;flex:none}
 .bcard-title{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bcard-url{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bcard-shot{width:100%;border-radius:12px;margin:10px 0;display:block}
-.bcard-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bcard-shot{width:100%;max-height:340px;object-fit:cover;object-position:top;border-radius:10px;margin:8px 0;display:block}
+.bcard-tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px 0}
 .bcard-tab{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bcard-tab.on{outline:2px solid #a78bfa}
-.bcard-timeline{font-size:13px;margin:8px 0;padding-left:18px}
-.bcard-timeline li{margin:3px 0}
+.bcard-timeline{font-size:12.5px;margin:6px 0;padding-left:16px;max-height:180px;overflow:auto}
+.bcard-timeline li{margin:2px 0;overflow-wrap:anywhere}
 .bcard-links,.bcard-els{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .bcard-text{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:14px}
 #page-browser .card{max-width:1100px}
@@ -31947,33 +32553,56 @@ function renderJudgeRun(st){const el=document.getElementById("judgerun");if(!el|
 // browser-card-v1: in-chat card, tappable controls, live timeline
 function browserCardHtml(c){
  if(!c)return "";
- const shot=c.screenshot_png_b64?'<img class="bcard-shot" alt="Devon browser screenshot" src="data:image/png;base64,'+c.screenshot_png_b64+'">'
+ const shot=c.screenshot_png_b64?'<img class="bcard-shot" alt="Devon browser viewport screenshot" src="data:image/png;base64,'+c.screenshot_png_b64+'">'
   :c.snapshot_svg?'<img class="bcard-shot" alt="Devon browser structure snapshot (not a pixel screenshot)" src="data:image/svg+xml;utf8,'+encodeURIComponent(c.snapshot_svg)+'">':"";
- const tabs=(c.tabs||[]).map((t,i)=>'<span><button class="mini bcard-tab'+(t.active?" on":"")+'" type="button" data-bc-tab="'+i+'">'+esc(t.title||t.url||"tab")+'</button><button class="mini" type="button" data-bc-tabclose="'+i+'" aria-label="Close tab">✕</button></span>').join("");
- const tl=(c.timeline||[]).map(st=>'<li>'+(st.ok?"✓":"✗")+' <b>'+esc(st.action)+'</b> '+esc(st.detail)+(st.ms?' <span class="muted">'+esc(String(st.ms))+'ms</span>':"")+'</li>').join("");
- const links=(c.links||[]).map((l,i)=>'<button class="mini" type="button" data-bc-link="'+i+'">'+esc(l.text)+'</button>').join("");
- const els=(c.elements||[]).filter(e=>e.tag!=="a").slice(0,10).map((e,i)=>'<button class="mini" type="button" data-bc-el="'+i+'">'+esc(e.label)+'</button>').join("");
+ const tabs=(c.tabs||[]).map((t,i)=>'<span class="bcard-tabwrap">'+(t.favicon?'<img class="bcard-fav" alt="" src="'+esc(t.favicon)+'" onerror="this.remove()">':"")
+  +'<button class="mini bcard-tab'+(t.active?" on":"")+'" type="button" data-bc-tab="'+i+'" title="'+esc(t.url||"")+'">'+(t.loading?"◌ ":"")+esc(t.title||t.url||"tab")+'</button>'
+  +'<button class="mini" type="button" data-bc-tabclose="'+i+'" aria-label="Close tab">✕</button></span>').join("");
+ const tl=(c.timeline||[]).map(st=>'<li>'+(st.ok?"✓":"✗")+' <b>'+esc(st.action)+'</b> '+esc(st.intent||st.detail)
+  +(st.before&&st.after&&st.before!==st.after?' <span class="muted">'+esc(st.before)+' → '+esc(st.after)+'</span>':"")
+  +(st.ms?' <span class="muted">'+esc(String(st.ms))+'ms</span>':"")+'</li>').join("");
+ const links=(c.links||[]).map((l,i)=>'<button class="mini" type="button" data-bc-link="'+i+'" title="'+esc(l.url)+'">'+esc(l.text)+'</button>').join("");
+ const els=(c.elements||[]).filter(e=>e.tag!=="a").slice(0,12).map((e,i)=>{
+  if(e.tag==="select")return '<label class="muted">'+esc(e.label)+' <select data-bc-select="'+i+'">'
+   +(e.options||[]).map(o=>'<option value="'+esc(o.value)+'"'+(o.selected?" selected":"")+'>'+esc(o.label)+'</option>').join("")+'</select></label>';
+  if(e.type==="checkbox"||e.type==="radio")return '<label class="muted"><input type="checkbox" data-bc-check="'+i+'"'+(e.checked?" checked":"")+'> '+esc(e.label)+'</label>';
+  if(e.type==="file")return '<label class="muted">'+esc(e.label)+' <input type="file" data-bc-upload="'+i+'"'+(e.accept?' accept="'+esc(e.accept)+'"':"")+'></label>';
+  return '<button class="mini" type="button" data-bc-el="'+i+'" title="'+esc(e.label)+'">'+esc(e.label)+'</button>'}).join("");
  const forms=(c.forms||[]).map((f,fi)=>f.has_password?'<p class="muted">Password form — Devon never types credentials; takeover is yours.</p>'
-  :'<div class="rowbtns">'+f.fields.map(x=>'<label class="muted">'+esc(x.name)+' <input data-bc-field="'+fi+":"+esc(x.name)+'" type="text" value="'+esc(x.value||"")+'"></label>').join("")
+  :'<div class="rowbtns">'+f.fields.filter(x=>x.type!=="file").map(x=>x.type==="select"
+    ?'<label class="muted">'+esc(x.label||x.name)+' <select data-bc-field="'+fi+":"+esc(x.name)+'">'
+     +(x.options||[]).map(o=>'<option value="'+esc(o.value)+'"'+(o.selected?" selected":"")+'>'+esc(o.label)+'</option>').join("")+'</select></label>'
+    :(x.type==="checkbox"||x.type==="radio")
+    ?'<label class="muted"><input type="checkbox" data-bc-fieldcheck="'+fi+":"+esc(x.name)+'"'+(x.checked?" checked":"")+'> '+esc(x.label||x.name)+'</label>'
+    :'<label class="muted">'+esc(x.label||x.name)+' <input data-bc-field="'+fi+":"+esc(x.name)+'" type="text" value="'+esc(x.value||"")+'"></label>').join("")
    +'<button class="mini" type="button" data-bc-submit="'+fi+'">Submit via Devon</button></div>').join("");
+ const vp=c.viewport||{};
  return '<div class="bcard" data-bcard="1">'
   +'<div class="bcard-head">'+(c.favicon?'<img class="bcard-fav" alt="" src="'+esc(c.favicon)+'" onerror="this.remove()">':"")
-  +'<div style="min-width:0"><div class="bcard-title">'+esc(c.title||"Browser")+'</div>'
-  +'<div class="bcard-url">'+esc(c.url||"")+' · '+esc(c.engine||"")+' · '+esc(c.status||"")+(c.http_status?' · HTTP '+esc(String(c.http_status)):"")+'</div></div></div>'
+  +'<div style="min-width:0"><div class="bcard-title">'+(c.loading?"◌ ":"")+esc(c.title||"Browser")+'</div>'
+  +'<div class="bcard-url"><a href="'+esc(c.url||"#")+'" target="_blank" rel="noopener">'+esc(c.url||"")+'</a> · '+esc(c.engine||"")+' · '+esc(c.status||"")+(c.http_status?' · HTTP '+esc(String(c.http_status)):"")+'</div></div></div>'
   +(c.goal?'<p class="muted">Goal: '+esc(c.goal)+'</p>':"")
   +shot+(c.screenshot_note?'<p class="muted">'+esc(c.screenshot_note)+'</p>':"")
   +(c.screenshot_kind==="structure"?'<p class="muted">Structure snapshot — no Chrome pixel screenshot, never faked.</p>':"")
+  +'<div class="bcard-vp">viewport '+esc(String(vp.width||1280))+'×'+esc(String(vp.height||900))
+  +' · scroll '+esc(String(vp.scroll_y||0))+'px'+(vp.doc_height?' ('+esc(String(vp.scroll_pct||0))+'% of page)':"")+'</div>'
   +(tabs?'<div class="bcard-tabs">'+tabs+'</div>':"")
   +'<div class="rowbtns"><button class="mini" type="button" data-bc="back"'+(c.can_back?"":" disabled")+'>← Back</button>'
   +'<button class="mini" type="button" data-bc="forward"'+(c.can_forward?"":" disabled")+'>Forward →</button>'
   +'<button class="mini" type="button" data-bc="reload">↻ Reload</button>'
+  +'<button class="mini" type="button" data-bc="scrollup">Scroll ↑</button>'
   +'<button class="mini" type="button" data-bc="scroll">Scroll ↓</button>'
   +'<button class="mini" type="button" data-bc="screenshot">📸 Screenshot</button>'
   +'<button class="mini" type="button" data-bc="extract">Extract</button>'
   +'<button class="mini" type="button" data-bc="tab_new">＋ Tab</button>'
+  +'<button class="mini" type="button" data-bc="takeover">Take over</button>'
+  +'<button class="mini" type="button" data-bc="resume">Resume Devon</button>'
   +'<button class="mini" type="button" data-bc-openpage="1">Open browser page</button></div>'
+  +'<div class="rowbtns"><span class="muted">Keys:</span>'
+  +["Enter","Tab","Escape","ArrowDown","ArrowUp"].map(k=>'<button class="mini" type="button" data-bc-key="'+k+'">'+k+'</button>').join("")+'</div>'
+  +(c.takeover?'<p>🖐 <b>Takeover — same session:</b> '+esc(c.takeover.instructions||"")+'</p>':"")
   +(c.needs_confirm?'<p>⏸ <b>Confirm:</b> '+esc(c.confirm_label||"consequential step")+'</p><div class="rowbtns"><button class="mini" type="button" data-bc="confirm">Confirm — do it</button><button class="mini" type="button" data-bc="cancel">Cancel</button></div>':"")
-  +(c.captcha?'<p>⚠️ CAPTCHA wall — takeover in your own browser, Devon will not solve it.</p>':"")
+  +(c.captcha?'<p>⚠️ CAPTCHA wall — take over the same session above, Devon will not solve it.</p>':"")
   +(tl?'<ol class="bcard-timeline">'+tl+'</ol>':"")
   +(c.answer?'<p>'+esc(c.answer)+'</p>':"")
   +(c.text?'<details><summary>Page text</summary><div class="bcard-text">'+esc(c.text)+'</div></details>':"")
@@ -31994,23 +32623,40 @@ function wireBrowserCard(row,card){
   }catch(e){el.style.opacity="";toast(e.message)}}
  el.querySelectorAll("[data-bc]").forEach(b=>b.onclick=()=>{
   const a=b.dataset.bc;
-  go(a==="scroll"?{action:a,dy:700}:a==="confirm"?{action:a,token:card.confirm_token||""}:{action:a})});
+  go(a==="scroll"?{action:a,dy:700}:a==="scrollup"?{action:"scroll",dy:-700}
+   :a==="confirm"?{action:a,token:card.confirm_token||""}:{action:a})});
+ el.querySelectorAll("[data-bc-key]").forEach(b=>b.onclick=()=>
+  go({action:"key",key:b.dataset.bcKey}));
  el.querySelectorAll("[data-bc-link]").forEach(b=>b.onclick=()=>
   go({action:"navigate",url:card.links[+b.dataset.bcLink].url}));
  el.querySelectorAll("[data-bc-tab]").forEach(b=>b.onclick=()=>
   go({action:"tab_switch",tab:+b.dataset.bcTab}));
  el.querySelectorAll("[data-bc-tabclose]").forEach(b=>b.onclick=()=>
   go({action:"tab_close",tab:+b.dataset.bcTabclose}));
- const els=(card.elements||[]).filter(e=>e.tag!=="a").slice(0,10);
+ const els=(card.elements||[]).filter(e=>e.tag!=="a").slice(0,12);
  el.querySelectorAll("[data-bc-el]").forEach(b=>b.onclick=()=>{
   const e=els[+b.dataset.bcEl];
   if(e.tag==="input"||e.tag==="textarea"){const v=prompt("Type into "+e.label);if(v===null)return;
    go({action:"type",selector:e.selector,text:e.label,value:v})}
   else go({action:"click",selector:e.selector,text:e.label})});
+ el.querySelectorAll("[data-bc-select]").forEach(sel=>sel.onchange=()=>{
+  const e=els[+sel.dataset.bcSelect];
+  go({action:"select",selector:e.selector,text:e.label,value:sel.value})});
+ el.querySelectorAll("[data-bc-check]").forEach(cb=>cb.onchange=()=>{
+  const e=els[+cb.dataset.bcCheck];
+  go({action:"check",selector:e.selector,text:e.label,checked:cb.checked})});
+ el.querySelectorAll("[data-bc-upload]").forEach(inp=>inp.onchange=()=>{
+  const e=els[+inp.dataset.bcUpload],f=inp.files&&inp.files[0];
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>go({action:"upload",selector:e.selector,text:e.label,
+   fields:{filename:f.name,content_b64:String(r.result).split(",")[1]||""}});
+  r.readAsDataURL(f)});
  el.querySelectorAll("[data-bc-submit]").forEach(b=>b.onclick=()=>{
   const fi=b.dataset.bcSubmit,fields={};
   el.querySelectorAll('[data-bc-field^="'+fi+':"]').forEach(i=>
    fields[i.dataset.bcField.split(":")[1]]=i.value);
+  el.querySelectorAll('[data-bc-fieldcheck^="'+fi+':"]').forEach(i=>{
+   if(i.checked)fields[i.dataset.bcFieldcheck.split(":")[1]]="on"});
   go({action:"submit",form:+fi,fields})});
  const op=el.querySelector("[data-bc-openpage]");
  if(op)op.onclick=()=>showPage("browser");}
@@ -35916,7 +36562,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v15-unsplit", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v15-unsplit", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "glassfx": _glassfx.glassfx_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -36119,6 +36765,10 @@ class H(BaseHTTPRequestHandler):
                            dy=int(d.get("dy", 0) or 0),
                            tab=int(d.get("tab", 0) or 0),
                            plan=d.get("plan"),
+                           target=str(d.get("target", ""))[:300],
+                           value=str(d.get("value", ""))[:2000],
+                           checked=d.get("checked", True),
+                           toggle=bool(d.get("toggle")),
                            token=str(d.get("token", ""))[:80],
                            timeout_ms=int(d.get("timeout_ms", 8000) or 8000)))
             elif path == "/api/mined":
