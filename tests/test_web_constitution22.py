@@ -25,9 +25,9 @@ class Web22(unittest.TestCase):
   finally:app._LEGACY_SIG_CUTOFF=old
  def test_save_failclosed_and_sw_ledger(self):
   self.assertIn("Fail closed: a throw in marker/union logic",SRC)
-  self.assertIn("ledger={sess:sess,ids:{}}",SRC)
+  self.assertIn("kvSet(_sk,{sess:sess,ids:Object.fromEntries(keepS)})",SRC)
   self.assertIn("if(shown[n.id])continue;",SRC)
-  self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
+  self.assertIn("{const _shc=await _kvGetR('session');if(!_shc[0]&&_shc[1]!==d.session){await kvDel('shown');await kvDel('shown2');",SRC)
   self.assertIn("const C='devon-v99';",SRC)
  def test_cache_mac_node(self):
   node=shutil.which("node")

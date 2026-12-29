@@ -64,7 +64,7 @@ console.log("cache-bind ok")"""
   # web21: one legacy empty-outbox clear for old SWs, inside swSwitch
   self.assertEqual(SRC.count('postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq}'),1)
   self.assertEqual(SRC.count('const _swm={type:"switch"'),1)  # web34: only swSwitch posts switch (outbox omitted when corrupt)
-  self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
+  self.assertIn("{const _shc=await _kvGetR('session');if(!_shc[0]&&_shc[1]!==d.session){await kvDel('shown');await kvDel('shown2');",SRC)
   # B2: abort covers body parse; idb always settles; notification raced
   self.assertIn("d=await r.json()}finally{if(_at)clearTimeout(_at)}",SRC)
   self.assertIn("tx.onabort=()=>res(null)",SRC);self.assertIn("r.onblocked=",SRC)

@@ -170,7 +170,7 @@ class Web52(unittest.TestCase):
  // tombowner flush-to-empty write-fail: crafted session never re-POSTs
  reset();_idbStore.session="A";_idbStore.outbox=[];
  await msg({type:"switch",session:"B",outbox:[{op_id:"b1"}],seq:nx()});
- global._failPutSet=new Set(["outbox"]);await flushOutbox();global._failPutSet=null;
+ global._failPutSet=new Set(["outbox"]);global._failDel={k:"outbox",n:99};await flushOutbox();global._failPutSet=null;global._failDel=null;
  assert(_posts.length===1&&_idbStore.outbox.length===1,"tomb setup");
  _idbStore.session="C";let t2=false;
  try{await flushOutbox()}catch(e){t2=true}
