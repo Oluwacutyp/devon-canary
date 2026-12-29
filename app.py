@@ -5933,8 +5933,175 @@ _TTS_LANGS = {"english": "en", "spanish": "es", "french": "fr", "german": "de",
               "igbo": "ig", "arabic": "ar", "hindi": "hi", "japanese": "ja",
               "korean": "ko", "chinese": "zh-CN", "russian": "ru", "dutch": "nl",
               "turkish": "tr", "swahili": "sw", "pidgin": "en-NG", "nigerian": "en-NG"}
-def office_status():
-    return "office3d-v2-lit-shadows-glass-avatars-props-walk-orbit-joystick-2d-fallback"
+def home_status():
+    return "devon-home3d-single-avatar-live-mood-rooms-rev-poll-2d-fallback"
+def office_status():  # route alias kept: #/office opens Devon Home
+    return home_status()
+# --- Devon Home: ONE system, one avatar, her own home (owner 2026-12-28).
+# Mood/feeling is DERIVED from this account's real signals only, and the
+# derivation is shown verbatim in the UI. No team desks, no decoration
+# pretending to be state. Per-account: computed from that scope's `me`.
+_HOME_ERR_RE = re.compile(r"(?i)\b(error|failed|failure|blocked|http [45]\d\d|unavailable|timeout)\b")
+_HOME_WIN_RE = re.compile(r"(?i)\b(completed|complete|finished|won|jackpot|shipped|done)\b")
+def _home_ts(t):
+    try:
+        return datetime.datetime.strptime(
+            str(t or "")[:16], "%Y-%m-%d %H:%M").replace(
+            tzinfo=datetime.timezone.utc)
+    except (ValueError, TypeError):
+        return None
+def devon_home_state(me, brain=None, now=None, username=None):
+    me = me if isinstance(me, dict) else {}
+    now = now or _now()
+    brain = brain if isinstance(brain, dict) else brain_status()
+    tasks = [t for t in me.get("tasks") or [] if isinstance(t, dict)]
+    open_tasks = [t for t in tasks if not t.get("done")]
+    jobs = [j for j in me.get("jobs") or [] if isinstance(j, dict)]
+    acts = [a for a in me.get("activity") or [] if isinstance(a, dict)]
+    def age_min(a):
+        ts = _home_ts(a.get("t"))
+        return None if ts is None else (now - ts).total_seconds() / 60
+    recent = [a for a in acts if (age_min(a) is not None and age_min(a) <= 60)]
+    errors = [a for a in acts if age_min(a) is not None and age_min(a) <= 1440
+              and _HOME_ERR_RE.search(str(a.get("text", "")) + " " + str(a.get("kind", "")))]
+    last_act = acts[-1] if acts else None
+    last_age = age_min(last_act) if last_act else None
+    facts = len(_fact_list(me)); notes = len(me.get("notes") or [])
+    journal = len(me.get("journal") or [])
+    memory_count = facts + notes + journal
+    last_job = jobs[-1] if jobs else None
+    job_status = str((last_job or {}).get("status") or "").lower()
+    job_age = age_min({"t": (last_job or {}).get("finished_at")}) if last_job else None
+    tools = []
+    for a in reversed(acts):
+        ag = age_min(a)
+        if ag is not None and ag <= 15 and a.get("kind") and a["kind"] not in tools:
+            tools.append(str(a["kind"])[:40])
+    tools = tools[:6]
+    unread = len([n for n in me.get("notifications") or []
+                  if isinstance(n, dict) and not n.get("read")])
+    schedules = [s for s in me.get("schedules") or [] if isinstance(s, dict)]
+    load = len(recent) + 2 * len(errors) + len(open_tasks)
+    derivation = []
+    # Priority: celebrating > blocked > tired > busy > idle. Each branch
+    # names the exact signals that fired; nothing is vibes.
+    win_recent = (job_status in ("complete", "completed", "done", "ok")
+                  and (job_age is None or job_age <= 60)) or (
+        last_act and last_age is not None and last_age <= 30
+        and _HOME_WIN_RE.search(str(last_act.get("text", "")))
+        and not _HOME_ERR_RE.search(str(last_act.get("text", ""))))
+    if win_recent and not (errors and age_min(errors[-1]) is not None
+                           and age_min(errors[-1]) <= 10):
+        mood, avatar = "celebrating", "celebrate"
+        derivation.append("celebrating: latest job/activity finished OK within the hour"
+                          + (f" ({str((last_job or {}).get('goal') or (last_act or {}).get('text') or '')[:80]})"))
+    elif job_status in ("blocked", "failed", "error") or (
+            not brain.get("live") and open_tasks):
+        mood, avatar = "blocked", "blocked"
+        if job_status in ("blocked", "failed", "error"):
+            derivation.append(f"blocked: latest job status is '{job_status}'"
+                              f" ({str((last_job or {}).get('goal') or '')[:80]})")
+        if not brain.get("live") and open_tasks:
+            derivation.append(f"blocked: brain is not live and {len(open_tasks)} task(s) are waiting on it")
+    elif len(recent) >= 12 or len(errors) >= 3 or len(open_tasks) >= 8:
+        mood, avatar = "tired", "sleep"
+        derivation.append(f"tired: load is high — {len(recent)} action(s) in the last hour, "
+                          f"{len(errors)} error(s) in 24h, {len(open_tasks)} open task(s)")
+    elif recent or tools or (open_tasks and last_age is not None and last_age <= 60):
+        mood, avatar = "busy", "typing"
+        derivation.append(f"busy: {len(recent)} action(s) in the last hour"
+                          + (f", tools active: {', '.join(tools)}" if tools else "")
+                          + (f", {len(open_tasks)} open task(s)" if open_tasks else ""))
+    else:
+        mood = "idle"
+        avatar = "sleep" if (last_age is None or last_age > 360) else "thinking"
+        derivation.append("idle: no activity in the last hour and no job running"
+                          + ("; quiet for over 6h, so she is asleep" if avatar == "sleep"
+                             else "; recently active, so she is thinking"))
+    derivation.append(f"brain: {'live' if brain.get('live') else 'not live'}"
+                      f" · {brain.get('provider') or 'no provider'}"
+                      f" · {brain.get('model') or 'no model'}")
+    derivation.append(f"memory: {memory_count} item(s) = {facts} fact(s) + {notes} note(s) + {journal} journal")
+    if errors:
+        derivation.append(f"errors in 24h: {len(errors)} (latest: {str(errors[-1].get('text',''))[:100]})")
+    feeling = {"celebrating": "proud — something just landed 🎉",
+               "blocked": "stuck — waiting on a fix or the brain 🧱",
+               "tired": "tired — heavy load / errors, needs a breather 😴",
+               "busy": "focused — heads-down working ⌨️",
+               "idle": "calm — resting at home 🏠"}[mood]
+    if last_job and job_status not in ("complete", "completed", "done", "ok", ""):
+        current = {"kind": "job", "page": "activity",
+                   "text": str(last_job.get("goal") or last_job.get("title") or "job")[:160],
+                   "status": job_status}
+    elif open_tasks:
+        current = {"kind": "task", "page": "tasks",
+                   "text": str(open_tasks[0].get("text") or "")[:160],
+                   "status": "open"}
+    elif last_act and last_age is not None and last_age <= 60:
+        current = {"kind": str(last_act.get("kind") or "activity"), "page": "activity",
+                   "text": str(last_act.get("text") or "")[:160], "status": "recent"}
+    else:
+        current = None
+    kinds_recent = {str(a.get("kind")) for a in recent}
+    def room(rid, name, page, count, detail, kinds=()):
+        return {"id": rid, "name": name, "page": page, "count": int(count),
+                "detail": detail, "active": bool(kinds_recent & set(kinds))}
+    rooms = [
+        room("organs", "Organs", "connectors", len(me.get("born_tools") or {}),
+             f"{len(me.get('born_tools') or {})} born tool(s) · {len(me.get('connectors') or {})} connector(s)",
+             ("connector", "byok")),
+        room("memory", "Memory library", "memory", memory_count,
+             f"{facts} fact(s) · {notes} note(s) · {journal} journal", ("memory", "note")),
+        room("browser", "Browser desk", "browser",
+             len((me.get("browser") or {}).get("history") or []),
+             f"{len((me.get('browser') or {}).get('history') or [])} page(s) visited", ("browser",)),
+        room("research", "Research lab", "search", len(me.get("artifacts") or []),
+             f"{len(me.get('artifacts') or [])} artifact(s) · {len(jobs)} job(s)", ("research", "job")),
+        room("media", "Media studio", "media", len(me.get("media") or []),
+             f"{len(me.get('media') or [])} media item(s)", ("media",)),
+        room("game", "Game arcade", "game",
+             (me.get("game") or {}).get("xp", 0) if isinstance(me.get("game"), dict) else 0,
+             f"🪙{(me.get('wallet') or {}).get('balance', 0)} wallet", ("game",)),
+        room("support", "Support", "support", unread,
+             f"{unread} unread notification(s)", ("support",)),
+        room("settings", "Settings", "settings", len(schedules),
+             f"{len(schedules)} schedule(s) · theme {(me.get('settings') or {}).get('theme', 'aurora')}",
+             ("schedule", "settings")),
+        room("developer", "Developer", "developer", len(me.get("files") or []),
+             f"{len(me.get('files') or [])} file(s) · {len(acts)} activity row(s)", ("file", "import")),
+    ]
+    out = {"account": username, "mood": mood, "feeling": feeling,
+           "avatar_state": avatar, "derivation": derivation,
+           "current": current, "rooms": rooms,
+           "brain": {"live": bool(brain.get("live")), "model": brain.get("model"),
+                     "provider": brain.get("provider"), "via": brain.get("via")},
+           "signals": {"open_tasks": len(open_tasks), "jobs_total": len(jobs),
+                       "jobs_complete": len([j for j in jobs if str(j.get("status")).lower()
+                                             in ("complete", "completed", "done", "ok")]),
+                       "activity_last_hour": len(recent), "errors_recent": len(errors),
+                       "memory_count": memory_count, "facts": facts, "notes": notes,
+                       "journal": journal, "artifacts": len(me.get("artifacts") or []),
+                       "unread": unread, "schedules": len(schedules),
+                       "chats": len(me.get("chats") or []),
+                       "tools_running": tools, "load_score": load,
+                       "last_activity": ({"kind": last_act.get("kind"),
+                                          "text": str(last_act.get("text") or "")[:160],
+                                          "t": last_act.get("t")} if last_act else None)}}
+    out["rev"] = hashlib.sha256(json.dumps(
+        {k: v for k, v in out.items() if k != "rev"},
+        sort_keys=True, default=str).encode()).hexdigest()[:24]
+    return out
+def personal_home(session="", owner_key="", since=""):
+    """This account's Devon Home state only (scope-isolated), rev-polled."""
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home()
+        me = home.get("scopes", {}).get(scope) or _blank()
+        for k, v in _blank().items(): me.setdefault(k, v)
+        out = devon_home_state(me, username=_username_of(home, scope))
+    if since and since == out["rev"]:
+        return {"unchanged": True, "rev": out["rev"]}
+    return out
 def media_status():
     return {"ladder": "media: image=pollinations-nokey+svg, voice=google-tts-nokey, "
             "music=local-synthesis, video=pollinations-key-required+animated-svg-fallback, "
@@ -12316,7 +12483,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"home":devon_home_state(me,username=username),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id="", since=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -13695,7 +13862,7 @@ def _chart_command(me, msg, low):
     return None
 
 SW_JS = r"""
-const C='devon-v44';
+const C='devon-v45';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -14604,7 +14771,7 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 .suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
 .suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
 .genimg{max-width:100%;border-radius:14px;display:block;margin:8px 0}
-#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(54vh,560px);min-height:320px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#office-desks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
+#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(54vh,560px);min-height:320px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#home-rooms{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#home-derivation{margin:6px 0;padding-left:20px;font-size:14px}#home-mood{font-size:17px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
 
 /* game-v3-tap: tappable Mines board + arcade controls */
 .mines-wrap{margin:10px 0;padding:12px;border-radius:18px;background:linear-gradient(145deg,rgba(139,92,246,.20),rgba(236,72,153,.12));border:1.5px solid rgba(196,181,253,.65)}
@@ -14664,7 +14831,7 @@ body.light .mines-tile{color:#1e1b4b}
 <button class="navbtn" data-page="activity" type="button">🧾 <span class="nl">Activity</span></button>
 <button class="navbtn" data-page="connectors" type="button">🔌 <span class="nl">Connectors</span></button>
 <button class="navbtn" data-page="media" type="button">🎬 <span class="nl">Media studio</span></button>
-<button class="navbtn" data-page="office" type="button">🏢 <span class="nl">3D office</span></button>
+<button class="navbtn" data-page="office" type="button">🏠 <span class="nl">Devon Home</span></button>
 <button class="navbtn" data-page="charts" type="button">📊 <span class="nl">Charts</span></button>
 <button class="navbtn" data-page="game" type="button">🎮 <span class="nl">Arcade</span></button>
 <button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
@@ -14837,7 +15004,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><input id="media-audio" type="file" accept="audio/*" aria-label="Upload audio to transcribe"><button class="mini" id="media-transcribe" type="button">Transcribe</button></div>
 <div id="media-out"></div>
 <h3>Gallery</h3><div id="medialist"></div></section></section>
-<section class="page" id="page-office"><section class="card"><h2>🏢 3D agent office</h2><p class="muted" id="office-status">Loading live status…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="3D office: desks for Devon, Vrede, Anu, Merlin and striker"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk (WASD / joystick)</button></div><p class="muted" id="office-note">Orbit: drag to look around, scroll to zoom, tap a desk to open it. Screens show real jobs, tasks and activity from your home.</p><div id="office-desks"></div></section></section>
+<section class="page" id="page-office"><section class="card"><h2>🏠 Devon Home</h2><p class="muted" id="office-status">Loading her live home state…</p><p id="home-mood">…</p><p id="home-current">…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="Devon Home: one Devon avatar in her home, rooms for organs, memory library, browser desk, research lab, media studio, game arcade, support, settings and developer"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk her home (WASD / joystick)</button><button class="mini" type="button" onclick="showPage('chat')">💬 Talk to Devon</button></div><p class="muted" id="office-note">Orbit: drag to look around her home, scroll to zoom, tap a room to open its real page, tap Devon to chat. Her mood is derived from your account's real signals — here is exactly why:</p><ul id="home-derivation" class="muted"></ul><div id="home-rooms"></div></section></section>
 <section class="page" id="page-charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label>Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div><div class="rowbtns"><button class="mini" id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"></div></section></section>
 <section class="page" id="page-game"><section class="card"><h2>🎮 Devon Arcade — tap to play</h2>
 <p class="muted" id="game-head">Loading…</p>
@@ -14937,7 +15104,7 @@ const acctRel=(name0,sid0,home0,scope0,scopeId0)=>scopeId0&&scopeId0!==_scopeId?
 const origHome=name0=>name0?"the original account":"your original guest home";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
- tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors",media:"Media studio",office:"3D office",charts:"Charts"};
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors",media:"Media studio",office:"Devon Home",home:"Devon Home",charts:"Charts"};
 let lastFocus=null;
 function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
  document.getElementById("sidebar").classList.remove("open");
@@ -17280,7 +17447,7 @@ _wireGamePage();
 // --- Web constitution: hash page nav + fullscreen chat (Anu UI slice).
 // Composes with shell showPage; thinking/call/artifact seams are Merlin's.
 const PAGES={landing:1,chat:1,search:1,artifacts:1,tasks:1,memory:1,
- notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1,charts:1,game:1};
+ notes:1,settings:1,account:1,browser:1,support:1,developer:1,files:1,schedules:1,goals:1,calendar:1,activity:1,connectors:1,media:1,office:1,home:1,charts:1,game:1};
 const talkEl=document.getElementById("talk"),fullBtn=document.getElementById("fullbtn");
 function paintFull(){const on=talkEl.classList.contains("fullscreen")||
   document.fullscreenElement===talkEl;
@@ -17305,9 +17472,10 @@ document.addEventListener("keydown",e=>{
    !document.fullscreenElement){talkEl.classList.remove("fullscreen");paintFull()}});
 const _showPage=showPage;
 showPage=function(name,fromHash){
+ if(name==="home")name="office";
  if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
  if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderOffice)renderOffice();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
+ _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderHome)renderHome();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
  if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
 window.addEventListener("hashchange",()=>{
  const page=(location.hash||"#/landing").replace(/^#\//,"").split("/")[0];
@@ -17326,6 +17494,7 @@ function hashRoute(){const raw=(location.hash||"#/landing").replace(/^#\//,"");
  const parts=raw.split("/");return{page:parts[0]||"landing",chatId:parts[1]||""}}
 const _showPageSeamless=showPage;
 showPage=function(name,fromHash){
+ if(name==="home")name="office";
  if(!Object.hasOwn(PAGES,name))name="landing";
  if(curPage&&curPage!==name){const _op=document.getElementById("page-"+curPage);if(_op)pageScroll[curPage]=_op.scrollTop}
  _navFromHash=!!fromHash;
@@ -17640,50 +17809,68 @@ window.renderOrgans=function(st){
   showPage(location.hash.replace(/^#\//,"").split("/")[0],true);
 }catch(e){add("Waking up on the Sprite… try again in a few seconds.","devon","wake")}})();
 
-// --- 3D agent office (office3d-v2) ---
-// Streamer agent-office pattern: glass rooms, desks with live screens,
-// first-person walk + orbit. Own WebGL engine (no CDN: CSP/offline safe),
-// honest 2D top-down fallback when WebGL unavailable. Daylight aurora.
-const OFFICE_DESKS=[
- {id:"devon",name:"Devon",role:"personal agent · brain",x:0,z:-4.6,ry:0,color:[.55,.36,.96],page:"chat",emoji:"🥷🏼"},
- {id:"vrede",name:"Vrede",role:"oldest · ships full parts",x:-3.7,z:-1.2,ry:.5,color:[.15,.55,.95],page:"chat",emoji:"🥷🏼"},
- {id:"anu",name:"Anu",role:"verification · measurement",x:-3.7,z:2.6,ry:.5,color:[.1,.75,.6],page:"developer",emoji:"🥷🏼"},
- {id:"merlin",name:"Merlin",role:"runtime · live path",x:3.7,z:-1.2,ry:-.5,color:[.95,.55,.15],page:"activity",emoji:"🥷🏼"},
- {id:"striker",name:"striker",role:"breaker · live proof",x:3.7,z:2.6,ry:-.5,color:[.92,.3,.55],page:"support",emoji:"🥷🏼"}];
-let officeHealth=null,officeMode="orbit",officeRAF=0,officeGL=null,officeKeys={},officeJoy={x:0,y:0};
-let officeCam={yaw:0,pitch:.26,dist:10.6,px:0,py:1.7,pz:7.5,wyaw:Math.PI,wpitch:-.05};
-function officeLines(d){
- const st=lastState||{},jobs=st.jobs||[],tasks=(st.tasks||[]).filter(t=>!t.done),
-  act=st.activity||[],arts=st.artifacts||[];
- const job=jobs[jobs.length-1],a=act[act.length-1];
- if(d.id==="devon")return[brainLiveText(),job?("job: "+(job.goal||job.status||"")):"no job yet — give me one",
-  tasks[0]?("task: "+tasks[0].text):"tasks clear"];
- if(d.id==="vrede")return["shipping full parts",a?String(a.text||a.kind||"activity"):"activity quiet",
-  arts[0]?("artifact: "+(arts[0].title||arts[0].id)):"no artifacts yet"];
- if(d.id==="anu")return["measuring, not vibing","jobs done: "+jobs.filter(j=>j.status==="complete").length,
-  "open tasks: "+tasks.length];
- if(d.id==="merlin")return[officeHealth?("brain live: "+!!officeHealth.brain_live):"checking brain…",
-  officeHealth?("build "+String(officeHealth.build||"").slice(0,7)):"",a?String(a.text||a.kind||""):"runtime quiet"];
- return["breaking it before you do","support + live proof","chats: "+((st.counts||{}).chats||0)];
+// --- Devon Home (devon-home3d) ---
+// ONE system, one Devon, her own home — not a team office. Every room,
+// screen and her mood/feeling come from THIS account's live state
+// (/api/home, rev-polled, no reload). Tap a room to open its real page.
+// Own WebGL engine (no CDN: CSP/offline safe), honest 2D fallback.
+const HOME_ROOMS=[
+ {id:"organs",name:"Organs",page:"connectors",x:-6.0,z:-3.9,ry:.5,color:[.15,.65,.6],emoji:"🫀"},
+ {id:"memory",name:"Memory library",page:"memory",x:-6.1,z:-.2,ry:.62,color:[.55,.36,.96],emoji:"🧠"},
+ {id:"browser",name:"Browser desk",page:"browser",x:-6.0,z:3.4,ry:.5,color:[.15,.55,.95],emoji:"🌐"},
+ {id:"research",name:"Research lab",page:"search",x:-2.6,z:-5.2,ry:0,color:[.1,.75,.6],emoji:"🔬"},
+ {id:"media",name:"Media studio",page:"media",x:2.6,z:-5.2,ry:0,color:[.92,.3,.55],emoji:"🎬"},
+ {id:"game",name:"Game arcade",page:"game",x:6.0,z:-3.9,ry:-.5,color:[.95,.55,.15],emoji:"🎮"},
+ {id:"support",name:"Support",page:"support",x:6.1,z:-.2,ry:-.62,color:[.3,.8,.5],emoji:"🛟"},
+ {id:"settings",name:"Settings",page:"settings",x:6.0,z:3.4,ry:-.5,color:[.6,.5,.95],emoji:"⚙️"},
+ {id:"developer",name:"Developer",page:"developer",x:0,z:-5.4,ry:0,color:[.35,.35,.8],emoji:"🧑‍💻"}];
+let homeState=null,homeMode="orbit",homeRAF=0,homeGL=null,homeKeys={},homeJoy={x:0,y:0};
+let homeCam={yaw:0,pitch:.19,dist:8.2,px:0,py:1.7,pz:7.8,wyaw:Math.PI,wpitch:-.05};
+function homeRoom(id){return ((homeState||{}).rooms||[]).find(r=>r.id===id)||{count:0,detail:"loading…",active:false}}
+function homeLines(){
+ const h=homeState||{},s=h.signals||{};
+ return [(h.feeling||"waking up at home…"),
+  h.current?("now: "+h.current.text):"now: resting — no open task or job",
+  "brain: "+(h.brain?(h.brain.live?"live":"not live")+" · "+(h.brain.model||""):"checking…"),
+  "memory: "+(s.memory_count||0)+" · open tasks: "+(s.open_tasks||0)+
+   " · tools: "+((s.tools_running||[]).join(", ")||"none running")];}
+function homePaint(){
+ const h=homeState;if(!h)return;
+ const mood=document.getElementById("home-mood");
+ if(mood)mood.innerHTML="<b>"+esc(h.feeling)+"</b> · mood: <b>"+esc(h.mood)+
+  "</b> · avatar: "+esc(h.avatar_state)+(h.account?" · account: "+esc(h.account):" · your guest home");
+ const cur=document.getElementById("home-current");
+ if(cur)cur.textContent=h.current?("▶ Now ("+h.current.kind+"): "+h.current.text):
+  "▶ Now: resting — no open task or job. Give her one in Chat.";
+ const der=document.getElementById("home-derivation");
+ if(der)der.innerHTML=(h.derivation||[]).map(d=>"<li>"+esc(d)+"</li>").join("");
+ const st=document.getElementById("office-status");
+ if(st)st.textContent="Live · her home, your account only · brain "+
+  (h.brain&&h.brain.live?"live":"not live")+" · tap a room to open its real page";
+ const el=document.getElementById("home-rooms");
+ if(el){el.innerHTML=HOME_ROOMS.map(r=>{const s=homeRoom(r.id);
+   return '<button class="mini" type="button" data-home-room="'+r.id+'">'+r.emoji+" "+
+    esc(r.name)+" · "+esc(s.detail)+(s.active?" ● live":"")+"</button>"}).join("");
+  el.querySelectorAll("[data-home-room]").forEach(b=>b.onclick=()=>{
+   const r=HOME_ROOMS.find(x=>x.id===b.dataset.homeRoom);if(r)homePick(r)});}
+ homeScreens();
 }
-function brainLiveText(){const st=lastState||{};return st.brain&&st.brain.live?"brain live · "+(st.brain.model||""):"brain waking…"}
-async function officeStatus(){
- try{const r=await fetch("/api/health?lite=1");officeHealth=await r.json()}catch(e){officeHealth=null}
- const el=document.getElementById("office-status");
- if(el)el.textContent=officeHealth?("Live · brain "+(officeHealth.brain_live?"live":"waking")+
-  " · build "+String(officeHealth.build||"").slice(0,7)+" · tap a desk to open their page"):"Health unreachable — showing your home state";
- officeScreens();officeDeskList();
-}
-function officeDeskList(){
- const el=document.getElementById("office-desks");if(!el)return;
- el.innerHTML=OFFICE_DESKS.map(d=>'<button class="mini" type="button" data-office-desk="'+d.id+'">'+
-  d.emoji+" "+esc(d.name)+" · "+esc(officeLines(d)[0])+"</button>").join("");
- el.querySelectorAll("[data-office-desk]").forEach(b=>b.onclick=()=>{
-  const d=OFFICE_DESKS.find(x=>x.id===b.dataset.officeDesk);if(d)officePick(d)});
-}
-function officePick(d){toast(d.name+" — "+d.role);showPage(d.page)}
+function homePick(r){toast(r.emoji+" "+r.name+" — "+homeRoom(r.id).detail);showPage(r.page)}
+let _homeBusy=false;
+async function homePoll(){
+ if(_homeBusy||document.hidden||curPage!=="office")return;
+ _homeBusy=true;const gen0=_acctGen;
+ try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
+  const since=homeState&&homeState.rev?("&since="+encodeURIComponent(homeState.rev)):"";
+  const d=await fetchJsonTimeout("/api/home?session="+encodeURIComponent(sid)+since,{headers},10000);
+  if(gen0!==_acctGen||d.unchanged||d.error)return;
+  homeState=d;homePaint();
+ }catch(e){const st=document.getElementById("office-status");
+  if(st&&!homeState)st.textContent="Home state unreachable — retrying live…";
+ }finally{_homeBusy=false}}
+setInterval(homePoll,5000);
 // geometry: boxes with vertex colour + normals (lit), optional Y rotation
-function officeBox(V,cx,cy,cz,w,h,d,col,ry){
+function homeBox(V,cx,cy,cz,w,h,d,col,ry){
  ry=ry||0;const c=Math.cos(ry),sn=Math.sin(ry),hw=w/2,hh=h/2,hd=d/2;
  const P=[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,hh,-hd],[-hw,hh,-hd],
           [-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]].map(q=>
@@ -17694,162 +17881,179 @@ function officeBox(V,cx,cy,cz,w,h,d,col,ry){
   const n=f[4],nr=[n[0]*c+n[2]*sn,n[1],-n[0]*sn+n[2]*c];
   for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],col[0],col[1],col[2],0,0,nr[0],nr[1],nr[2])}
 }
-function officeQuad(V,cx,cy,cz,w,h,ry){
+function homeQuad(V,cx,cy,cz,w,h,ry){
  const c=Math.cos(ry),sn=Math.sin(ry),hw=w/2,hh=h/2;
  const P=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(q=>[cx+q[0]*c,cy+q[1],cz-q[0]*sn]);
  const UV=[[0,0],[1,0],[1,1],[0,1]],idx=[0,1,2,0,2,3];
  for(const i of idx)V.push(P[i][0],P[i][1],P[i][2],1,1,1,UV[i][0],UV[i][1],sn,0,c);
 }
-function officeShadow(V,cx,cz,w,d){ // soft blob shadow quad on floor
+function homeShadow(V,cx,cz,w,d){
  const hw=w/2,hd=d/2,P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]],
   UV=[[0,0],[1,0],[1,1],[0,1]],idx=[0,1,2,0,2,3];
  for(const i of idx)V.push(cx+P[i][0],.015,cz+P[i][1],1,1,1,UV[i][0],UV[i][1],0,1,0);
 }
-function officePlant(V,x,z,t,scale){
+function homePlant(V,x,z,t,scale){
  const sc=scale||1,sway=Math.sin(t/900+x)*.04;
- officeBox(V,x,.32*sc,z,.62*sc,.64*sc,.62*sc,[.88,.62,.46]);
- officeBox(V,x,.66*sc,z,.5*sc,.1*sc,.5*sc,[.55,.42,.3]);
- officeBox(V,x,.95*sc,z,.09*sc,.6*sc,.09*sc,[.35,.55,.35]);
- for(let i=0;i<7;i++){const a=i/7*Math.PI*2+sway,tilt=.55+(i%3)*.18;
-  officeBox(V,x+Math.cos(a)*.3*sc,(1.35+(i%3)*.22)*sc,z+Math.sin(a)*.3*sc,
+ homeBox(V,x,.32*sc,z,.62*sc,.64*sc,.62*sc,[.88,.62,.46]);
+ homeBox(V,x,.95*sc,z,.09*sc,.6*sc,.09*sc,[.35,.55,.35]);
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2+sway;
+  homeBox(V,x+Math.cos(a)*.3*sc,(1.35+(i%3)*.22)*sc,z+Math.sin(a)*.3*sc,
    .16*sc,.75*sc,.05*sc,i%2?[.22,.68,.4]:[.3,.78,.46],-a+sway)}
- officeBox(V,x,(1.95)*sc,z,.34*sc,.5*sc,.34*sc,[.36,.82,.5],sway);
 }
-function officeAvatar(V,d,ax,az,t,bob){
- const ry=d.ry,c=Math.cos(ry),sn=Math.sin(ry);
- const L=(lx,ly,lz)=>[ax+lx*c+lz*sn,ly,az-lx*sn+lz*c];
- const typing=Math.sin(t/140+d.x*3)*.05,typing2=Math.sin(t/140+2+d.x*3)*.05;
- const nod=Math.sin(t/1100+d.z)*.02;
- // chair: seat, back, stem, 5-star base
- officeBox(V,ax,.52,az,.7,.12,.7,[.42,.36,.72],ry);
- officeBox(V,...L(0,.86,.36),.7,.72,.12,[.42,.36,.72],ry);
- officeBox(V,ax,.28,az,.1,.42,.1,[.6,.58,.75],ry);
- for(let i=0;i<5;i++){const a=i/5*Math.PI*2;
-  officeBox(V,ax+Math.cos(a)*.3,.06,az+Math.sin(a)*.3,.34,.07,.1,[.6,.58,.75],-a)}
- // legs + shoes, torso hoodie with pocket stripe
- officeBox(V,...L(-.16,.42,-.18),.2,.5,.55,[.3,.28,.55],ry);
- officeBox(V,...L(.16,.42,-.18),.2,.5,.55,[.3,.28,.55],ry);
- officeBox(V,...L(-.16,.08,-.42),.22,.12,.34,[.95,.95,1],ry);
- officeBox(V,...L(.16,.08,-.42),.22,.12,.34,[.95,.95,1],ry);
- officeBox(V,ax,1.0+bob,az,.6,.78,.42,d.color,ry);
- officeBox(V,...L(0,.82+bob,-.23),.4,.22,.04,[1,1,1],ry);
- // arms reaching keyboard, typing bounce; hands
- officeBox(V,...L(-.38,1.02+bob+typing,-.28),.17,.2,.62,d.color,ry);
- officeBox(V,...L(.38,1.02+bob+typing2,-.28),.17,.2,.62,d.color,ry);
- officeBox(V,...L(-.3,.88+typing,-.58),.18,.1,.22,[.98,.85,.72],ry);
- officeBox(V,...L(.3,.88+typing2,-.58),.18,.1,.22,[.98,.85,.72],ry);
- // head: face, eyes, ninja mask band + tails, hood
- officeBox(V,ax,1.66+bob+nod,az,.48,.5,.48,[.98,.85,.72],ry);
- officeBox(V,...L(0,1.56+bob+nod,-.25),.5,.2,.03,d.color,ry);
- officeBox(V,...L(-.12,1.72+bob+nod,-.25),.09,.07,.03,[.2,.16,.4],ry);
- officeBox(V,...L(.12,1.72+bob+nod,-.25),.09,.07,.03,[.2,.16,.4],ry);
- officeBox(V,ax,1.9+bob+nod,az,.54,.16,.54,[.3,.24,.6],ry);
- const tail=Math.sin(t/500+d.x)*.08;
- officeBox(V,...L(.3,1.78+bob,-.1),.3,.08,.08,[.3,.24,.6],ry+tail);
- officeBox(V,...L(.34,1.66+bob,-.05),.26,.07,.07,[.92,.3,.55],ry-tail);
-}
-function officeScene(t){
- const V=[],G=[],S=[],Q={}; // G glass, S shadows, Q screens
- // wood-plank floor with warm daylight tones
- for(let i=-4;i<4;i++)for(let j=0;j<14;j++)
-  officeBox(V,i*1.8+.9,-.06,-6.3+j*.92,1.78,.12,.9,
-   (i+j)%3?[.88,.76,.6]:[.82,.69,.52]);
- // patterned rug: border + inner + medallion
- officeBox(V,0,.02,.4,7.4,.05,6.4,[.62,.48,.95]);
- officeBox(V,0,.045,.4,6.9,.05,5.9,[.72,.6,.98]);
- officeBox(V,0,.06,.4,2.4,.04,2.4,[.95,.6,.85],Math.PI/4);
- // citySky backdrop beyond glass: sky gradient bands + skyline
- officeBox(V,0,3.4,-8.6,22,3.4,.1,[.72,.85,1]);
- officeBox(V,0,1.4,-8.6,22,1.6,.1,[.92,.9,1]);
- for(let i=0;i<16;i++){const bh=1+((i*37)%10)/4;
-  officeBox(V,-10+i*1.35,bh/2,-8.2,1.05,bh,.3,i%3?[.78,.8,.98]:[.68,.72,.95])}
- officeBox(V,5.8,4.6,-8.4,.9,.9,.1,[1,.92,.6]); // sun
- // glass back wall (transparent) + mullions + side walls + wallArt
- officeBox(G,0,2.2,-6.4,14.4,4.4,.06,[.8,.9,1]);
- for(let i=-3;i<=3;i++)officeBox(V,i*2,2.2,-6.34,.12,4.4,.1,[.55,.48,.9]);
- officeBox(V,0,4.35,-6.34,14.4,.18,.14,[.55,.48,.9]);
- officeBox(V,0,.12,-6.34,14.4,.24,.14,[.55,.48,.9]);
- officeBox(V,-7.2,2.2,0,.18,4.4,12.8,[.96,.93,1]);
- officeBox(V,7.2,2.2,0,.18,4.4,12.8,[.96,.93,1]);
- for(const sx of[-7.08,7.08])for(let i=0;i<3;i++){
-  officeBox(V,sx,2.7,-3.4+i*3.2,.06,1.5,2.1,[.55,.48,.9]);
-  officeBox(V,sx+(sx<0?.05:-.05),2.7,-3.4+i*3.2,.05,1.3,1.9,
-   [[.98,.75,.85],[.7,.9,.95],[.85,.95,.75]][i])}
- // ceiling beams + pendant lamps with warm glow discs
- for(let i=-2;i<=2;i++)officeBox(V,i*2.8,4.5,0,.14,.1,12.6,[.88,.84,1]);
- for(const px of[-3.7,0,3.7])for(const pz of[-2.6,1.6]){
-  officeBox(V,px,4.05,pz,.04,.7,.04,[.6,.55,.85]);
-  officeBox(V,px,3.62,pz,.55,.3,.55,[1,.85,.55]);
-  officeBox(V,px,3.44,pz,.42,.07,.42,[1,.95,.75])}
- // bookshelf left wall: frame + colourful books
- officeBox(V,-6.85,1.5,4.6,.5,3,2.6,[.85,.7,.55]);
- for(let sh=0;sh<4;sh++){officeBox(V,-6.82,.45+sh*.72,4.6,.44,.07,2.5,[.95,.88,.78]);
-  for(let b=0;b<9;b++)officeBox(V,-6.8,.72+sh*.72,3.55+b*.24,.3,.5,.16,
-   [[.92,.45,.6],[.4,.7,.95],[.45,.85,.6],[.98,.75,.4],[.65,.5,.98]][(b+sh)%5])}
- // plants, sofa with cushions, roundtable with laptops+mugs+chairs
- officePlant(V,-6.4,-5.6,t,1.15);officePlant(V,6.4,-5.6,t,1.15);
- officePlant(V,-6.5,5.9,t,.85);officePlant(V,6.5,5.9,t,.85);
- officeShadow(S,4.9,5.2,3.4,1.6);
- officeBox(V,4.9,.42,5.2,3.2,.5,1.05,[.66,.52,.98]);
- officeBox(V,4.9,.88,5.62,3.2,.75,.26,[.58,.44,.94]);
- officeBox(V,3.2,.68,5.2,.34,.62,1.05,[.58,.44,.94]);
- officeBox(V,6.6,.68,5.2,.34,.62,1.05,[.58,.44,.94]);
- for(const cx of[3.9,4.9,5.9])officeBox(V,cx,.7,5.12,.92,.16,.8,[.78,.68,1]);
- officeBox(V,4.4,.95,5.4,.55,.55,.16,[.98,.75,.85],.3);
- officeBox(V,5.5,.95,5.4,.55,.55,.16,[.7,.9,.95],-.25);
- officeShadow(S,0,.4,3.6,3.6);
- officeBox(V,0,.8,.4,2.7,.13,2.7,[.99,.97,1]);
- officeBox(V,0,.84,.4,2.3,.05,2.3,[.9,.85,1]);
- officeBox(V,0,.4,.4,.4,.8,.4,[.72,.64,.96]);
- for(let i=0;i<4;i++){const a=i*Math.PI/2+.78,cx=Math.cos(a)*1.95,cz=.4+Math.sin(a)*1.95;
-  officeBox(V,cx,.48,cz,.64,.1,.64,[.8,.72,1],-a);
-  officeBox(V,cx+Math.cos(a)*.3,.92,cz+Math.sin(a)*.3,.64,.9,.1,[.8,.72,1],-a);
-  const lx=Math.cos(a)*.95,lz=.4+Math.sin(a)*.95;
-  officeBox(V,lx,.9,lz,.62,.04,.44,[.5,.46,.8],-a+Math.PI/2);
-  officeBox(V,lx+Math.cos(a)*.22,1.08,lz+Math.sin(a)*.22,.62,.42,.04,[.85,.9,1],-a+Math.PI/2);
-  officeBox(V,Math.cos(a+.5)*.7,.93,.4+Math.sin(a+.5)*.7,.14,.16,.14,
-   [[.95,.5,.65],[.4,.8,.7],[.98,.8,.45],[.55,.65,.98]][i])}
- for(const d of OFFICE_DESKS){
-  const bob=Math.sin(t/650+d.x)*0.03,big=d.id==="devon"?1.25:1;
-  const c=Math.cos(d.ry),sn=Math.sin(d.ry);
-  const L=(lx,ly,lz)=>[d.x+lx*c+lz*sn,ly,d.z-lx*sn+lz*c];
-  officeShadow(S,d.x,d.z+.5,3.2*big,2.6);
-  // desk: wood top, modesty panel, legs; props keyboard/mouse/mug/books/lamp
-  officeBox(V,d.x,.78*big,d.z,2.3*big,.1,1.05,[.96,.88,.76],d.ry);
-  officeBox(V,...L(0,.45,-.42),2.1*big,.66,.07,d.color,d.ry);
-  officeBox(V,...L(-1.02,.39,0),.1,.78,.92,[.7,.62,.92],d.ry);
-  officeBox(V,...L(1.02,.39,0),.1,.78,.92,[.7,.62,.92],d.ry);
-  officeBox(V,...L(0,.86,.28),1.15,.05,.4,[.98,.97,1],d.ry); // keyboard
-  for(let k=0;k<6;k++)officeBox(V,...L(-.45+k*.18,.9,.28),.13,.03,.3,[.8,.76,.98],d.ry);
-  officeBox(V,...L(.78,.87,.3),.16,.06,.26,d.color,d.ry); // mouse
-  officeBox(V,...L(-.88,.93,.25),.17,.2,.17,[.98,.6,.75],d.ry); // mug
-  officeBox(V,...L(-.88,1.04,.25),.15,.03,.15,[.55,.38,.28],d.ry);
-  officeBox(V,...L(.92,.88,-.28),.42,.07,.55,[.45,.75,.95],d.ry); // books
-  officeBox(V,...L(.92,.95,-.28),.38,.07,.5,[.98,.78,.45],d.ry+.15);
-  officeBox(V,...L(-1.0,1.12,-.3),.07,.6,.07,[.6,.55,.85],d.ry); // lamp
-  officeBox(V,...L(-.88,1.44,-.22),.3,.2,.3,[1,.88,.6],d.ry);
-  // dual monitor: main live screen + side code screen, bezel glow
-  const mx=d.x-Math.sin(d.ry)*.28,mz=d.z-Math.cos(d.ry)*.28;
-  officeBox(V,mx,1.38*big,mz,1.56*big,1.0*big,.08,[.34,.3,.58],d.ry);
-  officeBox(V,mx,.98,mz,.14,.32,.14,[.34,.3,.58],d.ry);
-  officeBox(V,mx,.84,mz,.55,.05,.34,[.34,.3,.58],d.ry);
-  const q=[];officeQuad(q,mx+Math.sin(d.ry)*.06,1.38*big,mz+Math.cos(d.ry)*.06,1.42*big,.87*big,d.ry);
-  Q[d.id]=q;
-  const sx2=L(1.05,1.3,-.28),sq=[];
-  officeBox(V,sx2[0],1.3,sx2[2],.72,.95,.07,[.34,.3,.58],d.ry-.5);
-  officeQuad(sq,sx2[0]+Math.sin(d.ry-.5)*.055,1.3,sx2[2]+Math.cos(d.ry-.5)*.055,.62,.85,d.ry-.5);
-  Q[d.id+"-side"]=sq;
-  const ax=d.x+Math.sin(d.ry)*1.08,az=d.z+Math.cos(d.ry)*1.08;
-  officeAvatar(V,d,ax,az,t,bob);
-  const live=!officeHealth||officeHealth.brain_live;
-  const pulse=.13+Math.sin(t/350+d.x)*.025;
-  officeBox(V,...L(1.08,1.02,.42),pulse,pulse,pulse,live?[.2,.88,.45]:[.98,.7,.2]);
-  const nq=[];officeQuad(nq,d.x+Math.sin(d.ry)*.58,.6,d.z+Math.cos(d.ry)*.58,1.35,.32,d.ry);
-  Q[d.id+"-name"]=nq;
+// The ONE Devon avatar, posed by her real avatar_state.
+function homeAvatar(V,t){
+ const state=(homeState||{}).avatar_state||"thinking";
+ const col=[.55,.36,.96],skin=[.98,.85,.72];
+ let ax=0,az=1.3,bob=Math.sin(t/650)*.03,headTilt=0,shake=0;
+ if(state==="celebrate"){az=1.0;bob=Math.abs(Math.sin(t/220))*.28}
+ if(state==="blocked"){az=1.0;shake=Math.sin(t/90)*.03}
+ if(state==="sleep"){ax=3.4;az=4.6;bob=Math.sin(t/1400)*.015}
+ if(state==="thinking"){az=1.0;headTilt=.14}
+ const typing=state==="typing"?Math.sin(t/110)*.07:0,
+       typing2=state==="typing"?Math.sin(t/110+2)*.07:0;
+ if(state==="typing"){ // seated at her desk, hands on keyboard
+  homeBox(V,ax,.52,az,.7,.12,.7,[.42,.36,.72]);
+  homeBox(V,ax,.86,az-.36,.7,.72,.12,[.42,.36,.72]);
+  homeBox(V,ax,.28,az,.1,.42,.1,[.6,.58,.75]);
+  homeBox(V,ax-.16,.42,az+.18,.2,.5,.55,[.3,.28,.55]);
+  homeBox(V,ax+.16,.42,az+.18,.2,.5,.55,[.3,.28,.55]);
+  homeBox(V,ax,1.0+bob,az,.6,.78,.42,col);
+  homeBox(V,ax-.38,1.02+bob+typing,az+.28,.17,.2,.62,col);
+  homeBox(V,ax+.38,1.02+bob+typing2,az+.28,.17,.2,.62,col);
+  homeBox(V,ax-.3,.88+typing,az+.58,.18,.1,.22,skin);
+  homeBox(V,ax+.3,.88+typing2,az+.58,.18,.1,.22,skin);
+ }else if(state==="sleep"){ // lying on the sofa, breathing slow
+  homeBox(V,ax,.78+bob,az,1.5,.42,.5,col);
+  homeBox(V,ax-.95,.82+bob,az,.48,.5,.48,skin);
+  homeBox(V,ax-.95,1.1+bob,az,.54,.16,.54,[.3,.24,.6]);
+  homeBox(V,ax+.95,.72,az,.7,.34,.44,[.3,.28,.55]);
+  for(let i=0;i<3;i++){const zz=.35+i*.22,zy=1.35+i*.34+Math.sin(t/700+i)*.05;
+   homeBox(V,ax-.95+zz*.4,zy,az,zz,zz*.16,zz*.16,[.7,.8,1],.5)} // Zzz
+  return;
+ }else{ // standing: thinking / celebrate / blocked
+  homeBox(V,ax+shake,.45+bob,az-.05,.22,.9,.3,[.3,.28,.55]);
+  homeBox(V,ax+.28+shake,.45+bob,az-.05,.22,.9,.3,[.3,.28,.55]);
+  homeBox(V,ax+.14+shake,1.28+bob,az,.62,.8,.44,col);
+  homeBox(V,ax+.14+shake,1.1+bob,az+.24,.42,.22,.04,[1,1,1]);
+  if(state==="celebrate"){ // arms up
+   homeBox(V,ax-.32,1.85+bob,az,.17,.75,.2,col,.35);
+   homeBox(V,ax+.6,1.85+bob,az,.17,.75,.2,col,-.35);
+   homeBox(V,ax-.5,2.28+bob,az,.18,.18,.18,skin);
+   homeBox(V,ax+.78,2.28+bob,az,.18,.18,.18,skin);
+   for(let i=0;i<26;i++){const fx=((i*47)%10-5)*.55,
+     fy=3.4-((t/9+i*137)%260)/100,fz=((i*31)%7-3)*.5;
+    homeBox(V,fx,fy,fz,.11,.05,.16,
+     [[.95,.5,.65],[.4,.8,.7],[.98,.8,.45],[.55,.65,.98]][i%4],t/300+i)} // confetti
+  }else if(state==="blocked"){ // arms crossed, barrier in front
+   homeBox(V,ax+.14,1.38+bob,az+.3,.72,.16,.16,col,.4);
+   homeBox(V,ax+.14,1.24+bob,az+.3,.72,.16,.16,col,-.4);
+   homeBox(V,ax+.14,.62,az+.95,1.7,.16,.1,[.98,.7,.2]);
+   homeBox(V,ax-.5,.3,az+.95,.12,.62,.12,[.6,.58,.75]);
+   homeBox(V,ax+.78,.3,az+.95,.12,.62,.12,[.6,.58,.75]);
+   homeBox(V,ax+.14,1.02,az+.95,.34,.34,.08,[.95,.35,.3],Math.PI/4);
+  }else{ // thinking: one hand to chin, thought bubbles rising
+   homeBox(V,ax-.3,1.15+bob,az-.1,.17,.6,.2,col,.2);
+   homeBox(V,ax+.58,1.32+bob,az+.18,.17,.5,.2,col,-.5);
+   homeBox(V,ax+.42,1.68+bob,az+.3,.18,.14,.18,skin);
+   for(let i=0;i<3;i++){const s=.16+i*.13;
+    homeBox(V,ax+.75+i*.34,2.25+i*.36+Math.sin(t/600+i)*.05,az,s,s,s,[.92,.9,1],.4)}
+  }
+  ax=ax+.14; // standing head height handled in hy
  }
+ // head: face, ninja mask band + tails, hood (all poses but sleep)
+ const hy=(state==="typing"?1.66:1.98)+bob+(state==="thinking"?0:0);
+ homeBox(V,ax+shake,hy,az,.48,.5,.48,skin,headTilt);
+ homeBox(V,ax+shake,hy-.1,az+.25,.5,.2,.03,col,headTilt);
+ homeBox(V,ax-.12+shake,hy+.06,az+.25,.09,.07,.03,[.2,.16,.4]);
+ homeBox(V,ax+.12+shake,hy+.06,az+.25,.09,.07,.03,[.2,.16,.4]);
+ homeBox(V,ax+shake,hy+.24,az,.54,.16,.54,[.3,.24,.6],headTilt);
+ const tail=Math.sin(t/500)*.08;
+ homeBox(V,ax+.3,hy+.12,az-.1,.3,.08,.08,[.3,.24,.6],tail);
+ homeBox(V,ax+.34,hy,az-.05,.26,.07,.07,[.92,.3,.55],-tail);
+}
+function homeRoomProp(V,r,t){
+ const c=Math.cos(r.ry),sn=Math.sin(r.ry);
+ const L=(lx,ly,lz)=>[r.x+lx*c+lz*sn,ly,r.z-lx*sn+lz*c];
+ homeBox(V,r.x,.03,r.z,2.7,.06,2.3,r.color,r.ry); // zone rug in room colour
+ homeBox(V,r.x,.07,r.z,2.35,.05,1.95,[.96,.94,1],r.ry);
+ // back panel + live screen (texture carries name/count/detail)
+ const px=r.x-Math.sin(r.ry)*.85,pz=r.z-Math.cos(r.ry)*.85;
+ homeBox(V,px,1.3,pz,2.05,1.95,.12,r.color,r.ry);
+ const pulse=homeRoom(r.id).active?.14+Math.sin(t/300)*.04:.1;
+ homeBox(V,...L(.95,2.38,-.85),pulse,pulse,pulse,
+  homeRoom(r.id).active?[.2,.88,.45]:[.75,.72,.9]);
+ if(r.id==="memory"){for(let sh=0;sh<3;sh++)
+   for(let b=0;b<7;b++)homeBox(V,...L(-.75+b*.25,.55+sh*.55,-.62),.18,.42,.14,
+    [[.92,.45,.6],[.4,.7,.95],[.45,.85,.6],[.98,.75,.4],[.65,.5,.98]][(b+sh)%5],r.ry)}
+ else if(r.id==="browser"||r.id==="developer"||r.id==="research"){
+  homeBox(V,r.x,.74,r.z,1.9,.1,.95,[.96,.88,.76],r.ry);
+  homeBox(V,...L(0,.88,.18),1.05,.05,.36,[.98,.97,1],r.ry);
+  homeBox(V,...L(-.72,.9,-.2),.16,.18,.16,[.98,.6,.75],r.ry)}
+ else if(r.id==="media"){homeBox(V,...L(0,1.15,-.3),1.25,1.0,.07,[1,1,1],r.ry);
+  homeBox(V,...L(-.4,.45,-.3),.08,.9,.08,[.6,.55,.85],r.ry+.3);
+  homeBox(V,...L(.4,.45,-.3),.08,.9,.08,[.6,.55,.85],r.ry-.3)}
+ else if(r.id==="game"){homeBox(V,r.x,.95,r.z,.95,1.9,.8,[.35,.3,.7],r.ry);
+  homeBox(V,...L(0,1.45,-.42),.75,.6,.05,[.7,.9,1],r.ry);
+  homeBox(V,...L(-.2,.85,-.45),.14,.14,.14,[.95,.35,.3]);
+  homeBox(V,...L(.2,.85,-.45),.14,.14,.14,[.98,.8,.45])}
+ else if(r.id==="support"){homeBox(V,r.x,.42,r.z,2.0,.5,1.0,[.66,.52,.98],r.ry);
+  homeBox(V,...L(0,.88,.38),2.0,.75,.26,[.58,.44,.94],r.ry)}
+ else if(r.id==="organs"){for(let i=0;i<3;i++)
+   homeBox(V,...L(-.7+i*.7,.85,-.35),.5,1.1+Math.sin(t/500+i)*.06,.5,
+    [[.4,.85,.75],[.95,.6,.75],[.65,.55,.98]][i],r.ry)}
+ else if(r.id==="settings"){for(let i=0;i<3;i++)
+   homeBox(V,...L(-.6+i*.6,1.0,-.4),.42,.42,.12,[.85,.82,1],r.ry+i*.5)}
+}
+function homeScene(t){
+ const V=[],G=[],S=[],Q={};
+ for(let i=-4;i<4;i++)for(let j=0;j<14;j++)
+  homeBox(V,i*1.8+.9,-.06,-6.3+j*.92,1.78,.12,.9,(i+j)%3?[.88,.76,.6]:[.82,.69,.52]);
+ homeBox(V,0,.02,.2,5.6,.05,5.2,[.62,.48,.95]);
+ homeBox(V,0,.045,.2,5.1,.05,4.7,[.72,.6,.98]);
+ // sky + skyline beyond her glass wall
+ homeBox(V,0,3.4,-8.6,22,3.4,.1,[.72,.85,1]);
+ homeBox(V,0,1.4,-8.6,22,1.6,.1,[.92,.9,1]);
+ for(let i=0;i<16;i++){const bh=1+((i*37)%10)/4;
+  homeBox(V,-10+i*1.35,bh/2,-8.2,1.05,bh,.3,i%3?[.78,.8,.98]:[.68,.72,.95])}
+ homeBox(V,5.8,4.6,-8.4,.9,.9,.1,[1,.92,.6]);
+ homeBox(G,0,2.2,-6.4,14.4,4.4,.06,[.8,.9,1]); // glass
+ for(let i=-3;i<=3;i++)homeBox(V,i*2,2.2,-6.34,.12,4.4,.1,[.55,.48,.9]);
+ homeBox(V,0,4.35,-6.34,14.4,.18,.14,[.55,.48,.9]);
+ homeBox(V,-7.2,2.2,0,.18,4.4,12.8,[.96,.93,1]);
+ homeBox(V,7.2,2.2,0,.18,4.4,12.8,[.96,.93,1]);
+ for(let i=-2;i<=2;i++)homeBox(V,i*2.8,4.5,0,.14,.1,12.6,[.88,.84,1]);
+ for(const px of[-3.7,0,3.7])for(const pz of[-2.6,1.6]){
+  homeBox(V,px,4.05,pz,.04,.7,.04,[.6,.55,.85]);
+  homeBox(V,px,3.62,pz,.55,.3,.55,[1,.85,.55])}
+ homePlant(V,-6.5,5.9,t,.85);homePlant(V,6.5,5.9,t,.85);
+ // sofa (her sleep spot) + centre desk with live monitor
+ homeShadow(S,3.4,4.6,3.4,1.6);
+ homeBox(V,3.4,.42,4.6,3.0,.5,1.05,[.66,.52,.98]);
+ homeBox(V,3.4,.88,5.02,3.0,.75,.26,[.58,.44,.94]);
+ homeShadow(S,0,.4,3.6,3.0);
+ homeBox(V,0,.78,2.35,2.5,.12,1.0,[.96,.88,.76]);
+ homeBox(V,-1.1,.39,2.35,.1,.78,.85,[.7,.62,.92]);
+ homeBox(V,1.1,.39,2.35,.1,.78,.85,[.7,.62,.92]);
+ homeBox(V,0,.86,2.18,1.15,.05,.4,[.98,.97,1]); // keyboard
+ homeBox(V,-.92,.93,2.3,.17,.2,.17,[.98,.6,.75]); // mug
+ homeBox(V,0,2.5,-2.7,3.6,1.8,.1,[.34,.3,.58]); // her live wall screen
+ const mq=[];homeQuad(mq,0,2.5,-2.63,3.4,1.62,0);Q.main=mq;
+ const nq=[];homeQuad(nq,0,.52,2.88,1.9,.4,0);Q.name=nq;
+ for(const r of HOME_ROOMS){
+  homeShadow(S,r.x,r.z,3.0,2.6);
+  homeRoomProp(V,r,t);
+  const px=r.x-Math.sin(r.ry)*.76,pz=r.z-Math.cos(r.ry)*.76,q=[];
+  homeQuad(q,px,1.62,pz,1.9,.9,r.ry);Q[r.id]=q;
+ }
+ const AV=[];homeAvatar(AV,t); // Devon is the centrepiece: scale her up
+ const sc=(homeState||{}).avatar_state==="sleep"?1.25:1.55,
+       cx=(homeState||{}).avatar_state==="sleep"?3.4:0,
+       cz=(homeState||{}).avatar_state==="sleep"?4.6:1.0;
+ for(let i=0;i<AV.length;i+=11){V.push(cx+(AV[i]-cx)*sc,AV[i+1]*sc,
+  cz+(AV[i+2]-cz)*sc,...AV.slice(i+3,i+11))}
  return{V,G,S,Q};
 }
-function officeTex(gl,draw){
+function homeTex(gl,draw){
  const cv=document.createElement("canvas");cv.width=512;cv.height=320;
  draw(cv.getContext("2d"),512,320);
  const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
@@ -17859,48 +18063,48 @@ function officeTex(gl,draw){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  return tx;
 }
-let officeTexCache={};
-function officeScreens(){
- if(!officeGL)return;const gl=officeGL;
- if(!officeTexCache._shadow)officeTexCache._shadow=officeTex(gl,(g,w,h)=>{
+let homeTexCache={};
+function homeScreens(){
+ if(!homeGL)return;const gl=homeGL;
+ if(!homeTexCache._shadow)homeTexCache._shadow=homeTex(gl,(g,w,h)=>{
   const gr=g.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);
   gr.addColorStop(0,"rgba(76,45,140,.42)");gr.addColorStop(.65,"rgba(76,45,140,.18)");
   gr.addColorStop(1,"rgba(76,45,140,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)});
- for(const d of OFFICE_DESKS){
-  const lines=officeLines(d);
-  if(officeTexCache[d.id])gl.deleteTexture(officeTexCache[d.id]);
-  officeTexCache[d.id]=officeTex(gl,(g,w,h)=>{
-   g.fillStyle="#f5f3ff";g.fillRect(0,0,w,h);
-   g.fillStyle="rgb("+d.color.map(c=>Math.round(c*255)).join(",")+")";g.fillRect(0,0,w,64);
-   g.fillStyle="#fff";g.font="bold 34px system-ui";g.fillText(d.emoji+" "+d.name,22,44);
-   g.fillStyle="#312e81";g.font="600 25px system-ui";
-   lines.forEach((ln,i)=>{let s=String(ln);while(g.measureText(s).width>w-44&&s.length>4)s=s.slice(0,-2);
-    g.fillText(s,22,118+i*52)});
-   g.fillStyle="#7c6bb8";g.font="21px system-ui";g.fillText(d.role,22,h-24)});
-  if(officeTexCache[d.id+"-side"])gl.deleteTexture(officeTexCache[d.id+"-side"]);
-  officeTexCache[d.id+"-side"]=officeTex(gl,(g,w,h)=>{
-   g.fillStyle="#2e2a5e";g.fillRect(0,0,w,h);
-   const cols=["#f9a8d4","#93c5fd","#6ee7b7","#fcd34d","#c4b5fd"];
-   for(let r=0;r<11;r++){let x=26+(r%3)*34;
-    for(let seg=0;seg<3;seg++){const len=50+((r*53+seg*97)%150);
-     g.fillStyle=cols[(r+seg)%5];g.beginPath();
-     g.roundRect(x,34+r*26,Math.min(len,w-x-20),13,6);g.fill();x+=len+18;
-     if(x>w-70)break}}});
-  if(officeTexCache[d.id+"-name"])gl.deleteTexture(officeTexCache[d.id+"-name"]);
-  officeTexCache[d.id+"-name"]=officeTex(gl,(g,w,h)=>{
-   g.fillStyle="#ede9fe";g.fillRect(0,0,w,h);g.fillStyle="#4c1d95";
-   g.font="bold 92px system-ui";g.textAlign="center";g.fillText(d.name,w/2,h/2+34)});
- }
+ const put=(id,draw)=>{if(homeTexCache[id])gl.deleteTexture(homeTexCache[id]);
+  homeTexCache[id]=homeTex(gl,draw)};
+ put("main",(g,w,h)=>{g.fillStyle="#f5f3ff";g.fillRect(0,0,w,h);
+  g.fillStyle="#7c3aed";g.fillRect(0,0,w,64);g.fillStyle="#fff";
+  g.font="bold 32px system-ui";
+  g.fillText("🏠 Devon · "+((homeState||{}).mood||"…"),20,44);
+  g.fillStyle="#312e81";g.font="600 24px system-ui";
+  homeLines().forEach((ln,i)=>{let s=String(ln);
+   while(g.measureText(s).width>w-40&&s.length>4)s=s.slice(0,-2);
+   g.fillText(s,20,116+i*50)})});
+ put("name",(g,w,h)=>{g.fillStyle="#ede9fe";g.fillRect(0,0,w,h);
+  g.fillStyle="#4c1d95";g.font="bold 64px system-ui";g.textAlign="center";
+  g.fillText("Devon · "+((homeState||{}).mood||""),w/2,h/2+24)});
+ for(const r of HOME_ROOMS){const s=homeRoom(r.id);
+  put(r.id,(g,w,h)=>{g.fillStyle="#f5f3ff";g.fillRect(0,0,w,h);
+   g.fillStyle="rgb("+r.color.map(c=>Math.round(c*255)).join(",")+")";
+   g.fillRect(0,0,w,74);g.fillStyle="#fff";g.font="bold 36px system-ui";
+   g.fillText(r.emoji+" "+r.name,20,50);
+   g.fillStyle="#312e81";g.font="bold 64px system-ui";
+   g.fillText(String(s.count),20,170);
+   g.font="600 27px system-ui";let d=String(s.detail);
+   while(g.measureText(d).width>w-40&&d.length>4)d=d.slice(0,-2);
+   g.fillText(d,20,232);
+   g.fillStyle=s.active?"#16a34a":"#7c6bb8";g.font="24px system-ui";
+   g.fillText(s.active?"● live now — tap to open":"tap to open →",20,h-26)})}
 }
-function officeMat(){
- const {yaw,pitch,dist,px,py,pz,wyaw,wpitch}=officeCam;
+function homeMat(){
+ const {yaw,pitch,dist,px,py,pz,wyaw,wpitch}=homeCam;
  let eye,cy,cp;
- if(officeMode==="walk"){eye=[px,py,pz];cy=wyaw;cp=wpitch}
+ if(homeMode==="walk"){eye=[px,py,pz];cy=wyaw;cp=wpitch}
  else{eye=[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+.55,
    Math.cos(yaw)*Math.cos(pitch)*dist];cy=yaw+Math.PI;cp=-pitch}
  const f=[Math.sin(cy)*Math.cos(cp),Math.sin(cp),Math.cos(cy)*Math.cos(cp)];
  const r=[-Math.cos(cy),0,Math.sin(cy)],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
- const asp=officeGL.canvas.width/Math.max(1,officeGL.canvas.height),t=asp<1?1.12:1/Math.tan(.55),n=.1,fa=60;
+ const asp=homeGL.canvas.width/Math.max(1,homeGL.canvas.height),t=asp<1?1.12:1/Math.tan(.55),n=.1,fa=60;
  const P=[t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0];
  const Vw=[r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0,
   -(r[0]*eye[0]+r[1]*eye[1]+r[2]*eye[2]),-(u[0]*eye[0]+u[1]*eye[1]+u[2]*eye[2]),
@@ -17910,15 +18114,15 @@ function officeMat(){
   for(let k=0;k<4;k++)s+=P[k*4+i]*Vw[j*4+k];M[j*4+i]=s}
  return{M,eye,f};
 }
-function officeDraw(t){
- const gl=officeGL;if(!gl)return;
+function homeDraw(t){
+ const gl=homeGL;if(!gl)return;
  const cv=gl.canvas,dpr=Math.min(1.5,devicePixelRatio||1);
  const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  gl.viewport(0,0,w,h);gl.clearColor(.86,.89,1,1);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
- const{M}=officeMat();gl.uniformMatrix4fv(gl._m,false,M);
- const{V,G,S,Q}=officeScene(t);
+ const{M}=homeMat();gl.uniformMatrix4fv(gl._m,false,M);
+ const{V,G,S,Q}=homeScene(t);
  const draw=(verts,tex,alpha)=>{
   if(!verts.length)return;
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -17935,50 +18139,55 @@ function officeDraw(t){
  draw(V,null);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  gl.depthMask(false);
- draw(S,officeTexCache._shadow,1);
- draw(G,null,.32); // officeGlass
+ draw(S,homeTexCache._shadow,1);
+ draw(G,null,.32); // homeGlass
  gl.depthMask(true);gl.disable(gl.BLEND);
- for(const d of OFFICE_DESKS){draw(Q[d.id],officeTexCache[d.id]);
-  draw(Q[d.id+"-side"],officeTexCache[d.id+"-side"]);
-  draw(Q[d.id+"-name"],officeTexCache[d.id+"-name"])}
+ draw(Q.main,homeTexCache.main);draw(Q.name,homeTexCache.name);
+ for(const r of HOME_ROOMS)draw(Q[r.id],homeTexCache[r.id]);
 }
-function officeStep(dt){
- if(officeMode!=="walk")return;
- const sp=dt*.004,f=[Math.sin(officeCam.wyaw),Math.cos(officeCam.wyaw)],
-  r=[Math.cos(officeCam.wyaw),-Math.sin(officeCam.wyaw)];
- let mx=officeJoy.x,my=-officeJoy.y;
- if(officeKeys.KeyW||officeKeys.ArrowUp)my+=1;if(officeKeys.KeyS||officeKeys.ArrowDown)my-=1;
- if(officeKeys.KeyA||officeKeys.ArrowLeft)mx-=1;if(officeKeys.KeyD||officeKeys.ArrowRight)mx+=1;
- officeCam.px=Math.max(-6.4,Math.min(6.4,officeCam.px+(f[0]*my+r[0]*mx)*sp));
- officeCam.pz=Math.max(-5.6,Math.min(6.2,officeCam.pz+(f[1]*my+r[1]*mx)*sp));
+function homeStep(dt){
+ if(homeMode!=="walk")return;
+ const sp=dt*.004,f=[Math.sin(homeCam.wyaw),Math.cos(homeCam.wyaw)],
+  r=[Math.cos(homeCam.wyaw),-Math.sin(homeCam.wyaw)];
+ let mx=homeJoy.x,my=-homeJoy.y;
+ if(homeKeys.KeyW||homeKeys.ArrowUp)my+=1;if(homeKeys.KeyS||homeKeys.ArrowDown)my-=1;
+ if(homeKeys.KeyA||homeKeys.ArrowLeft)mx-=1;if(homeKeys.KeyD||homeKeys.ArrowRight)mx+=1;
+ homeCam.px=Math.max(-6.4,Math.min(6.4,homeCam.px+(f[0]*my+r[0]*mx)*sp));
+ homeCam.pz=Math.max(-5.6,Math.min(6.2,homeCam.pz+(f[1]*my+r[1]*mx)*sp));
 }
-function officeLoop(t){
- if(curPage!=="office"){officeRAF=0;return}
- officeStep(16);officeDraw(t||0);
- officeRAF=requestAnimationFrame(officeLoop);
+function homeLoop(t){
+ if(curPage!=="office"){homeRAF=0;return}
+ homeStep(16);homeDraw(t||0);
+ homeRAF=requestAnimationFrame(homeLoop);
 }
-function office2d(){
+function home2d(){
  const cv=document.getElementById("office-canvas");if(!cv)return;
  const g=cv.getContext("2d");if(!g)return;
  cv.width=cv.clientWidth*1.5;cv.height=cv.clientHeight*1.5;
  g.fillStyle="#f0edff";g.fillRect(0,0,cv.width,cv.height);
  g.fillStyle="#4c1d95";g.font="bold 30px system-ui";
- g.fillText("2D office — WebGL unavailable on this device",30,48);
- for(const d of OFFICE_DESKS){
-  const x=(d.x+7.2)/14.4*cv.width,y=(d.z+6.4)/12.8*cv.height;
-  g.fillStyle="rgb("+d.color.map(c=>Math.round(c*255)).join(",")+")";
-  g.beginPath();g.roundRect(x-110,y-46,220,92,18);g.fill();
-  g.fillStyle="#fff";g.font="bold 30px system-ui";g.textAlign="center";
-  g.fillText(d.name,x,y+4);g.font="21px system-ui";
-  g.fillText(officeLines(d)[0].slice(0,26),x,y+34);g.textAlign="left"}
+ g.fillText("2D Devon Home — WebGL unavailable; rooms still open",30,48);
+ g.font="600 26px system-ui";g.fillText(homeLines()[0],30,90);
+ for(const r of HOME_ROOMS){
+  const x=(r.x+7.2)/14.4*cv.width,y=(r.z+6.4)/12.8*cv.height;
+  g.fillStyle="rgb("+r.color.map(c=>Math.round(c*255)).join(",")+")";
+  g.beginPath();g.roundRect(x-105,y-44,210,88,18);g.fill();
+  g.fillStyle="#fff";g.font="bold 25px system-ui";g.textAlign="center";
+  g.fillText(r.emoji+" "+r.name,x,y);g.font="20px system-ui";
+  g.fillText(String(homeRoom(r.id).detail).slice(0,26),x,y+30);g.textAlign="left"}
+ const cx=cv.width/2,cy=cv.height/2;
+ g.fillStyle="#7c3aed";g.beginPath();g.arc(cx,cy,52,0,7);g.fill();
+ g.fillStyle="#fff";g.font="bold 26px system-ui";g.textAlign="center";
+ g.fillText("Devon",cx,cy+2);g.font="20px system-ui";
+ g.fillText((homeState||{}).mood||"",cx,cy+30);g.textAlign="left";
 }
-function officeInit(){
- const cv=document.getElementById("office-canvas");if(!cv||cv._office)return;cv._office=1;
+function homeInit(){
+ const cv=document.getElementById("office-canvas");if(!cv||cv._home)return;cv._home=1;
  let gl=null;try{gl=cv.getContext("webgl",{antialias:true})}catch(e){}
  if(!gl){document.getElementById("office-note").textContent=
-   "WebGL unavailable — honest 2D top-down office below; desks still open their pages.";
-  office2d();return}
- officeGL=gl;
+   "WebGL unavailable — honest 2D Devon Home below; rooms still open their pages.";
+  home2d();return}
+ homeGL=gl;
  const vs="attribute vec3 p;attribute vec3 c;attribute vec2 u;attribute vec3 n;"+
   "uniform mat4 m;varying vec3 vc;varying vec2 vu;varying vec3 vn;varying vec3 vp;"+
   "void main(){vc=c;vu=u;vn=n;vp=p;gl_Position=m*vec4(p,1.);}";
@@ -18005,63 +18214,66 @@ function officeInit(){
  gl._u=gl.getAttribLocation(pr,"u");gl._m=gl.getUniformLocation(pr,"m");
  gl._tex=gl.getUniformLocation(pr,"tex");gl._ton=gl.getUniformLocation(pr,"ton");
  gl._n=gl.getAttribLocation(pr,"n");gl._alpha=gl.getUniformLocation(pr,"alpha");
- officeScreens();
- // drag look / orbit, wheel zoom, tap desk pick
+ homeScreens();
  let drag=null,moved=0;
  cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};moved=0;
   cv.setPointerCapture(e.pointerId)});
  cv.addEventListener("pointermove",e=>{if(!drag)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
   drag={x:e.clientX,y:e.clientY};
-  if(officeMode==="walk"){officeCam.wyaw-=dx*.005;
-   officeCam.wpitch=Math.max(-.9,Math.min(.9,officeCam.wpitch-dy*.005))}
-  else{officeCam.yaw-=dx*.006;
-   officeCam.pitch=Math.max(.08,Math.min(1.2,officeCam.pitch+dy*.005))}});
- cv.addEventListener("pointerup",e=>{drag=null;if(moved<8)officeTap(e)});
+  if(homeMode==="walk"){homeCam.wyaw-=dx*.005;
+   homeCam.wpitch=Math.max(-.9,Math.min(.9,homeCam.wpitch-dy*.005))}
+  else{homeCam.yaw-=dx*.006;
+   homeCam.pitch=Math.max(.08,Math.min(1.2,homeCam.pitch+dy*.005))}});
+ cv.addEventListener("pointerup",e=>{drag=null;if(moved<8)homeTap(e)});
  cv.addEventListener("wheel",e=>{e.preventDefault();
-  officeCam.dist=Math.max(6,Math.min(20,officeCam.dist+e.deltaY*.01))},{passive:false});
- document.addEventListener("keydown",e=>{officeKeys[e.code]=true});
- document.addEventListener("keyup",e=>{officeKeys[e.code]=false});
- // touch joystick
+  homeCam.dist=Math.max(6,Math.min(20,homeCam.dist+e.deltaY*.01))},{passive:false});
+ document.addEventListener("keydown",e=>{homeKeys[e.code]=true});
+ document.addEventListener("keyup",e=>{homeKeys[e.code]=false});
  const joy=document.getElementById("office-joy"),knob=document.getElementById("office-knob");
  if(joy){let jid=null;
   const setJ=e=>{const r=joy.getBoundingClientRect();
    let dx=(e.clientX-r.left-r.width/2)/(r.width/2),
        dy=(e.clientY-r.top-r.height/2)/(r.height/2);
    const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
-   officeJoy={x:dx,y:dy};
+   homeJoy={x:dx,y:dy};
    knob.style.transform="translate("+(dx*34)+"px,"+(dy*34)+"px)"};
   joy.addEventListener("pointerdown",e=>{jid=e.pointerId;
    joy.setPointerCapture(jid);setJ(e);e.preventDefault()});
   joy.addEventListener("pointermove",e=>{if(e.pointerId===jid)setJ(e)});
-  const endJ=()=>{jid=null;officeJoy={x:0,y:0};knob.style.transform=""};
+  const endJ=()=>{jid=null;homeJoy={x:0,y:0};knob.style.transform=""};
   joy.addEventListener("pointerup",endJ);joy.addEventListener("pointercancel",endJ)}
  const modeBtn=document.getElementById("office-mode");
  if(modeBtn)modeBtn.onclick=()=>{
-  officeMode=officeMode==="orbit"?"walk":"orbit";
-  modeBtn.textContent=officeMode==="walk"?"🛰 Orbit view":"🚶 Walk (WASD / joystick)";
-  document.getElementById("office-note").textContent=officeMode==="walk"?
-   "Walk: WASD/arrows or joystick, drag to look, tap a desk to open it.":
-   "Orbit: drag to look around, scroll to zoom, tap a desk to open it."};
+  homeMode=homeMode==="orbit"?"walk":"orbit";
+  modeBtn.textContent=homeMode==="walk"?"🛰 Orbit view":"🚶 Walk her home (WASD / joystick)";
+  document.getElementById("office-note").textContent=homeMode==="walk"?
+   "Walk: WASD/arrows or joystick, drag to look, tap a room to open it.":
+   "Orbit: drag to look around her home, scroll to zoom, tap a room to open it."};
 }
-function officeTap(e){
+function homeTap(e){
  const cv=document.getElementById("office-canvas"),r=cv.getBoundingClientRect();
- const{M}=officeMat();let best=null,bd=1e9;
- for(const d of OFFICE_DESKS){
-  const p=[d.x,1.2,d.z,1],o=[0,0,0,0];
+ const{M}=homeMat();let best=null,bd=1e9;
+ const spots=HOME_ROOMS.map(x=>({x:x.x,y:1.4,z:x.z,room:x}));
+ spots.push({x:0,y:1.4,z:.6,room:null}); // tap Devon herself -> Chat
+ for(const d of spots){
+  const p=[d.x,d.y,d.z,1],o=[0,0,0,0];
   for(let i=0;i<4;i++)o[i]=M[i]*p[0]+M[4+i]*p[1]+M[8+i]*p[2]+M[12+i]*p[3];
   if(o[3]<=0)continue;
   const sx=r.left+(o[0]/o[3]*.5+.5)*r.width,sy=r.top+(.5-o[1]/o[3]*.5)*r.height;
   const dist=Math.hypot(e.clientX-sx,e.clientY-sy);
   if(dist<bd){bd=dist;best=d}}
- if(best&&bd<110)officePick(best);
+ if(best&&bd<110){if(best.room)homePick(best.room);
+  else{toast("Devon — "+((homeState||{}).feeling||""));showPage("chat")}}
 }
-window.renderOffice=function(){
- officeInit();officeStatus();
- if(officeGL&&!officeRAF)officeRAF=requestAnimationFrame(officeLoop);
- if(!officeGL)office2d();
+window.renderHome=function(){
+ if(lastState&&lastState.home&&(!homeState||homeState.rev!==lastState.home.rev)){
+  homeState=lastState.home}
+ homeInit();homePaint();homePoll();
+ if(homeGL&&!homeRAF)homeRAF=requestAnimationFrame(homeLoop);
+ if(!homeGL)home2d();
 };
-setInterval(()=>{if(curPage==="office")officeStatus()},30000);
+window.renderOffice=window.renderHome; // #/office alias
 /* reactive-v1 live poll: rev check every 4s while visible; full state
    only when something actually changed (other tab, background job,
    Telegram, schedule fire). Never clobbers a reply in flight or a
@@ -18296,7 +18508,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62",
-                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "home": home_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -18308,6 +18520,11 @@ class H(BaseHTTPRequestHandler):
             self._json(200, personal_state(self._sess((qs.get("session") or [""])[0]),
                        self.headers.get("x-devon-owner-key", ""),
                        (qs.get("chat") or [""])[0],
+                       (qs.get("since") or [""])[0]))
+        elif path == "/api/home":
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            self._json(200, personal_home(self._sess((qs.get("session") or [""])[0]),
+                       self.headers.get("x-devon-owner-key", ""),
                        (qs.get("since") or [""])[0]))
         elif path == "/api/catalog":
             self._json(200, {"catalog": [{k: v for k, v in c.items()
