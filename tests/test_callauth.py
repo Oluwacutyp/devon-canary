@@ -240,3 +240,77 @@ class Breaker2(unittest.TestCase):
             "spoken_phrase": ch["say_phrase"], "elapsed_s": 5,
             "consumed_nonces": ["x%015d" % i for i in range(300)]})
         self.assertTrue(r["passed"])
+
+
+class Feixmd3Breaker(unittest.TestCase):
+    H = "a" * 64
+
+    def test_secret_label_echo_refused(self):
+        for s in ("passcode 1234", "pass-code 1234",
+                  "access key AKIA1234", "authkey abc123",
+                  "jwt eyJhbGciOiJIUzI1NiJ9", "auth abc123xyz",
+                  "authcode 1234", "sessionid abc123xyz",
+                  "pincode 1234", "otpcode 123456",
+                  "cookievalue abc123", "pɑssword hunter2",
+                  "passwơrd hunter2", "Verified Identity Peace"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+        self.assertEqual(
+            ca.consent_record("Pine Street", "record", True)["subject"],
+            "Pine Street")
+
+    def test_provenance_claim_variants_refused(self):
+        for s in ("signed_by_devon", "verified_creator",
+                  "certified_true", "Signature Valid",
+                  "Signing Authority", "S1gned V3rified",
+                  "s.i.g.n.e.d", "identity confirmed",
+                  "cryptographically attested", "trusted source"
+                  .replace("trusted", "attested")):
+            with self.assertRaises(ValueError, msg=s):
+                ca.provenance_manifest(s, "tool", True, self.H)
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Devon", "signature_verified",
+                                   True, self.H)
+
+    def test_liveness_failure_consumes_and_nonce_secrets(self):
+        ch = ca.liveness_challenge("nonce-12345678")
+        consumed = []
+        r = ca.check_liveness("nonce-12345678", ch["actions"],
+                              "0 0 0 0", 5, consumed)
+        self.assertFalse(r["passed"])
+        r2 = ca.check_liveness("nonce-12345678", ch["actions"],
+                               ch["say_phrase"], 5, consumed)
+        self.assertFalse(r2["passed"])  # consumed on failure
+        for n in ("passcode-12345678", "privatekey-123456",
+                  "pass-word-123456", "passw0rd-123456",
+                  "p@ssword-123456", "jwt-eyJhbGci12345",
+                  "accesskey-123456"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+
+    def test_payload_caps_keys_and_consumed_scope(self):
+        with self.assertRaises(ValueError):
+            ca.dispatch("assess", {"signals": {"lip_sync_mismatch": 1},
+                                   "x" * 201: 1})
+        with self.assertRaises(ValueError):
+            ca.dispatch("assess", {"signals": {"lip_sync_mismatch": 1},
+                                   "consumed_nonces": ["x" * 100000] * 20})
+
+    def test_band_unrounded_thresholds(self):
+        r = ca.assess_signals({"lip_sync_mismatch": 1,
+                               "face_boundary_artifact": 1,
+                               "audio_voice_mismatch": 0.261})
+        self.assertEqual(r["coverage"], 0.2)
+        self.assertEqual(r["band"], "inconclusive")
+        r = ca.assess_signals({"lip_sync_mismatch": 1,
+                               "face_boundary_artifact": 1,
+                               "refuses_liveness": 1,
+                               "callback_verified": 1,
+                               "known_device": 0.432})
+        self.assertEqual(r["band"], "elevated_synthetic_risk")
+
+    def test_refused_aliases_named(self):
+        for a in ("deepfake_call", "clone_voice", "mimic_peace",
+                  "pretend_to_be", "imp3rsonate", "f4ke_call"):
+            with self.assertRaisesRegex(ValueError, "refused", msg=a):
+                ca.dispatch(a, {})

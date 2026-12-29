@@ -30,7 +30,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "callauth-v2"
+VERSION = "callauth-v3"
 
 # signal -> (direction, weight, note). direction +1 synthetic-leaning,
 # -1 real-leaning. Weights are triage heuristics, not a trained model.
@@ -64,7 +64,9 @@ _SECRET_MARKERS = ("password", "passwd", "passphrase", "passcode",
 _HOMOGLYPH = {"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
               "х": "x", "у": "y", "і": "i", "ј": "j", "һ": "h",
               "м": "m", "т": "t", "в": "b", "к": "k", "н": "h",
-              "ο": "o", "α": "a", "ε": "e", "ѕ": "s", "ԁ": "d"}
+              "ο": "o", "α": "a", "ε": "e", "ѕ": "s", "ԁ": "d",
+              "ɑ": "a", "ơ": "o", "ə": "e", "ɩ": "i", "ʋ": "v",
+              "ɡ": "g", "ℓ": "l", "ѵ": "v", "ԝ": "w"}
 
 
 def _fold(text):
@@ -90,8 +92,8 @@ def _check_no_secrets(obj, depth=0, budget=None):
         if len(obj) > 64:
             raise ValueError("payload too wide")
         for k, v in obj.items():
-            if not isinstance(k, str):
-                raise ValueError("keys must be strings")
+            if not isinstance(k, str) or len(k) > 200:
+                raise ValueError("keys must be short strings")
             folded = re.sub(r"[^a-z0-9]", "", _fold(k).lower())
             if any(m in folded for m in _SECRET_MARKERS) or \
                     folded.endswith("key"):
@@ -105,11 +107,16 @@ def _check_no_secrets(obj, depth=0, budget=None):
     elif isinstance(obj, str):
         if len(obj) > 2000:
             raise ValueError("string too long")
-        if re.search(r"(?i)(pass\s*word|passw0rd|passphrase|passwd|"
-                     r"secret|token|otp|api[-_ ]?key|private[-_ ]?key|"
+        folded_v = _fold(obj).lower().translate(str.maketrans(
+            {"@": "a", "4": "a", "0": "o", "1": "i", "3": "e",
+             "5": "s", "$": "s"}))
+        if re.search(r"(pass\s*word|passphrase|passcode|pass[-_ ]?code|"
+                     r"passwd|secret|token|otp|pin[-_ ]?code|auth[-_ ]?code|"
+                     r"api[-_ ]?key|private[-_ ]?key|access[-_ ]?key|"
+                     r"auth[-_ ]?key|jwt|session[-_ ]?id|"
                      r"bearer|authorization|credential|seed\s*phrase|"
                      r"mnemonic|stream[-_ ]?key)"
-                     r"([-_ ]?\w+)?\s*(is\b|:|=|\s)\s*\S+", _fold(obj)):
+                     r"([-_ ]?\w+)?\s*(is\b|:|=|\s)\s*\S+", folded_v):
             raise ValueError("secret-shaped value refused")
 
 
@@ -125,19 +132,28 @@ def _name(value, field):
         {"@": "a", "4": "a", "0": "o", "1": "i", "3": "e",
          "5": "s", "$": "s"}))
     tokens = re.findall(r"[a-z0-9]+", leet)
-    strong = ("password", "passphrase", "passwd", "secret", "token",
-              "credential", "mnemonic", "apikey", "privatekey",
-              "seedphrase", "streamkey", "authorization", "bearer")
+    strong = ("password", "passphrase", "passcode", "passwd", "secret",
+              "token", "credential", "mnemonic", "apikey", "privatekey",
+              "accesskey", "authkey", "authcode", "pincode", "otpcode",
+              "sessionid", "seedphrase", "streamkey", "authorization",
+              "bearer")
     markers = strong + ("otp", "pin", "pwd", "cookie", "session",
-                        "private", "seed")
+                        "private", "seed", "jwt", "auth")
     joined = "".join(tokens)
     if any(m in joined for m in strong) or \
             any(t in markers or
                 (any(t.startswith(m) and
-                     any(c.isdigit() for c in t[len(m):])
+                     (any(c.isdigit() for c in t[len(m):]) or
+                      t[len(m):] in ("code", "id", "value", "key",
+                                     "token", "word", "phrase"))
                      for m in markers))
                 for t in tokens) or \
             ("api" in tokens and "key" in tokens) or \
+            ("access" in tokens and "key" in tokens) or \
+            ("auth" in tokens and "key" in tokens) or \
+            ("pass" in tokens and "code" in tokens) or \
+            ("verified" in tokens) or \
+            ("identity" in tokens and "confirmed" in tokens) or \
             ("seed" in tokens and "phrase" in tokens):
         raise ValueError(field + " carries a secret-shaped value")
     return value
@@ -195,17 +211,20 @@ def assess_signals(signals):
                               "note": note})
     if not contributions:
         raise ValueError("no known signals supplied")
-    coverage = round(seen_w / total_w, 3)
+    coverage_raw = seen_w / total_w
+    coverage = round(coverage_raw, 3)
     # Normalize: all-synthetic-observed -> 1, all-real-observed -> 0.
-    risk = round(min(1.0, max(0.0, 0.5 + score / (2 * seen_w))), 3) \
+    # Band on unrounded values: rounding must not cross a threshold.
+    risk_raw = min(1.0, max(0.0, 0.5 + score / (2 * seen_w))) \
         if seen_w else 0.5
-    if coverage < 0.2:
+    risk = round(risk_raw, 3)
+    if coverage_raw < 0.2:
         band = "inconclusive"
-    elif risk >= 0.7:
+    elif risk_raw >= 0.7:
         band = "high_synthetic_risk"
-    elif risk >= 0.55:
+    elif risk_raw >= 0.55:
         band = "elevated_synthetic_risk"
-    elif risk <= 0.3:
+    elif risk_raw <= 0.3:
         band = "low_synthetic_risk"
     else:
         band = "mixed_signals"
@@ -257,7 +276,7 @@ def provenance_manifest(creator, tool, synthetic_disclosed,
     tool = _name(tool, "tool")
     if synthetic_disclosed is not True and synthetic_disclosed is not False:
         raise ValueError("synthetic_disclosed must be a strict boolean")
-    if not isinstance(content_hash, str) or \
+    if not isinstance(content_hash, str) or len(content_hash) != 64 or \
             not re.fullmatch(r"[0-9a-fA-F]{64}", content_hash):
         raise ValueError("content_hash must be sha256 hex")
     if chain is None:
@@ -265,10 +284,18 @@ def provenance_manifest(creator, tool, synthetic_disclosed,
     if not isinstance(chain, list) or len(chain) > 32:
         raise ValueError("chain must be a list of at most 32 steps")
     steps = [_name(s, "chain step") for s in chain]
+    claim_stems = ("signed", "signer", "signature", "signing",
+                   "verified", "verification", "official", "authentic",
+                   "certified", "guaranteed", "attested", "notarized",
+                   "vouched", "endorsed", "confirmed")
     for text in [creator, tool] + steps:
-        if re.search(r"(?i)\b(signed|signer|verified|verification|"
-                     r"official\w*|authentic\w*|certified|guaranteed)\b",
-                     text):
+        leet_t = text.lower().translate(str.maketrans(
+            {"@": "a", "4": "a", "0": "o", "1": "i", "3": "e",
+             "5": "s", "$": "s"}))
+        toks = re.findall(r"[a-z0-9]+", leet_t)
+        if any(t.startswith(stem) for t in toks
+               for stem in claim_stems) or \
+                any(stem in "".join(toks) for stem in claim_stems):
             raise ValueError("provenance text must not claim "
                              "signed/verified status")
     manifest = {"creator": creator, "tool": tool,
@@ -299,10 +326,16 @@ def _challenge_from_nonce(nonce):
 def liveness_challenge(nonce):
     if not isinstance(nonce, str) or not 8 <= len(nonce) <= 128:
         raise ValueError("nonce must be a string of 8..128 chars")
-    folded = _fold(nonce)
-    if re.search(r"(?i)(pass\s*word|passphrase|secret|token|otp|pin|"
-                 r"api[-_ ]?key|bearer|credential|session|cookie|pwd)",
-                 folded):
+    folded = _fold(nonce).lower().translate(str.maketrans(
+        {"@": "a", "4": "a", "0": "o", "1": "i", "3": "e",
+         "5": "s", "$": "s"}))
+    joined_n = re.sub(r"[^a-z0-9]", "", folded)
+    if any(m in joined_n for m in (
+            "password", "passphrase", "passcode", "passwd", "secret",
+            "token", "otp", "pin", "apikey", "privatekey", "accesskey",
+            "authkey", "authcode", "streamkey", "seedphrase",
+            "mnemonic", "bearer", "credential", "session", "cookie",
+            "pwd", "jwt")):
         raise ValueError("nonce must not carry secret-shaped text")
     try:
         nonce.encode("utf-8")
@@ -350,11 +383,13 @@ def check_liveness(nonce, performed_actions, spoken_phrase,
     ok = (performed_actions == challenge["actions"]
           and spoken == challenge["say_phrase"]
           and 1 <= elapsed <= challenge["expires_in_s"])
-    if ok:
-        if isinstance(consumed_nonces, set):
-            consumed_nonces.add(nonce)
-        else:
-            consumed_nonces.append(nonce)
+    # One-shot: a failed answer consumes the nonce too, so the
+    # module is not a guessing oracle. Server wiring passes a copy
+    # and enforces its own attempt cap, so live retries still work.
+    if isinstance(consumed_nonces, set):
+        consumed_nonces.add(nonce)
+    else:
+        consumed_nonces.append(nonce)
     return {"version": VERSION, "passed": bool(ok),
             "nonce_id": challenge["nonce_id"],
             "reason": "actions+phrase+timing match" if ok else
@@ -407,10 +442,19 @@ def dispatch(action, payload=None):
     action = re.sub(r"[^a-z0-9_]", "",
                     _fold(action).strip().lower()
                     .replace("-", "_").replace(" ", "_"))
-    _check_no_secrets({k: v for k, v in payload.items()
-                       if k != "consumed_nonces"})
-    if action in _REFUSED or action.startswith("impersonate") or \
-            action.startswith("fake_") or action.startswith("spoof"):
+    if action == "check_liveness":
+        _check_no_secrets({k: v for k, v in payload.items()
+                           if k != "consumed_nonces"})
+    else:
+        _check_no_secrets(payload)
+    leet_a = action.translate(str.maketrans(
+        {"@": "a", "4": "a", "0": "o", "1": "i", "3": "e",
+         "5": "s", "$": "s"}))
+    if action in _REFUSED or any(
+            w in leet_a for w in ("impersonat", "deepfake", "fake",
+                                  "spoof", "clone", "mimic",
+                                  "pretend", "face_swap",
+                                  "synthesize_voice", "replica")):
         raise ValueError("impersonation/fake-call creation refused: "
                          "Devon discloses synthetic media, it does "
                          "not impersonate people")
