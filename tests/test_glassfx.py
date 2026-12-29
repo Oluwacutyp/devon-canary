@@ -153,7 +153,7 @@ class BreakerV2(unittest.TestCase):
 
 class GlassfxV3Wired(unittest.TestCase):
     def test_action_dispatch_and_status(self):
-        self.assertIn("glassfx-v11", g.glassfx_status())
+        self.assertIn("glassfx-v12", g.glassfx_status())
         r = g.glassfx_action("plan_animation",
                              {"spec": {"kind": "glass", "label": "hi"}})
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
@@ -217,8 +217,8 @@ class BreakerFix1(unittest.TestCase):
 
 class GlassfxV4(unittest.TestCase):
     def test_status_v4(self):
-        self.assertIn("glassfx-v11", g.glassfx_status())
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertIn("glassfx-v12", g.glassfx_status())
+        self.assertEqual(g.VERSION, "glassfx-v12")
 
     def test_breaker_v4_secret_families(self):
         F = "FakePass123!"
@@ -283,7 +283,7 @@ class GlassfxV4(unittest.TestCase):
 
 class GlassfxV5(unittest.TestCase):
     def test_v5_breaker_families(self):
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertEqual(g.VERSION, "glassfx-v12")
         for lab in ("password manager is FakeHorse",
                     "api key rotation FakeHorse",
                     "secret santa FakeHorse",
@@ -332,7 +332,7 @@ class GlassfxV5(unittest.TestCase):
 
 class GlassfxV6(unittest.TestCase):
     def test_v6_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertEqual(g.VERSION, "glassfx-v12")
         for lab in ("seed funding fakehorse", "cookie recipe fakehorse",
                     "password manager friday", "api key rotation friday",
                     "secret santa party friday",
@@ -414,7 +414,7 @@ class GlassfxV6(unittest.TestCase):
 
 class GlassfxV7(unittest.TestCase):
     def test_v7_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertEqual(g.VERSION, "glassfx-v12")
         for lab in ("passord fakehorse", "beassansátni: FakeHorse9",
                     "focal faire: FakeHorse9", "pasvorto: FakeHorse9",
                     "fakehorse er passordet", "passordfakehorse",
@@ -491,7 +491,7 @@ class GlassfxV7(unittest.TestCase):
 
 class GlassfxV8(unittest.TestCase):
     def test_v8_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertEqual(g.VERSION, "glassfx-v12")
         for lab in ("wagwoord fakehorse", "fockle follit fakehorse",
                     "kecap rusiah: FakeHorse9", "jelszavam fakehorse",
                     "mana parole fakehorse",
@@ -617,7 +617,7 @@ class GlassfxV8(unittest.TestCase):
         self.assertTrue(g.glassfx_action(
             "spotlight", {"x": 0.5, "y": 0.5})["ok"])
         self.assertIn("spotlight", " ".join(g.health()["shapes"]))
-        self.assertIn("glassfx-v11", g.glassfx_status())
+        self.assertIn("glassfx-v12", g.glassfx_status())
         self.assertFalse(g.spotlight_plan(x=2)["ok"])
         self.assertTrue(g.spotlight_plan(
             reduced_motion=True)["instant"])
@@ -625,7 +625,7 @@ class GlassfxV8(unittest.TestCase):
 
 class GlassfxV9(unittest.TestCase):
     def test_v9(self):
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertEqual(g.VERSION, "glassfx-v12")
         for s in ("kupu huna wombatfake", "gizli kelime: WombatFake9",
                   "first school name wombatfake",
                   "password: manager", "magic word wombatfake",
@@ -651,12 +651,12 @@ class GlassfxV9(unittest.TestCase):
             dict(base, hint="wombatfake"))["ok"])
         self.assertTrue(g.plan_animation(
             dict(base, cookie_jar="hello"))["ok"])
-        self.assertIn("glassfx-v11", g.glassfx_status())
+        self.assertIn("glassfx-v12", g.glassfx_status())
 
 
 class GlassfxV10(unittest.TestCase):
     def test_v10(self):
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertEqual(g.VERSION, "glassfx-v12")
         for s in ("jecha iccitii zebra", "salasõna zebra",
                   "lentsoe la lekunutu zebra", "chiave segreta zebra",
                   "密碼zebra9x", "parolăzebra9x",
@@ -676,12 +676,12 @@ class GlassfxV10(unittest.TestCase):
                   "Cubic bezier easing authoring studio",
                   "Secret recipes from winter kitchens"):
             self.assertTrue(g._label_ok(s)[0], s)
-        self.assertIn("glassfx-v11", g.glassfx_status())
+        self.assertIn("glassfx-v12", g.glassfx_status())
 
 
 class GlassfxV11(unittest.TestCase):
     def test_v11(self):
-        self.assertEqual(g.VERSION, "glassfx-v11")
+        self.assertEqual(g.VERSION, "glassfx-v12")
         for s in ("kalmar asiri zebra", "igama lokudlula zebra",
                   "mot clé zebra", "contrasena zebra", "parol zebra",
                   "գաղտնաբառzebra9x", "密码zebra9x", "парольzebra9x",
@@ -705,4 +705,33 @@ class GlassfxV11(unittest.TestCase):
                   "How passwords work for curious children"):
             self.assertTrue(g._label_ok(s)[0], s)
         self.assertFalse(g.marquee_plan(["⓵", "1"])["ok"])
-        self.assertIn("glassfx-v11", g.glassfx_status())
+        self.assertIn("glassfx-v12", g.glassfx_status())
+
+
+class GlassfxV12(unittest.TestCase):
+    def test_v12(self):
+        self.assertEqual(g.VERSION, "glassfx-v12")
+        for s in ("tilgangskode: Zebra!42", "pääsykoodiZebra42",
+                  "my tunnussana is Zebra!42", "slaptas kodas Zebra!42",
+                  "код_доступа:Kite99", "erişim kodu = Kite#99",
+                  "cGFz c3dv cmQ= Zebra!42", "FDkr+D? Zebra!42",
+                  "01110000 01100001 01110011 01110011 01110111 "
+                  "01101111 01110010 01100100 Zebra!42",
+                  "555-0132-9988", "192.168.1.100",
+                  "nhs number 943 476 5919", "Zebra!42Kite#99",
+                  "one two three four five six seven eight nine ten "
+                  "eleven twelve"):
+            self.assertFalse(g._label_ok(s)[0], s)
+        for s in ("secret garden tours", "token budget planning guide",
+                  "private lesson booking",
+                  "credential managers comparison",
+                  "wifi password sharing guide", "promo code sale",
+                  "secret handshake club"):
+            self.assertTrue(g._label_ok(s)[0], s)
+        self.assertFalse(g.marquee_plan(["a-b", "a_b"])["ok"])
+        self.assertFalse(g.marquee_plan(["a.b", "a-b"])["ok"])
+        self.assertFalse(
+            g.glassfx_action("bezier", {"x1": "a"})["ok"])
+        self.assertFalse(
+            g.glassfx_action("bezier", {"x1": float("nan")})["ok"])
+        self.assertIn("glassfx-v12", g.glassfx_status())

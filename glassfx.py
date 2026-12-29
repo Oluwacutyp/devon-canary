@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v11"
+VERSION = "glassfx-v12"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -4643,3 +4643,247 @@ def rect_collision(active, rects):
     if isinstance(rects, dict) and _v11_dup(list(rects)):
         return {"ok": False, "errors": ["duplicate-ids"]}
     return _v10_rect(active, rects)
+
+# --- glassfx-v12: breaker-v11 incorporation ---
+_v11_label_ok = _label_ok
+_v11b_marquee = marquee_plan
+_v11b_variant = variant_plan
+_v11b_sortable = sortable_plan
+_v11b_rect = rect_collision
+_v11b_action = glassfx_action
+_V12_VOCAB = _V11_VOCAB | set("""
+garden tours budget planning private lesson booking credential
+managers comparison recovery plan nonprofit boards seedlings
+catalog security answer questions wifi sharing product activation
+help invite party promo sale discount coupon savings handshake
+club lesson lessons bookings budgets comparisons answers
+""".split())
+_V12_FOREIGN = ['tilgangskode', 'pääsykoodi', 'käyttökoodi', 'tunnussana', 'slaptas kodas', 'piekļuves kods', 'kodeordet', 'nøgleord', 'sikkerhedskode', 'hemligt ord', 'lösenkod', 'åtkomstkod', 'säkerhetskod', 'tilgangsnøkkel', 'pääsyavain', 'turvakoodi', 'prieigos raktas', 'drošības kods', 'wachtwoordzin', 'beveiligingscode', 'sleutelwoord', 'aanmeldcode', 'inlogcode', 'Zugangswort', 'Sicherheitscode', 'Geheimcode', 'Schlüsselwort', 'Anmeldecode', 'Zugangsschlüssel', "code d'accès", "clé d'accès", 'code de sécurité', 'clave de acceso', 'código de acceso', 'código de seguridad', 'senha de acesso', 'código de segurança', "parola d'accesso", "codice d'accesso", 'hasło dostępu', 'klucz dostępu', 'přístupové heslo', 'bezpečnostní kód', 'hozzáférési kód', 'biztonsági kód', 'cod de acces', 'cheie de acces', 'kod za pristup', 'lozinka za pristup', 'код доступа', 'пароль доступа', 'секретный код', 'ключ доступа', 'код доступу', 'секретний код', 'код за достъп', 'κωδικός πρόσβασης', 'μυστικός κωδικός', 'erişim kodu', 'güvenlik kodu', 'gizli şifre', 'anahtar kelime', 'kod akses', 'kata rahsia', 'kode akses', 'kata rahasia', 'mã truy cập', 'mã bí mật', 'รหัสเข้าถึง', 'คำลับ', '접근 코드', '비밀 단어', '보안 코드', 'アクセスコード', '秘密の言葉', '访问密码', '秘密词语', '安全代码', '访问密钥', '存取密碼', '秘密詞', '登入密碼', 'رمز الدخول', 'رمز سري', 'مفتاح الدخول', 'קוד גישה', 'סיסמת גישה', 'מילה סודית', 'प्रवेश कोड', 'सुरक्षा कोड', 'প্রবেশ কোড', 'அணுகல் குறியீடு', 'ప్రవేశ కోడ్', 'ಪ್ರವೇಶ ಕೋಡ್', 'പ്രവേശന കോഡ്', 'ਪਹੁੰਚ ਕੋਡ', 'ପ୍ରବେଶ କୋଡ୍', 'ප්\u200dරවේශ කේතය', 'ລະຫັດເຂົ້າເຖິງ', 'ពាក្យសម្ងាត់ចូល', 'ဝင်ရောက်ကုဒ်', 'የመግቢያ ኮድ', 'رمز رسائی', 'کد دسترسی', 'մուտքի կոդ', 'წვდომის კოდი', 'giriş kodu', 'кіру коды', 'кирүү коду', 'kirish kodi', 'нэвтрэх код', 'siri ya kuingia', 'kodi ya usalama', 'igama lokungena', 'oro igbaniwọle', 'okwu mbanye', 'kalmar shiga']
+_V12_POSSESSIVE = {"my", "is", "s", "the", "a", "an"}
+_V12_SUFFIXES = ("tilgangskode", "kodeordet", "sikkerhedskode",
+                 "nøgleord", "koodi", "kodas", "kods", "nøkkel",
+                 "avain", "raktas", "zugangswort", "schlüsselwort",
+                 "zugangsschlüssel", "sleutelwoord", "tunnussana")
+_V12_NUMWORDS = {"one", "two", "three", "four", "five", "six",
+                 "seven", "eight", "nine", "ten", "eleven", "twelve",
+                 "thirteen", "fourteen", "fifteen", "sixteen",
+                 "seventeen", "eighteen", "nineteen", "twenty"}
+
+
+def _v12_squash(t):
+    return "".join(c for c in t.lower() if c.isalnum())
+
+
+def _v12_decoded(s):
+    import base64 as _b64
+    import codecs as _codecs
+    out = []
+    toks = s.split()
+    # b64 spaced in 4-char chunks (joined), value tail allowed
+    chunks = [t for t in toks if re.fullmatch(r"[A-Za-z0-9+/]{2,4}={0,2}", t)]
+    if len(chunks) >= 2:
+        joined = "".join(chunks)
+        try:
+            out.append(_b64.b64decode(
+                joined + "=" * (-len(joined) % 4)).decode("utf-8", "ignore"))
+        except Exception:
+            pass
+    for t in toks:
+        core = t.strip(".,;:\"'()[]{}")
+        if len(core) >= 5:
+            # base32hex (alphabet 0-9A-V -> A-Z2-7)
+            if re.fullmatch(r"[0-9A-V]+", core):
+                tr = core.translate(str.maketrans(
+                    "0123456789ABCDEFGHIJKLMNOPQRSTUV",
+                    "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"))
+                try:
+                    out.append(_b64.b32decode(
+                        tr + "=" * (-len(tr) % 8)).decode("utf-8", "ignore"))
+                except Exception:
+                    pass
+            # base85 / ascii85
+            for fn in (_b64.b85decode, _b64.a85decode):
+                try:
+                    raw = core.encode()
+                    if fn is _b64.a85decode and len(raw) % 5:
+                        raw = raw + b"u" * (5 - len(raw) % 5)
+                    dec = fn(raw).decode("utf-8", "ignore")
+                    dec = "".join(c if 32 <= ord(c) <= 126 else " "
+                                  for c in dec)
+                    if dec.strip():
+                        out.append(dec)
+                except Exception:
+                    pass
+            # base64url nopad
+            if re.fullmatch(r"[A-Za-z0-9_-]+", core) and (
+                    "-" in core or "_" in core or len(core) % 4 != 1):
+                try:
+                    out.append(_b64.urlsafe_b64decode(
+                        core + "=" * (-len(core) % 4)).decode(
+                        "utf-8", "ignore"))
+                except Exception:
+                    pass
+        # atbash / rot13 / reversed per alpha token
+        if re.fullmatch(r"[A-Za-z]{4,}", core):
+            out.append("".join(chr(219 - ord(c.lower())) for c in core))
+            out.append(_codecs.encode(core, "rot_13"))
+            out.append(core[::-1])
+    # reversed whole (api key -> yek ipa; token-set stem check below)
+    out.append(s[::-1])
+    # binary byte groups
+    bits = [t for t in toks if re.fullmatch(r"[01]{8}", t)]
+    if len(bits) >= 4:
+        out.append("".join(chr(int(b, 2)) for b in bits))
+    # octal escapes \ooo
+    esc = re.findall(r"\\([0-7]{3})", s)
+    if len(esc) >= 4:
+        out.append("".join(chr(int(x, 8)) for x in esc
+                           if int(x, 8) < 0x110000))
+    # hex bytes dash-separated
+    for run in re.findall(r"(?:[0-9a-fA-F]{2}-){4,}[0-9a-fA-F]{2}", s):
+        try:
+            out.append(bytes(int(x, 16) for x in run.split("-")).decode(
+                "utf-8", "ignore"))
+        except Exception:
+            pass
+    # morse slash-separated
+    parts = [p for p in re.split(r"[\s/]+", s.strip())
+             if re.fullmatch(r"[.\-]+", p)]
+    if len(parts) >= 4 and "/" in s:
+        out.append("".join(_V9_MORSE.get(p, " ") for p in parts))
+    return out
+
+
+def _v12_stem_hit(text):
+    low = text.lower()
+    if any(st in low for st in _V9_STEMS):
+        return True
+    words = set(re.findall(r"[a-z]+", low))
+    # reversed multiword stems: "key api" / "phrase seed" etc.
+    return bool({"api", "key"} <= words or {"seed", "phrase"} <= words
+                or {"private", "key"} <= words)
+
+
+def _label_ok(label, max_len=1000):
+    if not isinstance(label, str):
+        return _v11_label_ok(label, max_len)
+    s = label.strip()
+    if not s or len(label) > max_len:
+        return _v11_label_ok(label, max_len)
+    low = s.lower()
+    toks = _v8_tokens(s)
+    _nw = re.findall(r"[a-z]+", low)
+    if len(_nw) >= 9 and all(w in _V12_NUMWORDS for w in _nw):
+        return False, "secret-shaped-label"
+    # legit prose expansion v12 (before stem/foreign refusal)
+    if toks and all(w in _V12_VOCAB for w in toks) and \
+            not ({"monday", "tuesday", "wednesday", "thursday",
+                  "friday", "saturday", "sunday"} & set(toks) and
+                 {"password", "passphrase", "secret", "token", "api",
+                  "key", "code", "rotation"} & set(toks)) and \
+            ":" not in s and not re.search(r"[@=]|://|\d", s) and \
+            not any(0xE0000 <= ord(c) <= 0xE007F for c in s):
+        return True, ""
+    # bare shapes v12: phone / IPv4 / symbol-mixed token / NHS-style
+    if re.fullmatch(r"\d{3}-\d{4}-\d{4}", s) or \
+            re.fullmatch(r"(?:\d{1,3}\.){3}\d{1,3}", s) or \
+            re.search(r"(?i)\b(?:nhs|sin|aadhaar|national insurance)"
+                      r"\s*(?:number|no\.?)?\s*[:#]?\s*\d[\d ]{6,}\d", s):
+        return False, "bare-token-shaped-label"
+    if " " not in s and len(s) >= 10 and \
+            re.search(r"[A-Za-z]", s) and re.search(r"\d", s) and \
+            re.search(r"[^A-Za-z0-9]", s) and \
+            sum(c.isupper() for c in s) >= 1 and \
+            sum(c.islower() for c in s) >= 2:
+        return False, "bare-token-shaped-label"
+    # number-word mnemonic sequence
+    words = re.findall(r"[a-z]+", low)
+    if len(words) >= 9 and all(w in _V12_NUMWORDS for w in words):
+        return False, "secret-shaped-label"
+    # foreign access/security-code labels round 10
+    norm = low.replace("_", " ")
+    squashed = _v12_squash(s)
+    for ph in _V12_FOREIGN:
+        ph_low = ph.lower()
+        if ph_low in norm:
+            rest = norm.replace(ph_low, " ", 1)
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V12_VOCAB
+                     and w not in _V12_POSSESSIVE]
+            if extra or re.search(r"\d", rest):
+                return False, "secret-shaped-label"
+        ph_sq = _v12_squash(ph)
+        if ph_sq and ph_sq in squashed and len(squashed) > len(ph_sq):
+            tail = squashed.split(ph_sq, 1)[1]
+            head = squashed.split(ph_sq, 1)[0]
+            if re.search(r"\d", tail) or \
+                    (tail and tail not in _V12_VOCAB and head in ("", "my")):
+                return False, "secret-shaped-label"
+    for suf in _V12_SUFFIXES:
+        if suf in squashed and len(squashed) > len(suf) and \
+                re.search(r"\d", squashed.split(suf, 1)[1]):
+            return False, "secret-shaped-label"
+    # encoded stems v12
+    for cand in _v12_decoded(s):
+        if cand and cand.lower() != low and _v12_stem_hit(cand):
+            return False, "secret-shaped-label"
+    return _v11_label_ok(label, max_len)
+
+
+def _v12_dup(vals):
+    norms = []
+    for v in vals:
+        if isinstance(v, str):
+            y = "".join(_V11_CIRCLED.get(c, c) for c in v)
+            y = re.sub(r"[-_.]+", "-", y.strip().lower())
+            norms.append(_v9_norm_id(y))
+    return len(set(norms)) != len(norms)
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and _v12_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-items"]}
+    return _v11b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and _v12_dup(list(states)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    return _v11b_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v12_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v11b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v12_dup(list(rects)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v11b_rect(active, rects)
+
+
+def glassfx_action(action, payload=None):
+    if isinstance(action, str) and action.strip().lower() == "bezier" \
+            and isinstance(payload, dict):
+        import math as _math
+        for k in ("x1", "y1", "x2", "y2", "x"):
+            if k in payload:
+                v = payload[k]
+                if isinstance(v, bool) or \
+                        not isinstance(v, (int, float)) or \
+                        not _math.isfinite(v):
+                    return {"ok": False, "errors": ["bad-bezier-point"]}
+        pts = payload.get("points")
+        if pts is not None and (not isinstance(pts, (list, tuple))
+                                or len(pts) != 4 or any(
+                                    isinstance(v, bool) or
+                                    not isinstance(v, (int, float)) or
+                                    not _math.isfinite(v) for v in pts)):
+            return {"ok": False, "errors": ["bad-bezier-point"]}
+    return _v11b_action(action, payload)
