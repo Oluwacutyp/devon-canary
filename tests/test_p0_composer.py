@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v12-mergecompose-holdskip-savebackguard"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v13-claimcompose-insttab-sigpayload"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -79,7 +79,7 @@ class ComposerStatic(unittest.TestCase):
         # typed stamp consumed only by composer sends, persists across reload
         self.assertIn("qMarkSent(msg,!text)", send)
         self.assertIn("devon-draft-typed", SRC)
-        self.assertIn("if(fromComposer&&_typedOwn&&_typedVal===msg)", SRC)
+        self.assertIn("if(fromComposer&&_typedVal===msg)", SRC)
         # fresh duplicate + full queue keeps draft
         self.assertIn("Queue full (\"+QUEUE_CAP+\"/\"+QUEUE_CAP+\") — your fresh draft is kept", send)
         # offline refill never eaten by settle clear
@@ -147,7 +147,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedDropVal(_sv)", SRC)
         self.assertIn("_tsGt(_lastA,_lastB)", SRC)
         self.assertIn('sessionStorage.getItem("devon-tab")', SRC)
-        self.assertIn("_typedOwn=_te[_te.length-1].tab===_tabId", SRC)
+        self.assertIn("_typedOwn=_typedTab===_tabId", SRC)
         self.assertIn("function _typedProtectedOther(msg,stored)", SRC)
         self.assertIn('out.get("busy")', SRC)
         self.assertIn("_prevLast", send)
@@ -162,7 +162,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v12-mergecompose", SRC)
+        self.assertIn("v13-claimcompose", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
+        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
+        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,7 +200,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
+        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
@@ -209,7 +209,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
+        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,13 +220,23 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v12-mergecompose-holdskip-savebackguard", SRC)
+        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
         self.assertIn("too many queued ops in one batch", SRC)
         self.assertIn("_offline_seen_mem", SRC)
         self.assertIn("must not contain whitespace", SRC)
+
+
+    def test_composer13_breaker_wiring(self):
+        self.assertIn("_instId", SRC)
+        self.assertIn("_compose", SRC)
+        self.assertIn("devon-send-queue-flags", SRC)
+        self.assertIn("_tombFix", SRC)
+        self.assertIn("revived", SRC)
+        self.assertIn("_sig_src", SRC)
+        self.assertIn("could not load home", SRC)
 
 
 class ComposerHarness(unittest.TestCase):
