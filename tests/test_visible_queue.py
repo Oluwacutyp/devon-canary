@@ -40,3 +40,10 @@ def test_stop_current_aborts_request():
 
 def test_toast_top_not_covering_composer_buttons():
     assert "#toast{top:calc(72px + env(safe-area-inset-top));bottom:auto}" in app.HTML
+
+def test_queue_edit_claimed_guard_and_stop_offline():
+    edit = app.HTML.split("function _queueEditSave")[1].split("function stopCurrent")[0]
+    assert "sendQueue[i].claim" in edit
+    assert "already running" in edit
+    assert "nothing was queued offline" in app.HTML
+    assert "_stopRequested?null:await queueOp" in app.HTML

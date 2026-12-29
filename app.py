@@ -2495,7 +2495,7 @@ _GREET_RE = re.compile(
     r"yo[, ]+what['\u2019]?s\s+up(?:\s+devon)?|what['\u2019]?s\s+(?:up|good)\s+today|"
     r"good\s+day\s+(?:everyone|all|team)|how\s+do\s+you\s+do|"
     r"hola\s+amigo|bonjour(?:\s+devon)?|hey\s+devon[, ]+good\s+(?:morning|afternoon|evening)|hello\s+devon[, ]+how['\u2019]?s\s+your\s+day\s+going|yo\s+devon[, ]+what['\u2019]?s\s+good|how\s+(?:you|ya)\s+doing(?:\s+devon)?|how['\u2019]?s\s+it\s+hanging(?:\s+devon)?|top\s+of\s+the\s+morning(?:\s+devon)?|(?:greetings\s+and\s+)?salutations(?:\s+devon)?|howdy\s+partner|hello\s+hello\s+devon|hi\s+hi\s+devon|hey\s+hey\s+devon|yo\s+yo(?:\s+devon)?|sup\s+sup(?:\s+devon)?|what['\u2019]?s\s+cracking(?:\s+devon)?|how['\u2019]?s\s+tricks(?:\s+devon)?|how\s+are\s+(?:ya|y['\u2019]?all)(?:\s+devon)?|how['\u2019]?s\s+everyone|how\s+is\s+everyone|how['\u2019]?s\s+your\s+(?:morning|afternoon|evening)\s+going|hope\s+you['\u2019]?re\s+doing\s+(?:okay|ok|well)|hope\s+all\s+is\s+well|(?:pleased|nice)\s+to\s+meet\s+you(?:\s+devon)?|long\s+time\s+no\s+see\s+devon|good\s+to\s+see\s+you\s+again(?:\s+devon)?|hello\s+again\s+devon|hey\s+again(?:\s+devon)?|welcome\s+back(?:\s+devon)?|devon[, ]+(?:hello|hi|hey|good\s+(?:morning|afternoon|evening))|what['\u2019]?s\s+going\s+on(?:\s+devon)?|whats\s+going\s+on(?:\s+devon)?|what['\u2019]?s\s+happening\s+with\s+you|how\s+is\s+life|how\s+was\s+your\s+day|how['\u2019]?s\s+everything\s+going|how\s+are\s+things\s+going|what['\u2019]?s\s+(?:poppin|popping|shaking|cookin|cooking)(?:\s+devon)?|long\s+time|been\s+a\s+while|missed\s+you|miss\s+you\s+devon|gday\s+devon|(?:aloha|ciao|namaste|salaam|shalom|konnichiwa|annyeong|ni\s+hao|ola|hallo|hej|salut|privet|merhaba|jambo|habari|sawubona|bawo\s+ni|ndewo|sannu)(?:\s+devon)?|how['\u2019]?s\s+your\s+day\s+going\s+devon|(?:hi|hello|hey)[, ]+(?:how\s+is\s+your\s+day\s+going|how['\u2019]?s\s+life|what['\u2019]?s\s+up\s+devon|everybody)|hey\s+everybody[, ]+how\s+are\s+you|hey\s+folks[, ]+how\s+is\s+it\s+going|hello\s+devon[, ]+how\s+is\s+your\s+day|good\s+morning[, ]+how\s+are\s+you\s+devon|hello\s+again\s+everyone|hello\s+everybody|hi\s+everybody|afternoon|evening|hello\s+devon[, ]+good\s+(?:morning|afternoon|evening)|how['\u2019]?s\s+it\s+going\s+today\s+devon|what['\u2019]?s\s+up\s+devon\s+today|hello\s+hello\s+hello|good\s+morning\s+good\s+morning|he+y+(?:\s+devon)?|hi+i+(?:\s+devon)?|hello+o+(?:\s+devon)?|heyya(?:\s+devon)?|hey\s+hey\s+hey(?:\s+devon)?|how\s+far(?:\s+devon)?|wetin\s+dey(?:\s+devon)?|bawo(?:\s+ni)?(?:\s+devon)?|(?:e\s+)?kaabo(?:\s+devon)?|welcome(?:\s+devon)?|been\s+a\s+minute(?:\s+devon)?|it['\u2019]?s\s+been\s+a\s+while(?:\s+devon)?|\U0001f44b+(?:\s+(?:devon|there|everyone|all|team|folks))?|heyoo|yoo+(?:\s+devon)?|(?:molo|dumela|ndaa|mhoro|makadii|bula|talofa|kia\s+ora|malo|fakaalofa|ia\s+orana|mauri|kam\s+na\s+mauri|alo|oi|ei|epa|upa|ahoy|wagwan|whagwan|wha\s+gwan|wassup|waddup)(?:\s+devon)?|hi\s+hi\s+hi|hello\s+hello\s+hello\s+hello|(?:hi|hey|howdy)\s+y[\'\u2019]?all|well\s+(?:hello|hi|hey)|oh\s+(?:hi|hey|hello)|yo\s+yo\s+yo|what\s+up(?:\s+devon)?|safe(?:\s+devon)?|bless\s+up|big\s+up|shout\s?out|peace\s+devon|alo\s+alo|bless|respect|(?:hi|hey|yo|sup|hello)\s+bro|how\s+far\s+bro|wetin\s+dey\s+bro|gm(?:\s+devon)?|salaam\s+alaikum|assalamu\s+alaikum|ohayo(?:\s+gozaimasu)?|xin\s+chao|hello\s+sir|hey\s+boss|hello\s+boss|how['\u2019]re\s+you\s+doing)"
-    r"|(?:thanks|thank\s+you|cheers|thank\s+you\s+so\s+much|thanks\s+a\s+lot|many\s+thanks|thanks\s+so\s+much|appreciate\s+it|appreciate\s+you|much\s+appreciated|appreciated)(?:\s+devon)?(?:\s+please)?|(?:hi|hello|hey|good\s+morning)[, ]+thanks(?:\s+devon)?|how['\u2019]?s\s+your\s+day\s+devon|yo\s+devon[, ]+what['\u2019]?s\s+up" + r"[.!?\s\u2026\u2600-\u27bf\ufe0f\U0001f300-\U0001faff]*")
+    r"|(?:thanks|thank\s+you|cheers|thank\s+you\s+so\s+much|thanks\s+a\s+lot|many\s+thanks|thanks\s+so\s+much|appreciate\s+it|appreciate\s+you|much\s+appreciated|appreciated)(?:\s+devon)?(?:\s+please)?|(?:hi|hello|hey|good\s+morning)[, ]+thanks(?:\s+devon)?|how['\u2019]?s\s+your\s+day\s+devon|yo\s+devon[, ]+what['\u2019]?s\s+up|good\s+night\s+devon|(?:hi|hello|hey)(?:\s+there)?[, ]+how\s+are\s+you[.!?]*|good\s+(?:morning|afternoon|evening)[, ]+how['\u2019]?s\s+it\s+going[.!?]*|(?:hi|hello|hey|good\s+(?:morning|afternoon|evening))(?:\s+devon)?[.!?\s\u2026\u2600-\u27bf\ufe0f\U0001f300-\U0001faff]+" + r"[.!?\s\u2026\u2600-\u27bf\ufe0f\U0001f300-\U0001faff]*")
 _TZ_ABBREV = {"pst":-480,"pdt":-420,"est":-300,"edt":-240,"cdt":-300,
  "mst":-420,"mdt":-360,"akst":-540,"akdt":-480,"hast":-600,"hst":-600,
  "bst":60,"cet":60,"cest":120,"eet":120,"eest":180,"adt":-180,
@@ -3227,7 +3227,16 @@ def _valid_tz(tz):
         _k=" ".join(tz.strip().lower().replace(","," ").split())
         if _k.replace(" ","_") in ("antarctica/south_pole","south_pole"): return "Pacific/Auckland"
         if _k in _QUALIFIED_SPACE: return _QUALIFIED_SPACE[_k]
+        _cm=re.fullmatch(r"(.+?) (africa|asia|europe|oceania|america)",_k)
+        if _cm:
+            _bz=_QUALIFIED_SPACE.get(_cm.group(1).replace(","," ").strip()) or _valid_tz_v14(_cm.group(1))
+            if _bz: return _bz if _bz.lower().startswith(_cm.group(2)+"/") else ""
         _m15=re.fullmatch(r"(.+?) ([a-z]{2})",_k)
+        _SN={"nc":"north carolina","ms":"mississippi","or":"oregon","ny":"new york","ca":"california","tx":"texas","wa":"washington","il":"illinois","oh":"ohio","pa":"pennsylvania","va":"virginia","ga":"georgia","mi":"michigan","ma":"massachusetts","mo":"missouri","ks":"kansas","ne":"nebraska","ky":"kentucky","in":"indiana","tn":"tennessee","al":"alabama","sc":"south carolina","ok":"oklahoma","ar":"arkansas","la":"louisiana","wi":"wisconsin","mn":"minnesota","ia":"iowa","co":"colorado","az":"arizona","ut":"utah","nv":"nevada","id":"idaho","mt":"montana","wy":"wyoming","nm":"new mexico","nd":"north dakota","sd":"south dakota","me":"maine","nh":"new hampshire","vt":"vermont","ri":"rhode island","ct":"connecticut","nj":"new jersey","de":"delaware","md":"maryland","wv":"west virginia","fl":"florida","ak":"alaska","hi":"hawaii"}
+        if _m15 and _m15.group(2) in _SN and (_m15.group(1)+" "+_SN[_m15.group(2)]) in _QUALIFIED_SPACE:
+            return _QUALIFIED_SPACE[_m15.group(1)+" "+_SN[_m15.group(2)]]
+        if _m15 and _m15.group(2) in _SN and _m15.group(1) in _AMBIG_PLACES:
+            return ""
         if _m15 and (_m15.group(2) in _STATE_Q or _m15.group(2) in _CODE_Q) and (_m15.group(1) in _AMBIG_PLACES or _m15.group(1) in _QUALIFIED_SPACE):
             return ""
     return _valid_tz_v14(tz)
@@ -3386,7 +3395,7 @@ def _valid_tz(tz):
         for _c16 in sorted(_TIME_CITIES, key=len, reverse=True):
             if _k.startswith(_c16+" "):
                 _r16=_k[len(_c16)+1:]
-                if _r16 in _QUAL16 and _r16 not in _HOME_Q.get(_c16,()) and _k not in _QUALIFIED_SPACE:
+                if _r16 in _QUAL16 and _r16 not in _HOME_Q.get(_c16,()) and _k not in _QUALIFIED_SPACE and not any((_r16==_ct or _r16.endswith(" "+_ct)) and _TIME_CITIES[_c16].lower().startswith(_ct+"/") for _ct in ("africa","asia","europe","oceania","america")):
                     return ""
                 break
         return _valid_tz_v15(_k)
@@ -3411,6 +3420,17 @@ def _time_reply(me, tz, low, _depth=0):
     _low = re.sub(r"^(?:sup|howdy|hey|hi|hello)[, ]+(?=what time|time )", "", _low)
     _low = re.sub(r"[🌀-🫿☀-➿️]", " ", _low)
     _low = re.sub(r"\s+", " ", _low).strip(" ,;")
+    _cm=re.fullmatch(r"time in (.+?)[, ]+(africa|asia|europe|oceania|america)",_low)
+    if _cm and _cm.group(1) not in ("west","central","east","south","north","georgia") and not _cm.group(1).endswith((" north"," south")) and ("," in _cm.group(1) or _cm.group(1) in _TIME_CITIES or (_cm.group(1).split()[0] in _TIME_CITIES and len(_cm.group(1).split())>=2)):
+        _bz=_valid_tz(_cm.group(1))
+        if _bz and not _bz.lower().startswith(_cm.group(2)+"/"):
+            loc, tzn = _local_now(me, tz)
+            return (f"I don't recognise '{_cm.group(1)}, {_cm.group(2)}' as a place/timezone — "
+                    f"your time is {loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.")
+        if _bz: _low="time in "+_cm.group(1)
+    _low = re.sub(r"^(time in .+?, (?:england|scotland|wales)), uk$", r"\1", _low)
+    _low = re.sub(r"^(time in [a-z ]+?), north america$", r"\1", _low)
+    _low = re.sub(r"^(?:the time)[.!?]*$", "time", _low)
     _low = re.sub(r"^(?:what time is it|what is the time|whats the time|what's the time)(?: please| now| today| right now)?[.!?]*$", "time", _low)
     _low = re.sub(r"^(?:my time|please time|time now|now time|time right now|right now)[.!?]*$", "time", _low)
     _low = re.sub(r"^(?:what time is it|wat time is it|wht time is it)(?: devon)?[.!?]*$", "time", _low)
@@ -3567,9 +3587,15 @@ def _time_reply(me, tz, low, _depth=0):
     m = re.search(r"\b(?:in|at|for)\s+([a-z+\-][a-z0-9 /_+\-.,':&;|]{0,290}?)\s*[.!?]*$", _low)
     if m:
         place = m.group(1).strip()
+        _sq0=re.fullmatch(r"(.+?)(?:, | )([a-z]{2})",place)
+        _SN0={"nc":"north carolina","ms":"mississippi","or":"oregon","ny":"new york","ca":"california","tx":"texas","wa":"washington","il":"illinois","oh":"ohio","pa":"pennsylvania","va":"virginia","ga":"georgia","mi":"michigan","ma":"massachusetts","mo":"missouri","ks":"kansas"}
+        if _sq0 and _sq0.group(2) in _SN0 and (_sq0.group(1)+" "+_SN0[_sq0.group(2)]) in _QUALIFIED_SPACE:
+            from zoneinfo import ZoneInfo
+            _w=_QUALIFIED_SPACE[_sq0.group(1)+" "+_SN0[_sq0.group(2)]]; loc=_now().astimezone(ZoneInfo(_w))
+            return f"{loc.strftime('%A %d %B %Y, %H:%M')} {_w}."
         _pk = " ".join(place.replace(","," ").split())
         _pm = re.fullmatch(r"(.+?) ([a-z]{2})", _pk)
-        if _pk not in _QUALIFIED_SPACE and _pk not in _TIME_CITIES and _pm and (_pm.group(2) in _STATE_Q or _pm.group(2) in _CODE_Q) and (_pm.group(1) in _AMBIG_PLACES or _pm.group(1) in _QUALIFIED_SPACE):
+        if _pk not in _QUALIFIED_SPACE and _pk not in _TIME_CITIES and _pm and (_pm.group(2) in _STATE_Q or _pm.group(2) in _CODE_Q) and (_pm.group(1) in _AMBIG_PLACES or _pm.group(1) in _QUALIFIED_SPACE) and not (_pm.group(2) in _STATE_Q and _pm.group(1) in _AMBIG_PLACES and any(_q.startswith(_pm.group(1)+" ") for _q in _QUALIFIED_SPACE)):
             loc, tzn = _local_now(me, tz)
             return (f"I don't recognise '{place}' as a place/timezone — "
                     f"your time is {loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.")
@@ -3671,6 +3697,10 @@ def _time_reply(me, tz, low, _depth=0):
                 if _pair in _QUALIFIED_SPACE:
                     from zoneinfo import ZoneInfo
                     _w = _QUALIFIED_SPACE[_pair]; loc = _now().astimezone(ZoneInfo(_w))
+                    return f"{loc.strftime('%A %d %B %Y, %H:%M')} {_w}."
+                if len(_ct)==2 and _ct in _STATE_Q and _ch in _AMBIG_PLACES and any(_q.startswith(_ch+" ") for _q in _QUALIFIED_SPACE):
+                    from zoneinfo import ZoneInfo
+                    _w = _STATE_Q[_ct]; loc = _now().astimezone(ZoneInfo(_w))
                     return f"{loc.strftime('%A %d %B %Y, %H:%M')} {_w}."
                 if _ct in _HOME_Q.get(_ch, ()):
                     place = _ch
@@ -3840,7 +3870,7 @@ def _time_reply(me, tz, low, _depth=0):
             _delta = datetime.timedelta(minutes=_sign * (
                 int(_off.group(2)) * 60 + int(_off.group(3) or 0)))
             loc = _now().astimezone(datetime.timezone(_delta))
-            return f"{loc.strftime('%A %d %B %Y, %H:%M')} UTC{place.upper().replace('UTC','').replace('GMT','').strip()}."
+            return f"{loc.strftime('%A %d %B %Y, %H:%M')} {('GMT' if place.startswith('gmt') else 'UTC')}{place.upper().replace('UTC','').replace('GMT','').strip()}."
         if place.replace("-"," ") in _TIME_CITIES:
             place = place.replace("-"," ")
         for _tq in (" uk"," united kingdom"," africa"," asia"," europe"," oceania"," north america"," south america"):
@@ -3970,6 +4000,8 @@ class _TimeRoute:
                 return self.fullmatch(_stripped)
             return None
         x = re.sub(r"\s+", " ", low.strip().lower()).strip(" .!?")
+        if x in ("time check","what time is it in my timezone","time in my timezone"): return m
+        if x in ("give me time","please time","what is my timezone"): return None
         if x in ("morning time","evening time","afternoon time","night time","good morning time","hi time","hello time","hey time"): return None
         if re.fullmatch(r"time in [a-z][a-z ]{1,40}? (?:weather|news|hotels|flights)", x): return None
         x = re.sub(r"^(?:thanks|thank you|cheers)[, ]+(?=.+ time$)", "", x)
@@ -3985,7 +4017,10 @@ class _TimeRoute:
         x = re.sub(r"^([a-z][a-z ]{1,40}?) time (?:pls|plz|please)$", r"time in \1", x)
         if x.startswith(("time difference","difference between","how many hours")): return None
         if re.fullmatch(r"(?:time now|right now|time check|timezone|time zone|what is (?:the )?time|what time do you have|(?:wht|wat) time is it) (?:in|at) .+", x): return m
-        if re.fullmatch(r"(?:what time is it devon|wat time is it|wht time is it|do you know what time it is (?:in|at) .+|check time (?:in|at) .+|local (?:current )?time (?:in|at) .+|(?:please )?(?:tell me|give me|can you tell me|could you tell me) the time(?: please)?|now .+|right now .+|.+ now|.+ time please devon|.+ local time(?: please)?|show .+ time|give (?:me )?time .+|local current time .+|time in .+ local)", x): return m
+        if x=="the time": return m
+        _nm=re.fullmatch(r"(?:now|right now) (?:in|at) (.+)", x)
+        if _nm: return m if self._known(_nm.group(1)) else None
+        if re.fullmatch(r"(?:what time is it devon|wat time is it|wht time is it|do you know what time it is (?:in|at) .+|check time (?:in|at) .+|local (?:current )?time (?:in|at) .+|(?:please )?(?:tell me|give me|can you tell me|could you tell me) the time(?: please)?|.+ now|.+ time please devon|.+ local time(?: please)?|show .+ time|give (?:me )?time .+|local current time .+|time in .+ local)", x): return m
         if re.fullmatch(r"time check [a-z][a-z ]{1,40}?", x): return m if self._known(x[11:]) else None
         if re.fullmatch(r"in .+? what time is it", x): return m
         if re.fullmatch(r"what time is (?!it(?: |$))[a-z][a-z ]{1,40}?", x): return m if self._known(x[13:]) else None
@@ -33285,6 +33320,8 @@ function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)r
  const msg=inp.value.trim().normalize("NFC");
  if(!msg){toast("Queued message can't be empty — cancel it with ✕ instead.");return}
  _queueMerge();const i=_queueFind(id);if(i<0){_queueEditing="";_queuePaint();return}
+ if(sendQueue[i].claim&&Date.now()-(sendQueue[i].claimT||0)<=100000){
+  toast("That one is already running — use Stop.");return}
  sendQueue[i].msg=msg;_queueEditing="";_queueSave();_queuePaint();
  toast("Queued message updated ("+sendQueue.length+"/"+QUEUE_CAP+" waiting).")}
 function stopCurrent(){if(!inflight)return;_stopRequested=true;
@@ -33508,8 +33545,9 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0;if(text&&typeof 
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
  add(msg,"you");
  if(!navigator.onLine){try{const local=await offlineBrain(msg);
-  if(local)add(local,"devon");
-  else{const _qo=await queueOp({kind:"chat",text:msg,chat_id:_qChat||activeChat}).catch(()=>null);
+  if(_stopRequested)add("Stopped. That request was cancelled here — nothing was queued offline.","devon");
+  else if(local)add(local,"devon");
+  else{const _qo=_stopRequested?null:await queueOp({kind:"chat",text:msg,chat_id:_qChat||activeChat}).catch(()=>null);
    if(_qo)add("Offline — this needs my full brain, so it's queued. It runs automatically on reconnect and I'll notify you.","devon");
    else{if(_refillComposer(msg)){
      add("Offline — queueing failed, so your message is back in the composer. Tap Send when you're reconnected.","devon")}
