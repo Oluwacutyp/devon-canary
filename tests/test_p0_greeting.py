@@ -736,3 +736,33 @@ class Breaker15(unittest.TestCase):
   self.assertTrue(app._GREET_RE.fullmatch("welcome everyone"))
   for s in ("time in lagos weather","good morning time","hi time"):
    self.assertFalse(app._TIME_RE.fullmatch(s),s)
+
+class Greeting16(unittest.TestCase):
+ def test_greeting16(self):
+  for s,want in (("time in banff","America/Edmonton"),("time in bulawayo","Africa/Harare"),
+                 ("time in sydney nsw","Australia/Sydney"),("time in edmonton ab","America/Edmonton"),
+                 ("time in gaborone botswana","Africa/Gaborone"),("current time please","Africa/Lagos"),
+                 ("time please devon","Africa/Lagos"),("time in washington dc","America/New_York")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("hello!"))
+  self.assertTrue(app._GREET_RE.fullmatch("salam"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("recap please"))
+
+class Breaker16(unittest.TestCase):
+ def test_breaker16(self):
+  for s,want in (("time in prague czech republic","Europe/Prague"),
+                 ("time in austin oklahoma","don't recognise"),
+                 ("time in las vegas california","don't recognise"),
+                 ("time in central america","ambiguous"),
+                 ("time in neumayer station","UTC+03:00"),
+                 ("time in springfield il","America/Chicago"),
+                 ("time in lagos-paris-tokyo","Asia/Tokyo"),
+                 ("show me the time in lagos","Africa/Lagos")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertEqual(app._valid_tz("washington dc"),"America/New_York")
+  self.assertEqual(app._valid_tz("las vegas california"),"")
+  self.assertTrue(app._GREET_RE.fullmatch("good morning!"))
+  for s in ("time in lagos weather please","time in lagos tomorrow","time in lagos restaurants"):
+   self.assertFalse(app._TIME_RE.fullmatch(s),s)
