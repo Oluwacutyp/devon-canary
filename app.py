@@ -196,8 +196,13 @@ def _connector_call(name, fn, retries=1, backoff=0.4):
             # 429, 5xx. Guard refusals (ValueError), 404/422 etc. are
             # caller/shape errors — counting them lets any guest open
             # the circuit for everyone.
+            # 429/413 = a model token pool (TPM/TPD) answered and
+            # refused: the gateway is healthy and the brain ladder
+            # walks to a smaller model. Counting those as connector
+            # ill-health opened the circuit after 3 rungs and blocked
+            # the very fallback that would have succeeded.
             transient = not isinstance(e, ValueError) and (
-                code is None or code in (429, 500, 502, 503, 504))
+                code is None or code in (500, 502, 503, 504))
             if transient:
                 with _connectors_lock:
                     row["failures"] += 1
@@ -1151,6 +1156,99 @@ def _thinking_render(plan_lines, decisions, model_summary,
                               "reply — only the real steps above ran."))
     return "\n".join(lines)[:6000]
 
+# --- Brain model ladder (final2, live 6421ddf) ------------------------
+# Groq free pools are per-model: when openai/gpt-oss-120b's daily
+# token pool (TPD) is exhausted, smaller models still answer on their
+# own pools. Ladder: BYOK keys first (in groq_chat), then Groq models
+# big->small with token-fit per TPM window, then Gemini if an env key
+# exists. A TPD-exhausted model cools down (retry-after honoured) so
+# research repair attempts don't re-burn calls on a dead pool.
+_MODEL_COOLDOWN = {}   # model -> epoch until which it is skipped
+_GROQ_TPM = {"openai/gpt-oss-120b": 8000, "openai/gpt-oss-20b": 8000,
+             "llama-3.3-70b-versatile": 12000,
+             "llama-3.1-8b-instant": 6000}
+def _groq_models():
+    raw = os.environ.get("DEVON_MODEL_LADDER", "")
+    models = [m.strip() for m in raw.split(",") if m.strip()] or [
+        BRAIN_MODEL, "openai/gpt-oss-20b",
+        "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+    out = []
+    for m in models:
+        if m not in out:
+            out.append(m)
+    return out
+def _est_tokens(messages):
+    return sum(len(str(m.get("content") or "")) for m in messages) // 4 + 64
+def _fit_max_tokens(model, messages, max_tokens):
+    window = _GROQ_TPM.get(model, 8000)
+    room = window - 400 - _est_tokens(messages)
+    return max(700, min(int(max_tokens), room)) if room > 700 else 700
+def _groq_post(gw, payload):
+    req = urllib.request.Request(
+        gw + "/openai/v1/chat/completions",
+        data=json.dumps(payload).encode(), method="POST",
+        headers={"Content-Type": "application/json",
+                 "User-Agent": "devon-groq/1.0"})  # gateway attaches auth
+    def _once():
+        with urllib.request.urlopen(req, timeout=45) as r:
+            return json.loads(r.read().decode())
+    return _connector_call("groq", _once, retries=0)
+def _rate_limit_info(e):
+    """(kind, retry_secs) from a Groq 429/413: kind tpd|tpm|other."""
+    body = ""
+    try:
+        body = e.read(4000).decode("utf-8", "replace")
+    except Exception:
+        pass
+    low = body.lower()
+    kind = ("tpd" if ("per day" in low or "tpd" in low)
+            else "tpm" if ("per minute" in low or "tpm" in low)
+            else "other")
+    secs = 0.0
+    m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", low)
+    if m:
+        secs = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60
+                + float(m.group(3)))
+    else:
+        m = re.search(r"try again in (\d+)m", low)
+        if m:
+            secs = int(m.group(1)) * 60
+    return kind, secs
+def _gemini_env_chat(messages, max_tokens):
+    """Gemini rung when GEMINI_API_KEY/GOOGLE_API_KEY is configured on
+    the box (never logged/echoed). Returns reply or raises named."""
+    key = (os.environ.get("GEMINI_API_KEY")
+           or os.environ.get("GOOGLE_API_KEY") or "")
+    if not key:
+        raise RuntimeError("no Gemini env key configured")
+    models = [os.environ.get("DEVON_GEMINI_MODEL") or "gemini-2.5-flash",
+              "gemini-2.5-flash-lite"]
+    errs = []
+    for model in dict.fromkeys(models):
+        status, d = _byok_http(
+            "https://generativelanguage.googleapis.com/v1beta/openai"
+            "/chat/completions",
+            {"Authorization": "Bearer " + key},
+            {"model": model, "max_tokens": int(max_tokens),
+             "messages": messages})
+        if status == 200 and isinstance(d, dict):
+            try:
+                reply = (d["choices"][0]["message"]["content"]
+                         or "").strip()
+            except Exception:
+                reply = ""
+            if reply:
+                _trace_local.last_model = {
+                    "model": model, "effort": "gemini-env",
+                    "usage": {}, "reasoning_summary": ""}
+                return reply
+            errs.append(model + " empty")
+        else:
+            errs.append(f"{model} HTTP {status}")
+            if status not in (413, 429, 404):
+                break
+    raise RuntimeError("gemini env ladder failed: " + ", ".join(errs))
+
 def groq_chat(me, msg, max_tokens=800):
     gw = brain_gateway()
     facts = [_fact_text(f) for f in _fact_list(me)][:20]
@@ -1192,49 +1290,96 @@ def groq_chat(me, msg, max_tokens=800):
                      f"max_tokens={max_tokens}",
                      ms=(time.time() - _t0) * 1000)
         return byok_reply
-    if not gw: raise RuntimeError("groq connector not connected")
-    # Groq free-tier TPM: a big prompt + max_tokens=4200 (research
-    # synthesis) 413/429s deterministically while the same prompt at
-    # 2000 succeeds (live-proven 2026-12-28). Ladder down max_tokens
-    # with a TPM-window sleep instead of failing the whole job.
-    _ladder = [max_tokens]
-    while _ladder[-1] > 1200:
-        _ladder.append(max(1200, _ladder[-1] // 2))
-    d = None
-    for _i, _mt in enumerate(_ladder):
-        payload = {"model": BRAIN_MODEL, "max_tokens": _mt,
-                   "reasoning_effort": _effort, "messages": messages}
-        req = urllib.request.Request(
-            gw + "/openai/v1/chat/completions",
-            data=json.dumps(payload).encode(), method="POST",
-            headers={"Content-Type": "application/json",
-                     "User-Agent": "devon-groq/1.0"})  # gateway attaches auth
-        def _once(req=req):
-            with urllib.request.urlopen(req, timeout=45) as r:
-                return json.loads(r.read().decode())
+    attempts = []
+    if not gw:
         try:
-            d = _connector_call("groq", _once, retries=0)
-            max_tokens = _mt
-            break
-        except urllib.error.HTTPError as e:
-            if e.code not in (413, 429) or _i == len(_ladder) - 1:
+            return _gemini_env_chat(messages, max_tokens)
+        except Exception as e:
+            raise RuntimeError(
+                "groq connector not connected; " + str(e)[:160])
+    # Model ladder, big->small: each Groq model has its own TPM/TPD
+    # pool, so a TPD-exhausted 120b must not fail research synthesis
+    # while gpt-oss-20b / llama pools still answer (live 6421ddf).
+    d = None
+    used_model = ""
+    for model in _groq_models():
+        if _MODEL_COOLDOWN.get(model, 0) > time.time():
+            attempts.append(model + " (TPD cooldown)")
+            continue
+        mt = _fit_max_tokens(model, messages, max_tokens)
+        for shrink in range(2):
+            payload = {"model": model, "max_tokens": mt,
+                       "messages": messages}
+            if model.startswith(("openai/gpt-oss", "qwen/")):
+                payload["reasoning_effort"] = _effort
+            try:
+                d = _groq_post(gw, payload)
+                used_model, max_tokens = model, mt
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 413 and shrink == 0:
+                    mt = max(700, mt // 2)
+                    continue
+                if e.code in (413, 429):
+                    kind, secs = _rate_limit_info(e)
+                    attempts.append(
+                        f"{model} ({e.code} {kind.upper()})")
+                    if kind == "tpd":
+                        _MODEL_COOLDOWN[model] = time.time() + max(
+                            secs, 1800)
+                    elif kind == "tpm" and secs and secs <= 20 \
+                            and shrink == 0:
+                        _time.sleep(secs + 0.5)
+                        mt = max(700, mt // 2)
+                        continue
+                    break
+                if e.code in (400, 404, 422):
+                    # model retired/unknown on this account: next rung
+                    attempts.append(f"{model} (HTTP {e.code})")
+                    break
                 raise
-            _time.sleep(14)
+            except ValueError:
+                raise
+            except Exception as e:
+                attempts.append(f"{model} ({type(e).__name__})")
+                break
+        if d is not None:
+            _msg0 = ((d.get("choices") or [{}])[0].get("message")
+                     or {})
+            if (_msg0.get("content") or "").strip():
+                break
+            attempts.append(model + " (empty reply)")
+            d = None
+    if d is None:
+        try:
+            reply = _gemini_env_chat(messages, max_tokens)
+            _trace_event("model", "gemini env ladder",
+                         "groq ladder exhausted: "
+                         + ", ".join(attempts)[:200],
+                         ms=(time.time() - _t0) * 1000)
+            return reply
+        except Exception as e:
+            attempts.append("gemini (" + str(e)[:80] + ")")
+        raise RuntimeError(
+            "brain ladder exhausted (BYOK, then Groq models, then "
+            "Gemini): " + ", ".join(attempts))
     _msg = d["choices"][0]["message"]
     reply = (_msg.get("content") or "").strip()
     _usage = d.get("usage") or {}
     _reason = str(_msg.get("reasoning") or
                   _msg.get("reasoning_content") or "").strip()
     _trace_local.last_model = {
-        "model": BRAIN_MODEL, "effort": _effort,
+        "model": used_model, "effort": _effort,
         "usage": {k: _usage.get(k) for k in
                   ("prompt_tokens", "completion_tokens", "total_tokens")
                   if _usage.get(k) is not None},
         "reasoning_summary": _reason[:600]}
-    _trace_event("model", f"groq {BRAIN_MODEL}",
+    _trace_event("model", f"groq {used_model}",
                  f"reasoning_effort={_effort}, max_tokens={max_tokens}"
                  + (f", tokens={_usage.get('total_tokens')}"
-                    if _usage.get("total_tokens") else ""),
+                    if _usage.get("total_tokens") else "")
+                 + (("; ladder: " + ", ".join(attempts)[:160])
+                    if attempts else ""),
                  ms=(time.time() - _t0) * 1000)
     if not reply: raise RuntimeError("empty brain reply")
     return reply
@@ -1324,7 +1469,41 @@ def _byok_call(me, prov, messages, max_tokens):
         headers = {"Authorization": "Bearer " + key}
         payload = {"model": model, "max_tokens": max_tokens, "messages": messages}
     if prov == "custom": _public_url_guard(url)
-    status, d = _byok_http(url, headers, payload)
+    # Same-key model ladder: a Groq/Gemini key whose big model's daily
+    # pool is exhausted still answers on smaller models (per-model
+    # pools). Only rate-limit/size refusals walk down; auth/shape
+    # errors fail fast to the next key.
+    _variants = [model]
+    if prov == "groq":
+        _variants += [m for m in ("openai/gpt-oss-20b",
+                                  "llama-3.3-70b-versatile",
+                                  "llama-3.1-8b-instant")
+                      if m != model]
+    elif prov == "gemini" and model != "gemini-2.5-flash-lite":
+        _variants.append("gemini-2.5-flash-lite")
+    status, d = 0, {}
+    for _vm in _variants:
+        if _MODEL_COOLDOWN.get(prov + ":" + _vm, 0) > time.time():
+            status = 429
+            continue
+        payload = dict(payload, model=_vm,
+                       max_tokens=_fit_max_tokens(_vm, messages,
+                                                  max_tokens)
+                       if prov == "groq" else max_tokens)
+        status, d = _byok_http(url, headers, payload)
+        if status == 200:
+            model = _vm
+            break
+        if status in (413, 429):
+            _err = ""
+            try:
+                _err = str(d.get("error", {}).get("message", "")).lower()
+            except Exception:
+                pass
+            if "per day" in _err or "tpd" in _err:
+                _MODEL_COOLDOWN[prov + ":" + _vm] = time.time() + 1800
+            continue
+        break
     if status != 200 or not isinstance(d, dict):
         msg = ""
         try: msg = re.sub(r"[A-Za-z0-9_\-]{8,}\*{3,}[A-Za-z0-9_\-]*",
@@ -16512,9 +16691,13 @@ def _parse_page(url, raw):
         for tag in re.findall(r"(?is)<input[^>]*>", inner):
             name = re.search(r'(?i)name=["\']([^"\']+)["\']', tag)
             typ = re.search(r'(?i)type=["\'](\w+)["\']', tag)
+            val = re.search(r'(?i)value=["\']([^"\']*)["\']', tag)
             if name:
+                _t = (typ.group(1) if typ else "text").lower()
                 fields.append({"name": name.group(1)[:60],
-                               "type": (typ.group(1) if typ else "text").lower()})
+                               "type": _t,
+                               "value": "" if _t == "password" or not val
+                               else val.group(1)[:160]})
         forms.append({"action": urllib.parse.urljoin(
                           url, _html.unescape(action.group(1)) if action else url)[:500],
                       "method": (method.group(1) if method else "get").lower(),
@@ -16533,7 +16716,7 @@ def _parse_page(url, raw):
                        "note": "no JS engine in fetch browser — "
                                "console capture rides the CDP lane; "
                                "structure issues are in audit"}
-    return page
+    return _enrich_page(page, raw)
 def _snapshot_svg(page):
     import html as _html
     esc = lambda s: _html.escape(str(s)[:110])
@@ -16570,6 +16753,16 @@ fields=None, limit=20, depth=2, text="", **kw):
                      "extract", "wait", "download", "cookies", "act",
                      "task", "confirm", "takeover", "resume", "close"}
     _real_ok = _browser_engine() == "cdp-chrome" or kw.get("_allow_local")
+    # DevTools read tools ride the LIVE CDP session when one exists
+    # (final2: they used to read a persisted `last` the CDP lane never
+    # enriched, returning {} live). With no live session they fall
+    # through to the persisted page, rebuilt by _enrich_page.
+    _devtools = ("snapshot", "network", "console", "performance",
+                 "audit", "wait_for", "list_pages", "fill_form")
+    if action in _devtools and _real_ok and \
+            scope in _BROWSER_SESSIONS:
+        return _browser_real(action, session, owner_key, url=url,
+                             form=form, fields=fields, **kw)
     if action in ("status", "provision", "close") or (
             _real_ok and (action in _real_actions or
                           action in ("open", "follow", "submit"))):
@@ -16609,24 +16802,32 @@ fields=None, limit=20, depth=2, text="", **kw):
         if not last:
             raise ValueError("no page open yet (Fix: open a URL first, "
                              "then " + action + ")")
+        last = _enrich_page(dict(last))
         if action == "snapshot":
-            return {"ok": True, "snapshot": last.get("snapshot") or {}}
+            return {"ok": True, "snapshot": last["snapshot"]}
         if action == "network":
-            return {"ok": True,
-                    "network": last.get("network") or []}
+            return {"ok": True, "network": last["network"]}
         if action == "console":
-            return {"ok": True, "console": last.get("console") or {}}
+            return {"ok": True, "console": last["console"]}
         if action == "performance":
-            return {"ok": True,
-                    "performance": last.get("performance") or {}}
+            return {"ok": True, "performance": last["performance"]}
         if action == "audit":
-            return {"ok": True, "audit": last.get("audit") or {}}
+            return {"ok": True, "audit": last["audit"]}
         if action == "wait_for":
             needle = str(text or url or "").strip()
             if not needle:
                 raise ValueError("wait_for needs text (Fix: pass "
                                  "text='the words you expect')")
-            hay = (last.get("title", "") + "\n" + last.get("text", ""))
+            # Input values are page text too: typed/preset field
+            # values never appear in innerText (final2 wait_for).
+            hay = "\n".join([
+                last.get("title", ""), last.get("text", ""),
+                " ".join(last.get("headings") or []),
+                " ".join(l.get("text", "")
+                         for l in last.get("links") or []),
+                " ".join(str(v.get("value", ""))
+                         for v in last.get("values") or []),
+                (last.get("snapshot") or {}).get("text", "")])
             found = needle.lower() in hay.lower()
             near = [h for h in last.get("headings", [])
                     if any(w in h.lower()
@@ -16756,8 +16957,8 @@ fields=None, limit=20, depth=2, text="", **kw):
             {"url": final, "title": page["title"], "t": _stamp()}])[-50:]
         prof["last"] = {k: page.get(k) for k in
                         ("url", "title", "headings", "text", "links",
-                         "forms", "snapshot", "audit", "console",
-                         "network", "performance")}
+                         "forms", "elements", "values", "snapshot",
+                         "audit", "console", "network", "performance")}
         _save_artifact(me, "Browser: " + page["title"],
                        page["url"] + "\n\n" + page["text"][:4000],
                        kind="browser", summary=page["text"][:200])
@@ -17235,27 +17436,48 @@ _SNAP_JS = r"""(() => {
  document.querySelectorAll('a[href]').forEach(a=>{
    if(links.length>=40||seen.has(a.href))return; seen.add(a.href);
    links.push({text:t(a.innerText).slice(0,90)||a.href,url:a.href.slice(0,500)});});
+ const val = i => (i.type||'').toLowerCase()==='password' ? '' :
+   String(i.value==null?'':i.value).slice(0,160);
  const forms=[...document.querySelectorAll('form')].slice(0,8).map(f=>({
    action:f.action, method:(f.method||'get').toLowerCase(),
    fields:[...f.querySelectorAll('input,textarea,select')].slice(0,12)
-     .filter(i=>i.name).map(i=>({name:i.name,type:(i.type||'text').toLowerCase()})),
+     .filter(i=>i.name).map(i=>({name:i.name,
+       type:(i.type||'text').toLowerCase(), value:val(i)})),
    has_password:!!f.querySelector('input[type=password]')}));
+ const formIdx = el => { const f=el.form||el.closest('form');
+   return f ? [...document.querySelectorAll('form')].indexOf(f) : -1; };
  const els=[];
  document.querySelectorAll('a,button,input,textarea,select,[role=button]')
   .forEach(el=>{ if(els.length>=60)return;
    const r=el.getBoundingClientRect();
    els.push({tag:el.tagName.toLowerCase(),
-     type:(el.type||'').toLowerCase(),
+     type:(el.type||'').toLowerCase(), name:el.name||'',
+     value:('value' in el)?val(el):'',
+     form:formIdx(el),
      label:t(el.innerText||el.value||el.placeholder||
              el.getAttribute('aria-label')||el.name||'').slice(0,80),
      selector:el.id?('#'+CSS.escape(el.id)):
        (el.name?el.tagName.toLowerCase()+'[name="'+el.name+'"]':''),
      visible:r.width>0&&r.height>0});});
+ const values=els.filter(e=>e.value).map(e=>({name:e.name,value:e.value}));
+ const nav=(performance.getEntriesByType&&
+   performance.getEntriesByType('navigation')[0])||{};
  return {url:location.href, title:document.title||location.href,
   headings:[...document.querySelectorAll('h1,h2')].slice(0,12)
     .map(h=>t(h.innerText).slice(0,160)),
   text:t(document.body?document.body.innerText:'').slice(0,6000),
-  links, forms, elements:els, scroll_y:Math.round(window.scrollY),
+  links, forms, elements:els, values,
+  audit_facts:{lang:document.documentElement.lang||'',
+    viewport:!!document.querySelector('meta[name=viewport]'),
+    imgs:document.images.length,
+    imgs_no_alt:[...document.images].filter(i=>!i.hasAttribute('alt')).length,
+    h1:document.querySelectorAll('h1').length},
+  perf:{nav_ms:Math.round(nav.duration||0),
+    dom_content_loaded_ms:Math.round(nav.domContentLoadedEventEnd||0),
+    load_ms:Math.round(nav.loadEventEnd||0),
+    resources:(performance.getEntriesByType?
+      performance.getEntriesByType('resource').length:0)},
+  scroll_y:Math.round(window.scrollY),
   frames:[...document.querySelectorAll('iframe')].map(f=>f.src).slice(0,10),
   ready:document.readyState};
 })()"""
@@ -17290,6 +17512,8 @@ class _BrowserSession:
         self.paused_takeover = False
         self.downloads = []
         self.blocked = []
+        self.console = []      # real CDP console/log messages
+        self.network = []      # real CDP network responses
         self._proxy_auth = None
         self.last_used = time.time()
         key = hashlib.sha256(scope.encode()).hexdigest()[:24]
@@ -17390,6 +17614,31 @@ class _BrowserSession:
                               session=session, timeout=10)
             except Exception:
                 pass
+        elif method == "Runtime.consoleAPICalled":
+            args = []
+            for a in params.get("args") or []:
+                v = a.get("value", a.get("description", ""))
+                args.append(str(v)[:200])
+            self.console = (self.console + [{
+                "level": params.get("type", "log"),
+                "text": " ".join(args)[:400]}])[-100:]
+        elif method == "Log.entryAdded":
+            entry = params.get("entry") or {}
+            self.console = (self.console + [{
+                "level": entry.get("level", "info"),
+                "text": str(entry.get("text", ""))[:400],
+                "source": entry.get("source", "")}])[-100:]
+        elif method == "Network.responseReceived":
+            resp = params.get("response") or {}
+            self.network = (self.network + [{
+                "url": str(resp.get("url", ""))[:300],
+                "status": resp.get("status"),
+                "type": params.get("type", ""),
+                "mime": resp.get("mimeType", "")}])[-100:]
+        elif method == "Network.loadingFailed":
+            self.network = (self.network + [{
+                "url": "", "status": 0,
+                "error": str(params.get("errorText", ""))[:160]}])[-100:]
         elif method == "Browser.downloadWillBegin":
             self.downloads.append({"guid": params.get("guid"),
                                    "filename": params.get(
@@ -17406,8 +17655,13 @@ class _BrowserSession:
         res = self.cdp.call("Target.attachToTarget",
                             {"targetId": target_id, "flatten": True})
         session = res["sessionId"]
-        for domain in ("Page.enable", "Runtime.enable", "Network.enable"):
-            self.cdp.call(domain, session=session)
+        for domain in ("Page.enable", "Runtime.enable", "Network.enable",
+                       "Log.enable"):
+            try:
+                self.cdp.call(domain, session=session)
+            except Exception:
+                if domain != "Log.enable":
+                    raise
         self.cdp.call("Fetch.enable",
                       {"patterns": [{"urlPattern": "*"}],
                        "handleAuthRequests": bool(self._proxy_auth)},
@@ -17481,6 +17735,10 @@ class _BrowserSession:
                 "CAPTCHA wall — Devon won't solve it. Takeover: open " +
                 page["url"] + " in your own browser, clear the check "
                 "there, then tell Devon to continue.")
+        page["console"] = {"messages": list(self.console[-50:]),
+                           "note": "live CDP console capture"}
+        page["network"] = list(self.network[-50:])
+        _enrich_page(page)
         page["snapshot_svg"] = _snapshot_svg(page)
         self.tab["url"], self.tab["title"] = page["url"], page["title"]
         return page
@@ -17794,7 +18052,12 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             while time.time() < end:
                 probe = ("!!document.querySelector(%s)" % json.dumps(selector)
                          if selector else
-                         "document.body.innerText.toLowerCase().includes(%s)"
+                         "((document.body?document.body.innerText:'')"
+                         "+' '+document.title+' '+"
+                         "[...document.querySelectorAll("
+                         "'input,textarea,select')]"
+                         ".map(e=>e.type==='password'?'':(e.value||''))"
+                         ".join(' ')).toLowerCase().includes(%s)"
                          % json.dumps(str(text).lower()))
                 if sess._eval(probe, timeout=5):
                     found = True
@@ -17821,6 +18084,59 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
                         "text": page["text"], "links": page["links"]}
             out["extract"] = data
             return done(sess.snapshot(), "extract " + (selector or "page"))
+        if action in ("snapshot", "audit", "console", "network",
+                      "performance", "list_pages", "wait_for"):
+            if action == "list_pages":
+                out["pages"] = [{"url": t["url"], "title": t["title"],
+                                 "active": i == sess.active}
+                                for i, t in enumerate(sess.tabs)]
+                out["selected"] = sess.tab["url"]
+                return done(sess.snapshot(), "list_pages")
+            if action == "wait_for":
+                needle = str(text or url or "").strip()
+                if not needle:
+                    raise ValueError(
+                        "wait_for needs text (Fix: pass "
+                        "text='the words you expect')")
+                _wait_ms = int(timeout_ms or 3000)
+                if _wait_ms == 8000:  # _browser_real default
+                    _wait_ms = 3000
+                end = time.time() + max(
+                    300, min(_wait_ms, 15000)) / 1000
+                found = False
+                while True:
+                    probe = (
+                        "((document.body?document.body.innerText:'')"
+                        "+' '+document.title+' '+"
+                        "[...document.querySelectorAll("
+                        "'input,textarea,select')]"
+                        ".map(e=>e.type==='password'?'':(e.value||''))"
+                        ".join(' ')).toLowerCase().includes(%s)"
+                        % json.dumps(needle.lower()))
+                    try:
+                        if sess._eval(probe, timeout=5):
+                            found = True
+                            break
+                    except Exception:
+                        pass
+                    if time.time() >= end:
+                        break
+                    time.sleep(0.25)
+                page = sess.snapshot()
+                out["found"] = found
+                out["text"] = needle
+                out["url"] = page["url"]
+                out["fix"] = ("" if found else
+                              "text not on page (body, title and "
+                              "input values checked) — headings: "
+                              + ("; ".join(page.get("headings") or [])
+                                 or "none")
+                              + ". Fix: snapshot first, act on uids, "
+                                "then wait_for the result text")
+                return done(page, "wait_for " + needle)
+            page = sess.snapshot()
+            out[action] = page[action]
+            return done(page, action)
         if action == "screenshot":
             res = sess.cdp.call(
                 "Page.captureScreenshot",
@@ -17888,6 +18204,18 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             return done(sess.snapshot(),
                         f"{len(out['cookies'])} cookies in vault "
                         "(values never shown)")
+        if action == "fill_form":
+            page = sess.snapshot()
+            uid_map = {e["uid"]: e for e in
+                       (page.get("snapshot") or {}).get("elements", [])
+                       if e.get("field")}
+            fields = dict(fields or {})
+            if any(k in uid_map for k in fields):
+                form = next(uid_map[k].get("form", 0) for k in fields
+                            if k in uid_map)
+                fields = {uid_map[k]["field"]: v
+                          for k, v in fields.items() if k in uid_map}
+            action = "submit"
         if action == "submit":
             page = sess.snapshot()
             idx = int(form or 0)
@@ -18008,9 +18336,11 @@ def _persist_browser(scope, page, sess):
         prof["history"] = (prof["history"] + [
             {"url": page["url"], "title": page["title"],
              "t": _stamp()}])[-50:]
+        _enrich_page(page)
         prof["last"] = {k: page.get(k) for k in
                         ("url", "title", "headings", "text", "links",
-                         "forms")}
+                         "forms", "elements", "values", "snapshot",
+                         "audit", "console", "network", "performance")}
         prof["log"] = sess.log[-50:]
         _save_artifact(me, "Browser: " + page["title"],
                        page["url"] + "\n\n" + page["text"][:4000],
@@ -19541,6 +19871,139 @@ def harness_components(me):
 # audit, wait_for with self-healing errors, fill_form by uid. These
 # compose with the CDP real-browser lane: same tool names/shapes, the
 # CDP engine swaps in underneath.
+def _enrich_page(page, raw=""):
+    """DevTools shapes on EVERY page shape (final2): CDP pages, fetch
+    pages, and legacy persisted `last` rows that predate snapshot/
+    audit keys (live 6421ddf returned {} for those). Builds snapshot
+    uids + audit from the page's real elements/links/forms/values;
+    password values are never carried."""
+    if not isinstance(page, dict):
+        return page
+    url = page.get("url", "")
+    values = [v for v in (page.get("values") or [])
+              if isinstance(v, dict) and v.get("value")]
+    if not values:
+        for f in page.get("forms") or []:
+            for fld in f.get("fields") or []:
+                if fld.get("value") and fld.get("type") != "password":
+                    values.append({"name": fld.get("name", ""),
+                                   "value": str(fld["value"])[:160]})
+        for e in page.get("elements") or []:
+            if e.get("value") and e.get("type") != "password" and \
+                    not any(v["value"] == e["value"] for v in values):
+                values.append({"name": e.get("name", ""),
+                               "value": str(e["value"])[:160]})
+    page["values"] = values[:40]
+    snap = page.get("snapshot") or {}
+    if not snap.get("elements"):
+        elements, lines = [], []
+        def add(role, name, extra=None):
+            row = {"uid": "e" + str(len(elements) + 1), "role": role,
+                   "name": str(name or "")[:90]}
+            if extra:
+                row.update({k: v for k, v in extra.items()
+                            if v not in ("", None, -1)})
+            elements.append(row)
+            lines.append(f'{row["uid"]} {role} "{row["name"]}"'
+                         + (f' value="{row["value"]}"'
+                            if row.get("value") else ""))
+            return row
+        for h in page.get("headings") or []:
+            add("heading", h)
+        for l in page.get("links") or []:
+            add("link", l.get("text") or l.get("url"),
+                {"url": l.get("url", "")})
+        seen_fields = set()
+        for fi, f in enumerate(page.get("forms") or []):
+            for fld in f.get("fields") or []:
+                seen_fields.add((fi, fld.get("name")))
+                add("textbox" if fld.get("type") not in
+                    ("submit", "button") else "button",
+                    fld.get("name"),
+                    {"form": fi, "field": fld.get("name", ""),
+                     "type": fld.get("type", "text"),
+                     "value": "" if fld.get("type") == "password"
+                     else str(fld.get("value") or "")[:160]})
+        for e in page.get("elements") or []:
+            if not isinstance(e, dict):
+                continue
+            if e.get("name") and (e.get("form"), e.get("name")) \
+                    in seen_fields:
+                continue
+            role = {"a": "link", "button": "button"}.get(
+                e.get("tag"), "textbox" if e.get("tag") in
+                ("input", "textarea", "select") else e.get("tag")
+                or "element")
+            if role == "link" and any(
+                    x["role"] == "link" and x["name"] == e.get("label")
+                    for x in elements):
+                continue
+            add(role, e.get("label") or e.get("name"),
+                {"form": e.get("form"), "field": e.get("name", ""),
+                 "type": e.get("type", ""),
+                 "value": "" if e.get("type") == "password"
+                 else str(e.get("value") or "")[:160],
+                 "selector": e.get("selector", "")})
+        page["snapshot"] = {"url": url, "title": page.get("title", ""),
+                            "elements": elements[:120],
+                            "text": "\n".join(lines[:120])}
+    if (page.get("audit") or {}).get("score") is None:
+        facts = page.get("audit_facts") or {}
+        if raw:
+            page["audit"] = _page_audit(url, raw, page)
+        else:
+            issues = []
+            def aadd(sev, issue, fix):
+                issues.append({"severity": sev, "issue": issue,
+                               "fix": fix})
+            if not page.get("title") or page.get("title") == url:
+                aadd("warning", "missing <title>",
+                     "add a descriptive title")
+            if facts:
+                if not facts.get("lang"):
+                    aadd("warning", "missing lang attribute on <html>",
+                         "set lang for screen readers + translation")
+                if not facts.get("viewport"):
+                    aadd("warning", "missing viewport meta",
+                         "add <meta name=viewport "
+                         "content='width=device-width'>")
+                if facts.get("imgs_no_alt"):
+                    aadd("error",
+                         f"{facts['imgs_no_alt']} image(s) without "
+                         "alt text",
+                         "alt describes the image; empty alt='' "
+                         "for decoration")
+                if facts.get("h1") == 0:
+                    aadd("warning", "no h1 heading",
+                         "one h1 naming the page")
+                elif (facts.get("h1") or 0) > 1:
+                    aadd("info", f"{facts['h1']} h1 headings",
+                         "usually one h1 per page")
+            if str(url).startswith("http://"):
+                aadd("error", "page served over http",
+                     "https everywhere")
+            score = max(0, 100 - 15 * sum(
+                1 for i in issues if i["severity"] == "error")
+                - 7 * sum(1 for i in issues
+                          if i["severity"] == "warning"))
+            page["audit"] = {
+                "score": score, "issues": issues,
+                "kind": "lighthouse-lite (live DOM structure/a11y)"}
+    page.setdefault("console", {"messages": [],
+                                "note": "no console messages captured"})
+    page.setdefault("network", [])
+    if not page.get("performance"):
+        perf = page.get("perf") or {}
+        page["performance"] = {
+            "total_ms": perf.get("nav_ms", 0),
+            "dom_content_loaded_ms":
+                perf.get("dom_content_loaded_ms", 0),
+            "load_ms": perf.get("load_ms", 0),
+            "resources": perf.get("resources", 0),
+            "summary": (f"nav {perf.get('nav_ms', 0)}ms, "
+                        f"{perf.get('resources', 0)} resource(s)"
+                        if perf else "no timing captured")}
+    return page
 def _page_snapshot(url, raw, page):
     import html as _html
     elements, lines = [], []
@@ -19553,7 +20016,9 @@ def _page_snapshot(url, raw, page):
         if extra:
             row.update(extra)
         elements.append(row)
-        lines.append(f'{uid} {role} "{row["name"]}"')
+        lines.append(f'{uid} {role} "{row["name"]}"'
+                     + (f' value="{row["value"]}"'
+                        if row.get("value") else ""))
         return row
     for lvl, inner in re.findall(r"(?is)<(h[1-3])[^>]*>(.*?)</\1>",
                                  raw or ""):
@@ -19574,13 +20039,16 @@ def _page_snapshot(url, raw, page):
             name = re.search(r'(?i)name=["\']([^"\']+)["\']', attrs)
             typ = re.search(r'(?i)type=["\'](\w+)["\']', attrs)
             ph = re.search(r'(?i)placeholder=["\']([^"\']+)["\']', attrs)
+            _val = re.search(r'(?i)value=["\']([^"\']*)["\']', attrs)
             role = ("button" if kind == "button" or
                     (typ and typ.group(1) in ("submit", "button"))
                     else "textbox")
             add(role, (name.group(1) if name else
                        ph.group(1) if ph else kind),
                 {"form": fi, "field": name.group(1) if name else "",
-                 "type": (typ.group(1) if typ else "text").lower()})
+                 "type": (typ.group(1) if typ else "text").lower(),
+                 "value": "" if (typ and typ.group(1) == "password")
+                 or not _val else _val.group(1)[:160]})
     for label in re.findall(r"(?is)<button[^>]*>(.*?)</button>", raw or ""):
         if clean(label) and not any(e["role"] == "button" and
                                     e["name"] == clean(label)
@@ -24896,8 +25364,8 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v8-legitdraft-pubattr-reorder-spelledscale+research-system-v3-9workflows-intake-evidence-confidence-library", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69", "forms": "forms-gradients-v1",
-                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v8-legitdraft-pubattr-reorder-spelledscale+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69", "forms": "forms-gradients-v1",
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
