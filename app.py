@@ -4484,6 +4484,7 @@ def _brief_reply(me, browser_tz=""):
     except Exception:
         _bal = 0
     lines = [f"Your brief{', '+nm if nm else ''}.",
+             f"• {loc.strftime('%a %d %b %H:%M')} {tzn}",
              f"• Wallet 🪙 {_bal:,} coins"]
     if open_tasks:
         shown = ", ".join(open_tasks[:3])
@@ -23024,6 +23025,17 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         if not forms:
             raise ValueError("no form on this page to type into")
         vals = dict(fields or {})
+        # fill_form by snapshot uid -> field name + form index
+        # (fetch engine: same mapping the inner lane applies;
+        # without it uid keys filter out and the form submits empty)
+        _uid_map = {e["uid"]: e for e in
+                    (last.get("snapshot") or {}).get("elements", [])
+                    if e.get("field")}
+        if any(k in _uid_map for k in vals):
+            form = next(_uid_map[k].get("form", 0) for k in vals
+                        if k in _uid_map)
+            vals = {_uid_map[k]["field"]: v for k, v in vals.items()
+                    if k in _uid_map}
         if action == "type":
             field = None
             for fi, f in enumerate(forms):
@@ -23066,7 +23078,7 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         vals = {k: str(v)[:300] for k, v in _persisted.items()
                 if k in {x["name"] for x in f["fields"]}}
         label = "submit form → " + f["action"]
-        if f["method"] == "post" or _browser_consequential(label):
+        if f["method"] == "post" or _browser_consequential(f["action"]):
             data = urllib.parse.urlencode(vals)
             needs = {"token": secrets.token_urlsafe(12),
                      "label": label, "url": f["action"],
