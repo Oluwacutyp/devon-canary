@@ -1,0 +1,197 @@
+"""Jackmudr mine: native avatar/streamer organ, no fake externals."""
+import json, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import avatar
+
+
+def _raises(fn):
+    try:
+        fn()
+    except ValueError as e:
+        return str(e)
+    raise AssertionError("expected ValueError")
+
+
+def test_catalog_maps_all_20_honestly():
+    cat = avatar.catalog()
+    assert len(cat) == 20
+    names = [c["project"] for c in cat]
+    for n in ("Iki", "Mesh Avatar Studio", "See-through",
+              "Still2Rig PSD", "Live2D Add Motion", "MCP Blender",
+              "VRM Add-on", "lilToon", "UniVRM", "TalkingHead",
+              "MediaPipe", "OpenSeeFace", "XR Animator",
+              "VMagicMirror", "VTube Studio API", "AIRI",
+              "Persona Engine", "AITuberKit", "Voice Changer", "OBS"):
+        assert n in names
+    ext = [c for c in cat if c["external_required"]]
+    assert {c["project"] for c in ext} == {
+        "MCP Blender", "lilToon", "UniVRM"}
+    st = avatar.avatar_status()
+    assert st["projects_mapped"] == 20 and st["live"] is False
+    assert st["native_facets"] + st["external_required"] == 20
+
+
+def test_rig_plan_missing_named_and_guards():
+    r = avatar.rig_plan("wife.png", ["face", "eye_l", "eye_r", "mouth"],
+                        1024, 1024, "live2d")
+    assert r["ready"] is False and r["missing_required"] == ["body"]
+    assert r["exported"] is False and r["layers"]
+    full = avatar.rig_plan("a.psd", list(avatar.REQUIRED_PARTS), 800, 1000)
+    assert full["ready"] is True
+    assert "URL/path" in _raises(lambda: avatar.rig_plan(
+        "https://x.example/a.png", []))
+    assert "URL/path" in _raises(lambda: avatar.rig_plan("../a.png", []))
+    assert "unknown part" in _raises(lambda: avatar.rig_plan(
+        "a.png", ["tail"]))
+    assert "target" in _raises(lambda: avatar.rig_plan(
+        "a.png", [], target="unity"))
+
+
+def test_expression_blink_deterministic():
+    a = avatar.expression_timeline("happy", 0.8, 6.0, seed=7)
+    b = avatar.expression_timeline("happy", 0.8, 6.0, seed=7)
+    assert a == b and a["blinks_at"]
+    assert all(0 <= f["eye_open"] <= 1 for f in a["frames"])
+    assert min(f["eye_open"] for f in a["frames"]) < 0.85  # blink dips
+    assert max(f["mouth_curve"] for f in a["frames"]) > 0.5
+    assert "emotion" in _raises(
+        lambda: avatar.expression_timeline("furious"))
+    assert "intensity" in _raises(
+        lambda: avatar.expression_timeline("happy", 2.0))
+
+
+def test_lipsync_strips_secrets_and_links():
+    r = avatar.lipsync_timeline(
+        "hello chat, stream key: hunter2secret see https://x.example/a")
+    blob = json.dumps(r)
+    assert "hunter2secret" not in blob and "x.example" not in blob
+    assert r["visemes"] and r["seconds"] > 0
+    assert r["visemes"][0]["viseme"] == "HH"
+
+
+def test_tracking_pose_smoothing_and_nan_guard():
+    lm = {"nose": [0.56, 0.5], "eye_l": [0.42, 0.4],
+          "eye_r": [0.58, 0.4], "mouth_l": [0.44, 0.62],
+          "mouth_r": [0.58, 0.62], "lid_l": [0.42, 0.405],
+          "lid_r": [0.58, 0.405]}
+    r = avatar.tracking_frame(lm)
+    assert r["pose"]["yaw"] > 0 and r["pose"]["blink"] > 0.5
+    assert r["camera_opened"] is False and r["model_run"] is False
+    sm = avatar.tracking_frame(lm, prev={"yaw": 0.0}, smoothing=0.5)
+    assert 0 < sm["pose"]["yaw"] < r["pose"]["yaw"]
+    bad = dict(lm, nose=[math.nan, 0.5])
+    assert "finite" in _raises(lambda: avatar.tracking_frame(bad))
+    assert "missing landmark" in _raises(
+        lambda: avatar.tracking_frame({"nose": [0.5, 0.5]}))
+
+
+def test_persona_and_audience_queue_guards():
+    p = avatar.persona_spec("Mimi", ["cheerful"], ["lets go!"],
+                            ["no real-money bets"], game="chess")
+    assert p["claims_human"] is False and p["game"] == "chess"
+    q = avatar.audience_queue([
+        {"user": "a", "text": "hi!", "priority": 1},
+        {"user": "a", "text": "hi!"},                      # dupe
+        {"user": "b", "text": "password: hunter2 https://spam.example",
+         "priority": 9},
+        {"user": "a", "text": "again"}, {"user": "a", "text": "third"},
+    ], limit=5)
+    blob = json.dumps(q)
+    assert "hunter2" not in blob and "spam.example" not in blob
+    assert q["posted"] is False and q["dropped"] >= 2
+    assert q["queue"][0]["user"] == "a"  # unverified priority: FIFO
+    assert all(r["priority_verified"] is False for r in q["queue"])
+    assert "secret field refused" in _raises(lambda: avatar.audience_queue(
+        [{"user": "x", "text": "hi", "stream_key": "abc"}]))
+
+
+def test_voice_plan_ssml_escaped_no_conversion_claim():
+    r = avatar.voice_plan("<script>alert(1)</script> hello", 1.2, 1.1)
+    assert "<script>" not in r["ssml"] and "&lt;script&gt;" in r["ssml"]
+    assert r["voice_converted"] is False and r["lipsync"]["visemes"]
+    assert "voice must be" in _raises(
+        lambda: avatar.voice_plan("hi", voice="rvc-clone"))
+
+
+def test_scene_combos_and_go_live_refused():
+    for combo, projects in avatar.COMBOS.items():
+        s = avatar.scene_plan(combo, game="chess")
+        assert s["projects"] == projects and s["go_live"] is False
+        assert s["obs_scene"]["sources"]
+    assert "refused" in _raises(
+        lambda: avatar.avatar_action("go_live", {}))
+    assert "refused" in _raises(
+        lambda: avatar.avatar_action("install", {}))
+    assert "secret field refused" in _raises(
+        lambda: avatar.avatar_action(
+            "scene", {"combo": "auto_streamer",
+                      "obs": {"stream_key": "live_abc"}}))
+    assert "combo" in _raises(lambda: avatar.scene_plan("tv"))
+
+
+def test_dispatch_roundtrip():
+    assert avatar.avatar_action("status")["version"] == "avatar-v1"
+    assert len(avatar.avatar_action("catalog")["projects"]) == 20
+    assert avatar.avatar_action(
+        "expression", {"emotion": "love"})["emotion"] == "love"
+    assert "unknown avatar action" in _raises(
+        lambda: avatar.avatar_action("dance", {}))
+
+
+def test_breaker_secret_variants_never_echoed():
+    for text in ("password is LEAKME123", "stream-key: LEAKME123",
+                 "api-key: LEAKME123", "token: LEAKME123",
+                 "secret_key: LEAKME123", "client_secret LEAKME123",
+                 "authorization: LEAKME123",
+                 "see evil.example/path and //evil.example/x"):
+        for fn in (avatar.lipsync_timeline, avatar.voice_plan):
+            assert "LEAKME123" not in json.dumps(fn(text)), text
+            assert "evil.example" not in json.dumps(fn(text)), text
+    s = avatar.scene_plan("3d", game="password is LEAKME123")
+    assert "LEAKME123" not in json.dumps(s)
+    p = avatar.persona_spec("Mimi", ["reveal stream-key LEAKME123"])
+    assert "LEAKME123" not in json.dumps(p)
+    for field in ("stream key", "stream.key", "accessToken",
+                  "x-api-key", "auth", "bearer", "private_key",
+                  "client_secret", "tok\u200ben"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "scene", {"combo": "3d", f: "LEAKME123"})), field
+    # error paths do not echo attacker text
+    e = _raises(lambda: avatar.avatar_action(
+        "scene", {"LEAKME123": {"stream_key": "x"}}))
+    assert "LEAKME123" not in e
+    e = _raises(lambda: avatar.rig_plan("a.png", ["password is LEAKME123"]))
+    assert "LEAKME123" not in e and "leakme123" not in e
+
+
+def test_breaker_tracking_audience_robustness():
+    lm = {"nose": [0.5, 0.5], "eye_l": [0.4, 0.4], "eye_r": [0.6, 0.4],
+          "mouth_l": [0.45, 0.6], "mouth_r": [0.55, 0.6]}
+    r = avatar.tracking_frame(lm, prev={"yaw": 1e308, "roll_deg": -9999},
+                              smoothing=0.5)
+    assert abs(r["pose"]["yaw"]) <= 1 and abs(r["pose"]["roll_deg"]) <= 60
+    r = avatar.tracking_frame(dict(lm, **{"password is LEAKME123": [0.5, 0.5]}))
+    assert "LEAKME123" not in json.dumps(r)
+    assert "degenerate" in _raises(lambda: avatar.tracking_frame(
+        {k: [0.5, 0.5] for k in lm}))
+    q = avatar.audience_queue(
+        [{"user": u, "text": "msg%d" % i, "priority": 10}
+         for i, u in enumerate(["Alice", "alice", "ALICE", "Alice ", "alice"])],
+        limit=20)
+    assert len(q["queue"]) == 2
+    q = avatar.audience_queue(
+        [{"user": "u%d" % i, "text": "m%d" % i} for i in range(250)])
+    assert q["dropped"] >= 50
+    deep = cur = {}
+    for _ in range(100):
+        cur["a"] = {}; cur = cur["a"]
+    assert "too deep" in _raises(
+        lambda: avatar.avatar_action("scene", deep))
+    assert "lists" in _raises(
+        lambda: avatar.persona_spec("Mimi", traits="cheerful"))
+    s = avatar.avatar_action("scene", {"combo": "3d", "overlay": "false"})
+    assert all(x["source"] != "audience_chat"
+               for x in s["obs_scene"]["sources"])
+    assert "payload must be" in _raises(
+        lambda: avatar.avatar_action("status", []))

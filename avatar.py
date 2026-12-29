@@ -1,0 +1,522 @@
+"""Devon avatar/streamer organ (Jackmudr X mine, 2026-12-29).
+
+Native stdlib reimplementation of the *shapes* in the 20-project AI
+virtual-streamer stack death shared (single illustration -> blink /
+speak / expressions / AI brain / games / livestream audience chat).
+Nothing external is installed, vendored, or claimed live: no Live2D,
+VRM, Blender, MediaPipe, OBS, or voice-changer binary runs here.
+What runs natively is the deterministic planning/control layer those
+tools compose around:
+
+- rig plan: one illustration -> named parts/layers, missing parts
+  named, PSD/Live2D/VRM export *plan* (not a fake export);
+- expression + blink timeline and text -> viseme lipsync timeline;
+- camera-tracking frame -> smoothed head pose / blendshapes with
+  NaN/range guards (landmarks are input data; no camera is opened);
+- persona spec + audience-chat queue (dedupe, rate, secret/link
+  stripping, priority) feeding a reply plan, never auto-posting;
+- voice profile plan with SSML escaping (browser TTS speaks it;
+  no voice conversion is claimed);
+- scene composition for the four named combos (desktop companion,
+  human streamer, 3D, auto streamer) as an OBS scene/source *plan*.
+  Stream keys / tokens are refused on sight and never echoed;
+  go-live is refused by name. A plan is not a broadcast.
+
+Project mapping is honest: each of the 20 projects is mapped to the
+native facet that covers its shape, or named external-required.
+"""
+import hashlib
+import html
+import math
+import re
+
+VERSION = "avatar-v1"
+
+# ------------------------------------------------------------- catalog
+# (project, family, native facet or None if external-required, note)
+PROJECTS = [
+    ("Iki", "rig", "rig_plan", "illustration-to-avatar shape"),
+    ("Mesh Avatar Studio", "rig", "rig_plan", "mesh/avatar build plan"),
+    ("See-through", "rig", "rig_plan", "layer separation checklist"),
+    ("Still2Rig PSD", "rig", "rig_plan", "PSD layer plan, not a PSD writer"),
+    ("Live2D Add Motion", "motion", "expression_timeline",
+     "motion curves as data; Live2D runtime external"),
+    ("MCP Blender", "3d", None, "Blender itself is external-required"),
+    ("VRM Add-on", "3d", "rig_plan", "VRM export checklist, not an exporter"),
+    ("lilToon", "3d", None, "Unity shader is external-required"),
+    ("UniVRM", "3d", None, "Unity VRM runtime is external-required"),
+    ("TalkingHead", "motion", "lipsync_timeline", "viseme timeline shape"),
+    ("MediaPipe", "tracking", "tracking_frame",
+     "landmark->pose math; model/camera external"),
+    ("OpenSeeFace", "tracking", "tracking_frame",
+     "face-tracking frame shape; tracker external"),
+    ("XR Animator", "tracking", "tracking_frame", "pose/blendshape shape"),
+    ("VMagicMirror", "tracking", "scene_plan", "mirror-to-scene composition"),
+    ("VTube Studio API", "scene", "scene_plan",
+     "hotkey/scene plan; app + websocket external"),
+    ("AIRI", "persona", "persona_spec", "companion persona shape"),
+    ("Persona Engine", "persona", "persona_spec", "persona spec shape"),
+    ("AITuberKit", "persona", "audience_queue",
+     "auto-streamer chat loop shape; posting refused"),
+    ("Voice Changer", "voice", "voice_plan",
+     "pitch/rate plan; conversion external, not claimed"),
+    ("OBS", "scene", "scene_plan",
+     "scene/source plan; OBS + stream key external, go-live refused"),
+]
+
+COMBOS = {
+    "desktop_companion": ["Iki", "AIRI"],
+    "human_streamer": ["Mesh Avatar Studio", "OBS"],
+    "3d": ["MCP Blender", "VRM Add-on", "MediaPipe"],
+    "auto_streamer": ["AITuberKit", "OBS"],
+}
+
+PARTS = ("hair_back", "hair_front", "face", "eye_l", "eye_r",
+         "brow_l", "brow_r", "mouth", "neck", "body", "arm_l",
+         "arm_r", "outfit", "accessory")
+REQUIRED_PARTS = ("face", "eye_l", "eye_r", "mouth", "body")
+EMOTIONS = ("neutral", "happy", "sad", "angry", "surprised",
+            "embarrassed", "sleepy", "excited", "thinking", "love")
+# emotion -> (brow, eye_open, mouth_open, mouth_curve, cheek, head_tilt)
+_EXPR = {
+    "neutral": (0.0, 1.0, 0.05, 0.0, 0.0, 0.0),
+    "happy": (0.3, 0.85, 0.35, 0.8, 0.4, 4.0),
+    "sad": (-0.5, 0.6, 0.1, -0.7, 0.0, -6.0),
+    "angry": (-0.9, 0.7, 0.25, -0.5, 0.2, 2.0),
+    "surprised": (0.9, 1.0, 0.7, 0.1, 0.0, -3.0),
+    "embarrassed": (0.2, 0.5, 0.15, 0.3, 1.0, 8.0),
+    "sleepy": (-0.2, 0.25, 0.2, 0.0, 0.0, 10.0),
+    "excited": (0.6, 1.0, 0.6, 1.0, 0.5, -5.0),
+    "thinking": (-0.3, 0.8, 0.05, -0.1, 0.0, 7.0),
+    "love": (0.4, 0.7, 0.3, 0.9, 0.8, 5.0),
+}
+_SECRET_RE = re.compile(
+    r"(?i)(?:\b(?:stream[-_ ]?key|api[-_ ]?key|access[-_ ]?token|"
+    r"client[-_ ]?secret|secret[-_ ]?key|private[-_ ]?key|password|"
+    r"passwd|pwd|secret|bearer|authorization)\b"
+    r"(?:\s+is)?\s*[:=]?\s*\S+"
+    r"|\b(?:token|credential)\b(?:\s+is)?\s*[:=]\s*\S+)")
+_SECRET_KEYS = {"streamkey", "apikey", "xapikey", "accesstoken",
+                "token", "password", "passwd", "pwd", "secret",
+                "clientsecret", "secretkey", "privatekey", "auth",
+                "bearer", "authorization", "cookie", "credential",
+                "credentials"}
+_LINK_RE = re.compile(
+    r"(?i)(?:\b(?:https?|hxxps?)://\S+|//\S+|www\s*\.\s*\S+"
+    r"|\b[a-z0-9-]+\.(?:com|net|org|io|gg|tv|xyz|example|site|online|"
+    r"click|link|dev|app|co|me|cc|ru|cn)(?:/\S*)?)")
+
+
+def _norm_key(k):
+    s = re.sub(r"[^A-Za-z0-9]", "", str(k))
+    return s.lower()
+
+
+def _refuse_secrets(obj, _depth=0):
+    """Any secret-shaped field anywhere is refused, never echoed
+    (key names are not echoed back either)."""
+    if _depth > 40:
+        raise ValueError("payload nested too deep")
+    if isinstance(obj, dict):
+        if len(obj) > 200:
+            raise ValueError("payload object too large")
+        for k, v in obj.items():
+            if _norm_key(k) in _SECRET_KEYS:
+                raise ValueError(
+                    "secret field refused (never send stream "
+                    "keys/tokens to Devon)")
+            _refuse_secrets(v, _depth + 1)
+    elif isinstance(obj, (list, tuple)):
+        if len(obj) > 500:
+            raise ValueError("payload list too large")
+        for v in obj:
+            _refuse_secrets(v, _depth + 1)
+
+
+def _clean_text(text, limit=500):
+    s = _SECRET_RE.sub("[redacted]", str(text or "")[:4000])
+    s = _LINK_RE.sub("[link]", s)
+    return " ".join(s.split())[:limit]
+
+
+def _num(v, name, lo, hi):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ValueError("%s must be a number" % name)
+    v = float(v)
+    if not math.isfinite(v):
+        raise ValueError("%s must be finite" % name)
+    if v < lo or v > hi:
+        raise ValueError("%s out of range %s..%s" % (name, lo, hi))
+    return v
+
+
+def avatar_status():
+    native = sum(1 for p in PROJECTS if p[2])
+    return {"version": VERSION, "projects_mapped": len(PROJECTS),
+            "native_facets": native,
+            "external_required": len(PROJECTS) - native,
+            "combos": sorted(COMBOS),
+            "live": False,
+            "note": "native plan/control layer; no Live2D/VRM/Blender/"
+                    "MediaPipe/OBS binary, no go-live"}
+
+
+def catalog():
+    return [{"project": p, "family": f, "native_facet": facet,
+             "external_required": facet is None, "note": note}
+            for p, f, facet, note in PROJECTS]
+
+
+# ------------------------------------------------------------------ rig
+def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
+    """Single illustration -> part/layer rig plan. No image is fetched
+    or decoded; the reference is validated as a name, parts are a
+    closed vocabulary, missing required parts are named."""
+    name = str(image or "").strip()
+    if not name:
+        raise ValueError("image reference required")
+    if "://" in name or name.startswith(("/", "~")) or ".." in name:
+        raise ValueError("image must be a plain file name, not a URL/path")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,120}", name):
+        raise ValueError("image name has unsupported characters")
+    if not re.search(r"(?i)\.(png|jpe?g|webp|psd)$", name):
+        raise ValueError("image must end .png/.jpg/.webp/.psd")
+    w = _num(width, "width", 0, 16384)
+    h = _num(height, "height", 0, 16384)
+    if (w == 0) != (h == 0):
+        raise ValueError("width and height must both be given or both omitted")
+    target = str(target or "live2d").lower()
+    if target not in ("live2d", "vrm", "psd", "2d"):
+        raise ValueError("target must be live2d|vrm|psd|2d")
+    have = []
+    for p in parts or []:
+        p = str(p).strip().lower()
+        if p not in PARTS:
+            raise ValueError("unknown part (closed vocabulary)")
+        if p not in have:
+            have.append(p)
+    missing = [p for p in REQUIRED_PARTS if p not in have]
+    layers = [{"part": p, "z": i, "pivot": "center",
+               "deform": p in ("hair_front", "hair_back", "body",
+                               "arm_l", "arm_r", "outfit")}
+              for i, p in enumerate(PARTS) if p in have]
+    steps = ["separate layers: " + ", ".join(have or ["(none given)"])]
+    if missing:
+        steps.append("draw/derive missing required parts: "
+                     + ", ".join(missing))
+    steps += ["set pivots + deformers (hair/body sway, arm swing)",
+              "bind blink (eye_l/eye_r scale-y) + mouth visemes",
+              "export plan for %s — exporter itself is external, "
+              "this is a checklist, not a file" % target]
+    return {"image": name, "width": int(w), "height": int(h),
+            "target": target, "parts": have, "missing_required": missing,
+            "layers": layers, "ready": not missing and w > 0,
+            "dimensions_known": w > 0, "steps": steps,
+            "exported": False}
+
+
+# ------------------------------------------------------- expression/blink
+def expression_timeline(emotion="neutral", intensity=1.0,
+                        seconds=4.0, seed=1):
+    emotion = str(emotion or "neutral").lower()
+    if emotion not in _EXPR:
+        raise ValueError("emotion must be one of " + "|".join(EMOTIONS))
+    inten = _num(intensity, "intensity", 0.0, 1.0)
+    secs = _num(seconds, "seconds", 0.5, 30.0)
+    brow, eye, mouth, curve, cheek, tilt = _EXPR[emotion]
+    # deterministic blink schedule from seed: every ~2.4-4.4s
+    digest = hashlib.sha256(
+        ("%s|%s|%s" % (emotion, seed, secs)).encode()).digest()
+    blinks, t, i = [], 0.8 + digest[0] / 255.0, 1
+    while t < secs:
+        blinks.append(round(t, 3))
+        t += 2.4 + (digest[i % len(digest)] / 255.0) * 2.0
+        i += 1
+    frames = []
+    steps = max(2, int(secs * 10))
+    for k in range(steps + 1):
+        tt = secs * k / steps
+        ease = min(1.0, tt / 0.35) if tt < secs - 0.35 else \
+            max(0.0, (secs - tt) / 0.35)
+        blink = 1.0
+        for b in blinks:
+            d = abs(tt - b)
+            if d < 0.09:
+                blink = min(blink, d / 0.09)
+        frames.append({
+            "t": round(tt, 3),
+            "brow": round(brow * inten * ease, 3),
+            "eye_open": round((1.0 - (1.0 - eye) * inten * ease)
+                              * blink, 3),
+            "mouth_open": round(mouth * inten * ease, 3),
+            "mouth_curve": round(curve * inten * ease, 3),
+            "cheek": round(cheek * inten * ease, 3),
+            "head_tilt_deg": round(tilt * inten * ease, 3)})
+    return {"emotion": emotion, "intensity": inten, "seconds": secs,
+            "blinks_at": blinks, "frames": frames, "fps": 10}
+
+
+# ---------------------------------------------------------------- lipsync
+_VISEME = {}
+for _chars, _v in [("pbm", "PP"), ("fv", "FF"), ("tdnl", "DD"),
+                   ("sz", "SS"), ("kg", "KK"), ("a", "AA"), ("e", "EE"),
+                   ("i", "II"), ("o", "OO"), ("u", "UU"), ("w", "WW"),
+                   ("r", "RR"), ("y", "YY"), ("h", "HH")]:
+    for _c in _chars:
+        _VISEME[_c] = _v
+
+
+def lipsync_timeline(text="", rate=1.0):
+    """Text -> viseme timeline. Secrets/links are stripped before the
+    timeline is built, so they can never be spoken or echoed."""
+    clean = _clean_text(text, 1000)
+    if not clean:
+        raise ValueError("text required")
+    rate = _num(rate, "rate", 0.5, 2.0)
+    per = 0.085 / rate
+    out, t = [], 0.0
+    for ch in clean.lower():
+        if ch == " ":
+            vis, dur = "SIL", per * 0.7
+        elif ch in ".!?":
+            vis, dur = "SIL", per * 2.2
+        elif ch in ",;:":
+            vis, dur = "SIL", per * 1.4
+        elif ch in _VISEME:
+            vis, dur = _VISEME[ch], per
+        elif ch.isalpha():
+            vis, dur = "AA", per * 0.8
+        else:
+            continue
+        if out and out[-1]["viseme"] == vis and vis != "SIL":
+            out[-1]["dur"] = round(out[-1]["dur"] + dur, 3)
+        else:
+            out.append({"t": round(t, 3), "viseme": vis,
+                        "dur": round(dur, 3),
+                        "mouth_open": {"AA": 0.9, "OO": 0.6, "UU": 0.5,
+                                       "EE": 0.4, "II": 0.35,
+                                       "SIL": 0.0}.get(vis, 0.3)})
+        t += dur
+    return {"text": clean, "rate": rate, "seconds": round(t, 3),
+            "visemes": out}
+
+
+# --------------------------------------------------------------- tracking
+def tracking_frame(landmarks=None, prev=None, smoothing=0.5):
+    """Landmark dict -> head pose + blendshapes. Input data only:
+    no camera/model runs here. NaN/inf/out-of-range refused."""
+    if not isinstance(landmarks, dict) or not landmarks:
+        raise ValueError("landmarks dict required")
+    if len(landmarks) > 64:
+        raise ValueError("too many landmarks")
+    alpha = _num(smoothing, "smoothing", 0.0, 1.0)
+    pts = {}
+    for name, xy in landmarks.items():
+        if not isinstance(xy, (list, tuple)) or len(xy) != 2:
+            raise ValueError("landmark %s must be [x, y]" % name)
+        key = re.sub(r"[^a-z0-9_]", "", str(name).lower())[:32]
+        if not key:
+            raise ValueError("bad landmark name")
+        pts[key] = (_num(xy[0], "landmark.x", -0.5, 1.5),
+                    _num(xy[1], "landmark.y", -0.5, 1.5))
+    for need in ("nose", "eye_l", "eye_r", "mouth_l", "mouth_r"):
+        if need not in pts:
+            raise ValueError("missing landmark " + need)
+    if pts["eye_l"][0] >= pts["eye_r"][0]:
+        raise ValueError("degenerate landmarks: eyes swapped/coincident")
+    if len({pts[k] for k in ("nose", "eye_l", "eye_r",
+                             "mouth_l", "mouth_r")}) < 4:
+        raise ValueError("degenerate landmarks: points coincident")
+    eye_mid = ((pts["eye_l"][0] + pts["eye_r"][0]) / 2,
+               (pts["eye_l"][1] + pts["eye_r"][1]) / 2)
+    yaw = max(-1.0, min(1.0, (pts["nose"][0] - eye_mid[0]) * 4))
+    pitch = max(-1.0, min(1.0, (pts["nose"][1] - eye_mid[1] - 0.08) * 4))
+    roll = math.degrees(math.atan2(pts["eye_r"][1] - pts["eye_l"][1],
+                                   pts["eye_r"][0] - pts["eye_l"][0]))
+    mouth_w = abs(pts["mouth_r"][0] - pts["mouth_l"][0])
+    smile = max(0.0, min(1.0, (mouth_w - 0.08) * 6))
+    blink = 0.0
+    if "lid_l" in pts and "lid_r" in pts:
+        gap = (abs(pts["lid_l"][1] - pts["eye_l"][1])
+               + abs(pts["lid_r"][1] - pts["eye_r"][1])) / 2
+        blink = max(0.0, min(1.0, 1.0 - gap * 40))
+    cur = {"yaw": round(yaw, 3), "pitch": round(pitch, 3),
+           "roll_deg": round(roll, 2), "smile": round(smile, 3),
+           "blink": round(blink, 3),
+           "eye_open": round(1.0 - blink, 3)}
+    if isinstance(prev, dict) and prev:
+        bounds = {"yaw": 1.0, "pitch": 1.0, "roll_deg": 60.0,
+                  "smile": 1.0, "blink": 1.0, "eye_open": 1.0}
+        for k in cur:
+            v = prev.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) \
+                    and math.isfinite(v):
+                v = max(-bounds[k], min(bounds[k], float(v)))
+                cur[k] = round(alpha * cur[k] + (1 - alpha) * v, 3)
+    return {"pose": cur, "landmarks_used": sorted(pts),
+            "camera_opened": False, "model_run": False}
+
+
+# ------------------------------------------------------ persona + audience
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game=""):
+    name = _clean_text(name, 60)
+    if not name:
+        raise ValueError("persona name required")
+    def _list(v, limit, n):
+        if v is not None and not isinstance(v, (list, tuple)):
+            raise ValueError("persona lists must be lists")
+        out = []
+        for x in list(v or [])[:50]:
+            s = _clean_text(x, limit)
+            if s and s not in out:
+                out.append(s)
+            if len(out) >= n:
+                break
+        return out
+    return {"name": name, "traits": _list(traits, 60, 8),
+            "catchphrases": _list(catchphrases, 80, 6),
+            "boundaries": _list(boundaries, 120, 8),
+            "game": _clean_text(game, 60),
+            "claims_human": False,
+            "note": "AI persona; never claims to be human, never "
+                    "auto-posts or auto-streams"}
+
+
+def audience_queue(messages=None, limit=5):
+    """Audience chat -> moderated reply queue. Dedupes, strips
+    secrets/links, caps per-user, priority is declared-only (no
+    payment is verified or claimed). Nothing is posted."""
+    if not isinstance(messages, list):
+        raise ValueError("messages list required")
+    limit = int(_num(limit, "limit", 1, 20))
+    seen, per_user, kept = set(), {}, []
+    dropped = max(0, len(messages) - 200)
+    for m in messages[:200]:
+        if not isinstance(m, dict):
+            dropped += 1
+            continue
+        _refuse_secrets(m)
+        user = _clean_text(m.get("user", "anon"), 40) or "anon"
+        text = _clean_text(m.get("text", ""), 280)
+        if not text:
+            dropped += 1
+            continue
+        key = (user.lower(), text.lower())
+        if key in seen or per_user.get(user.lower(), 0) >= 2:
+            dropped += 1
+            continue
+        seen.add(key)
+        per_user[user.lower()] = per_user.get(user.lower(), 0) + 1
+        prio = m.get("priority", 0)
+        prio = prio if isinstance(prio, (int, float)) \
+            and not isinstance(prio, bool) and math.isfinite(prio) else 0
+        kept.append({"user": user, "text": text,
+                     "priority": max(0, min(10, prio)),
+                     "priority_verified": False})
+    # unverified priority never orders the queue (FIFO); it is
+    # reported only, so self-declared priority cannot jump the line
+    return {"queue": kept[:limit], "held": max(0, len(kept) - limit),
+            "dropped": dropped, "posted": False}
+
+
+# ------------------------------------------------------------------ voice
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    clean = _clean_text(text, 1000)
+    if not clean:
+        raise ValueError("text required")
+    pitch = _num(pitch, "pitch", 0.5, 2.0)
+    rate = _num(rate, "rate", 0.5, 2.0)
+    voice = str(voice or "browser-tts").lower()
+    if voice not in ("browser-tts", "google-tts", "groq-stt-reply"):
+        raise ValueError("voice must be browser-tts|google-tts|"
+                         "groq-stt-reply (conversion external)")
+    ssml = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s'
+            "</prosody></speak>"
+            % ((pitch - 1) * 50, rate, html.escape(clean)))
+    return {"text": clean, "voice": voice, "pitch": pitch,
+            "rate": rate, "ssml": ssml,
+            "lipsync": lipsync_timeline(clean, rate),
+            "voice_converted": False}
+
+
+# ------------------------------------------------------------- scene plan
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    combo = str(combo or "").lower()
+    if combo not in COMBOS:
+        raise ValueError("combo must be one of " + "|".join(sorted(COMBOS)))
+    projects = COMBOS[combo]
+    by_name = {p[0]: p for p in PROJECTS}
+    sources = [{"source": "avatar", "kind": "native-plan",
+                "facet": "expression_timeline+lipsync_timeline"}]
+    if game:
+        sources.append({"source": "game", "kind": "capture-plan",
+                        "title": _clean_text(game, 80),
+                        "capture_started": False})
+    if overlay:
+        sources.append({"source": "audience_chat", "kind": "overlay-plan",
+                        "facet": "audience_queue"})
+    sources.append({"source": "voice", "kind": "native-plan",
+                    "facet": "voice_plan"})
+    return {"combo": combo, "projects": projects,
+            "project_map": [{"project": p,
+                             "native_facet": by_name[p][2],
+                             "external_required": by_name[p][2] is None}
+                            for p in projects],
+            "obs_scene": {"name": "Devon " + combo, "sources": sources},
+            "go_live": False,
+            "refused": "go-live/stream-key/install are refused here; "
+                       "this is a scene plan, not a broadcast"}
+
+
+# ---------------------------------------------------------------- dispatch
+def avatar_action(action, payload=None):
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be an object")
+    _refuse_secrets(payload)
+    action = str(action or "").lower()
+    if action in ("status", ""):
+        return avatar_status()
+    if action == "catalog":
+        return {"projects": catalog(), "combos": COMBOS}
+    if action == "rig_plan":
+        return rig_plan(payload.get("image", ""), payload.get("parts"),
+                        payload.get("width", 0), payload.get("height", 0),
+                        payload.get("target", "live2d"))
+    if action == "expression":
+        return expression_timeline(payload.get("emotion", "neutral"),
+                                   payload.get("intensity", 1.0),
+                                   payload.get("seconds", 4.0),
+                                   payload.get("seed", 1))
+    if action == "lipsync":
+        return lipsync_timeline(payload.get("text", ""),
+                                payload.get("rate", 1.0))
+    if action == "tracking":
+        return tracking_frame(payload.get("landmarks"),
+                              payload.get("prev"),
+                              payload.get("smoothing", 0.5))
+    if action == "persona":
+        return persona_spec(payload.get("name", ""),
+                            payload.get("traits"),
+                            payload.get("catchphrases"),
+                            payload.get("boundaries"),
+                            payload.get("game", ""))
+    if action == "audience":
+        return audience_queue(payload.get("messages"),
+                              payload.get("limit", 5))
+    if action == "voice":
+        return voice_plan(payload.get("text", ""),
+                          payload.get("pitch", 1.0),
+                          payload.get("rate", 1.0),
+                          payload.get("voice", "browser-tts"))
+    if action == "scene":
+        return scene_plan(payload.get("combo", "desktop_companion"),
+                          payload.get("game", ""),
+                          payload.get("overlay", True) is True)
+    if action in ("go_live", "stream", "install", "export"):
+        raise ValueError(
+            "%s refused: no external install, export, or broadcast "
+            "runs from Devon; use scene/rig plan instead" % action)
+    raise ValueError("unknown avatar action")
