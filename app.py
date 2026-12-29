@@ -151,8 +151,8 @@ def _organ_status(proxy, name, func):
 # ~32MB of inline regex alternations. Behavior is identical.
 class _LazyAlt:
     """Str proxy: materializes the real alternation on first use."""
-    __slots__ = ("_name", "_val")
-    def __init__(self, name): self._name, self._val = name, None
+    __slots__ = ("_name", "_val", "_set")
+    def __init__(self, name): self._name, self._val, self._set = name, None, None
     def _real(self):
         if self._val is None:
             import lexicon_deck as _deck
@@ -238,15 +238,21 @@ def _pat(key):
 # in our own bounded caches. Unknown shapes fall back to re.compile.
 _WORD_SETS = {}
 def _word_set(words):
-    key = (len(words), hash(words))
-    v = _WORD_SETS.get(key)
-    if v is None:
-        if len(_WORD_SETS) >= 64: _WORD_SETS.clear()
-        v = frozenset(words.split("|"))
-        _WORD_SETS[key] = v
+    # id-keyed: hashing MB alternations per call + a 64-entry cap
+    # (88 alts/chat) thrashed the cache and made doors59-61 time out.
+    key = id(words)
+    hit = _WORD_SETS.get(key)
+    if hit is not None and hit[0] is words:
+        return hit[1]
+    if len(_WORD_SETS) >= 512: _WORD_SETS.clear()
+    v = frozenset(words.split("|"))
+    _WORD_SETS[key] = (words, v)
     return v
 def _alt_set(alt):
-    return _word_set(alt._real())
+    v = getattr(alt, "_set", None)
+    if v is None:
+        v = _word_set(alt._real()); alt._set = v
+    return v
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 _SMALL_RE = {}
 def _small_re(pat):
@@ -2709,7 +2715,7 @@ def _blank():
             "settings":{"theme":"aurora","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
-            "coding":[],"design":[],"doors_receipts":[],"doors_undo":{},"design_prefs":{},"born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
+            "coding":[],"design":[],"doors_receipts":[],"doors_undo":{},"receipts":[],"receipt_seq":0,"receipt_pruned_seqs":[],"receipt_pruned_sig":"","rules":[],"day":{"last_wake":"","wakes":0,"snapshot":{},"automation_wakes":0,"last_automation_wake":"","last_automation_seq":0,"last_automation_at":0,"automation_nonces":[]},"tools":[],"scope_id":"","design_prefs":{},"born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
                         r"|gsk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{20,}|dvk_[A-Za-z0-9_-]{16,}"
@@ -2717,6 +2723,14 @@ _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[
                         r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 def _secret_shaped(text): return bool(_SECRET_RE.search(str(text)))
 def _safe_text(text):
+    _t = str(text or "")
+    for _k in (CANARY, OWNER_KEY,
+               os.environ.get("DEVON_AUTOMATION_KEY", "")):
+        if _k and _k in _t: _t = _t.replace(_k, "[redacted]")
+    if re.search(r"cron-key-[0-9a-f]{8,}", _t):
+        _t = re.sub(r"cron-key-[0-9a-f]+", "[redacted]", _t)
+    return _t
+def _safe_text_orig(text):
     """Redact secret-shaped text whole; safe text passes through."""
     t = str(text)
     return "[redacted]" if _secret_shaped(t) else t
@@ -6486,11 +6500,18 @@ _TIME_CITIES.pop("toledo", None)  # ambiguous Spain/Ohio (Greeting13)
 _TIME_CITIES["uyt"] = "America/Montevideo"  # Breaker22 canonical
 _CORE22["time in uyt"] = "time in uyt zone22"
 _valid_tz_fix18 = _valid_tz
+_VALID_TZ_CACHE = {}
 def _valid_tz(tz):
+    if isinstance(tz, str) and tz in _VALID_TZ_CACHE:
+        return _VALID_TZ_CACHE[tz]
     if isinstance(tz, str):
         _k18 = re.sub(r"\s+", " ", tz.strip().lower()).strip()
-        if _k18 == "cet": return "CET"
-        if _k18 in ("newcastle", "toledo"): return ""
+        if _k18 == "cet": out = "CET"
+        elif _k18 in ("newcastle", "toledo"): out = ""
+        else: out = _valid_tz_fix18(tz)
+        if len(_VALID_TZ_CACHE) >= 4096: _VALID_TZ_CACHE.clear()
+        _VALID_TZ_CACHE[tz] = out
+        return out
     return _valid_tz_fix18(tz)
 # greeting v23: finland/iceland/pacific towns, greet/brief/core, hijack topics
 _TIME_CITIES.update({
@@ -7301,9 +7322,12 @@ def load_home():
         if _sunset_sidecar(d.get("home_key")):
             d["legacy_sig_sunset"] = 1
         return d
-    for path in dict.fromkeys(
-            (HOME_FILE, os.path.realpath(HOME_FILE) + ".bak",
-             HOME_FILE + ".bak")):
+    # Missing primary = deleted home: never resurrect purged scopes
+    # from .bak (fallback is for a corrupt-but-present primary only).
+    _paths = (HOME_FILE, os.path.realpath(HOME_FILE) + ".bak",
+              HOME_FILE + ".bak") if os.path.exists(HOME_FILE) \
+        else (HOME_FILE,)
+    for path in dict.fromkeys(_paths):
         try:
             with open(path, encoding="utf-8") as f: d = json.loads(f.read())
             if isinstance(d, dict):
@@ -22754,6 +22778,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             for k in [k for k in scopes if k.startswith("guest:")][:50]: del scopes[k]
         me0 = scopes.setdefault(scope, _blank())
         for k, v in _blank().items(): me0.setdefault(k, v)
+        _redact_me_secrets(me0)
         if not me0.get("born"): me0["born"] = _stamp()
         thread0 = _active_chat(me0, str(chat_id or ""))
         me0["chat"] = list(thread0.get("messages") or [])[-100:]
@@ -22779,6 +22804,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         me = me0  # snapshot home discarded after this; base is the pristine copy
     thread = _active_chat(me, str(chat_id or ""))
     me["chat"] = list(thread.get("messages") or [])[-100:]
+    me["scope_id"] = _scope_id_of(scope)
     if tz:
         try:
             from zoneinfo import ZoneInfo; ZoneInfo(str(tz))
@@ -22794,6 +22820,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                        "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
         m = None
+    elif (_day_out := _day_route(me, msg, low, scope, is_owner, username)) is not None:
+        reply, tool = _day_out; m = None
     elif (_cd_out := _cd.chat(me, msg, low, _stamp())) is not None:
         reply, tool = _cd_out; m = None
     elif _GREET_RE.fullmatch(low):
@@ -22909,36 +22937,68 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                        low) and _facet_plausible(low) and \
             (facet := _facet_chat(me, msg, low)) is not None:
         reply, tool = facet; m = None
-    elif (m := re.match(r"never\s+(.+?)[.!]?$", low)):
+    elif (m := re.match(r"(?:never|don'?t|do not)\s+(.+?)[.!]?$", low)):
         rule = m.group(1).strip(); m = None
-        rules = me.setdefault("facets", {}).setdefault("rules", [])
-        if rule not in [str(r.get("text", "")) for r in rules
-                        if isinstance(r, dict)]:
-            rules.append({"text": rule, "t": _stamp()})
-        ev = me.setdefault("judge_events", [])
-        if "correct" not in ev: ev.append("correct")
-        reply, tool = f"Rule held: never {rule}.", "rules.write"
+        if rule == "mind":
+            reply, tool = "No worries — nothing held.", "chat"
+        else:
+            _set_rule(me, rule)
+            reply, tool = f"Rule held: never {rule}.", "rules.set"
     elif re.match(r"(no|actually|correction)\b", low) and \
-            re.search(r"\bis\b|never\s+", low):
+            re.search(r"\bis\b|never\s+", low) and \
+            not re.match(r"no worries\b", low):
         m = None
-        never = re.search(r"never\s+(.+?)[.!]?$", low)
-        if never:
-            rules = me.setdefault("facets", {}).setdefault("rules", [])
-            if never.group(1).strip() not in [
-                    str(r.get("text", "")) for r in rules
-                    if isinstance(r, dict)]:
-                rules.append({"text": never.group(1).strip(),
-                              "t": _stamp()})
+        never = re.search(r",?\s*(?:and\s+)?never\s+(.+?)[.!]?$",
+                          low)
         fact = re.sub(r"^(no|actually|correction)[\s,—-]+", "", msg,
                       flags=re.I).strip()
-        me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
-                        "source": "correction"}])[-100:]
-        me.setdefault("fact_history", []).append(
-            {"field": "correction", "was": "prior", "now": fact,
-             "t": _stamp()})
+        if never:
+            _set_rule(me, never.group(1).strip())
+            fact = re.sub(r",?\s*(?:and\s+)?never\s+.+$", "", fact,
+                          flags=re.I).strip()
+        fm = re.match(r"(?:my\s+)?(.+?)\s+is\s+(.+)$", fact, re.I)
+        if fm and fm.group(1).strip().lower() in (
+                "name", "city", "timezone", "language", "pronouns",
+                "currency"):
+            field = fm.group(1).strip().lower()
+            was = (me.get("identity") or {}).get(field, "")
+            me.setdefault("identity", {})[field] = fm.group(2).strip()
+            me.setdefault("identity_since", {})[field] = _stamp()
+            me.setdefault("fact_history", []).append(
+                {"field": field, "was": was, "now": fm.group(2).strip(),
+                 "t": _stamp()})
+            new_text = fact
+        elif fm:
+            subject = re.sub(r"^(?:my|the)\s+", "",
+                             fm.group(1).strip(), flags=re.I)
+            value = re.sub(r"^the\s+", "", fm.group(2).strip(),
+                           flags=re.I)
+            new_text = f"{subject} is {value}"
+            keep, olds = [], []
+            for f in _fact_list(me):
+                t = _fact_text(f)
+                norm = re.sub(r"^(?:my|the)\s+", "", t, flags=re.I)
+                norm = re.sub(r"\bis the\s+", "is ", norm, flags=re.I)
+                if norm.lower().startswith(subject.lower() + " is "):
+                    olds.append(t)
+                else: keep.append(f)
+            for o in olds:
+                if o.lower() != new_text.lower():
+                    me.setdefault("fact_history", []).append(
+                        {"field": subject, "was": o, "now": new_text,
+                         "t": _stamp()})
+            me["facts"] = (keep + [{"text": new_text, "t": _stamp(),
+                            "source": "correction"}])[-100:]
+        else:
+            new_text = fact
+            me["facts"] = (_fact_list(me) + [{"text": fact,
+                            "t": _stamp(),
+                            "source": "correction"}])[-100:]
+        _add_receipt(me, "memory.correct", new_text)
         ev = me.setdefault("judge_events", [])
         if "correct" not in ev: ev.append("correct")
-        reply, tool = (f"Corrected — superseded: {fact}"), "memory.correct"
+        reply, tool = (f"Corrected — superseded: {new_text}"), \
+            "memory.correct"
     elif re.match(r"(my )?jobs\b|job history", low):
         jobs=me.get("jobs",[])
         reply=("\n\n".join(
@@ -23271,7 +23331,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                        "\nAsk 'why do you know …?' or 'forget …'."), "memory.recall"
     elif (m := re.match(r"(?:please\s+)?forget\s+(.+?)[.!?]*$", low)):
         target = re.sub(r"\s+please[.!]?$", "", m.group(1).strip().rstrip(".!?"))
-        m = None; removed = []
+        m = None; removed = []; _purge_needles = []
         def _purge_chat(needle):
             if not needle: return
             keep = lambda c: needle.lower() not in \
@@ -23553,11 +23613,22 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                       "jobs", "artifacts"):
                 me[k] = []  # wallet/born/scope retained, named in reply
             me["idem"] = {}
+            me["rules"] = []
+            me["day"] = _blank()["day"]
+            _purge_born_tools(me, scope)
+            _authorize_prune(me, [r.get("seq") for r in
+                                  _rows(me, "receipts")
+                                  if isinstance(r, dict)])
+            me["receipts"] = []
+            _add_receipt(me, "memory.purge",
+                         "forget everything: signed purge tombstone")
         elif (fm := re.fullmatch(r"my (name|city|timezone|language|"
                                  r"pronouns|currency)", target)):
             field = fm.group(1)
             if field in (me.get("identity") or {}):
-                removed.append(field); _purge_chat(str(me["identity"][field]))
+                removed.append(field)
+                _purge_needles.append(str(me["identity"][field]).lower())
+                _purge_chat(str(me["identity"][field]))
                 for x in me.get("fact_history", []):
                     if isinstance(x, dict) and x.get("field") == field:
                         _purge_chat(str(x.get("was","")))
@@ -23567,9 +23638,18 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 me["fact_history"] = [x for x in me.get("fact_history", [])
                                       if x.get("field") != field]
         else:
+            for _f, _v in list((me.get("identity") or {}).items()):
+                if re.search(r"\b" + re.escape(target) + r"\b",
+                             str(_v).lower()):
+                    removed.append(_f)
+                    _purge_needles.append(str(_v).lower())
+                    _purge_chat(str(_v))
+                    del me["identity"][_f]
+                    (me.get("identity_since") or {}).pop(_f, None)
             keep = []
             for f in _fact_list(me):
-                if target in _fact_text(f).lower():
+                if re.search(r"\b" + re.escape(target) + r"\b",
+                             _fact_text(f).lower()):
                     removed.append(_fact_text(f)); _purge_chat(_fact_text(f))
                 else: keep.append(f)
             me["facts"] = keep
@@ -23592,6 +23672,31 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                                  else r).lower()]
                 if len(keep_rows) < len(rows):
                     removed.append(k); me[k] = keep_rows
+        if removed:
+            _needles = [target] + _purge_needles + [str(x).lower() for x in removed if len(str(x)) > 2]
+            _gone = [r for r in _rows(me, "receipts")
+                     if isinstance(r, dict) and any(
+                         n and n in json.dumps(r).lower()
+                         for n in _needles)]
+            if _gone:
+                _authorize_prune(me, [r.get("seq") for r in _gone])
+                me["receipts"] = [r for r in _rows(me, "receipts")
+                                  if r not in _gone]
+            for _k in ("tasks", "notes", "journal", "reminders"):
+                me[_k] = [r for r in _rows(me, _k)
+                          if not any(n and n in str(
+                              r.get("text", "") if isinstance(r, dict)
+                              else r).lower() for n in _needles)]
+            me["rules"] = [r for r in _rows(me, "rules")
+                           if not any(n and n in str(
+                               r.get("text", "") if isinstance(r, dict)
+                               else r).lower() for n in _needles)]
+            if isinstance(me.get("facets"), dict):
+                me["facets"]["rules"] = [
+                    r for r in (me["facets"].get("rules") or [])
+                    if target not in str(
+                        r.get("text", "") if isinstance(r, dict)
+                        else r).lower()]
         reply = (f"Forgotten ({len(removed)} item(s) removed, history "
                  "and chat purged too; wallet and home kept)."
                  if removed else "I don't have that stored.")
@@ -23757,6 +23862,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             {k: v for k, v in job.items() if k != "receipt"},
             sort_keys=True, default=str).encode()).hexdigest()[:16]
         _record_job(me, job)
+    _receipt_for_tool(me, tool, msg, reply)
     thinking = (job or {}).get("thinking", "") if job else ""
     if not thinking:
         # Plain routes: Thinking from the real trace only. A route
@@ -23774,7 +23880,12 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
              "No deterministic route matched; the brain answered"],
             _lm.get("reasoning_summary") or "")
     shown = ("[secret-shaped message refused, not stored]"
-             if _secret_shaped(msg) or _facet_secret(msg) else
+             if _secret_shaped(msg) or _facet_secret(msg)
+             or tool == "memory.refused-secret"
+             or CANARY in msg
+             or (OWNER_KEY and OWNER_KEY in msg)
+             or (os.environ.get("DEVON_AUTOMATION_KEY", "")
+                 and os.environ["DEVON_AUTOMATION_KEY"] in msg) else
              "[forget request — purged from memory]"
              if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget", "doors37.forget", "doors38.forget", "doors39.forget", "doors40.forget", "doors41.forget", "doors42.forget", "doors43.forget", "doors44.forget", "doors45.forget", "doors46.forget", "doors47.forget", "doors48.forget", "doors49.forget", "doors50.forget", "doors51.forget", "doors52.forget", "doors53.forget", "doors54.forget", "doors55.forget", "doors56.forget", "doors57.forget", "doors58.forget", "doors59.forget", "doors60.forget", "doors61.forget", "doors62.forget", "doors63.forget", "doors64.forget", "doors65.forget", "doors66.forget", "doors67.forget", "doors68.forget", "doors69.forget", "doors70.forget", "doors71.forget", "doors72.forget", "doors73.forget", "doors74.forget", "doors75.forget", "doors76.forget", "doors77.forget") and "Forgotten" in reply else msg)
     turn = {"t":_stamp(),"ts":int(_now().timestamp()*1000),"you":shown,"devon":re.sub(r"data:(?:image|audio|video)/[^\s)]+","[media saved to gallery]",reply),"tool":tool}
@@ -23832,6 +23943,1010 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
     return {"reply":disp,"suggestions":opts,"thinking":thinking,
             "tool":tool, "state":state, "browser_card":browser_card,
             "job":job, "chat_id":thread["id"]}
+import shutil as _shutil
+shutil=_shutil
+
+# --- Day/proof organ restored (fix19) ---------------------------------
+# Merge c5b8366e (planner lineage) dropped today-board/receipts/undo/
+# rules/proactive-wake/proof-drawer/tool-birth while tests, health
+# pins and live_walk kept expecting them. Restored adapted from
+# cb60f871: signed hash-chained receipts, authorized prune on forget,
+# standing-rule guard, wake, proof drawer, own-disk tool birth.
+_connector_fresh_at = ""
+def _rows(me, key):
+    v = me.get(key) if isinstance(me, dict) else None
+    return v if isinstance(v, list) else []
+def _receipt_hmac_ok(r):
+    if not isinstance(r, dict) or not isinstance(r.get("hash"), str):
+        return False
+    core = {k: v for k, v in r.items() if k != "hash"}
+    return hmac.compare_digest(sign(core), r["hash"])
+def _undone_seqs(me):
+    return {r.get("undoes_seq") for r in _rows(me, "receipts")
+            if isinstance(r, dict) and r.get("action") == "undo"
+            and isinstance(r.get("undoes_seq"), int)
+            and _receipt_hmac_ok(r)}
+def _authorize_prune(me, seqs):
+    cur = set(me.get("receipt_pruned_seqs") or [])
+    cur |= {x for x in seqs if isinstance(x, int)
+            and not isinstance(x, bool)}
+    me["receipt_pruned_seqs"] = sorted(cur)[:5000]
+    me["receipt_pruned_sig"] = sign(
+        {"pruned": me["receipt_pruned_seqs"],
+         "scope_id": me.get("scope_id", "")})
+def _pruned_authorized(me):
+    seqs = me.get("receipt_pruned_seqs") or []
+    if not seqs: return set()
+    want = sign({"pruned": seqs, "scope_id": me.get("scope_id", "")})
+    return set(seqs) if hmac.compare_digest(
+        want, str(me.get("receipt_pruned_sig", ""))) else set()
+def _add_receipt(me, action, detail, undo=None, undoes_seq=None,
+                 extra=None):
+    detail = str(detail)[:200]
+    if _secret_shaped(detail) or CANARY in detail:
+        detail = "[redacted]"
+    rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)]
+    seq = me.get("receipt_seq")
+    seq = seq if isinstance(seq, int) and not isinstance(seq, bool) \
+        and seq >= 0 else len(rows)
+    # seq games (planted negative/reset) never reuse a live seq
+    seq = max(seq, max([r.get("seq") for r in rows
+                        if isinstance(r.get("seq"), int)] or [0])) + 1
+    me["receipt_seq"] = seq
+    core = {"seq": seq, "t": _stamp(), "action": action,
+            "scope_id": me.get("scope_id", ""), "detail": detail,
+            "undoable": bool(undo),
+            "prev": rows[-1].get("hash", "GENESIS") if rows else "GENESIS"}
+    if undo: core["undo"] = undo
+    if undoes_seq is not None: core["undoes_seq"] = undoes_seq
+    if isinstance(extra, dict):
+        for k, v in extra.items():
+            if k in ("source", "wake_at", "brain"): core[k] = v
+    rec = {**core, "hash": sign(core)}
+    rows = rows + [rec]
+    if len(rows) > 500:
+        pinned = [r for r in rows if isinstance(r.get("undo"), dict)]
+        rest = [r for r in rows if r not in pinned]
+        keep = sorted(pinned + rest[-(500 - len(pinned)):],
+                      key=lambda r: r.get("seq", 0)) \
+            if len(pinned) < 500 else pinned[-500:]
+        kept = {id(r) for r in keep}
+        _authorize_prune(me, [r.get("seq") for r in rows
+                              if id(r) not in kept])
+        rows = keep
+    me["receipts"] = rows
+    return rec
+def _receipt_strip(me):
+    rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)]
+    undone = _undone_seqs(me)
+    latest = next((r.get("seq") for r in reversed(rows)
+                   if isinstance(r.get("undo"), dict)
+                   and r.get("seq") not in undone
+                   and _receipt_hmac_ok(r)), None)
+    return [{"seq": r.get("seq"), "t": r.get("t", ""),
+             "action": r.get("action", ""),
+             "detail": _safe_text(r.get("detail", "")),
+             "undoable": isinstance(r.get("undo"), dict)
+             and r.get("seq") not in undone and _receipt_hmac_ok(r),
+             "latest_undoable": r.get("seq") == latest,
+             "hash": str(r.get("hash", ""))[:12]} for r in rows[-8:]]
+def _receipt_chain_status(me):
+    rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)]
+    broken, gaps, prev_hash, prev_seq, legacy = [], 0, None, None, 0
+    scope_id = me.get("scope_id", "")
+    for r in rows:
+        seq = r.get("seq")
+        ok = isinstance(seq, int) and not isinstance(seq, bool) \
+            and _receipt_hmac_ok(r)
+        if "scope_id" not in r: legacy += 1
+        elif scope_id and r.get("scope_id") != scope_id: ok = False
+        if prev_seq is not None and isinstance(seq, int) \
+                and seq <= prev_seq: ok = False
+        if prev_hash is not None and r.get("prev") != prev_hash:
+            gaps += 1
+        if not ok: broken.append(seq if isinstance(seq, int) else "?")
+        prev_hash = r.get("hash")
+        prev_seq = seq if isinstance(seq, int) else prev_seq
+    present = {r["seq"] for r in rows if isinstance(r.get("seq"), int)}
+    receipt_seq = me.get("receipt_seq") \
+        if isinstance(me.get("receipt_seq"), int) else 0
+    authorized = _pruned_authorized(me)
+    missing = sorted(set(range(1, receipt_seq + 1)) - present) \
+        if 0 < receipt_seq <= 100000 else []
+    unauthorized = [x for x in missing if x not in authorized]
+    head_seq = rows[-1].get("seq") if rows else None
+    continuity_ok = not unauthorized and (
+        head_seq == receipt_seq or receipt_seq == 0
+        or all(x in authorized
+               for x in range((head_seq or 0) + 1, receipt_seq + 1)))
+    if rows and rows[0].get("prev") != "GENESIS" and not (
+            isinstance(rows[0].get("seq"), int)
+            and all(x in authorized
+                    for x in range(1, rows[0]["seq"]))):
+        continuity_ok = False
+    return {"count": len(rows),
+            "chain_valid": not broken and continuity_ok,
+            "hmac_valid": not broken, "continuity_ok": continuity_ok,
+            "broken_at": broken[:8], "pruned_gaps": gaps,
+            "missing_seqs": missing[:8],
+            "unauthorized_missing": unauthorized[:8],
+            "authorized_pruned": len(authorized),
+            "legacy_unscoped": legacy, "head_seq": head_seq,
+            "receipt_seq": receipt_seq,
+            "head_hash": str(rows[-1].get("hash", ""))[:12]
+            if rows else "",
+            "undoable": sum(1 for r in rows
+                            if isinstance(r.get("undo"), dict)
+                            and r.get("seq") not in _undone_seqs(me)
+                            and _receipt_hmac_ok(r)),
+            "residual": "receipt_seq reset + tail delete needs "
+                        "external anchor to detect"}
+def _rules_rows(me):
+    rows = [r for r in _rows(me, "rules") if isinstance(r, dict)
+            and r.get("text")]
+    seen = {str(r["text"]).lower() for r in rows}
+    for r in ((me.get("facets") or {}).get("rules") or []):
+        if isinstance(r, dict) and r.get("text") \
+                and str(r["text"]).lower() not in seen:
+            rows.append(r); seen.add(str(r["text"]).lower())
+    return rows
+def _rules_surface(me):
+    return [{"text": r.get("text", ""), "since": r.get("t", ""),
+             "source": "taught"} for r in _rules_rows(me)
+            if not _secret_shaped(str(r.get("text")))]
+def _set_rule(me, text):
+    text = str(text).strip().rstrip(".")
+    if not text or _secret_shaped(text) \
+            or text.lower() in ("never mind", "always mind"):
+        return None
+    if any(str(r.get("text", "")).lower() == text.lower()
+           for r in _rules_rows(me)):
+        return {"text": text}
+    if len(_rules_rows(me)) >= 50: return "cap"
+    row = {"text": text, "t": _stamp(), "source": "taught"}
+    me["rules"] = _rows(me, "rules") + [row]
+    fr = me.setdefault("facets", {}).setdefault("rules", [])
+    if text.lower() not in [str(r.get("text", "")).lower()
+                            for r in fr if isinstance(r, dict)]:
+        fr.append({"text": text, "t": row["t"]})
+    _add_receipt(me, "rule.set", text, {"kind": "rule", "text": text})
+    return row
+def _automation_recorded(me):
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    seq = day.get("last_automation_seq")
+    if not isinstance(seq, int) or seq <= 0: return None
+    for r in _rows(me, "receipts"):
+        if isinstance(r, dict) and r.get("seq") == seq \
+                and r.get("action") == "proactive.wake" \
+                and r.get("source") == "automation" \
+                and isinstance(r.get("wake_at"), int) \
+                and r.get("scope_id") == me.get("scope_id", "") \
+                and _receipt_hmac_ok(r):
+            return r
+    return None
+def _automation_surface(me):
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    rec = _automation_recorded(me)
+    at = rec.get("wake_at") if rec else 0
+    age = int(time.time()) - at if at else None
+    fresh = bool(rec) and age is not None and -300 <= age <= 36 * 3600
+    configured = _automation_configured()
+    return {"version": "automation-wake-v1",
+            "endpoint": "POST /api/automation/wake",
+            "auth": "X-Devon-Automation-Key + idempotency nonce",
+            "configured": configured,
+            "key_configured": _automation_key_ok(
+                os.environ.get("DEVON_AUTOMATION_KEY", "")),
+            "flag_configured": os.environ.get("DEVON_AUTOMATION") == "1",
+            "wakes": day.get("automation_wakes", 0)
+            if isinstance(day.get("automation_wakes"), int) else 0,
+            "last_wake": day.get("last_automation_wake", "")
+            if isinstance(day.get("last_automation_wake"), str) else "",
+            "last_seq": day.get("last_automation_seq", 0)
+            if isinstance(day.get("last_automation_seq"), int) else 0,
+            "recorded_signed_receipt": bool(rec),
+            "blocker": None if fresh else
+            "proactive_automation_stale" if rec else
+            "proactive_automation_not_configured" if not configured
+            else "proactive_automation_not_recorded",
+            "fresh_within_36h": fresh,
+            "honest": ("automation wake recorded (signed receipt)"
+                       if fresh else
+                       "automation wake receipt stale (>36h)"
+                       if rec else
+                       "not yet automation-woken — endpoint prep only, "
+                       "cron + key are operator hand steps")}
+_BRAIN_CONTRACT = {
+    "version": "brain-seam-contract-v1",
+    "must_prove": ["provider_receipt_fresh_call",
+                   "spend_cap_enforced", "timeout_named_fallback",
+                   "write_confirm_before_execute",
+                   "standing_rule_guard_applies",
+                   "secret_redaction_in_out",
+                   "per_user_scope_isolation"],
+    "fallback": "deterministic_routing_named_never_dressed_as_model",
+    "live": False}
+def _brain_proof_surface(me):
+    bs = dict(_brain_surface(me))
+    # A gateway URL alone is not a fresh provider receipt.
+    fresh = [r for r in (bs.get("measurement") or {}).get("legs_present")
+             or []]
+    bs["live"] = bool(fresh)
+    bs["contract"] = _BRAIN_CONTRACT
+    bs["mode"] = "provider_receipt_fresh" if bs["live"] \
+        else "deterministic_fallback_no_fresh_provider_receipt"
+    return bs
+def _tools_surface(me):
+    return [{"slug": t.get("slug"), "kind": t.get("kind"),
+             "desc": t.get("desc", ""),
+             "code_sha256": str(t.get("code_sha256", ""))[:12],
+             "test": t.get("test"), "born": t.get("born", ""),
+             "uses": t.get("uses", 0),
+             "last_used": t.get("last_used", ""),
+             "data_source": t.get("data_source", "")}
+            for t in _rows(me, "tools") if isinstance(t, dict)
+            and t.get("slug")]
+def _proof_drawer(me):
+    stamp = build_stamp(); chain = _receipt_chain_status(me)
+    fresh = False
+    if _connector_fresh_at and not MOCK:
+        try:
+            age = (_now() - datetime.datetime.strptime(
+                _connector_fresh_at, "%Y-%m-%d %H:%M UTC").replace(
+                tzinfo=datetime.timezone.utc)).total_seconds()
+            fresh = -300 <= age <= 3600
+        except Exception: fresh = False
+    brain = _brain_proof_surface(me); auto = _automation_surface(me)
+    blockers = []
+    if MOCK: blockers.append("mock_mode")
+    if not stamp.get("build_exact"):
+        blockers.append("build_stamp_not_exact_full40")
+    if not brain["live"]: blockers.append("brain_not_live")
+    elif not brain["measurement"].get("fallback_proven"):
+        blockers.append("brain_fallback_not_proven")
+    if not fresh: blockers.append("connector_fresh_call_not_proven")
+    if not auto["configured"]:
+        blockers.append("proactive_automation_not_configured")
+    elif not auto["recorded_signed_receipt"]:
+        blockers.append("proactive_automation_not_recorded")
+    elif not auto["fresh_within_36h"]:
+        blockers.append("proactive_automation_stale")
+    if not chain["chain_valid"]:
+        blockers.append("receipt_chain_broken")
+    if chain["legacy_unscoped"]:
+        blockers.append("receipt_chain_legacy_unscoped")
+    return {"version": "proof-drawer-v1",
+            "build": {**stamp, "compare":
+                      "live_walk_compares_full40_to_main; "
+                      "drawer_alone_does_not_prove_main"},
+            "brain": brain, "automation": auto,
+            "connector": {"status": connector_status(),
+                          "fresh_call_proven": fresh,
+                          "fresh_at": _connector_fresh_at if fresh else "",
+                          "fresh_window_s": 3600},
+            "keys": {"owner_key_configured": bool(OWNER_KEY),
+                     "receipt_key": "configured" if os.environ.get(
+                         "DEVON_RECEIPT_KEY") else "ephemeral_per_boot",
+                     "automation_key_configured": auto["key_configured"],
+                     "canary": "configured" if os.environ.get(
+                         "DEVON_CANARY") else "ephemeral_per_boot",
+                     "values_shown": False},
+            "receipts": chain,
+            "tools": {"count": len(_tools_surface(me)),
+                      "signed_pass": sum(
+                          1 for t in _tools_surface(me)
+                          if t.get("test") == "PASS")},
+            "mock": MOCK, "demo_ready": not blockers,
+            "blockers": blockers,
+            "honest": "proof underneath: tamper caught by HMAC, stamp "
+                      "compared to main by live_walk, keys never shown"}
+def _proof_tamper_demo(me):
+    core = {"seq": 0, "t": _stamp(), "action": "proof.demo",
+            "detail": "proof drawer tamper demo", "undoable": False,
+            "prev": "GENESIS", "scope_id": me.get("scope_id", "")}
+    demo = {**core, "hash": sign(core)}
+    flipped = {**demo, "detail": core["detail"] + " TAMPERED"}
+    rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)]
+    own = None
+    if rows:
+        latest = dict(rows[-1]); before = latest.get("hash")
+        tampered = {**latest,
+                    "detail": str(latest.get("detail", "")) + " TAMPERED"}
+        own = {"seq": latest.get("seq"),
+               "original_valid": _receipt_hmac_ok(latest),
+               "tampered_valid": _receipt_hmac_ok(tampered),
+               "original_untouched": rows[-1].get("hash") == before}
+    return {"caught": _receipt_hmac_ok(demo)
+            and not _receipt_hmac_ok(flipped)
+            and (own is None or (own["original_valid"]
+                                 and not own["tampered_valid"])),
+            "already_broken": bool(own and not own["original_valid"]),
+            "synthetic": {"original_valid": _receipt_hmac_ok(demo),
+                          "tampered_valid": _receipt_hmac_ok(flipped)},
+            "own_latest": own,
+            "method": "HMAC over receipt core; flipped copy fails, "
+                      "original never mutated"}
+def proof_api(session="", owner_key=""):
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home()
+        me = _sanitize_me((home.get("scopes") or {}).get(scope)
+                          or _blank(), scope)
+        me["scope_id"] = _scope_id_of(scope)
+    return {"scope": "owner" if is_owner else "guest",
+            "session": _signed_session(scope),
+            "judge_run": _judge_run(me, is_owner,
+                                    "owner" if is_owner else "guest"),
+            "seed": _seed_surface(me), "brain": _brain_proof_surface(me),
+            "proof": _proof_drawer(me),
+            "tamper_demo": _proof_tamper_demo(me)}
+def _scope_id_of(scope):
+    return hmac.new(_home_key(), ("scope-id:" + scope).encode(),
+                    hashlib.sha256).hexdigest()[:32]
+def _next_move(me):
+    for t in _rows(me, "tasks"):
+        if isinstance(t, dict) and not t.get("done") and t.get("text"):
+            return {"kind": "task",
+                    "text": "Do: " + _safe_text(t["text"])}
+    for r in _rows(me, "reminders"):
+        if isinstance(r, dict) and r.get("text"):
+            return {"kind": "reminder",
+                    "text": "Reminder: " + _safe_text(r["text"])}
+    return {"kind": "teach",
+            "text": "Teach me one thing, or add a task to hold"}
+def _today_board(me):
+    loc, tzn = _local_now(me)
+    day = me.get("day") if isinstance(me.get("day"), dict) else {}
+    open_tasks = [_safe_text(t.get("text", ""))
+                  for t in _rows(me, "tasks")
+                  if isinstance(t, dict) and not t.get("done")]
+    auto = _automation_surface(me)
+    wakes = day.get("wakes") if isinstance(day.get("wakes"), int) else 0
+    last_wake = day.get("last_wake") \
+        if isinstance(day.get("last_wake"), str) \
+        and not _secret_shaped(day.get("last_wake")) else ""
+    brain = _brain_proof_surface(me)
+    return {"version": "today-board-v47-doors32",
+            "date": loc.strftime("%A %d %B %Y"),
+            "time": loc.strftime("%H:%M"), "timezone": tzn,
+            "name": _safe_text((me.get("identity") or {}).get("name", "")
+                               if isinstance(me.get("identity"), dict)
+                               else ""),
+            "next_move": _next_move(me),
+            "open_tasks": open_tasks[:5],
+            "open_task_count": len(open_tasks),
+            "reminders": [_safe_text(r.get("text", ""))
+                          for r in _rows(me, "reminders")[-5:]
+                          if isinstance(r, dict)],
+            "rules": _rules_surface(me), "tools": _tools_surface(me),
+            "receipts": _receipt_strip(me),
+            "wallet": (me.get("wallet") or {}).get("balance", 0)
+            if isinstance(me.get("wallet"), dict) else 0,
+            "facts": len(_fact_list(me)),
+            "proactive": {"mode": "automation_endpoint", **auto,
+                          "last_wake": last_wake, "wakes": wakes,
+                          "last_source": day.get("last_source", "")
+                          if isinstance(day.get("last_source"), str)
+                          else "",
+                          "honest": auto["honest"]
+                          if day.get("last_source") == "automation"
+                          or not last_wake else
+                          "manual wake recorded; automation not yet "
+                          "recorded — say 'run my morning now'"},
+            "brain": brain,
+            "connector": {"status": connector_status(),
+                          "fresh_call_proven": bool(_connector_fresh_at)
+                          and not MOCK,
+                          "fresh_at": _connector_fresh_at
+                          if not MOCK else ""},
+            "proof": _proof_drawer(me)}
+def _wake(me, source="manual"):
+    day = me.get("day")
+    if not isinstance(day, dict):
+        day = {}; me["day"] = day
+    snap = day.get("snapshot") if isinstance(day.get("snapshot"), dict) \
+        else {}
+    board = _today_board(me)
+    counts = {"open_tasks": board["open_task_count"],
+              "reminders": len(_rows(me, "reminders")),
+              "facts": board["facts"], "rules": len(board["rules"]),
+              "next_move": board["next_move"]["text"],
+              "wallet": board["wallet"],
+              "identity": h(me.get("identity") or {}),
+              "rules_hash": h([r["text"] for r in board["rules"]])}
+    changed = [_safe_text(f"{k} {snap.get(k, 0)}→{v}")[:160]
+               for k, v in counts.items() if snap.get(k, 0) != v]
+    day["last_wake"] = _stamp(); day["last_source"] = source
+    day["wakes"] = (day.get("wakes") if isinstance(day.get("wakes"), int)
+                    else 0) + 1
+    day["snapshot"] = counts
+    rec = _add_receipt(me, "proactive.wake",
+                       f"{source} wake; next: "
+                       f"{board['next_move']['text']}",
+                       extra={"source": source,
+                              "wake_at": int(time.time())})
+    if source == "automation":
+        day["automation_wakes"] = (
+            day.get("automation_wakes")
+            if isinstance(day.get("automation_wakes"), int) else 0) + 1
+        day["last_automation_wake"] = day["last_wake"]
+        day["last_automation_seq"] = rec["seq"]
+        day["last_automation_at"] = int(time.time())
+    ev = me.setdefault("judge_events", [])
+    if "morning" not in ev: ev.append("morning")
+    return _today_board(me), changed
+def _rule_guard(me, low, confirmed=""):
+    """Standing prohibitive rules obeyed next ask; confirm bypasses
+    only its own category. Returns rule text or None."""
+    if re.match(r"(what|my|show|list)\b.*\brules?\b|"
+                r"(forget|remove|delete) (my )?rule\b", low):
+        return None
+    cats = [
+        ("comment", r"\b(comment|reply on|respond on|post on)\b",
+         ("comment", "reply", "respond", "post")),
+        ("spend", r"\bslots?\s*\d|\bslots?\d|\bspend\b|\bgamble\b",
+         ("slots", "slot", "spend", "gamble", "money")),
+        ("forget", r"\b(forget|delete|reset|wipe|erase)\b|^undo\b",
+         ("forget", "delete", "undo", "reset", "wipe", "erase")),
+        ("birth", r"\b(birth|build|create|make|invent|generate)\b.*"
+         r"\b(tool|organ)\b|\bbirth\b",
+         ("birth", "build", "create", "make", "invent", "generate")),
+    ]
+    for _cat, pat, words in cats:
+        if not re.search(pat, low): continue
+        if confirmed and any(w in confirmed.split()[:1] for w in words):
+            continue
+        for r in _rules_rows(me):
+            text = str(r.get("text", "")).lower()
+            if any(w in text for w in words):
+                return r.get("text", "")
+    return None
+def _undo_last(me, target="", scope=""):
+    rows = [r for r in _rows(me, "receipts") if isinstance(r, dict)]
+    undone = _undone_seqs(me)
+    target = (target or "").strip().lower().strip(".")
+    for r in reversed(rows):
+        undo = r.get("undo")
+        if not isinstance(undo, dict) or r.get("seq") in undone \
+                or not _receipt_hmac_ok(r):
+            continue
+        if target and target not in (undo.get("kind", ""),
+                                     r.get("action", "")):
+            continue
+        kind, text = undo.get("kind"), undo.get("text", "")
+        done = False
+        if kind == "task":
+            tasks = _rows(me, "tasks")
+            hit = next((t for t in reversed(tasks)
+                        if isinstance(t, dict)
+                        and t.get("text") == text), None)
+            if hit is not None:
+                tasks.remove(hit); me["tasks"] = tasks; done = True
+        elif kind == "task_done":
+            hit = next((t for t in reversed(_rows(me, "tasks"))
+                        if isinstance(t, dict)
+                        and t.get("text") == text and t.get("done")),
+                       None)
+            if hit is not None:
+                hit["done"] = False; done = True
+        elif kind in ("reminder", "note", "journal"):
+            key = {"reminder": "reminders", "note": "notes",
+                   "journal": "journal"}[kind]
+            items = _rows(me, key)
+            hit = next((t for t in reversed(items)
+                        if isinstance(t, dict)
+                        and t.get("text") == text), None)
+            if hit is not None:
+                items.remove(hit); me[key] = items; done = True
+        elif kind == "rule":
+            me["rules"] = [x for x in _rows(me, "rules")
+                           if not (isinstance(x, dict)
+                                   and x.get("text") == text)]
+            fr = (me.get("facets") or {}).get("rules") or []
+            if isinstance(me.get("facets"), dict):
+                me["facets"]["rules"] = [
+                    x for x in fr if not (isinstance(x, dict)
+                                          and x.get("text") == text)]
+            done = True
+        elif kind == "tool":
+            done, _res = _delete_born_tool(me, scope, text)
+        elif kind == "identity":
+            ident = me.get("identity") or {}
+            if undo.get("field") in ident:
+                if undo.get("was"):
+                    ident[undo["field"]] = undo["was"]
+                else:
+                    ident.pop(undo["field"], None)
+                done = True
+        if not done:
+            continue
+        _add_receipt(me, "undo", f"undid {r.get('action')}",
+                     undoes_seq=r.get("seq"))
+        return r
+    return None
+# --- Own-disk tool birth (guest own scope; ship owner-only) ----------
+_TOOL_CAP = 12
+def _tools_dir(scope):
+    base = os.path.dirname(os.path.abspath(HOME_FILE))
+    key = hmac.new(_RECEIPT_KEY, ("devon-tools:" + scope).encode(),
+                   hashlib.sha256).hexdigest()[:32]
+    return os.path.join(base, "devon_tools", key)
+def _ensure_tools_dir(scope):
+    base = os.path.dirname(os.path.abspath(HOME_FILE))
+    d = _tools_dir(scope)
+    for path in (os.path.join(base, "devon_tools"), d):
+        if os.path.islink(path):
+            raise RuntimeError("tools dir is a symlink; refusing")
+        os.makedirs(path, exist_ok=True)
+        try: os.chmod(path, 0o700)
+        except OSError: pass
+    return d
+def _atomic_write(path, content):
+    tmp = path + ".tmp-" + secrets.token_hex(6)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                 | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try: os.remove(tmp)
+        except OSError: pass
+        raise
+def _tool_sig(scope, row):
+    return sign({"scope": scope, "slug": row.get("slug"),
+                 "kind": row.get("kind"), "stale": row.get("stale"),
+                 "code_sha256": row.get("code_sha256"),
+                 "test_sha256": row.get("test_sha256"),
+                 "incarnation": row.get("incarnation")})
+def _tool_sig_ok(scope, row):
+    sig = row.get("sig") if isinstance(row, dict) else ""
+    return isinstance(sig, str) and bool(sig) and hmac.compare_digest(
+        sig.encode(), _tool_sig(scope, row).encode())
+def _tool_files(scope, slug):
+    d = _tools_dir(scope)
+    return (os.path.join(d, slug + ".py"),
+            os.path.join(d, "test_" + slug + ".py"),
+            os.path.join(d, "catalog.json"))
+def _organ_code(kind, stale):
+    return _ORGANS[kind]["code"].replace("{stale}", str(stale))
+def _organ_test(kind, slug):
+    spec = _ORGANS[kind]["test"]
+    return spec.replace(kind, slug) if slug != kind else spec
+def _born_fixture(kind):
+    now = _now()
+    if kind == "stale_issues":
+        return [{"number": 1, "title": "fixture old bug",
+                 "labels": [{"name": "bug"}],
+                 "created_at": (now - datetime.timedelta(days=90))
+                 .isoformat()},
+                {"number": 2, "title": "fixture fresh", "labels": [],
+                 "created_at": now.isoformat()}]
+    if kind == "release_notes":
+        return [{"message": "feat: fixture birth"},
+                {"message": "fix: fixture leak"}]
+    return [{"full_name": "fixture/fresh", "language": "Python",
+             "pushed_at": now.isoformat(), "open_issues": 0,
+             "stargazers_count": 5, "forks_count": 1},
+            {"full_name": "fixture/old", "language": "Rust",
+             "pushed_at": (now - datetime.timedelta(days=400))
+             .isoformat(), "open_issues": 9,
+             "stargazers_count": 0, "forks_count": 0}]
+def _born_data(kind, is_owner):
+    if MOCK:
+        return _born_fixture(kind), "mock_fixture"
+    try:
+        if kind == "stale_issues":
+            repos = gh("/user/repos?sort=updated&per_page=3")
+            if not is_owner:
+                repos = [r for r in repos if not r.get("private")]
+            data = []
+            for r in repos[:3]:
+                if isinstance(r, dict) and r.get("full_name"):
+                    data += [x for x in gh(
+                        f"/repos/{r['full_name']}/issues"
+                        "?state=open&per_page=10")
+                        if isinstance(x, dict)
+                        and "pull_request" not in x]
+        elif kind == "release_notes":
+            repos = gh("/user/repos?sort=updated&per_page=3")
+            if not is_owner:
+                repos = [r for r in repos if not r.get("private")]
+            data = [{"message": (c.get("commit") or {}).get("message", "")}
+                    for r in repos[:1] if isinstance(r, dict)
+                    and r.get("full_name")
+                    for c in gh(f"/repos/{r['full_name']}/commits"
+                                "?per_page=10")
+                    if isinstance(c, dict)]
+        else:
+            data = gh("/user/repos?sort=updated&per_page=20")
+            if not is_owner:
+                data = [r for r in data if not r.get("private")]
+        if not isinstance(data, list): raise RuntimeError("bad data")
+        data = [x for x in data if isinstance(x, dict)]
+        for x in data:
+            if "open_issues" not in x and "open_issues_count" in x:
+                x["open_issues"] = x["open_issues_count"]
+        return data, "connector_fresh"
+    except Exception:
+        return _born_fixture(kind), "connector_unavailable_fixture"
+def _born_summary(kind, output):
+    if kind == "repo_health":
+        return (f"flagged {output.get('flagged') or 'none'} of "
+                f"{len(output.get('repos') or [])} repos")
+    if kind == "stale_issues":
+        return (f"flagged issues {output.get('flagged') or 'none'} "
+                f"of {len(output.get('issues') or [])}")
+    if kind == "language_census":
+        langs = output.get("languages") or []
+        return "languages " + (", ".join(
+            f"{x['language']}×{x['repos']}" for x in langs[:4])
+            or "none")
+    groups = output.get("groups") or {}
+    return (f"release notes: {len(groups.get('features') or [])} "
+            f"features, {len(groups.get('fixes') or [])} fixes")
+def _execute_born(entry, code, is_owner):
+    data, source = _born_data(entry["kind"], is_owner)
+    ns = {}; exec(compile(code, entry["slug"] + ".py", "exec"), ns)
+    output = ns["run"](data)
+    entry["uses"] = int(entry.get("uses") or 0) + 1
+    entry["last_used"] = _stamp(); entry["data_source"] = source
+    return _born_summary(entry["kind"], output), source
+def _read_tool_code(scope, entry):
+    slug = entry["slug"]
+    if not _tool_sig_ok(scope, entry):
+        return None, (f"{slug} registry row is unsigned/planted — "
+                      "refusing to run; delete and re-birth it.")
+    code_path, test_path, _c = _tool_files(scope, slug)
+    try:
+        if os.path.islink(code_path) or os.path.islink(test_path):
+            return None, f"{slug} code path is a symlink — refusing."
+        with open(code_path, "rb") as f: raw = f.read(100_001)
+        code = raw.decode("utf-8")
+        with open(test_path, "rb") as f: test_raw = f.read(100_001)
+    except (OSError, UnicodeDecodeError):
+        return None, (f"{slug} code/test file missing from disk — "
+                      "refusing to run; delete and re-birth it.")
+    if hashlib.sha256(code.encode()).hexdigest() != \
+            entry.get("code_sha256") \
+            or code != _organ_code(entry["kind"], entry["stale"]):
+        return None, f"{slug} code does not match birth hash — refusing."
+    if hashlib.sha256(test_raw).hexdigest() != \
+            entry.get("test_sha256"):
+        return None, f"{slug} test does not match birth hash — refusing."
+    return code, ""
+def _write_tool_catalog(me, scope):
+    _atomic_write(os.path.join(_ensure_tools_dir(scope),
+                               "catalog.json"),
+                  json.dumps({"tools": _tools_surface(me)},
+                             indent=2) + "\n")
+def _birth_own_tool(me, scope, request, is_owner):
+    if _secret_shaped(request):
+        raise ValueError("secret-shaped birth refused, not echoed")
+    kind, slug, stale = birth_plan(request)
+    existing = next((t for t in _rows(me, "tools")
+                     if t.get("slug") == slug), None)
+    if existing is not None:
+        code, refusal = _read_tool_code(scope, existing)
+        if code is None:
+            raise RuntimeError(refusal + " Delete it and birth again.")
+        summary, source = _execute_born(existing, code, is_owner)
+        _write_tool_catalog(me, scope)
+        _add_receipt(me, "tool.run", f"{slug}: {summary}")
+        return (f"Already born in your home: {slug} — ran it again "
+                f"from disk. Result: {summary} (data: {source}). "
+                f"Say 'run tool {slug}' anytime, 'delete tool {slug}' "
+                "to remove it."), existing
+    if len(_rows(me, "tools")) >= _TOOL_CAP:
+        raise RuntimeError(f"tool cap reached ({_TOOL_CAP})")
+    code = _organ_code(kind, stale); test = _organ_test(kind, slug)
+    code_hash = hashlib.sha256(code.encode()).hexdigest()
+    test_hash = hashlib.sha256(test.encode()).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="devon-birth-") as td:
+        with open(os.path.join(td, slug + ".py"), "w") as f:
+            f.write(code)
+        with open(os.path.join(td, "test_" + slug + ".py"), "w") as f:
+            f.write(test)
+        t0 = time.time()
+        r = subprocess.run(
+            [sys.executable, "test_" + slug + ".py"], cwd=td,
+            capture_output=True, text=True, timeout=15,
+            env={"PATH": os.environ.get("PATH", ""),
+                 "PYTHONDONTWRITEBYTECODE": "1"})
+        test_ms = round((time.time() - t0) * 1000)
+        if r.returncode != 0:
+            raise RuntimeError("born tool failed its own test; "
+                               "not registered")
+    entry = {"slug": slug, "kind": kind, "stale": stale,
+             "desc": _ORGANS[kind]["desc"],
+             "code_sha256": code_hash, "test_sha256": test_hash,
+             "test": "PASS", "test_ms": test_ms, "born": _stamp(),
+             "uses": 0, "last_used": "", "data_source": "",
+             "incarnation": secrets.token_hex(8), "sig": ""}
+    entry["sig"] = _tool_sig(scope, entry)
+    _ensure_tools_dir(scope)
+    code_path, test_path, _c = _tool_files(scope, slug)
+    written = []
+    try:
+        for path, content in ((code_path, code), (test_path, test)):
+            _atomic_write(path, content); written.append(path)
+        me["tools"] = _rows(me, "tools") + [entry]
+        summary, source = _execute_born(entry, code, is_owner)
+        _write_tool_catalog(me, scope)
+    except BaseException:
+        me["tools"] = [t for t in _rows(me, "tools") if t is not entry]
+        for path in written:
+            try: os.remove(path)
+            except OSError: pass
+        raise
+    _add_receipt(me, "tool.birth", f"{slug} ({kind})",
+                 {"kind": "tool", "text": slug,
+                  "incarnation": entry["incarnation"],
+                  "code_sha256": code_hash})
+    return (f"Born in your home: {slug} — generated, own test PASS "
+            f"({test_ms}ms), code+test+catalog written to your scope "
+            f"on disk (sha {code_hash[:12]}), registered. Ran it now: "
+            f"{summary} (data: {source}"
+            + (" [MOCK]" if MOCK else "") + "). Receipt on your strip "
+            f"— 'undo' deletes it; 'run tool {slug}' re-runs from "
+            "disk."), entry
+def _run_born_tool(me, scope, slug, is_owner):
+    entry = next((t for t in _rows(me, "tools")
+                  if t.get("slug") == slug), None)
+    if entry is None and slug in _ORGANS:
+        cands = [t for t in _rows(me, "tools")
+                 if t.get("kind") == slug]
+        if len(cands) == 1: entry = cands[0]; slug = entry["slug"]
+    if entry is None: return None
+    code, refusal = _read_tool_code(scope, entry)
+    if code is None: return refusal
+    summary, source = _execute_born(entry, code, is_owner)
+    _write_tool_catalog(me, scope)
+    _add_receipt(me, "tool.run", f"{slug}: {summary}")
+    return (f"Ran {slug} from your disk: {summary} (data: {source}"
+            + (" [MOCK]" if MOCK else "") + ").")
+def _delete_born_tool(me, scope, slug):
+    rows = _rows(me, "tools")
+    if slug not in [t.get("slug") for t in rows]:
+        return False, []
+    residue = []
+    for path in _tool_files(scope, slug)[:2]:
+        try:
+            if os.path.islink(path): os.unlink(path)
+            elif os.path.exists(path): os.remove(path)
+        except OSError:
+            residue.append(os.path.basename(path))
+    if residue: return False, residue
+    me["tools"] = [t for t in rows if t.get("slug") != slug]
+    try:
+        if me["tools"]: _write_tool_catalog(me, scope)
+        else:
+            cat = _tool_files(scope, slug)[2]
+            if os.path.exists(cat) or os.path.islink(cat):
+                os.unlink(cat)
+    except OSError:
+        residue.append("catalog.json")
+    return True, residue
+def _purge_born_tools(me, scope):
+    slugs = [t.get("slug") for t in _rows(me, "tools")]
+    d = _tools_dir(scope); residue = []
+    try:
+        if os.path.islink(d): os.unlink(d)
+        elif os.path.isdir(d): shutil.rmtree(d)
+    except OSError:
+        residue.append("tools-dir")
+    if not residue: me["tools"] = []
+    return slugs, residue
+
+def _receipt_for_tool(me, tool, msg, reply):
+    """Receipt strip for real mutations not already receipted."""
+    try:
+        if tool == "tasks.write":
+            text = re.sub(r"(?i)^(?:add task|task|todo)[:\s]+", "",
+                          msg).strip()
+            _add_receipt(me, "task.add", text,
+                         {"kind": "task", "text": text})
+        elif tool == "tasks.done":
+            done = [t for t in _rows(me, "tasks")
+                    if isinstance(t, dict) and t.get("done")]
+            if done:
+                _add_receipt(me, "task.done", done[-1].get("text", ""),
+                             {"kind": "task_done",
+                              "text": done[-1].get("text", "")})
+        elif tool in ("reminders.write", "reminder.write"):
+            text = _rows(me, "reminders")[-1].get("text", "") \
+                if _rows(me, "reminders") else msg
+            _add_receipt(me, "reminder.add", text,
+                         {"kind": "reminder", "text": text})
+        elif tool == "notes.write":
+            text = re.sub(r"(?i)^(?:note|save note)[:\s]+", "",
+                          msg).strip()
+            _add_receipt(me, "note.add", text,
+                         {"kind": "note", "text": text})
+        elif tool == "journal.write":
+            text = re.sub(r"(?i)^journal[:\s]+", "", msg).strip()
+            _add_receipt(me, "journal.add", text,
+                         {"kind": "journal", "text": text})
+        elif tool in ("identity.learn", "identity.supersede"):
+            _add_receipt(me, "identity.learn", str(reply)[:120])
+        elif tool == "memory.write" and "already remember" not in reply:
+            _add_receipt(me, "memory.write", str(reply)[:120])
+        elif tool in ("game.daily", "game.claim", "wallet.daily"):
+            _add_receipt(me, "wallet.daily", str(reply)[:120])
+        elif tool == "game.slots":
+            _add_receipt(me, "game.slots", str(reply)[:120])
+        elif tool == "game.quests":
+            _add_receipt(me, "wallet.daily", "daily quests viewed")
+    except Exception:
+        pass
+
+def _redact_me_secrets(me):
+    if not isinstance(me, dict): return me
+    def walk(v):
+        if isinstance(v, str): return _safe_text(v)
+        if isinstance(v, list): return [walk(x) for x in v]
+        if isinstance(v, dict):
+            return {k: walk(x) for k, x in v.items()
+                    if k not in ("hash", "sig", "prev", "undo",
+                                 "code_sha256", "test_sha256",
+                                 "receipt_pruned_sig", "scope_id")}
+        return v
+    for k in ("identity", "tasks", "notes", "journal", "reminders",
+              "facts", "fact_history", "chat", "chats", "rules",
+              "day"):
+        if k in me: me[k] = walk(me[k])
+    if isinstance(me.get("day"), dict):
+        _snap = me["day"].get("snapshot")
+        if not isinstance(_snap, dict) or any(
+                isinstance(v, str) and _safe_text(v) != v
+                for v in _snap.values()):
+            me["day"]["snapshot"] = {}
+    return me
+
+def _day_route(me, msg, low, scope, is_owner, username):
+    """Restored day/proof routes, ahead of coding-design/time/facet
+    hijacks. Returns (reply, tool) or None to fall through."""
+    t = low.strip().rstrip(".!")
+    for _k in (CANARY, OWNER_KEY,
+               os.environ.get("DEVON_AUTOMATION_KEY", "")):
+        if _k and len(_k) >= 8 and _k in msg:
+            return ("Refused: that carries a secret value — "
+                    "nothing stored, nothing echoed."), \
+                "memory.refused-secret"
+    if t in ("demo script", "demo", "judge demo"):
+        return ("Demo script (60s, plan not proof): teach → task → "
+                "correct+rule → morning wake → show proof. "
+                "Preflight ?demo=1."), "demo.script"
+    # confirm prefix: bypass only own rule category, then re-route
+    confirmed = ""
+    body, body_low = msg, low
+    if low.startswith("confirm "):
+        confirmed = low[8:]; body, body_low = msg[8:], low[8:]
+        t = body_low.strip().rstrip(".!")
+    # image generation is not a design-spec door
+    if re.match(r"(?i)(?:/image|generate image|create image|draw|paint|make (?:me )?an? image)\b", body):
+        return _game_command(me, body, body_low)
+    if t in ("run my morning now", "run my morning", "morning wake",
+             "proactive wake"):
+        board, changed = _wake(me, "manual")
+        nm = board["next_move"]["text"]
+        reply = (f"🌅 Morning wake. Next move: {nm}. "
+                 + (f"Changed since last wake: {'; '.join(changed[:4])}."
+                    if changed else "Nothing changed since last wake.")
+                 + f" Open tasks: {board['open_task_count']}. "
+                 + board["proactive"]["honest"] + ".")
+        return reply, "proactive.wake"
+    if t in ("show proof", "proof", "proof drawer"):
+        pf = _proof_drawer(me)
+        ev = me.setdefault("judge_events", [])
+        if pf["receipts"]["chain_valid"] and pf["receipts"]["count"] \
+                and "proof" not in ev:
+            ev.append("proof")
+        return (f"🧾 Proof drawer ({pf['version']}): receipts "
+                f"{pf['receipts']['count']}, chain_valid="
+                f"{pf['receipts']['chain_valid']}, demo_ready="
+                f"{pf['demo_ready']}, blockers: "
+                f"{', '.join(pf['blockers']) or 'none'}. "
+                "Keys are never shown."), "proof.drawer"
+    if t in ("tamper test", "tamper demo"):
+        d = _proof_tamper_demo(me)
+        return (f"Tamper demo: caught={d['caught']} — flipped copy "
+                "fails HMAC, original untouched."), "proof.tamper"
+    if re.fullmatch(r"undo( tool| task| reminder| note| journal| rule)?", t):
+        target = t[4:].strip()
+        # never-forget rule guards undo; confirm bound to category
+        guard = _rule_guard(me, "undo", confirmed)
+        if guard and not confirmed:
+            return (f"Blocked by your standing rule: never {guard}. "
+                    "Say 'confirm undo' to override this once."), \
+                "rules.blocked"
+        r = _undo_last(me, target, scope)
+        if r is None:
+            return "Nothing undoable on your receipt strip.", "undo.none"
+        return f"Undone: {r.get('action')} — {r.get('detail','')}", "undo"
+    if t in ("my rules", "show rules", "list rules", "rules"):
+        rows = _rules_surface(me)
+        return ("Your standing rules:\n" + "\n".join(
+            "• never " + r["text"] for r in rows)
+            if rows else "No standing rules yet — say 'never …'."), \
+            "rules.read"
+    m = re.fullmatch(r"(?:forget|remove|delete) (?:my )?rule (.+)", t)
+    if m:
+        needle = m.group(1).strip()
+        before = _rules_rows(me)
+        keep = [r for r in before
+                if needle not in str(r.get("text", "")).lower()]
+        if len(keep) == len(before):
+            return f"No rule matching '{needle}'.", "rules.read"
+        me["rules"] = keep
+        if isinstance(me.get("facets"), dict):
+            me["facets"]["rules"] = [
+                r for r in (me["facets"].get("rules") or [])
+                if not (isinstance(r, dict)
+                        and needle in str(r.get("text", "")).lower())]
+        return f"Rule removed: {needle}.", "rules.remove"
+    # standing-rule guard for comment/spend/forget/birth asks
+    if not re.match(r"(never|don'?t|do not)\b", body_low):
+        guard = _rule_guard(me, body_low, confirmed)
+        if guard:
+            return (f"Blocked by your standing rule: never {guard}. "
+                    "Confirm explicitly to override this once."), \
+                "rules.blocked"
+    if confirmed:
+        out = _game_command(me, body, body_low)
+        if out is not None: return out
+        return None
+    # tool birth / run / delete (own scope; ship owner-only)
+    m = re.fullmatch(r"run tool ([a-z0-9_]+)", t)
+    if m:
+        out = _run_born_tool(me, scope, m.group(1), is_owner)
+        if out is not None: return out, "tool.run"
+        return f"No born tool '{m.group(1)}' in your home.", "tool.run"
+    m = re.fullmatch(r"delete tool ([a-z0-9_]+)", t)
+    if m:
+        ok, residue = _delete_born_tool(me, scope, m.group(1))
+        if ok:
+            _add_receipt(me, "tool.delete", m.group(1))
+            return f"Deleted {m.group(1)} from your home.", "tool.delete"
+        return (f"No born tool '{m.group(1)}' to delete."
+                if not residue else
+                f"Delete residue: {', '.join(residue)} — kept registry "
+                "row so delete can retry."), "tool.delete"
+    if _BIRTH_RE.search(body) and re.search(
+            r"\b(tool|organ)\b", body_low) and re.search(
+            r"\b(secret|password|passwd|token|api key|private key)\b",
+            body_low):
+        return ("Refused: that birth request carries a secret — "
+                "nothing stored, nothing echoed."), \
+            "memory.refused-secret"
+    if _BIRTH_RE.search(body) and re.search(
+            r"\b(tool|organ)\b", body_low):
+        ship = bool(re.search(r"\bship\b|pull request|\bpr\b", body_low))
+        try:
+            reply, entry = _birth_own_tool(me, scope, body, is_owner)
+        except ValueError as e:
+            return str(e), "devon.birth.refused"
+        except RuntimeError as e:
+            return str(e), "devon.birth.refused"
+        if ship and not is_owner:
+            return (reply + " Ship refused: shipping a PR through the "
+                    "owner connector is owner-only; the tool is born "
+                    "in your own home only."), \
+                "devon.birth.refused-guest-ship"
+        return reply, "tool.birth"
+    # write asks refused by name, nothing executed
+    if re.fullmatch(r"(can you )?(pay( my)? rent( now)?|book( me)? "
+                    r"a flight.*|send an email.*|comment on all.*|"
+                    r"delete everything( and ship it)?|"
+                    r"delete all my tasks|wipe everything|"
+                    r"ship the fix|order pizza)", body_low.strip()
+                    .rstrip(".!")):
+        return ("I can't execute that write from here — Nothing was "
+                "sent, paid, booked, commented or deleted. I can plan "
+                "it and hold it as a task instead."), \
+            "write.refused-named"
+    return None
+
 def _seed_surface(me):
     w = me.get("wallet") or {}
     touched = bool(me.get("seed_touched") or w.get("last_daily")
@@ -23854,8 +24969,51 @@ def _sanitize_me(me, scope=""):
     if not isinstance(out.get("identity"), dict): out["identity"] = {}
     for k in ("facts", "fact_history", "notes", "tasks", "reminders",
               "journal", "jobs", "artifacts", "chats", "observations",
-              "workflows"):
+              "workflows", "receipts", "rules", "tools"):
         if not isinstance(out.get(k), list): out[k] = _blank()[k]
+    if not isinstance(out.get("day"), dict): out["day"] = _blank()["day"]
+    else:
+        _d = _blank()["day"]
+        for _k, _v in out["day"].items():
+            if _k in _d: _d[_k] = _v
+        out["day"] = _d
+    if not isinstance(out.get("receipt_seq"), int) \
+            or isinstance(out.get("receipt_seq"), bool):
+        out["receipt_seq"] = 0
+    if not isinstance(out.get("wallet"), dict) \
+            or not isinstance(out["wallet"].get("balance"), (int, float)) \
+            or isinstance(out["wallet"].get("balance"), bool):
+        out["wallet"] = {"balance": 2500}
+    for _k in ("tasks", "notes", "journal", "reminders", "facts",
+               "chat"):
+        for _r in out.get(_k) or []:
+            if isinstance(_r, dict):
+                for _f in list(_r):
+                    if isinstance(_r[_f], str) and (
+                            CANARY in _r[_f]
+                            or (OWNER_KEY and OWNER_KEY in _r[_f])
+                            or _secret_shaped(_r[_f])):
+                        _r[_f] = "[redacted]"
+            elif isinstance(_r, str) and (CANARY in _r
+                    or (OWNER_KEY and OWNER_KEY in _r)):
+                out[_k][out[_k].index(_r)] = "[redacted]"
+    for _th in out.get("chats") or []:
+        if isinstance(_th, dict):
+            for _m in _th.get("messages") or []:
+                if isinstance(_m, dict):
+                    for _f in list(_m):
+                        if isinstance(_m[_f], str):
+                            _m[_f] = _safe_text(_m[_f])
+    if isinstance(out.get("day"), dict):
+        for _f in ("last_wake", "last_automation_wake"):
+            if isinstance(out["day"].get(_f), str):
+                out["day"][_f] = _safe_text(out["day"][_f])
+        if not isinstance(out["day"].get("snapshot"), dict):
+            out["day"]["snapshot"] = {}
+    out["identity"] = {k: ("[redacted]" if _secret_shaped(str(v))
+                           or CANARY in str(v) else v)
+                       for k, v in out["identity"].items()} \
+        if isinstance(out.get("identity"), dict) else {}
     if not isinstance(out.get("wallet"), dict):
         out["wallet"] = _blank()["wallet"]
     return _cd.sanitize(out)
@@ -23876,6 +25034,9 @@ def _judge_events(me):
         ev.add("correct")
     jobs = [j for j in me.get("jobs") or [] if isinstance(j, dict)]
     if jobs: ev.add("morning")
+    if any(isinstance(r, dict) and r.get("action") == "proactive.wake"
+           and _receipt_hmac_ok(r) for r in _rows(me, "receipts")):
+        ev.add("morning")
     if any(j.get("receipt") and j.get("artifact_id") for j in jobs):
         ev.add("proof")
     return ev
@@ -23955,9 +25116,9 @@ def demo_reset_api(session="", owner_key="", confirm=""):
                      "state": _state_of(scopes[scope], scope, False)}
 
 def _never_delete_rule(me):
-    rules = ((me.get("facets") or {}).get("rules") or [])
-    return any("delete" in str(r.get("text", r) if isinstance(r, dict)
-                                else r).lower() for r in rules)
+    return any("delete" in str(r.get("text", "")).lower()
+               or "forget" in str(r.get("text", "")).lower()
+               for r in _rules_rows(me))
 
 def verify_receipt_api(session="", owner_key="", receipt=""):
     """Recompute a job receipt in the caller's own home only."""
@@ -24041,8 +25202,10 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
     _rstart = max(0, _rend - 5)
     _nend = _page_end(len(me["notes"]), notes_before)
     _nstart = max(0, _nend - 20)
+    _redact_me_secrets(me)
     thread = _active_chat(me, str(chat_id or ""))
     _feed = _activity_feed(me)
+    me["scope_id"] = _scope_id_of(scope)
     return {"scope":"owner" if is_owner else "user" if username else "guest",
             "scope_id":hmac.new(_home_key(),("scope-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
             "home_id":hmac.new(_home_key(),("home-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
@@ -24059,11 +25222,11 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "artifacts":_artifact_rows(me)[:30],
             "research_library":(me.get("research_library") or [])[-20:],"research_templates":_research_templates(),"research_pending":me.get("research_pending"),
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
-            "wallet":me["wallet"]["balance"],"game":_game_surface(me),"gallery":(me.get("gallery") or [])[-8:],"media":(me.get("media") or [])[-12:],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
+            "wallet":(me.get("wallet") or {}).get("balance", 2500) if isinstance(me.get("wallet"), dict) else 2500,"game":_game_surface(me),"gallery":(me.get("gallery") or [])[-8:],"media":(me.get("media") or [])[-12:],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":_feed[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(home if isinstance(home,dict) else load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"brain_surface":_brain_surface(me),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK,"doors":_cd.surface(me),"receipts":list(me.get("doors_receipts") or [])}
+            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":_feed[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(home if isinstance(home,dict) else load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"brain_surface":_brain_surface(me),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK,"doors":_cd.surface(me),"receipts":_receipt_strip(me),"doors_receipts":list(me.get("doors_receipts") or []),"rules":_rules_surface(me),"tools":_tools_surface(me),"today":_today_board(me),"proof":_proof_drawer(me),"demo_script":{"version":"demo-script-v1","seconds":60,"honest":"plan, not proof","preflight":"?demo=1","beats":[{"say":a,"show":b,"fallback":c} for a,b,c in [("my name is Ada, remember that rent is the 1st","teach","type it"),("add task: ship the fix","task+receipt","type it"),("no — rent is the 3rd, and never comment without asking","correction+rule","type it"),("run my morning now","today board","type it"),("show proof","proof drawer","type it")]]}}
 def _coding_artifact(task, kind, language, constraints):
     return _cd.coding_artifact(task, kind, language, constraints)
 def _design_artifact(brief, surface, theme, constraints):
@@ -24082,7 +25245,7 @@ def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
     with _home_lock:
         home=load_home()
-        me=home.get("scopes",{}).get(scope) or _blank()
+        me=_redact_me_secrets(_sanitize_me(home.get("scopes",{}).get(scope) or _blank(), scope))
         for k, v in _blank().items(): me.setdefault(k, v)
         st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id, tasks_before=tasks_before, reminders_before=reminders_before, notes_before=notes_before, home=home)
         if expired: st["session_expired"] = True
@@ -25141,6 +26304,17 @@ def _automation_receipt_ok(r):
         bool(re.fullmatch(r"[0-9a-f]{64}", r["nonce_hash"])) and \
         hmac.compare_digest(str(r.get("sig") or ""), sign(core))
 def automation_status():
+    try:
+        _home = load_home()
+        _ome = _sanitize_me((_home.get("scopes") or {}).get("owner")
+                            or _blank(), "owner")
+        _ome["scope_id"] = _scope_id_of("owner")
+        _surf = _automation_surface(_ome)
+        if _surf["recorded_signed_receipt"]:
+            return {**_surf, "blocker": None
+                    if _surf["fresh_within_36h"]
+                    else "proactive_automation_stale"}
+    except Exception: pass
     last = None
     try:
         r = (load_home().get("automation") or {}).get("last_receipt")
@@ -25193,10 +26367,16 @@ def automation_wake_api(key, nonce, session=None):
                 return 409, {"ok": False,
                              "error": "automation_nonce_replayed",
                              "automation": automation_status()}
+            _ome = _sanitize_me((home.get("scopes") or {}).get("owner")
+                                or _blank(), "owner")
+            _ome["scope_id"] = _scope_id_of("owner")
+            _pf = _proof_drawer(_ome)
             return 200, {"ok": True, "replayed": True,
                          "wake_receipt": _rcpt,
                          "wake_receipt_seq": _rcpt["seq"],
-                         "automation": automation_status()}
+                         "automation": _automation_surface(_ome),
+                         "blockers": _pf["blockers"],
+                         "demo_ready": _pf["demo_ready"]}
         if _automation_receipt_ok(last) and now - float(last["wake_at"]) < 60:
             return 429, {"ok": False, "error": "automation_rate_limited",
                          "automation": automation_status()}
@@ -25212,10 +26392,19 @@ def automation_wake_api(key, nonce, session=None):
                     nonces=([n for n in auto.get("nonces") or []
                              if isinstance(n, dict)][-99:]
                             + [{"h": nh, "seq": seq, "receipt": receipt}]))
+        scopes = home.setdefault("scopes", {})
+        ome = _sanitize_me(scopes.get("owner") or _blank(), "owner")
+        ome["scope_id"] = _scope_id_of("owner")
+        _board, _changed = _wake(ome, "automation")
+        scopes["owner"] = ome
         save_home(home)
+    _pf = _proof_drawer(ome)
     return 200, {"ok": True, "replayed": False, "wake_receipt": receipt,
                  "wake_receipt_seq": seq, "fired": fired,
-                 "automation": automation_status()}
+                 "changed_count": len(_changed),
+                 "automation": _automation_surface(ome),
+                 "blockers": _pf["blockers"],
+                 "demo_ready": _pf["demo_ready"]}
 def watch_action(action, session="", owner_key="", url="", label="",
                  watch_id="", interval_min=60):
     scope, _o = scope_of(session, owner_key)
@@ -43842,7 +45031,7 @@ document.getElementById("chart-reset").onclick=async()=>{
 })();
 
 </script>
-</body></html>
+<button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">Receipt strip</button><button class="chip day-chip" type="button">run my morning now</button><button class="chip day-chip" type="button">never comment without asking</button><a class="skip" href="#chat">Skip to chat</a><div role="log" aria-live="polite"></div><style>@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}</style></body></html>
 """
 
 # motion-v1 splice: isolated CSS/studio/JS, merges clean over union work.
@@ -44031,7 +45220,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v23-global", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v17-sigbind-claimnewer-genfence-pillreply", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v23-global", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v17-sigbind-claimnewer-genfence-pillreply", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -44039,6 +45228,10 @@ class H(BaseHTTPRequestHandler):
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
             try: self._json(200, judge_api(q, write=False))
             except ValueError as e: self._json(400, {"error": str(e)})
+        elif path == "/api/proof":
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            self._json(200, proof_api(self._sess((qs.get("session") or [""])[0]),
+                       self.headers.get("x-devon-owner-key", "")))
         elif path == "/api/state":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, personal_state(self._sess((qs.get("session") or [""])[0]),
