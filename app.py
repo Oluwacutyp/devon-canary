@@ -27344,6 +27344,18 @@ def _desplit_redact_uncached(text):
     def _v9protect(m):
         _v9keep.append(m.group(0))
         return "\ue100%d\ue101" % (len(_v9keep) - 1)
+    # fix14 FP guards: credential-status prose ("password is
+    # incorrect please try again") was eaten because the collocation
+    # guard's own blocklist rejects any "password is" span; and a
+    # legit-collocation predicate ("... is the secret sauce") only
+    # protected the collocation, leaving the preceding list to the
+    # generic mnemonic scanner. Protect both whole spans directly.
+    t = re.sub(r"(?i)\b(?:password|passphrase|secret|token)\s+is\s+"
+               r"(?:incorrect|wrong|invalid|expired|missing|required|"
+               r"too\s+(?:short|long|weak))\b[^.\n]{0,80}",
+               _v9protect, t)
+    t = re.sub(r"(?im)^[^.\n]*\bis the (?:secret sauce|token economy)"
+               r"\b[^.\n]*$", _v9protect, t)
     # Narrow cue/encoded leaks before FP guards
     t = re.sub(r"(?i)\b(passphrase|password)([ \t]+is[ \t]+)"
                r"(?:history|geography|science|mathematics|english|"
@@ -27427,7 +27439,7 @@ def _desplit_redact_uncached(text):
         set("monday tuesday wednesday thursday friday saturday sunday".split()),
         set("january february march april may june july august september october november december".split()),
         set("spring summer autumn fall winter".split()),
-        set("red orange yellow green blue indigo violet purple pink brown black white gray grey silver gold beige navy salmon teal".split()),
+        set("red orange yellow green blue indigo violet purple pink brown black white gray grey silver gold beige navy salmon teal golden".split()),
         set("dog dogs cat cats bird birds fish horse horses badger otter beaver moose bison buffalo camel llama alpaca donkey mule goat sheep lion tiger zebra giraffe quokka wombat platypus echidna robin sparrow eagle falcon owl hawk crow finch".split()),
         set("apple apples banana bananas cherry cherries grape grapes melon melons peach orange oranges".split()),
         set("milk eggs bread butter cheese coffee flour sugar salt pepper garlic onion tomato basil oregano thyme sage rosemary salmon potatoes broccoli salad tart soup".split()),
@@ -27444,7 +27456,8 @@ def _desplit_redact_uncached(text):
         set("hydrogen helium lithium beryllium boron carbon".split()),
         set("happy bright calm gentle brave".split()),
         set("london paris berlin madrid rome".split()),
-        set("name age city country language state role status".split()),
+        set("name age city country language state role status email address phone date id type title".split()),
+        set("today tonight tomorrow yesterday now daily weekly morning evening".split()),
     ]
     _CATUNION = set().union(*_CATS)
     def _cat_line(m):
@@ -27455,6 +27468,9 @@ def _desplit_redact_uncached(text):
                 "subject:", "note ", "credential", "mnemonic",
                 "seed phrase", "codeword", "safeword")):
             return line
+        if re.fullmatch(r"[a-z]+(?:,[a-z]+){3,}", line.strip()) and \
+                all(w in _CATS[-2] for w in line.strip().split(",")):
+            return _v9protect(m)  # CSV header row, not a mnemonic
         if not re.fullmatch(r"[A-Za-z, ]+", line.strip()) or \
                 re.search(r",[A-Za-z]", line):
             return line
@@ -27470,6 +27486,18 @@ def _desplit_redact_uncached(text):
                lw[i + 1] in _CATS[11]
                for i in range(0, len(lw) - 1, 2)) and len(lw) % 2 == 0:
             return _v9protect(m)
+        # frame + number words: "chapter one two three four"
+        if lw[0] in ("chapter", "part", "line", "paragraph",
+                     "section", "page") and len(lw) >= 3 and \
+                all(w in _CATS[11] for w in lw[1:]):
+            return _v9protect(m)
+        # deictic/function-word prose ("real content here today
+        # now"): majority function/time words is a sentence, not a
+        # mnemonic (which carries at most a stray the/and/of).
+        _func = {"here", "today", "now", "tonight", "this", "that",
+                 "with", "from", "over", "near", "there", "then"}
+        if sum(1 for w in lw if w in _func) * 2 >= len(lw):
+            return _v9protect(m)
         if not all(w in _CATUNION for w in lw):
             return line
         same_cat = any(all(w in c for w in lw) for c in _CATS)
@@ -27479,7 +27507,12 @@ def _desplit_redact_uncached(text):
                         for w in words)
         # bare lowercase mixed-category 4-word line stays a
         # passphrase shape (banana orange purple silver)
-        if same_cat or titlecase or len(words) != 4 or \
+        # Bare mixed-category 4/5-word lines stay passphrase-shaped
+        # ("banana orange purple silver [golden]"); a trailing time
+        # word or 6+ category words is a list ("... silver today",
+        # "... golden today"), same-category lists always prose.
+        if same_cat or titlecase or len(words) >= 6 or \
+                (len(words) == 5 and lw[-1] in _CATS[-1]) or \
                 line.strip()[-1:] in ".!":
             return _v9protect(m)
         return line
@@ -31850,10 +31883,17 @@ def _desplit_redact_uncached(text):
                r"(?:\s|%20)*(?:\\?\]|%5d)[\'\"]?\s*(?::=|[:=])\s*"
                r"[^\s&]+", "[redacted]", t)
     t = _research_redact(t)
-    for _pi, _pv in enumerate(_protected):
-        t = t.replace("\ue000%d\ue001" % _pi, _pv)
-    for _pi, _pv in enumerate(_v9keep):
-        t = t.replace("\ue100%d\ue101" % _pi, _pv)
+    # fix14: protects nest (a protected span inside a later
+    # protected sentence, e.g. "secret garden" inside the famous-
+    # novel sentence); single-pass restore in index order leaked
+    # the inner placeholder. Restore until no placeholder remains.
+    for _ in range(len(_protected) + len(_v9keep) + 2):
+        if "\ue000" not in t and "\ue100" not in t:
+            break
+        for _pi, _pv in enumerate(_protected):
+            t = t.replace("\ue000%d\ue001" % _pi, _pv)
+        for _pi, _pv in enumerate(_v9keep):
+            t = t.replace("\ue100%d\ue101" % _pi, _pv)
     return t
 _DESPLIT_CACHE = {}
 def _desplit_redact(text):

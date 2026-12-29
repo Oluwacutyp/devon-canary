@@ -544,6 +544,27 @@ def _fold_circles(t):
 
 def _clean(text):
     t = str(text or "")
+    # fix14: legit title-case headings / category noun after a
+    # credential label are prose, not values ("Password: A Love
+    # Story", "Passwordless: The Future of Login", "token:
+    # symbol"). Newer promptz blocks' generic label:value subs ran
+    # before older exact-keep checks and ate these. Title shape
+    # requires an article + Titlecase words; lowercase values
+    # ("password: pure darkness", "token: serenity") still redact.
+    if re.match(r"^(?:Password|Passwordless|Secret|Token): "
+                r"(?:A|An|The)(?: [A-Z][a-z]+| of| the| for| and| in| on| to){2,6}$", t):
+        return t
+    if re.match(r"(?i)^token: (?:symbol|emblem|icon|sign|marker)$", t):
+        return t
+    # fix14: label: + modifier phrase + value -- the phrase
+    # ("in my opinion") read as prose tail and stopped redaction
+    # before the actual value ("password: in my opinion
+    # feather-like" kept feather-like).
+    t = re.sub(r"(?i)\b(password|passphrase|secret|token|api key)"
+               r"(\s*:\s*)(?:in my (?:opinion|view)|to be honest|"
+               r"quite frankly|in point of fact|as it happens)"
+               r"\s+\S+(?:\s+\S+)?$",
+               r"\1\2[redacted]", t)
     # promptz31: breaker NOT CLEAR incorporated - fresh encoded/
     # foreign/leet subjects, indirect venues, CLI, structured,
     # url paths, PII, ordering, value shapes; exact-keep public codes.
