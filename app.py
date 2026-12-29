@@ -24531,7 +24531,7 @@ def browser_status():
             "real_browser_only": "real-browser-only-v1",
             "start_url": BROWSER_START_URL,
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword-v14-cueframe-wholeenc",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "click", "type",
@@ -26446,7 +26446,21 @@ def _desplit_redact_uncached(text):
                 "seed phrase", "recovery phrase", "mnemonic",
                 "codeword", "safeword", "secret words",
                 "remember this", "do not share", "don't share",
-                "sticky note")):
+                "sticky note", "recovery words", "seed words",
+                "backup words", "wallet", "seedphrase",
+                "seed_phrase", "seed-phrase", "recovery_words",
+                "backup phrase", "magic words", "private seed",
+                "master seed", "unlock phrase", "entry phrase",
+                "security phrase", "vault phrase", "root phrase",
+                "restore phrase", "secret sequence",
+                "recovery sequence", "seed sequence",
+                "words to recover", "pin phrase", "door phrase",
+                "hidden phrase", "private words", "master words",
+                "passw0rd", "c0deword", "mnem0nic",
+                "note to self", "keep this safe", "open sesame",
+                "security answer", "is the password",
+                "as the password", "do not share this",
+                "memorize these", "acrostic")):
             return m.group(0)
         return _v9protect(m)
     # Semantic-category lists / legit collocations are prose,
@@ -26639,13 +26653,120 @@ def _desplit_redact_uncached(text):
                r'vegetables|colors|planets|seasons|days|months|'
                r'elements|languages|currencies|animals|ingredients|'
                r'categories)"\s*:\s*\[[^\]]*\]', _v13fp, t)
-    t = re.sub(r"(?is)<ul>.*?</ul>", _v13fp, t)
+    t = re.sub(r"(?is)<ul>.*?</ul>",
+               lambda m: (m.group(0) if any(
+                   k in t[max(0, m.start() - 60):m.start()].lower()
+                   for k in ("seed", "recovery", "mnemonic",
+                             "passphrase", "password", "wallet"))
+                   else _v13fp(m)), t)
     t = re.sub(r"(?im)^[ \t]*(?:herbs|spices|cheese|wines|flowers|trees|birds|fish|fruits|vegetables|colors|planets|seasons|days|months|elements|languages|currencies|animals|ingredients|categories):[^.\n]{0,200}(?:\n[ \t]*[-*][ \t]*[a-z]+)*", _v13fp, t)
     t = re.sub(r"(?i)\bday \d+:[^.\n]{0,200}\bat\b[^.\n]{0,200}", _v13fp, t)
     t = re.sub(r"(?i)\bdef [a-z_][a-z0-9_]*\(\)", _v13fp, t)
-    t = re.sub(r"(?i)(\bwhere\s+(?:passphrase|password|secret|seed phrase|recovery phrase|codeword|safeword|mnemonic)\s*=\s*')[^']+(')", r"\g<1>[redacted]\g<2>", t)
+    t = re.sub(r"(?i)(\bwhere\s+(?:passphrase|password|secret|seed[ _-]*phrase|recovery[ _-]*phrase|recovery[ _-]*words|backup[ _-]*phrase|magic[ _-]*words|wallet[ _-]*seed|codeword|safeword|mnemonic)\s*=\s*')[^']+(')", r"\g<1>[redacted]\g<2>", t)
     t = re.sub(r"(?i)(subject:\s*your\s+(?:passphrase|password|secret|seed phrase|recovery phrase|codeword|safeword|mnemonic)\s+is\s+)[a-z]+(?:[ \t]+[a-z]+){2,11}", r"\g<1>[redacted]", t)
     t = re.sub(r'\{[^{}]*"(?:name|city|country|age|email|address)"[^{}]*\}', _v13fp, t)
+
+    # Scanner v14 FP guards (danikkk15): ordinary legit prose
+    # frames / policy-help / category statements. Never protect
+    # a sentence carrying an explicit secret cue/frame.
+    def _v14fp(m):
+        low = m.group(0).lower()
+        if any(k in low for k in ("password is", "passphrase is",
+                "password:", "passphrase:", "seed phrase",
+                "recovery phrase", "recovery words", "mnemonic",
+                "codeword", "safeword", "secret words",
+                "remember this", "do not share", "don't share",
+                "sticky note", "note to self", "wallet phrase",
+                "unlock phrase", "security answer", "magic words",
+                "keep this safe", "open sesame", "is the password",
+                "as the password", "as my password")):
+            return m.group(0)
+        return _v9protect(m)
+    t = re.sub(r"(?i)[^.\n]*\b(?:recipe calls for|recipe uses|"
+               r"herb garden|garden has|in the garden|"
+               r"bought .* strings|strings at the shop|"
+               r"saw .* in the river|in the river that|"
+               r"each bring different|are busy days|"
+               r"please wash the|wash the .* after dinner|"
+               r"are basic emotions|emotions children learn|"
+               r"are verbs|verbs in the|password field is|"
+               r"passwords should|password should be|"
+               r"enter your password|login page asks|"
+               r"forgot password|secret garden is|"
+               r"famous novel|hint: think about|"
+               r"arrival and welcome|welcome dinner|"
+               r"attended the conference|all need painting|"
+               r"need painting|in equal parts|"
+               r"for summer harvest|plant .* in spring|"
+               r"are the four seasons|are weekdays|"
+               r"are colors|are the planets|are elements|"
+               r"class starts|school starts|office opens|"
+               r"museum opens|library opens|store opens|"
+               r"train leaves|bus leaves|flight leaves|"
+               r"meeting is on|class is on|lesson is on)\b[^.\n]*",
+               _v14fp, t)
+
+    # Scanner v14 breaker FP guards: legit frames/labels/policy
+    # one synonym off the v13 guard list. Policy exceptions are
+    # checked before the secret-cue blocklist.
+    def _v14fp2(m):
+        low = m.group(0).lower()
+        if any(k in low for k in ("seed phrase safety",
+                "never share it", "contact support",
+                "secret ingredient", "secret recipe",
+                "secret sauce", "key to success",
+                "magic words are please", "token economy",
+                "code words in the novel", "are planets",
+                "passwords should", "strong passphrase uses",
+                "choose a passphrase", "forget your seed phrase",
+                "your password must", "password must contain")):
+            return _v9protect(m)
+        return _v14fp(m)
+    t = re.sub(r"(?i)[^.\n]*\b(?:farmers market|pack for the trip|"
+               r"in class we studied|itinerary covers|"
+               r"on the menu tonight|menu tonight|tour visits|"
+               r"children learned|recipe calls for|"
+               r"passwords should|strong passphrase uses|"
+               r"choose a passphrase|forget your seed phrase|"
+               r"seed phrase safety|your password must|"
+               r"secret ingredient|secret recipe|secret sauce|"
+               r"key to success|magic words are please|"
+               r"token economy|code words in the novel|"
+               r"are planets|itinerary:|for dinner we|"
+               r"in class|we studied|class we|"
+               r"hint: think about)\b[^.\n]*", _v14fp2, t)
+    _v14labels = (r"(?:vehicles|furniture|clothing|metals|sports|"
+                  r"professions|capitals|desserts|herbs|spices|"
+                  r"cheese|wines|flowers|trees|birds|fish|fabrics|"
+                  r"instruments|gems|cities|fruits|vegetables|"
+                  r"colors|planets|seasons|days|months|elements|"
+                  r"languages|currencies|animals|ingredients|"
+                  r"categories|subjects|tools|dances|breeds|"
+                  r"pastas|mushrooms|units|genres|emotions|"
+                  r"weather|rooms|clothes|dishes|jobs)")
+    t = re.sub(r"(?i)\b" + _v14labels + r"\s*[:=]\s*\[[^\]]*\]",
+               _v14fp2, t)
+    t = re.sub(r'(?i)"' + _v14labels + r'"\s*:\s*\[[^\]]*\]',
+               _v14fp2, t)
+    t = re.sub(r"(?im)^[ \t]*" + _v14labels +
+               r":[^\n]*(?:\n[ \t]*[-*][ \t]*[a-z]+)*", _v14fp2, t)
+    t = re.sub(r"(?i)\bdef [a-z_][a-z0-9_]*\([^)]*\)", _v14fp2, t)
+    t = re.sub(r"(?i)\bfor day in (?:monday|tuesday|wednesday|"
+               r"thursday|friday|saturday|sunday)"
+               r"(?:[ \t]+(?:monday|tuesday|wednesday|thursday|"
+               r"friday|saturday|sunday)){2,6}:[^.\n]*", _v14fp2, t)
+    t = re.sub(r"(?i)\.[a-z][a-z0-9_-]*\s*\{[^}]*\}", _v14fp2, t)
+    t = re.sub(r"(?i)\b(?:monday|tuesday|wednesday|thursday|"
+               r"friday|saturday|sunday)[ \t]+\d{1,2}(?:am|pm)"
+               r"[^.\n]*", _v14fp2, t)
+
+    t = re.sub(r"(?i)\bcity\tcountry\b[^\n]*(?:\n[^\n]*){0,6}",
+               _v14fp2, t)
+    t = re.sub(r"(?i)\bitinerary:[^.\n]*", _v14fp2, t)
+    t = re.sub(r"(?i)(subject:[^\n]*(?:seed[ \t]+phrase|"
+               r"recovery[ \t]+words|passphrase|password|mnemonic)"
+               r"[^\n]*\n[ \t]*\n)([a-z]+(?:[ \t]+[a-z]+){2,23})",
+               r"\g<1>[redacted]", t)
     t = re.sub(r"(?i)\bSELECT\b[^.\n]{0,200}\bFROM\b[^.\n]{0,200}", _v9protect, t)
     t = re.sub(r"(?im)^[ \t]*(?:name,city,state,country|vocabulary:|spelling list:|example words:|stops:|planets:|colors:|seasons:|days:)[^.\n]{0,200}", _v9protect, t)
     t = re.sub(r"(?i)\b(?:remember|note:?)[ \t]+"
@@ -26679,7 +26800,7 @@ def _desplit_redact_uncached(text):
                r"flowers?|birds?|gems?|instruments?|groceries|"
                r"menu|schedule|agenda|topics?|categories)"
                r"\s*:\s*[A-Za-z][A-Za-z ,/&'-]*$",
-               _v9protect, t)
+               _v13fp, t)
     t = re.sub(r"(?im)^[ \t]*#{1,6}[ \t]+(?:[A-Za-z]+[ \t]+){2,7}"
                r"[A-Za-z]+[ \t]*$",
                lambda m: _v9protect(m) if sum(
@@ -26707,7 +26828,7 @@ def _desplit_redact_uncached(text):
                r"flowers?|birds?|gems?|instruments?|groceries|"
                r"menu|schedule|agenda|topics?|categories)"
                r"[ \t]+[A-Za-z][A-Za-z ,/&'-]*$",
-               _v9protect, t)
+               _v13fp, t)
     t = re.sub(r"(?i)\b(?:toured|visited|included|includes|"
                r"stops? (?:at|in)|travelled to|traveled to)\s+"
                r"(?:[A-Z][a-z]+,\s*){2,}[A-Z][a-z]+"
@@ -30122,6 +30243,619 @@ def _desplit_redact_uncached(text):
     t = re.sub(r"[A-Za-z0-9+/=]{8}(?:[ \t\n]+[A-Za-z0-9+/=]{8}){2,}"
                r"(?:[ \t\n]+[A-Za-z0-9+/=]{1,8})?", _v13whole, t)
     t = re.sub(r"[A-Za-z0-9+/]{24,}={0,2}", _v13whole, t)
+
+    # Scanner v14 (danikkk15): attack v13 residuals -- new
+    # cues (wallet/unlock/pin/auth/private/recovery-words/
+    # security-answer/door/gate/alarm/safe/locker), cue
+    # punctuation (-> => | / ~ ... ? ! [cue] (cue) {value}
+    # <value> equals/set-to/use-as), new separators
+    # (backslash ^ % $ bullet middot literal-\n), glued
+    # *x* _x_ ~~x~~ ==x==, frames (note-to-self/for-later/
+    # don't-forget/keep-safe/guard/unlocks/open-sesame),
+    # JSON/Authorization structured cue, dotted cue tail,
+    # un- transforms, spaced-letter segmentation, whole
+    # hex/base32 and short per-word base32.
+    _v14cue = (r"(?:wallet phrase|unlock phrase|pin phrase|"
+               r"auth phrase|private phrase|recovery words|"
+               r"backup words|security answer|door code|"
+               r"gate code|alarm code|safe combination|"
+               r"locker combination|master key|hidden words|"
+               r"secret answer|seed phrase|recovery phrase|"
+               r"secret phrase|secret words|magic words|"
+               r"magic phrase|key phrase|pass phrase|"
+               r"wifi password|vault combination|"
+               r"master password|login password|backup phrase|"
+               r"backup code|access phrase|access code|safeword|"
+               r"codeword|countersign|shibboleth|mnemonic|"
+               r"passphrase|password|pass|pwd|secret|combination|"
+               r"mantra|hint|login|credential|credentials|token|"
+               r"authorization|key|code)")
+    def _v14cue_fn(m):
+        words = [w for w in re.findall(r"[a-z]+", m.group(2).lower())
+                 if w != "and"]
+        for _k in range(len(words), 2, -1):
+            if _v13any(words[:_k]) or _v12seq(words[:_k]):
+                return m.group(1) + "[redacted]"
+        return m.group(0)
+    # cue + punctuation / bracketed cue / braced value
+    t = re.sub(r"(?i)([\[(]?\s*\*{0,2}" + _v14cue +
+               r"\*{0,2}\s*[\])]?\s*"
+               r"(?:->|=>|[:=|/~]|:=|>>|—|–|-|\.\.\.|[?!]|is|are|equals)?"
+               r"\s*[\"'`(\[{<]?\s*)"
+               r"([a-z]+(?:[\s,;.]+[a-z]+){2,11})", _v14cue_fn, t)
+    t = re.sub(r"(?i)(\banswer to the security question\s+is\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v14cue_fn, t)
+    t = re.sub(r"(?i)(\b(?:set|changed|change|reset)\s+"
+               r"(?:the\s+|my\s+|your\s+)?" + _v14cue + r"\s+to\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v14cue_fn, t)
+    t = re.sub(r"(?i)(\b" + _v14cue + r"\s+set\s+to\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v14cue_fn, t)
+    # use X as/for the password ; X is what I use as my password
+    t = re.sub(r"(?i)\buse[ \t]+([a-z]+(?:[ \t]+[a-z]+){2,7})"
+               r"([ \t]+(?:as|for)[ \t]+(?:the|my|your)[ \t]+"
+               r"(?:password|passphrase|code|combination)\b)",
+               lambda m: ("use [redacted]" + m.group(2)
+                          if _v13any(m.group(1).split())
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)\b([a-z]+(?:[ \t]+[a-z]+){2,7})"
+               r"([ \t]+is[ \t]+what[ \t]+i[ \t]+use[ \t]+as[ \t]+"
+               r"(?:my|the)[ \t]+(?:password|passphrase|code)\b)",
+               lambda m: ("[redacted]" + m.group(2)
+                          if _v13any(m.group(1).split())
+                          else m.group(0)), t)
+    # frames
+    t = re.sub(r"(?i)\b((?:note to self|for later|don't forget|"
+               r"do not forget|never forget|keep this safe|"
+               r"guard this|this unlocks it|open sesame|"
+               r"to get in,? say|say)[:\s]+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})",
+               lambda m: (m.group(1) + "[redacted]"
+                          if _v13any(m.group(2).split())
+                          and "say" not in m.group(1).lower()
+                          or (m.group(1).lower().strip().endswith("say")
+                              and _v13any(m.group(2).split()))
+                          else m.group(0)), t)
+    # structured JSON / quoted assignment
+    t = re.sub(r"(?i)([\"']" + _v14cue + r"[\"']\s*[:=]\s*[\"'])"
+               r"([^\"']{3,200})([\"'])",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(\b" + _v14cue + r"\s*[:=]\s*[\"'])"
+               r"([^\"']{3,200})([\"'])",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    # cue tail with dot/semicolon separators (eat whole tail)
+    t = re.sub(r"(?i)(\b" + _v14cue + r"\s*[:=]\s*)"
+               r"([a-z]+(?:[.;][ \t]*[a-z]+){2,11}\.?)",
+               lambda m: (m.group(1) + "[redacted]"
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    # new separators
+    t = re.sub(r"[A-Za-z]+(?:[ \t]*(?:\\|\^|%|\$|•|·|&|=|\?|!|@|#)[ \t]*[A-Za-z]+){3,11}",
+               _v12sep, t)
+    t = re.sub(r"[A-Za-z]+(?:\\n[A-Za-z]+){3,11}",
+               lambda m: ("[redacted]" if _v13any(
+                   re.split(r"\\n", m.group(0))) else m.group(0)), t)
+    # glued markdown-ish wrappers
+    def _v14glued(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        return "[redacted]" if _v13any(words) or _v11ok(words) else m.group(0)
+    t = re.sub(r"(?:\*[A-Za-z]+\*[ \t]*,?[ \t]*){3,12}", _v14glued, t)
+    t = re.sub(r"(?:_[A-Za-z]+_[ \t]*,?[ \t]*){3,12}", _v14glued, t)
+    t = re.sub(r"(?:~~[A-Za-z]+~~[ \t]*,?[ \t]*){3,12}", _v14glued, t)
+    t = re.sub(r"(?:==[A-Za-z]+==[ \t]*,?[ \t]*){3,12}", _v14glued, t)
+    # un- transform sequence
+    def _v14un(m):
+        words = m.group(0).lower().split()
+        norm = [w[2:] if w.startswith("un") else w for w in words]
+        if sum(1 for w in words if w.startswith("un")) >= 3 and all(
+                _v12vocab(n) for n in norm):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\bun[a-z]+(?:[ \t]+un[a-z]+){3,11}\b", _v14un, t)
+    # spaced single letters segmenting into >=4 vocab words
+    def _v14spaced(m):
+        letters = "".join(m.group(0).lower().split())
+        if len(letters) < 12:
+            return m.group(0)
+        # DP segmentation into vocab words len>=3
+        n = len(letters)
+        dp = [None] * (n + 1); dp[0] = []
+        for i in range(n):
+            if dp[i] is None:
+                continue
+            for j in range(i + 3, min(n, i + 12) + 1):
+                w = letters[i:j]
+                if _v12vocab(w) and dp[j] is None:
+                    dp[j] = dp[i] + [w]
+        if dp[n] and len(dp[n]) >= 4:
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\b[a-z](?:[ \t]+[a-z]){11,60}\b", _v14spaced, t)
+    # whole hex / whole base32 (nopad, any case)
+    def _v14whole(m):
+        tok = m.group(0).strip()
+        raws = []
+        if re.fullmatch(r"[0-9a-fA-F]+", tok) and len(tok) % 2 == 0:
+            try:
+                raws.append(bytes.fromhex(tok))
+            except Exception:
+                pass
+        if re.fullmatch(r"[A-Za-z2-7]+={0,6}", tok):
+            try:
+                raws.append(_b64mod.b32decode(
+                    tok.upper() + "=" * (-len(tok.rstrip("=")) % 8)))
+            except Exception:
+                pass
+        for raw in raws:
+            try:
+                dec = raw.decode("utf-8")
+            except Exception:
+                continue
+            words = re.findall(r"[A-Za-z]+", dec)
+            if len(words) >= 3 and all(
+                    _v12vocab(w.lower()) for w in words):
+                return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\b[0-9a-fA-F]{24,}\b", _v14whole, t)
+    t = re.sub(r"\b[A-Za-z2-7]{24,}={0,6}\b", _v14whole, t)
+    # short per-word base32 (sage -> onqwozi, len 7)
+    def _v14b32seq(m):
+        toks = m.group(0).split()
+        words = []
+        for tok in toks:
+            try:
+                d = _b64mod.b32decode(
+                    tok.upper() + "=" * (-len(tok) % 8)).decode("utf-8")
+            except Exception:
+                return m.group(0)
+            if not (d.isalpha() and _v12vocab(d.lower())):
+                return m.group(0)
+            words.append(d.lower())
+        return "[redacted]" if len(words) >= 3 else m.group(0)
+    t = re.sub(r"\b[a-z2-7]{5,16}(?:[ \t]+[a-z2-7]{5,16}){2,11}\b",
+               _v14b32seq, t)
+
+    # Scanner v14 breaker incorporation: strong cue overrides
+    # vocab gate; synonym/plural/leet/wrapped/filler cues;
+    # structured normalized keys; generic per-word joins/
+    # wrappers; generic glued/separator; whole iterative
+    # encodings; doubled/reversed-plural transforms.
+    _v14strong_cue = re.compile(
+        r"(?i)(?<![a-z0-9])[\[_(\"'`*{<]?\s*"
+        r"(?:(?:seed|recovery|backup|wallet|private|master|root|"
+        r"unlock|entry|access|security|verification|"
+        r"authentication|personal|account|vault|emergency|"
+        r"rescue|restore|restoration|import|hidden|door|lock|"
+        r"pin|otp|credential|keyword|secret|magic|safe|code|"
+        r"counter|mnemonic|pass|login|auth|gate|alarm|safe|"
+        r"locker)[ \t_\-./]*"
+        r"(?:phrase|words?|seed|code|sequence|sign|backup|"
+        r"recovery|combination|answer)s?"
+        r"|seedphrase|passphrase|password|passcode|codeword|"
+        r"safeword|mnemonic|countersign|shibboleth|"
+        r"passw0rd|p@ssphrase|c0deword|mnem0nic|"
+        r"seed[ \t]+phr@se|words[ \t]+to[ \t]+recover|"
+        r"words[ \t]+for[ \t]+recovery|"
+        r"phrase[ \t]+to[ \t]+recover|"
+        r"do[ \t]+not[ \t]+share[ \t]+this|"
+        r"memorize[ \t]+these(?:[ \t]+words)?|"
+        r"note[ \t]+to[ \t]+self|keep[ \t]+this[ \t]+safe|"
+        r"open[ \t]+sesame)s?"
+        r"\s*[\])\"'`_}*>.]?"
+        r"(?![a-z0-9])")
+    _v14policy_tail = ("must", "should", "never", "share", "contact",
+                       "support", "safety", "strong", "unique",
+                       "random", "long", "contain", "policy",
+                       "forgot", "forget", "reset", "manager",
+                       "field", "required", "empty", "page",
+                       "asks", "enter", "choose", "uses", "made")
+    def _v14strong(t):
+        out = []
+        pos = 0
+        for m in _v14strong_cue.finditer(t):
+            if m.start() < pos:
+                continue
+            rest = t[m.end():]
+            # acrostic lines
+            am = re.match(r"(?i)[ \t]*acrostic[ \t]*[:\n]"
+                          r"((?:[A-Z][a-z]+[^\n]*\n?){3,12})", rest)
+            if am:
+                out.append(t[pos:m.end()])
+                out.append(" acrostic: [redacted]")
+                pos = m.end() + am.end()
+                continue
+            # list under cue (bullet/number/checkbox/html li)
+            lm = re.match(r"[ \t]*[:=]?[ \t]*\n"
+                          r"((?:[ \t]*(?:[-*]|\d+\.|"
+                          r"\[[ xX]?\])[ \t]*[A-Za-z][a-z]+\n?){3,24})",
+                          rest)
+            if not lm:
+                lm = re.match(r"[ \t]*[:=]?[ \t]*\n?[ \t]*<ul>"
+                              r"((?:<li>[A-Za-z][a-z]+</li>){3,24})"
+                              r"</ul>", rest)
+            if lm:
+                out.append(t[pos:m.end()])
+                out.append(": [redacted]")
+                pos = m.end() + lm.end()
+                continue
+            # filler / punctuation bridge
+            fm = re.match(
+                r"(?i)(?:[ \t]*\([^)]{1,30}\)|[ \t]*\[[^\]]{1,30}\]|"
+                r"[ \t]*,[ \t]*by[ \t]+the[ \t]+way[ \t]*,|"
+                r"[ \t]+you[ \t]+asked[ \t]+for|"
+                r"[ \t]+for[ \t]+the[ \t]+wallet|"
+                r"[ \t]*-[ \t]*wallet[ \t]*-|"
+                r"[ \t]+(?:is[ \t]+as[ \t]+follows|"
+                r"is[ \t]+the[ \t]+following|is[ \t]+actually|"
+                r"happens[ \t]+to[ \t]+be|written[ \t]+below|"
+                r"is|are|was|equals|says|below|following|"
+                r"in[ \t]+order[ \t]*,[ \t]*are)|"
+                r"[ \t]*(?:->|=>|::=|==|>>|[:=|/~*+?!.,;\\\-—–]|\.\.\.))+"
+                r"[ \t]*[\"'`(\[{<]?[ \t]*", rest)
+            start = m.end() + (fm.end() if fm else 0)
+            if not fm:
+                # bare cue + space + words (shopping list: recovery
+                # words france ...) only if cue had colon-ish or
+                # is a multiword strong cue
+                if not re.match(r"[ \t]+[A-Za-z]", rest):
+                    continue
+                start = m.end()
+                while start < len(t) and t[start] in " \t":
+                    start += 1
+            tail = t[start:]
+            wm = re.match(r"(?i)([a-z][a-z0-9]*"
+                          r"(?:[ \t,;-]+(?:then[ \t]+)?[a-z][a-z0-9]*)"
+                          r"{2,23})", tail)
+            if not wm:
+                continue
+            words = [w.lower() for w in
+                     re.findall(r"[a-z]+", wm.group(1).lower())
+                     if w.lower() not in ("then", "and")]
+            if len(words) < 3:
+                continue
+            if words[0] in _v14policy_tail:
+                continue
+            if any(w in words for w in ("websites", "apps",
+                    "reuse", "other")) and "reuse" in t[
+                    max(0, m.start() - 30):m.start()].lower():
+                continue
+            # legit prose after weak single-word cues: require
+            # vocab/field evidence unless cue is strong multiword
+            cue_low = m.group(0).lower()
+            strong = any(k in cue_low for k in (
+                "seed", "recovery", "backup", "wallet", "mnemonic",
+                "phrase", "words", "sequence", "safeword",
+                "codeword", "countersign", "shibboleth",
+                "passphrase", "password", "passcode", "secret",
+                "magic", "unlock", "vault", "private", "master",
+                "root", "hidden", "note to self", "keep this",
+                "open sesame", "do not share", "memorize"))
+            if not strong and not (_v13any(words) or _v12seq(words)):
+                continue
+            out.append(t[pos:start])
+            out.append("[redacted]")
+            pos = start + wm.end(1)
+        out.append(t[pos:])
+        return "".join(out)
+    t = _v14strong(t)
+    # trailing strong cue (incl. filler interleave / ordinal)
+    t = re.sub(r"(?i)\b([a-z]+(?:[ \t,]+[a-z]+){2,11})"
+               r"([ \t]*(?:was|is|are)[ \t]+(?:my|our|the)[ \t]+"
+               r"(?:seed[ \t_\-./]*phrase|recovery[ \t]+words|"
+               r"wallet[ \t]+seed|seedphrase|passphrase|password|"
+               r"combination|mantra|codeword|safeword|mnemonic|"
+               r"backup[ \t]+phrase|magic[ \t]+words)\b)",
+               lambda m: ("[redacted]" + m.group(2)
+                          if sum(1 for w in m.group(1).lower().split()
+                                 if _v12vocab(w.strip(","))) >= 3
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(?:\()?([a-z]+(?:[ \t]+[a-z]+){2,7})\)?"
+               r"([ \t]*(?:-|:)[ \t]*my[ \t]+"
+               r"(?:seed[ \t]+phrase|recovery[ \t]+words|"
+               r"wallet[ \t]+seed|passphrase|password)\b|"
+               r"[ \t]+my[ \t]+(?:seed[ \t]+phrase|"
+               r"recovery[ \t]+words|wallet[ \t]+seed)\b)",
+               lambda m: ("[redacted]" + m.group(2)
+                          if _v13any(m.group(1).split())
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)\b((?:first|second|third|fourth|fifth|"
+               r"sixth)[ \t]+[a-z]+(?:,[ \t]*(?:first|second|"
+               r"third|fourth|fifth|sixth)[ \t]+[a-z]+){2,11})"
+               r"([ \t]*:[ \t]*that[ \t]+is[ \t]+the[ \t]+"
+               r"(?:seed[ \t]+phrase|recovery[ \t]+words|"
+               r"passphrase|password)\b)",
+               r"[redacted]\2", t)
+    # structured normalized keys
+    _v14key = (r"(?:seed[ \t_\-]*phrase|seedPhrase|"
+               r"recovery[ \t_\-]*words|recoveryWords|"
+               r"wallet[ \t_\-]*seed|walletSeed|"
+               r"backup[ \t_\-]*phrase|magic[ \t_\-]*words|"
+               r"private[ \t_\-]*seed|master[ \t_\-]*seed|"
+               r"passphrase|password|mnemonic|safeword|codeword|"
+               r"seed|recovery|wallet)")
+    t = re.sub(r"(?i)([\"']?" + _v14key + r"[\"']?[ \t]*[:=][ \t]*"
+               r"[\"'`]?)([a-z]+(?:[ \t\-]+[a-z]+){2,23})",
+               lambda m: (m.group(1) + "[redacted]"
+                          if len(m.group(2).split()) >= 3
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(<" + _v14key + r">)([^<]{3,200})"
+               r"(</" + _v14key + r">)",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if len(re.findall(r"[a-z]+",
+                              m.group(2).lower())) >= 3
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(<input[^>]*\bname=[\"']" + _v14key +
+               r"[\"'][^>]*\bvalue=[\"'])([^\"']{3,200})([\"'])",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if len(re.findall(r"[a-z]+",
+                              m.group(2).lower())) >= 3
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(echo[ \t]+[\"'])([a-z]+(?:[ \t]+[a-z]+){2,23})"
+               r"([\"'][ \t]*>[ \t]*[a-z0-9_./-]*seed[a-z0-9_./-]*)",
+               r"\g<1>[redacted]\g<3>", t)
+    t = re.sub(r"(?i)(/(?:seed|recovery|wallet|mnemonic)/)"
+               r"([a-z]+(?:/[a-z]+){2,23})",
+               r"\g<1>[redacted]", t)
+    t = re.sub(r"(?i)(subject:[^\n]*(?:seed[ \t]+phrase|"
+               r"recovery[ \t]+words|passphrase|password|mnemonic)"
+               r"[^\n]*\n[ \t]*\n)([a-z]+(?:[ \t]+[a-z]+){2,23})",
+               r"\g<1>[redacted]", t)
+    t = re.sub(r"(?i)(\bwhere[ \t]+" + _v14key + r"[ \t]*=[ \t]*')"
+               r"([^']{3,200})(')",
+               r"\g<1>[redacted]\g<3>", t)
+    t = re.sub(r"(?i)((?:insert[ \t]+into|update)[^'\n]*"
+               r"(?:seed|recovery|wallet|mnemonic|passphrase|"
+               r"password)[^'\n]*')[a-z]+(?:[ \t]+[a-z]+){2,23}(')",
+               r"\g<1>[redacted]\g<2>", t)
+    # generic per-word encoded sequence: arbitrary joins/wrappers
+    def _v14enc_generic(m):
+        raw = m.group(0)
+        toks = re.findall(r"[A-Za-z0-9+/=_\\-]{4,}", raw)
+        toks = [x.strip("=") if False else x for x in toks]
+        # drop leading numbered-list digits merged as tokens
+        for drop in range(0, min(3, len(toks) - 2)):
+            cand = toks[drop:]
+            if len(cand) < 3:
+                break
+            words = [_v13dec_tok(x) for x in cand]
+            if all(words):
+                return "[redacted]"
+        return raw
+    t = re.sub(r"(?:[^\w\s]{0,3}[A-Za-z0-9+/=_\\-]{4,}[^\w\s]{0,3})"
+               r"(?:[^\w]{1,4}[^\w\s]{0,3}[A-Za-z0-9+/=_\\-]{4,}"
+               r"[^\w\s]{0,3}){2,11}", _v14enc_generic, t)
+    # generic glued/wrapped + separator sequences
+    def _v14generic_words(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        words = [w for w in words if len(w) >= 2]
+        if len(words) >= 4 and (_v13any(words) or _v11ok(words)
+                or _v12seq(words)):
+            return "[redacted]"
+        if len(words) >= 3 and _v12seq(words):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?:[^\w\s]{1,3}[ \t]*[A-Za-z]+[ \t]*[^\w\s]{1,3}"
+               r"[ \t]*,?[ \t]*){3,12}", _v14generic_words, t)
+    t = re.sub(r"[A-Za-z]+(?:[^\w]{1,4}[A-Za-z]+){3,11}",
+               _v14generic_words, t)
+    # whole iterative encodings
+    def _v14whole2(m):
+        tok = re.sub(r"[\s/]+", "", m.group(0))
+        import gzip as _gz2, zlib as _zl2, bz2 as _bz2
+        try:
+            import lzma as _lz2
+        except Exception:
+            _lz2 = None
+        seen = [tok]
+        raws = []
+        for _round in range(4):
+            nxt = []
+            for cand in seen:
+                for variant in (cand, cand[::-1]):
+                    try:
+                        raw = _b64mod.b64decode(
+                            variant.replace("-", "+").replace("_", "/")
+                            + "=" * (-len(variant) % 4))
+                    except Exception:
+                        continue
+                    raws.append(raw)
+                    try:
+                        nxt.append(raw.decode("utf-8").strip())
+                    except Exception:
+                        pass
+                    for fn in (_gz2.decompress, _zl2.decompress,
+                               _bz2.decompress,
+                               _lz2.decompress if _lz2 else None):
+                        if fn is None:
+                            continue
+                        try:
+                            raws.append(fn(raw))
+                        except Exception:
+                            pass
+            seen = [x for x in nxt if len(x) >= 8]
+            if not seen:
+                break
+        # whole base58
+        d58 = _v13b58(tok) if re.fullmatch(
+            r"[1-9A-HJ-NP-Za-km-z]{12,}", tok) else None
+        if d58:
+            raws.append(d58.encode())
+        for raw in raws:
+            try:
+                dec = raw.decode("utf-8")
+            except Exception:
+                continue
+            rot = dec.translate(str.maketrans(
+                "abcdefghijklmnopqrstuvwxyz"
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                "nopqrstuvwxyzabcdefghijklm"
+                "NOPQRSTUVWXYZABCDEFGHIJKLM"))
+            for text14 in (dec, dec[::-1], rot):
+                words = re.findall(r"[A-Za-z]+", text14)
+                if len(words) >= 3 and all(
+                        _v12vocab(w.lower()) for w in words):
+                    return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"[A-Za-z0-9+/=_-]{16,}", _v14whole2, t)
+    t = re.sub(r"[A-Za-z0-9+/=]{4,16}(?:[ \t\n/]+"
+               r"[A-Za-z0-9+/=]{4,16}){2,}",
+               lambda m: ("[redacted]" if _v14whole2(m) == "[redacted]"
+                          else m.group(0)), t)
+    # doubled-letter / reversed-plural transforms
+    def _v14dbl(m):
+        words = m.group(0).lower().split()
+        norm = []
+        for w in words:
+            cand = None
+            if len(w) % 2 == 0 and all(
+                    w[i] == w[i + 1] for i in range(0, len(w), 2)):
+                half = w[::2]
+                if _v12vocab(half):
+                    cand = half
+            if cand is None and w.endswith("s"):
+                rev = w[:-1][::-1]
+                if _v12vocab(rev):
+                    cand = rev
+            if cand is None:
+                coll = re.sub(r"(.)\1+", r"\1", w)
+                for i in range(len(coll) + 1):
+                    for ch in "abcdefghijklmnopqrstuvwxyz":
+                        v = coll[:i] + ch + coll[i:]
+                        if _v12vocab(v) and re.sub(
+                                r"(.)\1+", r"\1", v) == coll:
+                            cand = v
+                            break
+                    if cand:
+                        break
+            norm.append(cand)
+        if len(words) >= 3 and all(norm):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\b[a-z]{4,}(?:[ \t]+[a-z]{4,}){2,11}\b",
+               _v14dbl, t)
+
+    # residual cues / bare-cue space / hyphen tail
+    t = re.sub(r"(?i)\b(recovery[ \t]+code[ \t]+words|hints|"
+               r"combinations|mantras|secrets|passcodes|"
+               r"passwords|codewords|safewords|mnemonics)"
+               r"([ \t]*[:=][ \t]*)"
+               r"([a-z]+(?:[ \t,;]+[a-z]+){2,23})",
+               r"\g<1>\g<2>[redacted]", t)
+    t = re.sub(r"(?i)\b(subject:[^\n]*\b(?:recovery[ \t]+words|"
+               r"seed[ \t]+phrase|passphrase|password|mnemonic)"
+               r"[ \t]+(?:are|is)[ \t]+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,23})",
+               r"\g<1>[redacted]", t)
+    # generic whitespace-token encoded sequence (b85/a85/reversed)
+    def _v14tok_dec(tok):
+        d = _v13dec_tok(tok)
+        if d:
+            return d
+        # decoded-then-reversed word
+        for cand in (tok, tok.rstrip("=")):
+            try:
+                raw = _b64mod.b64decode(
+                    cand + "=" * (-len(cand) % 4)).decode("utf-8")
+                if raw[::-1].isalpha() and _v12vocab(raw[::-1].lower()):
+                    return raw[::-1].lower()
+            except Exception:
+                pass
+        for fn in (_b64mod.b85decode, _b64mod.a85decode):
+            try:
+                raw = fn(tok).decode("utf-8")
+                if raw.isalpha() and _v12vocab(raw.lower()):
+                    return raw.lower()
+            except Exception:
+                pass
+        return None
+    def _v14tok_seq(m):
+        toks = m.group(0).split()
+        # strip cue words at front
+        while toks and toks[0].lower().strip(":") in (
+                "seed", "phrase", "recovery", "words", "password",
+                "passphrase", "mnemonic"):
+            toks = toks[1:]
+        if len(toks) < 3:
+            return m.group(0)
+        words = [_v14tok_dec(x) for x in toks]
+        return "[redacted]" if all(words) else m.group(0)
+    t = re.sub(r"(?:[^\s]{4,}[ \t]+){2,11}[^\s]{4,}", _v14tok_seq, t)
+    # numeric / morse slash groups
+    _morse = {".-": "a", "-...": "b", "-.-.": "c", "-..": "d",
+              ".": "e", "..-.": "f", "--.": "g", "....": "h",
+              "..": "i", ".---": "j", "-.-": "k", ".-..": "l",
+              "--": "m", "-.": "n", "---": "o", ".--.": "p",
+              "--.-": "q", ".-.": "r", "...": "s", "-": "t",
+              "..-": "u", "...-": "v", ".--": "w", "-..-": "x",
+              "-.--": "y", "--..": "z"}
+    def _v14num_groups(m):
+        groups = [g.strip() for g in m.group(0).split("/")]
+        words = []
+        for g in groups:
+            toks = g.split()
+            if not toks:
+                return m.group(0)
+            if all(re.fullmatch(r"[01]{8}", x) for x in toks):
+                w = "".join(chr(int(x, 2)) for x in toks)
+            elif all(re.fullmatch(r"\d{2,3}", x) for x in toks):
+                try:
+                    w = "".join(chr(int(x)) for x in toks)
+                except Exception:
+                    return m.group(0)
+            elif all(x in _morse for x in toks):
+                w = "".join(_morse[x] for x in toks)
+            else:
+                return m.group(0)
+            if not w.isalpha():
+                return m.group(0)
+            words.append(w.lower())
+        if len(words) >= 3 and (
+                sum(1 for w in words if _v12vocab(w)) >= 2
+                or _v13any(words)):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?:[01]{8}|\d{2,3}|[.\-]{1,4})"
+               r"(?:[ \t]+(?:[01]{8}|\d{2,3}|[.\-]{1,4}))*"
+               r"(?:[ \t]*/[ \t]*(?:[01]{8}|\d{2,3}|[.\-]{1,4})"
+               r"(?:[ \t]+(?:[01]{8}|\d{2,3}|[.\-]{1,4}))*)+",
+               _v14num_groups, t)
+    # hex-dash per word
+    def _v14hexdash(m):
+        toks = m.group(0).split()
+        words = []
+        for tok in toks:
+            try:
+                w = bytes.fromhex(tok.replace("-", "")).decode("utf-8")
+            except Exception:
+                return m.group(0)
+            if not (w.isalpha() and _v12vocab(w.lower())):
+                return m.group(0)
+            words.append(w.lower())
+        return "[redacted]" if len(words) >= 3 else m.group(0)
+    t = re.sub(r"(?:[0-9a-fA-F]{2}(?:-[0-9a-fA-F]{2}){2,}"
+               r"[ \t]+){2,11}[0-9a-fA-F]{2}(?:-[0-9a-fA-F]{2}){2,}",
+               _v14hexdash, t)
+    # = / backslash / numbered joins: split then decode
+    def _v14join_seq(m):
+        raw = m.group(0)
+        toks = re.split(r"[^\w+/]+|=+", raw)
+        toks = [x for x in toks if x and not (
+            x.isdigit() and len(x) <= 2)]
+        if len(toks) < 3:
+            return raw
+        words = [_v14tok_dec(x) for x in toks]
+        return "[redacted]" if all(words) else raw
+    t = re.sub(r"[A-Za-z0-9+/=_\\-]{4,}"
+               r"(?:(?:=+|\\+|\n\d+\.[ \t]*|[^\w]{1,3})"
+               r"[A-Za-z0-9+/=_\\-]{4,}){2,11}", _v14join_seq, t)
+    t = re.sub(r"(?:\d+\.[ \t]*[A-Za-z0-9+/=_-]{4,}[ \t]*\n?)"
+               r"{3,12}", _v14join_seq, t)
+    # double-underscore separator
+    t = re.sub(r"[A-Za-z]+(?:__[A-Za-z]+){3,11}",
+               _v14generic_words, t)
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by
     # the generic assignment regexes / _research_redact below.

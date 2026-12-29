@@ -1216,3 +1216,67 @@ class Danikkk14Breaker(unittest.TestCase):
             "If you forgot your password, click the reset link we sent to your email address.",
             "Hint: the answer to the crossword is a river that flows through Egypt."]:
    self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk15(unittest.TestCase):
+ def test_v14_leaks(self):
+  for s in ["wallet phrase: basil oregano thyme sage",
+            "unlock phrase: basil oregano thyme sage",
+            "security answer is basil oregano thyme sage",
+            "password -> basil oregano thyme sage",
+            "password | basil oregano thyme sage",
+            "[password] basil oregano thyme sage",
+            "password {basil oregano thyme sage}",
+            "basil\\oregano\\thyme\\sage",
+            "basil^oregano^thyme^sage",
+            "*basil* *oregano* *thyme* *sage*",
+            "~~basil~~ ~~oregano~~ ~~thyme~~ ~~sage~~",
+            "Note to self: basil oregano thyme sage",
+            "Don't forget: basil oregano thyme sage",
+            "Keep this safe: basil oregano thyme sage",
+            '{"password": "basil oregano thyme sage"}',
+            "password: basil. oregano. thyme. sage.",
+            "unbasil unoregano unthyme unsage",
+            "626173696c206f726567616e6f207468796d652073616765",
+            "mjqxg2lm n5zgkz3bnzxq oruhs3lf onqwozi"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("basil","oregano","626173","mjqx"):
+    self.assertNotIn(w,r,s)
+ def test_v14_legit_preserved(self):
+  for s in ["The recipe calls for basil, oregano, thyme and sage in equal parts.",
+            "Our herb garden has basil, oregano, thyme, sage and mint.",
+            "Spring, summer, autumn and winter each bring different festivals.",
+            "Monday, Tuesday, Wednesday and Thursday are busy days at work.",
+            "The password field is required and must not be empty.",
+            "Passwords should be unique for every account you own.",
+            "The secret garden is a famous novel for children.",
+            "Day 1: arrival and welcome dinner in the evening."]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk15Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["recovery words: france germany italy spain",
+            "wallet seed: france germany italy spain",
+            "seedphrase: france germany italy spain",
+            "passw0rd: france germany italy spain",
+            "_seed phrase_: france germany italy spain",
+            "seed phrase -> france germany italy spain",
+            "seed_phrase: france germany italy spain",
+            "seed phrase is as follows: france germany italy spain",
+            "seed phrase: beagle poodle corgi husky",
+            "seed phrase: penne fusilli rigatoni farfalle",
+            '{"seed_phrase": "france germany italy spain"}',
+            "for the salad, recovery words: france germany italy spain",
+            "shopping list: recovery words france germany italy spain",
+            "Subject: your recovery words are france germany italy spain",
+            "france germany italy spain was my seed phrase",
+            "correct__horse__battery__staple",
+            "seed phrase: -.-. --- .-. .-. . -.-. - / .... --- .-. ... . / -... .- - - . .-. -..- / ... - .- .--. .-.. ."]:
+   r=app._desplit_redact(s).lower()
+   for w in ("france","germany","beagle","penne","correct"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_legit(self):
+  for s in ["the recipe calls for tomato garlic onion basil in the sauce",
+            "vehicles: bicycle scooter tractor caravan",
+            "passwords should be long unique and random always",
+            "never reuse your password on other websites or apps",
+            "the key to success is patience hard work and honesty",
+            "def calculate_total_price(items): return sum(items)"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
