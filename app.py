@@ -25443,7 +25443,7 @@ def _toolkit_chat(me, msg, low):
 
 
 SW_JS = r"""
-const C='devon-v62';
+const C='devon-v63';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -26040,6 +26040,7 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 #talk.fullscreen{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;background:rgba(10,6,24,.98)}
 #talk:fullscreen{background:rgba(10,6,24,.98)}
 #newmsg:not([hidden]){display:block;margin:6px auto 0;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+/* chatux density: suggestions are chips, not cards */.suggests{display:flex;flex-wrap:wrap;gap:6px;width:auto}.suggest{height:auto;max-height:none;min-height:36px;padding:6px 12px;border-radius:99px}
 #call{z-index:70}
 .msg{max-width:86%;padding:12px 15px;border-radius:18px;line-height:1.55;white-space:pre-wrap;word-break:break-word;animation:rise .35s both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
@@ -26050,8 +26051,8 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 .chip{font-size:13px;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#ede9fe;cursor:pointer}
 .chip:hover{border-color:var(--pink)}
 .chip{min-height:44px}
-.suggests{display:flex;flex-direction:column;gap:8px;align-self:flex-start;width:min(86%,520px);margin:-2px 0 4px}
-.suggest{text-align:left;font-size:15px;font-weight:600;padding:13px 16px;min-height:48px;border-radius:14px;border:1.5px dashed rgba(196,181,253,.65);background:rgba(139,92,246,.14);color:#ede9fe;box-shadow:none;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.suggests{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-self:flex-start;width:min(86%,520px);margin:-2px 0 4px}
+.suggest{text-align:left;font-size:14px;font-weight:600;padding:8px 12px;min-height:40px;border-radius:14px;border:1.5px dashed rgba(196,181,253,.65);background:rgba(139,92,246,.14);color:#ede9fe;box-shadow:none;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
 .suggest:hover{border-color:var(--pink);background:rgba(236,72,153,.18);transform:translateY(-1px)}
 .suggest:active{transform:scale(.99)}
 .suggest:focus-visible,.chip:focus-visible,.door:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -26975,11 +26976,11 @@ function startThinking(turnId){const row=add("","devon","inflight");
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
    row.innerHTML=md(text)+resultCard(job)+thinkHtml(thinking);wireResultCard(row);
    appendSuggests(row,opts);appendDevonActions(row,text);
-   maybeScroll("devon");return true},
+   pinChat();requestAnimationFrame(pinChat);return true},
   fail(message){if(row.dataset.settled)return false;
    row.dataset.settled="1";row.dataset.thinkstate="settled";
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
-   row.innerHTML=md(message);maybeScroll("devon");return true}}}
+   row.innerHTML=md(message);pinChat();return true}}}
 function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn="'+CSS.escape(String(turnId))+'"]');
  if(!row||row.dataset.thinkstate!=="thinking"||row.dataset.settled)return false;
  let det=row.querySelector("details.think");
