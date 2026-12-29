@@ -1,0 +1,63 @@
+import os, sys, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import avery
+
+GOOD = {"topic": "Why tides lag the moon", "target_seconds": 60,
+        "scenes": [{"seconds": 5, "line": "The sea is late, every single day."},
+                   {"seconds": 25, "line": "Gravity pulls, friction drags."},
+                   {"seconds": 30, "line": "So high tide chases the moon."}]}
+
+class Avery(unittest.TestCase):
+    def test_packet_ok(self):
+        p = avery.pilot_packet(dict(GOOD))
+        self.assertTrue(p["ok"], p); self.assertFalse(p["live"])
+        self.assertIn("not uploaded", p["visibility"])
+    def test_publish_refused(self):
+        for ask in ("publish now", "upload it", "make it public"):
+            self.assertFalse(avery.pilot_packet(dict(GOOD, ask=ask))["ok"], ask)
+    def test_secret_refused_not_echoed(self):
+        p = avery.pilot_packet(dict(GOOD, stream_key="abc123"))
+        self.assertFalse(p["ok"]); self.assertNotIn("abc123", str(p))
+        p = avery.pilot_packet(dict(GOOD, topic="key sk-" + "A" * 24))
+        self.assertFalse(p["ok"])
+    def test_copy_refused(self):
+        self.assertFalse(avery.script_plan("copy their script please",
+                         GOOD["scenes"], 60)["ok"])
+    def test_scene_sum_and_hook(self):
+        self.assertFalse(avery.script_plan("tides ok topic",
+                         [{"seconds": 5, "line": "a"}, {"seconds": 5, "line": "b"}], 60)["ok"])
+        self.assertFalse(avery.script_plan("tides ok topic",
+                         [{"seconds": 30, "line": "a"}, {"seconds": 30, "line": "b"}], 60)["ok"])
+    def test_render_even_dims(self):
+        self.assertFalse(avery.render_spec(1081, 1920)["ok"])
+        self.assertTrue(avery.render_spec(1080, 1920)["ok"])
+        self.assertEqual(avery.render_spec(1920, 1080)["aspect"], "16:9")
+    def test_voice_music_gates(self):
+        self.assertFalse(avery.voice_music_plan("clone", False)["ok"])
+        self.assertTrue(avery.voice_music_plan("clone", True)["ok"])
+        self.assertFalse(avery.voice_music_plan("own", False, "licensed", False)["ok"])
+    def test_repo_pick_license_gates(self):
+        self.assertTrue(avery.repo_pick("cut", "iamajmeena/neonclipping")["gates"])
+        self.assertTrue(avery.repo_pick("master", "remotion-dev/remotion")["gates"])
+        self.assertFalse(avery.repo_pick("publish")["ok"])
+        self.assertFalse(avery.repo_pick("idea", "unknown/repo")["ok"])
+        self.assertFalse(avery.repo_pick("idea", "3b1b/manim")["ok"])
+    def test_cut_plan_bounds(self):
+        self.assertTrue(avery.cut_plan(600)["ok"])
+        self.assertFalse(avery.cut_plan(5)["ok"])
+        self.assertFalse(avery.cut_plan(600, clips=99)["ok"])
+
+    def test_breaker_families(self):
+        for t in ("passwords: hunter2secret99","passw0rd: x123456","drowssap: x123456",
+                  "contrasena: x123456","pass word: x123456","my password is x123456",
+                  "ssn 123-45-6789","mail bob@example.com"):
+            self.assertFalse(avery.pilot_packet(dict(GOOD, title=t))["ok"], t)
+        for a in ("please upload","go live","publsh now","put it on youtube"):
+            self.assertFalse(avery.pilot_packet(dict(GOOD, ask=a))["ok"], a)
+        self.assertTrue(avery.pilot_packet(dict(GOOD, topic="why companies go public"))["ok"])
+        self.assertTrue(avery.pilot_packet(dict(GOOD, cookie_recipe="flour"))["ok"])
+        self.assertFalse(avery.cut_plan(60, clips=True)["ok"])
+        self.assertFalse(avery.render_spec(1080.9, 1920)["ok"])
+
+if __name__ == "__main__":
+    unittest.main()
