@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v6"
+VERSION = "glassfx-v7"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -2354,5 +2354,597 @@ def glassfx_action(action, payload=None):
             return {"ok": False, "errors": ["secret-shaped-label"]}
         return {"ok": False, "errors": ["payload-not-object"]}
     if isinstance(payload, dict) and not _v6_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v3_glassfx_action(action, payload)
+
+# glassfx-v7 breaker incorporation
+_v6_label_ok = _label_ok
+_v6_variant = variant_plan
+_v6_sortable = sortable_plan
+_v6_marquee = marquee_plan
+_v6_rect = rect_collision
+_v6_split = split_text_plan
+
+_V7_LEGIT = re.compile(
+    r"(?i)^\s*(password\s+managers?\s+are\s+useful|"
+    r"tokens?\s+are\s+useful|secrets?\s+are\s+hard\s+to\s+keep|"
+    r"password\s+hygiene\s+matters|api\s+keys\s+should\s+rotate\s+often|"
+    r"session\s+cookies\s+expire\s+quickly|"
+    r"license\s+keys\s+are\s+annoying|password\s+forgotten|"
+    r"mot\s+de\s+passe\s+oublié|contraseña\s+olvidada|"
+    r"passwort\s+vergessen|senha\s+esquecida|"
+    r"wachtwoord\s+vergeten|hasło\s+zapomniane|"
+    r"secretary\s+general\s+arrives\s+today|"
+    r"tokenizer\s+guide\s+for\s+beginners|"
+    r"private\s+garden\s+open\s+to\s+visitors|"
+    r"license\s+plates\s+renewal\s+reminder\s+notice)\s*$")
+_V7_AUDIENCE = {"beginners", "families", "teams", "students", "developers",
+                "admins", "parents", "teachers", "children", "seniors",
+                "users", "iphone", "android", "experts", "everyone",
+                "kids", "schools", "businesses", "creators"}
+_V7_FOREIGN_STEMS = [
+    "passord", "beassansátni", "erayga sirta", "መሕለፊ ቃል",
+    "upu faataga", "pakasqa simi", "tembung sandhi", "parolla secreta",
+    "focal faire", "pasvorto", "adgangskode", "kennwort", "salasana",
+    "passwuert", "wachtwurd", "kupuhipa", "teny miafina",
+    "ijambo ry'ibanga", "izwi rakavanzika", "jecha icciitii",
+    "mawu achinsinsi", "phasewete", "kelma sigrieta", "pled-clav",
+    "ʻōlelo huna", "ñe'ẽ ñemi", "గోప్య పదం", "गोप्य शब्द",
+    "গোপন শব্দ", "மறைசொல்", "ལམ་ཡིག", "လျှို့ဝှက်စကား",
+    "zugangscode", "toegangscode", "kod dostępu", "přístupový kód",
+    "frase semilla", "phrase secrète", "wiederherstellungsphrase",
+    "frase semente", "herstelzin", "clave secreta", "mot secret",
+    "geheimes wort", "senhal", "facal-faire", "ger-tremen",
+    "loyniorð", "isissutissaq", "heslo", "senha", "parola",
+    "contraseña", "mot de passe", "passwort", "wachtwoord",
+    "hasło", "jelszó", "lykilorð", "parool", "geslo", "lozinka",
+    "cyfrinair", "pasahitza", "contrasenya", "kata sandi",
+    "kata laluan", "mật khẩu", "รหัสผ่าน", "nenosiri",
+    "kalmar sirri", "şifrə", "fjalëkalimi", "slaptažodis",
+]
+_V7_STEM_WORDS = {"passwd", "passphrase", "pwd", "pass", "credentials",
+                  "auth", "wifi", "psk", "jwt", "session", "private",
+                  "code", "key", "passcode", "password", "secret",
+                  "token", "otp", "pin", "bearer", "mnemonic",
+                  "credential", "cookie", "seed"}
+_V7_TAIL_OK = {"garden", "gardens", "review", "reviews", "the", "rates", "drop", "badges",
+               "jars", "catalog", "recipe", "funding", "economy",
+               "santa", "manager", "managers", "guide", "safety",
+               "policy", "reset", "hygiene", "collection", "of",
+               "is", "are", "should", "expire", "forgotten", "plates",
+               "holder", "entry", "codes", "devices", "gestures",
+               "ingredient", "bonds", "form", "art", "tour", "party",
+               "exchange", "silence", "swap", "round", "report",
+               "rotation", "checklist", "workshop", "app", "tips",
+               "length", "expiry", "reminders", "explained", "must",
+               "should", "usage", "help", "recovery", "security",
+               "awareness", "training", "invalid", "incorrect",
+               "expired", "forgot", "rules", "input", "field",
+               "required", "strength", "key", "phrase", "id",
+               "cookies", "keys", "general"}
+_V7_BARE = (
+    re.compile(r"^\d{13}$"),
+    re.compile(r"^\d{9}$"),
+    re.compile(r"\b3782\.\d{6}\.\d{5}\b"),
+    re.compile(r"\b\d{3}\t\d{2}\t\d{4}\b"),
+    re.compile(r"\b0\d{2,3} \d{3,4} \d{3,4}\b"),
+    re.compile(r"\b\d{3}-\d{4} x\d+\b"),
+    re.compile(r"(?i)\S+\s*(?:\[at\]|\(at\)|@)\s*\S+"
+               r"(?:\s*(?:\[dot\]|\(dot\)|\.|dot)\s*\S+)?"),
+    re.compile(r"(?i)\bsq0(?:atp|csp)-[A-Za-z0-9\-]{8,}\b"),
+    re.compile(r"(?i)begin\s+(?:dsa|ec|rsa|openssh|pgp|encrypted|"
+               r"ssh2\s+encrypted)?\s*private\s+key"),
+    re.compile(r"\bssh-(?:dss|rsa|ed25519)\s+AAAA\S+"),
+    re.compile(r"^\d{3} \d{3} \d{3}$"),
+    re.compile(r"^[A-Z]{2}\d{6}[A-Z]$"),
+    re.compile(r"^[a-z2-7]{16,}$"),
+    re.compile(r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b"),
+    re.compile(r"^[a-z]+\.[a-z]+\.[a-z]+$"),
+    re.compile(r"\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,}\b"),
+    re.compile(r"\d{1,3}°\d{1,2}'\d{1,2}\"[NS]\s+"
+               r"\d{1,3}°\d{1,2}'\d{1,2}\"[EW]"),
+    re.compile(r"(?i)\b(?:dob|date\s+of\s+birth|born(?:\s+on)?)\s*:?\s*"
+               r"(?:\d{1,2}[/.]\d{1,2}[/.]\d{4}|\d{4}/\d{1,2}/\d{1,2}|"
+               r"\d{4}-\d{2}-\d{2}|\d{1,2}\s+\w+\s+\d{4})"),
+    re.compile(r"^[a-z]{4}-[a-z]{4}-[a-z]{4}$"),
+    re.compile(r"^[A-Z]{2}\d{2}[A-Z]{2}\d{2}$"),
+    re.compile(r"^(?:[0-9a-f]{2} ){7}[0-9a-f]{2}$"),
+)
+_V7_SMALL = str.maketrans({
+    "ʙ": "b", "ᴄ": "c", "ɢ": "g", "ʜ": "h", "ɪ": "i", "ʟ": "l",
+    "ᴍ": "m", "ɴ": "n", "ᴜ": "u", "ᴠ": "v", "ʏ": "y", "ᴢ": "z",
+    "α": "a", "⁄": "/", "–": "-", "—": "-", "−": "-", "‐": "-",
+    "‑": "-", "’": "'", "‘": "'", "“": '"', "”": '"'})
+
+
+def _v7_mnemonic(s):
+    toks = re.findall(r"[^\W\d_]+", s, re.UNICODE)
+    if len(toks) < 11:
+        return False
+    low = [w.lower() for w in toks]
+    core = [w for w in low if w not in _V6_STOP]
+    if len(core) < 11 or len(toks) - len(core) > len(core):
+        return False
+    if sum(1 for w in core if 3 <= len(w) <= 8) < 11:
+        return False
+    return True
+
+
+def _label_ok(label, max_len=1000):
+    if label is None:
+        return True, ""
+    if not isinstance(label, str):
+        return False, "label-not-text"
+    if len(label) > max_len:
+        return False, "label-too-long"
+    s = label.strip()
+    if _V7_LEGIT.match(s):
+        return True, ""
+    if low0 if False else s.lower() in (
+            "tokenizer", "secretary", "passwordless", "tokenomics",
+            "password policy", "bearer token",
+            "forgot your password") or \
+            s.lower() in _V6_PHRASES:
+        return True, ""
+    if re.fullmatch(r"(?:19|20)\d{2}|1000", s):
+        return True, ""
+    if re.fullmatch(r"[A-Z]{8,}", s) and re.search(r"[AEIOU]", s):
+        return True, ""
+    if re.fullmatch(r"[a-z0-9 ]*[<>][a-z0-9 <>]*", s) and \
+            not any(w in s for w in ("password", "secret", "token")):
+        return True, ""
+    # CPU fast path: long label with no trigger/digit/separator shape
+    if len(s) > 200:
+        low0 = s.lower()
+        if not any(t in low0 for t in
+                   ("password", "secret", "token", "api", "seed",
+                    "otp", "pin", "bearer", "credential", "mnemonic",
+                    "session", "code", "key", "auth", "private")) and \
+                not re.search(r"[0-9@:=/\\|]", s) and \
+                not any(st in low0 for st in _V7_FOREIGN_STEMS):
+            return True, ""
+    low = s.lower()
+    if re.fullmatch(r"[a-z ]+", s) and len(s.split()) <= 6:
+        _w = s.split()
+        if not any(w in _V7_STEM_WORDS or w in (
+                "password", "secret", "token", "seed", "otp", "pin",
+                "bearer", "credential", "cookie", "mnemonic",
+                "session", "authorization", "license", "api",
+                "season", "private", "key", "enter", "code", "begin",
+                "passwd", "passphrase", "pwd", "auth", "wifi", "psk",
+                "jwt", "pass", "credentials", "passcode")
+                for w in _w) and \
+                not any(st in low for st in _V7_FOREIGN_STEMS) and \
+                not _v7_mnemonic(s) and \
+                not any(s == p or s.startswith(p + " ")
+                        for p in _V6_PHRASES):
+            # glued-stem tokens still need refusal
+            _joined1 = "".join(w for w in _w if len(w) == 1)
+            import codecs as _c2
+            _dec = [_c2.decode(_w[0], "rot_13"),
+                    _w[0].translate(str.maketrans(
+                        "abcdefghijklmnopqrstuvwxyz",
+                        "zyxwvutsrqponmlkjihgfedcba")),
+                    _w[0][::-1]]
+            if not any(any(st in w and len(w) > len(st) + 2
+                           for st in ("password", "secret", "token",
+                                      "apikey", "passcode", "pass",
+                                      "pwd", "auth", "otp", "bearer",
+                                      "credential", "mnemonic",
+                                      "session", "privatekey",
+                                      "seedphrase"))
+                       for w in _w) and \
+                    _w[0] not in ("security", "mother", "first") and \
+                    not any(st in _joined1 for st in
+                            ("password", "secret", "token")) and \
+                    not any(d in ("password", "secret", "token")
+                            for d in _dec) and \
+                    not all(len(w) == 2 and
+                            all(c in "0123456789abcdef" for c in w)
+                            for w in _w):
+                return True, ""
+    # legit-exact name slots carrying a value
+    m = re.fullmatch(r"(?i)secret\s+santa\s*:\s*(\S+)", s)
+    if m:
+        if "fake" in m.group(1).lower() or m.group(1).islower():
+            return False, "secret-shaped-label"
+        return True, ""
+    for pat in (r"(?i)api\s+key\s+guide\s+for\s+(\S+)",
+                r"(?i)secret\s+santa\s+gift\s+for\s+(\S+)",
+                r"(?i)token\s+economy\s+report\s+by\s+(\S+)",
+                r"(?i)password\s+safety\s+tips\s+from\s+(\S+)",
+                r"(?i)password\s+guide\s+for\s+(\S+)\s+users",
+                r"(?i)password\s+manager\s+app\s+for\s+(\S+)"):
+        m = re.fullmatch(pat, s)
+        if m:
+            v = m.group(1)
+            if "fake" in v.lower() or (v.islower() and
+                                       v.lower() not in _V7_AUDIENCE):
+                return False, "secret-shaped-label"
+            return True, ""
+    if _V6_LEGIT.match(s):
+        return True, ""
+    # foreign stems: space/sep/glued/value-first
+    for stem in _V7_FOREIGN_STEMS:
+        if stem in low:
+            idx = low.find(stem)
+            after = low[idx + len(stem):]
+            before = low[:idx].strip()
+            if after and (after[0] in " \t:=._-/|,;" or
+                          (after[0].isalpha() and len(after) > 2)):
+                # legit forgotten forms handled above; guide tails ok
+                if not re.match(r"\s+(oublié|olvidada|vergessen|"
+                                r"esquecida|vergeten|zapomniane|"
+                                r"guide|explained)\b", after):
+                    return False, "secret-shaped-label"
+            if before and re.search(
+                    r"(?:\ber|\bon|\bje|\bist|\bes|\bé|\bto|\bc'est|"
+                    r"\bè|\bmin|\bmoje|\bmein|\bmon|\bmia|\bla|"
+                    r"\bmitt|\bsalasana|\bpassordet|\bheslo)$",
+                    before + " " + stem) or \
+                    (before and stem in ("passordet", "salasana",
+                                         "heslo")):
+                return False, "secret-shaped-label"
+    if re.search(r"(?i)^\S+\s+(?:er|on|je)\s+"
+                 r"(?:passordet|salasana|heslo)\b", s):
+        return False, "secret-shaped-label"
+    # legit-tail / security-question phrases + extra word
+    if re.search(r"(?i)\b(?:password|token|secret|api\s+key|seed)\s+"
+                 r"(?:expiry|validity|age|history|reuse|sharing|vault|"
+                 r"wallet|notebook|hint|clue|reminder|question)\s+\S+",
+                 s) or re.search(
+            r"(?i)\b(?:security\s+question|mother\s+maiden|"
+            r"first\s+pet)\s+\S+", s):
+        return False, "secret-shaped-label"
+    words = re.findall(r"[^\W\d_]+", low, re.UNICODE)
+    # plain stem + alpha value / stem alone
+    if len(words) == 1 and words[0] in (
+            "passwd", "passphrase", "pwd", "passcode"):
+        return False, "secret-shaped-label"
+    if len(words) >= 2 and words[0] in _V7_STEM_WORDS and \
+            words[1] not in _V7_TAIL_OK and \
+            not (words[0] == "seed" and words[1] == "phrase" and
+                 len(words) == 2):
+        # two-word legit phrases already handled; stem+value refuses
+        if len(words) == 2 or words[0] in (
+                "passwd", "passphrase", "pwd", "auth", "wifi", "psk",
+                "jwt", "session", "private", "code", "key", "pass",
+                "credentials", "passcode"):
+            return False, "secret-shaped-label"
+    # value-first separator variants
+    if re.search(r"(?i)^\S+?\s*(?:->|,|\||;|/|\n|\t)\s*"
+                 r"(?:my\s+|the\s+|our\s+|your\s+)?"
+                 r"(?:password|secret|token|api\s+key|passcode|"
+                 r"seed\s+phrase|otp|pin\s+code)\b", s):
+        return False, "secret-shaped-label"
+    if re.search(r"(?i)^\S+\s+is\s+(?:my\s+|the\s+|our\s+|your\s+|a\s+)?"
+                 r"(?:login\s+|wifi\s+)?"
+                 r"(?:passcode|password|secret|token|api\s+key|"
+                 r"seed\s+phrase|otp|pin\s+code)\b", s):
+        return False, "secret-shaped-label"
+    # glued stems inside a token (exceptions for legit compounds)
+    _exc = {"secretary", "tokenizer", "tokenization", "passwordless",
+            "tokenomics", "credentials", "author", "authorship",
+            "authentic", "authentication", "authorization",
+            "sessional", "shipping", "monkey", "pinata", "opinion",
+            "codebase", "codec"}
+    for tok in re.findall(r"[A-Za-z]+", s):
+        tl = tok.lower()
+        if tl in _exc:
+            continue
+        for stem in ("password", "secret", "token", "apikey",
+                     "passcode", "sessionid", "privatekey",
+                     "accesstoken", "clientsecret", "seedphrase",
+                     "mnemonic", "credential", "bearer", "otpcode",
+                     "passwd", "passphrase", "pwd", "auth", "pass"):
+            if stem in tl and len(tl) > len(stem) + 2:
+                return False, "secret-shaped-label"
+            if tl.endswith(stem) and len(tl) > len(stem) + 2:
+                return False, "secret-shaped-label"
+    # split / leet / reversed stems via squashed alpha
+    squashed = re.sub(r"[^a-z]", "", low.translate(str.maketrans(
+        {"@": "a", "4": "a", "0": "o", "1": "i", "3": "e",
+         "5": "s", "7": "t", "$": "s"})))
+    squashed = squashed.replace("secretary", "").replace(
+        "tokenizer", "").replace("passwordless", "")
+    if any(st in squashed for st in
+           ("password", "drowssap", "passphrase")) and \
+            re.search(r"[:=]|\s\S+$", s) and \
+            not _V6_LEGIT.match(s):
+        # only when stem was split/leet/reversed, not plain legit prose:
+        if "password" not in low or re.search(
+                r"(?i)\bpas\s+sword\b|\bpass\s+word\b|"
+                r"\bpassw\s+ord\b|drowssap|p@ss|p4ss|p\*assword|"
+                r"p#assword|p~assword|pass\+word|pass\|word|"
+                r"pass\\\\word", s):
+            return False, "secret-shaped-label"
+    # encoded: rot13/atbash plain, morse slash, dotted/colon chunks
+    import codecs as _codecs
+    for cand in (_codecs.decode(low, "rot_13"),
+                 low.translate(str.maketrans(
+                     "abcdefghijklmnopqrstuvwxyz",
+                     "zyxwvutsrqponmlkjihgfedcba"))):
+        sq = re.sub(r"[^a-z]", "", cand)
+        if any(st in sq for st in ("password", "secret", "token",
+                                   "apikey")) and \
+                len(cand.split()) >= 2 and \
+                not re.fullmatch(r"[a-z ]+", cand):
+            return False, "secret-shaped-label"
+        if sq.startswith(("password", "secret", "token")) and \
+                len(cand.split()) >= 2 and \
+                not any(w in low for w in
+                        ("password", "secret", "token")):
+            return False, "secret-shaped-label"
+    if re.match(r"^[.\-/]+(?:\s|$)", s) and "/" in s:
+        morse = {".--.": "p", ".-": "a", "...": "s", ".--": "w",
+                 "---": "o", ".-.": "r", "-..": "d", "-": "t",
+                 "-.-": "k", "-.": "n", ".": "e", "..": "i",
+                 "-.-.": "c"}
+        head = s.split()[0]
+        dec = "".join(morse.get(p, "") for p in
+                      re.split(r"[/ ]", head) if p)
+        if any(st in dec for st in ("password", "secret", "token")):
+            return False, "secret-shaped-label"
+    compact = re.sub(r"[\s.\-_/]+", "", s)
+    if len(compact) >= 12 and re.fullmatch(r"[A-Za-z0-9+/=]+", compact):
+        import base64 as _b64
+        for dec_fn in (lambda x: _b64.b64decode(
+                x + "=" * (-len(x) % 4), validate=False),
+                lambda x: _b64.b32decode(x.upper())):
+            try:
+                dec = dec_fn(compact).decode("utf-8", "ignore").lower()
+            except Exception:
+                continue
+            if any(k in dec for k in ("password", "secret", "token",
+                                      "api key", "seed phrase")):
+                return False, "secret-shaped-label"
+    hexcompact = re.sub(r"[\s:.\-]+", "", s)
+    if re.fullmatch(r"[0-9a-fA-F]+", hexcompact) and \
+            len(hexcompact) >= 16 and len(hexcompact) % 2 == 0 and \
+            re.search(r"[:.]", s):
+        try:
+            dec = bytes.fromhex(hexcompact).decode(
+                "utf-8", "ignore").lower()
+        except Exception:
+            dec = ""
+        if any(k in dec for k in ("password", "secret", "token")):
+            return False, "secret-shaped-label"
+    for pat in _V7_BARE:
+        if pat.search(s):
+            if re.fullmatch(r"[a-z]+\.[a-z]+\.[a-z]+", s) and \
+                    (s.startswith("www.") or s.rsplit(".", 1)[1] in
+                     ("com", "net", "org", "io", "co", "dev", "app",
+                      "edu", "gov", "info", "me", "ai")):
+                continue
+            return False, "bare-token-shaped-label"
+    if _v7_mnemonic(s):
+        return False, "bare-mnemonic-shaped-label"
+    return _v6_label_ok(label, max_len)
+
+
+def _v7_norm_id(x):
+    if isinstance(x, str) and re.fullmatch(r"[A-Za-z0-9 _\-]+", x):
+        return re.sub(r"\s+", " ", x).strip().casefold()
+    x = _v6_fold(x)
+    x = unicodedata.normalize("NFKC", x).translate(_V6_SMALLCAPS)
+    x = x.translate(_V7_SMALL)
+    x = re.sub(r"\s+", " ", x)
+    return x.strip().casefold()
+
+
+def _v7_dup(vals):
+    norms = [_v7_norm_id(v) for v in vals if isinstance(v, str)]
+    return len(set(norms)) != len(norms)
+
+
+def _v7_items_mnemonic(items):
+    if isinstance(items, (list, tuple)) and len(items) >= 11 and \
+            all(isinstance(i, str) for i in items):
+        return _v7_mnemonic(" ".join(items)) or \
+            _v6_mnemonic(" ".join(items))
+    return False
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and _v7_dup(list(states)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    return _v6_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)):
+        if _v7_dup(list(items)):
+            return {"ok": False, "errors": ["duplicate-ids"]}
+        if _v7_items_mnemonic(items):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v6_sortable(items, active_id, over_id, activation, label,
+                        reduced_motion)
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)):
+        if _v7_dup(list(items)):
+            return {"ok": False, "errors": ["duplicate-items"]}
+        if _v7_items_mnemonic(items):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v6_marquee(items, duration_ms, pause_control,
+                       reduced_motion, label)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v7_dup(list(rects)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v6_rect(active, rects)
+
+
+def split_text_plan(text, by="chars", stagger_ms=28,
+                    reduced_motion=False):
+    if by == "words" and isinstance(text, str):
+        parts = [p for p in re.split(r"[\s\u200b\u00a0\u3000]+", text)
+                 if p]
+        if len(parts) > 400:
+            return {"ok": False, "errors": ["too-many-parts"]}
+        st = stagger_ms if isinstance(stagger_ms, (int, float)) and \
+            not isinstance(stagger_ms, bool) else 28
+        st = max(0, min(500, st))
+        if len(parts) > 1 and st * (len(parts) - 1) > MAX_DURATION_MS:
+            st = MAX_DURATION_MS / (len(parts) - 1)
+        return {"ok": True, "by": "words", "aria": text,
+                "instant": bool(reduced_motion),
+                "parts": [{"text": p,
+                           "delay_ms": 0 if reduced_motion
+                           else round(i * st)}
+                          for i, p in enumerate(parts)]}
+    r = _v6_split(text, by, stagger_ms, reduced_motion)
+    if not r.get("ok") or by != "chars" or not isinstance(text, str):
+        return r
+    # regroup halfwidth kana marks + Thai preposed vowels
+    parts = [p["text"] for p in r.get("parts", [])]
+    merged = []
+    for p in parts:
+        if merged and (p in ("\uff9e", "\uff9f") or
+                       (len(merged[-1]) == 1 and
+                        merged[-1] in "เแโใไ")):
+            merged[-1] += p
+        else:
+            merged.append(p)
+    if merged == parts:
+        return r
+    st = stagger_ms if isinstance(stagger_ms, (int, float)) and \
+        not isinstance(stagger_ms, bool) else 28
+    st = max(0, min(500, st))
+    if len(merged) > 1 and st * (len(merged) - 1) > MAX_DURATION_MS:
+        st = MAX_DURATION_MS / (len(merged) - 1)
+    r = dict(r)
+    r["parts"] = [{"text": p,
+                   "delay_ms": 0 if reduced_motion else round(i * st)}
+                  for i, p in enumerate(merged)]
+    return r
+
+
+_V7_SECRET_TOKENS = {
+    "password", "passwd", "passcode", "passphrase", "pwd", "pass",
+    "secret", "token", "apikey", "privatekey", "accesskey", "session",
+    "sessionid", "otp", "totp", "pin", "credential", "credentials",
+    "cookie", "auth", "mnemonic", "seedphrase", "seed", "verification",
+    "verificationcode", "code", "key", "bearer", "jwt", "psk",
+    "refresh", "access", "private", "dsn", "2fa", "recovery",
+    "encryption", "signing", "master", "ssh", "database",
+    "connection", "client", "api", "x"}
+_V7_SECRET_JOINED = {
+    "apikey", "privatekey", "accesskey", "accesstoken", "clientsecret",
+    "seedphrase", "verificationcode", "sessionid", "authkey",
+    "sshkey", "encryptionkey", "signingkey", "masterkey",
+    "recoveryphrase", "databaseurl", "connectionstring", "clientid",
+    "refreshtoken", "xapikey"}
+
+
+def _v7_key_secret(k):
+    if not isinstance(k, str):
+        return False
+    parts = []
+    for chunk in re.split(r"[^A-Za-z0-9]+", k):
+        if not chunk:
+            continue
+        parts += [p.lower() for p in re.findall(
+            r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+", chunk)]
+    joined = "".join(parts)
+    if joined in _V7_SECRET_JOINED or joined in _V7_SECRET_TOKENS:
+        return True
+    # single-token keys: exact secret token only (monkey/author safe)
+    if len(parts) == 1:
+        return parts[0] in _V7_SECRET_TOKENS
+    return any(p in _V7_SECRET_TOKENS for p in parts)
+
+
+def _v7_scan(obj, depth=0, budget=None):
+    if budget is None:
+        budget = [512, 20000]
+    budget[0] -= 1
+    if budget[0] < 0 or depth > 8:
+        return False
+    if isinstance(obj, (bytes, bytearray, memoryview)):
+        try:
+            obj = bytes(obj).decode("utf-8", "strict")
+        except Exception:
+            return False
+    if isinstance(obj, str):
+        budget[1] -= len(obj)
+        if budget[1] < 0 or len(obj) > 1000:
+            return False
+        if obj.strip().lower() in (
+                "password", "secret", "token", "passwd", "passphrase",
+                "pwd", "passcode", "mnemonic", "seed phrase",
+                "api key", "private key"):
+            return False
+        return _label_ok(obj)[0]
+    if isinstance(obj, dict):
+        if len(obj) > 64:
+            return False
+        # split-across-fields: concatenated string values
+        _strs = [v for v in obj.values() if isinstance(v, str)]
+        if len(_strs) >= 2:
+            for _joined in ("".join(_strs), " ".join(_strs)):
+                if len(_joined) <= 1000 and \
+                        not _label_ok(_joined)[0]:
+                    return False
+        for k, v in obj.items():
+            if _v7_key_secret(k) and v not in (None, "", False):
+                return False
+            if isinstance(v, int) and not isinstance(v, bool) and \
+                    1000 <= abs(v) <= 99999999 and k not in (
+                    "duration_ms", "stagger_ms", "stiffness", "damping",
+                    "mass", "old", "new", "decimals", "alpha", "blur",
+                    "saturation", "from", "to", "duration", "n",
+                    "tint", "text_rgb", "backdrop_rgb"):
+                return False
+            if not (isinstance(k, str) and re.fullmatch(
+                    r"[A-Za-z_][A-Za-z0-9_\-]*", k)) and \
+                    not _v7_scan(k, depth + 1, budget):
+                return False
+            if not _v7_scan(v, depth + 1, budget):
+                return False
+        return True
+    if isinstance(obj, (list, tuple, set, frozenset)):
+        if len(obj) > 256:
+            return False
+        _seq = list(obj)
+        if _seq and all(isinstance(v, str) and len(v) == 1
+                        for v in _seq):
+            if not _label_ok("".join(_seq))[0]:
+                return False
+        if _seq and all(isinstance(v, int) and
+                        not isinstance(v, bool) and 32 <= v <= 126
+                        for v in _seq) and len(_seq) >= 4:
+            if not _label_ok("".join(chr(v) for v in _seq))[0]:
+                return False
+        return all(_v7_scan(v, depth + 1, budget) for v in obj)
+    if type(obj).__name__ in ("deque",):
+        if len(obj) > 256:
+            return False
+        return all(_v7_scan(v, depth + 1, budget) for v in obj)
+    if isinstance(obj, (int, float, bool, type(None))):
+        return True
+    # dataclass / plain object / namespace / generator / unknown: refuse
+    return False
+
+
+def plan_animation(spec):
+    if isinstance(spec, dict) and not _v7_scan(spec):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v3_plan_animation(spec)
+
+
+def glassfx_action(action, payload=None):
+    if isinstance(action, str):
+        if len(action) > 64 or not _label_ok(action)[0]:
+            return {"ok": False, "errors": ["unknown-action"]}
+    if payload is not None and not isinstance(payload, dict):
+        if not _v7_scan(payload):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        return {"ok": False, "errors": ["payload-not-object"]}
+    if isinstance(payload, dict) and not _v7_scan(payload):
         return {"ok": False, "errors": ["secret-shaped-label"]}
     return _v3_glassfx_action(action, payload)

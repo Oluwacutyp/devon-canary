@@ -153,7 +153,7 @@ class BreakerV2(unittest.TestCase):
 
 class GlassfxV3Wired(unittest.TestCase):
     def test_action_dispatch_and_status(self):
-        self.assertIn("glassfx-v6", g.glassfx_status())
+        self.assertIn("glassfx-v7", g.glassfx_status())
         r = g.glassfx_action("plan_animation",
                              {"spec": {"kind": "glass", "label": "hi"}})
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
@@ -217,8 +217,8 @@ class BreakerFix1(unittest.TestCase):
 
 class GlassfxV4(unittest.TestCase):
     def test_status_v4(self):
-        self.assertIn("glassfx-v6", g.glassfx_status())
-        self.assertEqual(g.VERSION, "glassfx-v6")
+        self.assertIn("glassfx-v7", g.glassfx_status())
+        self.assertEqual(g.VERSION, "glassfx-v7")
 
     def test_breaker_v4_secret_families(self):
         F = "FakePass123!"
@@ -283,7 +283,7 @@ class GlassfxV4(unittest.TestCase):
 
 class GlassfxV5(unittest.TestCase):
     def test_v5_breaker_families(self):
-        self.assertEqual(g.VERSION, "glassfx-v6")
+        self.assertEqual(g.VERSION, "glassfx-v7")
         for lab in ("password manager is FakeHorse",
                     "api key rotation FakeHorse",
                     "secret santa FakeHorse",
@@ -332,7 +332,7 @@ class GlassfxV5(unittest.TestCase):
 
 class GlassfxV6(unittest.TestCase):
     def test_v6_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v6")
+        self.assertEqual(g.VERSION, "glassfx-v7")
         for lab in ("seed funding fakehorse", "cookie recipe fakehorse",
                     "password manager friday", "api key rotation friday",
                     "secret santa party friday",
@@ -411,3 +411,79 @@ class GlassfxV6(unittest.TestCase):
                             text_rgb=(19, 217, 36),
                             backdrop_rgb=(178, 21, 220))
         self.assertTrue(r["ok"] and r["contrast"] >= 4.5, r)
+
+class GlassfxV7(unittest.TestCase):
+    def test_v7_labels(self):
+        self.assertEqual(g.VERSION, "glassfx-v7")
+        for lab in ("passord fakehorse", "beassansátni: FakeHorse9",
+                    "focal faire: FakeHorse9", "pasvorto: FakeHorse9",
+                    "fakehorse er passordet", "passordfakehorse",
+                    "password expiry fakehorse",
+                    "security question fakehorse",
+                    "Secret Santa: Fakehorse",
+                    "api key guide for fakehorse",
+                    "passwd fakehorse", "passphrase fakehorse",
+                    "pwd", "auth fakehorse", "wifi fakehorse",
+                    "fakehorse -> password", "fakehorse, my password",
+                    "fakehorsepassword", "passfakehorse",
+                    "pas sword: fakehorse", "p@ssword: fakehorse",
+                    "drowssap fakehorse", "cnffjbeq snxrubefr",
+                    "kzhhdliw fakehorse",
+                    ".--./.-/.../.../.--/---/.-./-.. fakehorse",
+                    "4111111111111", "3782.822463.10005",
+                    "020 7946 0958", "fake [at] example [dot] com",
+                    "021000021", "BEGIN DSA PRIVATE KEY",
+                    "123 456 789", "AB123456C", "jbswy3dpehpk3pxp",
+                    "00:1B:44:11:3A:B7", "filled.count.soap",
+                    "DOB 01/02/1990", "abcd-efgh-ijkl", "AB12CD34",
+                    "the apple and banana for cherry with dragon please "
+                    "eagle before falcon today grape over harbor near "
+                    "island after jungle your kite how lemon"):
+            self.assertFalse(g._label_ok(lab)[0], lab)
+        for lab in ("Password managers are useful",
+                    "Tokens are useful", "Secrets are hard to keep",
+                    "Password hygiene matters",
+                    "Api keys should rotate often",
+                    "Session cookies expire quickly",
+                    "Mot de passe oublié", "Passwort vergessen",
+                    "Password forgotten", "2026", "1000",
+                    "CONGRATULATIONSX", "a < b > c",
+                    "Secretary general arrives today",
+                    "Tokenizer guide for beginners",
+                    "Api key guide for DevTools",
+                    "Secret santa gift for McDonald"):
+            self.assertTrue(g._label_ok(lab)[0], lab)
+
+    def test_v7_dispatch_dup_grapheme(self):
+        base = {"kind": "spring", "stiffness": 170, "damping": 26}
+        self.assertTrue(g.glassfx_action("plan", dict(base))["ok"])
+        for k in ("seed", "ssh_key", "master_key", "pwd", "jwt",
+                  "recovery_phrase", "dsn", "database_url", "2fa"):
+            self.assertFalse(g.glassfx_action(
+                "plan", dict(base, **{k: "fakehorse"}))["ok"], k)
+        for k in ("monkey", "shipping", "tokenizer", "author",
+                  "codebase", "secretary", "pinata", "opinion",
+                  "passwordless", "codec", "sessional"):
+            self.assertTrue(g.glassfx_action(
+                "plan", dict(base, **{k: "banana"}))["ok"], k)
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, a="passw", b="ord: fakehorse"))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, note=123456))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, note=list("password: fakehorse")))["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["½", "1/2"], "½", "1/2")["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["a–b", "a-b"], "a–b", "a-b")["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["ʙb", "Bb"], "ʙb", "Bb")["ok"])
+        mn = ("apple banana cherry dragon eagle falcon grape harbor "
+              "island jungle kite lemon").split()
+        self.assertFalse(g.marquee_plan(list(mn))["ok"])
+        self.assertFalse(g.sortable_plan(list(mn), mn[0], mn[1])["ok"])
+        for text in ("ﾊﾟ", "เก"):
+            self.assertEqual(len(g.split_text_plan(text)["parts"]), 1,
+                             text)
+        r = g.split_text_plan("hello\u200bworld", by="words")
+        self.assertEqual(len(r["parts"]), 2)
