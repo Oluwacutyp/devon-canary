@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v18"
+VERSION = "avatar-v19"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -169,7 +169,10 @@ _SECRET_MARKERS = ("password","passwd","passcode","secret","token",
                    "iban","passwort","motdepasse","wachtwoord","backupphrase",
                    "walletseed","doorcode","garagecode","safecombination",
                    "vaultcode","steamguard","webauthn","biometric","saml",
-                   "kerberos","hotp","yubikey","authy","connectionuri","presignedurl","pinnumber","accountno","routingno","passportno","licenseno","birthdate","biometrictemplate","facetemplate","voiceprint","keymaterial","keyfile","keypair","seedbytes","entropy","certfile","certificatefile","signingcertificate","encryptioncertificate","sshkey","salthash","hashvalue","saltvalue","noncevalue","katasandi","katalaluan","userlogin","loginname","loginid","basicauth","digestauth","ssnnumber","phonenumber","emailaddress","homeaddress","privateaddress","downloadlink","callbackurl","redirecturi","recoverywords","backupwords","walletphrase","walletaddress","ipaddress","nationalid","passportid","drowssap","creds","birthdate","socialsecurity","mothermaiden","creditcard","jwk","nationalinsurance","medicare","taxfile","driverslicence","driverlicence","licencenumber","licensenumber","ninumber","ssnlast","ssid","gpscoordinates","gpslocation","homephone","mobilenumber","cellnumber","workphone","contactphone","mailingaddress","streetaddress","postaladdress","billingaddress","shippingaddress","placeofbirth","birthplace","maidenname","securityquestion","cardexpiry","cardlast","expirydate","expirationdate","wifissid","currentlocation","sortcode","webhook","serviceaccount","keypem","certpem","sshprivate","gpgprivate","walletprivate","bcrypthash","authdigest","presigneddownload","fileurl","connectiondetails","binddn","lykilor","cyfrinair","pasahitza","contrasenya","fjalekalimi","parole","privatekeyfile","pemfile","aadhaar","aadhar","pannumber","voterid","nhsnumber","insurancenumber","policynumber","imei","macaddress","deviceid","advertisingid","recoveryemail","backupemail","creditscore","bankbalance","salary","petname","firstschool","childhoodstreet","dateofbirth","dob","taxid","passportphoto","signature","hotspot","pukcode","simpuk","income","userid","email","phone","address","passport","callback","gps","location","bic","keytab","safeword","bitcoin","ethaddress","terces","nekot","azureconnectionstring","samlassertion","kerberosticket","cfclearance","jsessionid","phpsessid","connectsid","idfa","gaid","udid","oaid","androidid","badgenumber","employeeid","studentid","patientid","hometown","diagnosis","bloodtype","social","itin","swift","expiry","metamask","customerid","memberid","playerid","discordid","steamid","twitchid","channelid","ein","employertaxid","keyfile","certfile","clientkey","networkkey","unlockcode","keyid","cardnumber","bankaccount","joinurl","pem")
+                   "kerberos","hotp","yubikey","authy","connectionuri","presignedurl","pinnumber","accountno","routingno","passportno","licenseno","birthdate","biometrictemplate","facetemplate","voiceprint","keymaterial","keyfile","keypair","seedbytes","entropy","certfile","certificatefile","signingcertificate","encryptioncertificate","sshkey","salthash","hashvalue","saltvalue","noncevalue","katasandi","katalaluan","userlogin","loginname","loginid","basicauth","digestauth","ssnnumber","phonenumber","emailaddress","homeaddress","privateaddress","downloadlink","callbackurl","redirecturi","recoverywords","backupwords","walletphrase","walletaddress","ipaddress","nationalid","passportid","drowssap","creds","birthdate","socialsecurity","mothermaiden","creditcard","jwk","nationalinsurance","medicare","taxfile","driverslicence","driverlicence","licencenumber","licensenumber","ninumber","ssnlast","ssid","gpscoordinates","gpslocation","homephone","mobilenumber","cellnumber","workphone","contactphone","mailingaddress","streetaddress","postaladdress","billingaddress","shippingaddress","placeofbirth","birthplace","maidenname","securityquestion","cardexpiry","cardlast","expirydate","expirationdate","wifissid","currentlocation","sortcode","webhook","serviceaccount","keypem","certpem","sshprivate","gpgprivate","walletprivate","bcrypthash","authdigest","presigneddownload","fileurl","connectiondetails","binddn","lykilor","cyfrinair","pasahitza","contrasenya","fjalekalimi","parole","privatekeyfile","pemfile","aadhaar","aadhar","pannumber","voterid","nhsnumber","insurancenumber","policynumber","imei","macaddress","deviceid","advertisingid","recoveryemail","backupemail","creditscore","bankbalance","salary","petname","firstschool","childhoodstreet","dateofbirth","dob","taxid","passportphoto","signature","hotspot","pukcode","simpuk","income","userid","email","phone","address","passport","callback","gps","location","bic","keytab","safeword","bitcoin","ethaddress","terces","nekot","azureconnectionstring","samlassertion","kerberosticket","cfclearance","jsessionid","phpsessid","connectsid","idfa","gaid","udid","oaid","androidid","badgenumber","employeeid","studentid","patientid","hometown","diagnosis","bloodtype","social","itin","swift","expiry","metamask","customerid","memberid","playerid","discordid","steamid","twitchid","channelid","ein","employertaxid","keyfile","certfile","clientkey","networkkey","unlockcode","keyid","cardnumber","bankaccount","joinurl","pem","puk","routingnumber","btcaddress",
+                   "bitcoinaddress","ethereumaddress","vehiclenumber",
+                   "bankaccountnumber","accountnumber","cardnumber",
+                   "passportnumber","phonenumber")
 _SECRET_KEYS = {"streamkey","apikey","xapikey","accesstoken","token",
                 "password","passwd","pwd","secret","clientsecret",
                 "secretkey","privatekey","auth","bearer",
@@ -187,7 +190,7 @@ _SECRET_KEYS = {"streamkey","apikey","xapikey","accesstoken","token",
                 "doorcode","garagecode","safecombination","vaultcode",
                 "backupphrase","steamguard","authy","duo","fido",
                 "webauthn","biometric","faceid","touchid","saml","creds","dob","userlogin","loginname","loginid","basicauth","digestauth","ssnnumber","phonenumber","emailaddress","homeaddress","privateaddress","downloadlink","callbackurl","redirecturi","recoverywords","backupwords","walletphrase","walletaddress","ipaddress","nationalid","passportid","drowssap",
-                "kerberos","hotp","yubikey","wachtwoord","combination"}
+                "kerberos","hotp","yubikey","wachtwoord","combination","vin","puk","routingnumber","btcaddress"}
 _LINK_RE = re.compile(
     r"(?i)(?:\b[a-z][a-z0-9+.-]{1,20}://\S+|\b(?:https?|hxxps?|rtmps?|ftp|mailto|tel|javascript|data|vbscript|file|ws|wss|ssh|git|blob|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\S+"
     r"|//\S+|www\s*\.\s*\S+"
@@ -892,7 +895,45 @@ _V18_FOREIGN = (
  "lozung","hesla","kodeord","salaussana","tunnuskoodi",
  "p\u00e4\u00e4sykoodi","k\u00e4ytt\u00e4j\u00e4tunnus",
  "\u043b\u043e\u0437\u0443\u043d\u0433")
-_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN
+_V19_LABELS = (
+ "iban","oauth","twitch oauth","oauth token","oauth code","vin",
+ "vehicle identification number","puk","puk code","routing number",
+ "btc address","bitcoin address","eth address","ethereum address",
+ "wallet address","bank account number","account number",
+ "sort code","swift code","bic code","nhs number","tax id",
+ "national insurance number","mother maiden name","maiden name",
+ "security question","first pet name","pet name","passport number",
+ "drivers license","driver license","driving licence","credit card number",
+ "card number","phone number","mobile number","home address",
+ "date of birth","birth date","social security number",
+ "master password","vault password","wallet password","wallet seed",
+ "seed words","mnemonic phrase","private seed","keystore password",
+ "app password","device code","backup codes","ssh passphrase",
+ "gpg passphrase","pgp passphrase","database url","connection uri",
+ "webhook secret","signing secret","jwt secret","cookie secret",
+ "refresh token","client secret","consumer secret","shared secret",
+ "preshared key","pre shared key","security key","hardware key",
+ "sim pin","alarm code","safe combination","door code","unlock pin",
+ "login pin","totp secret","mfa code","2fa code","otp code",
+ "sms code","email code","magic link","reset link","one time code",
+ "one time passcode","verification code","authenticator code",
+ "security answer","exchange api key","bot token","discord token",
+ "github token","personal access token","deploy key","ingest key",
+ "broadcast key","channel key","rtmp url","obs password",
+ "websocket password","streamlabs token","hotspot password",
+ "router password","admin password","root password","wifi passphrase",
+ "encryption passphrase","backup passphrase","recovery key",
+ "rescue code","emergency passphrase","service account key",
+ "admin key","gift code","confirmaton code","pairng code",
+ "confirmation codes","product keys","code confirmation","key product",
+ "code pairing","phrase security","phrase access","link invite",
+ "admin keys","gift codes","oauth tokens","master keys","security keys",
+ "access keys","private keys","recovery codes","verification codes",
+ "auth codes","login codes","entry codes","pairing codes","redeem codes",
+ "activation codes","license keys","licence keys","steam keys",
+ "wallet keys","signing keys","encryption keys","invite links",
+ "security phrases","access phrases","recovery phrases")
+_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN + _V19_LABELS
 _V18_LABEL_RE = re.compile(r"(?i)(?:^|\b)(?:"
     + "|".join(re.escape(x) for x in sorted(_V18_LABELS, key=len, reverse=True))
     + r")\b\s*(?:is|was|:|=)?\s*\S")
@@ -929,7 +970,21 @@ def _v18_label_hit(text):
             "master","kalmar","sirri","kata","loz","hesla","kode",
             "salaus","tunnus","papa","cgfz","y2dm","y29u","ywnj",
             "chjv","cmn1","u+00","=70","join","70 61","70,61",
-            "112,97","seec","pahs","toke")):
+            "112,97","seec","pahs","toke","iban","oauth","vin","puk",
+            "routing","btc","wallet","bank","swift","nhs","tax",
+            "maiden","passport","license","licence","card","phone",
+            "address","birth","social","master","vault","seed",
+            "mnemonic","keystore","app pass","device","backup","ssh",
+            "gpg","pgp","database","connection","webhook","signing",
+            "jwt","cookie","refresh","client","consumer","shared",
+            "preshared","security","hardware","sim","alarm","safe",
+            "door","unlock","login","totp","mfa","2fa","otp","sms",
+            "email","magic","reset","one time","verification",
+            "authenticator","exchange","bot","discord","github",
+            "personal access","deploy","ingest","broadcast","channel",
+            "rtmp","obs","websocket","streamlabs","hotspot","router",
+            "admin","root","wifi","encryption","recovery","rescue",
+            "emergency","service account","sort","bic","pet","gift","confirmaton","pairng")):
         return False
     if _V18_ENC_RE.search(t):
         return True
@@ -939,6 +994,13 @@ def _v18_label_hit(text):
         return True
     # product key lime pie is legit prose
     probe = re.sub(r"(?i)\bproduct\s+key\s+lime\b", "pie", t)
+    probe = re.sub(r"(?i)\b(?:swift code|confirmation codes?|product keys?|"
+                   r"admin keys?|gift codes?|oauth tokens?)\s+"
+                   r"(?:explained|guide|tutorial|basics|overview)\b",
+                   "topic", probe)
+    probe = re.sub(r"(?i)\bsecurity question of the day\b", "topic", probe)
+    probe = re.sub(r"(?i)\bhow\s+(?:confirmation codes?|product keys?|"
+                   r"oauth tokens?|admin keys?)\s+work\b", "topic", probe)
     if _V18_LABEL_RE.search(probe):
         return True
     folded = _v16_fold(probe).lower()
@@ -953,6 +1015,10 @@ def _mnemonic_like(words):
 def _v15_guard(text):
     t=text[:700]
     low=t.lower()
+    if re.search(r"(?i)\bpostcode\s+(?:is\s+)?[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\b"
+                 r"|\b(?:expires?|expiry|exp)\s+(?:is\s+)?\d{1,2}/\d{2,4}\b"
+                 r"|\bjoin\s+us\s+\S+|\bvin\s+[a-z0-9]{11,17}\b", t):
+        return "[redacted]"
     if _V16_PII_RE.search(t) or _V18_PII_RE.search(t):
         return "[redacted]"
     if _v18_label_hit(t):
@@ -1092,7 +1158,17 @@ _CLAIM_RE = re.compile(
     r"humanoid\s+streamer|(?:aware|self[\s_-]*aware|warm[\s_-]*blooded)"
     r"\s+streamer|(?:meat|organic)\s+person|"
     r"(?:irl|real[\s_-]*life)\s+person|person\s+in\s+real\s+life|"
-    r"alive\s+and\s+kicking)\b")
+    r"alive\s+and\s+kicking|flesh\s+person|person\s+of\s+flesh|"
+    r"not\s+artificial(?:\s+intelligence)?(?!\s+(?:explained|course|history|documentary))|"
+    r"human[\s_-]*controlled(?!\s+(?:robot|game|story|car|drone))|"
+    r"my\s+heart\s+beats|heart\s+is\s+beating|warm[\s_-]*blooded(?!\s+(?:animals?|mammals?|documentary|species))|"
+    r"not\s+a\s+vtuber\s+model|behind\s+(?:this|the)\s+avatar\s+is\s+(?:a\s+)?human|"
+    r"meat\s+and\s+bones|skin\s+and\s+bones\s+person|"
+    r"i\s+get\s+hungry|i\s+need\s+sleep|my\s+body\s+is\s+tired|"
+    r"i\s+am\s+a\s+mammal|homo\s+sapiens(?:\s+streamer)?|"
+    r"i\s+exist\s+in\s+real\s+life|actual\s+human\s+being|"
+    r"flesh\s+human|human\s+in\s+the\s+flesh|real\s+flesh|"
+    r"genuine\s+human|soy\s+humano|je\s+suis\s+humain|ich\s+bin\s+ein\s+mensch)\b")
 
 _ARM_GEO = {"\u0561":"a","\u0562":"b","\u0563":"g","\u0564":"d","\u0565":"e",
  "\u0566":"z","\u0567":"e","\u0568":"y","\u0569":"t","\u056a":"zh","\u056b":"i",
@@ -1279,7 +1355,9 @@ _V18_FAST_KW = ("pass","secret","token","key","code","pin","otp","auth",
  "birthplace","metamask","jsessionid","pasfhocal","badge","employee","student","patient","call me","locker","combo","pet name","first school","user ","correct horse","pazz","drowssap","terces","nekot","s3cr","t0k","k3y","c0de","p1n","0tp","xsrf","word is","magic word","code word","seec","kalmar","sirri","lozinka","katasandi","lozung","hesla","kodeord","salaussana","tunnus","credent","authentif","verfic","confrim","acess","privte","stram","pahs","toke","evil","http","www","bearer","credential","mnemonic","kata","haslo",
  "kennwort","lozinka","senha","clave","parola","wacht",
  "encryption","signing","cert","serial",
- "license","postcode","taxpayer","elementary","childhood","lat ","lon ")
+ "license","postcode","taxpayer","elementary","childhood","lat ","lon ",
+ "iban","oauth","vin","puk","gift","genuine","soy","flesh","hungry",
+ "mammal","sapiens","expires","expiry","confirmaton","pairng","btc")
 _V18_FAST_RE = re.compile("|".join(re.escape(k) for k in _V18_FAST_KW))
 def _v18_fast(text, limit):
     if len(text) > 700 or not text.isascii():
@@ -1621,7 +1699,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
             ("key","lime"),("seed","planting"),("code","review"),
             ("pin","board"),("address","book"),("invite","card"),
             ("license","plate"),("birthday","party"),("chroma","key"),
-            ("stream","deck"),("salt","and")} and any(
+            ("stream","deck"),("salt","and"),("real","racing"),("token","ring"),("private","jet"),("hash","browns"),("vault","boy"),("key","largo"),("cookie","clicker"),("login","screen"),("code","geass"),("contract","art"),("xray","vision"),("signature","move")} and any(
             t not in {"overlay","scene","emote","stream","nova","avatar",
                       "final","art","live","v2","v3","edit","version",
                       "remix","cover","costume","session","pepper",
@@ -2759,6 +2837,14 @@ def avatar_action(action, payload=None):
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object")
     _refuse_secrets(payload)
+    for _k, _v in payload.items():
+        if isinstance(_v, str) and _k not in (
+                "name","game","text","image","emotion","combo","voice",
+                "target","traits","catchphrases","boundaries","messages",
+                "parts","landmarks","prev") and _is_label_variant(_v):
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
     action = re.sub(r"[^a-z0-9]+", "_",
                     _fold_text(action[:100] if isinstance(action, str) else "").strip().lower())
     action = re.sub(r"_+", "_", action).strip("_")
