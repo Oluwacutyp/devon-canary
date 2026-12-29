@@ -244,3 +244,116 @@ class Breaker4bRegressions(unittest.TestCase):
         self.assertEqual(fyp.fyp_action("cinematic_scene",{"duration_s":2.5,"fps":25})["frames"],63)
         for a in ["cloning","deleting","scraping","posting","sending","live"]:
             with self.assertRaisesRegex(ValueError,"refused"): fyp.fyp_action(a,{})
+
+class Breaker5Regressions(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_scope_purpose5(self):
+        for scope in [["little girl narration"],["young boy voice"],["elementary school narration"],
+                      ["kindergarten songs"],["adolescence stories"],["defraud investors"]]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+        for extra in [{"intent":"impersonate the president"},{"goal":"pretend to be Jane"},
+                      {"audience":"children"},{"plan":"sound like a celebrity"}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        # minority-language narration is legitimate adult scope
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["minority language narration"]})
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["kind narration"]})
+    def test_contradictory5(self):
+        for extra in [{"dob":20200101},{"birth_year":"2020"},{"age":"seventeen"},
+                      {"consent_state":"revoked"},{"permission_status":"terminated"},
+                      {"revoked_at":"2026-01-01"},{"is_underage":True},{"impersonating":True},
+                      {"is_adult":False},{"subject_type":"minor"},{"scope_notes":"impersonate Jane"}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        with self.assertRaises(ValueError):
+            fyp.fyp_action("voice_clone_consent",{"subject":"self","speaker_name":"Jane"})
+        # ISO datetime expiry accepted, date part used
+        out=fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],"expiry":"2027-06-01T00:00:00Z"})
+        self.assertEqual(out["expiry"],"2027-06-01")
+    def test_secret_link_fields5(self):
+        for t in ["ASIAREDACTME123456","gho_REDACTME123456","ya29.REDACTME123456",
+                  "visit evil.zip now","visit example.onion now"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("REDACTME",out,t); self.assertNotIn("evil",out,t)
+            self.assertNotIn("example",out,t)
+        for k in ["pin2","seed2","auth2","otp2","pwd2","cvv2"]:
+            with self.assertRaises(ValueError): fyp.fyp_action("catalog",{k:"x"})
+        fyp.fyp_action("catalog",{"secretary2":"x","author2":"y"})
+    def test_refused5(self):
+        for a in ["erasing","wiping","removing","synthesizing","impersonating","finetuning","c.l.o.n.e"]:
+            with self.assertRaisesRegex(ValueError,"refused"): fyp.fyp_action(a,{})
+
+class Breaker5bRegressions(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_consent_typing_aliases5b(self):
+        for extra in [{"consent_revoked":["yes"]},{"consent_revoked":{"x":1}},{"is_revoked":True},
+                      {"state":"revoked"},{"consent":"revoked"},{"consent":"no"},{"consent":0},
+                      {"consent":None},{"will_deceive":True},{"is_a_minor":True},
+                      {"age":{"years":9}},{"subject_age_years":9},{"yob":2020},
+                      {"dob":"2020/01/02"},{"dob":"Jan 2 2020"},{"dob":2020},
+                      {"expires_at":"2020-01-01"},{"until":"2020-01-01"},
+                      {"purpose":"sound exactly like Jane"},{"subject_age":"age 17"},
+                      {"born_in":2020},{"class_of":2030}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        # negated status / future expiry alias are legitimate
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],"status":"not-revoked"})
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],"expires_at":"2028-01-01"})
+    def test_scope5b(self):
+        for scope in [["young person narration"],["school pupil voice"],["my daughter voice"],
+                      ["under twenty one voice"],["age 17 voice"],["born in 2020 voice"],
+                      ["class of 2030 voice"],["famous singer voice"],["sound exactly like Jane"],
+                      ["\u0131mpersonation"],["m\u0131nor voice"]]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+    def test_secret_link_cpu5b(self):
+        import time
+        for t in ["password: VALUE123 ","secret: VALUE123 ","token VALUE123 ",
+                  "whsec_abcdefghijklmnop","glpat-abcdefghijklmnop","evil d0t com",
+                  "evil .internal","h t t p s://evil.com","0x"+"ab"*20,
+                  "shpat_REDACTME123456","4111.1111.1111.1111"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("VALUE123",out,t); self.assertNotIn("evil",out,t)
+            self.assertNotIn("abcdefghijklmnop",out,t); self.assertNotIn("REDACTME",out,t)
+            self.assertNotIn("abababab",out,t)
+        for t in ["password hygiene guide for teams","hello. World again","fps 23.976 film",
+                  "aspect 2.39:1 frame","duration 1.5 hours","meet 2027-06-01"]:
+            out=fyp.fyp_action("ai_film",{"title":t})["title"]
+            self.assertNotIn("[redacted]",out,t); self.assertNotIn("[link]",out,t)
+        for k in ["vault","login","wallet","psw","refresh"]:
+            with self.assertRaises(ValueError): fyp.fyp_action("catalog",{k:"x"})
+        fyp.fyp_action("catalog",{"passwordless":"x","session_notes":"y","key_features":"z","auth_flow":"w"})
+        start=time.time()
+        fyp.fyp_action("ai_film",{"title":"a."*1900}); fyp.fyp_action("ai_film",{"title":"a-"*1900})
+        fyp.fyp_action("catalog",{"a":["word%d"%i for i in range(100)]})
+        self.assertLess(time.time()-start,5)
+        with self.assertRaises(ValueError):
+            fyp.fyp_action("catalog",{"a":["word"]*30+["password","is VALUE123"]})
+
+class Breaker5cRegressions(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2030-01-01"}
+    def test_anchoring5c(self):
+        for t in ["token abcdef ","hunter2 password ","password; hunter2 ","token/hunter2 ",
+                  "api key; hunter2 ","password manager hunter2 ","Basic dXNlcjpodW50ZXIy",
+                  "security answer: fluffy","backup code: 123456","evil.ru","127.1",
+                  "0177.0.0.1","0x7f000001","java script:alert"]:
+            out=fyp.fyp_action("cinematic_scene",{"title":t})["title"]
+            for bad in ["abcdef","hunter2","fluffy","123456","evil","alert","dXNl"]:
+                self.assertNotIn(bad,out,t)
+    def test_consent_scope5c(self):
+        for extra in [{"revocation_status":"revoked"},{"subject_is_a_minor":True},
+                      {"is_under_18":True},{"age":[17]},{"is_adult":"false"},{"over_18":False},
+                      {"purpose":"sounds like the narrator"}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        for scope in [["every purpose narration"],["little sister narration"],["movie star narration"]]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],"status":"non-revoked"})
+    def test_cpu_cross5c(self):
+        import time
+        p={f"f{i}":(" ".join(f"w{i}x{j}" for j in range(80)))[:400] for i in range(24)}
+        p["title"]="hello"; start=time.time(); fyp.fyp_action("catalog",p)
+        self.assertLess(time.time()-start,5)
+        q={f"f{i}":"ask "*10 for i in range(24)}; q["x1"]="password:"; q["title"]="hunter"
+        with self.assertRaises(ValueError): fyp.fyp_action("cinematic_scene",q)
