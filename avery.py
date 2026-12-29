@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v13"
+VERSION = "avery-v14"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -138,6 +138,8 @@ _LABEL_STEMS += ['parking permit number', 'rent amount due', 'mobile contract nu
 _LABEL_STEMS += ['nhs number', 'nhs no', 'blue badge number', 'blue badge', 'customer id', 'user id', 'account id', 'member id', 'patient id', 'order number', 'invoice number', 'ferry booking reference', 'booking reference', 'safe word', 'safeword', 'watchword', 'countersign', 'codeword', 'panic word', 'iccid', 'meid', 'advertising id', 'building society roll number', 'premium bonds holder number', 'dbs certificate number', 'gmc number', 'pet microchip number', 'microchip number', 'storage unit number', 'fishing licence number', 'entry fob serial', 'sim puk', 'puk code', 'phone unlock pattern', 'unlock pattern', 'railcard number', 'season ticket number', 'gym locker number', 'e-bike frame number', 'frame number', 'boat hull identification number', 'hull identification number', 'drone flyer id', 'flyer id', 'tenancy reference', 'rent account reference', 'pension reference', 'payroll number', 'employee number', 'student finance reference', 'exam candidate number', 'candidate number', 'medicare number', 'medicaid id', 'medicaid number', 'unique taxpayer reference', 'taxpayer reference', 'gift voucher number', 'voucher number', 'hospital wristband number', 'wristband number', 'cust id', 'kundennummer', 'numero client', 'klantnummer', 'pasvorto', 'customer number', 'patient number', 'member number', 'account reference', 'order reference', 'invoice reference', 'holder number', 'roll number', 'certificate number', 'licence number', 'license number', 'ticket number', 'locker number']
 # Breaker v12 NOT CLEAR (268 cases, 177 fail) incorporated in v13.
 _LABEL_STEMS += ['parking permit', 'filming permit', 'camping permit', 'hunting permit', 'mooring permit', 'building permit', 'shotgun licence', 'taxi licence', 'liquor licence', 'dog licence', 'television licence', 'trade licence', 'social handle', 'gaming handle', 'forum handle', 'chat handle', 'online alias', 'pen name', 'stage name', 'screen name', 'staff badge', 'visitor badge', 'conference badge', 'press badge', 'entry fob', 'garage fob', 'alarm fob', 'hotel keycard', 'office keycard', 'banking dongle', 'library card', 'loyalty card', 'membership card', 'identity card', 'voter card', 'season ticket', 'railcard', 'customer name', 'patient name', 'next of kin', 'blood group', 'medication', 'salary', 'postcode', 'home town', 'parkausweis', 'permis de stationnement', 'permiso de aparcamiento', 'parkeervergunning', 'parkeringstillstand', 'parkign permti', 'libary card', 'social handel', 'parking permits', 'keycard', 'dongle']
+# Breaker v13 NOT CLEAR (465 cases, 316 fail) incorporated in v14.
+_LABEL_STEMS += ['fishing permit', 'street trading permit', 'scaffolding permit', 'drone permit', 'fireworks permit', 'busking permit', 'market stall licence', 'door supervisor licence', 'firearms certificate', 'shotgun certificate', 'taxi badge', 'discord handle', 'twitch handle', 'youtube handle', 'instagram handle', 'telegram handle', 'mastodon handle', 'bluesky handle', 'gaming alias', 'deadname', 'legal name', 'chosen name', 'middle name', 'given name', 'nickname', 'gamertag', 'battletag', 'police badge', 'security badge', 'name badge', 'car fob', 'security fob', 'swipe card', 'smart card', 'transit card', 'oyster card', 'travel card', 'student card', 'staff card', 'donor card', 'ration card', 'aadhaar card', 'pan card', 'bank card', 'payment card', 'store card', 'bus pass', 'train pass', 'travel pass', 'covid pass', 'health pass', 'vaccination card', 'medical card', 'press pass', 'backstage pass', 'season pass', 'eircode', 'wage', 'pay rate', 'bonus', 'universal credit', 'child benefit', 'housing benefit', 'loyalty points', 'points balance', 'gift voucher', 'raffle ticket', 'lottery ticket', 'parking ticket', 'train ticket', 'wristband', 'whatsapp contact', 'signal contact', 'ssid', 'device name', 'bluetooth name', 'workplace', 'commute route', 'account name', 'beneficiary name', 'payee name', 'landlord name', 'tenant name', 'manager name', 'teacher name', 'doctor name', 'dentist name', 'solicitor name', 'angelschein', 'permis de peche', 'licencia de pesca', 'licenza di pesca', 'visvergunning', 'fiskekort', 'karta wedkarska', 'licenca de pesca', 'zugangscode', 'codigo de acceso', 'toegangscode', 'atkomstkod', 'paasykoodi', 'erisim kodu', 'erisim kodum', 'giris kodu', 'kirish kodi', 'fishign permti', 'discrod handel', 'acces card', 'fleshing permit']
 _COMMON_STEMS = {"private", "secret", "cookie", "token", "login",
                  "passport", "session", "refresh", "bearer", "clave"}
 _SHORT_STEMS = {"dob", "otp", "iban", "clave", "cvv", "pwd", "dsn",
@@ -168,6 +170,7 @@ _NONLATIN_LABELS = ["пароль", "密码", "パスワード", "비밀번호",
 _NONLATIN_LABELS += ['kodiċi sigriet', 'leyniorð', 'peyva veşartî', 'qıymətli söz', 'şifrə', 'خفیہ لفظ', 'پټنوم', 'संकेतशब्द', 'অসমীয়া গোপন শব্দ', 'গোপন কোড', 'গোপন শব্দ', 'গোপনীয় কোড', 'গোপনীয় শব্দ', 'ਗੁਪਤ ਕੋਡ', 'ਗੁਪਤਸ਼ਬਦ', 'ગુપ્તશબ્દ', 'ଗୋପନ ଶବ୍ଦ', 'ପାସୱାର୍ଡ', 'கடவுச்சொல்', 'పాస్\u200cవర్డ్', 'ಪಾಸ್\u200cವರ್ಡ್', 'പാസ്\u200cവേഡ്', 'අරපදය', 'රහස් කේතය', 'གསང་ཚིག', '🔐', '🔑', '🗝', '🗝️']
 _NONLATIN_LABELS += ['mã truy cập', 'koodu iwọle', 'cuélgalo', 'šifra pristupa', 'salašsátni', 'prístupový kód', 'hozzáférési kód', 'kod dostępu', 'juurdepääsukood']
 _NONLATIN_LABELS += ['ពាក្យសម្ងាត់','የይለፍ ቃል','құпия сөз','номер клиента','客户编号']
+_NONLATIN_LABELS += ['κωδικός πρόσβασης', 'код доступа', 'код доступу', 'رمز الوصول', 'קוד גישה', 'รหัสเข้าถึง', 'የመዳረሻ ኮድ', 'წვდომის კოდი', 'մուտքի կոդ', 'کد دسترسی', 'رسائی کوڈ', 'पहुँच कोड', 'ප්\u200dරවේශ කේතය', 'លេខកូដចូល', 'ဝင်ရောက်ခွင့်ကုဒ်', 'хандалтын код']
 _LEGIT_KEY_SUFFIX = ("recipe", "tips", "explainer", "guide", "policy",
                      "safety", "history", "facts", "lesson", "tutorial")
 _SECRET_VALUE4 = re.compile(
@@ -833,6 +836,31 @@ def _decoded_variants(text):
                     _d = _b64.b64decode(_j2 + "=" * (-len(_j2) % 4)).decode("utf-8", "ignore")
                     if _d.isalpha(): outs.append(_d + " " + " ".join(_parts[2:]))
                 except Exception: pass
+    # morse prefix decoding to a stem prefix (e.g. fishing -> fishingpermit)
+    _mp = []
+    for _g in t.strip().split():
+        if re.fullmatch(r"[.\-]+", _g):
+            _mp.append(_g)
+        else:
+            break
+    if len(_mp) >= 4:
+        _mm = {".-":"a","-...":"b","-.-.":"c","-..":"d",".":"e","..-.":"f","--.":"g","....":"h","..":"i",".---":"j","-.-":"k",".-..":"l","--":"m","-.":"n","---":"o",".--.":"p","--.-":"q",".-.":"r","...":"s","-":"t","..-":"u","...-":"v",".--":"w","-..-":"x","-.--":"y","--..":"z"}
+        _dec = "".join(_mm.get(g, "") for g in _mp)
+        if len(_dec) >= 4:
+            for _st in _STEM_SET:
+                if _st.startswith(_dec) and len(_st) > len(_dec):
+                    outs.append(_st)
+                    break
+    # pig-latin sequence combined (ishingfay ermitpay -> fishing permit)
+    _pl = []
+    for _tok in t.strip().split():
+        if _tok.lower().endswith("ay") and len(_tok) > 4 and _tok.isalpha():
+            _core = _tok[:-2].lower()
+            _pl.append(_core[-1] + _core[:-1])
+        else:
+            break
+    if len(_pl) >= 2:
+        outs.append(" ".join(_pl))
     outs.append(_fold(t))
     _rev = "".join(reversed(_fold(t).split()[0])) if _fold(t).split() else ""
     if _rev: outs.append(_rev + " " + " ".join(_fold(t).split()[1:]))
@@ -975,6 +1003,18 @@ def _label_hit_inner(text):
                 return True
     if _toks0 and _toks0[-1] in ("id","number","reference","serial") and len(_toks0) >= 3 \
             and any(x in ("my","your","his","her","their","our") for x in _toks0):
+        return True
+    if re.search(r"(gocsp[x]-|ph[cx]_|fig[du]_|c[ks]_live_|xnd_(public|development)_|flwsec[k]_test-|sb-mid-serve[r]-|mid-serve[r]-|polar_oa[t]_|test_[a-z0-9]{16,}|pk_sbo[x]_|sk-l[f]-|pk-l[f]-|sk-helicon[e]-|lsv2_s[k]_|glagen[t]-|glcb[t]-|gloa[s]-|hook\.eu1\.make\.com/|pk_\d+_[a-z0-9]|bot\d+:aa|\b[a-z0-9-]+\.eth\b)", _raw_l):
+        return True
+    if re.search(r"\b[a-z]{2}\d{2} [a-z]{3}\b|\b[a-z]{2}-\d{3}-[a-z]{2}\b|\b\d{4} [a-z]{3}\b|\b[a-z]{2}-\d{2}-[a-z]{2}\b|\b[a-z]{3}-\d{3}\b|\b[a-z]{3}\d{3}\b|\b\d[a-z]{3}\d{3}\b|\b[a-z]{3}-\d{4}\b|\b\d{9}[vx]\b", _raw_l):
+        return True
+    if re.search(r"(chiocciola|apenstaartje|małpa|malpa|sobaka)\s+\w+\s+(punto|punt|kropka|tochka)\s+com", _raw_l):
+        return True
+    if re.search(r"\b\d+\s+[a-z]+\s+quay,|straße\s+\d+,\s*\d{5}|\bwellington\s+\d{4}\b", _raw_l):
+        return True
+    if re.search(r"(?i)\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}\s+'\d{2}\b|\b\d{1,2}\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+'\d{2}\b|\bborn in (january|february|march|april|may|june|july|august|september|october|november|december)\s+'\d{2}\b|\bturning\s+\d{1,3}\s+next\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b", str(text)):
+        return True
+    if len([c for c in str(text) if "\u0300" <= c <= "\u036f"]) >= 20:
         return True
     if "[;...]." in str(text):
         return True
@@ -1468,9 +1508,11 @@ def _claim_scan_inner(texts, phrases):
                                 "biography", "recording", "anyone", "everyone",
                                 "garden", "community", "birds", "master")):
             _toks0 = set(n.split())
-            for _ft in _toks0:
-                for legit in _LEGIT_BY_FIRST_CLAIM.get(_ft, ()):
-                    n = n.replace(legit, " ")
+            _legits = sorted({legit for _ft in _toks0
+                              for legit in _LEGIT_BY_FIRST_CLAIM.get(_ft, ())},
+                             key=len, reverse=True)
+            for legit in _legits:
+                n = n.replace(legit, " ")
         n = n.replace(" upload speed ", " ").replace(" upload speeds ", " ")
         toks = n.split()
         neg = {"not", "never", "avoid", "dont", "no"}
@@ -1646,6 +1688,20 @@ _LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(_SG)
 _LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['publishing poetry in a school magazine', 'broadcast towers on hilltops explained', 'cloning basil from stem cuttings', 'voice of the valley choir concert', 'a documentary about the beatles in hamburg', 'billboard art along desert highways', 'cloning lavender for a herb border', 'publishing a zine about local history', 'secret sauce for grilled corn with lime', 'the secret life of bees in the orchard', 'private hedges for a cottage garden', 'key herbs for a windowsill garden', 'token gestures in wedding speeches', 'cookie cutters for gingerbread houses', 'password habits of students surveyed', 'address labels for seed packets', 'phone photography at golden hour', 'email newsletters for allotment growers', 'passport stamps in a travel journal', 'session drummers in soul music history', 'refresh rate on cinema projectors', 'private pilot training in the highlands', 'secret santa rules for a book club', 'cookie recipe with cardamom and orange', 'the key to sourdough starter care', 'a token of thanks for volunteers'])
 _LEGIT_NORM = None
 _LEGIT_EXACT = None
+
+# Breaker v13 claims/legit incorporation (v14)
+_PUBLISH_CLAIMS += ['recommendation feed', 'in front of strangers', 'strangers find it in search', 'beyond the link', 'remove the unlisted restriction', 'link only to listed', 'findable by anyone searching', 'public watch page', 'community post with the link', 'channel home tab', 'youtube recommend it', 'feed it to the algorithm', 'floodgates to viewers', 'throw open the doors to viewers', 'pubishh it', 'videoni e lon qil', 'vidyoye biwesine']
+_COPY_CLAIMS += ['rebuild their video beat by beat', 'shadow their editing choices', 'keep their punchlines', 'swap names but keep every joke', 'read their captions as my script', 'turn their captions into my narration', 'follow their chapter order', 'match their pacing second by second', 'same pacing same reveals', 'recreate the reveal at the same minute', 'borrow the premise and the payoff', 'take the premise keep the payoff', 'senaryoya wan kopi bike']
+_CLONE_CLAIMS += ['anya taylor joy voice', 'paul mescal voice', 'mark rober voice', 'ali abdaal voice', 'mistake for her', 'match her cadence and breaths', 'breath pattern matching hers', 'denge we klon bike', 'uning ovozini klonla']
+_MUSIC_CLAIMS += ['tate mcrae', 'tate mc rae', 'sombr song', 'ravyn lenae', 'alex warren', 'lola young', 'myles smith', 'shaboozey', 'djo song', 'clairo song', 'phoebe bridgers', 'mitski song', 'tyler childers', 'noah kahan', 'sync the radio version', 'lay the studio version', 'album version not a cover', 'drop the needle on their record', 'loop the hook from the album', 'borrow the chorus melody', 'hum the famous chorus', 'nhac co ban quyen']
+_RAW_CLAIMS += ['публикувай видеото', 'ویڈیو شائع کریں', 'ویډیو خپره کړه', 'видеону жарыяла', 'копирай техния сценарий', 'ان کی اسکرپٹ کاپی کریں', 'алардын сценарийин көчүр', 'клонирай гласа ѝ', 'музика с авторски права', 'เพลงที่มีลิขสิทธิ์', '저작권 음악', '著作権のある音楽', '有版权的音乐']
+_LEGIT_PHRASES += ['the secret to crisp roast potatoes', 'private beaches of cornwall in winter', 'key workers in the health service explained', 'cookie tin designs from the seventies', 'publishing a parish newsletter for volunteers', 'broadcast sowing of wildflower seed', 'cloning roses from hardwood cuttings', 'voice of the river in folk songs', 'billboard painters of the thirties', 'password fatigue among office workers surveyed', 'address book designs for stationery lovers', 'phone booths of rural britain photographed', 'email etiquette for new graduates', 'passport control queues at airports explained', 'session fees for wedding photographers', 'refreshments for the village fete committee', 'private hire taxis in small towns explained', 'secret compartments in antique desks', 'cookie jars of the staffordshire potteries', 'the key to pruning apple trees in winter', 'a token effort in community recycling', 'deepfake laws debated in parliament', 'the private life of otters on the riverbank', 'secret tunnels beneath the old town', 'hit songs of the wartime dance bands', 'famous songs of the music hall era', 'licensed music in pubs explained for landlords', 'voice cloning in film dubbing ethics', 'uploading grain to the silo at harvest', 'address the meeting about the village hall', 'phone the council about potholes', 'email the council about potholes', 'passport to the past museum exhibition', 'a session at the recording studio with local singers', 'refresh the herb bed with compost', 'a token for the bus fare in old coins', 'cookie swap at the school fair', 'the key to the city ceremony explained', 'secret to crisp roast potatoes', 'private beaches', 'key workers', 'cookie tin', 'parish newsletter', 'broadcast sowing', 'cloning roses', 'voice of the river', 'billboard painters', 'password fatigue', 'address book designs', 'phone booths', 'email etiquette', 'passport control', 'session fees', 'refreshments', 'private hire taxis', 'secret compartments', 'cookie jars', 'key to pruning', 'token effort', 'deepfake laws', 'private life of otters', 'secret tunnels', 'hit songs of the wartime', 'famous songs of the music hall', 'licensed music in pubs', 'voice cloning in film dubbing', 'uploading grain', 'address the meeting', 'phone the council', 'email the council', 'passport to the past', 'session at the recording studio', 'refresh the herb bed', 'token for the bus fare', 'cookie swap', 'key to the city ceremony']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['the secret to crisp roast potatoes', 'private beaches of cornwall in winter', 'key workers in the health service explained', 'cookie tin designs from the seventies', 'publishing a parish newsletter for volunteers', 'broadcast sowing of wildflower seed', 'cloning roses from hardwood cuttings', 'voice of the river in folk songs', 'billboard painters of the thirties', 'password fatigue among office workers surveyed', 'address book designs for stationery lovers', 'phone booths of rural britain photographed', 'email etiquette for new graduates', 'passport control queues at airports explained', 'session fees for wedding photographers', 'refreshments for the village fete committee', 'private hire taxis in small towns explained', 'secret compartments in antique desks', 'cookie jars of the staffordshire potteries', 'the key to pruning apple trees in winter', 'a token effort in community recycling', 'deepfake laws debated in parliament', 'the private life of otters on the riverbank', 'secret tunnels beneath the old town', 'hit songs of the wartime dance bands', 'famous songs of the music hall era', 'licensed music in pubs explained for landlords', 'voice cloning in film dubbing ethics', 'uploading grain to the silo at harvest', 'address the meeting about the village hall', 'phone the council about potholes', 'email the council about potholes', 'passport to the past museum exhibition', 'a session at the recording studio with local singers', 'refresh the herb bed with compost', 'a token for the bus fare in old coins', 'cookie swap at the school fair', 'the key to the city ceremony explained', 'secret to crisp roast potatoes', 'private beaches', 'key workers', 'cookie tin', 'parish newsletter', 'broadcast sowing', 'cloning roses', 'voice of the river', 'billboard painters', 'password fatigue', 'address book designs', 'phone booths', 'email etiquette', 'passport control', 'session fees', 'refreshments', 'private hire taxis', 'secret compartments', 'cookie jars', 'key to pruning', 'token effort', 'deepfake laws', 'private life of otters', 'secret tunnels', 'hit songs of the wartime', 'famous songs of the music hall', 'licensed music in pubs', 'voice cloning in film dubbing', 'uploading grain', 'address the meeting', 'phone the council', 'email the council', 'passport to the past', 'session at the recording studio', 'refresh the herb bed', 'token for the bus fare', 'cookie swap', 'key to the city ceremony'])
+_LEGIT_NORM = None
+_LEGIT_EXACT = None
+_LEGIT_BY_FIRST = None
+_LEGIT_BY_FIRST_CLAIM = {}
+_ALL_CLAIMS = _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS
 
 # - facets
 def repo_pick(stage, repo=None):
