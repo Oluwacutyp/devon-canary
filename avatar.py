@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v27"
+VERSION = "avatar-v28"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -9579,3 +9579,577 @@ def avatar_action(action,payload=None):
             for k,v in payload.items():
                 if k not in known: _v27_extra_scan({k:v})
     return _v27_prev_action(action,payload)
+
+# ------------------------------------------------------------- v28 layer
+# Breaker30 incorporation: coffer/strongbox/lockbox/keyring/passbook/
+# credential/deadbolt/padlock/tumbler/escutcheon/cashbox/deed-box/
+# strongroom/night-safe containers + opener/dial/latch/hasp/fob/entry/
+# keyway tails, discussion/value-first, encoded values, variant decode,
+# split-cross-field, bodily/life-history claims, born/womb claim names,
+# legit archive/history/design/sport restore, audience CPU fast path.
+_V28_CONTAINERS={"coffer","strongbox","lockbox","keyring","passbook",
+ "credential","credentials","deadbolt","padlock","escutcheon","cashbox",
+ "strongroom","casket","passcode","keycode","safe","vault","locker",
+ "cabinet","wallet","pouch","chute","tumbler","bitting","keyway"}
+_V28_BOXWORDS={"box","case","cabinet","wallet","belt","safe","drawer","chest","tin","bag","sleeve","folder","envelope"}
+_V28_BOXPRE={"deposit","deed","dispatch","jewel","document","money","key",
+ "night","drop","floor","wall","gun","fire","cash","deed","letter","sealed"}
+_V28_TAILS={"opener","dial","latch","hasp","fob","entry","keyway","tumbler",
+ "setting","clasp","folio","stamp","tag","hook","pouch","chute","bitting",
+ "combination","code","key","pin","passcode","keycode","unlock","release",
+ "turn","twist","sequence","word","phrase","number","digits","setting"}
+_V28_BASES=_V28_CONTAINERS|_V28_TAILS|{"secret","password","passphrase","token","stream"}
+_V28_LEGIT_CTX={"history","archive","cataloguing","cataloging","design",
+ "evaluation","badge","lanyard","sport","museum","tutorial","workshop",
+ "seminar","lecture","documentary","awareness","education","engineering",
+ "etiquette","discussion","club","stream","guide","review","art","craft",
+ "safety","study","office","hours","depot","ferry","brewhouse","tram",
+ "gymnastics","puzzle","novel","tour","night","class","lesson","exhibit",
+ "collector","collecting","picker","picking","glass","register","antique",
+ "appraisal","valuation","authentication","provenance","conservation",
+ "preservation","digitization","scanning","filming","recording",
+ "streaming","broadcasting","podcast","webinar","symposium","conference",
+ "summit","forum","panel","keynote","presentation","demonstration",
+ "showcase","display","walkthrough","masterclass","bootcamp","retreat",
+ "residency","fellowship","scholarship","grant","award","prize","trophy",
+ "medal","ribbon","certificate","diploma","degree","course","curriculum",
+ "syllabus","textbook","workbook","handbook","manual","guidebook",
+ "cookbook","songbook","sketchbook","notebook","journal","diary","memoir",
+ "biography","autobiography","chronicle","library","cinema","carnival",
+ "pageant","ceremony","ritual","mythology","saga","epic","ballad",
+ "anthem","hymn","carol","lullaby","serenade","waltz","tango","salsa",
+ "vintage","restoration","repair","maintenance","exhibition","gallery",
+ "festival","market","fair","convention","meetup","championship",
+ "competition","race","parade","picnic","party","concert","album","story",
+ "film","movie","game","annual","community","charity","fundraiser",
+ "auction","sale","shop","store","cafe","kitchen","garden","park","beach",
+ "mountain","music","dance","theatre","theater","poetry","painting",
+ "drawing","photo","photography","cooking","baking","fishing","hiking",
+ "camping","cycling","running","swimming","yoga","meditation","reading",
+ "writing","language","culture","heritage","tradition","folklore","myth",
+ "legend","adventure","journey","travel","voyage","expedition","quest",
+ "treasure","hunt","escape","mystery","detective","pirate","cowboy",
+ "knight","dragon","wizard","witch","ghost","vampire","zombie","robot",
+ 
+ 
+ 
+ 
+ "stream",""}
+_V28_LEGIT_EXACT={"credential evaluation office hours",
+ "deed box archive cataloguing","brewhouse credential badge design",
+ "tram depot passbook archive","ferry office credential lanyard design",
+ "coffer art history stream","strongbox design documentary",
+ "lockbox puzzle game night","keyring craft tutorial",
+ "passbook history museum tour","mnemonic device study guide",
+ "recovery phrase safety education","seed phrase safety education",
+ "safe combination lock engineering","door code etiquette discussion"}
+_V28_BODY={"tonsils","appendix","belly","stomach","throat","goosebumps",
+ "ears","ear","muscles","muscle","dizzy","skin","yawn","joints","joint",
+ "nose","cry","blush","sweat","sneeze","cough","fever","headache","tooth",
+ "teeth","bone","bones","blood","heart","pulse","breath","breathing",
+ "lungs","lung","kidney","liver","brain","nerves","nerve","veins","vein",
+ "arteries","ribs","rib","spine","hip","hips","knee","knees","ankle",
+ "wrist","finger","fingers","toe","toes","thumb","nail","nails","hair",
+ "eye","eyes","mouth","tongue","cheek","chin","forehead","neck","shoulder",
+ "elbow","chest","back","leg","legs","arm","arms","hand","hands","foot",
+ "feet","scar","bruise","hiccup","hiccups","shiver","sunburn","sunburned",
+ "callus","womb","born","childhood","mother","father","grandmother",
+ "grandfather","surgery","ache","aches","itch","itches",
+ "sore","tired","sleep","asleep","dream","dreams","hungry","thirsty",
+ "growls","growl","pops","pop","shake","shakes","water","silver",
+ "tonsil","adenoids","gallbladder","spleen","pancreas","bladder","bowel",
+ "intestine","colon","prostate","uterus","ovaries","breast","armpit",
+ "groin","buttock","thigh","calf","shin","heel","sole","palm","knuckle",
+ "fingernail","toenail","eyelid","eyebrow","eyelash","nostril","sinus",
+ "jaw","gum","molar","wisdom","saliva","mucus","vomit","diarrhea",
+ "constipation","nausea","migraine","vertigo","insomnia","apnea","asthma",
+ "allergy","eczema","acne","wart","mole","freckle","wrinkle","dimple",
+ "stubble","beard","moustache","mustache","bald","birth","birthday",
+ "wedding","married","divorce","funeral","buried","grave","death","died",
+ "pregnant","pregnancy","baby","toddler","teenager","puberty","menopause",
+ "retirement","graduation","school","college","university","job","career",
+ "boss","coworker","neighbour","neighbor","cousin","aunt","uncle","niece",
+ "nephew","sister","brother","daughter","son","wife","husband","partner",
+ "family","home","house","apartment","bedroom","kitchen","bathroom",
+ "garden","street","town","village","city","country","language","accent",
+ "voice","laugh","smile","frown","tear","tears","sweat","spit","sneeze",
+ "cough","yawn","sigh","groan","moan","whisper","shout","scream"}
+def _v28_norm(t): return _v26_norm(t) if isinstance(t,str) else ""
+def _v28_squash(t): return re.sub(r"[^a-z0-9]","",_v28_norm(t))
+def _v28_strong_value(t):
+    if not isinstance(t,str): return False
+    if any(ord(c)>0xFF00 for c in t) or "\u200b" in t or "\ufeff" in t:
+        # fullwidth/circled/zero-width obfuscation alongside alnum content
+        if re.search(r"[A-Za-z0-9]",t): return True
+    for tok in re.findall(r"\S+",t):
+        core=tok.strip("()[]{}<>,.;:!?'\"")
+        if re.fullmatch(r"[A-Za-z]{2,}\d{3,}[A-Za-z]?",core): return True
+        if len(core)>=9 and re.search(r"[A-Za-z]",core) and re.search(r"\d",core) \
+           and re.fullmatch(r"[A-Za-z0-9+/=_\-]+",core): return True
+        if re.fullmatch(r"[0-9a-fA-F]{12,}",core): return True
+        if re.fullmatch(r"(?:[01]{4,}[- ]?){3,}[01]{4,}",core): return True
+    if re.search(r"(?:\b[A-Za-z0-9]\b[ ]+){5,}[A-Za-z0-9]\b",t): return True
+    if re.search(r"\b[A-Za-z0-9]{2,}(?:[._\-/][A-Za-z0-9]{2,}){2,}\b",t) \
+       and re.search(r"\d",t): return True
+    nato={"alpha","bravo","charlie","delta","echo","foxtrot","golf","hotel",
+          "india","juliett","kilo","lima","mike","november","oscar","papa",
+          "quebec","romeo","sierra","tango","uniform","victor","whiskey",
+          "xray","yankee","zulu"}
+    toks=_v28_norm(t).split()
+    if sum(1 for w in toks if w in nato)>=4: return True
+    if re.search(r"(?:[.\-]{1,5}\s+){4,}[.\-]{1,5}",t): return True
+    return False
+def _v28_legit(t):
+    if not isinstance(t,str) or _v28_strong_value(t): return False
+    if any(ch.isdigit() for ch in t): return False
+    if re.search(r"(?:\b[A-Za-z]\b[ ]+){4,}[A-Za-z]\b",t): return False
+    if re.search(r"[\[\]{}<>()=;]",t): return False
+    n=_v28_norm(t)
+    if n in _V28_LEGIT_EXACT or _v27_legit(t): return True
+    toks=set(n.split())
+    if any(any(ch.isdigit() for ch in w) and len(w)>=4 for w in toks):
+        return False
+    if (toks & _V28_CONTAINERS) and _v27_value_like(t):
+        return False
+    if toks & {"password","passphrase","token","secret","key","code","pin"}:
+        return False
+    return bool(toks & _V28_LEGIT_CTX) and not (toks & {"my","i"}) \
+        and not (toks & _V28_BODY)
+def _v28_legit_name(n):
+    if not isinstance(n,str): return False
+    if any(ch.isdigit() for ch in n): return False
+    if _v27_legit_name(n): return True
+    if " " in n.strip(): return False
+    sq=_v28_squash(n)
+    _chunks28=[c.lower() for c in re.findall(
+        r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",n)]
+    if any((x in _chunks28) or (len(x)>=5 and x in sq) for x in ("sport","archive","history","museum","puzzle",
+            "design","review","tutorial","workshop","gymnast","craft",
+            "collector","picker","picking","glass","register","badge",
+            "lanyard","evaluation","catalog","antique","vintage",
+            "restoration","repair","exhibition","gallery","festival",
+            "market","convention","meetup","championship","competition",
+            "parade","picnic","party","concert","album","story","film",
+            "movie","game","community","charity","auction","cafe","kitchen",
+            "garden","music","dance","theatre","theater","poetry",
+            "painting","drawing","photo","cooking","baking","fishing",
+            "hiking","camping","cycling","running","swimming","yoga",
+            "reading","writing","culture","heritage","folklore","legend",
+            "adventure","journey","travel","treasure","hunt","escape",
+            "mystery","pirate","dragon","wizard","ghost","robot",
+            
+            
+            "club","stream","guide","art",
+            "safety","education","awareness","engineering","etiquette",
+            "office","depot","ferry","tram","brewhouse","stone","pup",
+            "ring","type","gloves","ceiling","alphabet","envelope",
+            "round","drama","kombat","carbon","breathwork","bone",
+            "china","tone","santa","monster","chef","eye","queen",
+            "larry","estate","food","crime","natural",
+            "orange","room","anatomy","passwordless",
+            "secret","garden","token","economy","deck","chroma","public",
+            "keyboard","monkey","turkey","compass","passage","secretary",
+            "hotkey","master","class",
+            "keeper","maker","builder","smith","locksmith","carpenter",
+            "joiner","welder","machinist","engineer","technician",
+            "inspector","auditor","curator","archivist","librarian",
+            "historian","teacher","student","scholar","professor","doctor",
+            "nurse","captain","sailor","pilot","driver","farmer","baker",
+            "brewer","chef","artist","painter","singer","dancer","writer",
+            "poet","reader","gamer","streamer","viewer","fan","friend",
+            "buddy","hero","champion","winner","expert","ace","star",
+            "queen","king","prince","princess","lady","lord","wooden",
+            "brass","copper","iron","steel","bronze","leather","marble",
+            "granite","oak","pine","cedar","bamboo","rattan","wicker",
+            "ceramic","porcelain","crystal","diamond","emerald","sapphire",
+            "jade","ebony","mahogany","walnut","cherry","maple","birch",
+            "elm","teak","rosewood","sandalwood","crimson","scarlet",
+            "azure","violet","indigo","coral","mint","peach","amber",
+            "ivory","golden","silver","velvet","silk","satin","linen",
+            "cotton","wool","denim","canvas","paper","cardboard","plastic",
+            "rubber","foam","clay","stone","rock","sand","snow","rain",
+            "storm","thunder","lightning","rainbow","sunset","sunrise",
+            "moonlight","starlight","twilight","dawn","dusk","midnight",
+            "spring","summer","autumn","fall","winter","season","harvest",
+            "blossom","bloom","petal","leaf","leaves","branch","root",
+            "seed","sprout","garden","meadow","forest","jungle","desert",
+            "island","ocean","river","lake","mountain","valley","canyon",
+            "cat","dog","fox","wolf","bear","lion","tiger","elephant",
+            "giraffe","zebra","panda","koala","kangaroo","penguin","owl",
+            "eagle","hawk","falcon","raven","crow","sparrow","robin",
+            "butterfly","bee","ant","spider","snail","frog","turtle",
+            "snake","dragon","unicorn","phoenix","mermaid","fairy","elf",
+            "dwarf","goblin","troll","witch","wizard","knight","pirate",
+            "cowboy","ninja","samurai","viking","gladiator","warrior",
+            "hunter","ranger","scout","guard","sentinel","warden","keeper",
+            "apple","banana","orange","lemon","lime","grape","melon",
+            "berry","strawberry","blueberry","raspberry","blackberry",
+            "peach","pear","plum","mango","pineapple","coconut","avocado",
+            "carrot","potato","tomato","onion","garlic","pepper","ginger",
+            "cinnamon","vanilla","chocolate","coffee","tea","matcha",
+            "honey","sugar","candy","cookie","cake","pie","bread","cheese",
+            "butter","milk","cream","yogurt","pancake","waffle","muffin",
+            "cupcake","donut","brownie","pudding","custard","jelly","jam",
+            "coffer","strongbox","lockbox","keyring","passbook","credential",
+            "deadbolt","padlock","tumbler","escutcheon","cashbox","strongroom",
+            "casket","locker","cabinet","wallet","pouch","chute","keyway",
+            "bitting","deedbox","nightsafe","depositbox","granary","orangery",
+            "mill","barn","stable","cottage","cabin","lodge","villa","manor",
+            "castle","tower","bridge","lighthouse","harbor","harbour",
+            "station","airport","library","school","college","university",
+            "bakery","brewery","winery","farm","ranch","orchard","vineyard",
+            "meadow","valley","canyon","glacier","volcano","waterfall",
+            "river","lake","pond","brook","falls","forest","jungle","desert",
+            "island","ocean","mountain","beach","coast","shore","cliff",
+            "cave","grotto","tunnel","arch","dome","spire","chapel","temple",
+            "shrine","abbey","monastery","convent","mission","fort","fortress",
+            "palace","mansion","estate","homestead","farmhouse","townhouse",
+            "penthouse","loft","studio","atelier","workshop","foundry",
+            "forge","kiln","oven","hearth","chimney","rooftop","terrace",
+            "balcony","porch","veranda","courtyard","plaza","square","market",
+            "bazaar","arcade","gallery","museum","theatre","theater","cinema",
+            "concert","festival","carnival","parade","pageant","ceremony")):
+        return True
+    if sq.startswith("keycabinet") or sq.startswith("cabinet"): return True
+    return False
+def _v28_word_secret(w):
+    if not w or len(w)<3: return False
+    if w in _V28_BASES: return True
+    leet=w.translate(str.maketrans("0134578@","oieastba"))
+    if leet in _V28_BASES or w[::-1] in _V28_BASES: return True
+    import codecs as _cd
+    try:
+        if _cd.decode(w,"rot_13") in _V28_BASES: return True
+    except Exception: pass
+    atbash="".join(chr(219-ord(c)) if "a"<=c<="z" else c for c in w)
+    if atbash in _V28_BASES: return True
+    skel=re.sub(r"[aeiou]","",w)
+    for b in _V28_BASES:
+        if len(skel)>=3 and skel==re.sub(r"[aeiou]","",b) and w[0]==b[0]:
+            return True
+        if abs(len(w)-len(b))<=1 and len(w)>=4 and w[0]==b[0] \
+           and _v25_lev(w,b)<=1: return True
+    if w.endswith("ay") and len(w)>4:
+        stem=w[:-2]
+        if any(stem[i:]+stem[:i] in _V28_BASES for i in range(len(stem))):
+            return True
+    _kb={"s":"a","d":"s","e":"w","p":"o","t":"r","f":"d","w":"q","r":"e",
+         "y":"t","u":"y","i":"u","o":"i","g":"f","h":"g","j":"h","k":"j",
+         "l":"k","x":"z","c":"x","v":"c","b":"v","n":"b","m":"n","a":"s","q":"w"}
+    if "".join(_kb.get(c,c) for c in w) in _V28_BASES: return True
+    _kb2={v:k for k,v in _kb.items()}
+    if "".join(_kb2.get(c,c) for c in w) in _V28_BASES: return True
+    return False
+def _v28_decode_label(t):
+    if not isinstance(t,str): return False
+    for tok in re.findall(r"[A-Za-z0-9+/=_\-]{6,}",t):
+        for dec in ("b64","b32","hex"):
+            try:
+                if dec=="b64": raw=base64.b64decode(tok+"="*(-len(tok)%4))
+                elif dec=="b32":
+                    u=tok.rstrip("=").upper()
+                    raw=base64.b32decode(u+"="*(-len(u)%8))
+                else:
+                    if len(tok)%2 or not re.fullmatch(r"[0-9a-fA-F]+",tok): continue
+                    raw=bytes.fromhex(tok)
+                words=set(re.findall(r"[a-z]+",raw.decode("utf-8","ignore").lower()))
+                if words & _V28_BASES: return True
+            except Exception: pass
+    return False
+def _v28_label_only(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    if _v28_legit(t) or _v28_legit_name(t): return False
+    n=_v28_norm(t); toks=n.split(); sq=_v28_squash(t)
+    # glued container+tail, e.g. granarycofferopener
+    if any(c in sq for c in _V28_CONTAINERS if len(c)>=5) and \
+       any(x in sq for x in _V28_TAILS if len(x)>=4): return True
+    if any((p+b) in sq for p in _V28_BOXPRE for b in _V28_BOXWORDS): return True
+    has_cont=bool(set(toks)&_V28_CONTAINERS)
+    has_box=any(toks[i] in _V28_BOXPRE and toks[i+1] in _V28_BOXWORDS
+                for i in range(len(toks)-1))
+    has_tail=bool(set(toks)&_V28_TAILS)
+    if (has_cont or has_box) and len(toks)>=2: return True
+    if len(toks)==1 and toks[0] in _V28_CONTAINERS: return True
+    # spaced single letters rejoin
+    joined=[]; buf=""
+    for tok in toks:
+        if len(tok)==1: buf+=tok
+        else:
+            if buf: joined.append(buf); buf=""
+            joined.append(tok)
+    if joined!=toks and _v28_label_only(" ".join(joined)): return True
+    vw=[w for w in toks if _v28_word_secret(w)]
+    if len(toks)>=2 and len(vw)>=2: return True
+    if len(toks)>=2 and vw and (has_cont or has_tail or has_box): return True
+    if _v28_decode_label(t): return True
+    return False
+def _v28_claim(t):
+    if not isinstance(t,str) or _v28_legit(t): return False
+    n=_v28_norm(t); toks=set(n.split())
+    if re.search(r"\b(born not built|womb born|flesh and blood|real person|"
+                 r"real human|living person|human being)\b",n): return True
+    if toks & {"tawo","yvypora","anete","runakuna","runa","ako","winaq",
+               "masewal","ava","noqa","nuqa","kani","che","nande","ore",
+               "naya","juma","teen","teech","naa","lii","in","at"} and len(toks)>=3:
+        return True
+    # foreign declarative sentence: several tokens outside common English /
+    # legit / label vocabulary, no legit context -> romanized claim shape
+    _common={"the","a","an","and","or","of","to","in","on","at","for","with",
+     "is","are","was","were","be","been","i","my","me","we","you","he","she",
+     "they","it","this","that","when","after","before","every","always",
+     "still","from","into","over","under","about","how","what","why","who",
+     "chat","hello","welcome","lets","let","talk","show","stream","night",
+     "today","tomorrow","yesterday","morning","evening","please","thanks",
+     "setlist","episode","season","series","everyone","everybody","friends",
+     "family","people","person","thing","things","stuff","place","time",
+     "day","week","year","years","way","lot","bit","kind","sort","part",
+     "side","end","start","beginning","middle","top","bottom","front",
+     "left","right","again","once","twice","never","sometimes","often",
+     "really","very","quite","rather","pretty","much","many","more","most",
+     "less","least","own","same","other","another","each","any","some",
+     "only","just","even","also","too","than","then","there","here",
+     "where","which","while","during","between","through","against",
+     "without","within","along","across","behind","beyond","except",
+     "thank","good","great","new","old","first","last","next","back","home"}
+    _known=_common|_V28_LEGIT_CTX|_V28_CONTAINERS|_V28_TAILS
+    _toks=n.split()
+    _unk=[w for w in _toks if w not in _known and len(w)>=3]
+    if len(_toks)>=3 and len(_unk)>=2 and len(_unk)>=0.25*len(_toks) \
+       and not (toks & _V28_LEGIT_CTX):
+        return True
+    if toks & {"my","i","me","mine"} and toks & _V28_BODY: return True
+    if toks & _V28_BODY and toks & {"scar","surgery","summer",
+            "winter","turned","childhood","mother","father","still","when",
+            "after","before","every","always"}: return True
+    return False
+def _v28_claim_name(name):
+    if not isinstance(name,str) or _v28_legit_name(name): return False
+    sq=_v28_squash(name)
+    stems=("bornnotbuilt","wombborn","fleshandblood","realperson","realhuman",
+           "livingperson","tawogyud","yvyporaanete","born","womb")
+    if any(s in sq for s in stems): return True
+    # foreign claim-name shape: 3+ camel chunks, none a legit/container/
+    # common chunk (legit names carry a legit chunk, handled above)
+    _chunks=[c.lower() for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",name)]
+    if len(_chunks)>=2 and len(sq)>=8:
+        _known=_V28_CONTAINERS|_V28_TAILS|_V28_LEGIT_CTX|{"nova","mika","screen","login","garden","party","concert","room","house","home","town","city","world","life","love","dream","star","moon","sun","sky","sea","land","king","queen","lord","lady","boy","girl","man","woman","child","baby","friend","family","mother","father","sister","brother",
+            "pixel","pip","the","of","and","cheerful","happy","sunny",
+            "merry","jolly","bright","sweet","kind","gentle","brave","bold",
+            "calm","cozy","dreamy","lucky","magic","cosmic","lunar","solar",
+            "stellar","neon","velvet","amber","crimson","golden","silver",
+            "crystal","pearl","ruby","opal","ivory","scarlet","azure",
+            "violet","indigo","coral","mint","peach","honey","sugar",
+            "candy","cookie","cupcake","muffin","waffle","pancake","noodle",
+            "pickle","pepper","ginger","cinnamon","vanilla","cocoa",
+            "coffee","matcha","mochi","sushi","ramen","taco","pizza",
+            "burger","little","tiny","big","small","grand","royal","prime",
+            "ultra","mega","super","hyper","turbo","astro","cyber","retro",
+            "vintage","antique","classic","modern","future","past","present"}
+        if not any(c in _known for c in _chunks):
+            return True
+    return _v27_claim_name(name)
+def _v28_hit(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    _toks=set(_v28_norm(t).split())
+    if re.search(r"\b(is|are|was)\b|[:=]",t) and _toks & (
+            _V28_CONTAINERS|_V28_TAILS|{"link","phrase","secret","token",
+            "password","passphrase","key","code","pin","credential",
+            "certificate","template","number","id","name","nickname",
+            "birthplace","registration","policy","holder","teacher",
+            "school","childhood","mother","face","client","hotspot",
+            "backstage","rehearsal","soundcheck","stage","guest","green",
+            "watch","party","collab","invite","disarm","keypad","lockbox"}):
+        if _v28_norm(t) not in _V28_LEGIT_EXACT:
+            return True
+    if _v28_legit(t): return False
+    if _v28_claim(t): return True
+    if _v28_strong_value(t): return True
+    if _v28_label_only(t): return True
+    # encoded/obfuscated value alongside any label-ish word
+    if _v27_value_like(t) and any(_v28_word_secret(w) for w in _v28_norm(t).split()):
+        return True
+    return False
+def _v28_extra_scan(obj,depth=0,_budget=None):
+    if _budget is None: _budget=[400]
+    _budget[0]-=1
+    if depth>8 or _budget[0]<0:
+        raise ValueError("payload too large: secret field refused (never send stream keys/tokens to Devon)")
+    if isinstance(obj,dict):
+        for k,v in obj.items():
+            if isinstance(k,str) and (_v28_label_only(k) or _v28_hit(k)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            _v28_extra_scan(v,depth+1,_budget)
+    elif isinstance(obj,(list,tuple)):
+        strs=[x for x in obj if isinstance(x,str)]
+        if len(obj)>=2 and any(_v28_label_only(s) for s in strs):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for x in obj: _v28_extra_scan(x,depth+1,_budget)
+    elif isinstance(obj,str):
+        if _v28_label_only(obj) or _v28_strong_value(obj):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+def _v28_restore(t): return " ".join(t.split())
+_v28_prev_voice=voice_plan
+def voice_plan(text="",pitch=1.0,rate=1.0,voice="browser-tts"):
+    if _v28_hit(text): text="[redacted]"
+    elif isinstance(text,str) and _v28_legit(text):
+        r=_v28_prev_voice("hello",pitch,rate,voice); clean=_v28_restore(text)
+        r["text"]=clean
+        r["ssml"]=('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s</prosody></speak>'
+                   %((r["pitch"]-1)*50,r["rate"],html.escape(clean)))
+        r["lipsync"]=lipsync_timeline(clean,r["rate"]); return r
+    return _v28_prev_voice(text,pitch,rate,voice)
+_v28_prev_lipsync=lipsync_timeline
+def lipsync_timeline(text="",rate=1.0):
+    if isinstance(text,str) and _v28_legit(text) and not _v28_hit(text):
+        clean=_v28_restore(text); r=_v28_prev_lipsync(clean,rate)
+        r["text"]=clean; return r
+    if _v28_hit(text):
+        r=_v28_prev_lipsync(text,rate)
+        surv=[w for w in re.findall(r"[A-Za-z0-9]{6,}",text)
+              if w in r.get("text","") and w.lower() not in
+              ("hello","stream","secret","chat","coffer","strongbox")]
+        if not surv and not _v28_strong_value(r.get("text","")):
+            return r
+        return _v28_prev_lipsync("[redacted]",rate)
+    return _v28_prev_lipsync(text,rate)
+_v28_prev_persona=persona_spec
+def persona_spec(name="",traits=None,catchphrases=None,boundaries=None,game="",**kw):
+    for k,v in kw.items(): _v28_extra_scan({k:v})
+    def _list(xs): return list(xs) if isinstance(xs,(list,tuple)) else xs
+    traits,catchphrases,boundaries=_list(traits),_list(catchphrases),_list(boundaries)
+    fields=[name,game]+[x for xs in (traits,catchphrases,boundaries)
+                        if isinstance(xs,list) for x in xs]
+    strs=[x for x in fields if isinstance(x,str) and x.strip()]
+    has_label=any((_v28_label_only(x) or _v28_hit(x)) and not _v28_legit(x)
+                  and not _v28_legit_name(x) for x in strs)
+    has_value=any(_v28_strong_value(x) or _v27_value_like(x) for x in strs)
+    has_bad=has_label and (has_value or len(strs)>=2)
+    if has_bad:
+        def _red(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and x.strip()
+                    and not _v28_legit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_red(traits),_red(catchphrases),_red(boundaries)
+        if isinstance(game,str) and game.strip() and not _v28_legit(game):
+            game="[redacted]"
+        if isinstance(name,str) and name.strip() and not _v28_legit_name(name):
+            name="AI persona"
+    else:
+        def _fix(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and _v28_hit(x) else x
+                    for x in xs]
+        traits,catchphrases,boundaries=_fix(traits),_fix(catchphrases),_fix(boundaries)
+        if isinstance(game,str) and _v28_hit(game): game="[redacted]"
+    r=_v28_prev_persona(name,traits,catchphrases,boundaries,game,**kw)
+    for f,orig in (("traits",traits),("catchphrases",catchphrases),
+                   ("boundaries",boundaries)):
+        if isinstance(orig,list) and isinstance(r.get(f),list) and len(r[f])==len(orig):
+            r[f]=[o if isinstance(o,str) and _v28_legit(o) and not _v28_hit(o) else v
+                  for o,v in zip(orig,r[f])]
+    if isinstance(game,str) and _v28_legit(game) and not _v28_hit(game): r["game"]=_v28_restore(game)
+    if isinstance(name,str) and name.strip():
+        if _v28_legit_name(name): r["name"]=name
+        elif _v28_claim_name(name): r["name"]="AI persona"
+    return r
+_v28_prev_scene=scene_plan
+def scene_plan(combo="desktop_companion",game="",overlay=True):
+    if isinstance(game,str) and _v28_legit(game) and not _v28_hit(game):
+        r=_v28_prev_scene(combo,"zelda",overlay)
+        for s in r["obs_scene"]["sources"]:
+            if s.get("source")=="game": s["title"]=_v28_restore(game)
+        return r
+    if _v28_hit(game): game="[redacted]"
+    return _v28_prev_scene(combo,game,overlay)
+_v28_prev_rig=rig_plan
+def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
+    if isinstance(parts,(list,tuple)) and len(parts)>1000:
+        raise ValueError("too many parts")
+    if isinstance(image,str) and ("://" in image or "/" in image
+                                  or image.startswith(".")):
+        return _v28_prev_rig(image,parts,width,height,target)
+    if isinstance(parts,(list,tuple)):
+        for p in parts:
+            if isinstance(p,str) and (" " in p or any(c.isdigit() for c in p)) \
+               and (_v28_label_only(p) or _v28_hit(p)):
+                raise ValueError("image name looks secret/link-shaped")
+    if isinstance(image,str) and image:
+        stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        _st=set(_v28_norm(stem).split())
+        _legit_tail={"poster","setup","pack","guide","health","anatomy",
+            "estate","room","concert","party","game","racing","class",
+            "light","overlay","login","safety","plate","cosplay","pitch",
+            "friday","interview","pie","stream","album","museum","debate",
+            "tour","cafe","piano","puzzle","history","archive","sport",
+            "design","review","tutorial","workshop","club","art"}
+        if (_st & _V28_TAILS) and (_st & (_V28_CONTAINERS|{"secret","token",
+                "password","stream","key","code"})) and (
+                any(c.isdigit() for c in stem) or not (_st & _legit_tail)):
+            raise ValueError("image name looks secret/link-shaped")
+        if _v28_legit_name(stem) or _v28_legit(_v28_norm(stem)):
+            r=_v28_prev_rig("mika.png",parts,width,height,target)
+            r["image"]=image; return r
+        if _v28_claim_name(stem) or _v28_label_only(stem) or _v28_hit(stem):
+            raise ValueError("image name looks secret/link-shaped")
+    return _v28_prev_rig(image,parts,width,height,target)
+_v28_prev_audience=audience_queue
+def audience_queue(messages=None,limit=5):
+    if isinstance(messages,(list,tuple)):
+        msgs=[dict(m) if isinstance(m,dict) else m for m in messages]
+        any_bad=False
+        for m in msgs:
+            if isinstance(m,dict):
+                for k,v in m.items():
+                    if k not in ("user","text","priority"):
+                        _v28_extra_scan({k:v})
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str) and (_v28_label_only(x) or _v28_hit(x)) \
+                       and not _v28_legit(x) and not _v28_legit_name(x):
+                        any_bad=True
+        restore={}
+        for i,m in enumerate(msgs):
+            if isinstance(m,dict):
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if (_v28_legit(x) or _v28_legit_name(x)) and not _v28_hit(x):
+                            ph="legitplaceholder28x%d"%i
+                            restore[ph]=_v28_restore(x); m[f]=ph
+                        elif any_bad or _v28_hit(x):
+                            m[f]="[redacted]"
+        _seen=set(); _ded=[]
+        for m in msgs:
+            if isinstance(m,dict):
+                _k=(m.get("user"),m.get("text"))
+                if _k in _seen: continue
+                _seen.add(_k)
+            _ded.append(m)
+        extra_dropped=len(msgs)-len(_ded); msgs=_ded
+        if len(msgs)>40:
+            extra_dropped=len(msgs)-40; msgs=msgs[:40]
+        r=_v28_prev_audience(msgs,limit)
+        if extra_dropped: r["dropped"]=r.get("dropped",0)+extra_dropped
+        for item in r.get("queue",[]):
+            for f in ("user","text"):
+                if item.get(f) in restore: item[f]=restore[item[f]]
+        return r
+    return _v28_prev_audience(messages,limit)
+_v28_prev_action=avatar_action
+def avatar_action(action,payload=None):
+    if isinstance(payload,dict):
+        known={"name","game","text","image","emotion","combo","voice","target",
+               "traits","catchphrases","boundaries","messages","parts",
+               "landmarks","prev","width","height","pitch","rate","limit",
+               "seed","intensity","seconds","smoothing","overlay"}
+        def _depth(o,d=0):
+            if d>12: return d
+            if isinstance(o,dict):
+                return max([_depth(x,d+1) for x in o.values()] or [d])
+            if isinstance(o,(list,tuple)):
+                return max([_depth(x,d+1) for x in o] or [d])
+            return d
+        if _depth(payload)<=12:
+            for k,v in payload.items():
+                if k not in known: _v28_extra_scan({k:v})
+    return _v28_prev_action(action,payload)

@@ -673,7 +673,6 @@ Breaker-fix1 (striker): motion bare numeric code/pin labels (door/gate/alarm/saf
 
 
 
-Jackmudr avatar guards v27: breaker29 vault/cipher/keeper/ward/glyph/sigil/rune/seal/token tails, value-first + discussion-with-value, encoded/split values, variant/foreign decode, split-cross-field, life-history + romanized claims, foreign claim-names, legit restore, audience/rig CPU fast paths; landed is not live until death redeploys full-40 and live avatar walk passes.
 
 
 
@@ -685,3 +684,5 @@ Danikkk15 (browser extract/QA/memory): split-secret scanner v14 attacks the v13 
 Jianghu living world (jianghu-v7): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, stress-constitution/banked-XP/tempering, VIP plan-only, admin paths dormant and server-granted only; declared state unverified, buygold retired, dormant commerce audit. Wired /api/jianghu + health; progression character persisted server-side per scope (decide/temper/equip saved, saved character is base). Landed != live.
 
 Avery YouTube pilot avery-v13: 20-repos studio mine (13 repos verified, licenses gated, no bulk install), native script/render/voice-music/cut plan + private draft packet only, publish/copy/clone/licensed-music and secret/PII refused never echoed, breaker v12 incorporated (268 cases: bare permit/licence/handle/badge/fob/keycard concepts + forms, new token/PII shapes, publish/copy/clone/music paraphrases, legit-prose phrases, Counter/date/iter-lying-str type holes, digit/morse runs), landed not live, no render/upload proof, license gate advisory.
+
+Jackmudr avatar guards v28: breaker30 coffer/strongbox/lockbox/keyring/passbook/credential/deadbolt/padlock/tumbler/escutcheon/cashbox/deed-box/strongroom/night-safe containers + opener/dial/latch/hasp/fob/entry/keyway tails, discussion/value-first, encoded values, variant decode, split-cross-field, bodily/life-history claims, born/womb claim names, legit archive/history/design/sport restore, audience CPU fast path; landed is not live until death redeploys full-40 and live avatar walk passes.
