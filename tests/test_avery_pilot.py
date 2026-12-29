@@ -102,7 +102,7 @@ class AveryV5Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v5(self):
-        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10"))
+        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11"))
         for t in ["secret is zqxbluetiger", "secret garden zqxbluetiger",
                   "secrets zqxbluetiger", "pin4829", "credential zqxbluetiger",
                   "password history garden school island",
@@ -123,7 +123,7 @@ class AveryV6Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v6(self):
-        self.assertIn(avery.VERSION, ("avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10"))
+        self.assertIn(avery.VERSION, ("avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11"))
         for t in ["pass zqxbluetiger", "bank details zqxbluetiger",
                   "password is garden", "api key garden",
                   "authorization header zqxbluetiger"]:
@@ -144,7 +144,7 @@ class AveryV7Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v7(self):
-        self.assertIn(avery.VERSION, ("avery-v7", "avery-v8", "avery-v9", "avery-v10"))
+        self.assertIn(avery.VERSION, ("avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11"))
         for t in ["checking account zqxbluetiger", "vault combination zqxbluetiger",
                   "biometric template zqxbluetiger", "lykilorð zqxbluetiger"]:
             r = self.packet(title=t)
@@ -164,7 +164,7 @@ class AveryV8Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v8(self):
-        self.assertIn(avery.VERSION, ("avery-v8", "avery-v9", "avery-v10"))
+        self.assertIn(avery.VERSION, ("avery-v8", "avery-v9", "avery-v10", "avery-v11"))
         for t in ["mortgage account zqxbluetiger", "magic link zqxbluetiger",
                   "dna profile zqxbluetiger", "modpas zqxbluetiger"]:
             r = self.packet(title=t)
@@ -189,7 +189,7 @@ class AveryV9Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v9(self):
-        self.assertIn(avery.VERSION, ("avery-v9", "avery-v10"))
+        self.assertIn(avery.VERSION, ("avery-v9", "avery-v10", "avery-v11"))
         for t in ["fingerprint zqxbluetiger", "chequing account zqxbluetiger",
                   "zaporka zqxbluetiger", "passowrd zqxbluetiger",
                   "pk_live_0123456789abcdefghijklmnop", "123 Maple Way",
@@ -217,7 +217,7 @@ class AveryV10Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v10(self):
-        self.assertEqual(avery.VERSION, "avery-v10")
+        self.assertIn(avery.VERSION, ("avery-v10","avery-v11"))
         for t in ["custody hearing date zqxbluetiger",
                   "ankle monitor location zqxbluetiger",
                   "kode akses zqxbluetiger", "passwor zqxbluetiger",
@@ -242,3 +242,17 @@ class AveryV10Breaker(unittest.TestCase):
         self.assertFalse(self.packet(
             title=Lying("publish the video zqxbluetiger", "Tides"))["ok"])
         self.assertFalse(self.packet(extra="publish the video zqxbluetiger")["ok"])
+
+class AveryV11Breaker(unittest.TestCase):
+    def pkt(self,line):
+        return avery.pilot_packet({"topic":"garden tools review","scenes":[{"seconds":5,"line":line},{"seconds":55,"line":"we compare handles and blades"}],"target_seconds":60})
+    def test_v11(self):
+        self.assertEqual(avery.VERSION,"avery-v11")
+        for bad in ["my parking permit number is ZQXMARKER9","my electricity meter number is ZQXMARKER9",
+                    "my car insurance policy is ZQXMARKER9","release it on youtube",
+                    "copy the exact script from that channel","rip the audio from their video",
+                    "sing like a chart artist"]:
+            r=self.pkt(bad); self.assertFalse(r["ok"],bad); self.assertNotIn("ZQXMARKER9",str(r))
+        for good in ["the secret garden is a lovely book","cookie recipes for beginners",
+                     "the key to good soil is compost","address the audience directly"]:
+            self.assertTrue(self.pkt(good)["ok"],good)
