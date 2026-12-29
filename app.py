@@ -6639,6 +6639,62 @@ def _media_command(me, msg, low):
                      "edited prompt — same scene direction, new render.")
         lines.append(f"![{new_prompt}]({uri})")
         return "\n".join(lines) + _next(["edit last image make it golden hour", "my gallery", "my media"]), "media.image.edit"
+    if (m := re.match(r"(?i)(?:please\s+|can you\s+)?(?:make|create|build|generate)\s+(?:me\s+)?(?:a\s+)?"
+                      r"(slide deck|slides|presentation|carousel|deck|powerpoint)\b"
+                      r"(?:\s+(?:about|from|on)\s+|\s*:\s*|\s*$)(.*)", msg, re.S)):
+        kind = "carousel" if m.group(1).lower() == "carousel" else "deck"
+        raw = (m.group(2) or "").strip()
+        if _secret_shaped(raw) or re.search(
+                r"(?i)(api[ _-]?key|secret|password|passwd|token|private[ _-]?key|"
+                r"authorization)\b[^;\n]{0,24}?(?:[:=]|\bis\b|\s)[A-Za-z0-9_\-./+]{8,}"
+                r"|\bbearer\s+[A-Za-z0-9_\-.]{10,}|\bsk-(?:proj-|ant-)?[A-Za-z0-9_\-]{10,}"
+                r"|\bgithub_pat_[A-Za-z0-9_]{10,}|\b\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}\b", raw):
+            return ("That outline contains a secret-shaped value — refused, "
+                    "not stored or turned into slides. Remove it and retry."
+                    + _next(["media studio"]), f"media.{kind}.refused")
+        # Outline points split on ; or newlines; a lone sentence is a topic.
+        pts = [re.sub(r"\s+", " ", x).strip(" -•\t")[:140]
+               for x in re.split(r"[;\n]+", raw)]
+        pts = [x for x in pts if x][:10]
+        if pts and ":" in pts[0] and not re.match(r"(?i)https?://|\d{1,2}:\d{2}\b", pts[0]):
+            head, rest = pts[0].split(":", 1)
+            if len(head.strip()) >= 2 and rest.strip() and not rest.strip()[0].isdigit():
+                pts = [head.strip(), rest.strip()] + pts[1:]
+        if not pts:
+            return (f"Give me a topic or outline — e.g. 'make a slide deck about "
+                    f"Devon: memory; research; proof' or 'make a carousel about "
+                    f"saving money'." + _next(["make a slide deck about Devon: memory; research; proof",
+                    "make a carousel about saving money"]), f"media.{kind}.help")
+        unit = "Card" if kind == "carousel" else "Slide"
+        if len(pts) == 1:
+            topic = pts[0].rstrip(".")
+            title = topic[:80]
+            body = [("Hook", f"Open on why {topic} matters to this audience — one concrete moment, not a definition."),
+                    ("Problem", "Name the pain in the audience's words; add your real example here."),
+                    ("Idea", f"Your core claim about {topic}, in one sentence a stranger can repeat."),
+                    ("Proof to add", "Drop your evidence here: a number, demo, screenshot or story — Devon will not invent it."),
+                    ("Next step", "One clear ask: try it, reply, book, or share — pick exactly one.")]
+        else:
+            title = pts[0][:80]
+            body = [(pt[:60], f"Say the one thing this {unit.lower()} proves about \"{pt[:80]}\"; "
+                     "support it with your example or number — not invented here.")
+                    for pt in pts[1:]] or [("Overview", pts[0])]
+        lines = [f"{'🎠' if kind=='carousel' else '📊'} {title} — {len(body)+2} {unit.lower()}s, "
+                 "built natively (no external repo, key or image model; "
+                 f"visual prompts included per {unit.lower()}).",
+                 f"{unit} 1 — {title}", "  Visual: bold title, one hero image prompt: "
+                 f'generate image of {title[:60]}, poster style']
+        for i, (head, note) in enumerate(body, 2):
+            lines += [f"{unit} {i} — {head}", f"  {note}",
+                      f"  Visual: generate image of {head[:60]}, poster style"]
+        lines += [f"{unit} {len(body)+2} — Your move",
+                  "  Close with the single next step and where to take it."]
+        text = "\n".join(lines)
+        _save_artifact(me, f"{kind.title()}: {title}", text, kind=kind,
+                       summary=f"{len(body)+2} {unit.lower()}s")
+        return (text + "\nSaved as an artifact — edit any slide, then generate its visual."
+                + _next([f"generate image of {title[:50]}, poster style", "my media"]),
+                f"media.{kind}")
     if t in ("transcribe", "transcription", "transcribe audio"):
         return ("🎙 Transcription: open the Media page and upload an audio file (mp3/wav/webm, "
                 "under ~3MB), or send a voice note in chat — Devon transcribes with Whisper and "
@@ -18807,7 +18863,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v4-multilabel-structfence-claimcited", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v4-multilabel-structfence-claimcited", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
