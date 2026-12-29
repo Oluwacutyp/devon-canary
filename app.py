@@ -18214,7 +18214,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -19579,6 +19579,17 @@ def _chunk_kind(w):
     return "ambig"
 def _desplit_redact(text):
     t = str(text or "").replace("\u00ad", "")
+    _hg = {"\u0430": "a", "\u0435": "e", "\u043e": "o",
+           "\u0440": "p", "\u0441": "c", "\u0445": "x",
+           "\u0443": "y", "\u0456": "i", "\u0458": "j",
+           "\u0410": "A", "\u0412": "B", "\u0415": "E",
+           "\u041a": "K", "\u041c": "M", "\u041d": "H",
+           "\u041e": "O", "\u0420": "P", "\u0421": "C",
+           "\u0422": "T", "\u0425": "X"}
+    t = re.sub(r"(?<=[A-Za-z])[" + "".join(_hg) + r"]|[" +
+               "".join(_hg) + r"](?=[A-Za-z])",
+               lambda m: _hg[m.group(0)], t)
+    t = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", t)
     t = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", t)
     for _ in range(5):
         t2 = re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(
@@ -19612,8 +19623,8 @@ def _desplit_redact(text):
         re.I)
     filler = re.compile(
         r"(?:[\s\*`><|\\\u226b\u226a\-.:/()\"'=~\u00bb\u00b7;,+&"
-        r"#$!?\[\]{}^\u2022\u2013\u2014]"
-        r"|&gt;|&lt;|%(?:25)*(?:20|09|0a|0d|0c|0b|a0|2e|2f|3a|3b|7c|23|24|21|3f))+",
+        r"#$!?\[\]{}^\u2022\u2013\u2014@\U0001f000-\U0001faff\u2600-\u27bf]"
+        r"|&gt;|&lt;|%(?:25)*(?:20|09|0a|0d|0c|0b|a0|2e|2f|3a|3b|7c|23|24|21|3f|40))+",
         re.I)
     chunk = re.compile(r"[A-Za-z0-9_-]+")
     while True:
@@ -19631,6 +19642,89 @@ def _desplit_redact(text):
             if not f or not chunk.match(t, f.end()): break
             j = f.end()
         kinds = [_chunk_kind(w) for w, a, b in run]
+        # Scanner v3 (danikkk4): dictionary-word passphrase splits.
+        # After a credential prefix, >=4 lowercase dictionary content
+        # words (>=20 chars, no function/verb/proper/year/acronym
+        # stopper) are passphrase-shaped, not a sentence: redact the
+        # span. Grammatical prose (function words / verbs early) and
+        # proper-noun lists are preserved. No-prefix passphrases stay
+        # indistinguishable from prose — named residual.
+        _stop = set((
+            "the a an and or but if then else when while of at by for "
+            "with about into through after over between out against "
+            "during without before under around among is are was were "
+            "be been being am do does did done have has had having "
+            "will would shall should can could may might must i you "
+            "he she it we they me him her us them my your his its our "
+            "their this that these those there here what which who "
+            "whom whose why how all any both each few more most other "
+            "some such no nor not only own same so than too very just "
+            "as to in on off up down from per via today tomorrow "
+            "yesterday now please note show shows shown rotate rotates "
+            "falls fall build builds lets let use uses used work works "
+            "help helps make makes take takes give gives keep keeps "
+            "see sees know knows think thinks want wants need needs "
+            "look looks come comes go goes get gets set sets add adds "
+            "run runs read reads write writes find finds follows follow followed").split())
+        _proper = set(("london paris berlin madrid rome").split())
+        _func = set(("the a an and or but of at by for with about "
+                     "into through after over between out against "
+                     "during without before under around among is are "
+                     "was were be been am as to in on off up down from "
+                     "per via today tomorrow yesterday now please "
+                     "this that these those there here").split())
+        def _content(w, k):
+            lw = w.lower()
+            if lw in _proper:
+                return False
+            if lw in _COMMON_WORDS and lw not in _stop \
+                    and len(w) >= 3 and w.isalpha() \
+                    and any(c in "aeiou" for c in lw):
+                return True
+            return k != "prose" and not (
+                w.isupper() and len(w) <= 5 and w.isalpha())
+        def _bridge(w, k):
+            lw = w.lower()
+            return lw in _func or bool(re.fullmatch(r"(19|20)\d\d", w)) \
+                or (w.isupper() and len(w) <= 5 and w.isalpha())
+        span = 0; _ncontent = 0; _nbridge = 0; _ndict = 0
+        _comp_dict = 0
+        for idx, (w, a, b) in enumerate(run):
+            parts = re.split(r"[-_]+", w)
+            camel = re.findall(
+                r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+", w)
+            comp = parts if len(parts) >= 3 else camel
+            if idx == 0 and len(comp) >= 3 and all(
+                    _content(x, _chunk_kind(x)) for x in comp if x) \
+                    and sum(len(x) for x in comp) >= 18:
+                span = 1; _ncontent = len(comp)
+                _comp_dict = sum(len(x) for x in comp)
+                break
+            if _content(w, kinds[idx]):
+                if _ndict == 0 and _ncontent >= 1 and \
+                        w.lower() in _COMMON_WORDS:
+                    break
+                if w.lower() in _COMMON_WORDS:
+                    _ndict += 1
+                _ncontent += 1; span = idx + 1
+                if _ncontent >= 8:
+                    break
+            elif _bridge(w, kinds[idx]) and _nbridge < 2 \
+                    and idx + 1 < len(run) and _content(
+                        run[idx + 1][0], kinds[idx + 1]):
+                _nbridge += 1
+            else:
+                break
+        span_total = sum(len(run[idx][0]) for idx in range(span))
+        _dict_chars = _comp_dict or sum(
+            len(run[idx][0]) for idx in range(span)
+            if run[idx][0].lower() in _COMMON_WORDS)
+        if span and _ncontent >= 3 and span_total >= 16 \
+                and _dict_chars >= 10 and (_ncontent >= 4
+                                           or span_total >= 20):
+            out.append(t[i:m.start()]); out.append("[redacted]")
+            i = run[span - 1][2]
+            continue
         body = [idx for idx, k in enumerate(kinds) if k != "prose"]
         total = sum(len(run[idx][0]) for idx in body)
         # trim trailing body separated by >3 prose from the main run

@@ -448,3 +448,52 @@ class Danikkk3Breaker(unittest.TestCase):
     "markdown":"cat dog art","hash":"b"*64}]},"cat dog")
   self.assertEqual([h["url"] for h in hits],["https://e.example/2"])
   self.assertEqual(app._recall_pages({"pages":[]},"go spin"),[])
+class Danikkk4(unittest.TestCase):
+ def test_dict_passphrase_split(self):
+  for s in ["sk- banana orange purple silver golden end",
+            "sk- banana orange purple silver is the key",
+            "sk- banana-orange-purple-silver end",
+            "sk- banana orange mavoki teluna end",
+            "hf_ banana orange purple silver end",
+            "sk- cat dog sun moon star earth end"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("banana",r,s); self.assertNotIn("orange",r,s)
+ def test_dict_prose_preserved(self):
+  for s,keep in [
+   ("sk- documentation examples show placeholder values here","documentation examples"),
+   ("sk- prefix values should rotate weekly please","prefix values"),
+   ("sk- soft warm rain falls over hills today","soft warm rain"),
+   ("sk- London Paris Berlin Madrid Rome today","London Paris"),
+   ("sk- is a tool for the web and teams everywhere","tool for the web"),
+   ("sk- API SDK CLI documentation guide today","API SDK CLI")]:
+   self.assertIn(keep,app._desplit_redact(s),s)
+ def test_dict_split_surfaces(self):
+  prof={"pages":[]}; page={"url":"https://example.com/a","title":"A"}
+  app._remember_page(prof,page,"plain line",{"score":1})
+  r=app._remember_page(prof,page,
+   "plain line\nkey sk- banana orange purple silver here",{"score":1})
+  self.assertNotIn("banana",str(r["diff"]))
+  md=app._page_markdown("https://e.example/",
+   "<main><p>sk- banana orange purple silver golden</p></main>")
+  self.assertNotIn("banana",md)
+  self.assertIn("v3-dictsplit",app.browser_status()["extract_qa_memory"])
+class Danikkk4Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["sk- Banana Orange Purple Silver Golden end",
+            "sk- BANANA ORANGE PURPLE SILVER end",
+            "sk- BananaOrangePurpleSilver end",
+            "sk- banana orange the purple silver golden end",
+            "sk- the banana orange purple silver golden end",
+            "sk- banana@orange@purple@silver end",
+            "sk- banana%40orange%40purple%40silver end",
+            "sk- sun moon star earth is the key",
+            "sk- banana-orange-purple is the key"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("anana",r,s); self.assertNotIn("sun moon",r,s)
+ def test_breaker_prose_still(self):
+  for s,keep in [
+   ("sk- London Paris Berlin Madrid Rome today","London Paris"),
+   ("sk- documentation examples show placeholder values here","documentation"),
+   ("sk- is a tool for the web and teams everywhere","tool for the web"),
+   ("sk- rhythm glyphs crypts myths today","rhythm")]:
+   self.assertIn(keep,app._desplit_redact(s),s)
