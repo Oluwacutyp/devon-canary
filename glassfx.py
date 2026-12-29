@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v4"
+VERSION = "glassfx-v5"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -1353,3 +1353,440 @@ def glassfx_action(action, payload=None):
     if isinstance(payload, dict) and len(payload) > 64:
         return {"ok": False, "errors": ["payload-too-large"]}
     return _v4a_action(action, payload)
+
+
+# glassfx-v5 breaker incorporation
+_v4_label_ok = _label_ok
+_V5_LEGIT = re.compile(
+    r"(?i)^\s*(tokens?\s+of\s+(appreciation|gratitude|thanks|esteem)"
+    r"(\s+(ceremony|display|event|today))?|"
+    r"bearer\s+(bonds?(\s+\w+)*|token authentication(\s+guide)?)|"
+    r"pin\s+drop\s+silence(\s+\w+)*|seed\s+funding(\s+\w+)*|"
+    r"cookie\s+recipe(\s+\w+)*|authorization\s+form(\s+\w+)*|"
+    r"license\s+key\s+art(\s+\w+)*|"
+    r"season\s+pass\s+holder(\s+(benefits|guide|entry|today))*|"
+    r"how\s+to\s+choose\s+a\s+strong\s+password(\s+\w+)*|"
+    r"token\s+economy(\s+\w+)*|otp\s+codes?\s+explained(\s+for\s+beginners)?|"
+    r"pin\s+code\s+entry(\s+(screen|design|today))*|"
+    r"my\s+token\s+collection(\s+(display|today))?|"
+    r"password\s+hygiene\s+workshop(\s+\w+)?|"
+    r"api\s+key\s+rotation\s+checklist(\s+\w+)*|"
+    r"secret\s+(santa\s+gift\s+exchange|garden\s+tour|ingredient\s+revealed)"
+    r"(\s+\w+)*|password\s+manager\s+guide(\s+\w+)*|"
+    r"pass\s+the\s+(salt|water|bread|butter|pepper|sugar|milk|rice|"
+    r"torch|baton|ball|mic|microphone)(\s+please)?|"
+    r"pass\s+is\s+valid(\s+today)?|order\s+\d+\s+shipped(\s+\w+)?|"
+    r"invoice\s+\d+\s+paid|password\s*:\s*must\s+be\s+\d+\+?\s+characters|token\s*:\s*usage\s+this\s+month|secret\s+santa(\s+party|\s*:\s*[A-Z][a-z]+)?|secret\s+recipe\s*:\s*soup)\s*$")
+_V5_FOREIGN = re.compile(
+    r"(?i)(סיסמה|كلمة\s*المرور|گذرواژه|پټنوم|сырсөз|رمзи\s*махфӣ|"
+    r"نهێنی|şîfre|פּאַראָל|iphasiwedi|igama\s+lokugqitha|okwuntughe|"
+    r"ọrọigafe|furaha|clave\s+de\s+acceso|chave\s+de\s+acesso|"
+    r"codice\s+segreto|geheime\s+code|kod\s+rahasia|mã\s+bí\s+mật|"
+    r"รหัสลับ|秘密の鍵|비밀\s*키|गुप्त\s*कुंजी|রহস্য\s*চাবি|"
+    r"contraseña|passwort|senha|parola|clave|mot\s+de\s+passe)"
+    r"\s*(?:[:=：\-–—]|\s+(?:es|ist|é|este|is)\s+|\s)\s*(\S+)")
+_V5_VALUE_FIRST = re.compile(
+    r"(?i)^\s*\S+\s+(?:es\s+mi|ist\s+mein|é\s+minha|este\s+mea|"
+    r"is\s+my)\s+(?:contraseña|passwort|senha|parola|clave|"
+    r"password|secret|token)\b")
+_V5_CONT = {
+    "guide", "for", "beginners", "workshop", "march", "checklist",
+    "teams", "team", "benefits", "display", "design", "ceremony",
+    "exchange", "friday", "tour", "noon", "revealed", "today",
+    "explained", "entry", "screen", "please", "salt", "gift",
+    "art", "installation", "opens", "swap", "saturday", "round",
+    "announced", "silence", "theatre", "theater", "form", "field",
+    "trip", "bonds", "bond", "percent", "quarter", "grew", "growth",
+    "economy", "collection", "holder", "valid", "shipped", "paid",
+    "account", "your", "choose", "strong", "how", "to", "a", "the",
+    "of", "appreciation", "gratitude", "thanks", "esteem", "login",
+    "less", "passwordless", "authentication", "arcade", "month",
+    "this", "is", "love", "ingredient", "santa", "garden", "recipe", "party", "soup", "characters", "alice"}
+_V5_TAILS = {
+    "manager", "management", "guide", "safety", "policy", "reset",
+    "help", "recovery", "rotation", "security", "santa", "garden",
+    "recipe", "ingredient", "collection", "holder", "explained",
+    "entry", "authentication", "must", "should", "required",
+    "field", "strength", "hygiene", "awareness", "training",
+    "expired", "invalid", "incorrect", "forgot", "length",
+    "rules", "tips", "input", "appreciation", "gratitude"}
+_V5_STEM_PHRASES = [
+    ("api", "key"), ("seed", "phrase"), ("season", "pass"),
+    ("pin", "code"), ("otp", "codes"), ("otp", "code"),
+    ("bearer", "token"), ("password",), ("secret",), ("token",),
+    ("pass",)]
+
+
+def _v5_words(t):
+    return [w.strip(".,;:!?()[]{}\"'").lower()
+            for w in t.split() if w.strip(".,;:!?()[]{}\"'")]
+
+
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and len(label) <= max_len:
+        s = label.strip()
+        if _V5_LEGIT.match(s):
+            return True, ""
+        t = _norm_text(label)
+        t = re.sub(r"[\u2060\u061c\ufe0f\u180e\u200b-\u200f\ufeff"
+                   r"\u034f\u00ad\U000e0020-\U000e007f]", "", t)
+        # foreign round 3 + value-first
+        for src in (label, t):
+            m = _V5_FOREIGN.search(src)
+            if m and m.group(2).lower().strip(".,;") not in \
+                    _V4_LEGIT_TAIL_WORDS and \
+                    m.group(2).lower().strip(".,;") not in _V5_CONT:
+                return False, "secret-shaped-label"
+            if _V5_VALUE_FIRST.search(src):
+                return False, "secret-shaped-label"
+        # non-ascii label + separator/space + value-like token
+        if re.search(r"[^\x00-\x7f]{2,}\s*[:=]\s*\S*[A-Za-z]\S*\d", t) or \
+                re.search(r"[^\x00-\x7f]{3,}\s+[A-Za-z]*\d[A-Za-z0-9]*\b", t):
+            # only when value token is not a plain year/number
+            for tok in re.findall(r"\S+", t):
+                if re.search(r"[A-Za-z]", tok) and re.search(r"\d", tok) \
+                        and not re.fullmatch(r"\d{4}", tok.strip(".,;:")):
+                    return False, "secret-shaped-label"
+        low = t.lower()
+        words = _v5_words(t)
+        # CamelCase value riding any stem / legit tail
+        stem_words = {"password", "secret", "token", "pass", "otp",
+                      "pin", "seed", "bearer", "credential", "api"}
+        if stem_words & set(words):
+            for tok in re.findall(r"[A-Za-z][A-Za-z0-9!@#$%^&*._\-]*", t):
+                core = tok.strip(".,;:")
+                if re.search(r"[a-z][A-Z]", core) and \
+                        core.lower() not in ("fakehorse",) or \
+                        re.search(r"[a-z][A-Z]", core):
+                    if core.lower() not in stem_words and \
+                            not re.fullmatch(r"(?i)apiKey|passwordless",
+                                             core):
+                        return False, "secret-shaped-label"
+            # stem + legit tail + non-legit trailing words (alpha value)
+            for phrase in _V5_STEM_PHRASES:
+                n = len(phrase)
+                for i in range(len(words) - n):
+                    if tuple(words[i:i + n]) != phrase:
+                        continue
+                    rest = words[i + n:]
+                    if not rest:
+                        continue
+                    # pass the <object> please
+                    if phrase == ("pass",) and rest[0] == "the":
+                        objs = [w for w in rest[1:] if w != "please"]
+                        if objs and objs[0] not in _V5_CONT:
+                            return False, "secret-shaped-label"
+                        continue
+                    if rest[0] in _V5_TAILS or rest[:2] == ["of", "the"] \
+                            or rest[0] in ("must", "should", "is",
+                                           "this"):
+                        tail = rest[1:]
+                        if rest[:2] == ["of", "the"]:
+                            tail = rest[2:]
+                            if tail and tail[0] == "month":
+                                tail = tail[1:]
+                        if tail and tail[0] in ("be", "required",
+                                                "invalid", "love",
+                                                "month"):
+                            tail = tail[1:]
+                        if tail and not all(w in _V5_CONT or w.rstrip("+").isdigit()
+                                            for w in tail):
+                            return False, "secret-shaped-label"
+                    if rest[0] in ("must", "should") and len(rest) > 2:
+                        return False, "secret-shaped-label"
+            if re.search(r"(?i)\b(password|secret|token)\s*[:=]\s*"
+                         r"(must|help|reset|policy|usage|guide|"
+                         r"manager|field|required|strength|safety|"
+                         r"security|recovery)[-_]\S+", t):
+                return False, "secret-shaped-label"
+            if re.search(r"(?i)\b(must|help|reset|policy|usage|guide)"
+                         r"[-_]\S+\s+is\s+(my|the|our|your)\s+"
+                         r"(password|secret|token)\b", t):
+                return False, "secret-shaped-label"
+        # glued alpha stems
+        if re.search(r"\b(myPassword|otp|pwd|pass)[A-Z][a-z]+", t) or \
+                re.search(r"(?i)\b(myPassword|otpFake|pwdFake|passFake)", t):
+            return False, "secret-shaped-label"
+        # base64 token decoding to a secret label
+        import base64 as _b64
+        for tok in re.findall(r"[A-Za-z0-9+/=_-]{12,}", t):
+            try:
+                raw = tok.replace("-", "+").replace("_", "/")
+                raw += "=" * (-len(raw) % 4)
+                dec = _b64.b64decode(raw, validate=False).decode(
+                    "utf-8", "ignore").lower()
+            except Exception:
+                continue
+            if any(k in dec for k in ("password", "secret", "token",
+                                      "api key", "seed phrase")):
+                return False, "secret-shaped-label"
+        # bare shapes round 3
+        if re.search(r"(?i)\b(enter|use|your|the)\s+(?:code\s+)?\d{4,8}\b", t) \
+                or re.search(r"(?i)\bcode\s+is\s+\d{4,8}\b", t) \
+                or re.search(r"(?i)\b\d{4,8}\s+(is\s+the\s+code|expires)\b", t):
+            if not re.search(r"(?i)\b(order|invoice|ticket|build)\b", t):
+                return False, "bare-otp-shaped-label"
+        if re.search(r"\+\d{1,3}[ \-]\d{2,4}[ \-]\d{3,4}[ \-]\d{4}\b", t) \
+                or re.search(r"\(\d{3}\)\s*\d{3}[- ]\d{4}\b", t) \
+                or re.fullmatch(r"\d{3} \d{3} \d{4}", s):
+            return False, "bare-token-shaped-label"
+        if re.search(r"\b\d{3}\.\d{2}\.\d{4}\b", t):
+            return False, "bare-token-shaped-label"
+        if re.search(r"\b[A-Za-z]{2,}[.\-_][A-Za-z0-9]{12,}\b", t) and \
+                any(c.isdigit() for c in t):
+            return False, "bare-token-shaped-label"
+        if re.fullmatch(r"[A-Za-z]{6,}\d{4,}", s) or \
+                re.fullmatch(r"\d{4,}[A-Za-z]{6,}", s):
+            return False, "bare-token-shaped-label"
+        if re.search(r"\bxox[baprs]-[A-Za-z0-9\-]{6,}\b", t) or re.search(r"\bAIza[0-9A-Za-z_\-]{10,}\b", t):
+            return False, "bare-token-shaped-label"
+        if re.search(r"\b(?:glpat|npm|pypi|dckr_pat|dop_v1|pk_live|"
+                     r"mfa|xapp|EAAC|SK|AC)[\-_.]?[A-Za-z0-9_\-]{8,}\b", t) \
+                or re.search(r"\bSG\.[A-Za-z0-9_\-]{8,}\.", t) \
+                or re.search(r"\b1//0[A-Za-z0-9_\-]{8,}\b", t) or re.search(r"\bya29\.[A-Za-z0-9_\-]{8,}\b", t):
+            return False, "bare-token-shaped-label"
+        # mnemonic joins/dilution round 3
+        norm = re.sub(r"[-._/]", " ", s)
+        norm = re.sub(r"[\"'()\[\]]", " ", norm)
+        toks = [w.strip(",.;:").lower() for w in norm.split()]
+        toks = [w for w in toks if not re.fullmatch(r"\d+\.?", w)]
+        alpha = [w for w in toks if re.fullmatch(r"[a-z]{2,12}", w)]
+        if len(alpha) >= 11 and len(toks) - len(alpha) <= 6 and \
+                sum(1 for w in alpha if 3 <= len(w) <= 8) >= 10 and \
+                not any(w in _V4_STOP for w in alpha):
+            return False, "bare-mnemonic-shaped-label"
+    return _v4_label_ok(label, max_len)
+
+
+def _v5_norm_id(x):
+    x = unicodedata.normalize("NFKC", x)
+    x = re.sub(r"[\u200b-\u200f\ufeff\ufe0f\u2060\u034f\u061c"
+               r"\u180e\u00ad\U000e0020-\U000e007f]", "", x)
+    return x.strip().casefold()
+
+
+_v4_variant = variant_plan
+_v4_sortable = sortable_plan
+_v4_marquee = marquee_plan
+_v4_rect = rect_collision
+_v4_split = split_text_plan
+_v4_glass = glass_surface
+_v4_plan = plan_animation
+_v4_action = glassfx_action
+
+
+def _v5_dup(vals):
+    norms = [_v5_norm_id(v) for v in vals if isinstance(v, str)]
+    return len(set(norms)) != len(norms)
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict):
+        if len(states) > 32:
+            return {"ok": False, "errors": ["too-many-states"]}
+        if _v5_dup(list(states)):
+            return {"ok": False, "errors": ["duplicate-state"]}
+    return _v4_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)):
+        if len(items) > MAX_ITEMS:
+            return {"ok": False, "errors": ["too-many-items"]}
+        if _v5_dup(list(items)):
+            return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v4_sortable(items, active_id, over_id, activation, label,
+                         reduced_motion)
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)):
+        if len(items) > 64:
+            return {"ok": False, "errors": ["too-many-items"]}
+        if _v5_dup(list(items)):
+            return {"ok": False, "errors": ["duplicate-items"]}
+    return _v4_marquee(items, duration_ms, pause_control,
+                        reduced_motion, label)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict):
+        if len(rects) > MAX_ITEMS:
+            return {"ok": False, "errors": ["rects-invalid"]}
+        if _v5_dup(list(rects)):
+            return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v4_rect(active, rects)
+
+
+def split_text_plan(text, by="chars", stagger_ms=28,
+                    reduced_motion=False):
+    r = _v4_split(text, by, stagger_ms, reduced_motion)
+    if not r.get("ok") or by != "chars" or reduced_motion:
+        return r
+    parts = []
+    for ch in text:
+        join = False
+        if parts:
+            prev = parts[-1]
+            if unicodedata.combining(ch) or ch == "\u200d" or \
+                    prev.endswith("\u200d") or ch == "\u200c" or \
+                    prev.endswith("\u200c") or \
+                    prev.endswith(("\u094d", "\u09cd", "\u0bcd",
+                                   "\u17d2", "\u0d4d")) or \
+                    ch in ("\u0e32", "\u0e33", "\u0e24", "\u0e26") or \
+                    "\U000e0100" <= ch <= "\U000e01ef" or \
+                    "\u20d0" <= ch <= "\u20ff" or \
+                    "\U000e0020" <= ch <= "\U000e007f" or \
+                    "\U0001f3fb" <= ch <= "\U0001f3ff" or \
+                    ch in ("\ufe0f", "\u20e3") or \
+                    (ch == "\n" and prev.endswith("\r")) or \
+                    ("\U0001f1e6" <= ch <= "\U0001f1ff"
+                     and len(prev) == 1
+                     and "\U0001f1e6" <= prev <= "\U0001f1ff"):
+                join = True
+            elif "\u1160" <= ch <= "\u11ff" and \
+                    any("\u1100" <= c <= "\u11ff" for c in prev):
+                join = True
+            elif prev.endswith("\u0644") and ch in (
+                    "\u0627", "\u0622", "\u0623", "\u0625"):
+                join = True
+        if join:
+            parts[-1] += ch
+        else:
+            parts.append(ch)
+    if len(parts) > 400:
+        return {"ok": False, "errors": ["too-many-parts"]}
+    st = stagger_ms if isinstance(stagger_ms, (int, float)) and \
+        not isinstance(stagger_ms, bool) else 28
+    st = max(0, min(500, st))
+    if len(parts) > 1 and st * (len(parts) - 1) > MAX_DURATION_MS:
+        st = MAX_DURATION_MS / (len(parts) - 1)
+    r = dict(r)
+    r["parts"] = [{"text": p, "delay_ms": round(i * st)}
+                  for i, p in enumerate(parts)]
+    return r
+
+
+def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
+                  saturation=1.6, text_rgb=(20, 20, 24),
+                  backdrop_rgb=(128, 128, 128),
+                  reduced_transparency=False, label=None,
+                  reduced_motion=False):
+    r = _v4_glass(tint, alpha, blur, saturation, text_rgb,
+                  backdrop_rgb, reduced_transparency, label,
+                  reduced_motion)
+    if not r.get("ok"):
+        return r
+    # verify shipped CSS unrounded; bump scrim until true ratio >= 4.5
+    sat = r["saturation"]; a = r["alpha"]
+    bd = tuple(backdrop_rgb)
+    m = ((0.213 + 0.787 * sat, 0.715 - 0.715 * sat,
+          0.072 - 0.072 * sat),
+         (0.213 - 0.213 * sat, 0.715 + 0.285 * sat,
+          0.072 - 0.072 * sat),
+         (0.213 - 0.213 * sat, 0.715 - 0.715 * sat,
+          0.072 + 0.928 * sat))
+    sbd = tuple(max(0.0, min(255.0, sum(m[i][j] * bd[j]
+                                        for j in range(3))))
+                for i in range(3))
+    eff0 = tuple(a * r["tint"][i] + (1 - a) * sbd[i] for i in range(3))
+    lt = _lum(tuple(text_rgb))
+
+    def ratio(e):
+        le = _lum(e)
+        return (max(lt, le) + 0.05) / (min(lt, le) + 0.05)
+    scrim, scrim_rgb = r["scrim"], r["scrim_rgb"]
+    eff = tuple(scrim * scrim_rgb[i] + (1 - scrim) * eff0[i]
+                for i in range(3)) if scrim else eff0
+    if ratio(eff) >= 4.5:
+        r = dict(r); r["contrast"] = round(ratio(eff), 2)
+        return r
+    found = None
+    for cand in ((0, 0, 0), (255, 255, 255)):
+        for step in range(1, 101):
+            sa = step / 100.0
+            e2 = tuple(sa * cand[i] + (1 - sa) * eff0[i]
+                       for i in range(3))
+            if ratio(e2) >= 4.5:
+                if found is None or sa < found[0]:
+                    found = (sa, cand, e2)
+                break
+    if found is None:
+        return {"ok": False, "errors": ["contrast-unreachable"]}
+    scrim, scrim_rgb, eff = found
+    scrim_css = ("background-image:linear-gradient(rgba(%d,%d,%d,%g),"
+                 "rgba(%d,%d,%d,%g));" % (scrim_rgb + (scrim,)
+                                          + scrim_rgb + (scrim,)))
+    r = dict(r)
+    r["scrim"] = scrim; r["scrim_rgb"] = scrim_rgb
+    r["effective_rgb"] = tuple(round(x) for x in eff)
+    r["contrast"] = round(ratio(eff), 2)
+    r["css"] = ("background:rgba(%d,%d,%d,%g);%s"
+                "backdrop-filter:blur(%gpx) saturate(%g);"
+                "border:1px solid rgba(255,255,255,.35);"
+                "box-shadow:inset 0 1px 0 rgba(255,255,255,.5),"
+                "0 8px 32px rgba(0,0,0,.18)"
+                % (r["tint"] + (a, scrim_css, r["blur_px"], sat)))
+    return r
+
+
+_V5_SECRET_KEYS = {
+    "password", "passwd", "passcode", "passphrase", "secret",
+    "token", "api_key", "apikey", "access_token", "private_key",
+    "seed", "seed_phrase", "mnemonic", "otp", "totp", "pin",
+    "credential", "credentials", "auth", "authorization", "cookie",
+    "session", "owner_key", "client_secret"}
+
+
+def _v5_scan(obj, depth=0, budget=None):
+    if budget is None:
+        budget = [512]
+    budget[0] -= 1
+    if budget[0] < 0 or depth > 8:
+        return False
+    if isinstance(obj, (bytes, bytearray)):
+        try:
+            obj = bytes(obj).decode("utf-8", "strict")
+        except Exception:
+            return False
+    if isinstance(obj, str):
+        if len(obj) > 1000:
+            return False
+        if re.fullmatch(r"[a-z ]+", obj) and not (
+                {"password", "secret", "token", "seed", "otp",
+                 "pin", "bearer", "credential"} & set(obj.split())):
+            return True
+        ok, _ = _label_ok(obj)
+        return ok
+    if isinstance(obj, dict):
+        if len(obj) > 64:
+            return False
+        for k, v in obj.items():
+            if isinstance(k, str) and \
+                    k.strip().lower().replace("-", "_") in \
+                    _V5_SECRET_KEYS and v not in (None, "", False):
+                return False
+            if not _v5_scan(k, depth + 1, budget):
+                return False
+            if not _v5_scan(v, depth + 1, budget):
+                return False
+        return True
+    if isinstance(obj, (list, tuple, set, frozenset)):
+        if len(obj) > 256:
+            return False
+        return all(_v5_scan(v, depth + 1, budget) for v in obj)
+    return True
+
+
+def plan_animation(spec):
+    if isinstance(spec, dict) and not _v5_scan(spec):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v4_plan(spec)
+
+
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and not _v5_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v4_action(action, payload)

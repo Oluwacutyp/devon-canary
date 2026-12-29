@@ -153,7 +153,7 @@ class BreakerV2(unittest.TestCase):
 
 class GlassfxV3Wired(unittest.TestCase):
     def test_action_dispatch_and_status(self):
-        self.assertIn("glassfx-v4", g.glassfx_status())
+        self.assertIn("glassfx-v5", g.glassfx_status())
         r = g.glassfx_action("plan_animation",
                              {"spec": {"kind": "glass", "label": "hi"}})
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
@@ -217,8 +217,8 @@ class BreakerFix1(unittest.TestCase):
 
 class GlassfxV4(unittest.TestCase):
     def test_status_v4(self):
-        self.assertIn("glassfx-v4", g.glassfx_status())
-        self.assertEqual(g.VERSION, "glassfx-v4")
+        self.assertIn("glassfx-v5", g.glassfx_status())
+        self.assertEqual(g.VERSION, "glassfx-v5")
 
     def test_breaker_v4_secret_families(self):
         F = "FakePass123!"
@@ -279,3 +279,52 @@ class GlassfxV4(unittest.TestCase):
                      "\U0001f3f4\U000e0067\U000e0062\U000e0065"
                      "\U000e006e\U000e0067\U000e007f"):
             self.assertEqual(len(g.split_text_plan(text)["parts"]), 1, text)
+
+
+class GlassfxV5(unittest.TestCase):
+    def test_v5_breaker_families(self):
+        self.assertEqual(g.VERSION, "glassfx-v5")
+        for lab in ("password manager is FakeHorse",
+                    "api key rotation FakeHorse",
+                    "secret santa FakeHorse",
+                    "pass the FakeHorse please",
+                    "סיסמה: FakeHorse9", "iphasiwedi: FakeHorse9",
+                    "FakeHorse es mi contraseña",
+                    "enter 123456", "code is 123456",
+                    "(415) 555-0132", "123.45.6789",
+                    "fakefake123456", "myPasswordFakeHorse",
+                    "otpFakeHorse", "note cGFzc3dvcmQ6IEZha2U5",
+                    "apple-banana-cherry-dragon-eagle-falcon-grape-"
+                    "harbor-island-jungle-kite-lemon"):
+            self.assertFalse(g._label_ok(lab)[0], lab)
+        for lab in ("Token of appreciation ceremony",
+                    "Pin drop silence in the theatre",
+                    "Seed funding round announced today",
+                    "How to choose a strong password for your account",
+                    "OTP codes explained for beginners",
+                    "Season pass holder benefits guide"):
+            self.assertTrue(g._label_ok(lab)[0], lab)
+
+    def test_v5_dispatch_dup_grapheme_glass(self):
+        base = {"kind": "spring", "stiffness": 170, "damping": 26}
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, note=b"password: FakeHorse9"))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, note={"password: FakeHorse9"}))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, pin=1234))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, password="FakeHorse9"))["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["a\u2060b", "ab"], "a\u2060b", "ab")["ok"])
+        self.assertFalse(g.variant_plan(
+            {"a\u00adb": {"opacity": 0}, "ab": {"opacity": 1}},
+            ["ab"])["ok"])
+        for text in ("ক্ষ", "กา", "ก้า", "ក្ក", "a\r\nb"):
+            parts = g.split_text_plan(text)["parts"]
+            self.assertEqual(len(parts), 1 if text != "a\r\nb" else 3,
+                             text)
+        r = g.glass_surface(tint=(255, 255, 255), alpha=0.9,
+                            text_rgb=(200, 200, 30),
+                            backdrop_rgb=(0, 0, 0))
+        self.assertTrue(r["ok"] and r["contrast"] >= 4.5, r)
