@@ -129,7 +129,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v17"
+    assert avatar.avatar_action("status")["version"] == "avatar-v18"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -480,7 +480,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v17"
+    assert avatar.avatar_status()["version"] == "avatar-v18"
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -556,7 +556,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v17"
+    assert avatar.avatar_status()["version"] == "avatar-v18"
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -636,7 +636,7 @@ def test_breaker9_regressions():
 
 
 def test_breaker10_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v17"
+    assert avatar.avatar_status()["version"] == "avatar-v18"
     for text in ("api key sunflower", "access key sunflower",
                  "verification code sunflower",
                  "kata sandi: hunter2secret",
@@ -729,7 +729,7 @@ def test_breaker10_regressions():
 
 
 def test_breaker11_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v17"
+    assert avatar.avatar_status()["version"] == "avatar-v18"
     for text, leak in (
             ("visit EVIL.COM", "EVIL"),
             ("visit Evil.Technology", "Technology"),
@@ -802,7 +802,7 @@ def test_breaker11_regressions():
 
 
 def test_breaker12_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v17"
+    assert avatar.avatar_status()["version"] == "avatar-v18"
     for text, leak in (
             ("my number is 555 123 4567", "555"),
             ("national insurance number is QQ123456C", "QQ123456C"),
@@ -900,7 +900,7 @@ def test_breaker12b_incorporated():
 
 
 def test_breaker13_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v17"
+    assert avatar.avatar_status()["version"] == "avatar-v18"
     for text, leak in (
             ("የይለፍ ቃል sunflower9", "sunflower9"),
             ("මුරපදය sunflower9", "sunflower9"),
@@ -1033,7 +1033,7 @@ def test_breaker13b_incorporated():
 
 
 def test_breaker14_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v17"
+    assert avatar.avatar_status()["version"] == "avatar-v18"
     for text, leak in (
             ("ein 12-3456789", "12-3456789"),
             ("social number 123456789", "123456789"),
@@ -1232,4 +1232,66 @@ def test_breaker17_encoded_split_claim_rig_pii():
     assert avatar._clean_text("living room tour") == "living room tour"
     assert avatar._clean_text("passwordless login tutorial") == \
         "passwordless login tutorial"
-    assert avatar.VERSION == "avatar-v17"
+    assert avatar.VERSION in ("avatar-v18", "avatar-v18")
+
+
+def test_breaker18_compound_split_trunc_claim_rig_pii_cpu():
+    V = "sunflower"
+    for lab in ("confirmation code", "pairing code", "product key",
+                "security phrase", "invite link", "passward", "sekret",
+                "лозинка", "密钥", "lösenord",
+                "Y29uZmlybWF0aW9uIGNvZGU"):
+        assert V not in avatar.voice_plan(lab + " " + V)["text"], lab
+        assert V not in json.dumps(avatar.persona_spec(
+            "Nova", traits=[lab, V])), lab
+        assert V not in json.dumps(avatar.audience_queue(
+            [{"user": "a1", "text": lab}, {"user": "a2", "text": V}])), lab
+    for split in (["confirmation", "code", V], ["p", "i", "n", "4829"],
+                  ["o", "t", "p", "482913"], ["access", "phrase", V]):
+        assert split[-1] not in json.dumps(avatar.persona_spec(
+            "Nova", traits=split)), split
+        assert split[-1] not in json.dumps(avatar.audience_queue(
+            [{"user": "u%d" % i, "text": t}
+             for i, t in enumerate(split)])), split
+    assert V not in json.dumps(avatar.persona_spec(
+        "Nova", traits=["password " + "word " * 100, V]))
+    assert V not in json.dumps(avatar.audience_queue(
+        [{"user": "a1", "text": "password " + "word " * 200},
+         {"user": "a2", "text": V}]))
+    for key in ("cGFzc3dvcmQ", "access_phrase", "passward", "sekret"):
+        assert "secret" in _raises(lambda key=key: avatar.avatar_action(
+            "persona", {"name": "Nova", "traits": [V], key: "x"})), key
+    for t in ("i am a living being", "human host", "regular person",
+              "just human", "flesh and bone", "not a program", "im alive"):
+        assert avatar.voice_plan(t)["text"] == "[redacted]", t
+    for t in ("lat 51.5074 lon -0.1278", "postcode SW1A 1AA",
+              "taxpayer id 123456789", "invite link " + V):
+        assert V not in avatar.voice_plan(t)["text"], t
+        assert "123456789" not in avatar.voice_plan(t)["text"], t
+    parts = list(avatar.PARTS)
+    for n in ("security-phrase-sunflower.png", "passward-sunflower.png",
+              "secret-garden-rose.png", "living-being.png"):
+        assert "secret" in _raises(
+            lambda n=n: avatar.rig_plan(n, parts, 100, 100)), n
+    assert "abandon" not in json.dumps(avatar.audience_queue(
+        [{"user": "u%d" % i, "text": w + " friend"} for i, w in enumerate(
+            ["abandon", "ability", "able", "about", "above", "absent",
+             "absorb", "abstract", "absurd", "abuse", "access",
+             "accident"])], limit=20))
+    assert avatar._clean_text("score 3.5 to 2.1 final") == \
+        "score 3.5 to 2.1 final"
+    assert avatar._clean_text("product key lime pie") == \
+        "product key lime pie"
+    assert avatar._clean_text("regular person in the story") == \
+        "regular person in the story"
+    assert avatar.rig_plan("real-racing.png", parts, 100, 100)["image"] \
+        == "real-racing.png"
+    import time
+    msgs = [{"user": "u%d" % i,
+             "text": ("hello chat welcome stream today friends "
+                      "great game play fun " * 12)[:650]}
+            for i in range(200)]
+    t0 = time.time()
+    avatar.audience_queue(msgs, limit=20)
+    assert time.time() - t0 < 5
+    assert avatar.VERSION == "avatar-v18"

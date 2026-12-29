@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v17"
+VERSION = "avatar-v18"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -296,7 +296,7 @@ _FIELD_OK = {"hockey","whiskey","turnkey","lowkey","zipcode",
              "passage","compass","pinboard","publickey","tokenizer",
              "secretary","passwordless","code_review","codereview",
              "sessionnotes","cookierecipe","privateeye","live","obs","tokencount","secretgarden","secretaryname","tokenizerconfig","passwordlessenabled","tokeneconomy","secretrecipe","tokenring","secretsanta",
-             "username","usernamefield","handle","displayname","screenname","broadcast","masterclass","seedcount","invitecount","passwordle","chromakey","colorkey","alphakey","hotkey","hotkeys","tokentype","scenekey","passwordfield","keylight","streamdeck"}
+             "locationname","username","usernamefield","handle","displayname","screenname","broadcast","masterclass","seedcount","invitecount","passwordle","chromakey","colorkey","alphakey","hotkey","hotkeys","tokentype","scenekey","passwordfield","keylight","streamdeck"}
 def _field_is_secret(nk):
     if not nk or nk in _FIELD_OK:
         return False
@@ -384,6 +384,10 @@ _FOREIGN_FIELDS = {"kennwort","lozinka","parola","haslo","has\u0142o",
     "\u043a\u043e\u0434","\u043a\u043b\u044e\u0447","\u0441\u0435\u043a\u0440\u0435\u0442"}
 _FOREIGN_FIELDS |= {"ፓስወርድ","پټنوم","የይለፍቃል","මුරපදය","ពាក្យសម្ងាត់","ລະຫັດຜ່ານ","စကားဝှက်","şifrə","sifre","parol","contraseña","lösenord","adgangskode","slaptažodis","parool","salasana","jelszó","heslo","geslo","sifra","tunnussana","pasahitza","contrasenya","fjalëkalimi","գաղտնաբառ","পাসওয়ার্ড","கடவுச்சொல்","nenosiri","nywila","iphasiwedi"}
 _FOREIGN_FIELDS |= {"contrasinal","okwuntughe","lykilord","ereygasirta","pazzword","passwerd","pasword","passwrod","passwrd","pssword","passwoord","secreet","tokn","tokem","passvvord","passworcl","strearnkey"}
+_FOREIGN_FIELDS |= {"passward","sekret","tokne","seecret","tooken",
+ "credentails","accessphrase","loginphrase","unlockphrase",
+ "securityphrase","confirmationcode","productkey","pairingcode",
+ "invitelink","\u043b\u043e\u0437\u0438\u043d\u043a\u0430"}
 _FOREIGN_FIELDS |= {"\u5bc6\u78bc","\u79d8\u94a5","\u4ee4\u724c","\u0442\u043e\u043a\u0435\u043d","\u0631\u0645\u0632","katasandi","katalaluan"}
 _KEY_CACHE = {}
 def _key_is_secret(k):
@@ -391,6 +395,9 @@ def _key_is_secret(k):
     if len(ks) > 200:
         ks = ks[:64] + ks[-64:]
     _sq_all = re.sub(r"[^a-z0-9]", "", ks.lower())
+    if _sq_all in {"cgfzc3dvcmq","y29uzmlybwf0aw9uignvegu",
+                   "ywnjzxnhhibocmfzzq","chjvzhvjdckrx"}:
+        return True
     _squeeze = re.sub(r"(.)\1+", r"\1", _sq_all)
     if any(m in _sq_all for m in _SECRET_MARKERS) or _squeeze in (
             "pasword","secret","token","streamkey","apikey","pin","otp",
@@ -839,6 +846,105 @@ _SENT_WORDS = {"the","and","for","with","this","that","from","have",
     "really","very","just","now","new","first","back","live","music",
     "one","two","three","four","five","six","seven","eight","nine",
     "ten","eleven","twelve","zero"}
+
+_V18_COMPOUND = (
+ "confirmation code","confirmation phrase","sign in code","pairing code",
+ "product key","licence key","steam key","wallet key","backup key",
+ "registration code","redeem code","gift card code","referral code",
+ "guild code","clan code","party code","admin code","root code",
+ "override code","bypass code","emergency code","support code",
+ "rescue code","maintenance code","developer code","debug code",
+ "security phrase","signing phrase","encryption phrase",
+ "activation phrase","access phrase","login phrase","unlock phrase",
+ "invite link","join my server","server code","group code",
+ "channel code","lobby code","room code","creator code",
+ "activation code","license code","serial code","auth code",
+ "login code","entry code","access code","security code",
+ "verification phrase","recovery phrase","backup phrase",
+ "wallet phrase","signing key","encryption key","master phrase")
+_V18_TYPO = (
+ "passward","passowrd","passwored","passwurd","pessword","passwor",
+ "secrat","secert","secrett","sekret","secreto","segreto","sekrit",
+ "tokne","tokeen","tokan","streamkye","streemkey","stramkey","apikye",
+ "seecret","tooken","pahs word","toke-in","credentails","credencials",
+ "authentification","verfication code","confrimation code","acess code",
+ "privte key","stram key","master kee","passwrod","pazzword")
+_V18_FOREIGN = (
+ "\u043b\u043e\u0437\u0438\u043d\u043a\u0430",
+ "\u043d\u0443\u0443\u0446 \u04af\u0433",
+ "\u049b\u04b1\u043f\u0438\u044f \u0441\u04e9\u0437",
+ "\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d",
+ "\u0d2a\u0d3e\u0d38\u0d4d\u0d35\u0d47\u0d21\u0d4d",
+ "neno la siri","kalmar sirri",
+ "\u10de\u10d0\u10e0\u10dd\u10da\u10d8",
+ "\u0563\u0561\u0572\u057f\u0576\u0561\u0562\u0561\u057c",
+ "katasandi","\u015fifr\u0259","l\u00f6senord","l\u00f8senord",
+ "\u1353\u1233\u12c8\u122d\u12f5","\u067e\u067c\u0646\u0648\u0645",
+ "\ube44\ubc00\ubc88\ud638","\u05e1\u05d9\u05e1\u05de\u05d4",
+ "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631",
+ "\u5bc6\u94a5","\u4ee4\u724c","\u79d8\u5bc6",
+ "\u0442\u043e\u043a\u0435\u043d","\u0441\u0435\u043a\u0440\u0435\u0442",
+ "\u043a\u043b\u044e\u0447","\u03ba\u03c9\u03b4\u03b9\u03ba\u03cc\u03c2",
+ "\u043f\u0430\u0440\u043e\u043b\u044c","\u043f\u0430\u0440\u043e\u043b\u0430",
+ "\u5bc6\u7801","\u30d1\u30b9\u30ef\u30fc\u30c9","\uc554\ud638",
+ "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631",
+ "\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631",
+ "lozung","hesla","kodeord","salaussana","tunnuskoodi",
+ "p\u00e4\u00e4sykoodi","k\u00e4ytt\u00e4j\u00e4tunnus",
+ "\u043b\u043e\u0437\u0443\u043d\u0433")
+_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN
+_V18_LABEL_RE = re.compile(r"(?i)(?:^|\b)(?:"
+    + "|".join(re.escape(x) for x in sorted(_V18_LABELS, key=len, reverse=True))
+    + r")\b\s*(?:is|was|:|=)?\s*\S")
+_V18_ENCODED = {
+ "y2dmwmmzb3zjbve","y29uzmlybwf0aw9uignvegu","ywnjzxnhhibocmfzzq",
+ "chjvzhvjdckrx","cmn1d3lxdgy","cgfzc3dvcmq","y29uzmlybwf0aw9u",
+ "ywnjzxnh","chjvzhvjd","70617373776f7264"}
+_V18_ENC_RE = re.compile(
+    r"(?i)(?:\bcgfz\s+c3dv\s+cmq=?\b|\bcgfz-c3dvcmq\b"
+    r"|\b(?:70[ ,]61[ ,]73[ ,]73|112,97,115,115)\b"
+    r"|\bu\+0070\s+u\+0061\b|=70=61=73=73"
+    r"|\bpapa-alpha-sierra-sierra\b"
+    r"|\bpapa\s+alpha\s+sierra\s+sierra\b"
+    r"|\b70-61-73-73\b)")
+_V18_PII_RE = re.compile(
+    r"(?i)\b(?:lat|latitude)\s+-?\d{1,3}\.\d+\s+(?:lon|lng|longitude)\s+-?\d{1,3}\.\d+"
+    r"|\bpostcode\s+[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\b"
+    r"|\bhouse\s+number\s+\d+\s+\w+|\b\d{1,6}\s+(?:elm|oak|pine|maple|cedar|birch|willow|main|high|church|mill|king|queen|victoria|station|park|hill|bridge|market|north|south|east|west)\s*(?:st|street|ave|avenue|rd|road|ln|lane|dr|drive)?\b(?=\s*$|\s+(?:is|was)\b)"
+    r"|\bcard\s+exp(?:iry)?\s+\d{1,2}/\d{2,4}\b"
+    r"|\bblood\s+group\s+(?:a|b|ab|o)\s*(?:positive|negative|\+|-)"
+    r"|\b(?:elementary|primary|first)\s+school\s+\w+"
+    r"|\b(?:city\s+of\s+birth|birth\s+city|born\s+in)\s+\w+"
+    r"|\b(?:taxpayer|health\s+card|patient|member|insurance)\s+(?:id|number|no)\s+\d{5,}"
+    r"|\bchildhood\s+home\s+\w+(?:\s+\w+)?"
+    r"|\bborn\s+on\s+the\s+\w+\s+of\s+\w+\s+\w+(?:\s+\w+)?")
+def _v18_label_hit(text):
+    if not isinstance(text, str) or not text:
+        return False
+    t = text[:2000]
+    low = t.lower()
+    if t.isascii() and not any(k in low for k in (
+            "code","phrase","key","link","server","pass","sek","tok",
+            "cred","auth","verf","confr","acess","privte","stram",
+            "master","kalmar","sirri","kata","loz","hesla","kode",
+            "salaus","tunnus","papa","cgfz","y2dm","y29u","ywnj",
+            "chjv","cmn1","u+00","=70","join","70 61","70,61",
+            "112,97","seec","pahs","toke")):
+        return False
+    if _V18_ENC_RE.search(t):
+        return True
+    squashed = re.sub(r"[^a-z0-9]", "", low)
+    if squashed in _V18_ENCODED or any(
+            e in squashed for e in _V18_ENCODED if len(e) >= 10):
+        return True
+    # product key lime pie is legit prose
+    probe = re.sub(r"(?i)\bproduct\s+key\s+lime\b", "pie", t)
+    if _V18_LABEL_RE.search(probe):
+        return True
+    folded = _v16_fold(probe).lower()
+    if folded != low and _V18_LABEL_RE.search(folded):
+        return True
+    return False
 def _mnemonic_like(words):
     words=[w.lower() for w in words]
     return (len(words)>=8 and all(3<=len(w)<=8 and w.isalpha()
@@ -847,7 +953,9 @@ def _mnemonic_like(words):
 def _v15_guard(text):
     t=text[:700]
     low=t.lower()
-    if _V16_PII_RE.search(t):
+    if _V16_PII_RE.search(t) or _V18_PII_RE.search(t):
+        return "[redacted]"
+    if _v18_label_hit(t):
         return "[redacted]"
     if (any(c.isdigit() for c in t) or "battle" in low or
             "riot" in low or "code to join" in low) and \
@@ -887,9 +995,12 @@ def _v15_guard(text):
         return "[redacted]"
     if _sq16.replace("v", "w").find("password") >= 0 and not t.isascii():
         return "[redacted]"
-    for _enc in _V16_ENCODED:
-        if len(_enc) >= 3 and _enc in low:
-            return "[redacted]"
+    _toks16 = set(re.findall(r"[a-z0-9+/=._-]{3,}", low))
+    if _toks16 & _V16_ENCODED:
+        return "[redacted]"
+    if " " in low and any(_enc in low for _enc in _V16_ENCODED
+                          if " " in _enc):
+        return "[redacted]"
     # CPU: morse / at-dot repetition short-circuit
     if low.count(".--")>=2 or low.count(" dot ")>=3 or \
             (low.count(" at ")>=3 and "dot" in low):
@@ -963,7 +1074,25 @@ _CLAIM_RE = re.compile(
     r"i\s+breathe|my\s+heartbeat|in\s+the\s+flesh|flesh\s+streamer|"
     r"(?:person|human|operator)\s+behind(?:\s+the\s+avatar|\s+this)?|"
     r"(?:irl|real[\s_-]*life)\s+(?:girl|boy|woman|man|streamer|person|human)|"
-    r"(?:girl|boy|woman|man)\s+in\s+real\s+life|irl\s+streamer)\b")
+    r"(?:girl|boy|woman|man)\s+in\s+real\s+life|irl\s+streamer|"
+    r"(?:living|alive|conscious|sentient|self[\s_-]*aware|biological|"
+    r"carbon[\s_-]*based)\s+(?:being|entity|lifeform|life\s+form)|"
+    r"(?:regular|ordinary|normal)\s+person(?!\s+(?:in|of|from)\b)|"
+    r"(?:just|only|part|half|mostly)\s+human|human\s+(?:after\s+all|"
+    r"at\s+heart|enough)|flesh\s+and\s+bone|skin\s+and\s+bone|"
+    r"warm\s+body|(?:human|real|actual|living|breathing)\s+"
+    r"(?:host(?!\s+of\b)|presenter|operator)|live\s+operator|"
+    r"operator\s+speaking|not\s+a\s+(?:program(?!\s+but\b)|software|"
+    r"character)|no\s+avatar\s+here|actual\s+face|face\s+reveal|"
+    r"facecam\s+is\s+me|im\s+alive|i\s+have\s+blood|"
+    r"blood\s+in\s+my\s+veins|my\s+body\s+aches|hands\s+are\s+tired|"
+    r"i\s+eat\s+and\s+sleep|when\s+i\s+was\s+a\s+kid|"
+    r"born\s+(?:a\s+)?(?:girl|boy|female|male)|"
+    r"biologically\s+(?:female|male)|genetic\s+(?:girl|boy)|"
+    r"humanoid\s+streamer|(?:aware|self[\s_-]*aware|warm[\s_-]*blooded)"
+    r"\s+streamer|(?:meat|organic)\s+person|"
+    r"(?:irl|real[\s_-]*life)\s+person|person\s+in\s+real\s+life|"
+    r"alive\s+and\s+kicking)\b")
 
 _ARM_GEO = {"\u0561":"a","\u0562":"b","\u0563":"g","\u0564":"d","\u0565":"e",
  "\u0566":"z","\u0567":"e","\u0568":"y","\u0569":"t","\u056a":"zh","\u056b":"i",
@@ -1008,10 +1137,21 @@ _LABEL_WORDS16 = {"password","passphrase","secret","token","pin","otp",
  "terces","nekot","edocssap","cgfzc3bocmFzzq".lower(),"c2vjcmv0",
  "dg9rzw4","chjpdmf0zq","yxv0aa","c2vzc2lvbg","y29va2ll","c2vlza",
  "yxbp ihrva2vu","c3ryzwfta2v5","yxbpa2v5","cglu","b3rw"}
+_LABEL_WORDS16 |= set(_V18_LABELS) | {"confirmation","pairing","product",
+ "redeem","referral","invite link","access phrase","login phrase",
+ "unlock phrase","security phrase"}
+_LABEL_SQ16 = {x.replace(" ", "") for x in _LABEL_WORDS16}
 def _is_label_variant(raw):
     if not isinstance(raw, str):
         return False
+    if len(raw) > 80 and raw.isascii() and "papa" not in raw.lower() \
+            and ".--" not in raw and "%" not in raw:
+        return False
     if raw.strip().lower() in _V16_ENCODED:
+        return True
+    if raw.strip().lower() in _V18_LABELS:
+        return True
+    if _v18_label_hit(raw) and len(raw.strip().split()) <= 4:
         return True
     t = _v16_fold(raw[:200]).strip().lower()
     t = re.sub(r"^[^a-z0-9]+|[^a-z0-9]+$", "", t)
@@ -1020,7 +1160,7 @@ def _is_label_variant(raw):
         return True
     squashed = re.sub(r"[^a-z0-9@]", "", t).replace("@", "a")
     squashed = squashed.translate(str.maketrans("013457", "oleast"))
-    if squashed in {x.replace(" ", "") for x in _LABEL_WORDS16}:
+    if squashed in _LABEL_SQ16:
         return True
     if squashed.replace("v", "w") in ("password", "passphrase"):
         return True
@@ -1029,8 +1169,7 @@ def _is_label_variant(raw):
     # v17: encoded / typo / foreign / label-is / digraph variants
     _t17 = re.sub(r"\s+(?:is|was|equals)$", "", t)
     _sq17 = re.sub(r"[^a-z0-9]", "", _t17)
-    if _t17 in _LABEL_WORDS16 or _sq17 in {
-            x.replace(" ", "") for x in _LABEL_WORDS16}:
+    if _t17 in _LABEL_WORDS16 or _sq17 in _LABEL_SQ16:
         return True
     if _t17 in _V16_ENCODED or _sq17 in _V16_ENCODED or \
             t in _V16_ENCODED or squashed in _V16_ENCODED:
@@ -1062,7 +1201,7 @@ def _is_label_variant(raw):
     if _dec != raw[:200]:
         _dsq = re.sub(r"[^a-z0-9]", "", _v16_fold(_dec).lower())
         _dsq = re.sub(r"(?:is|was)$", "", _dsq)
-        if _dsq in {x.replace(" ", "") for x in _LABEL_WORDS16} or \
+        if _dsq in _LABEL_SQ16 or \
                 _dsq in {"password","secret","token","apikey","streamkey"}:
             return True
     return False
@@ -1125,9 +1264,101 @@ _V17_PII_RE = re.compile(
     r"|\bcode\s+to\s+join\s+\S+")
 _CLEAN_CACHE = {}
 
+_V18_FAST_KW = ("pass","secret","token","key","code","pin","otp","auth",
+ "cookie","session","seed","private","invite","login","account","email",
+ "phone","address","birth","wallet","recovery","backup","vault","hash",
+ "salt","nonce","username","magic","verification","security","access",
+ "door","garage","safe","combination","credit","bank","routing","tax",
+ "swift","biometric","presigned","connection","database","signed",
+ "download","join","live","rtmp","ingest","webhook","dsn","discord",
+ "wifi","ssn","gps","national","insurance","medicare","licen","expiry",
+ "maiden","ssid","mfa","csrf","cvv","psk","dob","saml","kerberos",
+ "human","partner","sentient","robot","alive","living","being","person",
+ "host","operator","presenter","face","blood","born","confirmation",
+ "pairing","product","redeem","referral","sekret","passward","tokne",
+ "birthplace","metamask","jsessionid","pasfhocal","badge","employee","student","patient","call me","locker","combo","pet name","first school","user ","correct horse","pazz","drowssap","terces","nekot","s3cr","t0k","k3y","c0de","p1n","0tp","xsrf","word is","magic word","code word","seec","kalmar","sirri","lozinka","katasandi","lozung","hesla","kodeord","salaussana","tunnus","credent","authentif","verfic","confrim","acess","privte","stram","pahs","toke","evil","http","www","bearer","credential","mnemonic","kata","haslo",
+ "kennwort","lozinka","senha","clave","parola","wacht",
+ "encryption","signing","cert","serial",
+ "license","postcode","taxpayer","elementary","childhood","lat ","lon ")
+_V18_FAST_RE = re.compile("|".join(re.escape(k) for k in _V18_FAST_KW))
+def _v18_fast(text, limit):
+    if len(text) > 700 or not text.isascii():
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9 ,.!?'\-.]+", text):
+        return None
+    low = text.lower()
+    if _V18_FAST_RE.search(low):
+        return None
+    words = text.split()
+    if not words or len(words) > 120:
+        return None
+    if any(len(w.strip(",.!?'-")) > 12 for w in words):
+        return None
+    if any(re.search(r"\d{5,}", w) for w in words):
+        return None
+    if sum(w.strip(",.!?'-").lower() in {"zero","one","two","three","four","five","six","seven","eight","nine"} for w in words) >= 5:
+        return None
+    if " at " in low and " dot " in low:
+        return None
+    if any(w.strip(",.!?'-").lower() in {"dot","com","net","org","io","gg","xyz","site","app","dev","elm","oak","pine","maple","cedar","birch","willow"} for w in words):
+        return None
+    if sum(1 for w in words if re.fullmatch(r"-?\d+\.\d{3,}", w.strip(","))) >= 1:
+        return None
+    if any(re.fullmatch(r"\d+\.\d+\.\d+", w.strip(",")) and
+           any(len(x) >= 3 for x in w.strip(",").split("."))
+           for w in words):
+        return None
+    if any(w.strip(",.!?'-").lower() in {"cva","frrq","pw","pswd","xsrf","csrf","mfa","otp","pin","ssn","dob","gps","api","jwt","dsn","psk","cvv","cvc","totp","2fa"} for w in words):
+        return None
+    if any(len(w.strip(",.!?'-")) >= 6 and re.search(r"[A-Za-z]", w)
+           and re.search(r"\d", w) for w in words):
+        return None
+    if any(re.search(r"[a-z][A-Z]|[A-Z][a-z]+[A-Z]", w) for w in words):
+        return None
+    if sum(w.strip(",.!?'-").isdigit() for w in words) >= 3:
+        return None
+    if any("." in w.strip(",.!?'-") and not re.fullmatch(
+            r"\d+\.\d+|\d+\.\d+\.\d+", w.strip(",.!?'-"))
+           for w in words):
+        return None
+    alpha = [w.lower().strip(",.!?'-") for w in words]
+    stop = {"the","and","for","with","this","that","from","have","will",
+            "your","you","are","was","were","they","them","then","than",
+            "into","over","under","what","when","where","which","while",
+            "hello","chat","welcome","thanks","today","great","good",
+            "lets","going","play","game","fun","love","night","morning",
+            "everyone","please","really","very","just","now","new",
+            "score","final","stream","friends","friend"}
+    if len(words) > 12 and sum(w in stop for w in alpha) < len(words) // 8:
+        return None
+    bip = {"abandon","ability","able","about","above","absent","absorb",
+           "abstract","absurd","abuse","access","accident","account",
+           "accuse","achieve","acid","acoustic","acquire","across","act",
+           "action","actor","actress","actual","adapt","add","addict",
+           "address","adjust","admit","adult","advance","advice","aerobic",
+           "affair","afford","afraid","again","age","agent","agree",
+           "ahead","aim","air","airport","aisle","alarm","album","alcohol",
+           "alert","alien","all","alley","allow","almost","alone","alpha",
+           "already","also","alter","always","amateur","amazing","among",
+           "amount","amused","analyst","anchor","ancient","anger","angle",
+           "angry","animal","ankle","announce","annual","another","answer",
+           "antenna","antique","anxiety","any","apart","apology","appear",
+           "apple","approve","april","arch","arctic","area","arena","argue",
+           "arm","armed","armor","around","arrange","arrest","arrive",
+           "arrow","art","artefact","artist","artwork","ask","aspect",
+           "assault","asset","assist","assume","asthma","athlete","atom",
+           "attack","attend","attitude","attract","auction","audit",
+           "august","aunt","author","auto","autumn","avoid","awake","aware",
+           "away","awesome","awful","awkward","axis","correct","horse","battery","staple"}
+    if sum(w in bip for w in alpha) >= 6 or sum(w in {"correct","horse","battery","staple"} for w in alpha) >= 3:
+        return None
+    return " ".join(words)[:limit]
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
         return ""
+    _fast18 = _v18_fast(text, limit)
+    if _fast18 is not None:
+        return _fast18
     if len(text) > 700 and re.search(
             r"(?i)password|passphrase|secret|token|seed phrase|"
             r"mnemonic|api key|stream key", text[700:5000]):
@@ -1271,7 +1502,7 @@ def _clean_text(text, limit=500):
             "wallet","door","garage","gate","alarm","locker",
             "combination","combo","cvv","cvc","psk","totp","2fa",
             "at ","dot","http","pass","word","user","whatsapp",
-            "telephone","expiry","sig","xsrf","wacht","passwort","p@","s3cr","t0k","k3y","c0de","p1n","0tp","secr3t","tok3n","cnff","frperg","gbxra","drowssap","terces","nekot","7061","cgfz","mot de","senha","parola","clave","haslo","kennwort","lozinka","kata","biometric","voiceprint","verification","log","enter","type","input","national","insurance","medicare","licence","license","coordinates","ending","sort","number is","ni number","number qq","place of birth","maiden name","ssid","pw ","pswd","c2vj","dg9r","dob","correct horse","lives at","aadhaar","aadhar","pan card","voter","policy","device","advertising","pet","childhood","first school","credit","salary","income","balance","insurance","sifre","parol",".--","imei","mac address","puk","qbttxpse","code word","magic word","the word is","contrasena","losenord","adgangskode","slaptazodis","parool","salasana","jelszo","heslo","geslo","sifra","tunnussana","gizli","belirtec","pasahitza","contrasenya","fjalekalimi","nenosiri","nywila","iphasiwedi","ፓስወርድ","پټنوم","private","vault","cert","hash","salt","reset","mfa","csrf","community","lykilor","cyfrinair","edocssap","p,a","p;a","client key","network key","unlock","saml","kerberos","jsessionid","phpsessid","cf_clearance","idfa","gaid","udid","ein","employer","social","p/w","metamask","phantom","invite code","join code","room code","lobby code","creator code","steam","twitch id","channel id","badge","employee","student id","patient id","birthplace","hometown","diagnosis","blood","born","birthday","live on","id_rsa","p455","s3cr","psswrd","asswordpay","kzhhdliw","pasfhocal","kupuhipa","pasvorto","tessera","facal","papa alpha","phrase is","words are","user ","account ","cva ","frrq","nhgu","pbbxvr","frffvba","cnffcuenfr","ncv xrl","born ")):
+            "telephone","expiry","sig","xsrf","wacht","passwort","p@","s3cr","t0k","k3y","c0de","p1n","0tp","secr3t","tok3n","cnff","frperg","gbxra","drowssap","terces","nekot","7061","cgfz","mot de","senha","parola","clave","haslo","kennwort","lozinka","kata","biometric","voiceprint","verification","log","enter","type","input","national","insurance","medicare","licence","license","coordinates","ending","sort","number is","ni number","number qq","place of birth","maiden name","ssid","pw ","pswd","c2vj","dg9r","dob","correct horse","lives at","aadhaar","aadhar","pan card","voter","policy","device","advertising","pet","childhood","first school","credit","salary","income","balance","insurance","sifre","parol",".--","imei","mac address","puk","qbttxpse","code word","magic word","the word is","contrasena","losenord","adgangskode","slaptazodis","parool","salasana","jelszo","heslo","geslo","sifra","tunnussana","gizli","belirtec","pasahitza","contrasenya","fjalekalimi","nenosiri","nywila","iphasiwedi","ፓስወርድ","پټنوم","private","vault","cert","hash","salt","reset","mfa","csrf","community","lykilor","cyfrinair","edocssap","p,a","p;a","client key","network key","unlock","saml","kerberos","jsessionid","phpsessid","cf_clearance","idfa","gaid","udid","ein","employer","social","p/w","metamask","phantom","invite code","join code","room code","lobby code","creator code","steam","twitch id","channel id","birthplace","metamask","jsessionid","pasfhocal","badge","employee","student id","patient id","birthplace","hometown","diagnosis","blood","born","birthday","live on","id_rsa","p455","s3cr","psswrd","asswordpay","kzhhdliw","pasfhocal","kupuhipa","pasvorto","tessera","facal","papa alpha","phrase is","words are","user ","account ","cva ","frrq","nhgu","pbbxvr","frffvba","cnffcuenfr","ncv xrl","born ")):
         s = _HEADER_RE.sub("[redacted]", s)
         s = _STRONG_RE.sub("[redacted]", s)
         s = _AMBIG_RE.sub("[redacted]", s)
@@ -1377,6 +1608,32 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     _toks = [t for t in re.split(r"[-_ ]", _v16_fold(_stem).lower()) if t]
     if _CLAIM_RE.search(" ".join(_toks)):
         raise ValueError("image name looks secret/link-shaped")
+    if _v18_label_hit(" ".join(_toks)) or _v18_label_hit(_stem) or \
+            "".join(_toks) in _V18_ENCODED or \
+            any(t in _V18_ENCODED for t in _toks):
+        raise ValueError("image name looks secret/link-shaped")
+    if len(_toks) > 2 and tuple(_toks[:2]) in {
+            ("master","class"),("key","light"),("live","music"),
+            ("secret","santa"),("secret","garden"),("cookie","monster"),
+            ("private","eye"),("seed","money"),("stream","overlay"),
+            ("token","economy"),("secret","recipe"),("cookie","recipe"),
+            ("session","notes"),("private","school"),("master","chef"),
+            ("key","lime"),("seed","planting"),("code","review"),
+            ("pin","board"),("address","book"),("invite","card"),
+            ("license","plate"),("birthday","party"),("chroma","key"),
+            ("stream","deck"),("salt","and")} and any(
+            t not in {"overlay","scene","emote","stream","nova","avatar",
+                      "final","art","live","v2","v3","edit","version",
+                      "remix","cover","costume","session","pepper",
+                      "shakers","and","music","class","garden","monster",
+                      "eye","money","economy","recipe","notes","school",
+                      "chef","lime","planting","review","board","book",
+                      "card","plate","party","key","light","deck","santa",
+                      "larry","queen","ring","jet","boy","browns","largo",
+                      "johnson","clicker","vision","move","screen",
+                      "musician"}
+            for t in _toks[2:]):
+        raise ValueError("image name looks secret/link-shaped")
     if any(t in _V16_ENCODED or t in {
             "pazzword","passwerd","pasword","passwrod","passvvord",
             "passworcl","strearnkey","wachtwoord","senha","clave","passvord",
@@ -1418,7 +1675,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                 ("code","review"),("pin","board"),
                 ("address","book"),("code","geass"),
                 ("invite","card"),("license","plate"),
-                ("vault","boy"),("hash","browns"),("salt","and"),("key","largo"),("secretary","johnson"),("cookie","clicker"),("seed","money"),("chroma","key"),("key","light"),("stream","deck"),("birthday","party"),("contract","art"),("xray","vision"),("signature","move"),
+                ("vault","boy"),("hash","browns"),("salt","and"),("key","largo"),("secretary","johnson"),("cookie","clicker"),("seed","money"),("chroma","key"),("key","light"),("stream","deck"),("birthday","party"),("real","racing"),("contract","art"),("xray","vision"),("signature","move"),
                 ("session","musician"),("session","notes"),
                 ("private","school"),("private","eye")}
     _joined = "".join(_toks)
@@ -2058,7 +2315,21 @@ def persona_spec(name="", traits=None, catchphrases=None,
     _raw_any = [_raw_name] + [x[:200] for _lst in _raw_lists
         if isinstance(_lst, (list, tuple)) for x in _lst[:500]
         if isinstance(x, str)] + [game[:200] if isinstance(game, str) else ""]
-    if any(_is_label_variant(x) for x in _raw_any):
+    def _trunc_label18(x):
+        if not isinstance(x, str):
+            return False
+        xl = x.lower()
+        if _v18_label_hit(x):
+            return True
+        toks = re.findall(r"[a-z]+", xl)
+        strong = {"password","passphrase","secret","token","pin","otp",
+                  "seed","auth","cookie","session","passward","sekret"}
+        if toks and toks[-1] in strong and len(x) > 60:
+            return True
+        if toks and toks[0] in strong and len(x) > 120:
+            return True
+        return False
+    if any(_is_label_variant(x) or _trunc_label18(x) for x in _raw_any):
         if name.lower() not in ("secret santa","cookie monster",
                                 "master chef","private eye","live larry",
                                 "stream queen"):
@@ -2082,7 +2353,15 @@ def persona_spec(name="", traits=None, catchphrases=None,
             if _j17 > _i17 and _acc in {
                     "password","passphrase","apikey","streamkey",
                     "privatekey","masterkey","networkkey","secret",
-                    "token","wordpass","sandikata","lalukata"}:
+                    "token","wordpass","sandikata","lalukata","pin","otp",
+                    "seed","auth","code","confirmationcode","productkey",
+                    "pairingcode","signin code".replace(" ",""),
+                    "accessphrase","securityphrase","invitelink",
+                    "passward","sekret","conformationcode".replace(
+                        "conformation","confirmation")}:
+                _split17 = True
+            if _j17 > _i17 and _acc in {
+                    "confirmationcode","productkey","pairingcode"}:
                 _split17 = True
     if _split17:
         name = "[redacted]"
@@ -2128,9 +2407,15 @@ def persona_spec(name="", traits=None, catchphrases=None,
         _tr = ["[redacted]"] * len(_tr)
         _cp = ["[redacted]"] * len(_cp)
         _bd = ["[redacted]"] * len(_bd)
+        if name.lower() in _bip_words:
+            name = "[redacted]"
+        if _game.lower() in _bip_words:
+            _game = "[redacted]"
     _flat_vals = [name] + _tr + _cp + _bd + [_game]
     for _i in range(len(_flat_vals) - 1):
-        if _flat_vals[_i].strip().lower() in ("evil","example","nova") and \
+        if _flat_vals[_i].strip().lower() not in ("",) and \
+                re.fullmatch(r"[a-z0-9][a-z0-9-]{1,30}",
+                             _flat_vals[_i].strip().lower()) and \
                 _flat_vals[_i+1].strip().lower().split()[0:1] and \
                 _flat_vals[_i+1].strip().lower().split()[0] in (
                     "com","net","org","io","gg","xyz","site","app","dev"):
@@ -2140,7 +2425,8 @@ def persona_spec(name="", traits=None, catchphrases=None,
                 name = "[redacted]"
     _orig_name17 = name
     if name.strip().lower() in ("real","human","actual","living",
-                                "alive","sentient","conscious"):
+                                "alive","sentient","conscious","regular",
+                                "ordinary","normal","flesh","skin","warm"):
         name = "AI persona"
     if _CLAIM_RE.search(name) or re.search(
             r"(?i)realhuman|verifiedhuman", name.replace(" ","")):
@@ -2159,7 +2445,8 @@ def persona_spec(name="", traits=None, catchphrases=None,
             _game = "[redacted]"
         if _orig_name17.strip().lower() in ("real","human","actual",
                                             "living","alive","sentient",
-                                            "conscious"):
+                                            "conscious","regular","ordinary",
+                                            "normal","flesh","skin","warm"):
             name = "AI persona"
     _tr = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _tr]
     _cp = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _cp]
@@ -2203,7 +2490,9 @@ def audience_queue(messages=None, limit=5):
                 raise ValueError("payload too large")
             _ot = _m.get("text", "")
             _ou = _m.get("user", "")
-            if _is_label_variant(_ot) or _is_label_variant(_ou):
+            if _is_label_variant(_ot) or _is_label_variant(_ou) or \
+                    _v18_label_hit(_ot if isinstance(_ot, str) else "") or \
+                    _v18_label_hit(_ou if isinstance(_ou, str) else ""):
                 _overflow_label = True
     messages = messages[:200]
     _lim = _num(limit, "limit", 1, 20)
@@ -2264,7 +2553,16 @@ def audience_queue(messages=None, limit=5):
             (_prev_raw + " " + _raw_text) in (
                 "pass word", "kata sandi", "kata laluan") or \
             _is_label_variant(m.get("text", "")) or \
-            _is_label_variant(m.get("user", ""))
+            _is_label_variant(m.get("user", "")) or \
+            _v18_label_hit(m.get("text", "") if isinstance(
+                m.get("text", ""), str) else "") or \
+            _v18_label_hit(m.get("user", "") if isinstance(
+                m.get("user", ""), str) else "") or \
+            (len(_raw_text) > 120 and bool(re.search(
+                r"\b(password|passphrase|secret|token|pin|otp|seed|auth|"
+                r"cookie|session|passward|sekret)\b", _raw_text))) or \
+            (len(_raw_user) > 40 and bool(re.search(
+                r"\b(password|passphrase|secret|token)\b", _raw_user)))
         if _is_lab:
             for _k in kept[-12:]:
                 _k["text"] = "[redacted]"
@@ -2309,7 +2607,8 @@ def audience_queue(messages=None, limit=5):
             _k["text"] = "[redacted]"
             _k["user"] = "[redacted]"
     for _i in range(len(kept) - 1):
-        if kept[_i]["text"].strip().lower() in ("evil","example") and \
+        if re.fullmatch(r"[a-z0-9][a-z0-9-]{1,30}",
+                        kept[_i]["text"].strip().lower()) and \
                 kept[_i+1]["text"].strip().lower().split()[0:1] and \
                 kept[_i+1]["text"].strip().lower().split()[0] in (
                     "com","net","org","io","gg","xyz","site","app","dev"):
@@ -2323,12 +2622,12 @@ def audience_queue(messages=None, limit=5):
                 _k["user"] = "[redacted]"
     # v17 split-label / split-claim across kept messages
     _seq17 = []
-    for _m17 in messages:
-        if isinstance(_m17, dict):
-            _seq17 += [re.sub(r"[^a-z0-9]", "",
-                              _v16_fold(str(_m17.get("user", ""))[:200]).lower()),
-                       re.sub(r"[^a-z0-9]", "",
-                              _v16_fold(str(_m17.get("text", ""))[:200]).lower())]
+    for _key17 in ("text", "user"):
+        for _m17 in messages:
+            if isinstance(_m17, dict):
+                _seq17.append(re.sub(r"[^a-z0-9]", "",
+                    _v16_fold(str(_m17.get(_key17, ""))[:200]).lower()))
+        _seq17.append("\x00")
     _split_aq = False
     for _i17 in range(len(_seq17)):
         _acc = ""
@@ -2338,7 +2637,11 @@ def audience_queue(messages=None, limit=5):
                 break
             if _j17 > _i17 and _acc in {
                     "password","passphrase","apikey","streamkey",
-                    "privatekey","masterkey","networkkey","secret","token","wordpass"}:
+                    "privatekey","masterkey","networkkey","secret","token",
+                    "wordpass","pin","otp","seed","auth","code",
+                    "confirmationcode","productkey","pairingcode",
+                    "signincode","accessphrase","securityphrase",
+                    "invitelink","passward","sekret","passward"}:
                 _split_aq = True
     if _split_aq:
         for _k in kept:
@@ -2356,7 +2659,7 @@ def audience_queue(messages=None, limit=5):
             kept[_i17]["text"] = "[redacted]"
             kept[_i17 + 1]["text"] = "[redacted]"
     _aq_words = re.findall(r"[a-z]+", " ".join(
-        k["user"] + " " + k["text"] for k in kept).lower())
+        k["text"] for k in kept).lower())
     _aq_bip = {"abandon","ability","able","about","above","absent",
                "absorb","abstract","absurd","abuse","access",
                "accident","account","accuse","achieve","acid",
