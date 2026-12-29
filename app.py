@@ -375,14 +375,16 @@ def _connector_call(name, fn, retries=1, backoff=0.4):
                     if row["failures"] >= _CIRCUIT_FAILS:
                         row["state"] = "open"
                         row["opened_at"] = time.time()
-                # Gateway invalidation only on connection/auth-shaped
-                # failure, never on 429/404 (discovery stampede).
-                if code in (401, 403) or code is None:
-                    if name == "github":
-                        globals()["_gateway"] = None
-                    if name == "groq" and "_brain_gw" in globals():
-                        _brain_gw["url"] = None
-                        _brain_gw["checked"] = 0.0
+            # Gateway invalidation only on connection/auth-shaped
+            # failure, never on 429/404 (discovery stampede). Auth
+            # codes are not transient, so this must not nest inside
+            # the transient branch or a dead credential caches forever.
+            if code in (401, 403) or (transient and code is None):
+                if name == "github":
+                    globals()["_gateway"] = None
+                if name == "groq" and "_brain_gw" in globals():
+                    _brain_gw["url"] = None
+                    _brain_gw["checked"] = 0.0
             if transient and attempt < retries:
                 if backoff: time.sleep(backoff * (attempt + 1))
                 continue
@@ -1450,14 +1452,11 @@ def _rate_limit_info(e):
             else "tpm" if ("per minute" in low or "tpm" in low)
             else "other")
     secs = 0.0
-    m = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", low)
-    if m:
+    m = re.search(r"try again in\s+(?:(\d+)h)?\s*(?:(\d+)m)?\s*"
+                  r"(?:([\d.]+)s)?", low)
+    if m and any(m.groups()):
         secs = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60
-                + float(m.group(3)))
-    else:
-        m = re.search(r"try again in (\d+)m", low)
-        if m:
-            secs = int(m.group(1)) * 60
+                + float(m.group(3) or 0))
     return kind, secs
 def _gemini_env_chat(messages, max_tokens):
     """Gemini rung when GEMINI_API_KEY/GOOGLE_API_KEY is configured on
@@ -1627,6 +1626,12 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
                             if secs and secs <= 20 and shrink == 0:
                                 _time.sleep(secs + 0.5)
                                 continue
+                        # TPM/other 429: halving max_tokens can fit
+                        # the same model's window; walking to the
+                        # next model at the same size just repeats it.
+                        if kind != "tpd" and shrink == 0 and mt > 700:
+                            mt = max(700, mt // 2)
+                            continue
                         break
                     if e.code in (400, 404, 422):
                         attempts.append(f"{model} (HTTP {e.code})")
@@ -6599,6 +6604,12 @@ def classify_door(msg):
     add("money", r"money desk|\bbudget\b|save up|save \d|savings|"
                  r"money plan|₦|naira|afford", 3)
     add("money", r"\bsaving\b|\bspend\b|cheaper|cost", 1)
+    # Named money deliverable beats a health noun/verb around it:
+    # "save money for the gym" / "study my budget" are money, while
+    # "health plan to save money" stays health.
+    add("money", r"^\s*(please\s+)?(save|budget|plan|track|study|"
+                 r"review|fix)\b[^.]{0,30}\b(money|budget)\b|"
+                 r"^\s*(money|budget)\b[^.]{0,20}\b(for|plan|to)\b", 4)
     add("research", r"research desk|\bresearch\b|investigate|"
                     r"deep dive|what is the evidence", 3)
     add("life", r"\btidy\b|organise|organize|"
