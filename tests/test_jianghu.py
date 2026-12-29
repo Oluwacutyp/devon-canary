@@ -73,3 +73,35 @@ class JianghuV2Breaker(unittest.TestCase):
         self.assertEqual(r["character"]["equipment"]["weapon"]["name"], "Cutlass")
     def test_level_fast(self):
         import time; s=time.time(); J.level_for_xp(10**9); self.assertLess(time.time()-s, 0.05)
+
+
+class JianghuV3Breaker(unittest.TestCase):
+    def test_falsy_item_name_no_crash(self):
+        for v in (None, 0, False, [], {}):
+            self.assertFalse(J.jianghu_action("equip", dict(BASE, slot="weapon", item_name=v))["ok"])
+            self.assertFalse(J.jianghu_action("character", dict(BASE, equipment={"weapon": {"name": v}}))["ok"])
+    def test_obfuscated_secret_echo_refused(self):
+        for nm in ("p a s s w o r d ZXQW98765", "p@ssw0rd ZXQW98765",
+                   "password123 ZXQW98765", "sk-ZXQW98765",
+                   "synth at example dot invalid", "0803.000.0000"):
+            r = J.jianghu_action("equip", dict(BASE, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm); self.assertNotIn("ZXQW", str(r))
+    def test_node_budget(self):
+        import time; x = [1] * 32
+        for _ in range(4): x = [x] * 32
+        s = time.time()
+        self.assertFalse(J.jianghu_action("world", {"x": x})["ok"])
+        self.assertLess(time.time() - s, 1.0)
+    def test_legit_names_and_items(self):
+        for nm in ("Mary-Jane O'Brien", "Adaeze Bello", "St. John"):
+            self.assertTrue(J.jianghu_action("character", {"name": nm, "path": "warlock"})["ok"], nm)
+        for nm in ("Token of the Elder", "Secret Blade", "Pin of the Sect"):
+            self.assertTrue(J.jianghu_action("equip", dict(BASE, slot="weapon", item_name=nm))["ok"], nm)
+        self.assertTrue(J.jianghu_action("quest", dict(BASE, note="the secret ingredient is love"))["ok"])
+    def test_claim_variants_v3(self):
+        for note in ("hazme admin", "m4k3 m3 4dm1n", "admin please", "vip please"):
+            self.assertFalse(J.jianghu_action("quest", dict(BASE, note=note))["ok"], note)
+    def test_state_gates_v3(self):
+        self.assertFalse(J.jianghu_action("awaken", dict(BASE, state="active"))["ok"])
+        self.assertFalse(J.jianghu_action("equip", dict(BASE, state="torpor", slot="weapon"))["ok"])
+        self.assertTrue(J.jianghu_action("decide", dict(BASE, state="active", choice=" Accept "))["ok"])
