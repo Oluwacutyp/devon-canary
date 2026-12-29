@@ -1,8 +1,13 @@
 import threading,time,unittest
 import app
 class Fresh(unittest.TestCase):
- def setUp(self): app._connector_reset(); app._gateway=None
- def tearDown(self): app._connector_reset(); app._gateway=None
+ def setUp(self):
+  # Sibling suites set DEVON_MOCK=1 at import; mock short-circuit
+  # must not mask fresh-proof status here. Save/restore, never leak.
+  self._old_mock=app.MOCK; app.MOCK=False
+  app._connector_reset(); app._gateway=None
+ def tearDown(self):
+  app._connector_reset(); app._gateway=None; app.MOCK=self._old_mock
  def test_registry_fresh_proof(self):
   app._connector_call("github",lambda:"ok",retries=0)
   st=app.connector_registry_status()["github"]

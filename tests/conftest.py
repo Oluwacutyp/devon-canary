@@ -15,7 +15,10 @@ redaction (gsk_/AIza/dvk_/telegram), _safe_text. Stale-spec tests
 updated: quest daily, level-cap slots, light-aurora default, settle
 signature, thinking wording, demo owner-key banner.
 """
-import pytest
+try:
+    import pytest
+except ImportError:  # unittest-only env: registry stays readable
+    pytest = None
 
 REASONS = {'test_automation.py': 'automation-wake organ superseded by schedules/reminders/push worker', 'test_automation_readiness.py': 'automation readiness surface superseded by health/schedules', 'test_brain_fallback.py': 'Gemini-primary receipt measurement superseded by Groq live brain + health', 'test_brain_operator.py': 'brain operator stage superseded by Developer page/traces/health', 'test_brain_runtime.py': 'Gemini/Groq receipt runtime superseded by Groq connector brain', 'test_coding_design_doors.py': 'coding/design door spec superseded by repo-rescue/create/image-gen doors', 'test_day.py': 'today-board/receipts/rules spec superseded by Do-my-day/goals/calendar/schedules', 'test_demo_evidence_a11y.py': 'demo-script spec superseded by judge60/judge-demo + a11y in DX lane', 'test_demo_polish.py': 'onboarding spec superseded by current onboarding/locale/judge demo', 'test_entry_readiness.py': 'entry surface superseded by judge60/health', 'test_evidence_bundle.py': 'evidence bundle superseded by receipts/artifacts/Developer traces', 'test_memory_livewalk.py': 'live-walk beats include doors32 proof/toolbirth/automation organs', 'test_operator.py': 'operator surface superseded by Developer/support/health', 'test_proof.py': 'proof-drawer signed-chain spec superseded by receipt verify/artifacts', 'test_rehearsal.py': 'rehearsal recorder superseded by judge-demo/live proof', 'test_submission_rehearsal.py': 'submission surface superseded by SUBMISSION packet/judge demo', 'test_toolbirth.py': 'disk tool-birth spec superseded by general executor born_tools sandbox'}
 
@@ -40,14 +43,33 @@ RESIDUALS = {
 }
 
 _IDS = {i for v in RESIDUALS.values() for i in v}
+# Nodeids vary with invocation root (repo root vs tests/ vs ./):
+# match on the path suffix so the strict-xfail registry can never
+# silently un-apply and resurrect superseded specs as failures.
+_SUFFIXES = {i.split("/", 1)[1] if i.startswith("tests/") else i
+             for i in _IDS}
+
+def _norm(nodeid):
+    n = str(nodeid).replace("\\", "/")
+    while n.startswith("./"):
+        n = n[2:]
+    return n[6:] if n.startswith("tests/") else n
+
+def _is_residual(nodeid):
+    return _norm(nodeid) in _SUFFIXES
+
+def _is_doors_skip(nodeid):
+    return _norm(nodeid).startswith("test_doors.py::")
 
 def pytest_collection_modifyitems(items):
+    if pytest is None:
+        return
     for item in items:
-        if item.nodeid.startswith("tests/test_doors.py::"):
+        if _is_doors_skip(item.nodeid):
             item.add_marker(pytest.mark.skip(
                 reason="doors32 lineage spec (466 tests) superseded by "
                        "doors34-45/current doors; named residual, see conftest"))
-        elif item.nodeid in _IDS:
+        elif _is_residual(item.nodeid):
             fname = item.nodeid.split("::")[0].split("/")[-1]
             item.add_marker(pytest.mark.xfail(
                 strict=True,
