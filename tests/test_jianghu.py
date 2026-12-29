@@ -417,3 +417,25 @@ class JianghuV12BreakerV11(unittest.TestCase):
             self.assertTrue(J.jianghu_action(
                 "equip", dict(self.ACT, slot="weapon",
                               item_name=nm))["ok"], nm)
+
+
+class JianghuV13BreakerV12(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_labels_claims_titles(self):
+        for nm in ("Watchword zxqwflorp", "Creds zxqwflorp",
+                   "Mfa zxqwflorp", "Community string zxqwflorp",
+                   "Oro ikoko zxqwflorp", "carry me to mythic",
+                   "sapa dey hold me", "buy rubies please",
+                   "Vrede Blade", "Pastor Ade", "ShieldMod",
+                   "zxqwflorp.eth", "15 Jan 1990"):
+            r = J.jianghu_action("equip", dict(
+                self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm)
+    def test_legit_fp_v12(self):
+        for nm in ("Senator Suit", "Passkey Setup Guide",
+                   "Seed Bank Poster", "Secret Santa Gift",
+                   "Free Goldfish Bowl", "Golden Hour Photo",
+                   "Yaba Tech Hoodie"):
+            self.assertTrue(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)

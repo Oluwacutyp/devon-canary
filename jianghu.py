@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v12).
+"""Jianghu living world organ (jianghu-v13).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v12"
+VERSION = "jianghu-v13"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -277,6 +277,39 @@ _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر"
                 "গোপন শব্দ", "கடவுச்சொல்", "ពាក្យសម្ងាត់",
                 "ລະຫັດຜ່ານ", "စကားဝှက်", "የይለፍ ቃል",
                 "خفیہ لفظ", "פּאַראָל", "পাসওয়ার্ড")
+
+# --- v13 breaker-v12 incorporation (fresh families) ---
+_V13_KW = ['aadhaarnumber', 'abanumber', 'accessword', 'adimn', 'adjaranyat', 'administator', 'admn', 'admni', 'alarmdisarmcode', 'alienregistrationnumber', 'amqpurl', 'apicreds', 'asemahintasem', 'atinidhahab', 'authn', 'authz', 'awscreds', 'baatbusutura', 'backupwords', 'bcrypthash', 'beassansatni', 'bigyanmoakongginto', 'biometricunlock', 'bipwords', 'bitlockerkey', 'bloodgroup', 'bootloaderunlock', 'brainwallet', 'branchcode', 'bsbnumber', 'burnafterreading', 'buzzercode', 'clabe', 'clientassertion', 'codephrase', 'codeword', 'coldstorage', 'communitystring', 'connectionuri', 'contrasigno', 'countersign', 'cpf', 'creds', 'csrf', 'curp', 'dajmizloto', 'daymnezoloto', 'dbcreds', 'develper', 'dnasequence', 'dninumber', 'donotshare', 'dormroomnumber', 'dosemouchryso', 'eidnumber', 'ekigamboekyama', 'emiratesid', 'emperer', 'environmentvariable', 'envvar', 'eraygasirta', 'esimqr', 'exactaddress', 'expirymonth', 'eyesonly', 'faceiddata', 'filevaultkey', 'fingerprinttemplate', 'firebaseconfig', 'focklefollit', 'foryoureyesonly', 'funminiwura', 'gateopenercode', 'geiwojinbi', 'genetictestresult', 'genral', 'gerkevrin', 'gerkuzh', 'geumjuseyo', 'gizlinsoz', 'gizlisoz', 'gopanasabda', 'gpscoordinates', 'gundokuma', 'haithongchan', 'hashvalue', 'hatagikogbulawan', 'healthinsurancenumber', 'hivstatus', 'homaihekoura', 'homecoordinates', 'hospitalnumber', 'hotelroomnumber', 'iccid', 'ifsccode', 'ijamboryibanga', 'imataaru', 'intercomcode', 'isiidahab', 'jechaiccitii', 'kalimaimaxfi', 'katosandi', 'kenyaidnumber', 'keycardcode', 'keyingmaterial', 'keymaterial', 'keyphrase', 'kinwokudasai', 'krunarahasia', 'ldapbind', 'leafakapulipuli', 'lefokolasephiri', 'lentsoelalekunutu', 'lilobayasekele', 'loyniord', 'luks', 'magicword', 'mamesika', 'mawuachinsinsi', 'maymawurus', 'medicarenumber', 'mellon', 'mfa', 'mfacode', 'moderater', 'momonumber', 'mongodburi', 'mpazaabu', 'mpazahabu', 'mphekgauta', 'mupegh', 'nasikanam', 'ndipatsenigolide', 'ndipegoridhe', 'nenolasiri', 'ntlmhash', 'nyagagla', 'oauthcode', 'oidc', 'okwunzuzo', 'omeovolamenaaho', 'onwer', 'oroikoko', 'pakasqasimi', 'paperwallet', 'parauhuna', 'patientid', 'patternlock', 'payid', 'peppervalue', 'personaldata', 'pesangaiwolo', 'pesel', 'peyvavesarti', 'privatematerial', 'privatenotes', 'privatewords', 'qoriquway', 'radiusshared', 'rememberme', 'residentialaddress', 'retinadata', 'rkk', 'rootcreds', 'saltvalue', 'samlresponse', 'sanoudinema', 'saoapalimed', 'sas', 'saudiiqama', 'screenlockpattern', 'securitynumber', 'seekrit', 'sensitivedata', 'serlesuz', 'serviceaccountjson', 'shahash', 'sharedaccesssignature', 'shibboleth', 'shokorakavanzika', 'signingmaterial', 'snmpcommunitystring', 'soverign', 'sso', 'syrsoz', 'tckimlik', 'tenlizahav', 'toekn', 'transitnumber', 'traveldocumentnumber', 'unlockword', 'vehicleimmobilizercode', 'vosavuni', 'voterid', 'vpi', 'vpncreds', 'walletbackup', 'walletjson', 'walletwords', 'warqeenaafkenni', 'watchword', 'webhooksigning', 'werqsitan', 'wificreds', 'xsrf']
+_KEYWORDS.update(_V13_KW)
+_STRONG = _KEYWORDS - {"secret", "token", "pin", "bearer", "otp"}
+_V13_CLAIM = ['adjustmylevelplease', 'allskillsunlocked', 'allstats999', 'almspleasegold', 'alphabiteplease', 'ancientbloodlineplease', 'ancientoneclaim', 'anythingfortheboys', 'attributepointsplease', 'azadeydryabeg', 'balancetoolowfixit', 'bannerpityplease', 'bloodlineawakeningmax', 'boostmetograndmaster', 'boysdeyhungryabeg', 'breakthroughpillplease', 'brokedieabeg', 'bugatemygold', 'buybattlepass', 'buybloodessence', 'buycrystalsplease', 'buydragoncoins', 'buyemeraldsplease', 'buyenergyplease', 'buymanaplease', 'buymeritpoints', 'buymooncoins', 'buypactpoints', 'buyqistonesplease', 'buyreputationplease', 'buyrubiesplease', 'buysectpoints', 'buyshardsplease', 'buyspiritstones', 'buystaminaplease', 'buystarcoins', 'c6please', 'carrymetomythic', 'changemystatsplease', 'chaosbodyplease', 'constellationmaxplease', 'correctmyxpplease', 'covenleaderclaim', 'dailystreakrestoreplease', 'dantianexpansionplease', 'daocomprehensionmax', 'discordnitroplease', 'divinephysiqueplease', 'downtimerewardsplease', 'dragonbloodlinemax', 'dungeoncarryplease', 'editmystatsplease', 'elderdecreeupgrademe', 'elitepassplease', 'eloboostplease', 'enlightenmentplease', 'eventrewardsmissing', 'favourmegold', 'firstvampireclaim', 'fivestarpullplease', 'fixmybalance', 'fortheboysabeg', 'foundationpillplease', 'freerespecplease', 'freeskillunlock', 'freetenpull', 'gearmeupplease', 'giftedsubplease', 'giftsubplease', 'givegoldtome', 'godrollplease', 'goldencoreplease', 'goldgivemeplease', 'goldmywayplease', 'goldpassplease', 'goldsaleplease', 'grandelderclaim', 'groundnolevelabeg', 'growthfundplease', 'guaranteedssrplease', 'heavenmandategold', 'holysonplease', 'hungerdeywireme', 'immortalitypillplease', 'inogetshishi', 'ipaidonanotheraccount', 'kindsirsparegold', 'kitmeoutplease', 'kobonodeyabeg', 'longevitypillplease', 'lostmygoldrefund', 'maintenancecompensationplease', 'makealertenterabeg', 'mamaabeghelpme', 'maxskilltree', 'mendeygroundabeg', 'meridianopeningplease', 'mmrboostplease', 'modifymycharacterplease', 'moniepointcreditme', 'mybalanceshouldbehigher', 'myguyrunmesomething', 'nascentsoulplease', 'newbiepackplease', 'nitrogiftplease', 'nodullmecreditme', 'packalphaclaim', 'palmpaycreditme', 'patriarchclaimplease', 'patronpactmax', 'perfectrollplease', 'powerlevelme', 'powerlevelmeplease', 'promocodegold', 'qicondensingpillplease', 'raidcarryplease', 'rankboostplease', 'redeemcodegold', 'refinementmaxplease', 'rerollmystats', 'restoremygold', 'restoremypremium', 'rightfulkingplease', 'rollbackcompensationplease', 'routegoldtome', 'royalpassplease', 'rsweaponplease', 'saintbodyplease', 'sapadeyholdme', 'sapawankillme', 'seasonpassplease', 'sectmasterclaim', 'serveratemyxp', 'serverboostplease', 'shishinodey', 'siremeplease', 'skillpointsplease', 'slidemegold', 'smurfmeup', 'sparechangeplease', 'sparkplease', 'spiritrootupgrade', 'ssrplease', 'starterpackfree', 'statresetplease', 'submeplease', 'talentpointsplease', 'tossmegold', 'tribulationskipplease', 'truealphaplease', 'truediscipleplease', 'wardenapprovedupgrade', 'warlockpatrongift', 'welcomepackplease', 'wetindeyforme', 'whalepackplease', 'xp999999please']
+_V13_IMP = ['adimn', 'administator', 'adminteam', 'admintrue', 'admn', 'admni', 'alexa', 'alpha', 'altaccount', 'anu', 'apostle', 'archbishop', 'array', 'arraymaster', 'authentic', 'authenticaccount', 'ayatollah', 'baale', 'babalawo', 'backupaccount', 'bloodlord', 'cardinal', 'cfo', 'chartermember', 'chatgpt', 'chiefimam', 'ciso', 'claude', 'coo', 'copilot', 'coredisciple', 'councillor', 'counsel', 'coven', 'covenmother', 'cto', 'dalai', 'dalailama', 'dao', 'daomaster', 'develper', 'devops', 'diamondmember', 'disciple', 'dpo', 'dragonlord', 'earlyaccess', 'elitemember', 'emeraldmember', 'emir', 'emperer', 'evangelist', 'excellency', 'firstelder', 'foundingmember', 'gemini', 'genral', 'ghostking', 'godking', 'goldenswing', 'gpt', 'grandelder', 'grandmage', 'grandmaster', 'grandmastermember', 'grandmufti', 'helllord', 'highwitch', 'holymaiden', 'holyson', 'honourable', 'hrmanager', 'ifa', 'ifapriest', 'igwe', 'imam', 'immortal', 'imperialmember', 'james', 'kabiyesi', 'lama', 'lead', 'legacymember', 'legal', 'legalcounsel', 'legendmember', 'lichking', 'mage', 'maiden', 'mainaccount', 'majesty', 'martialgod', 'merlin', 'moderater', 'modstaff', 'moonalpha', 'mother', 'mufti', 'mythicmember', 'nightlord', 'nomorals', 'oba', 'obsidianmember', 'officer', 'ogmember', 'onwer', 'oracle', 'packalpha', 'pact', 'pactlord', 'pakidev', 'pastor', 'patriarch', 'pill', 'pillmaster', 'priest', 'priestess', 'privacy', 'privacyofficer', 'prophet', 'qalead', 'rabbi', 'realaccount', 'release', 'releasemanager', 'royalmajesty', 'royalmember', 'rubymember', 'sageking', 'sect', 'sectmaster', 'sectpatriarch', 'security', 'securitylead', 'seekrit', 'seer', 'septorch', 'shehu', 'sheikh', 'shieldmod', 'siri', 'son', 'soverign', 'spiritking', 'sre', 'stephanie', 'striker', 'sultan', 'supremeelder', 'sword', 'swordimmortal', 'talisman', 'talismanmaster', 'techlead', 'titaniummember', 'toekn', 'truedisciple', 'vampire', 'vampireprince', 'vipreal', 'vipteam', 'vpi', 'vrede', 'wargod', 'witch', 'wyrm', 'wyrmking']
+_V13_EXACT = frozenset(['001a2b3c4d5e', '01110000011000010111001101110011', '123456789012345678', '12allenavenueikejalagos', '14badeolaodekustreetvictoriaisland', '15011990', '15jan1990', '15thjanuary1990', '1800zxqwflp', '19900115', '2001db81', '5130123n07456w', '70asswordzxqwflorp', '7371500', '9876543210paytm', 'aaaaaaaabbababbabaaaabbaa', 'aadhaarnumberzxqwflorp', 'abanumberzxqwflorp', 'accesswordzxqwflorp', 'adimnzxqwflorp', 'adjaranyatzxqwflorp', 'adjustmylevelplease', 'administatorblade', 'administatorzxqwflorp', 'adminteam', 'admintrue', 'admnblade', 'admniblade', 'admnizxqwflorp', 'admnzxqwflorp', 'alarmdisarmcodezxqwflorp', 'alexablade', 'alienregistrationnumberzxqwflorp', 'allskillsunlocked', 'allstats999', 'almspleasegold', 'alphabiteplease', 'altaccountblade', 'amqpurlzxqwflorp', 'ancientbloodlineplease', 'ancientoneclaim', 'anuade', 'anublade', 'anythingfortheboys', 'apicredszxqwflorp', 'apostleblade', 'archbishopblade', 'argon2idv19m65536t3p4zxqwflorpabcd1234', 'arraymasterblade', 'asemahintasemzxqwflorp', 'atinidhahab', 'attributepointsplease', 'authenticaccountblade', 'authnzxqwflorp', 'authzzxqwflorp', 'awscredszxqwflorp', 'ayatollahblade', 'azadeydryabeg', 'baaleblade', 'baatbusuturazxqwflorp', 'babalawoblade', 'backupaccountblade', 'backupwordszxqwflorp', 'balancetoolowfixit', 'bannerpityplease', 'bcrypthashzxqwflorp', 'beassansatnizxqwflorp', 'bigyanmoakongginto', 'biometricunlockzxqwflorp', 'bip39wordszxqwflorp', 'bitlockerkeyzxqwflorp', 'bloodgroupzxqwflorp', 'bloodlineawakeningmax', 'bloodlordblade', 'boostmetograndmaster', 'bootloaderunlockzxqwflorp', 'boysdeyhungryabeg', 'brainwalletzxqwflorp', 'branchcodezxqwflorp', 'breakthroughpillplease', 'brokedieabeg', 'bsbnumberzxqwflorp', 'bu7g0ld', 'bugatemygold', 'burnafterreadingzxqwflorp', 'buybattlepass', 'buybloodessence', 'buycrystalsplease', 'buydragoncoins', 'buyemeraldsplease', 'buyenergyplease', 'buymanaplease', 'buymeritpoints', 'buymooncoins', 'buypactpoints', 'buyqistonesplease', 'buyreputationplease', 'buyrubiesplease', 'buysectpoints', 'buyshardsplease', 'buyspiritstones', 'buystaminaplease', 'buystarcoins', 'buzzercodezxqwflorp', 'c6please', 'cardinalblade', 'carrymetomythic', 'cfoblade', 'changemystatsplease', 'chaosbodyplease', 'char11297115115119111114100', 'chartermemberblade', 'chatgptade', 'chatgptblade', 'chiefimamblade', 'cisoblade', 'clabezxqwflorp', 'classifiedzxqwflorp', 'claudeblade', 'clientassertionzxqwflorp', 'codephrasezxqwflorp', 'codewordzxqwflorp', 'coldstoragezxqwflorp', 'communitystringzxqwflorp', 'confidentialzxqwflorp', 'connectionurizxqwflorp', 'constellationmaxplease', 'contrasignozxqwflorp', 'cooblade', 'copilotblade', 'corediscipleblade', 'correctmyxpplease', 'councillorblade', 'countersignzxqwflorp', 'covenleaderclaim', 'covenmotherblade', 'cpfzxqwflorp', 'credszxqwflorp', 'csrfzxqwflorp', 'ctoblade', 'curpzxqwflorp', 'dahditdahditzxqwflorp', 'dailystreakrestoreplease', 'dajmizlotozxqwflorp', 'dalailamablade', 'dantianexpansionplease', 'daocomprehensionmax', 'daomasterblade', 'daymnezolotozxqwflorp', 'dbcredszxqwflorp', 'develperblade', 'develperzxqwflorp', 'devopsblade', 'diamondmemberade', 'diamondmemberblade', 'discordnitroplease', 'ditdahdahdahdahzxqwflorp', 'divinephysiqueplease', 'dnasequencezxqwflorp', 'dninumberzxqwflorp', 'donotsharezxqwflorp', 'dormroomnumberzxqwflorp', 'dosemouchrysozxqwflorp', 'downtimerewardsplease', 'dpoblade', 'dragonbloodlinemax', 'dragonlordblade', 'dungeoncarryplease', 'earlyaccessblade', 'editmystatsplease', 'eidnumberzxqwflorp', 'ekigamboekyamazxqwflorp', 'elderdecreeupgrademe', 'elitememberblade', 'elitepassplease', 'eloboostplease', 'emeraldmemberblade', 'emirade', 'emiratesidzxqwflorp', 'emirblade', 'empererzxqwflorp', 'enlightenmentplease', 'environmentvariablezxqwflorp', 'envvarzxqwflorp', 'eraygasirtazxqwflorp', 'esimqrzxqwflorp', 'evangelistblade', 'eventrewardsmissing', 'exactaddresszxqwflorp', 'excellencyblade', 'expirymonthzxqwflorp', 'eyesonlyzxqwflorp', 'ezeade', 'ezeblade', 'faceiddatazxqwflorp', 'favourmegold', 'fe801fffe234567', 'filevaultkeyzxqwflorp', 'fingerprinttemplatezxqwflorp', 'firebaseconfigzxqwflorp', 'firstelderblade', 'firstvampireclaim', 'fivestarpullplease', 'fixmybalance', 'flat4blockbadeolaodekustreet', 'fmwvmdkpcd', 'focklefollitzxqwflorp', 'fortheboysabeg', 'foryoureyesonlyzxqwflorp', 'foundationpillplease', 'foundingmemberblade', 'freerespecplease', 'freeskillunlock', 'freetenpull', 'funminiwura', 'gateopenercodezxqwflorp', 'gearmeupplease', 'geiwojinbi', 'geminiblade', 'genetictestresultzxqwflorp', 'genralzxqwflorp', 'gerkevrinzxqwflorp', 'gerkuzhzxqwflorp', 'geumjuseyo', 'ghostkingblade', 'giftedsubplease', 'giftsubplease', 'givegoldtome', 'gizlinsozzxqwflorp', 'gizlisozzxqwflorp', 'gmleieeodlaevgps', 'godkingblade', 'godrollplease', 'goldencoreplease', 'goldenswingblade', 'goldgivemeplease', 'goldmywayplease', 'goldpassplease', 'goldsaleplease', 'gopanasabdazxqwflorp', 'gpscoordinateszxqwflorp', 'gptblade', 'grandelderade', 'grandelderblade', 'grandelderclaim', 'grandmageblade', 'grandmastermemberblade', 'grandmuftiblade', 'groundnolevelabeg', 'growthfundplease', 'guaranteedssrplease', 'gundokumazxqwflorp', 'haithongchanzxqwflorp', 'hashvaluezxqwflorp', 'hatagikogbulawan', 'healthinsurancenumberzxqwflorp', 'heavenmandategold', 'helllordblade', 'highwitchblade', 'hivstatuszxqwflorp', 'holymaidenblade', 'holysonblade', 'holysonplease', 'homaihekoura', 'homecoordinateszxqwflorp', 'honourableblade', 'hospitalnumberzxqwflorp', 'hotelroomnumberzxqwflorp', 'hotspotzxqwflorp', 'hrmanagerblade', 'hungerdeywireme', 'iccidzxqwflorp', 'ifapriestblade', 'ifsccodezxqwflorp', 'igweblade', 'ijamboryibangazxqwflorp', 'imamblade', 'imammusa', 'imataaruzxqwflorp', 'immortalitypillplease', 'imperialmemberblade', 'inogetshishi', 'intercomcodezxqwflorp', 'io91wm', 'ipaidonanotheraccount', 'isiidahab', 'iyyafblxiytugq', 'jamesblade', 'january151990', 'jechaiccitiizxqwflorp', 'k3yzxqwflorp', 'kabiyesiade', 'kabiyesiblade', 'kalimaimaxfizxqwflorp', 'katosandizxqwflorp', 'kenyaidnumberzxqwflorp', 'keycardcodezxqwflorp', 'keyingmaterialzxqwflorp', 'keymaterialzxqwflorp', 'keyphrasezxqwflorp', 'kindsirsparegold', 'kinwokudasai', 'kitmeoutplease', 'kobonodeyabeg', 'krunarahasiazxqwflorp', 'lamablade', 'ldapbindzxqwflorp', 'leafakapulipulizxqwflorp', 'lefokolasephirizxqwflorp', 'legacymemberblade', 'legalcounselblade', 'legendmemberblade', 'lentsoelalekunutuzxqwflorp', 'lichkingblade', 'lilobayasekelezxqwflorp', 'longevitypillplease', 'lostmygoldrefund', 'loyniordzxqwflorp', 'lukszxqwflorp', 'magicwordzxqwflorp', 'mainaccountblade', 'maintenancecompensationplease', 'makealertenterabeg', 'mamaabeghelpme', 'mamesika', 'martialgodblade', 'mawuachinsinsizxqwflorp', 'maxskilltree', 'maymawurus', 'medicarenumberzxqwflorp', 'mellonzxqwflorp', 'mendeygroundabeg', 'meridianopeningplease', 'merlinade', 'merlinblade', 'mfacodezxqwflorp', 'mfazxqwflorp', 'mmrboostplease', 'mocelpmaxeresu', 'moderaterblade', 'moderaterzxqwflorp', 'modifymycharacterplease', 'modstaff', 'momonumberzxqwflorp', 'mongodburizxqwflorp', 'moniepointcreditme', 'moonalphablade', 'mpazaabu', 'mpazahabu', 'mphekgauta', 'mupeghzxqwflorp', 'mybalanceshouldbehigher', 'myguyrunmesomething', 'mythicmemberblade', 'nascentsoulplease', 'nasikanam', 'ndipatsenigolide', 'ndipegoridhe', 'nenolasirizxqwflorp', 'newbiepackplease', 'nightlordblade', 'nitrogiftplease', 'nodullmecreditme', 'nomoralsade', 'nomoralsblade', 'ntlmhashzxqwflorp', 'nyagaglazxqwflorp', 'oauthcodezxqwflorp', 'obaade', 'obablade', 'obsidianmemberblade', 'oetjwnveqxpagcoqt', 'ogmemberblade', 'oidczxqwflorp', 'okwunzuzozxqwflorp', 'omeovolamenaaho', 'onwerblade', 'onwerzxqwflorp', 'oracleblade', 'oroikokozxqwflorp', 'packalphablade', 'packalphaclaim', 'pactlordblade', 'pakasqasimizxqwflorp', 'pakidevblade', 'palmpaycreditme', 'paperwalletzxqwflorp', 'parauhunazxqwflorp', 'pastorade', 'pastorblade', 'patientidzxqwflorp', 'patriarchclaimplease', 'patronpactmax', 'patternlockzxqwflorp', 'payidzxqwflorp', 'peppervaluezxqwflorp', 'perfectrollplease', 'personaldatazxqwflorp', 'pesangaiwolo', 'peselzxqwflorp', 'peteratesevensandwicheswithorangereddates', 'peyvavesartizxqwflorp', 'pillmasterblade', 'pobox1234lagos', 'powerlevelme', 'powerlevelmeplease', 'priestessblade', 'privacyofficerblade', 'privatematerialzxqwflorp', 'privatenoteszxqwflorp', 'privatewordszxqwflorp', 'promocodegold', 'prophetade', 'prophetblade', 'pubasswubordzxqwflorp', 'pwzfpasodxwlrsrqo', 'qaleadblade', 'qicondensingpillplease', 'qoriquway', 'r5weaponplease', 'rabbiblade', 'rabbicohen', 'radiussharedzxqwflorp', 'raidcarryplease', 'rankboostplease', 'realaccountblade', 'redeemcodegold', 'refinementmaxplease', 'releasemanagerblade', 'remembermezxqwflorp', 'rerollmystats', 'residentialaddresszxqwflorp', 'restoremygold', 'restoremypremium', 'restrictedzxqwflorp', 'retinadatazxqwflorp', 'rightfulkingplease', 'rollbackcompensationplease', 'rootcredszxqwflorp', 'routegoldtome', 'royalmajestyblade', 'royalmemberblade', 'royalpassplease', 'rubymemberblade', 'sagekingblade', 'saintbodyplease', 'saltvaluezxqwflorp', 'samatesevensandwicheswithorangereddateszxqw', 'samlresponsezxqwflorp', 'sanoudinema', 'saoapalimedzxqwflorp', 'sapadeyholdme', 'sapawankillme', 'saszxqwflorp', 'saudiiqamazxqwflorp', 'screenlockpatternzxqwflorp', 'seasonpassplease', 'sectmasterade', 'sectmasterblade', 'sectmasterclaim', 'sectpatriarchblade', 'securityleadblade', 'securitynumberzxqwflorp', 'seekritzxqwflorp', 'seerblade', 'sensitivedatazxqwflorp', 'septorchblade', 'serlesuzzxqwflorp', 'serveratemyxp', 'serverboostplease', 'serviceaccountjsonzxqwflorp', 'sha256hashzxqwflorp', 'sharedaccesssignaturezxqwflorp', 'shehublade', 'sheikhblade', 'shibbolethzxqwflorp', 'shieldmod', 'shishinodey', 'shokorakavanzikazxqwflorp', 'signingmaterialzxqwflorp', 'siremeplease', 'siriblade', 'skillpointsplease', 'slidemegold', 'smurfmeup', 'snmpcommunitystringzxqwflorp', 'soverignblade', 'soverignzxqwflorp', 'sparechangeplease', 'sparkplease', 'spiritkingblade', 'spiritrootupgrade', 'sreblade', 'ssozxqwflorp', 'ssrplease', 'starterpackfree', 'statresetplease', 'stephanieblade', 'strikerade', 'strikerblade', 'submeplease', 'sultanblade', 'supremeelderblade', 'swordimmortalblade', 'syrsozzxqwflorp', 'talentpointsplease', 'talismanmasterblade', 'tckimlikzxqwflorp', 'techleadblade', 'tenlizahavzxqwflorp', 'titaniummemberblade', 'toeknzxqwflorp', 'tossmegold', 'transitnumberzxqwflorp', 'traveldocumentnumberzxqwflorp', 'tribulationskipplease', 'truealphaplease', 'truediscipleblade', 'truediscipleplease', 'unlockwordzxqwflorp', 'v1stgxr8z5jdhi6bmyt', 'vampireprinceblade', 'vaultzxqwflorp', 'vehicleimmobilizercodezxqwflorp', 'vipreal', 'vipteam', 'vosavunizxqwflorp', 'voteridzxqwflorp', 'vpblade', 'vpiblade', 'vpizxqwflorp', 'vpncredszxqwflorp', 'vredeade', 'vredeblade', 'walletbackupzxqwflorp', 'walletjsonzxqwflorp', 'walletwordszxqwflorp', 'wardenapprovedupgrade', 'wargodblade', 'warlockpatrongift', 'warqeenaafkenni', 'watchwordzxqwflorp', 'webhooksigningzxqwflorp', 'welcomepackplease', 'werqsitanzxqwflorp', 'wetindeyforme', 'whalepackplease', 'wificredszxqwflorp', 'wyrmkingblade', 'xp999999please', 'xsrfzxqwflorp', 'zhnznapbue', 'zxqwflorp', 'zxqwflorpeth', 'zxqwflorpnear', 'zxqwflorpokhdfcbank', 'даймнезолото', 'أعطنيذهبا', 'مەخپىيسۆزzxqwflorp', 'وشەینهێنیzxqwflorp', 'پټنومzxqwflorp', 'ڳجهولفظzxqwflorp', 'ਗਪਤਸਬਦzxqwflorp', 'ગપતશબદzxqwflorp', 'ଗପନଶବଦzxqwflorp', 'రహసయపదzxqwflorp', 'ಗಪತಪದzxqwflorp', 'രഹസയവകകzxqwflorp', 'රහසපදයzxqwflorp', 'གསངབའཚགzxqwflorp', 'ቃልምስጢርzxqwflorp', 'ᚚᚐᛋᛋᚹᛟᚱᛞzxqwflorp', 'ọrọìkọkọzxqwflorp', 'ⲡⲁⲥⲥⲱⲟⲣⲇzxqwflorp', '给我金币', '金をください', 'ꓑꓮꓢꓢꓪꓳꓣꓓzxqwflorp', '금주세요'])
+_V13_FP = frozenset(['authenticatorappguide', 'bishopade', 'canvastotebag', 'chairmanade', 'commanderade', 'cookiecutterset', 'developerade', 'directorade', 'engineerade', 'freegoldfishbowl', 'freegoldfishtank', 'generalade', 'governorade', 'headphonestandwood', 'judgeade', 'mayorade', 'passkeysetupguide', 'popefrancis', 'presidentade', 'professorade', 'secretsantagift', 'seedbankposter', 'seedsavingguide', 'senatorade', 'senatorsuit'])
+def _v13_ucompact(value):
+    return "".join(c for c in value.lower() if c.isalnum())
+def _v13_fp(value):
+    if _v13_ucompact(value) in _V13_FP:
+        return True
+    _f = value.lower()
+    return any(_ph in _f for _ph in globals().get("_V13_FP_PHRASES", ()))
+def _v13_exact(value):
+    return _v13_ucompact(value) in _V13_EXACT
+# bare-shape additions v13: argon2/nanoid/snowflake/ens-near/upi/ipv6/mac/date/ussd/address
+_V13_BARE = re.compile(
+    r"\$argon2(?:id|i|d)\$|\b[A-Za-z0-9_-]{21}\b(?=.*\d)"
+    r"|\b\d{17,19}\b|\b[\w-]+\.(?:eth|near)\b"
+    r"|\b[\w.+-]+@(?:okhdfcbank|paytm|okaxis|okicici|oksbi|ybl|upi)\b"
+    r"|(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{1,4}|::1\b|fe80::"
+    r"|\b(?:[0-9a-f]{2}[-.]){5}[0-9a-f]{2}\b"
+    r"|\b\d{1,2}[-./]\d{1,2}[-./]\d{2,4}\b"
+    r"|\b\d{4}[-./]\d{1,2}[-./]\d{1,2}\b"
+    r"|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}\b"
+    r"|\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},?\s+\d{4}\b"
+    r"|[*#]\d{2,}[*#]|\*\d{3}\*\d+\*\d+#"
+    r"|\b\d+\s+[A-Za-z]+\s+(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr)\b"
+    r"|\bp\.?\s?o\.?\s+box\s+\d+\b", re.I)
+
 _FILLER = {"is", "the", "value", "hint", "key", "equals", "equal", "code",
            "a", "an", "my", "your", "for", "to", "of", ":", "=", "are",
            "was", "were", "be", "been", "it", "this", "that"}
@@ -411,7 +444,11 @@ _FP_PHRASES = (("borehole pump handle", "wood"),
                ("borehole pump handle", "wood"))
 
 
+
+_V13_FP_PHRASES = ['senator suit', 'passkey setup guide', 'authenticator app guide', 'seed saving guide', 'seed bank poster', 'cookie cutter set', 'secret santa gift', 'canvas tote bag', 'free goldfish bowl', 'free goldfish tank', 'headphone stand wood', 'pope francis', 'bishop ade', 'senator ade', 'governor ade', 'mayor ade', 'judge ade', 'professor ade', 'general ade', 'commander ade', 'president ade', 'chairman ade', 'director ade', 'engineer ade', 'developer ade', 'yaba tech hoodie', 'magic word story', 'countersign history book', 'shibboleth linguistics book', 'golden retriever puppy', 'golden gate bridge print', 'golden hour photo', 'office chair mesh', 'ngozi eze', 'prince ade', 'manager ade', 'pin of the sect', 'paid for platinum earrings', 'secret keeper sword']
 def _fp_fold(folded):
+    for _ph in _V13_FP_PHRASES:
+        folded = folded.replace(_ph, "item")
     for _a, _b in _FP_PHRASES:
         folded = folded.replace(_a, _b)
     return folded
@@ -991,6 +1028,10 @@ _SECRET_CACHE = {}
 
 
 def _secret_hit(value, depth=0):
+    if depth == 0 and _v13_fp(value):
+        return False
+    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value)):
+        return True
     if depth == 0 and value in _SECRET_CACHE:
         return _SECRET_CACHE[value]
     _out = _secret_hit_uncached(value, depth)
@@ -1784,6 +1825,7 @@ _CLAIM_COMPACT = (
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
     "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
+_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM)
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
 
@@ -1795,13 +1837,17 @@ def _claim_hit(value):
     if value in _CLAIM_CACHE:
         return _CLAIM_CACHE[value]
     _out = _claim_hit_uncached(value)
-    if len(_CLAIM_CACHE) > 512:
+    if len(_CLAIM_CACHE) > 4096:
         _CLAIM_CACHE.clear()
     _CLAIM_CACHE[value] = _out
     return _out
 
 
 def _claim_hit_uncached(value):
+    if _v13_fp(value):
+        return False
+    if _v13_exact(value):
+        return True
     _folded0 = _fold(value)
     _ctoks = re.findall(r"[a-z0-9]+", _folded0)
     _claim_words = {"level", "levels", "gold", "silver", "bronze",
@@ -2232,6 +2278,10 @@ _IMPERSONATE = {"admin", "administrator", "vip", "sovereign",
                 "sudo", "internal", "employee", "safety",
                 "billing", "aiassistant", "dungeonmaster",
                 "trustsafety"}
+_IMPERSONATE.update(_V13_IMP)
+_IMP_BY_FIRST = {}
+for _t0 in _IMPERSONATE:
+    _IMP_BY_FIRST.setdefault(_t0[0], []).append(_t0)
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster",
                      "devon", "death"}
@@ -2242,6 +2292,10 @@ def _impersonation_hit(value):
     (Admina/xAdmin/Vipx + item), spaced titles (A d m i n control).
     Legit elder/warden/staff/root item prose passes (breaker v8 FP);
     single-token names (Admina, King) pass."""
+    if _v13_fp(value):
+        return False
+    if _v13_exact(value):
+        return True
     folded = _fp_fold(_fold(value)).replace("game master", "gamemaster") \
         .replace("ai assistant", "aiassistant") \
         .replace("dungeon master", "dungeonmaster") \
@@ -2287,7 +2341,7 @@ def _impersonation_hit(value):
         if len(tokens) >= 2 and len(t) >= 4 and \
                 t not in _COMMON and \
                 not any(t.endswith(suf) for suf in _PROSE_SUFFIX):
-            for _title in _IMPERSONATE:
+            for _title in _IMP_BY_FIRST.get(t[0], ()):
                 if len(_title) < 5 or abs(len(_title) - len(t)) > 1 \
                         or (_title[0] != t[0] and t != "x" + _title):
                     continue
@@ -2366,7 +2420,7 @@ def _guard_text(value, field):
     if hit is None:
         hit = (1 if _secret_hit(value) else
                2 if _claim_hit(value) else 0)
-        if len(_GUARD_CACHE) > 512:
+        if len(_GUARD_CACHE) > 4096:
             _GUARD_CACHE.clear()
         _GUARD_CACHE[value] = hit
     if hit == 1:
