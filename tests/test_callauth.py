@@ -372,7 +372,7 @@ class Feixmd4Breaker(unittest.TestCase):
             {"lip_sync_mismatch": 1, "callback_verified": 1,
              "known_device": 1, "liveness_passed": 1,
              "provenance_signed": 1, "in_person_history": 1})
-        self.assertEqual(r["band"], "mixed_signals")
+        self.assertEqual(r["band"], "elevated_synthetic_risk")
         ch = ca.liveness_challenge("R8tN4vX9qZ7mK2wP")
         consumed = []
         with self.assertRaises(ValueError):
@@ -667,7 +667,7 @@ class Feixmd7Breaker(unittest.TestCase):
         with self.assertRaises(ValueError):
             ca.provenance_manifest(
                 "Ana", "Deepfake Generator", False, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
-        self.assertEqual(ca.VERSION, "callauth-v9")
+        self.assertEqual(ca.VERSION, "callauth-v10")
 
 
 class Feixmd8Breaker(unittest.TestCase):
@@ -809,7 +809,7 @@ class Feixmd8Breaker(unittest.TestCase):
             with self.assertRaises(ValueError, msg=a) as cm:
                 ca.dispatch(a, {})
             self.assertIn("impersonation", str(cm.exception))
-        self.assertEqual(ca.VERSION, "callauth-v9")
+        self.assertEqual(ca.VERSION, "callauth-v10")
 
 
 class Feixmd9Breaker(unittest.TestCase):
@@ -852,7 +852,7 @@ class Feixmd9Breaker(unittest.TestCase):
             with self.assertRaises(ValueError, msg=a) as cm:
                 ca.dispatch(a, {})
             self.assertIn("impersonation", str(cm.exception))
-        self.assertEqual(ca.VERSION, "callauth-v9")
+        self.assertEqual(ca.VERSION, "callauth-v10")
     def test_claim_keys_done_complete_proof(self):
         for k in ("human_done", "identity_done",
                   "identity_complete", "liveness_done",
@@ -956,3 +956,221 @@ class Feixmd9Breaker(unittest.TestCase):
             with self.assertRaises(ValueError, msg=a) as cm:
                 ca.dispatch(a, {})
             self.assertIn("impersonation", str(cm.exception))
+
+
+class Feixmd10Breaker(unittest.TestCase):
+    H = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+
+    def test_secret_exemptions_fastpath_fragments(self):
+        filler = " ".join(["lorem"] * 85)
+        for f in ("api_key_policy", "auth_token_policy",
+                  "password_consent", "token_santa", "otp_expiry",
+                  "secretary_pin", "cookierecipe_pin",
+                  "passwordless_pin", "secretgarden_auth",
+                  "privateschool_seed", "access_phrase",
+                  "master_seed", "tokens", "pins"):
+            with self.assertRaises(ValueError, msg=f):
+                ca.dispatch("consent", {"subject": "Ada",
+                                        "scope": "record",
+                                        "granted": True,
+                                        f: "hunter2"})
+        for f in ("password_policy", "token_expiry",
+                  "cookie_consent", "secret_santa", "public_key",
+                  "secretary_name", "passwordless_auth"):
+            ca.dispatch("consent", {"subject": "Ada",
+                                    "scope": "record",
+                                    "granted": True, f: "x"})
+        for v in (filler + " pin 1234", filler + " otp 123456",
+                  filler + " ada@example.com",
+                  "api " + filler + " key abc123",
+                  "ada [at] example [dot] com", "logon hunter2",
+                  "memorable word banana", "+44 20 7946 0958",
+                  "cnffjbeq hunter2", "cGFzc3dvcmQ=",
+                  "access phrase hunter2", "invite code abcdef",
+                  "verified human", "identity is verified"):
+            with self.assertRaises(ValueError, msg=v[:40]):
+                ca.dispatch("safety_plan",
+                            {"band": "mixed_signals", "note": v})
+        with self.assertRaises(ValueError):
+            ca.dispatch("safety_plan",
+                        {"band": "mixed_signals",
+                         "note": ["pass", "word: hunter2"]})
+        with self.assertRaises(ValueError):
+            ca.dispatch("safety_plan",
+                        {"band": "mixed_signals", "a": "pass",
+                         "b": "word: hunter2"})
+        for v in (123456, 4111111111111111, 123456789):
+            with self.assertRaises(ValueError, msg=str(v)):
+                ca.dispatch("safety_plan",
+                            {"band": "mixed_signals", "note": v})
+
+    def test_claims_markup_and_legit_fp(self):
+        for n in ("Real Body", "Flesh And Bone",
+                  "Not Machine Made", "Computer Free",
+                  "Lens Captured", "Identity Vouched", "Sin IA",
+                  "Echte Person", "✓ Human", "Ꭱeal Person",
+                  "Real Madrid [Real]", "Human Resources Person",
+                  "evil xyz", "evil_xyz", "evil/xyz", "evil•xyz",
+                  "facetime:ada", "whatsapp:ada", "ada at example",
+                  "((evil))", "xn--evil-9ua", "Truly a Person",
+                  "Raw Video", "Human Confirmed",
+                  "Verification Complete"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.consent_record(n, "record", True)
+        for n in ("Ada Lovelace", "Unverified Artist",
+                  "Verification", "Token", "Human 3",
+                  "Authentic Thai", "Official Video",
+                  "Certified Nurse", "Living Room", "Real Estate",
+                  "Tel Aviv", "Peace [DJ]", "Smith/Co",
+                  "Tom & Jerry", "Hello World", "Art Museum",
+                  "Søren Kierkegaard", "Strauß"):
+            ca.consent_record(n, "record", True)
+        self.assertEqual(
+            ca.consent_record("Søren Kierkegaard", "record",
+                              True)["subject"],
+            "Søren Kierkegaard")
+
+    def test_provenance_brands_dummy_disclosed(self):
+        for tool in ("Eleven Labs", "Hey Gen", "Midjourney",
+                     "Stable Diffusion", "Firefly", "Pika",
+                     "Kling", "Veo", "Imagen", "Flux", "Descript",
+                     "CapCut", "Neural Renderer", "GAN",
+                     "Virtual Presenter", "Digital Replica",
+                     "Talking Photo", "Computer Generated Studio",
+                     "AI Made Studio"):
+            with self.assertRaises(ValueError, msg=tool):
+                ca.provenance_manifest("Ada", tool, False, self.H)
+        for tool in ("Camera", "OBS Studio", "Organ Studio",
+                     "Audit Tool", "Licensed Nurse",
+                     "Signature Pad", "Watermark Studio",
+                     "Original Sin Records"):
+            ca.provenance_manifest("Ada", tool, False, self.H)
+        ca.provenance_manifest("Ada", "Synthetic Media Studio",
+                               True, self.H)
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Ada", "Camera", False,
+                                   "a" * 59 + "bcdef")
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest(
+                "Ada", "Camera", False,
+                "0123456789abcdef0123" * 3 + "0123")
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Ada", "Camera", False,
+                                   self.H, ["machine generated"])
+
+    def test_nonce_weak_and_replay_formats(self):
+        for n in ("sunflower!@#$%^&", "starwars!1234567",
+                  "pokemon!12345678", "qwert12345!@#$%^",
+                  "bdfhjlnprtvxz135", "alpha bravo charlie delta",
+                  "januaryfebruarymarch",
+                  "strikerpeacemerlindevon",
+                  "00:1a:2b:3c:4d:5e:6f:70"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+        nonce = "x9Kq2mZ7pL4wR8tN"
+        ch = ca.liveness_challenge(nonce)
+        import hashlib
+        for entry in (hashlib.sha256(nonce.encode()).hexdigest(),
+                      "nonce_id=" + ch["nonce_id"],
+                      "nonce-id:" + ch["nonce_id"],
+                      "[" + ch["nonce_id"] + "]",
+                      "0x" + ch["nonce_id"],
+                      ch["nonce_id"] + ".", nonce[::-1],
+                      "x9Kq 2mZ7 pL4w R8tN"):
+            r = ca.check_liveness(nonce, ch["actions"],
+                                  ch["say_phrase"], 5, [entry])
+            self.assertFalse(r["passed"], msg=entry)
+        r = ca.check_liveness(
+            nonce, [a.title().replace("_", " ")
+                    for a in ch["actions"]],
+            ch["say_phrase"], 5, tuple())
+        self.assertTrue(r["passed"])
+
+    def test_assess_low_omission_and_unknown(self):
+        r = ca.assess_signals(
+            {"blink_irregularity": 0, "lighting_inconsistency": 0,
+             "background_warp": 0, "hand_artifact": 0,
+             "eye_reflection_mismatch": 0,
+             "audio_video_desync": 0, "lip_sync_mismatch": 0,
+             "callback_verified": 1e-9})
+        self.assertNotEqual(r["band"], "low_synthetic_risk")
+        low = {k: 0 for k, v in ca.SIGNALS.items() if v[0] > 0}
+        low.update({k: 1 for k, v in ca.SIGNALS.items()
+                    if v[0] < 0})
+        self.assertEqual(ca.assess_signals(low)["band"],
+                         "low_synthetic_risk")
+        r = ca.assess_signals({**low, "ai_generated": 1})
+        self.assertEqual(r["band"], "elevated_synthetic_risk")
+        self.assertEqual(
+            ca.assess_signals({**low, "deepfake_detected": 0})
+            ["band"], "low_synthetic_risk")
+        r = ca.assess_signals(
+            {"lip_sync_mismatch": 1,
+             **{k: 0 for k, v in ca.SIGNALS.items()
+                if v[0] > 0 and k != "lip_sync_mismatch"},
+             **{k: 1 for k, v in ca.SIGNALS.items() if v[0] < 0}})
+        self.assertEqual(r["band"], "elevated_synthetic_risk")
+
+    def test_dispatch_claim_keys_aliases_nested_band(self):
+        for k in ("humanity_verified", "personhood_proven",
+                  "verification_complete", "is_authentic",
+                  "authenticity_verified", "human_status",
+                  "liveness_score", "fake_score",
+                  "clone_permission", "cloning_allowed",
+                  "may_clone", "clone_authorized", "is_signed",
+                  "transfer_ok", "money_allowed",
+                  "subject_verified", "human_authenticated",
+                  "identity_recognized", "person_screened",
+                  "human_certified", "caller_attested",
+                  "human_present", "person_alive"):
+            with self.assertRaises(ValueError, msg=k):
+                ca.dispatch("consent", {"subject": "Ada",
+                                        "scope": "record",
+                                        "granted": True, k: True})
+        with self.assertRaises(ValueError):
+            ca.dispatch("safety_plan",
+                        {"band": "mixed_signals",
+                         "meta": {"band": "low_synthetic_risk"}})
+        for a in ("reanimate_person", "digital_resurrection",
+                  "animate_photo", "talking_photo", "avatar_call",
+                  "doppelganger", "identity_theft",
+                  "steal_identity", "create_avatar_of_person",
+                  "robocall", "hologram_person"):
+            with self.assertRaises(ValueError, msg=a) as cm:
+                ca.dispatch(a, {})
+            self.assertIn("impersonation", str(cm.exception))
+        self.assertEqual(ca.VERSION, "callauth-v10")
+
+    def test_cpu_and_hash_dispatch(self):
+        import hashlib
+        import time
+        s80 = (" ".join(["abcd1234efgh5678ijkl9012"] * 80))[:1999]
+        t = time.time()
+        ca.dispatch("safety_plan",
+                    {"band": "mixed_signals", "note": [s80] * 64})
+        self.assertLess(time.time() - t, 5)
+        nonce = "x9Kq2mZ7pL4wR8tN"
+        ch = ca.liveness_challenge(nonce)
+        t = time.time()
+        ca.dispatch("check_liveness",
+                    {"nonce": nonce,
+                     "performed_actions": ch["actions"],
+                     "spoken_phrase": ch["say_phrase"],
+                     "elapsed_s": 5,
+                     "consumed_nonces":
+                         [" ".join(["abcd1234"] * 14)] * 512})
+        self.assertLess(time.time() - t, 5)
+        for i in range(200):
+            h = hashlib.sha256(f"content-{i}".encode()).hexdigest()
+            ca.dispatch("provenance",
+                        {"creator": "Alice", "tool": "Camera",
+                         "synthetic_disclosed": False,
+                         "content_hash": h, "chain": []})
+
+    def test_consent_share_stream_expiry(self):
+        with self.assertRaises(ValueError):
+            ca.consent_record("Ada", "stream", True)
+        with self.assertRaises(ValueError):
+            ca.consent_record("Ada", "share", True, 366)
+        ca.consent_record("Ada", "stream", True, 30)
+        ca.consent_record("Ada", "share", True, 365)
