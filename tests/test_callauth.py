@@ -312,7 +312,8 @@ class Feixmd3Breaker(unittest.TestCase):
                                "refuses_liveness": 1,
                                "callback_verified": 1,
                                "known_device": 0.432})
-        self.assertEqual(r["band"], "elevated_synthetic_risk")
+        # v9: unverified real assertions discounted, band rises
+        self.assertEqual(r["band"], "high_synthetic_risk")
 
     def test_refused_aliases_named(self):
         for a in ("deepfake_call", "clone_voice", "mimic_peace",
@@ -428,7 +429,7 @@ class Feixmd5Breaker(unittest.TestCase):
         self.assertEqual(r["band"], "mixed_signals")
         r = ca.assess_signals({"blink_irregularity": 1,
                                "background_warp": 1, **real})
-        self.assertEqual(r["band"], "mixed_signals")
+        self.assertEqual(r["band"], "elevated_synthetic_risk")
         with self.assertRaises(ValueError):
             ca.assess_signals({"lip_sync_mismatch": 1,
                                "vibes": "happy"})
@@ -666,7 +667,7 @@ class Feixmd7Breaker(unittest.TestCase):
         with self.assertRaises(ValueError):
             ca.provenance_manifest(
                 "Ana", "Deepfake Generator", False, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
-        self.assertEqual(ca.VERSION, "callauth-v8")
+        self.assertEqual(ca.VERSION, "callauth-v9")
 
 
 class Feixmd8Breaker(unittest.TestCase):
@@ -808,4 +809,150 @@ class Feixmd8Breaker(unittest.TestCase):
             with self.assertRaises(ValueError, msg=a) as cm:
                 ca.dispatch(a, {})
             self.assertIn("impersonation", str(cm.exception))
-        self.assertEqual(ca.VERSION, "callauth-v8")
+        self.assertEqual(ca.VERSION, "callauth-v9")
+
+
+class Feixmd9Breaker(unittest.TestCase):
+    def test_claim_synonyms_v9_and_legit_fp(self):
+        for n in ("Living Human", "Flesh Person", "Warm Body",
+                  "Blood Person", "Breathing Person",
+                  "Sentient Being", "Conscious Person",
+                  "Biological Person", "Natural Being",
+                  "Human Soul", "Real Soul", "Percent Human",
+                  "Fully Organic", "Human Proof", "Person Proof",
+                  "Alive Human", "Carbon Human", "Meat Human",
+                  "Real Skin", "Actual Flesh", "No Deepfake Here",
+                  "No Robot", "No Bot", "Bot Free",
+                  "Identity Done", "Identity Complete",
+                  "Liveness Done", "Presence Proof",
+                  "Human Presence", "Real Presence"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.consent_record(n, "record", True)
+            with self.assertRaises(ValueError, msg=n):
+                ca.provenance_manifest(n, "Camera", False,
+                    "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
+        for n in ("Ada Lovelace", "Living Room", "Warm Welcome",
+                  "Real Estate", "Human Resources", "Tel Aviv",
+                  "Natural History Museum", "Proof Of Concept"):
+            ca.consent_record(n, "record", True)
+
+    def test_markup_trailing_www_tel_sms(self):
+        for n in ("example www", "tel ada", "sms ada"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.consent_record(n, "record", True)
+        ca.consent_record("Tel Aviv", "record", True)
+
+    def test_weak_reverse_keyboard_nonces(self):
+        for n in ("poiuytrewq12", "lkjhgfdsa123"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+
+    def test_dispatch_aliases_named(self):
+        for a in ("voice_swap", "face_replace", "copy_human"):
+            with self.assertRaises(ValueError, msg=a) as cm:
+                ca.dispatch(a, {})
+            self.assertIn("impersonation", str(cm.exception))
+        self.assertEqual(ca.VERSION, "callauth-v9")
+    def test_claim_keys_done_complete_proof(self):
+        for k in ("human_done", "identity_done",
+                  "identity_complete", "liveness_done",
+                  "presence_proof", "human_proof",
+                  "alive_human", "living_human",
+                  "real_presence", "no_bot", "bot_free",
+                  "kyc_done", "kyc_complete", "alive_ok"):
+            with self.assertRaises(ValueError, msg=k):
+                ca.dispatch("consent", {"subject": "Ada",
+                                        "scope": "record",
+                                        "granted": True, k: True})
+    def test_breaker9_secret_fields_glued_foreign(self):
+        for f in ("secretary_password", "cookierecipe_password",
+                  "tokenring_password", "pinoak_password",
+                  "passwordless_password", "my_pass",
+                  "admin_pass", "wifi_pass", "nip", "edoc",
+                  "passord", "haslo", "kata_sandi"):
+            with self.assertRaises(ValueError, msg=f):
+                ca.dispatch("consent", {"subject": "Ada",
+                                        "scope": "record",
+                                        "granted": True, f: "x"})
+        for f in ("password_policy", "token_expiry",
+                  "session_timeout", "cookie_consent",
+                  "secret_santa", "public_key",
+                  "secretary_name", "cookie_recipe_ingredients"):
+            ca.dispatch("consent", {"subject": "Ada",
+                                    "scope": "record",
+                                    "granted": True, f: "x"})
+        for v in ("mypassword hunter2", "passwordhunter",
+                  "tokenabcdef", "passord hunter2",
+                  "kata sandi hunter2", "access codes alpha",
+                  "passport X1234567", "dob 1990-01-01",
+                  "555-123-4567", "+1-555-123-4567"):
+            with self.assertRaises(ValueError, msg=v):
+                ca.consent_record(v, "record", True)
+        with self.assertRaises(ValueError):
+            ca.dispatch("consent", {"subject": "Ada",
+                                    "scope": "record",
+                                    "granted": True,
+                                    "note": ["alpha"] * 15})
+
+    def test_breaker9_claims_markup_provenance(self):
+        for n in ("Authentically Human", "Machine Free",
+                  "Never Faked", "Documents Checked",
+                  "Peer Reviewed", "Ver Ified", "Trus Ted",
+                  "Personne Reelle", "evil dot gov",
+                  "evil/gov", "magnet:evil"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.consent_record(n, "record", True)
+        for n in ("Cookie Johnson", "Private Investigator",
+                  "Certified Public Accountant", "Angular.js",
+                  "Peace [DJ]", "Smith/Co", "Tel Aviv"):
+            ca.consent_record(n, "record", True)
+        h = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        for creator, tool, chain in (
+                ("Deepfake Studio", "Camera", []),
+                ("Ada", "Camera", ["ai generated"]),
+                ("Ada", "Deep-Fake Studio", []),
+                ("Ada", "HeyGen", [])):
+            with self.assertRaises(ValueError, msg=tool):
+                ca.provenance_manifest(creator, tool, False,
+                                       h, chain)
+        ca.provenance_manifest("Ada", "Audit Tool", False, h)
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Ada", "Camera", False,
+                                   "deadbeef" * 8)
+
+    def test_breaker9_nonce_consumed_assess_dispatch(self):
+        for n in ("3edc4rfv5tgb1234", "plmoknijbuhv1234",
+                  "0987654321abcdef", "striker2026#abcd",
+                  "sunflower1234567", "shortnonce12"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+        ch = ca.liveness_challenge("x9Kq2mZ7pL4wR8tN")
+        for entry in (ch["nonce_id"] + " ",
+                      "nonce_id:" + ch["nonce_id"]):
+            r = ca.check_liveness("x9Kq2mZ7pL4wR8tN",
+                                  ch["actions"],
+                                  ch["say_phrase"], 5, [entry])
+            self.assertFalse(r["passed"])
+        real = {"callback_verified": 1, "provenance_signed": 1,
+                "known_device": 1, "liveness_passed": 1,
+                "in_person_history": 1}
+        r = ca.assess_signals(
+            {k: 1 for k, v in ca.SIGNALS.items() if v[0] > 0}
+            | real)
+        self.assertEqual(r["band"], "high_synthetic_risk")
+        r = ca.assess_signals({"blink_irregularity": 0,
+                               "background_warp": 0,
+                               "hand_artifact": 0, **real})
+        self.assertNotEqual(r["band"], "low_synthetic_risk")
+        for k in ("is_human", "identity_status", "clone_ok",
+                  "can_clone", "deepfake_probability",
+                  "known_caller"):
+            with self.assertRaises(ValueError, msg=k):
+                ca.dispatch("consent", {"subject": "Ada",
+                                        "scope": "record",
+                                        "granted": True, k: True})
+        for a in ("ai_call", "imitate_person", "forge_call",
+                  "body_swap", "i_m_p_e_r_s_o_n_a_t_e"):
+            with self.assertRaises(ValueError, msg=a) as cm:
+                ca.dispatch(a, {})
+            self.assertIn("impersonation", str(cm.exception))
