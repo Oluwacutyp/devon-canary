@@ -914,3 +914,38 @@ class Breaker21(unittest.TestCase):
         self.assertIsNotNone(g["_GREET_RE"].fullmatch("rise and shine"))
         self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("morning briefing"))
         self.assertEqual(g["_valid_tz"]("bergen norway"),"Europe/Oslo")
+
+class Greeting22(unittest.TestCase):
+ def test_greeting22(self):
+  for s,want in (("time in zanzibar","Africa/Dar_es_Salaam"),("time in jinja","Africa/Kampala"),
+                 ("time in ndola","Africa/Lusaka"),("time in bulawayo","Africa/Harare"),
+                 ("time in bamako","Africa/Bamako"),("time in nassau","America/Nassau"),
+                 ("time in nadi","Pacific/Fiji"),("time in apia","Pacific/Apia"),
+                 ("time in aqaba","Asia/Amman"),("time in batumi","Asia/Tbilisi"),
+                 ("tell me the time","Africa/Lagos"),("time in zanzibar kenya","don't recognise")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("jambo devon"))
+  self.assertTrue(app._GREET_RE.fullmatch("kia ora devon"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("morning roundup"))
+  self.assertEqual(app._valid_tz("walvis bay"),"Africa/Windhoek")
+  self.assertEqual(app._valid_tz("zanzibar kenya"),"")
+  self.assertFalse(app._TIME_RE.fullmatch("time in zanzibar safari tours"))
+
+class Breaker22(unittest.TestCase):
+    def test_breaker22(self):
+        for q,z in [("time in zanzibar","Africa/Dar_es_Salaam"),("time in nadi","Pacific/Fiji"),
+                    ("time in thika","Africa/Nairobi"),("time in moshi","Africa/Dar_es_Salaam"),
+                    ("tml time","Africa/Accra"),("time at srt airport","Africa/Kampala"),
+                    ("time in uyt","America/Montevideo"),("time in lubango, angola","Africa/Luanda"),
+                    ("time in bahia blanca","America/Argentina/Buenos_Aires"),
+                    ("time in zanzibar and arusha","Africa/Dar_es_Salaam")]:
+            self.assertIn(z,T(q),q)
+        self.assertEqual(T("time in zanzibar and arusha").count("Africa/Dar_es_Salaam"),1)
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in zanzibar safari tours"))
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos visa rules"))
+        self.assertIn("ambiguous",T("time in san francisco"))
+        self.assertIn("Africa/Dar_es_Salaam",T("time in lagos and thika and moshi"))
+        self.assertIsNotNone(g["_GREET_RE"].fullmatch("jambo devon"))
+        self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("morning roundup"))
+        self.assertEqual(g["_valid_tz"]("zanzibar"),"Africa/Dar_es_Salaam")
