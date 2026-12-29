@@ -27,6 +27,8 @@ class LegitSmallModelDrafts(unittest.TestCase):
             "- Travel costs and freight inflation are pushing promoters to larger rooms [S1][S3].",
             "- The Key Findings point to demand driving extra nights in early markets [S1].",
             "- Dynamic Pricing is reshaping how promoters sell arena tickets this cycle [S1][S3].",
+            "- Generators provide immediate power with fuel, but cash costs rise for each user [S1].",
+            "- Households in rural areas weigh upfront installation costs against monthly fuel spending [S1].",
         ]:
             self.check(GOOD_REPORT.replace(F, claim))
     def test_natural_short_run_is_not_paste(self):

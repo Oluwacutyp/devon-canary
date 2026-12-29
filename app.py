@@ -6340,7 +6340,87 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 "common similar specific particular whole complete simple easy hard "
                 "difficult careful proven extra added higher lower fewer bigger sharper "
                 "structural veteran dynamic sold-out sellout sellouts economics buyers "
-                "sellers users fans promoters analysts demand costs prices sales").split())
+                "sellers users fans promoters analysts demand costs prices sales "
+                "generator generators fuel cash user immediate upfront ongoing "
+                "maintenance installation install installs installed payback petrol "
+                "diesel battery batteries inverter inverters panel panels solar "
+                "electricity grid outage outages household households appliance "
+                "appliances consumption tariff tariffs subsidy subsidies warranty "
+                "lifespan efficiency emissions emission noise refuel litre litres "
+                "liter liters gallon gallons monthly annual yearly daily weekly "
+                "initial rural urban spending spend spends spent saving savings "
+                "save saves loan loans credit debit bank banks payment payments "
+                "budget budgets income expense expenses bill bills rent rents "
+                "salary salaries wage wages tax taxes fee fees charge charges "
+                "discount discounts offer offers deal deals purchase purchases "
+                "product products item items device devices phone phones computer "
+                "computers internet network networks software hardware data "
+                "security privacy account accounts password passwords setting "
+                "settings feature features version versions update updates "
+                "download downloads upload uploads file files folder folders "
+                "screen screens camera cameras battery charge charging cable "
+                "cables adapter adapters plug plugs socket sockets switch "
+                "switches light lights bulb bulbs fan fans cooling heating "
+                "temperature temperatures degree degrees climate weather rain "
+                "rains storm storms flood floods drought droughts season "
+                "seasons harvest harvests crop crops farm farms farmer farmers "
+                "food foods meal meals kitchen kitchens cooking cook cooks "
+                "recipe recipes ingredient ingredients market markets shop shops "
+                "store stores trader traders customer customers seller sellers "
+                "buyer buyers price prices cost costs profit profits loss losses "
+                "revenue revenues capital capitals investment investments "
+                "investor investors business businesses company companies "
+                "industry industries sector sectors economy economies economic "
+                "financial finance finances money monies currency currencies "
+                "dollar dollars naira pound pounds euro euros percent percentage "
+                "percentages rate rates ratio ratios average averages median "
+                "total totals amount amounts quantity quantities quality "
+                "qualities level levels degree degrees extent extents scale "
+                "scales range ranges size sizes length lengths width widths "
+                "height heights weight weights speed speeds distance distances "
+                "duration durations period periods phase phases stage stages "
+                "step steps process processes procedure procedures method "
+                "methods approach approaches technique techniques strategy "
+                "strategies policy policies rule rules regulation regulations "
+                "law laws legal illegal court courts judge judges lawyer "
+                "lawyers police officer officers official officials minister "
+                "ministers president presidents governor governors council "
+                "councils committee committees board boards member members "
+                "leader leaders chief chiefs head heads director directors "
+                "manager managers owner owners worker workers employee "
+                "employees employer employers staff team teams group groups "
+                "organisation organisations organization organizations agency "
+                "agencies department departments office offices unit units "
+                "centre centres center centers hospital hospitals clinic "
+                "clinics doctor doctors nurse nurses patient patients "
+                "treatment treatments medicine medicines drug drugs dose doses "
+                "symptom symptoms disease diseases illness illnesses infection "
+                "infections virus viruses bacteria vaccine vaccines health "
+                "healthy diet diets exercise exercises sleep sleeps stress "
+                "stresses pain pains injury injuries surgery surgeries "
+                "recovery recoveries therapy therapies mental physical "
+                "emotional social cultural political historical traditional "
+                "modern ancient recent current previous following leading "
+                "major minor primary secondary main central local national "
+                "regional global international domestic foreign public private "
+                "personal general specific particular certain various several "
+                "numerous multiple single double triple whole entire complete "
+                "full empty open closed free available ready able unable "
+                "willing likely unlikely possible impossible necessary "
+                "important significant substantial considerable moderate slight "
+                "severe serious critical essential vital key crucial basic "
+                "simple complex difficult easy hard tough rough smooth sharp "
+                "bright dark light heavy light strong weak solid liquid gas "
+                "hot cold warm cool dry wet clean dirty safe dangerous "
+                "secure stable steady rapid gradual sudden slow fast quick "
+                "early late timely daily weekly monthly annual seasonal "
+                "regular frequent occasional rare common usual normal typical "
+                "standard special unique similar different same opposite "
+                "equal equivalent comparable consistent inconsistent reliable "
+                "accurate precise exact approximate estimated reported "
+                "observed measured calculated derived combined separate "
+                "individual collective overall total net gross annual "
+                "quarterly monthly weekly daily hourly").split())
             _clean_u = re.sub(r"\[S\d+\]", " ", u)
             _clean_u = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", _clean_u)
             for msent in re.split(r"(?<=[.!?])\s+", _clean_u):
@@ -6575,15 +6655,15 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     "gazette","times","post","journal","herald",
                     "tribune","chronicle","observer","guardian",
                     "telegraph","examiner","register","bulletin"}
-                if _w3 and any(
-                        w not in _common and not re.search(
-                            r"\b" + re.escape(w) + r"\b",
-                            cited_text.lower())
-                        and (_i + 1 < len(_w3)
-                             and _w3[_i + 1] in _ent_nouns
-                             or _i == 0
-                             or _w3[0] not in _common)
-                        for _i, w in enumerate(_w3)):
+                _shape3 = [w for w in _w3 if w not in _common]
+                _unc3 = [w for w in _shape3 if not re.search(
+                             r"\b" + re.escape(w) + r"\b",
+                             cited_text.lower())]
+                if _w3 and _unc3 and _shape3 and \
+                        _shape3[0] == _w3[0] and (
+                        len(_w3) == 1 or len(_shape3) >= 2
+                        or (len(_w3) > 1
+                            and _w3[1] in _ent_nouns)):
                     reasons.append(
                         f"unsupported lowercase entity {_ph3} "
                         f"in {sec} (not in cited source)")
