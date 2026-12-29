@@ -35,6 +35,7 @@ class LegitSmallModelDrafts(unittest.TestCase):
             "- Meta-analytic evidence shows a medium effect with mild side effects in trained adults [S1].",
             "- Mechanistic and hypertrophic effects appear in short-term training programs [S1].",
             "- Adverse effects were mild, and maximal strength compared to placebo rose in pre-trained adults [S1].",
+            "- A well-designed system treats design and cost as a key factor for households [S1].",
         ]:
             self.check(GOOD_REPORT.replace(F, claim))
     def test_natural_short_run_is_not_paste(self):
