@@ -27,9 +27,9 @@ class NeighbourResidualFix6(unittest.TestCase):
     def test_sweep_registry_matches_any_invocation_root(self):
         # Strict-xfail registry must apply whether pytest is run from
         # repo root, tests/, or with ./ prefix — otherwise the 12
-        # superseded coding/design specs silently un-xfail.
-        base = ("test_coding_design_doors.py::CodingDesignDoors::"
-                "test_coding_artifact_plan_files_tests_not_executed")
+        # superseded doors32 specs silently un-xfail.
+        base = ("test_automation.py::Automation::"
+                "test_brain_contract_never_live")
         for nodeid in ("tests/" + base, base, "./tests/" + base):
             self.assertTrue(sweep._is_residual(nodeid), nodeid)
         self.assertFalse(sweep._is_residual(
@@ -39,11 +39,11 @@ class NeighbourResidualFix6(unittest.TestCase):
             "test_doors.py::Doors::test_anything"))
         self.assertTrue(sweep._is_doors_skip(
             "tests/test_doors.py::Doors::test_anything"))
-        # coding/design spec stays registered strict, not deleted
-        ids = sweep.RESIDUALS["test_coding_design_doors.py"]
-        self.assertEqual(len(ids), 12)
+        # doors32 spec stays registered strict, not deleted
+        ids = sweep.RESIDUALS["test_automation.py"]
+        self.assertEqual(len(ids), 8)
         self.assertIn("superseded", sweep.REASONS[
-            "test_coding_design_doors.py"])
+            "test_automation.py"])
 
 if __name__ == "__main__":
     unittest.main()

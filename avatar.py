@@ -10075,6 +10075,8 @@ def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
                 raise ValueError("image name looks secret/link-shaped")
     if isinstance(image,str) and image:
         stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        if re.match(r"secret[-_]",stem,flags=re.I):
+            raise ValueError("image name looks secret/link-shaped")
         _st=set(_v28_norm(stem).split())
         _legit_tail={"poster","setup","pack","guide","health","anatomy",
             "estate","room","concert","party","game","racing","class",
@@ -10116,7 +10118,7 @@ def audience_queue(messages=None,limit=5):
                         if (_v28_legit(x) or _v28_legit_name(x)) and not _v28_hit(x):
                             ph="legitplaceholder28x%d"%i
                             restore[ph]=_v28_restore(x); m[f]=ph
-                        elif any_bad or _v28_hit(x):
+                        elif _v28_hit(x) or _v28_label_only(x):
                             m[f]="[redacted]"
         _seen=set(); _ded=[]
         for m in msgs:
@@ -10737,7 +10739,7 @@ def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
                 raise ValueError("image name looks secret/link-shaped")
     if isinstance(image,str) and image and "://" not in image and "/" not in image and not image.startswith("."):
         stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
-        if _v30_claim_name(stem) or _v30_hit(stem):
+        if re.match(r"secret[-_]",stem,flags=re.I) or _v30_claim_name(stem) or _v30_hit(stem):
             raise ValueError("image name looks secret/link-shaped")
         if _v30_legit_name(stem) or _v30_legit(_v30_norm(stem)):
             r=_v30_prev_rig("mika.png",parts,width,height,target)
@@ -10787,7 +10789,7 @@ def audience_queue(messages=None,limit=5):
                                 if f=="user" else
                                 ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
                             restore[ph]=" ".join(x.split()); m[f]=ph
-                        elif any_bad or _v30_hit(x) or _v30_claim_name(x) or (any_label and _v30_value_like(x)):
+                        elif _v30_hit(x) or _v30_claim_name(x) or (any_label and _v30_value_like(x)):
                             m[f]="[redacted]"
         r=_v30_prev_audience(msgs,limit)
         for item in r.get("queue",[]):

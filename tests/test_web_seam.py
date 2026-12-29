@@ -7,9 +7,9 @@ import app
 class ThinkingSeam(unittest.TestCase):
     def test_wait_row_settled_in_place_exactly_once(self):
         h = app.HTML
-        self.assertIn("function startThinking(turnId)", h)
+        self.assertIn("function startThinking(turnId,msg)", h)
         self.assertIn("row.dataset.settled", h)
-        self.assertIn("wait.settle(d.reply,d.suggestions,d.thinking,d.job)", h)
+        self.assertIn("wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card)", h)
         self.assertIn("wait.fail(", h)
         self.assertNotIn("wait.remove()", h)  # no row swap, no duplicate reply
         self.assertIn("appendSuggests(row,opts);appendDevonActions(row,text)", h)
