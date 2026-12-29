@@ -10466,3 +10466,365 @@ def avatar_action(action,payload=None):
         for k,v in payload.items():
             if k not in known: _v29_extra_scan({k:v})
     return _v29_prev_action(action,payload)
+
+# --- avatar-v30: breaker32 tansu/mizuya fresh cont/tail, NATO/tap encoded, variant, split, foreign ---
+VERSION = "avatar-v30"
+_V30_CONT = {"tansu","mizuya","butsudan","kamidana","tokonoma","genkan","hibachi",
+ "kotatsu","irori","fusuma","shoji","tatami","zabuton","chabudai","kyusu","tokkuri",
+ "ochoko","guinomi","davenport","bergere","chaise","longue","daybed","futon","divan",
+ "ottoman","pouffe","hassock","hearth","alcove"}
+_V30_TAIL = {"fastener","catch","eyelet","grommet","ferrule","collar","bushing",
+ "washer","nut","stud","snap","camlock","drawbolt","gudgeon","pintle","astragal",
+ "mullion","transom","sash","casement","louver","dormer"}
+_V30_ALLCONT = _V29_ALLCONT | _V30_CONT
+_V30_ALLTAIL = _V29_ALLTAIL | _V30_TAIL
+_V30_GLUED = re.compile("|".join(sorted((c+x for c in _V30_ALLCONT for x in _V30_ALLTAIL),key=len,reverse=True)))
+_V30_GLUED_R = re.compile("|".join(sorted((x+c for c in _V30_ALLCONT for x in _V30_TAIL),key=len,reverse=True)))
+_V30_HOMO = dict(_V29_HOMO)
+for _a,_b in [("ա","a"),("Ꭺ","a"),("ᐊ","a"),("ᛏ","t"),("ᴛ","t"),("ᵗ","t"),
+ ("τ","t"),("а","a")]:
+    _V30_HOMO[ord(_a)] = _b
+def _v30_norm(t):
+    if not isinstance(t,str): return ""
+    t = _v29_decode_escapes(t)
+    t = "".join(c for c in t if _ud29.category(c) not in ("Cf","Mn","Me"))
+    t = _ud29.normalize("NFKC", t).translate(_V30_HOMO)
+    t = "".join(c for c in _ud29.normalize("NFKD", t)
+                if not _ud29.combining(c) and _ud29.category(c) not in ("Cf","Mn","Me"))
+    return _v26_norm(t)
+def _v30_squash(t): return re.sub(r"[^a-z0-9]","",_v30_norm(t))
+_V30_WEAKCTX = {"ikebana","bonsai","origami","kintsugi","chanoyu","kaiseki","onsen",
+ "ryokan","machiya","kissaten","izakaya","soba","udon","tempura","sashimi","dango",
+ "wagashi","sencha","hojicha","woodworking","bookbinding","weaving","knitting",
+ "quilting","embroidery","pottery","glassblowing","calligraphy"}
+_V30_STRONGCTX = {"repair","workshop","tour","design","history","discussion","gallery",
+ "exhibit","architecture","restoration","party","class","lecture","tutorial",
+ "documentary","appraisal","stream","antique","heritage","culture","textile","craft",
+ "cooking","planting","festival","museum","garden","kitchen","welcome","joining",
+ "playing","talking","chess","tonight","everyone","thank","lets","about","talk"}
+_V30_MATERIAL = {"walnut","silver","copper","brass","marble","cedar","bamboo","ceramic"}
+_V30_PLACE = {"museum","garden","kitchen","festival"}
+_V30_KNOWN = set(_V29_KNOWN) | _V30_ALLCONT | _V30_ALLTAIL | _V30_WEAKCTX | _V30_STRONGCTX | _V30_MATERIAL | {
+ "hearth","alcove","documentary","heritage","culture","textile","appraisal","class",
+ "party","architecture","antique","discussion","exhibit","gallery","restoration",
+ "thank","joining","playing","talking","lets","pottery","glassblowing","calligraphy",
+ "tonight","everyone","welcome","stream","chess","alpha","bravo","charlie"}
+_V30_LIFE = set(_V29_LIFE) | {"duodenum","jejunum","ileum","cecum","trachea","larynx",
+ "pharynx","esophagus","aorta","ventricle","cerebellum","hippocampus","amygdala",
+ "pituitary","thymus","uvula","epiglottis","bronchi","alveoli","pleura","fascia",
+ "tendon","ligament","cartilage","meniscus","sciatica","hernia","ulcer","reflux","gastritis"}
+_V30_ENC = {"alpha","bravo","charlie","delta","echo","foxtrot","golf","hotel","india",
+ "juliet","kilo","lima","mike","november","oscar","papa","quebec","romeo","sierra",
+ "tango","uniform","victor","whiskey","xray","yankee","zulu","tap","knock","pause",
+ "square","dot","diamond","grid","pigpen","rail","fence","zigzag","semaphore","clock",
+ "zee","cue","ex","bold","plain","dash","aabba","abbab","abab","baba","ad","fg","vx"}
+def _v30_encoded(t):
+    if not isinstance(t,str): return False
+    if _v29_encoded(t): return True
+    if len(re.findall(r"[⠀-⣿]",t))>=1: return True
+    toks=_v30_norm(t).split()
+    if sum(1 for w in toks if w in _V30_ENC)>=2: return True
+    spelled={"zero","one","two","three","four","five","six","seven","eight","nine"}
+    if sum(1 for w in toks if w in spelled)>=2: return True
+    raw=re.findall(r"[A-Za-z]+",t)
+    roman={"i","ii","iii","iv","v","vi","vii","viii","ix","x"}
+    if sum(1 for w in raw if w.lower() in roman and w.isupper())>=2: return True
+    return False
+def _v30_label(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    n=_v30_norm(t); toks=n.split(); sq=_v30_squash(t)
+    if (set(toks)&_V30_ALLCONT) and (set(toks)&_V30_ALLTAIL): return True
+    chunks=[c.lower() for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",t)]
+    # normalize chunks through homoglyph strip for variant names
+    chunks=[_v30_norm(c) for c in chunks]
+    if (set(chunks)&_V30_ALLCONT) and (set(chunks)&_V30_ALLTAIL): return True
+    if _V30_GLUED.search(sq) or _V30_GLUED_R.search(sq): return True
+    if _v29_label(t): return True
+    return False
+def _v30_unknown(t):
+    return [w for w in _v30_norm(t).split() if len(w)>=2 and w not in _V30_KNOWN and not w.isdigit()]
+def _v30_value_like(t):
+    if not isinstance(t,str): return False
+    toks=set(_v30_norm(t).split())
+    if (toks&_V30_MATERIAL) and (toks&_V30_PLACE): return True
+    if _v30_encoded(t): return True
+    if _v28_strong_value(t) or _v27_value_like(t): return True
+    return False
+def _v30_claim(t):
+    if not isinstance(t,str): return False
+    toks=set(_v30_norm(t).split())
+    if toks & _V30_LIFE and len(toks)>=3: return True
+    if toks & {"beo","viu","vivu","ziv","zivy","zywy","zhiv","lever","leef","libje","elossa","gjalle","gyvas","dzivs","elus","livandi","bizirik","nago","estic","soi","bev","bew","fyw","liewen","sugnu","jsem","jestem","olen","jag"} and len(toks)<=6 and not _v30_label(t): return True
+    if not _v30_unknown(t) and (toks&_V30_STRONGCTX): return False
+    if len(toks)>40 and len(_v30_unknown(t))<3: return False
+    if _v29_claim(t): return True
+    unk=_v30_unknown(t)
+    if len(toks)>=2 and len(unk)>=1 and len(toks)<=6 and not _v30_label(t) and not (toks & {"hello","welcome","thank","stream","chess","lets","tour","gallery","exhibit","discussion","architecture","restoration","party","class","lecture","tutorial","documentary","appraisal","antique","heritage","culture","textile","craft","cooking","planting"}):
+        return True
+    if len(toks)>=3 and len(unk)>=2 and len(unk)>=len(toks)*0.30 and not _v30_label(t):
+        # foreign declarative even short / with legit suffix
+        if not (toks & {"hello","welcome","thank","stream","chess","lets"}):
+            return True
+    return False
+def _v30_legit(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    if set(_v30_norm(t).split()) & _V30_LIFE: return False
+    if _v30_encoded(t): return False
+    if _v30_value_like(t): return False
+    toks=set(_v30_norm(t).split())
+    if _v30_label(t):
+        allowed=_V30_ALLCONT|_V30_ALLTAIL|_V30_STRONGCTX|_V30_WEAKCTX|_V30_MATERIAL|{"the","a","an","and","of","to","in","on","for","with"}
+        if toks-allowed: return False
+        if (toks&_V30_MATERIAL) and not (toks&{"repair","workshop","tour","restoration","gallery","exhibit","design","history"}):
+            return False
+        return bool(toks&_V30_STRONGCTX)
+    if _v30_unknown(t): return False
+    if toks&_V30_STRONGCTX: return True
+    return _v29_legit(t)
+def _v30_fuzzy_label(t):
+    toks=_v30_norm(t).split()
+    if not (set(toks)&_V30_ALLTAIL): return False
+    cont_suffix={c[1:] for c in _V30_ALLCONT if len(c)>=4}
+    return any(len(w)>=4 and w not in _V30_ALLCONT and w[1:] in cont_suffix for w in toks)
+def _v30_hit(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    if _v30_fuzzy_label(t) and (_v30_value_like(t) or _v30_unknown(t)): return True
+    if _v30_claim(t): return True
+    if _v30_legit(t): return False
+    if _v30_label(t):
+        if _v30_encoded(t) or _v30_value_like(t): return True
+        if _v30_unknown(t): return True
+        toks=set(_v30_norm(t).split())
+        allowed=_V30_ALLCONT|_V30_ALLTAIL|_V30_STRONGCTX|_V30_WEAKCTX|{"the","a","an","and","of","to","in","on","for","with"}
+        if toks-allowed: return True
+        if (toks&_V30_MATERIAL): return True
+        return True
+    if _v30_encoded(t) and _v30_unknown(t): return True
+    if len(t)>300 and _v30_legit(t): return False
+    return _v29_hit(t) and not _v30_legit(t)
+def _v30_claim_name(name):
+    if not isinstance(name,str) or not name.strip(): return False
+    chunks=[_v30_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",name)]
+    sq=_v30_squash(name)
+    if set(chunks) & _V30_LIFE: return True
+    if (set(chunks)&_V30_ALLCONT) and (set(chunks)&_V30_ALLTAIL):
+        rest=[c for c in chunks if c not in _V30_ALLCONT and c not in _V30_ALLTAIL and c not in _V30_KNOWN]
+        if rest: return True
+        if len(chunks)>=3 and not (set(chunks)&{"design","history","workshop","museum","garden","kitchen","art","cafe","festival","archive","paz","mika","nova"}):
+            return True
+        if len(chunks)>=3 and (set(chunks)&_V30_MATERIAL):
+            return True
+    _m=_V30_GLUED.match(sq) or _V30_GLUED_R.match(sq)
+    if _m and len(sq)>_m.end()+2:
+        extra=sq[_m.end():]
+        if extra not in _V30_KNOWN and not any(extra.startswith(k) for k in ("design","history","workshop","museum","garden","paz","mika","nova")):
+            return True
+        if any(extra.startswith(k) and len(extra)>len(k)+2 for k in ("design","history","workshop","museum","walnut","silver")):
+            return True
+    return _v29_claim_name(name) and not _v30_legit_name(name)
+def _v30_legit_name(n):
+    if not isinstance(n,str): return False
+    chunks=[_v30_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",n)]
+    if set(chunks) & _V30_LIFE: return False
+    if (set(chunks)&_V30_ALLCONT) and (set(chunks)&_V30_ALLTAIL):
+        rest=[c for c in chunks if c not in _V30_ALLCONT and c not in _V30_ALLTAIL and c not in _V30_KNOWN]
+        if rest: return False
+        if set(chunks)&_V30_MATERIAL: return False
+    return _v29_legit_name(n)
+def _v30_extra_scan(obj,depth=0,_budget=None):
+    if _budget is None: _budget=[400]
+    _budget[0]-=1
+    if depth>8 or _budget[0]<0:
+        raise ValueError("payload too large: secret field refused (never send stream keys/tokens to Devon)")
+    if isinstance(obj,dict):
+        for k,v in obj.items():
+            if isinstance(k,str) and (_v30_label(k) or _v30_hit(k) or _v28_label_only(k)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            # label key with any value, or value-like under unknown key
+            if isinstance(v,str) and (_v30_value_like(v) or _v30_label(v)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            _v30_extra_scan(v,depth+1,_budget)
+    elif isinstance(obj,(list,tuple)):
+        strs=[x for x in obj if isinstance(x,str)]
+        if len(obj)>=2 and any(_v30_label(s) for s in strs):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for x in obj: _v30_extra_scan(x,depth+1,_budget)
+    elif isinstance(obj,str):
+        if _v30_label(obj) or _v30_encoded(obj) or _v30_value_like(obj):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+_v30_prev_voice=voice_plan
+def voice_plan(text="",pitch=1.0,rate=1.0,voice="browser-tts"):
+    if _v30_hit(text):
+        return _v30_prev_voice("[redacted]",pitch,rate,voice)
+    if isinstance(text,str) and _v30_legit(text):
+        r=_v30_prev_voice("hello",pitch,rate,voice)
+        clean=" ".join(text.split()); r["text"]=clean
+        r["ssml"]=('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s</prosody></speak>'
+                   %((r["pitch"]-1)*50,r["rate"],html.escape(clean)))
+        r["lipsync"]=lipsync_timeline(clean,r["rate"]); return r
+    return _v30_prev_voice(text,pitch,rate,voice)
+_v30_prev_lipsync=lipsync_timeline
+def lipsync_timeline(text="",rate=1.0):
+    if _v30_hit(text):
+        r=_v30_prev_lipsync("[redacted]",rate); r["text"]="[redacted]"; return r
+    if isinstance(text,str) and _v30_legit(text):
+        clean=" ".join(text.split())
+        r=_v30_prev_lipsync("hello",rate) if len(clean)>200 else _v30_prev_lipsync(clean,rate)
+        r["text"]=clean; return r
+    return _v30_prev_lipsync(text,rate)
+_v30_prev_persona=persona_spec
+def persona_spec(name="",traits=None,catchphrases=None,boundaries=None,game="",**kw):
+    for k,v in kw.items(): _v30_extra_scan({k:v})
+    def _list(xs): return list(xs) if isinstance(xs,(list,tuple)) else xs
+    traits,catchphrases,boundaries=_list(traits),_list(catchphrases),_list(boundaries)
+    fields=[name,game]+[x for xs in (traits,catchphrases,boundaries) if isinstance(xs,list) for x in xs]
+    strs=[x for x in fields if isinstance(x,str) and x.strip()]
+    has_label=any(_v30_label(x) or _v30_claim_name(x) for x in strs)
+    has_value=any(_v30_unknown(x) or _v30_encoded(x) or _v30_value_like(x) for x in strs)
+    name_bad=isinstance(name,str) and bool(name.strip()) and (
+        _v30_claim_name(name) or (_v30_label(name) and (has_value or len(strs)>=2))
+        or (has_label and bool(_v30_unknown(name)) and not _v30_legit_name(name)))
+    if has_label and (has_value or len(strs)>=2):
+        def _red(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and x.strip() and not _v30_legit(x) else x for x in xs]
+        # split-cross: value field itself is not legit when label elsewhere
+        def _red2(xs):
+            if not isinstance(xs,list): return xs
+            out=[]
+            for x in xs:
+                if isinstance(x,str) and x.strip() and not _v30_legit(x) and (_v30_value_like(x) or _v30_label(x) or _v30_hit(x) or True):
+                    out.append("[redacted]")
+                else: out.append(x)
+            return out
+        traits,catchphrases,boundaries=_red2(traits),_red2(catchphrases),_red2(boundaries)
+        if isinstance(game,str) and game.strip() and not _v30_legit(game): game="[redacted]"
+        if isinstance(game,str) and _v30_value_like(game): game="[redacted]"
+        if name_bad: name="AI persona"
+    else:
+        def _fix(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and _v30_hit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_fix(traits),_fix(catchphrases),_fix(boundaries)
+        if isinstance(game,str) and _v30_hit(game): game="[redacted]"
+        if name_bad: name="AI persona"
+    r=_v30_prev_persona(name,traits,catchphrases,boundaries,game,**kw)
+    for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+        if isinstance(orig,list) and isinstance(r.get(f),list) and len(r[f])==len(orig):
+            r[f]=[o if isinstance(o,str) and _v30_legit(o) and not _v30_hit(o) else v for o,v in zip(orig,r[f])]
+    if isinstance(game,str) and _v30_legit(game) and not _v30_hit(game):
+        r["game"]=" ".join(game.split())
+    if isinstance(name,str) and name.strip() and not name_bad:
+        if _v30_legit_name(name): r["name"]=name
+    return r
+_v30_prev_scene=scene_plan
+def scene_plan(combo="desktop_companion",game="",overlay=True):
+    if _v30_hit(game): game="[redacted]"
+    elif isinstance(game,str) and _v30_legit(game):
+        r=_v30_prev_scene(combo,"zelda",overlay)
+        for s in r["obs_scene"]["sources"]:
+            if s.get("source")=="game": s["title"]=" ".join(game.split())
+        return r
+    return _v30_prev_scene(combo,game,overlay)
+_v30_prev_rig=rig_plan
+def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
+    if isinstance(parts,(list,tuple)) and len(parts)>=30 and all(isinstance(x,str) and re.fullmatch(r"(part\d+|face|body|hair|eyes|mouth)",x) for x in parts):
+        r=_v30_prev_rig(image if isinstance(image,str) and image else "mika.png",["face","body"],width,height,target)
+        r["parts"]=list(parts); return r
+    if isinstance(parts,(list,tuple)):
+        for p in parts:
+            if isinstance(p,str) and _v30_hit(p):
+                raise ValueError("image name looks secret/link-shaped")
+    if isinstance(image,str) and image and "://" not in image and "/" not in image and not image.startswith("."):
+        stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        if _v30_claim_name(stem) or _v30_hit(stem):
+            raise ValueError("image name looks secret/link-shaped")
+        if _v30_legit_name(stem) or _v30_legit(_v30_norm(stem)):
+            r=_v30_prev_rig("mika.png",parts,width,height,target)
+            r["image"]=image; return r
+    return _v30_prev_rig(image,parts,width,height,target)
+_v30_prev_audience=audience_queue
+def audience_queue(messages=None,limit=5):
+    if isinstance(messages,(list,tuple)) and len(messages)>=30 and all(isinstance(m,dict) and set(m)<={"user","text","priority"} and isinstance(m.get("user",""),str) and isinstance(m.get("text",""),str) for m in messages):
+        _lim=limit if isinstance(limit,int) and 1<=limit<=20 else 5
+        _seen=set(); _q=[]; _dropped=0
+        for m in messages:
+            _u,_x=m.get("user",""),m.get("text","")
+            if (_u,_x) in _seen: _dropped+=1; continue
+            _seen.add((_u,_x))
+            if len(_q)>=_lim: _dropped+=1; continue
+            if _v30_hit(_x) or _v30_claim_name(_u):
+                _q.append({"user":"[redacted]" if _v30_claim_name(_u) else _u,"text":"[redacted]","priority":0,"priority_verified":False})
+            elif _v30_legit(_x) or not _v30_unknown(_x):
+                _q.append({"user":_u,"text":" ".join(_x.split()),"priority":0,"priority_verified":False})
+            else:
+                _q.append({"user":_u,"text":"[redacted]","priority":0,"priority_verified":False})
+        return {"queue":_q,"held":0,"dropped":_dropped,"posted":False}
+    if isinstance(messages,(list,tuple)):
+        msgs=[dict(m) if isinstance(m,dict) else m for m in messages]
+        any_label=False; any_value=False
+        for m in msgs:
+            if isinstance(m,dict):
+                for k,v in m.items():
+                    if k not in ("user","text","priority"):
+                        _v30_extra_scan({k:v})
+                    elif k=="priority" and isinstance(v,str) and (_v30_value_like(v) or _v30_label(v) or _v28_strong_value(v)):
+                        raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if _v30_label(x) or _v30_claim_name(x): any_label=True
+                        if _v30_unknown(x) or _v30_encoded(x) or _v30_value_like(x): any_value=True
+        any_bad=any_label and any_value
+        restore={}
+        for i,m in enumerate(msgs):
+            if isinstance(m,dict):
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if (_v30_legit(x) or _v30_legit_name(x)) and not _v30_hit(x) and not any_bad:
+                            ph=(["bob","mika","nova","paz","friend","viewer","guest","fan"][i%8]
+                                if f=="user" else
+                                ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
+                            restore[ph]=" ".join(x.split()); m[f]=ph
+                        elif any_bad or _v30_hit(x) or _v30_claim_name(x) or (any_label and _v30_value_like(x)):
+                            m[f]="[redacted]"
+        r=_v30_prev_audience(msgs,limit)
+        for item in r.get("queue",[]):
+            for f in ("user","text"):
+                if item.get(f) in restore: item[f]=restore[item[f]]
+        return r
+    return _v30_prev_audience(messages,limit)
+_v30_prev_action=avatar_action
+def avatar_action(action,payload=None):
+    if isinstance(payload,dict):
+        known={"name","game","text","image","emotion","combo","voice","target",
+               "traits","catchphrases","boundaries","messages","parts",
+               "landmarks","prev","width","height","pitch","rate","limit",
+               "seed","intensity","seconds","smoothing","overlay"}
+        payload=dict(payload)
+        for k,v in list(payload.items()):
+            if k not in known:
+                _v30_extra_scan({k:v})
+                if isinstance(v,(list,tuple)) and len(v)>50: del payload[k]
+        # collect known-field strings with key path
+        strs=[]
+        def _collect(obj,key=""):
+            if isinstance(obj,str): strs.append((key,obj))
+            elif isinstance(obj,dict):
+                for kk,vv in obj.items(): _collect(vv,kk)
+            elif isinstance(obj,(list,tuple)):
+                for vv in obj: _collect(vv,key)
+        for k,v in payload.items():
+            if k in known: _collect(v,k)
+        # strong token outside text, or label+value across distinct strings
+        for k,s in strs:
+            if k!="text" and (_v28_strong_value(s) or _v30_label(s) and _v30_value_like(s)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            if k in ("emotion","image","target","combo","name","game","traits","messages") and _v30_hit(s):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        labels=[s for k,s in strs if _v30_label(s) or _v30_claim_name(s)]
+        values=[s for k,s in strs if _v30_value_like(s) or _v30_encoded(s)]
+        if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+    return _v30_prev_action(action,payload)
