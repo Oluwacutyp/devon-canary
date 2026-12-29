@@ -14,12 +14,12 @@ class P0(unittest.TestCase):
   me["identity"]["timezone"]="America/Phoenix"
   self.assertEqual(app._local_now(me,"Africa/Lagos")[1],"America/Phoenix")
   self.assertIn("UTC",app._local_now({"identity":{}},"../../etc/passwd")[1])
-  self.assertIn("Africa/Lagos",app._greeting_reply({"identity":{},"tasks":[],"facts":[]},"Africa/Lagos"))
+  self.assertNotIn("Africa/Lagos",app._greeting_reply({"identity":{},"tasks":[],"facts":[]},"Africa/Lagos"))
   self.assertNotIn("0 fact",app._greeting_reply({"identity":{},"tasks":[],"facts":[]},"Africa/Lagos"))
  def test_chat_greeting_fast_no_pollution_no_thinking(self):
   t0=time.time(); out=app.chat("good morning",tz="Africa/Lagos"); dt=time.time()-t0
   self.assertEqual(out["tool"],"greet"); self.assertEqual(out["thinking"],"")
-  self.assertIn("Africa/Lagos",out["reply"]); self.assertLess(dt,20)
+  self.assertNotIn("Africa/Lagos",out["reply"]); self.assertLess(dt,20)
   st=out["state"]; self.assertEqual(st["counts"]["artifacts"],0)
   self.assertEqual(st["counts"]["tasks"],0)
  def test_job_tasks_capped(self):
@@ -49,7 +49,7 @@ class Breaker(unittest.TestCase):
    self.assertTrue(app._GREET_RE.fullmatch(ok),ok)
  def test_brief_anchor_and_no_judge_beat(self):
   out=app.chat("brief me",tz="Africa/Lagos")
-  self.assertEqual(out["tool"],"briefing"); self.assertIn("Africa/Lagos",out["reply"])
+  self.assertEqual(out["tool"],"briefing"); self.assertNotIn("Africa/Lagos",out["reply"])
  def test_time_tz(self):
   out=app.chat("what time is it",tz="Africa/Lagos")
   self.assertIn("Africa/Lagos",out["reply"])

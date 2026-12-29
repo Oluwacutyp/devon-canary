@@ -2951,7 +2951,7 @@ def _greeting_reply(me, browser_tz="", low=""):
     name = _ident.get("name", "") if isinstance(_ident, dict) else ""
     name = re.sub(r"\s+", " ", name[:80].encode("utf-8","ignore").decode().replace("\x00","")).strip()[:40] if isinstance(name, str) else ""
     open_n = len(_user_tasks(me))
-    bits = [f"{sal}{' ' + name if name else ''} — {loc.strftime('%A %H:%M')} {tzn}."]
+    bits = [f"{sal}{' ' + name if name else ''}."]
     if open_n: bits.append(f"{open_n} open task(s) waiting.")
     known = _memory_count(me)
     if known: bits.append(f"I remember {known} thing(s) about you.")
@@ -3003,8 +3003,7 @@ def _brief_reply(me, browser_tz=""):
         _bal = 0 if isinstance(_bal, bool) else int(float(str(_bal).replace(",", "")))
     except Exception:
         _bal = 0
-    lines = [f"Your brief{', '+nm if nm else ''} — "
-             f"{loc.strftime('%A %H:%M')} {tzn}.",
+    lines = [f"Your brief{', '+nm if nm else ''}.",
              f"• Wallet 🪙 {_bal:,} coins"]
     if open_tasks:
         shown = ", ".join(open_tasks[:3])
@@ -18878,7 +18877,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
              if _secret_shaped(msg) or _facet_secret(msg) else
              "[forget request — purged from memory]"
              if tool in ("memory.forget", "doors34.forget", "doors35.forget", "doors36.forget", "doors37.forget", "doors38.forget", "doors39.forget", "doors40.forget", "doors41.forget", "doors42.forget", "doors43.forget", "doors44.forget", "doors45.forget", "doors46.forget", "doors47.forget", "doors48.forget", "doors49.forget", "doors50.forget", "doors51.forget", "doors52.forget", "doors53.forget", "doors54.forget", "doors55.forget", "doors56.forget", "doors57.forget", "doors58.forget", "doors59.forget", "doors60.forget", "doors61.forget", "doors62.forget", "doors63.forget", "doors64.forget", "doors65.forget", "doors66.forget", "doors67.forget", "doors68.forget", "doors69.forget", "doors70.forget", "doors71.forget", "doors72.forget") and "Forgotten" in reply else msg)
-    turn = {"t":_stamp(),"you":shown,"devon":re.sub(r"data:(?:image|audio|video)/[^\s)]+","[media saved to gallery]",reply),"tool":tool}
+    turn = {"t":_stamp(),"ts":int(_now().timestamp()*1000),"you":shown,"devon":re.sub(r"data:(?:image|audio|video)/[^\s)]+","[media saved to gallery]",reply),"tool":tool}
     if thinking: turn["thinking"] = thinking
     thread["messages"] = (list(thread.get("messages") or []) + [turn])[-100:]
     thread["updated"] = turn["t"]
@@ -27736,7 +27735,7 @@ def _toolkit_chat(me, msg, low):
 
 
 SW_JS = r"""
-const C='devon-v69';
+const C='devon-v70';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -28844,7 +28843,7 @@ details.think summary{min-height:32px;padding:3px 11px;font-size:12.5px}
 .suggest{min-height:36px;padding:5px 12px}
 .chips{margin:4px 0}
 .chip{min-height:36px}
-#newmsg[hidden]{display:none!important}.suggests{display:flex!important;flex-wrap:wrap;gap:6px;width:auto!important}.suggest{height:auto!important;max-height:none!important;min-height:36px!important;padding:6px 12px!important;border-radius:99px!important}
+#newmsg[hidden]{display:none!important}.msg{position:relative}.msgtime{float:right;margin:9px -3px -2px 12px;font-size:10.5px;line-height:1;opacity:.62;white-space:nowrap;user-select:none}.msg.you .msgtime{color:#fff}.daydiv{align-self:center;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.22);opacity:.9;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;margin:4px 0}#datepill{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;background:rgba(76,29,149,.88);color:#fff;font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;opacity:0;transition:opacity .35s;box-shadow:0 6px 20px rgba(0,0,0,.25)}#datepill.show{opacity:1}.msgactions{clear:both}.suggests{display:flex!important;flex-wrap:wrap;gap:6px;width:auto!important}.suggest{height:auto!important;max-height:none!important;min-height:36px!important;padding:6px 12px!important;border-radius:99px!important}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -28963,7 +28962,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="chathead"><button id="chatsbtn" class="smallbtn" type="button" aria-label="Open your chats">☰ Chats</button>
 <h2>Talk to Devon</h2><button id="fullbtn" class="smallbtn" type="button" aria-pressed="false" aria-label="Fullscreen chat">⛶ Fullscreen</button><button id="newchat" class="smallbtn" type="button">+ New chat</button></div>
 <div class="chatwrap"><div class="chatmain">
-<div id="chat" role="log" aria-live="polite" aria-label="Conversation with Devon"></div>
+<div id="datepill" aria-hidden="true"></div><div id="chat" role="log" aria-live="polite" aria-label="Conversation with Devon"></div>
 <button id="newmsg" class="smallbtn" type="button" hidden>↓ New messages</button>
 <div class="chips" id="chips"></div>
 <div class="bar">
@@ -29310,7 +29309,8 @@ window.addEventListener("storage",e=>{
    _sentList.forEach(x=>qClearSent(x.msg,true,true))}}catch(err){}});
 _sentMerge([]);
 chatEl.addEventListener("scroll",()=>{const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
- chatPinned=isFinite(gap)&&gap<=80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}},{passive:true});
+ chatPinned=isFinite(gap)&&gap<=80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}
+ if(typeof paintDatePill==="function")paintDatePill()},{passive:true});
 document.getElementById("newmsg").onclick=()=>{pinChat();q.focus({preventScroll:true})};
 window.addEventListener("resize",()=>{const gap=chatGap();
  if(chatPinned)pinChat();
@@ -29337,11 +29337,39 @@ function splitSuggest(text){const lines=String(text||"").split("\n");const items
  return[lines.filter((_,i)=>!drop.has(i)).join("\n").trim(),
   run.slice(0,4).map(x=>x[1].replace(/\*\*/g,"").replace(/\?$/,"").trim())]}
 function thinkHtml(thinking){return thinking?'<details class="think"><summary>💭 Thinking · steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":""}
-function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
+
+function parseTs(ts){if(typeof ts==="number"&&isFinite(ts)&&ts>0)return new Date(ts);
+ if(typeof ts==="string"&&ts){const d=new Date(ts.replace(" UTC","Z").replace(" ","T"));if(!isNaN(d))return d}
+ return new Date()}
+function dayKey(d){return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()}
+function dayLabel(d){const now=new Date(),y=new Date(now);y.setDate(now.getDate()-1);
+ if(dayKey(d)===dayKey(now))return "Today";
+ if(dayKey(d)===dayKey(y))return "Yesterday";
+ const o={weekday:"long",day:"numeric",month:"long"};if(d.getFullYear()!==now.getFullYear())o.year="numeric";
+ return d.toLocaleDateString(undefined,o)}
+function stampMsg(d,ts){const when=parseTs(ts);d.dataset.day=dayKey(when);d.dataset.daylabel=dayLabel(when);
+ const sp=document.createElement("span");sp.className="msgtime";
+ const tm=document.createElement("time");tm.dateTime=when.toISOString();
+ tm.textContent=when.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+ tm.title=when.toLocaleString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"});
+ sp.appendChild(tm);d.appendChild(sp);return when}
+function maybeDayDiv(when){const prev=chatEl.querySelectorAll(".msg[data-day],.daydiv");
+ const last=prev[prev.length-1];if(last&&last.dataset.day===dayKey(when))return;
+ const dv=document.createElement("div");dv.className="daydiv";dv.dataset.day=dayKey(when);
+ dv.dataset.daylabel=dayLabel(when);dv.textContent=dayLabel(when);chatEl.appendChild(dv)}
+let _datePillT=null;
+function paintDatePill(){const pill=document.getElementById("datepill");if(!pill)return;
+ const top=chatEl.getBoundingClientRect().top;let label="";
+ for(const el of chatEl.querySelectorAll(".daydiv,.msg[data-daylabel]")){
+  if(el.getBoundingClientRect().bottom>top+4){label=el.dataset.daylabel;break}}
+ if(!label)return;pill.textContent=label;pill.classList.add("show");
+ clearTimeout(_datePillT);_datePillT=setTimeout(()=>pill.classList.remove("show"),900)}
+function add(text,who,tool,suggestions,thinking,ts){let opts=suggestions||[];
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
  const gapBefore=chatGap();
  const d=document.createElement("div");d.className="msg "+who;
  d.innerHTML=md(text)+thinkHtml(thinking);
+ if(tool!=="inflight"){const when=parseTs(ts);maybeDayDiv(when);stampMsg(d,when.getTime())}
  chatEl.appendChild(d);
  if(who==="devon")appendSuggests(d,opts);
  maybeScroll(who,gapBefore);return d}
@@ -29374,13 +29402,13 @@ function startThinking(turnId){const row=add("","devon","inflight");
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
-   row.innerHTML=md(text)+resultCard(job)+thinkHtml(thinking);wireResultCard(row);
+   row.innerHTML=md(text)+resultCard(job)+thinkHtml(thinking);stampMsg(row,Date.now());wireResultCard(row);
    appendSuggests(row,opts);appendDevonActions(row,text);
    maybeScroll("devon",gapBefore);requestAnimationFrame(()=>{if(chatPinned)pinChat()});return true},
   fail(message){if(row.dataset.settled)return false;const gapBefore=chatGap();
    row.dataset.settled="1";row.dataset.thinkstate="settled";
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
-   row.innerHTML=md(message);maybeScroll("devon",gapBefore);return true}}}
+   row.innerHTML=md(message);stampMsg(row,Date.now());maybeScroll("devon",gapBefore);return true}}}
 function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn="'+CSS.escape(String(turnId))+'"]');
  if(!row||row.dataset.thinkstate!=="thinking"||row.dataset.settled)return false;
  const gapBefore=chatGap();
@@ -29567,7 +29595,7 @@ function showStateChat(st,keepScroll,newMsgs){if(typeof inflight!=="undefined"&&
  const _gap=chatGap(),_top=chatEl.scrollTop,_pillWas=!(document.getElementById("newmsg")||{}).hidden;
  chatPinned=true;const _nm=document.getElementById("newmsg");if(_nm)_nm.hidden=true;
  chatEl.innerHTML="";
- (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",null,null,c.thinking)});
+ (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you",null,null,null,c.ts||c.t);add(c.devon,"devon",null,null,c.thinking,c.ts||c.t)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — give me a messy job, or tap a door in the menu. I gather real evidence, plan it, and save it to your home.","devon");
  const _hist=(st.chat||[]).filter(c=>c&&c.you);
  qDropSentDraft(_hist.length?String(_hist[_hist.length-1].you).trim():"");
@@ -29960,7 +29988,7 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
    finally{aw.stop()}};row.appendChild(sv);
   d.appendChild(row)}
 const _add=add;
-add=function(text,who,tool,suggestions,thinking){const d=_add(text,who,tool,suggestions,thinking);
+add=function(text,who,tool,suggestions,thinking,ts){const d=_add(text,who,tool,suggestions,thinking,ts);
  if(who==="devon"&&tool!=="inflight"&&tool!=="error")appendDevonActions(d,text);
  return d};
 function blobB64(blob){return new Promise((res,rej)=>{const r=new FileReader();
@@ -32914,7 +32942,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v9-multiplace9-ambigcity", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v3-map50-inputstamp-typedpersist-idempersist", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v9-multiplace9-ambigcity", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v3-map50-inputstamp-typedpersist-idempersist", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
