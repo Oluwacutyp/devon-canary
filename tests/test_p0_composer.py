@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v9-editver-unshifttruth-fifoqueue"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v10-vtie-offlinekeep-shapetruth"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -55,8 +55,8 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("ambigErr(e)", send)
         self.assertIn("slice(-5)", SRC)
         # fresh typed duplicate queues instead of eaten; dequeue requeues on busy
-        self.assertIn("if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT});return}", send)
-        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT})", send)
+        self.assertIn("nb:_qNb||undefined", send)
+        self.assertIn("vt:_qVt||undefined", send)
         self.assertIn("await queueOp", send)
         # pill branch unpins; keepScroll preserves pill; livePoll repaints via chat_total
         self.assertIn("else{chatPinned=false;", SRC)
@@ -116,7 +116,7 @@ class ComposerStatic(unittest.TestCase):
         # queue claim ids, cross-tab sync, busy requeue keeps chat
         self.assertIn("function _drainQueue()", SRC)
         self.assertIn('e.key==="devon-send-queue"', SRC)
-        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT})", send)
+        self.assertIn("vt:_qVt||undefined", send)
         # idem per-chat + tombstone clear
         self.assertIn("chat:_idemChat,dead:true", send)
         self.assertIn("!x.dead&&x.msg===msg", send)
@@ -162,19 +162,19 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v9-editver", SRC)
+        self.assertIn("v10-vtie", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue[0];", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
         self.assertIn("_typedProtected(_nv,_nv)", SRC)
-        self.assertIn("t:_qT})", SRC)
+        self.assertIn("t:_qT,", SRC)
         self.assertIn("if(!_queuePush(msg,QUEUE_CAP))", SRC)
         self.assertIn("queued op needs text", SRC)
         self.assertIn("queued op_id too long", SRC)
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v9-editver-unshifttruth-fifoqueue", SRC)
+        self.assertIn("v10-vtie-offlinekeep-shapetruth", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v9-editver-unshifttruth-fifoqueue", SRC)
+        self.assertIn("v10-vtie-offlinekeep-shapetruth", SRC)
         self.assertIn("sendQueue[i].v=Date.now()", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -197,6 +197,15 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("queued support op failed", SRC)
         self.assertIn("_lastIsNew", SRC)
         self.assertIn("nb:Date.now()+5000", send)
+
+    def test_composer10_breaker_wiring(self):
+        send = extract("async function send(text", "let judgeBusy")
+        self.assertIn("v10-vtie-offlinekeep-shapetruth", SRC)
+        self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
+        self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
+        self.assertIn("queued support context must be an object", SRC)
+        self.assertIn("queued chat failed", SRC)
+        self.assertIn('kind = str(op.get("kind") or "").strip()', SRC)
 
 
 class ComposerHarness(unittest.TestCase):
@@ -334,6 +343,21 @@ class ComposerHarness(unittest.TestCase):
         store["devon-send-queue"]=JSON.stringify(["job-aaaa","job-bbbb","job-cccc","job-dddd"]
           .map(m=>({msg:m,chat:"c1",t:Date.now()-1000,id:"dup9"})));
         _queueMerge(); assert.strictEqual(sendQueue.length,4,"c9-dup4");
+
+        // composer10: equal-version concurrent edits -> one winner, never both
+        sendQueue.length=0;
+        const _v10=Date.now()-1000;
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"edit-bravo",chat:"c1",t:_v10,id:"e10",v:_v10,vt:"tabB-2"}]);
+        sendQueue.push({msg:"edit-alpha",chat:"c1",t:_v10,id:"e10",ord:_v10,v:_v10,vt:"tabA-1"});
+        _queueMerge(); assert.strictEqual(sendQueue.length,1,"c10-vtie");
+        assert.strictEqual(sendQueue[0].msg,"edit-bravo","c10-vwin");
+        // legacy equal-v no vt also single deterministic winner
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"edit-zulu",chat:"c1",t:_v10,id:"e11",v:_v10}]);
+        sendQueue.push({msg:"edit-alpha",chat:"c1",t:_v10,id:"e11",ord:_v10,v:_v10});
+        _queueMerge(); assert.strictEqual(sendQueue.length,1,"c10-legacyvtie");
         // --- composer2 breaker regressions ---
         const reset=()=>{for(const k in store)delete store[k];
           _sentList=[];_lastSent={msg:"",t:0};_typedAt=0;_typedVal="";_typedOwn=false;
@@ -470,7 +494,7 @@ class ComposerHarness(unittest.TestCase):
         store["devon-draft"]="Hey"; store["devon-draft-t"]=String(Date.now()-5000);
         q.value="Hey"; qMarkSent("Hey",true); _typedDropVal("Hey");
         assert.strictEqual(qClearSent("Hey",false),true);
-        assert.strictEqual(q.value,""); assert.strictEqual(store["devon-draft"],undefined);
+        assert.strictEqual(q.value,""); assert.strictEqual(store["devon-draft"],"Hey");
         // 22 expired typed stamp no longer shields stale sent draft
         reset(); qMarkSent("Hey",true);
         store["devon-draft-typed"]=JSON.stringify(
