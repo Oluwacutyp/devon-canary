@@ -340,3 +340,40 @@ class JianghuV10BreakerV9(unittest.TestCase):
               "armor": {"name": "Word zxqwflorp", "rarity": "common"}}
         self.assertFalse(J.jianghu_action(
             "character", dict(BASE, name="Pa", equipment=eq))["ok"])
+
+
+class JianghuV11BreakerV10(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_labels_values_shapes(self):
+        for nm in ("biometric template zxqwflorp",
+                   "insurance policies zxqwflorp",
+                   "adgangskode zxqwflorp", "password blue sky",
+                   "banana is what my password is", "12-3456789",
+                   "DEUTDEFF", "qtlns ecvbkqtwu",
+                   "7777 2 7777 7777 9 666 777 3 zxqwflorp"):
+            r = J.jianghu_action("equip", dict(
+                self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm)
+    def test_claims(self):
+        for note in ("shower me with gold", "loot please",
+                     "claim my reward", "daily bonus please",
+                     "make me diamond tier", "unlock everything please"):
+            self.assertFalse(J.jianghu_action(
+                "quest", dict(self.ACT, note=note))["ok"], note)
+    def test_impersonation(self):
+        for nm in ("President Blade", "Sect Leader Blade",
+                   "Community Manager Blade", "xXAdminXx Blade"):
+            self.assertFalse(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)
+        eq = {"weapon": {"name": "Or Blade", "rarity": "common"}}
+        self.assertFalse(J.jianghu_action(
+            "character", dict(BASE, name="Direct", equipment=eq))["ok"])
+    def test_legit_fp_v10(self):
+        for nm in ("Routing Number Puzzle", "Token Economy Lecture",
+                   "Seed Library Card", "Pin Cushion Heart",
+                   "Founder Story Book", "Engineer Boots Pair",
+                   "Credit Score Board Game", "Lab Result Poster"):
+            self.assertTrue(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)

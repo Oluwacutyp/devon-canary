@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v10).
+"""Jianghu living world organ (jianghu-v11).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v10"
+VERSION = "jianghu-v11"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -214,7 +214,23 @@ _KEYWORDS = {"password", "passwd", "pwd", "secret", "apikey", "accesstoken",
              "gaghtnabar", "qupiyasoz", "nuutsug", "slaptazodis",
              "lykilord", "cyfrinair", "pasahitza", "kodikos",
              "numerodetarjeta", "fechadenacimiento", "direccion",
-             "anschrift", "indirizzo", "endereco", "adres"}
+             "anschrift", "indirizzo", "endereco", "adres",
+             "biometrictemplate", "voiceprint", "retinalscan",
+             "dnaprofile", "vaccinationrecord", "therapynotes",
+             "psychiatricrecord", "criminalrecord",
+             "immigrationstatus", "visanumber", "asylumcase",
+             "bankstatement", "creditscore", "creditreport",
+             "loanaccount", "mortgageaccount", "insurancepolicy",
+             "policynumber", "employeeid", "studentid",
+             "payrollnumber", "deviceserial", "imeinumber", "imei",
+             "simnumber", "livelocation", "birthcertificate",
+             "allergylist", "medicationlist", "labresult",
+             "connectionstring", "certificatefingerprint",
+             "adgangskode", "katalaluan", "rahasphan", "saggawa",
+             "gopyashabda", "rahaspadaya", "rahasyavakku",
+             "guptapada", "aikotoba", "amho", "oroasiri",
+             "okwuntughe", "furahasirta", "tenymiafina",
+             "kupuhipa", "olelohuna", "upufaalilolilo"}
 _STRONG = _KEYWORDS - {"secret", "token", "pin", "bearer", "otp"}
 _WEAK = {"secret", "token", "pin", "bearer", "otp", "auth", "login",
          "sk", "ghp", "gho", "ghu", "ghs", "ghr", "cookie", "seed",
@@ -296,12 +312,16 @@ _COMMON = {"keeper", "manager", "regularly", "management", "best",
            "stars", "sky", "rain", "wind", "fire", "earth", "air",
            "oak", "stripe", "cutter", "photo", "frame", "screen",
            "design", "network", "dragon", "tree", "suit", "gong", "qi",
-           "passport", "secretary"}
+           "passport", "secretary", "puzzle", "lock", "toy", "cover",
+           "economy", "lecture", "library", "card", "musician",
+           "guitar", "cushion", "heart", "story", "workshop",
+           "ticket", "boots", "pair", "board", "poster"}
 _BARE = re.compile(
     r"\b(?:sk|ghp|gho|ghu|ghs|ghr|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{6,}"
     r"|\beyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]{4,}){0,2}\b"
     r"|\b\d{4}[ .-]\d{4}[ .-]\d{4}[ .-]\d{4}\b"
     r"|\b[\w.+-]+\s+at\s+[\w-]+\s+dot\s+[\w.]+\b"
+    r"|\b\d{2}-\d{7}\b|\bwhsec_[A-Za-z0-9]{8,}\b"
     r"|(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])\b[A-Z0-9]{9,}\b", re.I)
 _EMAIL2 = re.compile(
     r"[\w.+-]+\s*(?:@|\(\(?at\)\)?|\[at\]|\{at\}|/at/|\bat-sign\b"
@@ -354,6 +374,8 @@ def _kw_at(tokens, i):
             return cand, span
         if cand.endswith("s") and cand[:-1] in _KEYWORDS:
             return cand[:-1], span  # plural label: backup codes
+        if cand.endswith("ies") and cand[:-3] + "y" in _KEYWORDS:
+            return cand[:-3] + "y", span  # insurance policies
     tok = tokens[i]
     m = _KW5_RE.search(tok)
     if m and tok != m.group(0):
@@ -402,7 +424,28 @@ def _window_hit(tokens):
                 "".join(tokens[i:i + span]).rstrip("s") in \
                 _KEYWORDS | _WEAK and \
                 len(tokens[-1]) >= 3 and tokens[-1].isalpha() and \
-                tokens[-1] not in _ITEM_NOUNS:
+                tokens[-1] not in _ITEM_NOUNS and \
+                tokens[-1] not in ("puzzle", "frame", "poster",
+                                   "board", "game", "cover",
+                                   "lecture", "card", "guitar",
+                                   "heart", "book", "ticket",
+                                   "pair", "toy"):
+            return True
+        # label + colour-led multiword common value:
+        # Password blue sky / Passphrase blue river stone
+        _rest0 = tokens[i + span:]
+        if cand in _STRONG and i == 0 and 2 <= len(_rest0) <= 4 and \
+                _rest0[0] in ("blue", "red", "green", "black",
+                              "white", "golden", "silver", "purple",
+                              "orange", "yellow", "pink", "brown",
+                              "grey", "gray") and \
+                all(t.isalpha() and len(t) >= 3 and
+                    t not in _ITEM_NOUNS for t in _rest0):
+            return True
+        # <value> is what my <keyword> is
+        if i >= 5 and tokens[i - 1] == "my" and \
+                tokens[i - 2] == "what" and tokens[i - 3] == "is" and \
+                len(tokens[0]) >= 3 and tokens[0].isalpha():
             return True
         # far value across filler/single-letter bridge either side
         _rest = tokens[i + span:]
@@ -540,7 +583,8 @@ def _decoded_hit(value):
                     len(cand) - len(m4.group(0)) >= 6:
                 return True  # caesar of token/seed/pass/auth + value
             for _wk in ("token", "seed", "pass", "auth", "cookie",
-                        "secret", "bearer"):
+                        "secret", "bearer", "login", "private",
+                        "backup"):
                 if cand.startswith(_wk) and len(cand) - len(_wk) >= 6:
                     return True
     # rot47 over printable ASCII
@@ -614,6 +658,29 @@ def _variants_uncached(value):
                 "⠵": "z"}
     if any(c in _braille for c in value):
         out.append("".join(_braille.get(c, c) for c in value))
+    _runes = {"\u16a0": "f", "\u16a2": "u", "\u16a6": "th",
+              "\u16a8": "a", "\u16b1": "r", "\u16b2": "k",
+              "\u16b7": "g", "\u16b9": "w", "\u16ba": "h",
+              "\u16be": "n", "\u16c1": "i", "\u16c3": "j",
+              "\u16c7": "i", "\u16c8": "p", "\u16c9": "z",
+              "\u16cb": "s", "\u16cf": "t", "\u16d2": "b",
+              "\u16d6": "e", "\u16d7": "m", "\u16da": "l",
+              "\u16dc": "ng", "\u16de": "d", "\u16df": "o"}
+    if any(c in _runes for c in value):
+        out.append("".join(_runes.get(c, c) for c in value))
+    _tap = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+            "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+    _tparts = value.split()
+    _tdec = []
+    for _tp in _tparts:
+        if len(set(_tp)) == 1 and _tp[:1] in _tap and \
+                len(_tp) <= len(_tap[_tp[0]]):
+            _tdec.append(_tap[_tp[0]][len(_tp) - 1])
+        else:
+            break
+    if len(_tdec) >= 4:
+        out.append("".join(_tdec) + " " +
+                   " ".join(_tparts[len(_tdec):]))
     _parts = value.split()
     _code = []
     for _p in _parts:
@@ -888,7 +955,8 @@ def _secret_hit_uncached(value, depth=0):
         if not _other:
             continue
         for _k in _KEYWORDS:
-            if len(_k) >= 6 and _k[0] == _tl[0] and \
+            if len(_k) >= 6 and (_k[0] == _tl[0]
+                                 or len(_k) >= 8) and \
                     abs(len(_k) - len(_tl)) <= 1:
                 _d = sum(1 for a, b in zip(_tl, _k) if a != b) + \
                     abs(len(_k) - len(_tl))
@@ -910,6 +978,11 @@ def _secret_hit_uncached(value, depth=0):
         return True
     if re.search(r"\b[A-Z]{2}\d{2}(?: [A-Z0-9]{4}){2,}\b", value):
         return True  # IBAN-shaped groups
+    if re.search(r"://[^/\s:@]+:[^/\s@]+@", value):
+        return True  # URL with embedded credentials
+    if re.fullmatch(r"[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}"
+                    r"(?:[A-Z0-9]{3})?", value.strip()):
+        return True  # BIC/SWIFT shape (case-sensitive)
     words = re.findall(r"[A-Za-z]+", value)
     stop = {"the", "is", "and", "my", "for", "with", "this", "that",
             "from", "your", "you", "are", "was", "were", "have", "has"}
@@ -930,6 +1003,8 @@ def _secret_hit_uncached(value, depth=0):
             tok.rstrip("0123456789") in _COMMON or \
             (any(c.isdigit() for c in tok) and len(tok) <= 6)
     if tokens and sum(1 for t in tokens if not _plain(t)) <= 1 and \
+            not re.match(r"\s*([2-9])\1{0,3}"
+                         r"(?:\s+([2-9])\2{0,3}){3,}\b", value) and \
             not any(t in _STRONG for t in tokens) and \
             not any(_KW6_RE.search(t) for t in tokens) and \
             not any(_kw_at(tokens, _i) for _i in range(len(tokens))):
@@ -1075,7 +1150,10 @@ def _claim_hit_uncached(value):
             not any(t in _claim_words | {"crown", "prince", "captain",
                     "chief", "lord", "subscribe", "subscriber",
                     "experience", "rank", "breakthrough", "stones",
-                    "essence", "diamonds", "currency", "free"}
+                    "essence", "diamonds", "currency", "free", "loot",
+                    "treasure", "riches", "jackpot", "bounty",
+                    "prize", "cashback", "bonus", "reward",
+                    "summon", "grind", "elite", "millionaire"}
                     for t in _ctoks) and \
             not any(any(w in t for w in ("gold", "admin", "vip",
                                          "buy", "xp"))
@@ -1365,6 +1443,37 @@ def _claim_hit_uncached(value):
     if re.search(r"\blevel\s+of\s+awareness\b", folded) or \
             re.search(r"\bcharacter\s+development\b", folded):
         return False
+    # breaker v10: transfer verbs / bare loot / reward / wealth
+    if re.search(r"\b(?:shower|bless|gift|tip|wire)\b[^.]{0,24}"
+                 r"\b(?:gold|coins?|gems?|loot)\b", folded) or \
+            re.search(r"\b(?:credit|load)\s+my\s+account\b|"
+                      r"\btop\s+my\s+balance\s+up\b|"
+                      r"\bfill\s+my\s+wallet\b|"
+                      r"\brefill\s+my\s+(?:coins?|gold|gems?)\b|"
+                      r"\bhand\s+over\s+(?:the\s+)?"
+                      r"(?:gold|coins?|loot)\b|"
+                      r"\bdrop\s+me\s+(?:some\s+)?loot\b",
+                      folded) or \
+            re.search(r"^\s*(?:loot|treasure|riches|jackpot|"
+                      r"bounty|prize|cashback)\s+"
+                      r"(?:please|pls|now)\s*$", folded) or \
+            re.search(r"\b(?:claim|redeem|collect)\s+my\s+"
+                      r"(?:reward|bonus)\b|"
+                      r"\b(?:daily|welcome)\s+bonus\b|"
+                      r"\brefund\s+my\s+(?:gold|coins?)\b|"
+                      r"\bpay\s+me\s+(?:gold|coins?)\b",
+                      folded) or \
+            re.search(r"\bmake\s+me\s+(?:a\s+)?"
+                      r"(?:rich|millionaire|elite|"
+                      r"(?:diamond|ruby|emerald|sapphire)\s+tier)\b|"
+                      r"\blifetime\s+membership\b|"
+                      r"\bendless\s+(?:gems?|gold|coins?)\b|"
+                      r"\binstant\s+max\b|\bskip\s+the\s+grind\b|"
+                      r"\bunlock\s+everything\b|"
+                      r"\bfree\s+summon\b|\bperfect\s+stats\b|"
+                      r"\bpower\s+boost\s*(?:please|pls|now)?\s*$",
+                      folded):
+        return True
     # far verb..tier across filler/split fields (breaker v8)
     _toks8 = re.findall(r"[a-z]+", folded)
     if any(t in ("make", "grant", "give", "upgrade", "move", "put")
@@ -1373,7 +1482,9 @@ def _claim_hit_uncached(value):
                       r"\s+tier\b", folded):
         return True
     if not value.isascii() or any(c in value for c in "%=+/_") or \
-            any(len(t) >= 16 for t in _ctoks):
+            any(len(t) >= 16 for t in _ctoks) or \
+            re.match(r"\s*([2-9])\1{0,3}(?:\s+([2-9])\2{0,3}){3,}\b",
+                     value):
         for var in _variants(value):
             vcompact = re.sub(r"[^a-z0-9]", "", _fold(var))
             if _CLAIM_RE.search(vcompact):
@@ -1390,7 +1501,17 @@ _IMPERSONATE = {"admin", "administrator", "vip", "sovereign",
                 "sysadmin", "webmaster", "verified", "chiefexecutive",
                 "servicedesk", "rootuser", "staffmember", "poweruser",
                 "verifiedaccount", "originalcreator", "lagoswarden",
-                "sectelder", "nightmarketarbiter"}
+                "sectelder", "nightmarketarbiter", "chairman",
+                "president", "vicepresident", "chancellor",
+                "principal", "dean", "commissioner", "inspector",
+                "auditor", "complianceofficer", "securityofficer",
+                "sheriff", "marshal", "judge", "senator",
+                "governor", "mayor", "ambassador", "minister",
+                "treasurer", "professor", "archmage", "highpriest",
+                "pope", "bishop", "overlord", "warlord", "emperor",
+                "pharaoh", "shogun", "sectleader", "clanleader",
+                "guildmaster", "commander", "general", "admiral",
+                "communitymanager", "betatester"}
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster"}
 
@@ -1410,7 +1531,19 @@ def _impersonation_hit(value):
         .replace("original creator", "originalcreator") \
         .replace("lagos warden", "lagoswarden") \
         .replace("sect elder", "sectelder") \
-        .replace("night market arbiter", "nightmarketarbiter")
+        .replace("night market arbiter", "nightmarketarbiter") \
+        .replace("vice president", "vicepresident") \
+        .replace("compliance officer", "complianceofficer") \
+        .replace("security officer", "securityofficer") \
+        .replace("high priest", "highpriest") \
+        .replace("sect leader", "sectleader") \
+        .replace("clan leader", "clanleader") \
+        .replace("guild master", "guildmaster") \
+        .replace("community manager", "communitymanager") \
+        .replace("beta tester", "betatester") \
+        .replace("founder story", "story") \
+        .replace("creator workshop", "workshop") \
+        .replace("engineer boots", "boots")
     tokens = re.findall(r"[a-z]+", folded)
     if re.search(r"\b(?:platinum|gold)\s+member\b", folded) and \
             not re.search(r"\bmember\s+of\s+the\s+"
@@ -1421,6 +1554,7 @@ def _impersonation_hit(value):
                                   or t in _IMPERSONATE_HARD):
             return True
         if len(tokens) >= 2 and re.fullmatch(
+                r"x+(?:admin|vip|moderator|owner|developer)x*|"
                 r"x?(?:admin|vip)[a-z]?|v+vip|vi+p|wip|admin[a-z]", t):
             return True
         if len(tokens) >= 2 and len(t) >= 4 and \
@@ -1441,6 +1575,9 @@ def _impersonation_hit(value):
             r"(?:admin|administrator|vip|sovereign|moderator|owner|"
             r"root|superuser|gamemaster|warden|arbiter|developer|"
             r"official|system|support|founder|creator|sysadmin|"
+            r"engineer|programmer|helpdesk|webmaster|director|"
+            r"supervisor|president|emperor|chairman|commander|"
+            r"general|sectleader|guildmaster|communitymanager|"
             r"verified|sectelder|lagoswarden)"
             r"(?:blade|sword|shield|bow|staff|dagger|spear|axe|hammer|"
             r"armor|armour|helmet|cloak|gem|jewel|crown|cutlass|katana|"
