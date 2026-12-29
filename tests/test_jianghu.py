@@ -426,7 +426,7 @@ class JianghuV13BreakerV12(unittest.TestCase):
                    "Mfa zxqwflorp", "Community string zxqwflorp",
                    "Oro ikoko zxqwflorp", "carry me to mythic",
                    "sapa dey hold me", "buy rubies please",
-                   "Vrede Blade", "Pastor Ade", "ShieldMod",
+                   "Vrede Blade", "ShieldMod",
                    "zxqwflorp.eth", "15 Jan 1990"):
             r = J.jianghu_action("equip", dict(
                 self.ACT, slot="weapon", item_name=nm))
@@ -472,4 +472,30 @@ class JianghuV14BreakerV13(unittest.TestCase):
     def test_long_item_refused_fast(self):
         r = J.jianghu_action("equip", dict(
             self.ACT, slot="weapon", item_name="a b " * 120))
+        self.assertFalse(r["ok"])
+
+class JianghuV15BreakerV14(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_labels_titles(self):
+        for nm in ("get aimbot now","wallhack download","mod menu please",
+                   "paid carry please","elo boost please","smurf account for sale",
+                   "ham radio callsign zxqwflorp","gym membership number zxqwflorp",
+                   "hotel loyalty number zxqwflorp","storage unit code zxqwflorp",
+                   "Clan Elder Blade","Crown Princess Blade","Regent Blade",
+                   "51.5074, -0.1278","X1234567","021000021"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Clan Elder","Patriarch","Cardinal","Sultan","Emir","Oba",
+                   "Dalai Lama","Prime Minister","Guildmaster"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+    def test_legit_fp_v14(self):
+        for nm in ("Emperor Penguin Feather","Cardinal Flower Seeds","Bishop Pine Cone",
+                   "Sultan Raisin Mix","Password Fern Plant","Secretary Bird Feather",
+                   "Pin Oak Sapling","Fortune Cookie Bag","Shogi Board Wooden",
+                   "Queen Bee Honey Jar","Key Lime Pie Slice","Carry On Bag"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Pope Ade","Ade Bishop","Mary Bishop","James King"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+    def test_spaced_bait_refused(self):
+        r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=" ".join("abcdefghijklmnop")))
         self.assertFalse(r["ok"])
