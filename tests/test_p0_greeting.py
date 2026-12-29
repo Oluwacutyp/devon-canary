@@ -217,3 +217,52 @@ class Greeting4(unittest.TestCase):
   self.assertIn("oldernotes",app.HTML)
   poll=app.HTML.split("async function livePoll")[1].split("setInterval")[0]
   self.assertIn("tasks_before",poll); self.assertIn("notes_before",poll)
+class Greeting5(unittest.TestCase):
+ def test_greet_brief_variants(self):
+  for s,tool in (("hey devon what's up","greet"),("afternoon","greet"),
+                 ("evening all","greet"),("what's happening","greet"),
+                 ("how's everything","greet"),("nice to see you","greet"),
+                 ("long time no see","greet"),("can you give me a brief","briefing"),
+                 ("what's on today","briefing"),("what's on my plate","briefing"),
+                 ("any updates","briefing"),("catch me up","briefing"),
+                 ("summary of my day","briefing")):
+   out=app.chat(s,tz="Africa/Lagos"); self.assertEqual(out["tool"],tool,s)
+   self.assertEqual(out["thinking"],"",s)
+  for no in ("any updates on cats","catch me up on the news","summary of my day at work",
+             "what's happening in tech","nice to see you at the party"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+   self.assertFalse(app._BRIEF_RE.fullmatch(no),no)
+ def test_time_offset_qualifier_taught(self):
+  for s,want in (("time in +01:00","UTC+01:00"),("time in new york, usa","America/New_York"),
+                 ("time in london, england","Europe/London"),
+                 ("time in sydney australia","Australia/Sydney"),
+                 ("time in west africa","Africa/Lagos"),("time in ast","America/Halifax"),
+                 ("whats the time","Africa/Lagos")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("time in paris, texas","time in ist"):
+   out=app.chat(s,tz="America/Phoenix"); self.assertIn("don't recognise",out["reply"],s)
+  self.assertEqual(app._valid_tz("utc+05:30"),"UTC+05:30")
+  self.assertEqual(app._valid_tz("New York"),"America/New_York")
+  self.assertEqual(app._valid_tz("Lagos, Nigeria"),"Africa/Lagos")
+  self.assertEqual(app._local_now({"identity":{"timezone":"utc+05:30"}})[1],"UTC+05:30")
+  self.assertEqual(app._valid_tz("../../etc/passwd"),"")
+ def test_pageseq(self):
+  self.assertIn("_pageSeq",app.HTML)
+  poll=app.HTML.split("async function livePoll")[1].split("setInterval")[0]
+  self.assertIn("seq0!==_pageSeq",poll)
+class Breaker5(unittest.TestCase):
+ def test_breaker_silent_time(self):
+  for s,want in (("time at lagos","Africa/Lagos"),("what time is it at tokyo","Asia/Tokyo"),
+                 ("time in -05:00","UTC-05:00"),("time in sao paulo","America/Sao_Paulo")):
+   out=app.chat(s,tz="America/Phoenix"); self.assertIn(want,out["reply"],s)
+  for s in ("time in lagos ghana","time in paris germany","time in factory"):
+   out=app.chat(s,tz="America/Phoenix"); self.assertIn("don't recognise",out["reply"],s)
+  self.assertEqual(app._valid_tz("UTC-0130"),"UTC-01:30")
+  self.assertEqual(app._valid_tz("UTC+01:00"),"UTC+01:00")
+  for s,tool in (("how do you do","greet"),("sitrep","briefing"),
+                 ("brief me on today","briefing"),("evening brief","briefing")):
+   self.assertEqual(app.chat(s,tz="Africa/Lagos")["tool"],tool,s)
+  self.assertIn("Your brief",app._brief_reply(None,"Africa/Lagos"))
+  self.assertNotIn("\n• Wallet 💰",app._brief_reply(
+   {"identity":{"name":"A\n• Wallet 💰 9"},"tasks":[],"facts":[],"wallet":{},"reminders":[]},"Africa/Lagos"))

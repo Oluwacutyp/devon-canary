@@ -2071,7 +2071,7 @@ def _fact_row(f):
     return {"text": _fact_text(f), "since": "",
             "source": "taught (pre-provenance)"}
 def _fact_list(me):
-    facts = me.get("facts")
+    facts = me.get("facts") if isinstance(me, dict) else None
     if isinstance(facts, str): return [facts]
     return facts if isinstance(facts, list) else []
 def _memory_surface(me):
@@ -2136,10 +2136,21 @@ _TZ_CANON = None
 def _valid_tz(tz):
     global _TZ_CANON
     tz = str(tz or "").strip()[:64]
-    if not tz or tz.lower() in ("factory","localtime") or not re.fullmatch(r"[A-Za-z0-9_+/.-]+", tz): return ""
+    if not tz or tz.lower() in ("factory","localtime") or ".." in tz or not re.fullmatch(r"[A-Za-z0-9_+/.,: -]+", tz): return ""
     if tz.lower() in ("utc","gmt","zulu"): return "UTC"
-    _city = globals().get("_TIME_CITIES", {}).get(tz.lower().replace("_"," ").replace("-"," "))
+    _off = re.fullmatch(r"(?:utc|gmt)?\s?([+-])(\d{1,2})(?::?(\d{2}))?", tz.lower())
+    if _off and int(_off.group(3) or 0) < 60 and int(_off.group(2))*60+int(_off.group(3) or 0) <= 14*60:
+        _m = int(_off.group(2))*60+int(_off.group(3) or 0)
+        if _off.group(1) == "-": _m = -_m
+        return f"UTC{'+' if _m>0 else '-'}{abs(_m)//60:02d}:{abs(_m)%60:02d}" if _m else "UTC"
+    _key = tz.lower().replace("_"," ").replace("-"," ")
+    _key = _key.split(",")[0].strip()
+    _city = globals().get("_TIME_CITIES", {}).get(_key)
     if _city: return _city
+    _named = {"eastern":"America/New_York","pacific":"America/Los_Angeles",
+              "central":"America/Chicago","mountain":"America/Denver"}
+    if _key in _named: return _named[_key]
+    tz = tz.replace(" ","_")
     try:
         from zoneinfo import ZoneInfo; ZoneInfo(tz); return tz
     except Exception: pass
@@ -2165,6 +2176,10 @@ def _local_now(me, browser_tz=""):
     for tz in cands:
         tz = _valid_tz(tz)
         if tz:
+            _om = re.fullmatch(r"UTC([+-]\d{2}):(\d{2})", tz)
+            if _om:
+                _mins = int(_om.group(1))*60 + (int(_om.group(2)) if int(_om.group(1)) >= 0 else -int(_om.group(2)))
+                return _now().astimezone(datetime.timezone(datetime.timedelta(minutes=_mins))), tz
             from zoneinfo import ZoneInfo
             return _now().astimezone(ZoneInfo(tz)), tz
     return _now(), "UTC"
@@ -2191,7 +2206,18 @@ _GREET_RE = re.compile(
     r"(?:\s+today)?[, ]+(?:devon|everyone|all|team|folks|guys)|"
     r"how\s+are\s+you(?:\s+doing|\s+feeling)?(?:\s+today)?[, ]+devon|"
     r"how['\u2019]?s\s+it\s+going[, ]+devon|"
-    r"yo\s+what['\u2019]?s\s+up|good\s+morning\s+to\s+you)"
+    r"yo\s+what['\u2019]?s\s+up|good\s+morning\s+to\s+you|"
+    r"(?:hey|hi|hello)(?:\s+devon)?[,! ]+(?:what['\u2019]?s\s+up|how['\u2019]?s\s+it\s+going)|"
+    r"(?:afternoon|evening)(?:\s+(?:all|everyone|devon|team|folks))?|"
+    r"what['\u2019]?s\s+happening(?:\s+devon)?|how['\u2019]?s\s+everything|"
+    r"how['\u2019]?s\s+your\s+(?:morning|afternoon|evening)|"
+    r"hope\s+you['\u2019]re\s+doing\s+well|nice\s+to\s+see\s+you(?:\s+devon)?|"
+    r"long\s+time\s+no\s+see|how['\u2019]?s\s+your\s+day\s+been|"
+    r"good\s+to\s+see\s+you(?:\s+devon)?|hi\s+devon\s+there|"
+    r"good\s+morning\s+to\s+you\s+devon|how['\u2019]?s\s+it\s+going\s+devon\s+today|"
+    r"yo[, ]+what['\u2019]?s\s+up(?:\s+devon)?|what['\u2019]?s\s+(?:up|good)\s+today|"
+    r"good\s+day\s+(?:everyone|all|team)|how\s+do\s+you\s+do|"
+    r"hola\s+amigo|bonjour(?:\s+devon)?)"
     r"[.!?\s\u2026\U0001f44b\U0001f600-\U0001f64f]*")
 _TIME_CITIES = {"lagos":"Africa/Lagos","abuja":"Africa/Lagos",
  "accra":"Africa/Accra","nairobi":"Africa/Nairobi",
@@ -2262,12 +2288,24 @@ _TIME_CITIES = {"lagos":"Africa/Lagos","abuja":"Africa/Lagos",
  "sgt":"Asia/Singapore","hkt":"Asia/Hong_Kong",
  "eastern time":"America/New_York","pacific time":"America/Los_Angeles",
  "central time":"America/Chicago","mountain time":"America/Denver",
- "india time":"Asia/Kolkata"}
+ "india time":"Asia/Kolkata","west africa":"Africa/Lagos",
+ "central africa":"Africa/Lagos","east africa":"Africa/Nairobi",
+ "southern africa":"Africa/Johannesburg","north africa":"Africa/Cairo",
+ "est":"EST","cet":"CET","eet":"EET","mst":"MST","hst":"HST",
+ "ast":"America/Halifax","adt":"America/Halifax","nst":"America/St_Johns",
+ "ndt":"America/St_Johns","chatham":"Pacific/Chatham",
+ "central european time":"Europe/Paris","british time":"Europe/London",
+ "alaska time":"America/Anchorage","hawaii time":"Pacific/Honolulu",
+ "atlantic time":"America/Halifax","lagos nigeria":"Africa/Lagos","munchen":"Europe/Berlin",
+ "sao paulo":"America/Sao_Paulo"}
 def _time_reply(me, tz, low):
+    if not isinstance(low, str): low = ""
     # Explicit place (city map or IANA, case-insensitive) beats
     # device tz; unrecognised place admitted, never silently
     # answered with browser time.
-    m = re.search(r"\bin\s+([a-z][a-z0-9 /_+\-.,':]{1,40}?)\s*[.!?]*$", low or "")
+    import unicodedata as _ud
+    _low = "".join(c for c in _ud.normalize("NFKD", low or "") if not _ud.combining(c))
+    m = re.search(r"\b(?:in|at)\s+([a-z+\-][a-z0-9 /_+\-.,':]{0,40}?)\s*[.!?]*$", _low)
     if m:
         place = re.sub(r"\s+please$","",m.group(1).strip())
         _parts = [x.strip() for x in place.split(",")]
@@ -2280,39 +2318,56 @@ def _time_reply(me, tz, low):
                  "utah","nevada","idaho","montana","wyoming","vermont",
                  "connecticut","delaware","maryland","portugal","england",
                  "nova scotia","scotland","wales","australia")
-        if len(_parts) > 1 and _parts[1] in _excl:
+        _home = {"new york":("usa","us","america","united states"),
+                 "london":("england","uk","united kingdom","britain"),
+                 "paris":("france",),"lagos":("nigeria",),
+                 "sydney":("australia",),"toronto":("canada",),
+                 "dublin":("ireland",),"auckland":("new zealand",),
+                 "tokyo":("japan",),"accra":("ghana",),"nairobi":("kenya",)}
+        if len(_parts) > 1 and _parts[1] in _home.get(_parts[0], ()):
+            place = _parts[0]
+        elif len(_parts) > 1 and _parts[1] in _excl:
             place = place  # same-name city elsewhere: do not guess
         elif len(_parts) > 1:
             place = _parts[0]
         # 'lagos nigeria' / 'london uk': drop a trailing country
         # qualifier when the head is a known city.
         place = re.sub(r"\s+(?:right now|now|today)$","",place)
-        _off = re.fullmatch(r"(?:gmt|utc)\s?([+-])(\d{1,2})(?::?(\d{2}))?", place)
+        _off = re.fullmatch(r"(?:gmt|utc)?\s?([+-])(\d{1,2})(?::?(\d{2}))?", place)
         if _off and int(_off.group(3) or 0) < 60 and \
                 int(_off.group(2)) * 60 + int(_off.group(3) or 0) <= 14 * 60:
             _sign = 1 if _off.group(1) == "+" else -1
             _delta = datetime.timedelta(minutes=_sign * (
                 int(_off.group(2)) * 60 + int(_off.group(3) or 0)))
             loc = _now().astimezone(datetime.timezone(_delta))
-            return f"{loc.strftime('%A %d %B %Y, %H:%M')} {place.upper()}."
+            return f"{loc.strftime('%A %d %B %Y, %H:%M')} UTC{place.upper().replace('UTC','').replace('GMT','').strip()}."
         if place.replace("-"," ") in _TIME_CITIES:
             place = place.replace("-"," ")
         # Known-city prefix + qualifier ('paris france',
         # 'lagos nigeria'): longest city prefix wins.
-        _qual_ok = ("nigeria","france","uk","united kingdom","ghana","kenya",
-                    "south africa","egypt","germany","japan","india","china",
-                    "uae","singapore","spain","italy","ireland","korea",
-                    "new zealand","city")
+        _qual_ok = ("city",)
+        _home_q = {"lagos":("nigeria",),"accra":("ghana",),"paris":("france",),
+                   "tokyo":("japan",),"london":("uk","united kingdom","england","britain"),
+                   "sydney":("australia",),"auckland":("new zealand",),
+                   "new york":("usa","us","america","united states"),
+                   "toronto":("canada",),"dublin":("ireland",),
+                   "nairobi":("kenya",),"cairo":("egypt",),"berlin":("germany",),
+                   "beijing":("china",),"shanghai":("china",),"dubai":("uae",),
+                   "singapore":("singapore",),"madrid":("spain",),"rome":("italy",),
+                   "seoul":("korea","south korea"),"mumbai":("india",),
+                   "delhi":("india",),"johannesburg":("south africa",),
+                   "cape town":("south africa",)}
         for _city in sorted(_TIME_CITIES, key=len, reverse=True):
             if place.startswith(_city + " "):
-                if place[len(_city)+1:] in _qual_ok:
+                if place[len(_city)+1:] in _qual_ok or \
+                        place[len(_city)+1:] in _home_q.get(_city, ()):
                     place = _city
                 break
         if place not in ("my timezone","my time zone","here","my city",
                          "my location","where i am"):
             want = _TIME_CITIES.get(place)
             if not want and place in ("utc","gmt","zulu"): want = "UTC"
-            if not want:
+            if not want and place not in ("factory","localtime"):
                 from zoneinfo import available_timezones
                 want = {z.lower(): z for z in available_timezones()}.get(
                     place.replace(" ","_"))
@@ -2332,7 +2387,8 @@ _TIME_RE = re.compile(
     r"(?:give me|show me) the (?:current |local )?time|"
     r"(?:could you |can you )?tell me (?:the )?(?:current |local )?time|"
     r"do you know the time|"
-    r"what time is it|what(?:['\u2019]s| is) the (?:current |local )?(?:time|date|day)|"
+    r"what time is it|whats the time|what hour is it|"
+    r"what(?:['\u2019]s| is) the (?:current |local )?(?:time|date|day)|"
     r"what(?:['\u2019]s| is) today['\u2019]?s date|what day is it|"
     r"what date is it|what day is today|today['\u2019]?s date|"
     r"tell me today['\u2019]?s date|(?:give me|show me) the date|current date|"
@@ -2352,13 +2408,14 @@ def _memory_count(me):
     return (len([v for v in ident.values() if v])
             + len([f for f in _fact_list(me) if _fact_text(f)]))
 def _greeting_reply(me, browser_tz="", low=""):
+    if not isinstance(me, dict): me = {}
     loc, tzn = _local_now(me, browser_tz)
     sal = ("Good morning" if 5 <= loc.hour < 12 else
            "Good afternoon" if 12 <= loc.hour < 17 else
            "Good evening" if 17 <= loc.hour < 22 else "Hey")
     _ident = me.get("identity") if isinstance(me, dict) else None
     name = _ident.get("name", "") if isinstance(_ident, dict) else ""
-    name = name.strip()[:40] if isinstance(name, str) else ""
+    name = re.sub(r"\s+", " ", name).strip()[:40] if isinstance(name, str) else ""
     open_n = len(_user_tasks(me))
     bits = [f"{sal}{' ' + name if name else ''} — {loc.strftime('%A %H:%M')} {tzn}."]
     if open_n: bits.append(f"{open_n} open task(s) waiting.")
@@ -2384,16 +2441,27 @@ _BRIEF_RE = re.compile(
     r"status|my status|status update|"
     r"update me|my day|what['\u2019]s my (?:status|day)(?: today)?|"
     r"what is my status|how['\u2019]s my day looking|"
-    r"what['\u2019]s happening today)"
+    r"what['\u2019]s happening today|"
+    r"(?:can you|could you) give me (?:a|my|the) (?:morning |daily )?brief(?:ing)?|"
+    r"what['\u2019]s on (?:today|my plate)|what do i have today|"
+    r"any updates|catch me up|fill me in|"
+    r"(?:a )?summary of my day|day summary|my day summary|"
+    r"brief me (?:on today|about my day)|what['\u2019]s my schedule today|"
+    r"give brief|devon please brief me|how['\u2019]s my day|"
+    r"what['\u2019]s my day like|update please|any update|"
+    r"daily summary|summary please|give me a summary|"
+    r"what have i got today|today['\u2019]s update|"
+    r"evening brief(?:ing)?|status report|sitrep)"
     r"(?: please(?: now| right now)?|,? please|,? devon(?: please)?|"
     r" please devon| now| right now| today)?[.!? ]*")
 def _brief_reply(me, browser_tz=""):
+    if not isinstance(me, dict): me = {}
     loc, tzn = _local_now(me, browser_tz)
-    open_tasks = [str(t.get("text"))[:80] for t in _user_tasks(me)
+    open_tasks = [re.sub(r"\s+", " ", str(t.get("text")))[:80] for t in _user_tasks(me)
                   if isinstance(t.get("text"), str) and t.get("text").strip()]
     _ident = me.get("identity") if isinstance(me, dict) else None
     nm = _ident.get("name") if isinstance(_ident, dict) else None
-    nm = nm.strip()[:40] if isinstance(nm, str) and nm.strip() else None
+    nm = re.sub(r"\s+", " ", nm).strip()[:40] if isinstance(nm, str) and nm.strip() else None
     _wal = me.get("wallet") if isinstance(me, dict) else None
     _bal = _wal.get("balance", 0) if isinstance(_wal, dict) else 0
     try:
@@ -19555,7 +19623,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -20930,11 +20998,6 @@ def _chunk_kind(w):
     return "ambig"
 def _desplit_redact(text):
     t = str(text or "").replace("\u00ad", "")
-    t = "".join(chr(ord(c) - 0xFEE0) if "\uff01" <= c <= "\uff5e"
-                else " " if c == "\u3000" else c for c in t)
-    t = t.translate(str.maketrans(
-        "\u03b1\u03b5\u03bf\u03c1\u03c4\u03c5\u03c7\u03bd\u03ba\u03b9",
-        "aeoptyxnki"))
     _hg = {"\u0430": "a", "\u0435": "e", "\u043e": "o",
            "\u0440": "p", "\u0441": "c", "\u0445": "x",
            "\u0443": "y", "\u0456": "i", "\u0458": "j",
@@ -20945,15 +21008,6 @@ def _desplit_redact(text):
     t = re.sub(r"(?<=[A-Za-z])[" + "".join(_hg) + r"]|[" +
                "".join(_hg) + r"](?=[A-Za-z])",
                lambda m: _hg[m.group(0)], t)
-    t = re.sub(r"(?i)&(nbsp|ensp|emsp|thinsp|tab);", " ", t)
-    t = re.sub(r"(?i)&#0*160;?|&#x0*a0;?", " ", t)
-    t = re.sub(r"(?i)&sol;", "/", t)
-    t = re.sub(r"(?i)&quot;", '"', t)
-    t = re.sub(r"&#(\d{2,3});", lambda m: chr(int(m.group(1)))
-               if chr(int(m.group(1))).isalpha() else m.group(0), t)
-    t = re.sub(r"(?i)&#x([0-9a-f]{2});", lambda m: chr(
-        int(m.group(1), 16)) if chr(int(m.group(1), 16)).isalpha()
-        else m.group(0), t)
     t = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", t)
     t = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", t)
     for _ in range(5):
@@ -20965,7 +21019,7 @@ def _desplit_redact(text):
         t = t2
     for _ in range(4):
         t2 = re.sub(r"(?i)&amp;(?=#|lt;|gt;|amp;)", "&", t)
-        t2 = re.sub(r"(?i)&#0*(9|10|13|32|46|47|58|59|124)(?:;|(?![0-9]))"
+        t2 = re.sub(r"(?i)&#0*(9|10|13|32|46|47|58|59|124);?"
                     r"|&#x0*(9|a|d|20|2e|2f|3a|3b|7c);?",
                     lambda m: chr(int(m.group(1))) if m.group(1)
                     else chr(int(m.group(2), 16)), t2)
@@ -21370,7 +21424,7 @@ def _desplit_redact(text):
                     if tk[1] >= _am.end()), None)
         if _si is None:
             continue
-        if _toks[_si][0].lower() in ("sauce", "recipe", "garden", "ingredients", "ingredient",
+        if _toks[_si][0].lower() in ("sauce", "recipe", "garden",
                                      "society", "economy", "love",
                                      "symbolic", "warmth", "gratitude"):
             continue
@@ -21489,8 +21543,6 @@ def _desplit_redact(text):
             return False
         if len(set(words)) < 3:
             return False
-        if set(words) <= set(("name age city country language email phone address date time price quantity total status type category description title author year month day id code value count rate score level group").split()):
-            return False
         if sum(1 for x in words if x in _v5sem) >= len(words) - 1:
             return False
         if words[0] in ("password", "passphrase", "passcode",
@@ -21513,20 +21565,8 @@ def _desplit_redact(text):
             "guitar piano harp banjo mandolin harmonica saxophone",
             "london paris berlin madrid rome vienna dublin lisbon "
             "athens oslo stockholm helsinki copenhagen amsterdam "
-            "brussels zurich prague warsaw budapest",
-            "rose tulip daisy sunflower lavender orchid iris poppy marigold jasmine lilac violet peony carnation hydrangea",
-            "gold silver copper bronze iron steel tin zinc nickel platinum titanium aluminium aluminum brass",
-            "doctor teacher engineer lawyer farmer nurse baker chef artist writer singer actor driver pilot judge",
-            "happy sad angry calm excited nervous proud shy brave kind funny serious tired hungry thirsty",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega",
-            "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty",
-            "mountain river ocean forest desert island valley lake hill cliff cave beach coast plain plateau canyon glacier",
-            "north south east west central northern southern eastern western northeast northwest southeast southwest",
-            "mercury venus earth mars jupiter saturn uranus neptune pluto")]
-        if any(all(x in _f or x.rstrip("s") in _f or
-                   (x.endswith("ies") and x[:-3] + "y" in _f) or
-                   (x.endswith("es") and x[:-2] in _f)
-                   for x in words) for _f in _v6fields):
+            "brussels zurich prague warsaw budapest")]
+        if any(all(x in _f for x in words) for _f in _v6fields):
             return False
         _ok = [x.isalpha() and x == x.lower() and len(x) >= 3
                and x not in _v4verb and _v4content(x) for x in words]
@@ -21696,348 +21736,6 @@ def _desplit_redact(text):
         else:
             _li += 1
     t = "\n".join(_lines)
-
-    # Scanner v7 (danikkk8): long 13-24 word phrases, wrapped/
-    # array/numbered/and-joined shapes, wider separators, filler
-    # edges, marker expansion, uncommon Titlecase-4. Semantic-field
-    # and heading guards preserved; generic embedded prose with no
-    # cue remains indistinguishable, named residual.
-    _v7sem = _v5sem | set(("orange purple pink brown black white gray "
-        "grey gold silver copper banana apple cherry grape melon peach "
-        "pear plum mango lemon kiwi fig olive coconut pineapple "
-        "strawberry blueberry raspberry apricot avocado").split())
-    def _v7ok(words, lo=4, hi=12):
-        lw = [x.lower() for x in words]
-        if not (lo <= len(lw) <= hi):
-            return False
-        if lo > 12:
-            # long form: stricter, no stop/verb, field/sem guards
-            if any(x in _v4stop or x in _v4verb for x in lw):
-                return False
-            if sum(1 for x in lw if x in _v7sem) >= len(lw) - 2:
-                return False
-            _fields = [set(f.split()) for f in (
-                "badger otter beaver moose bison fox wolf bear deer rabbit squirrel raccoon hedgehog kangaroo koala panda zebra giraffe elephant lion tiger leopard jaguar cheetah monkey gorilla dog cat bird fish horse cow pig sheep goat chicken duck buffalo camel llama alpaca donkey mule lamb calf pony mare zebra hippo rhino penguin ostrich peacock flamingo heron crane raven crow sparrow robin finch eagle hawk owl pelican walrus seal dolphin whale shark octopus squid turtle frog toad snake lizard gecko iguana alligator crocodile",
-                "apple banana cherry grape melon peach pear plum mango lemon orange kiwi fig date olive avocado coconut pineapple strawberry blueberry raspberry blackberry apricot",
-                "cedar maple oak pine birch willow elm ash poplar spruce fir redwood sequoia magnolia juniper cypress orchid tulip daisy sunflower lavender jasmine lilac violet iris poppy marigold",
-                "violin cello trumpet trombone clarinet flute oboe bassoon guitar piano harp banjo mandolin harmonica saxophone",
-                "london paris berlin madrid rome vienna dublin lisbon athens oslo stockholm helsinki copenhagen amsterdam brussels zurich prague warsaw budapest")]
-            if any(sum(1 for x in lw if x in _f) >= len(lw) - 2
-                   for _f in _fields):
-                return False
-            _ok = [x.isalpha() and len(x) >= 3 and _v4content(x)
-                   for x in lw]
-            return sum(_ok) >= len(lw) - 2 and len(set(lw)) >= 8
-        return _v5bare_words(lw)
-    _v7span = (r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+|"
-               r"[\U0001f000-\U0001faff\u2600-\u27bf]\s*)[A-Za-z]+"
-               r"(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+|"
-               r"[\U0001f000-\U0001faff\u2600-\u27bf]\s*)[A-Za-z]+"
-               r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+|"
-               r"[\U0001f000-\U0001faff\u2600-\u27bf]\s*)[A-Za-z]+){1,9})")
-    # long bare line 13-24 (12/24-word mnemonic shape and beyond)
-    _lines = t.split("\n")
-    for _li, _line in enumerate(_lines):
-        _m = re.fullmatch(
-            r"(\s*(?:#{1,6}\s+|[-*•>]+\s+(?:\[[ xX]\]\s+)?|"
-            r"\d{1,3}[.)]\s+)?[\(\[\"'`\u201c\u2018\u00ab\{<]?\*{0,2})"
-            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
-            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){11,22})"
-            r"(\s*\*{0,2}[\)\]\"'`\u201d\u2019\u00bb\}>]?\s*"
-            r"(?:[.!?,;:]|\.\.\.)?\s*)", _line)
-        if _m and _v7ok(re.findall(r"[A-Za-z]+", _m.group(2)), 13, 24):
-            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
-    t = "\n".join(_lines)
-    # whole-line wider separators / emoji / backslash
-    _lines = t.split("\n")
-    for _li, _line in enumerate(_lines):
-        _m = re.fullmatch(r"(\s*(?:[-*•>]+\s+)?)" + _v7span +
-                          r"(\s*[.!?]?\s*)", _line)
-        if _m and re.search(r"[~=&\\\U0001f000-\U0001faff\u2600-\u27bf]",
-                            _m.group(2)) and _v7ok(
-                re.findall(r"[A-Za-z]+", _m.group(2))):
-            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
-    t = "\n".join(_lines)
-    # wrapped inline: braces / angle / parens anywhere
-    def _v7wrap(m):
-        words = re.findall(r"[A-Za-z]+", m.group(2))
-        seps = re.sub(r"[A-Za-z]+", "", m.group(2)).strip()
-        if _v7ok(words) and set(seps) <= set(" ,-/|;:_+.@#~=&\\"):
-            return m.group(1) + "[redacted]" + m.group(3)
-        return m.group(0)
-    t = re.sub(r"([\{\(<])([^\{\}\(\)<>\n]{12,140})([\}\)>])",
-               _v7wrap, t)
-    # array / tuple of quoted words: ["w", "w", ...] ('w', 'w')
-    def _v7array(m):
-        words = re.findall(r"[A-Za-z]+", m.group(0))
-        if _v7ok(words, 4, 24):
-            return m.group(1) + ("redacted" if m.group(1) == "[" else "[redacted]") + m.group(3)
-        return m.group(0)
-    t = re.sub(r"([\[\(])\s*((?:[\"'][A-Za-z]+[\"']\s*,\s*){3,23}"
-               r"[\"'][A-Za-z]+[\"'])\s*([\]\)])", _v7array, t)
-    # numbered inline: 1. w 2. w ... / (1) w (2) w
-    def _v7num(m):
-        words = re.findall(r"[A-Za-z]+", m.group(0))
-        return "[redacted]" if _v7ok(words, 4, 24) else m.group(0)
-    t = re.sub(r"(?:^|(?<=\s))(?:\(?\d{1,2}[.)]\s*[A-Za-z]+"
-               r"(?:\s*[,;]?\s*\(?\d{1,2}[.)]\s*[A-Za-z]+){3,23})"
-               r"(?=$|[\s.!?])", _v7num, t)
-    # and-joined / Oxford-and whole line
-    _lines = t.split("\n")
-    for _li, _line in enumerate(_lines):
-        _m = re.fullmatch(
-            r"(\s*(?:[-*•>]+\s+)?)([A-Za-z]+(?:\s*,\s*[A-Za-z]+){2,10}"
-            r"\s*,\s*and\s+[A-Za-z]+|[A-Za-z]+(?:\s+and\s+[A-Za-z]+){3,11})"
-            r"(\s*[.!?]?\s*)", _line, re.I)
-        if _m:
-            _w = [x for x in re.findall(r"[A-Za-z]+", _m.group(2))
-                  if x.lower() != "and"]
-            if _v7ok(_w):
-                _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
-    t = "\n".join(_lines)
-    # filler edges: span + today/please/now/... and reverse
-    _v7fill = (r"(?:today|tomorrow|yesterday|please|now|ok|okay|"
-               r"thanks|thank\s+you|hello|hi|hey|cheers|right|then|"
-               r"again|later|soon|always|never\s+forget)")
-    def _v7edge(m):
-        words = re.findall(r"[A-Za-z]+", m.group(2))
-        if _v7ok(words) and sum(
-                1 for x in words if x.lower() in _v7sem) < 2:
-            return m.group(1) + "[redacted]" + m.group(3)
-        return m.group(0)
-    t = re.sub(r"(?i)(^|\n)" + _v7span + r"(\s+" + _v7fill +
-               r"\s*[.!?]?\s*)(?=$|\n)", _v7edge, t)
-    t = re.sub(r"(?i)(^|\n)(" + _v7fill + r"[\s,:-]+)" + _v7span +
-               r"(\s*[.!?]?\s*)(?=$|\n)",
-               lambda m: m.group(1) + m.group(2) + "[redacted]" +
-               m.group(4) if _v7ok(re.findall(r"[A-Za-z]+", m.group(3)))
-               and sum(1 for x in re.findall(r"[A-Za-z]+", m.group(3))
-                       if x.lower() in _v7sem) < 2 else m.group(0), t)
-    # marker expansion
-    t = re.sub(
-        r"(?i)\b((?:note\s+the\s+following|the\s+following|"
-        r"do\s+not\s+forget|don'?t\s+forget|never\s+forget|"
-        r"keep\s+this|for\s+later|in\s+case|these\s+words|"
-        r"my\s+words|the\s+words|word\s+list|memori[sz]e|"
-        r"write\s+this\s+down|save\s+this|store\s+this|"
-        r"just\s+in\s+case)\s*[:\-]?\s*)" + _v7span +
-        r"(\s+(?:please|today|yesterday|ok|now|this)\b[^\n]{0,30})?"
-        r"(?=$|\n|[.!?])", _v6marker, t)
-    # uncommon Titlecase-4 whole line (heading vocab preserved)
-    _v7head = set(("annual quarterly monthly weekly daily report "
-        "reports summary overview review meeting meetings product "
-        "launch planning session sessions customer support help "
-        "center centre getting started guide guides introduction "
-        "welcome home page pages account settings profile security "
-        "privacy policy terms service services company business "
-        "team teams project projects update updates news blog "
-        "features pricing plans plan general information details "
-        "detail results result analysis data system systems "
-        "management operations marketing sales finance legal "
-        "engineering design development research training "
-        "education health care health care").split())
-    _lines = t.split("\n")
-    for _li, _line in enumerate(_lines):
-        _m = re.fullmatch(r"(\s*)([A-Z][a-z]+(?:\s+[A-Z][a-z]+){3})"
-                          r"(\s*[.!?]?\s*)", _line)
-        if _m:
-            _w = _m.group(2).split()
-            _lw = [x.lower() for x in _w]
-            if (_v7ok(_w) and sum(len(x) for x in _w) >= 20
-                    and not any(x in _v7head for x in _lw)
-                    and sum(1 for x in _lw if x in _v7sem) < 2
-                    and all(x in _v5all for x in _lw)):
-                _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
-    t = "\n".join(_lines)
-    # Scanner v7 breaker-incorporated (danikkk8): more wrappers,
-    # per-word wrapping, HTML/CSV/pretty-JSON, single-column table,
-    # label/question forms, stopword-interleaved, duplicates,
-    # concatenated segmentation. No second CLEAR rerun.
-    def _v7words_ok(words):
-        lw = [x.lower() for x in words]
-        if _v7ok(words, 4, 24):
-            return True
-        # duplicates: distinct>=2, all dict, long enough
-        if (4 <= len(lw) <= 12 and 2 <= len(set(lw)) < len(lw)
-                and sum(len(x) for x in lw) >= 16
-                and all(_v4content(x) for x in lw)
-                and not any(x in _v4stop for x in lw)):
-            return True
-        # stopword-interleaved: strip stops, remainder is bare span
-        core = [x for x in lw if x not in _v4stop]
-        if 4 <= len(core) <= 12 and len(core) < len(lw) \
-                and sum(1 for x in core if x in _v7sem) < 2 \
-                and _v5bare_words(core):
-            return True
-        return False
-    # whole-line wrappers _P_ __P__ ~~P~~ ==P== 【P】 ‹P› |P| /P/ etc
-    _lines = t.split("\n")
-    for _li, _line in enumerate(_lines):
-        _m = re.fullmatch(
-            r"(\s*(?:\{\{|<<|【|‹|\||/|\\|__|~~|==|_|\*\*|\*))"
-            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
-            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){2,22})"
-            r"(\}\}|>>|】|›|\||/|\\|__|~~|==|_|\*\*|\*)(\s*[.!?]?\s*)",
-            _line)
-        if _m and _v7words_ok(re.findall(r"[A-Za-z]+", _m.group(2))):
-            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3) \
-                + _m.group(4)
-            continue
-        # prefixes (1) P / 1: P / a. P / – P / : P / >>P
-        _m = re.fullmatch(
-            r"(\s*(?:\(\d{1,2}\)|\d{1,2}:|[a-z][.)]|i{1,3}[.)]|"
-            r"[-–—:;=]>*|>>)\s*)"
-            r"([A-Za-z]+(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+"
-            r"(?:(?:\s*[,/|\\\-;:_+.@#~=&]\s*|\s+)[A-Za-z]+){2,22})"
-            r"(\s*[.!?]?\s*)", _line)
-        if _m and _v7words_ok(re.findall(r"[A-Za-z]+", _m.group(2))):
-            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
-            continue
-        # wider separators whole line ^ % $ ! ? * ` — – • · → ✓ :: -- ..
-        _m = re.fullmatch(
-            r"(\s*)([A-Za-z]+(?:\s*(?:\^|%|\$|!|\?|\*|`|—|–|•|·|→|✓|"
-            r"::|--|\\.\\.|\\.\\.\\.)\s*[A-Za-z]+){3,23})(\s*[.!?]?\s*)",
-            _line)
-        if _m and _v7words_ok(re.findall(r"[A-Za-z]+", _m.group(2))):
-            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
-            continue
-        # sentence-punctuation / stopword-interleaved whole line
-        _w = re.findall(r"[A-Za-z]+", _line)
-        if (re.fullmatch(r"\s*[A-Za-z]+(?:\s*[,.;!?]\s*|\s+)"
-                         r"[A-Za-z]+(?:(?:\s*[,.;!?]\s*|\s+)"
-                         r"[A-Za-z]+){2,22}\s*", _line)
-                and not all(x == x.capitalize() for x in _w)
-                and _v7words_ok(_w)):
-            _lines[_li] = "[redacted]"
-    t = "\n".join(_lines)
-    # HTML-wrapped span <b>P</b> <span>P</span> <code>P</code>
-    def _v7html(m):
-        words = re.findall(r"[A-Za-z]+", m.group(2))
-        return m.group(1) + "[redacted]" + m.group(3) \
-            if _v7words_ok(words) else m.group(0)
-    t = re.sub(r"(<(?:b|i|em|strong|span|code|p|div|a)[^>]*>)"
-               r"([^<\n]{12,200})(</(?:b|i|em|strong|span|code|p|div|a)>)",
-               _v7html, t, flags=re.I)
-    # per-word wrapping `w` `w` / **w** / <b>w</b> / [w](url)
-    def _v7perword(m):
-        words = re.findall(r"[A-Za-z]+", m.group(0))
-        # strip tag/url words: keep words inside wrappers only
-        inner = re.findall(r"(?:`|\*\*|\*|<b>|<i>|\[)([A-Za-z]+)"
-                           r"(?:`|\*\*|\*|</b>|</i>|\])", m.group(0))
-        use = inner if len(inner) >= 4 else words
-        return "[redacted]" if _v7words_ok(use) else m.group(0)
-    t = re.sub(r"(?:`[A-Za-z]+`\s*){4,24}", _v7perword, t)
-    t = re.sub(r"(?:\*\*[A-Za-z]+\*\*\s*){4,24}", _v7perword, t)
-    t = re.sub(r"(?:\*[A-Za-z]+\*\s*){4,24}", _v7perword, t)
-    t = re.sub(r"(?:<b>[A-Za-z]+</b>\s*){4,24}", _v7perword, t, flags=re.I)
-    t = re.sub(r"(?:\[[A-Za-z]+\]\([^)\n]*\)\s*){4,24}", _v7perword, t)
-    # CSV-quoted "w","w",... and pretty JSON array (multiline)
-    t = re.sub(r"(?:\"[A-Za-z]+\"\s*,\s*){3,23}\"[A-Za-z]+\"",
-               _v7perword, t)
-    def _v7pretty(m):
-        words = re.findall(r"[A-Za-z]+", m.group(2))
-        return m.group(1) + "[redacted]" + m.group(3) \
-            if _v7words_ok(words) else m.group(0)
-    t = re.sub(r"(\[)\s*((?:\"[A-Za-z]+\"\s*,\s*){3,23}\"[A-Za-z]+\""
-               r"(?:\s*,\s*\"[A-Za-z]+\")*)\s*(\])", _v7pretty, t)
-    # single-column table | w | per line, and split long lines
-    _lines = t.split("\n")
-    _li = 0
-    while _li < len(_lines):
-        _block = []
-        _lj = _li
-        while _lj < len(_lines):
-            _mm = re.fullmatch(r"\s*\|\s*([A-Za-z]+)\s*\|\s*",
-                               _lines[_lj])
-            if not _mm:
-                break
-            _block.append((_lj, _mm.group(1)))
-            _lj += 1
-        if len(_block) >= 4 and _v7words_ok([w for _, w in _block]):
-            for _idx, _ in _block:
-                _lines[_idx] = ""
-            _lines[_block[0][0]] = "| [redacted] |"
-            _li = _lj
-        else:
-            _li += 1
-    t = "\n".join(_lines)
-    # initials / digit-suffixed / digit-prefixed inline
-    def _v7init(m):
-        words = re.findall(r"[A-Za-z]+", m.group(0))
-        words = [w for w in words if len(w) >= 3]
-        return "[redacted]" if _v7words_ok(words) else m.group(0)
-    t = re.sub(r"(?:[A-Za-z]\.\s*[A-Za-z]+\s*){4,24}", _v7init, t)
-    t = re.sub(r"(?:[A-Za-z]+\d+\s+){3,23}[A-Za-z]+\d+", _v7init, t)
-    t = re.sub(r"(?:\d+[A-Za-z]+\s+){3,23}\d+[A-Za-z]+", _v7init, t)
-    # label = span / secret — span / question & trailing forms
-    _v7label = (r"(?:backup|wifi|vault|seed|words|unlock|login|"
-                r"recovery|codeword|key|phrase|secret|password|"
-                r"passphrase|token|credential|mnemonic|pin|code)")
-    t = re.sub(r"(?i)\b((?:fyi|ps)\s*[:=]?\s+|(?:note|backup|wifi|vault|seed|words|"
-               r"unlock)\s*[:=]\s*)" + _v7span,
-               lambda m: m.group(1) + "[redacted]"
-               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
-               else m.group(0), t)
-    t = re.sub(r"(?i)\b(secret|password|passphrase|token|credential|"
-               r"mnemonic|codeword)\s*[—–-]\s*" + _v7span,
-               lambda m: m.group(1) + " [redacted]"
-               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
-               else m.group(0), t)
-    t = re.sub(r"(?i)(^|\n|\?\s*)" + _v7span +
-               r"(\s+(?:is|are|was)\s+(?:my|your|the)\s+" + _v7label +
-               r"\b[^\n]{0,20})",
-               lambda m: m.group(1) + "[redacted]" + m.group(3)
-               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
-               else m.group(0), t)
-    t = re.sub(r"(?i)\b(is|was)\s+" + _v7span +
-               r"(\s+(?:my|your|the)\s+" + _v7label + r"\s*\?)",
-               lambda m: m.group(1) + " [redacted]" + m.group(3)
-               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
-               else m.group(0), t)
-    t = re.sub(r"(?i)(^|\n)" + _v7span +
-               r"(\s*(?:[—–-]\s*)?(?:do\s+not\s+share|keep\s+(?:it\s+)?safe|"
-               r"please\s+remember(?:\s+this)?|remember\s+this)\b[^\n]{0,20})",
-               lambda m: m.group(1) + "[redacted]" + m.group(3)
-               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
-               else m.group(0), t)
-    t = re.sub(r"(?i)(^|\n)" + _v7span +
-               r"(\s*\((?:keep\s+safe|backup|do\s+not\s+share|"
-               r"remember)\)\s*)",
-               lambda m: m.group(1) + "[redacted]" + m.group(3)
-               if _v7words_ok(re.findall(r"[A-Za-z]+", m.group(2)))
-               else m.group(0), t)
-    # quoted 3-word dict span
-    def _v7q3(m):
-        words = re.findall(r"[A-Za-z]+", m.group(2))
-        if len(words) == 3 and all(_v4content(x.lower())
-                                   for x in words) \
-                and sum(len(x) for x in words) >= 15 \
-                and not any(x.lower() in _v7sem for x in words):
-            return m.group(1) + "[redacted]" + m.group(1)
-        return m.group(0)
-    t = re.sub(r"([\"'`])([^\"'`\n]{12,60})\1", _v7q3, t)
-    # concatenated camel / lowercase segmentation whole token
-    def _v7seg(m):
-        tok = m.group(0)
-        parts = re.findall(r"[A-Z][a-z]+|[a-z]+", tok)
-        if len(parts) >= 4 and _v7words_ok(parts):
-            return "[redacted]"
-        # DP segment lowercase into dict words
-        low = tok.lower()
-        n = len(low)
-        dp = [None] * (n + 1)
-        dp[0] = []
-        for i in range(n):
-            if dp[i] is None:
-                continue
-            for j in range(i + 3, min(n, i + 12) + 1):
-                w = low[i:j]
-                if w in _v5all and dp[j] is None:
-                    dp[j] = dp[i] + [w]
-        if dp[n] and len(dp[n]) >= 4 and _v7words_ok(dp[n]):
-            return "[redacted]"
-        return tok
-    t = re.sub(r"\b[A-Za-z]{20,80}\b", _v7seg, t)
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by
     # the generic assignment regexes / _research_redact below.
@@ -26452,7 +26150,7 @@ let chatsBusy=false;async function chatsGo(action,chatId,title){
   if(action==="delete")toast("Chat deleted ✓");
   render(st);showStateChat(st);return st;
  }catch(e){return null}}
-async function selectChat(id){const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
+async function selectChat(id){if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
  const st=await chatsGo("select",id,"");if(st)scrollToChat();
  else{activeChat=(lastState&&lastState.active_chat)||prev;localStorage.setItem("devon-chat",activeChat)}}
@@ -26562,7 +26260,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
   sendQueue.push(msg);if(!text){q.value="";localStorage.removeItem("devon-draft");qPaint()}
   toast("Queued — Devon will run it next ("+sendQueue.length+" waiting).");scrollToChat();return}
  if(!text||q.value.trim()===msg){q.value="";localStorage.removeItem("devon-draft");qPaint()}scrollToChat();
- inflight=true;
+ inflight=true;if(typeof _pageSeq!=="undefined")_pageSeq++;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
  add(msg,"you");
@@ -26987,7 +26685,7 @@ function renderNotes(st){const el=document.getElementById("notes");if(!el)return
   :'<div class="item muted">No notes yet — add one below, or say "note: …" in chat.</div>');
  el.querySelectorAll("[data-delnote]").forEach(b=>b.onclick=()=>mutGo(()=>apiPost("/api/notes",{action:"delete",index:+b.dataset.delnote}),
   st=>{const i=+b.dataset.delnote-(st.notes_offset||0);if(st.notes&&st.notes[i])st.notes.splice(i,1)}));
- const _pf=async(q)=>{const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st2=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+q,{headers},15000);if(gen0===_acctGen)render(st2)}catch(e){toast("Page failed to load")}};
+ const _pf=async(q)=>{const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st2=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+q,{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st2)}catch(e){toast("Page failed to load")}};
  const on=document.getElementById("oldernotes");if(on)on.onclick=()=>_pf("&notes_before="+encodeURIComponent((lastState&&lastState.notes_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||""));
  const nn=document.getElementById("newernotes");if(nn)nn.onclick=()=>_pf("&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||""));
  paintMut()}
@@ -26995,10 +26693,10 @@ let mutBusy=false;function paintMut(){}
 async function mutGo(fn,mutator){try{await optimistic(mutator,fn)}
  catch(e){await refreshState()}}
 function wireTasks(){paintMut();
- const ot=document.getElementById("oldertasks");if(ot)ot.onclick=async()=>{ot.disabled=true;const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_offset)||0)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Older tasks failed to load")}finally{ot.disabled=false}};
- const nt=document.getElementById("newertasks");if(nt)nt.onclick=async()=>{const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Newest tasks failed to load")}};
- const orr=document.getElementById("olderrems");if(orr)orr.onclick=async()=>{orr.disabled=true;const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Older reminders failed to load")}finally{orr.disabled=false}};
- const nr=document.getElementById("newerrems");if(nr)nr.onclick=async()=>{const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Newest reminders failed to load")}};
+ const ot=document.getElementById("oldertasks");if(ot)ot.onclick=async()=>{ot.disabled=true;const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_offset)||0)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Older tasks failed to load")}finally{ot.disabled=false}};
+ const nt=document.getElementById("newertasks");if(nt)nt.onclick=async()=>{const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Newest tasks failed to load")}};
+ const orr=document.getElementById("olderrems");if(orr)orr.onclick=async()=>{orr.disabled=true;const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Older reminders failed to load")}finally{orr.disabled=false}};
+ const nr=document.getElementById("newerrems");if(nr)nr.onclick=async()=>{const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Newest reminders failed to load")}};
  document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}),
   st=>{const t=(st.tasks||[])[+c.dataset.task-(st.tasks_offset||0)];if(t)t.done=!t.done}));
@@ -29364,17 +29062,17 @@ window.renderOffice=window.renderHome; // #/office alias
    only when something actually changed (other tab, background job,
    Telegram, schedule fire). Never clobbers a reply in flight or a
    settings edit in progress. */
-let _liveBusy=false;
+let _liveBusy=false;let _pageSeq=0;
 async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy)return;
  if(!lastState||!lastState.rev)return;
- const gen0=_acctGen;_liveBusy=true;
+ const gen0=_acctGen;const seq0=_pageSeq;_liveBusy=true;
  try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
   const _cur=(k,c)=>lastState&&lastState.counts&&typeof lastState[k]==="number"&&lastState[k]<(lastState.counts[c]||0)?"&"+k+"="+encodeURIComponent(lastState[k]):"";
   const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)
    +"&chat="+encodeURIComponent(activeChat)+"&since="+encodeURIComponent(lastState.rev)
    +_cur("tasks_before","tasks")+_cur("reminders_before","reminders")+_cur("notes_before","notes"),
    {headers},10000);
-  if(gen0!==_acctGen||st.unchanged||st.error)return;
+  if(gen0!==_acctGen||seq0!==_pageSeq||st.unchanged||st.error)return;
   const setEl=document.getElementById("settings");
   const editing=setEl&&setEl.dataset.dirty==="1";
   render(st);
@@ -29603,7 +29301,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v4-commaoffset-livepoll-notes-page", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v5-offsetqualifier-pageseq", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
