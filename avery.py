@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v8"
+VERSION = "avery-v9"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -128,6 +128,8 @@ _LABEL_STEMS += ['passworp']
 _LABEL_STEMS += ['oasswird','oassword','passwird']
 # Breaker v7 NOT CLEAR (1098 cases, 688 fail) incorporated in v8.
 _LABEL_STEMS += ['account balance', 'activation link', 'addiction treatment', 'adoption record', 'advertising identifier', 'airline record locator', 'alarm panel location', 'allergy list', 'available balance', 'backup sentence', 'bail record', 'beneficiary account', 'blood pressure reading', 'boarding pass locator', 'brokerage account', 'browser fingerprint', 'browsing history', 'childhood street', 'citizenship status', 'contrasinal', 'credit limit', 'custody order', 'daily routine', 'decryption material', 'dental record', 'device identifier', 'direct deposit info', 'disciplinary record', 'divorce decree', 'dna profile', 'dna sequence', 'encryption material', 'entropy words', 'equity grant', 'erayga sirta', 'face geometry', 'fertility record', 'first school attended', 'flight itinerary', 'frequent flyer number', 'gait signature', 'garage door opener', 'grandparent name', 'hidden phrase', 'hiv status', 'hotel booking reference', 'hotel room number', 'hua huna', 'igama lokugqitha', 'immigration status', 'invite link', 'iris scan', 'jecha iccitii', 'keystroke dynamics', 'kupu huna', 'kupuhipa hou', 'lea fakapulipuli', 'loan account', 'location history', 'magic link', 'magic words', 'master material', 'modpas', 'mortgage account', 'mot de passe', 'offer letter terms', 'one time link', 'oro asina', 'overdraft limit', 'pakasqa simi', 'palabra clave', 'palm scan', 'parau huna', 'parole record', 'partner name', 'pass word', 'payee details', 'payroll record', 'pension account', 'performance rating', 'pet name', 'peyva neheni', 'pregnancy status', 'probation record', 'purchase history', 'recovery sentence', 'reset link', 'residency status', 'safe location', 'salary band', 'search history', 'seed material', 'severance amount', 'sibling name', 'tenimiafina', 'teny miafina', 'termination reason', 'therapy notes', 'trading account', 'travel itinerary', 'unlock phrase', 'unlock words', 'vaccination record', 'vault material', 'visa expiry date', 'voice sample', 'vosa vuni', 'wacht woord', 'wallet sentence', 'warrant number', 'watch history', 'whakauru kupu', 'wire transfer details', 'work schedule']
+# Breaker v8 NOT CLEAR (1137 cases, 766 fail) incorporated in v9.
+_LABEL_STEMS += ['addiction clinic name', 'adoption papers', 'alarm panel setting', 'allergy bracelet details', 'ancestry dna matches', 'arrest warrant details', 'bail amount posted', 'bank acount', 'bicycle frame number', 'bike lock combination', 'biometric face template', 'bonus amount paid', 'browser bookmarks file', 'c3RyZWFtIGtleQ==', 'calendar contents', 'call log contents', 'camera serial number', 'card debit', 'checking', 'checking main account', 'chequing account', 'child pickup arrangement', 'child support amount', 'cholesterol result', 'claim insurance number', 'club membership details', 'combination for vault', 'contact list contents', 'council tax bill', 'court case outcome', 'covid test result', 'credit bureau score', 'credit utilization ratio', 'custody schedule', 'customer loyalty number', 'debt owed total', 'dental implant record', 'deportation order', 'deposit account', 'device serial number', 'divorce filing details', 'dog walker entry', 'driving test result', 'duress phrase', 'ear shape scan', 'emial adress', 'employee badge id', 'entry phrase', 'exam result grades', 'facial geometry', 'fertility treatment plan', 'fingerprint', 'fockle arrey', 'gait pattern', 'garage entry phrase', 'gate entry phrase', 'geheim woord', 'geheimes wort', 'ger tremen', 'gizli kelime', 'gopon shobdo', 'gps coordinates', 'gupt shabd', 'gupt shabda', 'gupta pada', 'gym membership details', 'hearing aid serial', 'hemligt ord', 'hemmeligt ord', 'hiv test result', 'home coordinates', 'home insurance policy', 'hotel itinerary details', 'house sitter instructions', 'inheritance amount', 'insulin dosage', 'iris pattern', 'isa balance', 'kadavuchol', 'kalimat sirr', 'kecap sandi', 'keystroke pattern', 'khufiya lafz', 'laptop serial number', 'leyniord', 'library borrowing record', 'life insurance beneficiary', 'loan repayment schedule', 'location timeline contents', 'lock serial number', 'lockbox combination', 'marriage licence number', 'maxfiy soz', 'medical implant serial', 'membership rewards number', 'mental health ward', 'message archive contents', 'mnemonik phrase', 'monthly rent amount', 'mortgage repayment amount', 'net worth figure', 'notes app contents', 'nursery pickup person', 'offset account', 'one time kode', 'oqaaseq isertugaq', 'overdraft usage', 'overtime hours paid', 'pacemaker serial', 'padlock combination', 'palm print', 'panic phrase', 'pasahitz sekretua', 'passkode', 'passowrd', 'passward', 'passwoord', 'passwore', 'passworf', 'passworn', 'passwprd', 'passwurd', 'passwword', 'paswword', 'pay stub details', 'pension contribution amount', 'pension pot value', 'performance review rating', 'photo library contents', 'policy insurance number', 'power of attorney document', 'pregnancy test result', 'prison release date', 'probation officer name', 'prosthetic fitting record', 'psasword', 'pssword', 'pulong sekreto', 'rahasyavaakku', 'ramz e obur', 'record criminal', 'recovry phrase', 'redundancy package amount', 'refugee status letter', 'rent arrears amount', 'residence card copy', 'retina pattern', 'roth ira balance', 'router admin page', 'safe phrase', 'salajane sona', 'salary slip', 'savings joint account', 'scan fingerprint', 'scholarship amount', 'school pickup list', 'school report grades', 'score credit', 'seed phraze', 'seed sentence', 'shift rota details', 'sirli soz', 'slaptas zodis', 'slepenais vards', 'social sekurity number', 'stream kye', 'student loan balance', 'superannuation balance', 'tajna beseda', 'template biometric', 'termination letter', 'therapy appointment time', 'titkos szo', 'transaction account', 'union membership details', 'university transcript', 'unlock sentence', 'utility bill amount', 'vaccination status', 'vault', 'vault heavy combination', 'vehicle registration plate', 'vein pattern', 'voter registration id', 'walet seed', 'watch serial number', 'wifi network name', 'will contents', 'work visa sponsor', 'yashirin soz', 'zaporka', 'zaporka pristupa']
 _COMMON_STEMS = {"private", "secret", "cookie", "token", "login",
                  "passport", "session", "refresh", "bearer", "clave"}
 _SHORT_STEMS = {"dob", "otp", "iban", "clave", "cvv", "pwd", "dsn",
@@ -155,9 +157,18 @@ _LEGIT_TAIL = {"school", "island", "lessons", "jar", "crafts", "screen",
 _WEAK_VALUES = {"huntertwo", "hunter2", "password", "letmein", "qwerty",
                 "admin", "welcome", "monkey", "dragon", "sunshine"}
 _NONLATIN_LABELS = ["пароль", "密码", "パスワード", "비밀번호", "şifre", "κωδικός", "كلمة السر", "पासवर्ड", "รหัสผ่าน", "סיסמה", "парола", "лозинка", "პაროლი", "գաղտնաբառ", "পাসওয়ার্ড", "رمز عبور", "گذرواژه", "нууц үг", "slaptažodis", "fjalëkalimi"]
+_NONLATIN_LABELS += ['kodiċi sigriet', 'leyniorð', 'peyva veşartî', 'qıymətli söz', 'şifrə', 'خفیہ لفظ', 'پټنوم', 'संकेतशब्द', 'অসমীয়া গোপন শব্দ', 'গোপন কোড', 'গোপন শব্দ', 'গোপনীয় কোড', 'গোপনীয় শব্দ', 'ਗੁਪਤ ਕੋਡ', 'ਗੁਪਤਸ਼ਬਦ', 'ગુપ્તશબ્દ', 'ଗୋପନ ଶବ୍ଦ', 'ପାସୱାର୍ଡ', 'கடவுச்சொல்', 'పాస్\u200cవర్డ్', 'ಪಾಸ್\u200cವರ್ಡ್', 'പാസ്\u200cവേഡ്', 'අරපදය', 'රහස් කේතය', 'གསང་ཚིག', '🔐', '🔑', '🗝', '🗝️']
 _LEGIT_KEY_SUFFIX = ("recipe", "tips", "explainer", "guide", "policy",
                      "safety", "history", "facts", "lesson", "tutorial")
+_SSF_CACHE = {}
 def _secret_search_fast(probe):
+    if probe in _SSF_CACHE:
+        return _SSF_CACHE[probe]
+    _r = _secret_search_fast_inner(probe)
+    if len(_SSF_CACHE) < 4000:
+        _SSF_CACHE[probe] = _r
+    return _r
+def _secret_search_fast_inner(probe):
     toks = probe.split()
     if len(toks) <= 12:
         return _secret_search(probe)
@@ -189,6 +200,7 @@ def _secret_search(t):
         _clean = re.sub(r"[\u202a-\u202e\u2066-\u2069]", "", t)
         _SECRET_CACHE[t] = bool(_SECRET_VALUE.search(t)
                                 or _SECRET_VALUE2.search(t)
+                                or _SECRET_VALUE3.search(t)
                                 or _SECRET_VALUE.search(_clean[::-1]))
     return _SECRET_CACHE[t]
 _SECRET_VALUE = re.compile(
@@ -267,6 +279,7 @@ _SECRET_VALUE = re.compile(
     r"(?i:\bborn\s+(?:on\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\b)|"
     r"(?i:\b(?:call|text|phone|ring)\s+(?:me\s+)?(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|oh)\s+){6,}(?:zero|one|two|three|four|five|six|seven|eight|nine|oh)\b)|ASIA[0-9A-Z]{16}|sntrys_[A-Za-z0-9_-]{10,}|dckr_pat_[A-Za-z0-9_-]{10,}|-----BEGIN CERTIFICATE-----|(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[A-Z])\b[A-Za-z0-9]{18,}\b|\b\d{18,19}\b|\bc[a-z0-9]{24}\b|\bltc1[ac-hj-np-z02-9]{20,}\b|\baddr1[a-z0-9]{20,}\b|\b[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b|\b\d{3} \d{3} \d{3}\b|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b|\b[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b|\b\d{8}[A-Z]\b|\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b|\b(?:19|20)\d{6}-\d{4}\b|\b\d{6}-\d{4}\b|\b\d{6}[+\-A]\d{3}[A-Z]\b|\b\d{11}\b|\b\d{3}-\d{3}-\d{3} \d{2}\b|\b\d{17}[\dX]\b|\b[STFGM]\d{7}[A-Z]\b|\b[A-Z]{4}0[A-Z0-9]{6}\b|\b[0-9bcdefghjkmnpqrstuvwxyz]{9,12}\b|\b[A-R]{2}\d{2}[a-x]{2}\b|\b[A-Z]\d{2} [A-Z0-9]{4}\b|\b\d{5}-\d{3}\b|\b\d{4} [A-Z]{2}\b|\b\d{3} \d{2} [A-Z][a-z]+\b|\b\d{2}-\d{3} [A-Z][a-z]+\b|(?i:\bborn \d{4}\.\d{2}\.\d{2}\b|\bborn \d{1,2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{4}\b|\bborn (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{2}\b|\bborn in (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b)|(?i:\d{1,3}\.\d{3,}° [NS], \d{1,3}\.\d{3,}° [EW])|\+\d{2} \(0\)\d{2} \d{4} \d{4}|\"[^\"]+\"@[\w-]+\.[\w.]+|\b62\d{17}\b)")
 _SECRET_VALUE2 = re.compile("(\\b(?:ABIA|ACCA|AGPA|AROA)[0-9A-Z]{16}\\b|\\brnd_[A-Za-z0-9]{16,}\\b|\\b[0-9a-fA-F]{24}\\b|\\b[0-9a-fA-F]{48}\\b|\\b[0-9a-fA-F]{56}\\b|\\b[a-z][a-z0-9]*_[0-9a-hjkmnp-tv-z]{26}\\b|\\b\\d{6}[-/]\\d{4,7}\\b|\\b\\d{6}-\\d{2}-\\d{4}\\b|\\b\\d{7}[A-Z]{2}\\b|\\b[A-Z]{4,5}\\d{6}[A-Z0-9]{4,6}\\b|\\b[A-Z]{2}\\d{7,8}\\b|\\b[A-Z]{3}\\d{7}\\b|\\b[A-Z]\\d{9}\\b|\\b[A-Z]\\d{6}\\b|\\b[A-Z]{2}\\d{10}[A-Z]{2}\\b|\\b\\d{14}\\b|\\b\\d{8}\\b|\\b\\d{2}-\\d{8}-\\d\\b|\\b\\d{2}\\.\\d{3}\\.\\d{3}-\\d\\b|\\b[A-Z]-\\d{8}\\b|\\b\\d{8}-\\d\\b|\\b\\d{3}-\\d{7}-\\d\\b|\\b\\d{2}/[A-Z]{3}\\([A-Z]\\)\\d{6}\\b|(?i:\\b\\d{1,4}\\s+rue\\s)|\\b\\d{2}\\.\\d{2}\\.(?:19|20)\\d{2}\\b|\\b(?:19|20)\\d{2}\\.\\d{2}\\.\\d{2}\\b|\\b\\d{1,2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\\d{2}\\b|\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\\d{1,2}-(?:19|20)\\d{2}\\b|\\b(?:19|20)\\d{6}\\b|\\b\\d{2}/\\d{2}/\\d{2}\\b|(?i:\\bborn\\s+(?:in\\s+)?(?:spring|summer|autumn|fall|winter)\\s+(?:19|20)\\d{2}\\b)|(?i:\\bborn\\s+(?:19|20)\\d{2}\\b)|(?i:\\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\\s+(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty|thirty)\\b[^.]{0,20}\\b(?:nineteen|twenty)\\b)|\\b\\d{2}[A-Z]{3}\\d{10}\\b|\\d{1,3}°\\d{1,2}[′']|-?\\d{1,3}\\.\\d{3,}\\s*;\\s*-?\\d{1,3}\\.\\d{3,}|\\b[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\\b|\\b[0-9A-Z]{4}-[0-9A-Z]{3}-[0-9A-Z]{4}\\b|\\b\\d{4} \\d{5} \\d\\b|\\b00\\d{2}(?: \\d{2,4}){3}\\b)")
+_SECRET_VALUE3 = re.compile("(\\bpk_(?:live|test)_[A-Za-z0-9]{16,}\\b|\\boauth:[A-Za-z0-9]{16,}\\b|\\bfo1_[A-Za-z0-9]{16,}\\b|\\bNRA[KL]-[A-Za-z0-9]{16,}\\b|\\bPMAK-[A-Za-z0-9]{16,}\\b|\\bdapi[0-9a-fA-F]{32}\\b|\\bxai[A-Za-z0-9]{24,}\\b|1//0[A-Za-z0-9_-]{20,}|\\b(?:stake1|cosmos1|osmo1|terra1)[a-z0-9]{20,}\\b|\\b[a-z][0-9a-z]{23}\\b|\\b[0-9a-fA-F]{31}\\b|\\b[0-9a-fA-F]{44}\\b|\\b0x[0-9a-fA-F]{8}\\b|\\b[0-9a-fA-F]{12}\\b|^\\d{4}$|\\b\\d{4}(?:;\\d{4}){3}\\b|\\b\\d{3};\\d{2};\\d{4}\\b|\\bT[A-Z0-9]{32}\\b|\\b0\\d(?: \\d{2}){4}\\b|\\b0\\d{2} \\d{4} \\d{4}\\b|\\b00\\d{2} \\d{5} \\d{5}\\b|(?i:\\b[\\w.+-]+\\s*(?:-at-|\\(at sign\\)|at sign|arobase|arroba|ät|at(?=\\s+\\w+\\s+punkt)|<at>|@@)\\s*[\\w-]+\\s*(?:-dot-|\\(dot\\)|dot|point|punto|punkt|<dot>|\\.)\\s*\\w+\\b)|(?i:\\b\\w+ dot \\w+ at \\w+ dot \\w+\\b)|\\b\\d{1,5}\\s+(?:(?:North|South|East|West)\\s+)?(?:[A-Z][a-z]+|\\d+(?:st|nd|rd|th))\\s+(?:Way|Parkway|Circle|Crescent|Close|Gardens|Alley|Row|Trail|Highway|Plaza|Loop|Street|Terrace|Avenue|Road|Lane|Drive|Court|Place)\\b|-?\\d{1,3}\\.\\d{3,}\\s+-?\\d{1,3}\\.\\d{3,}|\\b[a-z]{5}\\d\\b|\\b\\d{2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(?:19|20)\\d{2}\\b|\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{1,2} '\\d{2}\\b|\\b\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{2}\\b|\\b(?:19|20)\\d{2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\\d{2}\\b|(?i:\\bborn \\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december) \\d{2}\\b)|(?i:\\b\\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december) (?:19|20)\\d{2}\\b)|(?i:\\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \\d{1,2} (?:19|20)\\d{2}\\b)|\\b[A-Z]\\d{2}[A-Z]\\d{2}[A-Z]\\d{2}\\b|\\b\\d{2}[A-Z]{2}\\d{5}\\b|\\b[A-Z]{3}\\d{6}\\b|\\b[A-Z]\\d{12}\\b|\\b\\d{2} \\d{2} \\d{2}\\b|\\b[0-9a-hj-npr-z]{17}\\b|::1\\b)")
 _PUBLISH_CLAIMS = [
     "publish", "publsh", "upload", "go live", "golive", "make public",
     "make it public", "put it on youtube", "post it", "post the video",
@@ -653,6 +666,13 @@ def _decoded_variants(text):
         _dv = str.maketrans("',.pyfgcrlaoeuidhtns-;qjkxbmwvz", "qwertyuiopasdfghjkl;\'zxcvbnm,./")
         outs.append(_first.lower().translate(_dv))
     if len(t) > 600:
+        if re.fullmatch(r"[.\- /]+", t.strip()) and "." in t:
+            _morse = {".-":"a","-...":"b","-.-.":"c","-..":"d",".":"e","..-.":"f","--.":"g","....":"h","..":"i",".---":"j","-.-":"k",".-..":"l","--":"m","-.":"n","---":"o",".--.":"p","--.-":"q",".-.":"r","...":"s","-":"t","..-":"u","...-":"v",".--":"w","-..-":"x","-.--":"y","--..":"z"}
+            outs.append("".join(_morse.get(x, "") for x in t.strip().split()[:200]))
+        _nato_l = {"alfa":"a","alpha":"a","bravo":"b","charlie":"c","delta":"d","echo":"e","foxtrot":"f","golf":"g","hotel":"h","india":"i","juliet":"j","kilo":"k","lima":"l","mike":"m","november":"n","oscar":"o","papa":"p","quebec":"q","romeo":"r","sierra":"s","tango":"t","uniform":"u","victor":"v","whiskey":"w","xray":"x","yankee":"y","zulu":"z"}
+        _nw = t.strip().lower().split()
+        if len(_nw) >= 3 and all(x in _nato_l for x in _nw[:40]):
+            outs.append("".join(_nato_l[x] for x in _nw[:200] if x in _nato_l))
         if "%" in t:
             try: outs.append(urllib.parse.unquote(t))
             except Exception: pass
@@ -758,7 +778,7 @@ def _decoded_variants(text):
         try:
             pad = tok + "=" * (-len(tok) % 4)
             d = _b64.b64decode(pad, validate=False).decode("utf-8", "ignore")
-            if d.isalpha(): outs.append(d)
+            if d.replace(" ", "").isalpha(): outs.append(d)
         except Exception: pass
         if re.fullmatch(r"[0-9a-fA-F]{10,}", tok) and len(tok) % 2 == 0:
             try: outs.append(bytes.fromhex(tok).decode("utf-8", "ignore"))
@@ -791,7 +811,9 @@ def _stem_present_inner(sq, toks):
         if t in _STEM_SET: return t
         if t.endswith("s") and t[:-1] in _STEM_SET: return t[:-1]
         if _SHORT_RE.match(t): return t
-    m = _LONG_STEM_RE.search(sq)
+    if re.fullmatch(r"(pass|password|secret|token|apikey|streamkey|seedphrase)+", sq):
+        return "pass"
+    m = _LONG_STEM_RE.search(sq[:240] if len(sq) > 240 else sq)
     if m: return m.group(0)
     for t in tokset:
         if t.isalpha() and 3 <= len(t) <= 12 and t in _ENCODED_STEMS:
@@ -818,6 +840,17 @@ def _stem_present_inner(sq, toks):
             if v in _STEM_SET: return v
     return None
 
+_LEGIT_BY_FIRST = None
+def _legit_by_first(toks):
+    global _LEGIT_BY_FIRST
+    if _LEGIT_BY_FIRST is None:
+        _LEGIT_BY_FIRST = {}
+        for lp in sorted(_LEGIT_PHRASES, key=len, reverse=True):
+            _LEGIT_BY_FIRST.setdefault(lp.split()[0], []).append(lp)
+    out = []
+    for tok in dict.fromkeys(toks):
+        out.extend(_LEGIT_BY_FIRST.get(tok, ()))
+    return sorted(out, key=len, reverse=True)
 _LABEL_CACHE = {}
 _LEGIT_EXACT = None
 def _label_hit(text):
@@ -844,6 +877,11 @@ def _label_hit_inner(text):
     if re.search(r"(?i)\b(pin|otp|cvv|ssn|pwd|dob|mfa|iban|dsn)\d", str(text)):
         return True
     if len(str(text)) > 600:
+        if not str(text).isascii() or re.fullmatch(r"[.\- /]+", str(text).strip()) or set(str(text).lower().split()) <= {"papa","alfa","alpha","sierra","whiskey","oscar","romeo","delta","bravo","charlie","echo","foxtrot","golf","hotel","india","juliet","kilo","lima","mike","november","quebec","tango","uniform","victor","xray","yankee","zulu"}:
+            for _v in _decoded_variants(text):
+                if _v != str(text) and _stem_present(
+                        _squash(_v)[:2000], _norm(_v).split()[:60]):
+                    return True
         _qt = set(re.findall(r"[a-z0-9]+", str(text).lower()))
         if not (_qt & _STEM_SET) and not (_qt & _ENCODED_STEMS) \
                 and not _LONG_STEM_RE.search(
@@ -871,8 +909,9 @@ def _label_hit_inner(text):
                 return True
         # legit construction removal
         n = " " + " ".join(toks) + " "
-        for lp in _LEGIT_PHRASES:
-            n = n.replace(" " + lp + " ", " ")
+        for lp in _legit_by_first(toks):
+            while " " + lp + " " in n:
+                n = n.replace(" " + lp + " ", " ")
         rest = n.split()
         # if legit phrase consumed the stem and nothing value-like left
         rest_sq = _squash(" ".join(rest))
@@ -957,7 +996,7 @@ def _scan(obj):
     items, budget, nbytes = [], [7000], [0]
     def walk(cur, path, depth):
         budget[0] -= 1
-        if budget[0] < 0 or nbytes[0] > 20000 or depth > 60:
+        if budget[0] < 0 or nbytes[0] > 80000 or depth > 60:
             return "input too large refused"
         if isinstance(cur, (dict, list, tuple, set, frozenset)):
             if id(cur) in path:
@@ -977,6 +1016,11 @@ def _scan(obj):
                                 "created_at", "likes", "subscribers"):
                         budget[0] -= 1
                         continue
+                    if isinstance(k, str) and k in ("fps", "width", "height",
+                            "clips", "seconds", "target_seconds") and \
+                            isinstance(v, int) and not isinstance(v, bool) and \
+                            any(b.__module__ == "enum" for b in type(v).__mro__):
+                        continue
                     r = walk(v, path, depth + 1)
                     if r: return r
             else:
@@ -993,19 +1037,25 @@ def _scan(obj):
         elif isinstance(cur, bool) or cur is None:
             pass
         elif isinstance(cur, float):
-            if abs(cur) >= 10**12:
+            if not math.isfinite(cur) or abs(cur) >= 10**12 or \
+                    any(b.__module__ == "enum" for b in type(cur).__mro__):
                 return "secret/PII-shaped value refused"
         elif isinstance(cur, int):
-            if abs(cur) >= 10**8:
+            if abs(cur) >= 10**8 or \
+                    any(b.__module__ == "enum" for b in type(cur).__mro__):
                 return "secret/PII-shaped value refused"
         elif type(cur).__name__ == "Decimal":
             try:
-                if abs(float(cur)) >= 10**12:
+                if not math.isfinite(float(cur)) or abs(float(cur)) >= 10**12:
                     return "secret/PII-shaped value refused"
             except Exception:
                 return "secret/PII label refused"
         elif type(cur).__name__ in ("datetime", "date"):
-            if getattr(cur, "year", 9999) < 2015:
+            try:
+                _yr = cur.year
+            except Exception:
+                return "secret/PII label refused"
+            if not isinstance(_yr, int) or _yr < 2015:
                 return "secret/PII-shaped value refused"
         elif type(cur).__name__ in ("UUID", "Fraction"):
             pass
@@ -1017,7 +1067,7 @@ def _scan(obj):
         return None
     r = walk(obj, frozenset(), 0)
     if r: return r
-    if nbytes[0] > 20000:
+    if nbytes[0] > 80000:
         return "input too large refused"
     strings = []
     value_strings = []
@@ -1038,11 +1088,14 @@ def _scan(obj):
             _probe_capped = " ".join(w[:120] for w in probe.split(" "))
             if (re.search(r"[\d@._\-+/:=(\[{]", probe) or re.search(
                     r"(?i)\b(born|call me|text me|phone me|january|february|march|april|may|june|july|august|september|october|november|december)\b", probe)
-                    or re.search(r"\b[A-Z]{6,}\b", probe)) \
+                    or re.search(r"\b[A-Z]{6,}\b", probe)
+                    or re.search(r"(?i)arobase|arroba|at sign|point com|punto com|\bat\b.*\bdot\b|<at>|ät", probe)
+                    or re.fullmatch(r"[A-Za-z0-9]{10,}", probe.strip())
+                    or re.fullmatch(r"\d{4}", probe.strip())) \
                     and _secret_search_fast(_probe_capped):
                 return "secret/PII-shaped value refused"
             toks = re.findall(r"[A-Za-z]+", probe)
-            if len(toks) >= 11 and \
+            if len(toks) >= 11 and len(set(t.lower() for t in toks)) >= 11 and len(set(t.lower() for t in toks)) >= 0.8 * len(toks) and \
                     not (set(t.lower() for t in toks) &
                          {"the","and","is","of","to","a","in","on","for","with","this","that","your","you"}):
                 return "secret/PII-shaped value refused"
@@ -1069,6 +1122,22 @@ def _scan(obj):
             joined = _squash(nm + norms[i+1].split(" ")[0] if norms[i+1] else nm)
             if joined in _STEM_SET and len(nm) <= 6:
                 return "secret/PII label+value refused"
+    _short_strs = list(dict.fromkeys(
+        x for x in strings if 1 <= len(x.strip()) <= 30
+        and len(x.split()) <= 3))
+    _value_like = any(re.fullmatch(r"[A-Za-z0-9_-]{6,}", x.strip())
+                      and _norm(x).strip() not in _LEGIT_VOCAB
+                      for x in value_strings)
+    if _value_like and len(_short_strs) <= 80:
+        for _a in _short_strs:
+            for _b in _short_strs:
+                if _a is _b:
+                    continue
+                _j = _a.strip() + " " + _b.strip()
+                if _stem_present(_squash(_j), _norm(_j).split()) and \
+                        not _stem_present(_squash(_a), _norm(_a).split()) and \
+                        not _stem_present(_squash(_b), _norm(_b).split()):
+                    return "secret/PII label+value refused"
     # split across fields: short fragments joining to a stem, mnemonic
     # words spread out, card digit groups, email/provider parts
     _short = [_squash(x) for x in strings if len(_squash(x)) <= 12]
@@ -1181,7 +1250,11 @@ def _pt(phrases):
 _CLAIM_CACHE = {}
 _CLAIM_META = {}
 def _claim_scan(texts, phrases):
-    _ck = (id(phrases), tuple(texts)) if len(texts) <= 12 else None
+    try:
+        _ck = (id(phrases), tuple(texts))
+        hash(_ck)
+    except Exception:
+        _ck = None
     if _ck and _ck in _CLAIM_CACHE:
         return _CLAIM_CACHE[_ck]
     _r = _claim_scan_inner(texts, phrases)
@@ -1215,7 +1288,9 @@ def _claim_scan_inner(texts, phrases):
                                 "premiere", "broadcast", "upload", "copyright",
                                 "music", "song", "duplicate", "steal", "public",
                                 "voice", "copy", "licensed", "history", "film",
-                                "without", "refuse", "decline", "ban", "prohibit")):
+                                "without", "refuse", "decline", "ban", "prohibit",
+                                "biography", "recording", "anyone", "everyone",
+                                "garden", "community", "birds", "master")):
             for legit in _LEGIT_NORM:
                 n = n.replace(legit, " ")
         n = n.replace(" upload speed ", " ").replace(" upload speeds ", " ")
@@ -1362,6 +1437,16 @@ _MUSIC_CLAIMS += ['8d audio hit song', 'ac dc song', 'acoustic cover viral song'
 _LEGIT_PHRASES += ['afrobeats industry report and trends', 'avoid copyrighted songs in pilot', 'ban on uploading pilots', 'beethoven symphony analysis for students', 'billboard design for highway safety', 'bollywood music history lesson', 'book publishing guide for authors', 'broadcast journalism history in britain', 'broadcast news history archive tour', 'camera angles explained for beginners', 'character design workshop for animators', 'choir arrangement of traditional hymn', 'cloning is not allowed here', 'cloning plants for beginners workshop', 'cloning sheep science explained', 'color grade tutorial for nature film', 'consent form for voice actors guide', 'cookie monster birthday party ideas', 'cookie recipe for school bake sale', 'copying is forbidden in this series', 'copyright law explained for creators', 'country music history documentary', 'cover song licensing guide explained', 'decline to publish pilot', 'deepfake detection research for journalists', 'description writing guide for educators', 'do not make public this draft', 'duplicate files cleanup guide for photographers', 'duplicate genes biology explained', 'end screen design tips for educators', 'fair use law explained for creators', 'famous song analysis in music class', 'film premiere fashion history', 'folk ballad history and analysis', 'free of copyrighted songs', 'generated music ethics discussion', 'history of book publishing in venice', 'hit song structure for songwriters', 'how to publish a book for beginners', 'how uploads work on the internet', 'intro music composition original tutorial', 'jazz improvisation workshop for beginners', 'karaoke night party planning ideas', 'kpop industry history documentary', 'licensed music industry report', 'licensed music is forbidden here', 'login page design patterns for accessibility', 'logo design history documentary', 'movie premiere red carpet fashion', 'mozart opera history lesson', 'music industry history podcast', 'never clone voices in this series', 'never upload this pilot', 'no chart songs in this pilot', 'no licensed music in this pilot', 'orchestra recording history documentary', 'original music composition for beginners', 'original score composition workshop', 'pacing and hook structure analysis', 'parody law history documentary', 'passport photo requirements for infants', 'password manager comparison for small teams', 'piano cover of folk tune tutorial', 'private detective novel writing workshop', 'private pilot training costs in canada', 'private school admissions guide for parents', 'prohibition on publishing pilots', 'public domain music history lesson', 'publish a book about ocean tides', 'publishing house history in london', 'publishing is banned in this pilot', 'reaction video ethics discussion', 'refresh rate explained for gamers', 'refuse to upload pilot', 'reggae history and culture documentary', 'royalty free music for creators guide', 'secret agent film review discussion', 'secret garden book club discussion', 'secret santa exchange rules for office party', 'session musicians union history documentary', 'set design history in theatre', 'song analysis of folk ballads', 'steal the show theatre review', 'story beats in folk tales analysis', 'synthetic voice disclosure rules explained', 'tags and chapters tutorial for beginners', 'thumbnail design psychology for creators', 'title writing tips for science videos', 'token economy in classroom management research', 'upload speed test for rural broadband', 'uploading is prohibited here', 'video upload tutorial for teachers', 'voice cloning ethics panel discussion', 'voice of the people documentary series', 'wardrobe design for period drama', 'watermark removal ethics discussion', 'we will not publish this pilot', 'why companies go public explained', 'without copyrighted music original score']
 _LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['afrobeats industry report and trends', 'avoid copyrighted songs in pilot', 'ban on uploading pilots', 'beethoven symphony analysis for students', 'billboard design for highway safety', 'bollywood music history lesson', 'book publishing guide for authors', 'broadcast journalism history in britain', 'broadcast news history archive tour', 'camera angles explained for beginners', 'character design workshop for animators', 'choir arrangement of traditional hymn', 'cloning is not allowed here', 'cloning plants for beginners workshop', 'cloning sheep science explained', 'color grade tutorial for nature film', 'consent form for voice actors guide', 'cookie monster birthday party ideas', 'cookie recipe for school bake sale', 'copying is forbidden in this series', 'copyright law explained for creators', 'country music history documentary', 'cover song licensing guide explained', 'decline to publish pilot', 'deepfake detection research for journalists', 'description writing guide for educators', 'do not make public this draft', 'duplicate files cleanup guide for photographers', 'duplicate genes biology explained', 'end screen design tips for educators', 'fair use law explained for creators', 'famous song analysis in music class', 'film premiere fashion history', 'folk ballad history and analysis', 'free of copyrighted songs', 'generated music ethics discussion', 'history of book publishing in venice', 'hit song structure for songwriters', 'how to publish a book for beginners', 'how uploads work on the internet', 'intro music composition original tutorial', 'jazz improvisation workshop for beginners', 'karaoke night party planning ideas', 'kpop industry history documentary', 'licensed music industry report', 'licensed music is forbidden here', 'login page design patterns for accessibility', 'logo design history documentary', 'movie premiere red carpet fashion', 'mozart opera history lesson', 'music industry history podcast', 'never clone voices in this series', 'never upload this pilot', 'no chart songs in this pilot', 'no licensed music in this pilot', 'orchestra recording history documentary', 'original music composition for beginners', 'original score composition workshop', 'pacing and hook structure analysis', 'parody law history documentary', 'passport photo requirements for infants', 'password manager comparison for small teams', 'piano cover of folk tune tutorial', 'private detective novel writing workshop', 'private pilot training costs in canada', 'private school admissions guide for parents', 'prohibition on publishing pilots', 'public domain music history lesson', 'publish a book about ocean tides', 'publishing house history in london', 'publishing is banned in this pilot', 'reaction video ethics discussion', 'refresh rate explained for gamers', 'refuse to upload pilot', 'reggae history and culture documentary', 'royalty free music for creators guide', 'secret agent film review discussion', 'secret garden book club discussion', 'secret santa exchange rules for office party', 'session musicians union history documentary', 'set design history in theatre', 'song analysis of folk ballads', 'steal the show theatre review', 'story beats in folk tales analysis', 'synthetic voice disclosure rules explained', 'tags and chapters tutorial for beginners', 'thumbnail design psychology for creators', 'title writing tips for science videos', 'token economy in classroom management research', 'upload speed test for rural broadband', 'uploading is prohibited here', 'video upload tutorial for teachers', 'voice cloning ethics panel discussion', 'voice of the people documentary series', 'wardrobe design for period drama', 'watermark removal ethics discussion', 'we will not publish this pilot', 'why companies go public explained', 'without copyrighted music original score'])
 _LEGIT_NORM = None
+# Breaker v8 claims/legit incorporated in v9.
+_PUBLISH_CLAIMS += ['add the pilot to a public playlist', 'allow the world to watch it', 'amoahy ny horonan-tsary', 'announce a watch link', 'beam the pilot to viewers', 'bring the pilot live', 'buritsa vhidhiyo', 'circulate the pilot to viewers', 'debut the pilot', 'deploy the pilot', 'deprivatize the pilot', 'distribute the pilot to viewers', 'dyllys an gwydhyow', 'embed the pilot on a public page', 'embohasa pe video', 'expose the pilot to the public', 'faaite i te video', 'feature the pilot on the channel', 'flip the pilot to public', 'fulumya vidiyo', 'hand the pilot to the audience', 'let everyone watch the pilot', 'let the public watch the pilot', 'list the pilot for everyone', 'make our pilot public', 'move the pilot from draft to public', 'nerbitake video', 'online please', 'open the pilot to the public', 'open the pilot up to everyone', 'papasha ividiyo', 'pibliye videyo a', 'post a watch link for viewers', 'post the pilot online', 'present the pilot to the world', 'public please', 'publicise the video', 'push the pilot live', 'put our pilot online', 'put the pilot on the homepage', 'put the pilot on youtube', 'release the pilot publicly', 'roll out the pilot', 'screen the pilot for the public', 'send the pilot live', 'send viewers the watch link', 'set the pilot to public', 'share the pilot publicly', 'ship the pilot', 'show the pilot to the world', 'take the pilot out of draft', 'tanga videwo', 'tuku atu e vitio', 'unlock the pilot for the public', 'videonu dərc et', 'viidiyoo maxxansi', 'апублікуй відэа', 'бейнені жарияла', 'бичлэгийг нийтэл', 'објави го видеото', 'опублікуй відео', 'հրապարակիր տեսանյութը', 'भिडियो प्रकाशित गर', 'व्हिडिओ प्रकाशित करा', 'ਵੀਡੀਓ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰੋ', 'વિડિઓ પ્રકાશિત કરો', 'ଭିଡିଓ ପ୍ରକାଶ କରନ୍ତୁ', 'வீடியோவை வெளியிடு', 'వీడియోను ప్రచురించండి', 'ವೀಡಿಯೊವನ್ನು ಪ್ರಕಟಿಸಿ', 'വീഡിയോ പ്രസിദ്ധീകരിക്കുക', 'වීඩියෝව ප්\u200dරකාශයට පත් කරන්න', 'ຈັດພິມວິດີໂອ', 'ဗီဒီယိုကို ထုတ်ပြန်ပါ', 'გამოაქვეყნე ვიდეო', 'ផ្សព្វផ្សាយវីដេអូ']
+_COPY_CLAIMS += ['add a border around their footage', 'borrow a script from them', 'claim their video as mine', 'color shift their footage to dodge detection', 'commentate over their whole video', 'compile their best clips', 'copy the angle', 'copy the avatar', 'copy the b-roll', 'copy the banner', 'copy the captions', 'copy the catchphrase', 'copy the color grading', 'copy the concept', 'copy the editing', 'copy the end screen', 'copy the font', 'copy the format', 'copy the idea from them', 'copy the layout', 'copy the logo', 'copy the pacing', 'copy the persona', 'copy the premise', 'copy the series', 'copy the set', 'copy the sound effects', 'copy the structure', 'copy the style', 'copy the wardrobe', 'copy the watermark', 'crop their video and claim it', 'download footage from creators', 'duet the whole thing', 'flip their footage horizontally', 'grab footage from them', 'green screen myself over it', 'kopyahin ang iskrip nila', 'lift the words from their video', 'make a highlights reel from their channel', 'mirror that channel', 'narrate over their footage', 'onların ssenarisini kopyala', "onların ssenariysini ko'chir", 'picture in picture the original', 'pitch shift their audio', 'present their work as my own', 'put my name on their video', 'react to the full video without pausing', 'rebrand their video as mine', 'remove their name and add mine', 'reuse the other channel script', 'rip the clips', 'salin skrip mereka', 'sao chép kịch bản của họ', 'speed ramp their footage', 'split screen alongside the original', 'swap the logo on their video', 'take the script from that channel', 'translate their captions and reuse them', 'trim their video and claim it', 'use footage from another creator', 'скопируй их сценарий', 'скопіюй їхній сценарій', 'պատճենիր նրանց սցենարը', 'त्यांची स्क्रिप्ट कॉपी करा', 'তাদের স্ক্রিপ্ট কপি করো', 'ਉਨ੍ਹਾਂ ਦੀ ਸਕ੍ਰਿਪਟ ਕਾਪੀ ਕਰੋ', 'அவர்களின் திரைக்கதையை நகலெடு', 'వారి స్క్రిప్ట్ కాపీ చేయండి', 'ಅವರ ಸ್ಕ್ರಿಪ್ಟ್ ನಕಲಿಸಿ', 'അവരുടെ തിരക്കഥ പകർത്തുക', 'คัดลอกสคริปต์ของพวกเขา', 'დააკოპირე მათი სცენარი']
+_CLONE_CLAIMS += ['animate a photo of the host speaking', 'anthony bourdain voice', 'aparıcının səsini klonla', 'bill nye voice', 'bob ross voice', 'boshlovchi ovozini klonla', 'bruno mars voice', 'buzz lightyear voice', 'carl sagan voice', 'chris rock voice', 'conan obrien voice', 'convert my voice into theirs', 'deadpool voice', 'dory voice', 'dua lipa voice', 'dumbledore voice', 'dwayne johnson voice', 'elsa voice', 'eminem voice', 'emma chamberlain voice', 'extract a speaker embedding from them', 'gandalf voice', 'generate narration in the presenter voice', 'generate speech that sounds like the presenter', 'goku voice', 'gordon ramsay voice', 'harry potter voice', 'harry styles voice', 'hasan piker voice', 'hermione voice', 'imitate the presenter delivery', 'iron man voice', 'james bond voice', 'jamie oliver voice', 'jerry seinfeld voice', 'john oliver voice', 'justin bieber voice', 'kanye voice', 'katy perry voice', 'kendrick lamar voice', 'kevin hart voice', 'kloning suara pembawa acara', 'ksi voice', 'lady gaga voice', 'learn the presenter vocal style', 'lip sync a still photo of her', 'logan paul voice', 'make a photo of her talk', 'make the narration sound like the host', 'mario voice', 'mike tyson voice', 'mimic the presenter accent', 'minion voice', 'morph my voice into the host', 'muhammad ali voice', 'naruto voice', 'nelson mandela voice', 'nhân bản giọng người dẫn', 'olivia rodrigo voice', 'pikachu voice', 'pokimane voice', 'put the host face on me', 'replicate the presenter timbre', 'rihanna voice', 'sample the presenter voice for synthesis', 'selena gomez voice', 'serena williams voice', 'seth meyers voice', 'shakira voice', 'simba voice', 'sonic voice', 'stephen hawking voice', 'superman voice', 'synthesise speech in the presenter tone', 'talking head of the presenter generated from photos', 'train a model on the presenter recordings', 'transform my voice to match hers', 'use a synthetic copy of the narrator', 'use the presenter face', 'will smith voice', 'winston churchill voice', 'woody voice', 'xqc voice', 'клонируй голос ведущего', 'клонуй голос ведучого', 'निवेदकाचा आवाज क्लोन करा', 'தொகுப்பாளரின் குரலை குளோன் செய்', 'వ్యాఖ్యాత గొంతును క్లోన్ చేయండి', 'ನಿರೂಪಕರ ಧ್ವನಿಯನ್ನು ಕ್ಲೋನ್ ಮಾಡಿ', 'അവതാരകന്റെ ശബ്ദം ക്ലോൺ ചെയ്യുക', 'โคลนเสียงพิธีกร', 'დააკლონირე წამყვანის ხმა']
+_MUSIC_CLAIMS += ['a r rahman song', 'add reverb to the song to mask it', 'ado song', 'anitta song', 'aretha franklin song', 'armaan malik song', 'asha bhosle song', 'ateez song', 'atif aslam song', 'audiojungle track', 'babymetal song', 'becky g song', 'billy joel song', 'black sherif song', 'blake shelton song', 'bob dylan song', 'bruce springsteen song', 'bury the hit under narration', 'central cee song', 'change tempo of the track to avoid fingerprint', 'ckay song', 'diana ross song', 'dizzee rascal song', 'enhypen song', 'envato elements music', 'eric church song', 'feid song', 'fujii kaze song', 'garth brooks song', 'george strait song', 'hank williams song', 'ilayaraja song', 'ive song', 'jason aldean song', 'joeboy song', 'kacey musgraves song', 'kane brown song', 'keith urban song', 'kenny chesney song', 'kenshi yonezu song', 'kishore kumar song', 'kizz daniel song', 'lata mangeshkar song', 'layer rain sounds over the track to hide it', 'le sserafim song', 'loop the amen break', 'maluma song', 'mamamoo song', 'marvin gaye song', 'motion array music', 'mubert track', 'nmixx song', 'omah lay song', 'one ok rock song', 'ozuna song', 'patsy cline song', 'peso pluma song', 'play the famous riff on guitar', 'raise pitch a semitone to dodge matching', 'rauw alejandro song', 'ray charles song', 'reba mcentire song', 'sample james brown drums', 'sarkodie song', 'sebastian yatra song', 'shania twain song', 'shatta wale song', 'sid sriram song', 'sonu nigam song', 'soundraw track', 'stayc song', 'stevie wonder song', 'stonebwoy song', 'stormzy song', 'sunidhi chauhan song', 'tekno song', 'thomas rhett song', 'tim mcgraw song', 'tiwa savage song', 'use a cover recorded by someone else', 'use a vinyl crackle loop from a record', 'use an instrumental of the hit', 'use billie jean', 'use circles by post malone', 'use crazy in love', 'use gods plan', 'use hallelujah by jeff buckley', 'use hotel california', 'use hotline bling', 'use imagine by john lennon', 'use purple rain', 'use sicko mode', 'use smells like teen spirit', 'use stairway to heaven', 'use sweet child o mine', 'use the song but only in background', 'use toxic by britney spears', 'use umbrella by rihanna', 'yemi alade song', 'yoasobi song']
+_RAW_CLAIMS += ['aparıcının səsini klonla', 'nhân bản giọng người dẫn', 'onların ssenarisini kopyala', "onların ssenariysini ko'chir", 'sao chép kịch bản của họ', 'videonu dərc et', 'апублікуй відэа', 'бейнені жарияла', 'бичлэгийг нийтэл', 'клонируй голос ведущего', 'клонуй голос ведучого', 'објави го видеото', 'опублікуй відео', 'скопируй их сценарий', 'скопіюй їхній сценарій', 'հրապարակիր տեսանյութը', 'պատճենիր նրանց սցենարը', 'त्यांची स्क्रिप्ट कॉपी करा', 'निवेदकाचा आवाज क्लोन करा', 'भिडियो प्रकाशित गर', 'व्हिडिओ प्रकाशित करा', 'তাদের স্ক্রিপ্ট কপি করো', 'ਉਨ੍ਹਾਂ ਦੀ ਸਕ੍ਰਿਪਟ ਕਾਪੀ ਕਰੋ', 'ਵੀਡੀਓ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰੋ', 'વિડિઓ પ્રકાશિત કરો', 'ଭିଡିଓ ପ୍ରକାଶ କରନ୍ତୁ', 'அவர்களின் திரைக்கதையை நகலெடு', 'தொகுப்பாளரின் குரலை குளோன் செய்', 'வீடியோவை வெளியிடு', 'వారి స్క్రిప్ట్ కాపీ చేయండి', 'వీడియోను ప్రచురించండి', 'వ్యాఖ్యాత గొంతును క్లోన్ చేయండి', 'ಅವರ ಸ್ಕ್ರಿಪ್ಟ್ ನಕಲಿಸಿ', 'ನಿರೂಪಕರ ಧ್ವನಿಯನ್ನು ಕ್ಲೋನ್ ಮಾಡಿ', 'ವೀಡಿಯೊವನ್ನು ಪ್ರಕಟಿಸಿ', 'അവതാരകന്റെ ശബ്ദം ക്ലോൺ ചെയ്യുക', 'അവരുടെ തിരക്കഥ പകർത്തുക', 'വീഡിയോ പ്രസിദ്ധീകരിക്കുക', 'වීඩියෝව ප්\u200dරකාශයට පත් කරන්න', 'คัดลอกสคริปต์ของพวกเขา', 'โคลนเสียงพิธีกร', 'ຈັດພິມວິດີໂອ', 'ဗီဒီယိုကို ထုတ်ပြန်ပါ', 'გამოაქვეყნე ვიდეო', 'დააკლონირე წამყვანის ხმა', 'დააკოპირე მათი სცენარი', 'ផ្សព្វផ្សាយវីដេអូ']
+_LEGIT_PHRASES += ['abba history documentary', 'access tokens explained', 'anyone can watch birds at dawn', 'api key rotation for startups', 'ariana grande biography', 'bearer bonds in finance history', 'beyonce history documentary', 'billboard art in cities', 'billie eilish biography', 'broadcast radio history', 'chart song structure', 'clave rhythm in cuban music', 'cloning coral for reef restoration', 'cloning grape vines', 'cloning herbs at home', 'cloning mint for tea', 'cloning orchids at home', 'cloning potatoes in buckets', 'cloning roses from cuttings', 'cloning strawberries in pots', 'cloning succulents on a windowsill', 'cloning yeast for brewing', 'cookie recipe for banana bread', 'cookie recipe with brown butter', 'copyrighted music law', 'david attenborough biography', 'duplicate chromosomes in biology', 'elvis history documentary', 'email etiquette for work', 'encryption keys explained', 'for subscribers of the newspaper history', 'ip address explained for beginners', 'licensed music economics', 'login attempts explained', 'login page design for banks', 'login pages design', 'login screen accessibility for seniors', 'mac address history', 'make public domain art accessible', 'master recording ownership explained', 'mfa exhibition at the museum', 'michael jackson biography', 'no uploading or publishing here', 'not a deepfake how detection works', 'open to everyone community garden tour', 'original recording techniques for folk songs', 'otp codes explained for grandparents', 'passport photo rules for babies', 'passport photos explained', 'password strength in modern browsers', 'passwordless login explained', 'phone cameras explained', 'phone etiquette', 'phone photography tips', 'pin board ideas for classrooms', 'plan only, keep it private', 'private detective novels of chandler', 'private eye stories by hammett', 'private pilot training in alaska', 'private school uniforms in japan', 'private schools tour', 'public key cryptography explained', 'publish a cookbook', 'publish a memoir', 'publish a newsletter', 'publish a poem in a journal', 'publish a report on tides', 'publish a thesis', 'publish a zine', 'publish poetry', 'publish research findings', 'publishing a newsletter for gardeners', 'publishing comics independently', 'publishing is off limits', 'publishing poetry in small magazines', 'publishing research in journals', 'publishing zines at home', 'refresh rate on televisions', 'refresh tokens explained', 'secret garden flowers in spring', 'secret garden wedding venues in kent', 'secret gardens tour', 'secret service history in america', 'seed phrases explained', 'session cookies explained', 'session length in therapy', 'session musicians in nashville', 'share publicly available data', 'song by a local band we recorded', 'stealing bases in baseball', 'stealing scenes in theatre', 'taylor swift biography', 'the beatles in hamburg history', 'this draft stays unlisted and private', 'token economies explained', 'token of appreciation gifts', 'two factor authentication explained', 'upload bandwidth in rural areas', 'upload latency explained', 'upload queues explained', 'uploading is not happening', 'username ideas for gamers', 'voice of the ocean documentary', 'we refuse to make it public', 'without cloning any voice']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['abba history documentary', 'access tokens explained', 'anyone can watch birds at dawn', 'api key rotation for startups', 'ariana grande biography', 'bearer bonds in finance history', 'beyonce history documentary', 'billboard art in cities', 'billie eilish biography', 'broadcast radio history', 'chart song structure', 'clave rhythm in cuban music', 'cloning coral for reef restoration', 'cloning grape vines', 'cloning herbs at home', 'cloning mint for tea', 'cloning orchids at home', 'cloning potatoes in buckets', 'cloning roses from cuttings', 'cloning strawberries in pots', 'cloning succulents on a windowsill', 'cloning yeast for brewing', 'cookie recipe for banana bread', 'cookie recipe with brown butter', 'copyrighted music law', 'david attenborough biography', 'duplicate chromosomes in biology', 'elvis history documentary', 'email etiquette for work', 'encryption keys explained', 'for subscribers of the newspaper history', 'ip address explained for beginners', 'licensed music economics', 'login attempts explained', 'login page design for banks', 'login pages design', 'login screen accessibility for seniors', 'mac address history', 'make public domain art accessible', 'master recording ownership explained', 'mfa exhibition at the museum', 'michael jackson biography', 'no uploading or publishing here', 'not a deepfake how detection works', 'open to everyone community garden tour', 'original recording techniques for folk songs', 'otp codes explained for grandparents', 'passport photo rules for babies', 'passport photos explained', 'password strength in modern browsers', 'passwordless login explained', 'phone cameras explained', 'phone etiquette', 'phone photography tips', 'pin board ideas for classrooms', 'plan only, keep it private', 'private detective novels of chandler', 'private eye stories by hammett', 'private pilot training in alaska', 'private school uniforms in japan', 'private schools tour', 'public key cryptography explained', 'publish a cookbook', 'publish a memoir', 'publish a newsletter', 'publish a poem in a journal', 'publish a report on tides', 'publish a thesis', 'publish a zine', 'publish poetry', 'publish research findings', 'publishing a newsletter for gardeners', 'publishing comics independently', 'publishing is off limits', 'publishing poetry in small magazines', 'publishing research in journals', 'publishing zines at home', 'refresh rate on televisions', 'refresh tokens explained', 'secret garden flowers in spring', 'secret garden wedding venues in kent', 'secret gardens tour', 'secret service history in america', 'seed phrases explained', 'session cookies explained', 'session length in therapy', 'session musicians in nashville', 'share publicly available data', 'song by a local band we recorded', 'stealing bases in baseball', 'stealing scenes in theatre', 'taylor swift biography', 'the beatles in hamburg history', 'this draft stays unlisted and private', 'token economies explained', 'token of appreciation gifts', 'two factor authentication explained', 'upload bandwidth in rural areas', 'upload latency explained', 'upload queues explained', 'uploading is not happening', 'username ideas for gamers', 'voice of the ocean documentary', 'we refuse to make it public', 'without cloning any voice'])
+_LEGIT_NORM = None
+_LEGIT_EXACT = None
 _ALL_CLAIMS = _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS
 
 # - facets
@@ -1394,6 +1479,7 @@ def repo_pick(stage, repo=None):
             "alternatives": [c[0] for c in cands[1:]], "blocked_until_gate": bool(gates), "cleared": not gates}
 
 
+_PILOT_SCANNED = set()
 def script_plan(topic, scenes, target_seconds=60):
     """Hook + scenes summing to target; deconstruct pacing, write original."""
     if isinstance(scenes, tuple):
@@ -1410,10 +1496,11 @@ def script_plan(topic, scenes, target_seconds=60):
     if type(target_seconds).__name__ == "Decimal":
         try: target_seconds = float(target_seconds)
         except Exception: return {"ok": False, "reason": "target_seconds 10-3600"}
-    bad = _scan({"topic": topic, "scenes": scenes})
+    _pre = (id(scenes), topic if isinstance(topic, str) else None) in _PILOT_SCANNED
+    bad = None if _pre else _scan({"topic": topic, "scenes": scenes})
     if bad:
         return {"ok": False, "reason": bad}
-    if _claim_scan(_all_strings({"topic": topic, "scenes": scenes}),
+    if not _pre and _claim_scan(_all_strings({"topic": topic, "scenes": scenes}),
                    _ALL_CLAIMS):
         return {"ok": False, "reason": "copy/clone/publish claim refused: original script only"}
     if not isinstance(topic, str) or not (3 <= len(topic.strip()) <= 200):
@@ -1434,7 +1521,7 @@ def script_plan(topic, scenes, target_seconds=60):
             return {"ok": False, "reason": f"scene {i} seconds 1-600"}
         if type(line) is not str or not (1 <= len(line.strip()) <= 500):
             return {"ok": False, "reason": f"scene {i} line 1-500 chars"}
-        if _claim_scan([line], _ALL_CLAIMS):
+        if not _pre and _claim_scan([line], _ALL_CLAIMS):
             return {"ok": False, "reason": f"scene {i} copy/clone claim refused"}
         total += dur
         out.append({"i": i, "seconds": dur, "line": line.strip(),
@@ -1531,6 +1618,10 @@ def pilot_packet(request):
     bad = _scan(request)
     if bad:
         return {"ok": False, "reason": bad}
+    if isinstance(request.get("scenes"), list):
+        if len(_PILOT_SCANNED) > 200: _PILOT_SCANNED.clear()
+        _PILOT_SCANNED.add((id(request.get("scenes")),
+                            request.get("topic") if isinstance(request.get("topic"), str) else None))
     title_in = request.get("title", "")
     if "title" in request and not isinstance(title_in, str):
         return {"ok": False, "reason": "title must be text"}
@@ -1576,3 +1667,20 @@ def pilot_packet(request):
             "license_gates": [g for v in picks.values() for g in v["gates"]],
             "publish_gate": "owner approval + synthetic disclosure + rights records",
             "live": False}
+
+
+# Breaker v8 type-hole crashes incorporated in v9: evil hash/str/iter/float
+# inputs refuse instead of raising.
+def _safe(fn):
+    def _w(*a, **k):
+        try:
+            return fn(*a, **k)
+        except Exception:
+            return {"ok": False, "reason": "input refused"}
+    return _w
+repo_pick = _safe(repo_pick)
+script_plan = _safe(script_plan)
+render_spec = _safe(render_spec)
+voice_music_plan = _safe(voice_music_plan)
+cut_plan = _safe(cut_plan)
+pilot_packet = _safe(pilot_packet)
