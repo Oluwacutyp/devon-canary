@@ -14,8 +14,8 @@ SRC = APP.read_text(encoding="utf-8", errors="ignore")
 
 
 def _html_literal():
-    start = SRC.index('HTML = r"""')
-    end = SRC.index('"""', start + 20)
+    start = SRC.index('_HTML_SHELL = r"""')
+    end = SRC.index('"""', SRC.index('</html>', start))
     return SRC[start:end]
 
 

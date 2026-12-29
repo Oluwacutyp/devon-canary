@@ -36962,15 +36962,64 @@ button:active,.navbtn:active,.chip:active{background-image:linear-gradient(color
 [aria-selected="true"],.navbtn.active,.chip.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .msg,.bubble{max-width:var(--measure)}
+/* shotwalk-p0-v1: screenshot-walk fixes. Aurora first load never white-on-white,
+   midnight vars actually flip, activity readable local time, sidebar no clip,
+   chips/toast no overflow, doors equal height, type/emoji no tofu. */
+html{background:#f7f5fc}
+body{font-family:var(--font-ui),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+button,input,select,textarea,.navbtn,.tabbtn,.door,.chip,.arc button{font-family:inherit}
+body.light.aurora-theme{--bg:#f7f5fc;--bg-raise:#ffffff;--bg-sunken:#efebf9;--ink:#171321;--mut:#453b63;--faint:#554a78;background:var(--bg);color:var(--ink)}
+body.light .door span,body.light .door b{color:var(--ink)}
+body.light .door em,body.light .card h2,body.light .proof span,body.light .eyebrow{color:#5b21b6;opacity:1}
+body.light .sub,body.light .muted,body.light .navhead{color:var(--mut)}
+body.light .grad{background-image:linear-gradient(90deg,#0369a1,#6d28d9,#be185d,#b45309,#3f6212)}
+body.light .chip,body.light .suggest,body.light .smallbtn,body.light .mini{background:#fff;color:var(--ink);border-color:var(--line-strong)}
+body.light .msg.devon{color:var(--ink)}
+body.midnight{--bg:#241243;--bg-raise:#2e1a52;--bg-sunken:#1c0e36;--ink:#f8f5ff;--mut:#e2d9ff;--faint:#cdbcff;--line:rgba(196,181,253,.34);--line-strong:rgba(196,181,253,.55);--accent-soft:rgba(167,139,250,.24);background:var(--bg);color:var(--ink)}
+body.midnight .card,body.midnight nav,body.midnight .door{background:var(--bg-raise);color:var(--ink)}
+body.midnight .door span,body.midnight .door b,body.midnight .sub,body.midnight .muted{color:var(--ink)}
+body.midnight .door em,body.midnight .card h2,body.midnight .proof span{color:#ddd6fe;opacity:1}
+body.midnight .msg.devon{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:11px 15px;color:#fff}
+body.midnight .msg.you{background:#6d28d9;color:#fff}
+body.midnight .chip,body.midnight .suggest,body.midnight .smallbtn,body.midnight .mini{background:#3b2270;color:#fff;border-color:var(--line-strong)}
+body.midnight input,body.midnight select,body.midnight textarea{background:#1c0e36;color:#fff}
+button.primary,.navbtn.primary,#finishit,.ctarow button,#send{background:linear-gradient(135deg,#6d28d9,#be185d);color:#fff}
+#activitylist{display:flex;flex-direction:column;gap:8px}
+#activitylist .actrow{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:10px;align-items:start;color:var(--ink);overflow-wrap:anywhere}
+#activitylist .acttime{color:var(--mut);font-size:12.5px;font-weight:650;white-space:nowrap;padding-top:2px}
+#activitylist .actkind{background:var(--accent-soft);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+#activitylist .acttext{min-width:0;line-height:1.5}
+@media(max-width:640px){#activitylist .actrow{grid-template-columns:max-content minmax(0,1fr)}#activitylist .acttext{grid-column:1/-1}}
+#sidebar{overflow:hidden;min-height:0}
+#sidebar .navscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior:contain}
+.navbtn{min-width:0}.navbtn .nl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navbadge{flex:0 0 auto;margin-left:auto}
+body.rail .navbtn{position:relative}body.rail .navbadge{position:absolute;top:2px;right:2px;margin:0}
+.thread{display:flex;align-items:center;gap:2px;min-width:0}
+.thread .ttbtn{flex:1 1 auto;min-width:0;display:block;text-align:left;background:transparent;border:0;box-shadow:none;color:inherit;padding:6px 4px;min-height:44px}
+.thread .tt{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-weight:700}
+.thread .tm{display:block;font-size:11px;color:var(--mut);font-weight:400;overflow-wrap:anywhere}
+.thread .iconbtn{flex:0 0 36px;width:36px;height:36px;min-height:36px;padding:4px}
+.chips{display:flex;flex-wrap:wrap;overflow:visible;max-width:100%}
+.chip{max-width:min(100%,340px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){.chips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}.chip{flex:0 0 auto;scroll-snap-align:start}}
+#toast{pointer-events:none;width:max-content;max-width:min(92vw,480px);max-height:40dvh;overflow-y:auto;overflow-wrap:anywhere;white-space:normal}
+#toast.show{pointer-events:none}#toast.show.clickable{pointer-events:auto}
+.doors{align-items:stretch;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.door{height:100%;display:flex;flex-direction:column;min-width:0}
+.door b,.door span{overflow-wrap:anywhere}
+.door em{margin-top:auto;padding-top:10px}
+.arc{align-items:stretch}.arc button{max-width:100%;overflow-wrap:anywhere;line-height:1.35}
+h1,h2,h3{overflow-wrap:anywhere}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
-<button class="smallbtn" id="railbtn" type="button" aria-label="Collapse navigation" aria-expanded="true">⇤</button>
+<button class="smallbtn" id="railbtn" type="button" aria-label="Collapse navigation" aria-expanded="true">‹</button>
 <div class="navscroll">
 <button class="navbtn primary" id="nav-new" type="button">＋ <span class="nl">New chat</span></button>
 <button class="navbtn" data-page="chat" type="button">💬 <span class="nl">Chat</span></button>
-<button class="navbtn" id="nav-search" type="button">⌕ <span class="nl">Search everything</span></button>
+<button class="navbtn" id="nav-search" type="button">🔍 <span class="nl">Search everything</span></button>
 <div class="navhead">My chats</div>
 <aside id="chatside" aria-label="Your chats"></aside>
 <div class="navhead">Doors — tap to run</div>
@@ -37015,7 +37064,7 @@ button:active,.navbtn:active,.chip:active{background-image:linear-gradient(color
 <button class="smallbtn" id="backbtn" type="button" hidden>← Landing</button>
 <span id="crumb"><span class="logo"><i></i>DEVON</span><span class="sep">/</span><span id="crumbpage">Home</span></span><span class="live" id="brainpill">waking…</span>
 <span><button class="smallbtn" id="installbtn" type="button" hidden>Install app</button>
-<button class="smallbtn" id="searchbtn" type="button">⌕ Search <span class="kbd">Ctrl K</span></button>
+<button class="smallbtn" id="searchbtn" type="button">🔍 Search <span class="kbd">Ctrl K</span></button>
 <button class="smallbtn" id="accountbtn" type="button">👤 Account</button></span></nav>
 <div class="pages">
 <section class="page active" id="page-landing">
@@ -37218,7 +37267,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <nav id="tabbar" aria-label="Primary">
 <button class="tabbtn" data-tab="landing" type="button"><span class="ti">⌂</span>Home</button>
 <button class="tabbtn" data-tab="chat" type="button"><span class="ti">💬</span>Chat</button>
-<button class="tabbtn" data-tab="search" type="button"><span class="ti">⌕</span>Search</button>
+<button class="tabbtn" data-tab="search" type="button"><span class="ti">🔍</span>Search</button>
 <button class="tabbtn" data-tab="tasks" type="button"><span class="ti">✔</span>Tasks</button>
 <button class="tabbtn" id="tab-more" type="button" aria-expanded="false" aria-controls="sidebar"><span class="ti">☰</span>More</button>
 </nav>
@@ -37315,7 +37364,7 @@ function scrollToChat(force){showPage("chat");
  setTimeout(()=>{if(force||chatPinned)pinChat()},60)}
 let _toastGen=0;
 function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;const el=document.getElementById("toast");const g=_toastGen;
- el.onclick=null;el.style.cursor="";el.title="";
+ el.onclick=null;el.style.cursor="";el.title="";el.classList.remove("clickable");
  el.textContent=String(t==null?"":t).slice(0,300);
  el.classList.add("show");clearTimeout(el._t);
  el._t=setTimeout(()=>{if(g!==_toastGen)return;el.classList.remove("show");el.textContent=""},3400)}
@@ -37325,7 +37374,7 @@ function replyPing(text){const prev=String(text||"Reply ready").replace(/\s+/g,"
  if(curPage==="chat"&&!document.hidden)return;
  const el=document.getElementById("toast");toast("Devon replied: "+prev);
  el.style.cursor="pointer";el.title="Tap to open chat";
- el.onclick=()=>{el.onclick=null;el.style.cursor="";el.title="";scrollToChat(true)};
+ el.classList.add("clickable");el.onclick=()=>{el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";scrollToChat(true)};
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
   try{const n=new Notification("Devon replied",{body:prev,tag:"devon-reply"});
    n.onclick=()=>{window.focus();scrollToChat(true);n.close()}}catch(e){}}}
@@ -37999,10 +38048,10 @@ async function authGoInner(action){_recSeq++;const draft0=q.value,prevAcct=accou
    "devon","account");
  }catch(e){const m=document.getElementById("acctmsg");if(m)m.textContent=e.message;else add(e.message,"devon","account")}}
 function threadRow(t){return '<div class="thread'+(t.id===activeChat?" active":"")
-   +'" data-id="'+esc(t.id)+'" tabindex="0" role="button" aria-label="Open chat '+esc(t.title)+'"><div class="tt">'+esc(t.title)+(t.archived?' <span class="muted">[archived]</span>':"")
-   +'<div class="tm">'+t.messages+' messages · '+esc(t.updated)+'</div></div>'
+   +'" data-id="'+esc(t.id)+'"><button class="ttbtn" type="button" aria-label="Open chat '+esc(t.title)+'"><span class="tt">'+esc(t.title)+(t.archived?' <span class="muted">[archived]</span>':"")
+   +'</span><span class="tm">'+t.messages+' messages · '+esc(t.updated)+'</span></button>'
    +'<button class="iconbtn" type="button" title="Pin" aria-label="Pin chat" data-pin="'+esc(t.id)+'">'+(t.pinned?"📌":"📍")+'</button>'
-   +'<button class="iconbtn" type="button" title="'+(t.archived?"Unarchive":"Archive")+'" aria-label="'+(t.archived?"Unarchive":"Archive")+' chat" data-arch="'+esc(t.id)+'">🗄</button>'
+   +'<button class="iconbtn" type="button" title="'+(t.archived?"Unarchive":"Archive")+'" aria-label="'+(t.archived?"Unarchive":"Archive")+' chat" data-arch="'+esc(t.id)+'">▦</button>'
    +'<button class="iconbtn" type="button" title="Rename" aria-label="Rename chat" data-ren="'+esc(t.id)+'">✎</button>'
    +'<button class="iconbtn" type="button" title="Delete" aria-label="Delete chat" data-del="'+esc(t.id)+'">🗑</button></div>'}
 let lastThreads=[],lastThreadAccount=null;
@@ -38042,16 +38091,16 @@ function renderThreads(threads){const el=document.getElementById("chatside");
    const pin=threads.filter(t=>t.pinned&&!t.archived&&vis(t)),rec=threads.filter(t=>!t.pinned&&!t.archived&&vis(t)),arc=threads.filter(t=>t.archived&&vis(t));
    return (pin.length?'<div class="threadgroup">Pinned</div>'+pin.map(threadRow).join(""):"")
    +(rec.length?'<div class="threadgroup">Recent</div>'+rec.map(threadRow).join(""):"")
-   +(arc.length?'<div class="threadgroup">Archived ('+arc.length+') — tap 🗄 to restore</div>'+arc.map(threadRow).join(""):"")
+   +(arc.length?'<div class="threadgroup">Archived ('+arc.length+') — tap ▦ to restore</div>'+arc.map(threadRow).join(""):"")
    +(!pin.length&&!rec.length&&!arc.length?'<div class="item muted">'+(f?"No chats match that filter.":"No chats yet — start one and it lands here.")+'</div>':"")})();
  if(focusKind&&focusId){const sel=focusKind==="thread"
-   ?'.thread[data-id="'+escSel(focusId)+'"]'
+   ?'.thread[data-id="'+escSel(focusId)+'"] .ttbtn'
    :'[data-'+focusKind+'="'+escSel(focusId)+'"]';
-  const n=el.querySelector(sel)||el.querySelector('.thread[data-id="'+escSel(focusId)+'"]');
+  const n=el.querySelector(sel)||el.querySelector('.thread[data-id="'+escSel(focusId)+'"] .ttbtn');
   if(n)n.focus();else{const tsF=document.getElementById("threadsearch");if(tsF)tsF.focus()}}
  el.querySelectorAll(".thread").forEach(th=>{
   th.onclick=e=>{if(e.target.dataset.ren||e.target.dataset.del||e.target.dataset.pin||e.target.dataset.arch)return;selectChat(th.dataset.id)};
-  th.onkeydown=e=>{if(e.target!==th||e.repeat)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectChat(th.dataset.id)}}});
+  th.onkeydown=e=>{if(!e.target.classList.contains("ttbtn")||e.repeat)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectChat(th.dataset.id)}}});
  el.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>chatsGo("pin",b.dataset.pin,""));
  el.querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>chatsGo("archive",b.dataset.arch,""));
  el.querySelectorAll("[data-ren]").forEach(b=>b.onclick=async()=>{
@@ -39167,7 +39216,7 @@ function opt(v,label,sel){return '<option value="'+esc(v)+'"'+(v===sel?" selecte
 let _setSeq=0;
 function renderSettings(st){const el=document.getElementById("settings");if(!el)return;
  if(el.dataset.dirty==="1"&&document.getElementById("set-save"))return;
- const set=st.settings||{},id=st.identity||{},seq=++_setSeq;
+ const set=st.settings||{},id=st.identity||{},seq=++_setSeq;const _sig=JSON.stringify([set,id,account||""]);if(el.dataset.sig===_sig&&document.getElementById("set-save"))return;el.dataset.sig=_sig;
  const aeS=document.activeElement,focusS=aeS&&el.contains(aeS)&&aeS.id?aeS.id:"";
  let setPtr=false;const onSetPtr=()=>{setPtr=true};
  document.addEventListener("pointerdown",onSetPtr);
@@ -39197,7 +39246,7 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
    +cat.languages.map(l=>opt(l.code,l.name+" ("+l.code+")",id.language||"")).join("")+'</select></label>'
   +'<label>Currency<select id="set-currency">'+opt("","Choose currency…",id.currency||"")
    +cat.currencies.map(c=>opt(c,c,id.currency||"")).join("")+'</select></label>'
-  +'<label>Theme<select id="set-theme">'+["auto","aurora","light","midnight"].map(t=>opt(t,t==="auto"?"aurora light (default)":t==="aurora"?"aurora light":t==="midnight"?"midnight violet":t,set.theme)).join("")+'</select></label>'
+  +'<label>Theme<select id="set-theme">'+[["aurora","aurora light"],["midnight","midnight violet"]].map(([t,label])=>opt(t,label,set.theme==="midnight"?"midnight":"aurora")).join("")+'</select></label>'
   +'<label>Reply style<select id="set-style">'+["concise","balanced","detailed"].map(t=>opt(t,t,set.style)).join("")+'</select></label>'
   +'<label>Units<select id="set-units">'+opt("metric","Metric (km, °C, kg)",set.units)+opt("imperial","Imperial (mi, °F, lb)",set.units)+'</select></label>'
   +'<label>Date format<select id="set-datefmt">'+opt("dmy","31/12/2026",set.date_format)+opt("mdy","12/31/2026",set.date_format)+opt("ymd","2026-12-31",set.date_format)+'</select></label>'
@@ -40038,7 +40087,7 @@ document.getElementById("tab-more").onclick=openDrawer;
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showPage(b.dataset.tab));
 const railBtn=document.getElementById("railbtn");
 function paintRail(){const on=document.body.classList.contains("rail");
- railBtn.textContent=on?"⇥":"⇤";
+ railBtn.textContent=on?"›":"‹";
  railBtn.setAttribute("aria-expanded",on?"false":"true");
  railBtn.setAttribute("aria-label",on?"Expand navigation":"Collapse navigation")}
 if(localStorage.getItem("devon-rail")==="1")document.body.classList.add("rail");
@@ -41122,7 +41171,7 @@ window.renderOrgans=function(st){
    try{await optimistic(st=>{st.events=(st.events||[]).filter(x=>x.id!==b.dataset.edel)},
     ()=>apiPost("/api/calendar",{action:"delete",event_id:b.dataset.edel}))}catch(e){}})}
  const al=document.getElementById("activitylist");
- if(al){al.innerHTML=(st.activity||[]).length?[...st.activity].reverse().map(a=>'<div class="item"><span class="muted">'+esc2(a.t)+'</span> <b>'+esc2(a.kind)+'</b> '+esc2(a.text)+'</div>').join("")
+ if(al){al.innerHTML=(st.activity||[]).length?[...st.activity].reverse().map(a=>{const d=new Date(a.t);const when=isNaN(d)?String(a.t||""):d.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});return '<div class="item actrow"><span class="acttime" title="'+esc2(a.t)+'">'+esc2(when)+'</span><span class="actkind">'+esc2(a.kind)+'</span><span class="acttext">'+esc2(a.text)+'</span></div>'}).join("")
    :'<div class="item muted">Nothing yet — Devon activity lands here.</div>'}
  const cn=document.getElementById("connectorslist");
  if(cn){cn.innerHTML=(st.connectors||[]).length?st.connectors.map(c=>'<div class="item"><b>'+esc2(c.name)+'</b> <span class="muted">'
