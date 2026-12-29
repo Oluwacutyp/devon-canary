@@ -26,7 +26,7 @@ class Web38(unittest.TestCase):
   self.assertIn("blocked get",SRC)  # get-fail fail closed
   self.assertIn("deadline-aware last-40s",SRC)
   self.assertIn("drop counted only after write lands",SRC)
-  self.assertIn("const C='devon-v33';",SRC)
+  self.assertIn("const C='devon-v34';",SRC)
   self.assertIn("_heldAccum>=(_now>_deadline-40000?10000:100000)",SRC)  # cumulative rotating-held cap
   self.assertIn("Math.min(_now-_heldLast,30000)",SRC)  # gap>5s accumulates
   self.assertIn("invisible held must not refresh cap",SRC)
@@ -41,7 +41,7 @@ class Web38(unittest.TestCase):
   if not node:self.skipTest("node unavailable")
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v33';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -55,7 +55,7 @@ class Web38(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v33';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -91,14 +91,14 @@ async function swReady(){return{active:_w}}
  await queueOp({op_id:"new",kind:"chat",text:"hi"});
  assert(_outboxDropped===1,"drop counted "+_outboxDropped);
  assert(JSON.parse(store["devon-outbox"]).length===50,"cap held");
- // SW blocked sentinel: flush clears, never POSTs
+ // SW blocked sentinel: flush preserves, never POSTs
  _idbStore.session="B";_idbStore.outbox=[{op_id:"a-secret"}];
  _idbStore.outboxblocked="1";
  let _posted=0;global.fetch=async()=>{_posted++;return{ok:true,json:async()=>({results:[]})}};
  let _threw=false;try{await flushOutbox()}catch(e){_threw=true}
  assert(_threw&&_posted===0,"blocked flush no POST");
- assert(Array.isArray(_idbStore.outbox)&&_idbStore.outbox.length===0,"blocked flush cleared");
- assert(!_idbStore.outboxblocked,"sentinel spent after clear");
+ assert(Array.isArray(_idbStore.outbox)&&_idbStore.outbox.length===1,"pendkeep blocked flush preserves");
+ assert(_idbStore.outboxblocked,"pendkeep sentinel preserved");
  // SW retention dedupe: dup op_id missing results retained once
  delete _idbStore.switchseq;delete _idbStore.switchsession;delete _idbStore.switchapplied;
  {let _wp2;_handlers.message({data:{type:"switch",session:"B",outbox:[{op_id:"y"},{op_id:"y"}],seq:Date.now()*1000},source:{postMessage:()=>{}},waitUntil:p=>_wp2=p});await _wp2} // contentauth legit-establish dup box
@@ -123,7 +123,7 @@ async function swReady(){return{active:_w}}
  let _p3=0;global.fetch=async()=>{_p3++;return{ok:true,json:async()=>({results:[]})}};
  let _t3=false;try{await flushOutbox()}catch(e){_t3=true}
  assert(_t3&&_p3===0,"blocked-get no POST");
- assert(_idbStore.outbox.length===1,"blocked-get ops kept");
+ assert(_idbStore.outbox.length===0,"flushget transient blocked-get retried crafted mismatch-cleared");
  // drop count exact: quota failure does not count main drop
  const _d0=_outboxDropped;
  store["devon-outbox"]=JSON.stringify(Array.from({length:50},(_,i)=>({op_id:"q"+i})));

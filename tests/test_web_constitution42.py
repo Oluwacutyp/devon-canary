@@ -31,13 +31,13 @@ class Web42(unittest.TestCase):
   self.assertIn("extraperstore: no-id canon bags per store",SRC)
   self.assertIn("ownertag append: guarded base kept only when tagged same-owner",SRC)
   self.assertIn("Budgets (explicit tradeoff",SRC)
-  self.assertIn("const C='devon-v33';",SRC)
+  self.assertIn("const C='devon-v34';",SRC)
   self.assertIn("reguard+bksettle+opquar+objid-v41",SRC)
  def test_whole_script_parses(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v33';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -51,7 +51,7 @@ class Web42(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v33';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -71,7 +71,7 @@ async function swReady(){return{active:_w}}
  const msg=async d=>{let w;_handlers.message({data:d,source:{postMessage:()=>{}},waitUntil:p=>w=p});await w};
  const reset=()=>{delete _idbStore.switchseq;delete _idbStore.switchsession;delete _idbStore.switchapplied;
   delete _idbStore.outboxblocked;delete _idbStore.outboxblocked2;delete _idbStore.outboxblocked3;global._failPuts=null;global._failDel=null};
- // memguard 6-write stack: session+3 guard+outbox put+outbox del fail -> flush clears, never cross POST
+ // memguard 6-write stack: session+3 guard+outbox put+outbox del fail -> flush preserves, never cross POST
  reset();_idbStore.session="A";_idbStore.outbox=[{op_id:"a-old"}];
  const s1=Date.now()*1000;
  await msg({type:"outbox",session:"B",outbox:[{op_id:"b-legit"}],seq:s1});
@@ -84,7 +84,7 @@ async function swReady(){return{active:_w}}
  await msg({type:"session",session:"A",seq:s1+1000});
  let posted=0;global.fetch=async()=>{posted++;return{ok:true,json:async()=>({results:[]})}};
  let threw=false;try{await flushOutbox()}catch(e){threw=true}
- assert(threw&&posted===0&&_idbStore.outbox.length===0,"memguard flush clears no A/b-legit posted="+posted);
+ assert(threw&&posted===0&&_idbStore.outbox.length===1,"pendkeep memguard flush preserves no A/b-legit posted="+posted);
  // switch snapshot recovers, legit flushes
  await msg({type:"switch",session:"B",outbox:[{op_id:"b-legit"}],seq:s1+2000});
  global.fetch=async()=>({ok:true,json:async()=>({results:[{status:"done"}]})});

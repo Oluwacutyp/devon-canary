@@ -17,7 +17,7 @@ class Web26(unittest.TestCase):
   self.assertIn("d.seq>_now+10000000",SRC)
   self.assertNotIn("300000000",SRC)
   self.assertIn("_cur.t<=_t+10000000",SRC)
-  self.assertIn("const C='devon-v33';",SRC)
+  self.assertIn("const C='devon-v34';",SRC)
   self.assertIn("re-stamp: lock delay",SRC)
   self.assertIn("stale tab: newer tab owns cache",SRC)
   self.assertIn("unverified mint",SRC)

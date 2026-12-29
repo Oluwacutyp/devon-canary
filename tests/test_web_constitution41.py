@@ -27,7 +27,7 @@ class Web41(unittest.TestCase):
   self.assertIn("bksettle: throttled settle sleeps eat deadline",SRC)
   self.assertIn("opquar: unserializable crafted ops",SRC)
   self.assertIn("objid: object op_id canon-keyed",SRC)
-  self.assertIn("const C='devon-v33';",SRC)
+  self.assertIn("const C='devon-v34';",SRC)
   self.assertIn("itercanon",SRC)
   self.assertIn("bksettle tight: no timer await",SRC)
   self.assertIn("opquar+noidleft write-back",SRC)
@@ -36,7 +36,7 @@ class Web41(unittest.TestCase):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v33';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -50,7 +50,7 @@ class Web41(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v33';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v34';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
@@ -70,7 +70,7 @@ async function swReady(){return{active:_w}}
  const msg=async d=>{let w;_handlers.message({data:d,source:{postMessage:()=>{}},waitUntil:p=>w=p});await w};
  const reset=()=>{delete _idbStore.switchseq;delete _idbStore.switchsession;delete _idbStore.switchapplied;
   delete _idbStore.outboxblocked;delete _idbStore.outboxblocked2;delete _idbStore.outboxblocked3;global._failPuts=null};
- // reguard: session flip-put fail after guard spend re-guards, flush clears no cross, switch recovers
+ // reguard: session flip-put fail after guard spend re-guards, flush preserves no cross, switch recovers
  reset();_idbStore.session="A";_idbStore.outbox=[{op_id:"a-old"}];
  const s1=Date.now()*1000;
  await msg({type:"outbox",session:"B",outbox:[{op_id:"b-legit"}],seq:s1});
@@ -80,7 +80,7 @@ async function swReady(){return{active:_w}}
  assert(_idbStore.session==="A"&&_idbStore.outboxblocked,"reguard guard back "+JSON.stringify(_idbStore));
  let posted=0;global.fetch=async()=>{posted++;return{ok:true,json:async()=>({results:[]})}};
  let threw=false;try{await flushOutbox()}catch(e){threw=true}
- assert(threw&&posted===0&&_idbStore.outbox.length===0,"reguard flush clears no A/b-legit");
+ assert(threw&&posted===0&&_idbStore.outbox.length===1,"pendkeep reguard flush preserves no A/b-legit");
  await msg({type:"switch",session:"B",outbox:[{op_id:"b-legit"}],seq:s1});
  assert(_idbStore.session==="B"&&_idbStore.outbox[0].op_id==="b-legit"&&!_idbStore.outboxblocked,"switch recovers after reguard wipe");
  // reguard triple guard-put fail: clear fallback, no cross left
