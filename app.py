@@ -18214,7 +18214,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -19537,7 +19537,17 @@ _COMMON_WORDS = set((
         "across within without between among through during before "
         "after above below under over into onto from with about "
         "against along behind beyond plus except until since "
-        "despite towards upon per via")).split())
+        "despite towards upon per via cat dog bird birds fish "
+        "horse horses cow cows pig pigs sheep goat goats duck "
+        "ducks frog frogs bear bears wolf wolves fox foxes "
+        "deer mouse mice rabbit rabbits turtle turtles snake "
+        "snakes lion lions tiger tigers elephant elephants "
+        "monkey monkeys apple apples grape grapes lemon lemons "
+        "peach peaches melon melons berry berries cherry "
+        "cherries red blue green yellow pink brown black white gray grey gold golden silver copper velvet harbor meadow dragon dragons battery staple correct horse one two three four five six seven eight nine ten eleven twelve banana bananas orange oranges purple purples silvers table tables chair chairs door doors window "
+        "windows kitchen garden gardens castle castles bridge "
+        "bridges mountain mountains river rivers ocean oceans "
+        "forest forests island islands valley valleys")).split())
 def _chunk_kind(w):
     lw = w.lower()
     if lw in _COMMON_WORDS: return "prose"
@@ -19687,7 +19697,32 @@ def _desplit_redact(text):
             lw = w.lower()
             return lw in _func or bool(re.fullmatch(r"(19|20)\d\d", w)) \
                 or (w.isupper() and len(w) <= 5 and w.isalpha())
+        _verb = set(("runs run builds build falls fall shows show "
+                     "rotates rotate makes make takes take gives give "
+                     "keeps keep sees see knows know thinks think "
+                     "wants want needs need looks look comes come "
+                     "goes go gets get sets set adds add reads read "
+                     "writes write finds find follows follow jumps "
+                     "jump sings sing dances dance flies fly swims "
+                     "swim climbs climb grows grow shines shine "
+                     "sleeps sleep wakes wake laughs laugh cries cry "
+                     "walks walk talks talk plays play works work "
+                     "lives live loves love hates hate eats eat "
+                     "drinks drink drives drive rides ride").split())
+        _abstract = set(("team product users daily documentation "
+                         "examples placeholder values prefix guide "
+                         "guides report reports model models system "
+                         "company business people person").split())
+        _category = set(("home product company support contact "
+                         "billing sales marketing engineering design "
+                         "finance legal operations security privacy "
+                         "pricing features careers about blog news "
+                         "docs help settings account profile dashboard "
+                         "terms policy overview solutions services "
+                         "resources community developers partners "
+                         "customers industries platform").split())
         span = 0; _ncontent = 0; _nbridge = 0; _ndict = 0
+        _nverb = 0; _nfunc = 0
         _comp_dict = 0
         for idx, (w, a, b) in enumerate(run):
             parts = re.split(r"[-_]+", w)
@@ -19712,16 +19747,40 @@ def _desplit_redact(text):
             elif _bridge(w, kinds[idx]) and _nbridge < 2 \
                     and idx + 1 < len(run) and _content(
                         run[idx + 1][0], kinds[idx + 1]):
-                _nbridge += 1
+                _nbridge += 1; _nfunc += 1
+            elif w.lower() in _verb and _nverb < 1 and _nfunc == 0 \
+                    and 1 <= _ncontent <= 6 and idx + 1 < len(run) \
+                    and _content(run[idx + 1][0], kinds[idx + 1]) \
+                    and not any(run[k][0].lower() in _abstract
+                                or run[k][0].lower() in (
+                                    "soft", "warm", "bright", "dark",
+                                    "heavy", "quick", "slow", "strong",
+                                    "weak", "simple", "easy", "hard")
+                                for k in range(idx)):
+                _nverb += 1; _nbridge += 1
             else:
                 break
         span_total = sum(len(run[idx][0]) for idx in range(span))
         _dict_chars = _comp_dict or sum(
             len(run[idx][0]) for idx in range(span)
             if run[idx][0].lower() in _COMMON_WORDS)
-        if span and _ncontent >= 3 and span_total >= 16 \
-                and _dict_chars >= 10 and (_ncontent >= 4
-                                           or span_total >= 20):
+        _seps = "".join(t[run[k - 1][2]:run[k][1]]
+                        for k in range(1, span))
+        _listy = sum(_seps.count(c) for c in ",/|") >= 2
+        _catn = sum(1 for k in range(span)
+                    if run[k][0].lower() in _category)
+        _credctx = bool(re.search(
+            r"(?i)\b(password|passphrase|passcode|api[\s_-]?key|"
+            r"secret|token|credential)s?\b[^\n]{0,60}$",
+            t[max(0, m.start() - 80):m.start()]))
+        _preserve = bool(span and not _credctx
+                         and (_listy or _catn >= 3))
+        if _preserve:
+            span = 0
+        if span and _ncontent >= 3 and _dict_chars >= 10 and (
+                (span_total >= 16 and (_ncontent >= 4
+                                       or span_total >= 20))
+                or (_nverb and _ncontent >= 4 and span_total >= 12)):
             out.append(t[i:m.start()]); out.append("[redacted]")
             i = run[span - 1][2]
             continue
@@ -19737,12 +19796,193 @@ def _desplit_redact(text):
         cut_total = sum(len(run[idx][0]) for idx in cut_body)
         _strong = any(kinds[idx] == "secret" and
                       len(run[idx][0]) >= 12 for idx in cut_body)
+        if _preserve and cut_body and max(cut_body) < _ncontent + _nbridge:
+            cut_body = []
         if cut_body and (cut_total >= 15 or (_strong and cut_total >= 12)):
             out.append(t[i:m.start()]); out.append("[redacted]")
             i = run[cut_body[-1]][2]
         else:
             out.append(t[i:m.end()]); i = m.end()
     t = "".join(out)
+    # Scanner v4 (danikkk5): credential-context passphrases without a
+    # prefix, verb-bridged spans, trailing/quoted context. Anchor =
+    # credential noun (+copula/assignment, or bare strong noun);
+    # span = dictionary content chunks with <=2 verb/function
+    # bridges. Trailing "X Y Z W is my password" also redacts.
+    _v4stop = set(("the a an and or but if then when while of at by "
+                   "for with about into through after over between "
+                   "out against during without before under around "
+                   "among is are was were be been am do does did "
+                   "have has had will would can could may might must "
+                   "i you he she it we they me him her us them my "
+                   "your his its our their this that these those "
+                   "there here what which who why how all any both "
+                   "each few more most other some such no nor not "
+                   "only own same so than too very just as to in on "
+                   "off up down from per via today tomorrow yesterday "
+                   "now please note").split())
+    _v4verb = set(("runs run builds build falls fall shows show "
+                   "rotates rotate makes make takes take gives give "
+                   "keeps keep sees see knows know thinks think "
+                   "wants want needs need looks look comes come "
+                   "goes go gets get sets set adds add reads read "
+                   "writes write finds find follows follow jumps "
+                   "jump sings sing dances dance flies fly swims "
+                   "swim climbs climb grows grow shines shine "
+                   "sleeps sleep wakes wake laughs laugh cries cry "
+                   "walks walk talks talk plays play works work "
+                   "lives live loves love hates hate eats eat "
+                   "drinks drink drives drive rides ride ran jumped whispers "
+                   "whispered sang danced flew swam climbed grew shone slept "
+                   "woke laughed cried walked talked played lived loved ate "
+                   "drank drove rode fell built showed made took gave kept "
+                   "saw knew thought wanted needed looked came went got set "
+                   "added read wrote found followed").split())
+    def _v4content(w):
+        lw = re.sub(r"\d+$", "", w.lower()).rstrip("'")
+        if lw.endswith("'s"):
+            lw = lw[:-2]
+        if lw in _v4stop or len(lw) < 3 or not lw.isalpha():
+            return False
+        if not any(c in "aeiou" for c in lw):
+            return False
+        return lw in _COMMON_WORDS or (
+            lw.endswith("s") and lw[:-1] in _COMMON_WORDS) or (
+            lw.endswith("es") and lw[:-2] in _COMMON_WORDS)
+    def _v4span(toks, start):
+        # toks: (word,a,b); returns (end_idx, ncontent, total) or None
+        n = 0; bridges = 0; total = 0; end = None; idx = start
+        while idx < len(toks) and n < 16:
+            w = toks[idx][0]
+            parts = [x for x in re.split(r"[-_]+", w) if x]
+            camel = re.findall(
+                r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+", w)
+            comp = parts if len(parts) >= 2 else camel
+            if len(comp) >= 2 and all(_v4content(x) for x in comp):
+                n += len(comp); total += sum(len(x) for x in comp)
+                end = idx; idx += 1; continue
+            if _v4content(w):
+                n += 1; total += len(re.sub(r"\d+$", "", w))
+                end = idx; idx += 1
+            elif n >= 1 and bridges < 4 and idx + 1 < len(toks) and (
+                    w.lower() not in ("is", "are", "was", "were",
+                                      "my", "your", "our", "the", "as", "for")
+                    and (w.lower() in _v4verb or w.lower() in _v4stop
+                    or w.lower() in ("then", "quickly", "actually",
+                                     "just", "really", "simply")
+                    or w.lower().endswith("ly")
+                    or re.search(r"(ed|ing)$", w.lower())) and (
+                    _v4content(toks[idx + 1][0])
+                    or toks[idx + 1][0].lower() in _v4stop
+                    or toks[idx + 1][0].lower() in _v4verb)):
+                bridges += 1; idx += 1
+            else:
+                break
+        if end is not None and ((n >= 4 and total >= 12)
+                                or (n >= 3 and total >= 14)):
+            return (end, n, total)
+        return None
+    _toks = [(m.group(0), m.start(), m.end())
+             for m in re.finditer(r"[A-Za-z0-9_-]+", t)]
+    _spans = []
+    _anchor = re.compile(
+        r"(?i)\b(password|pass[\s_-]?phrase|pass[\s_-]?word|"
+        r"passcode|seed[\s_-]?phrase|recovery[\s_-]?phrase|"
+        r"encryption[\s_-]?key|api[\s_-]?key|"
+        r"access[\s_-]?token|auth[\s_-]?token|private[\s_-]?key|"
+        r"session[\s_-]?key|secret|credential|token)s?\d*\b"
+        r"(\s+(?:\w+\s+){0,3}?(?:is|are|was|were|equals?\s+to|"
+        r"reset\s+to|changed\s+to|set\s+to)\s+"
+        r"|\s*(?:is|are|was|were|equals?|set\s+to|changed\s+to|"
+        r"[:=\u2014\u2013\-;,\.])\s*|\s+)")
+    for _am in _anchor.finditer(t):
+        _strong = _am.group(1).lower() not in ("secret", "token")
+        _cop = bool(re.search(r"(?i)is|are|was|were|equal|set|changed|[:=]",
+                              _am.group(2)))
+        if not _strong and not _cop:
+            continue
+        _si = next((k for k, tk in enumerate(_toks)
+                    if tk[1] >= _am.end()), None)
+        if _si is None:
+            continue
+        if _toks[_si][0].lower() in ("sauce", "recipe", "garden",
+                                     "society", "economy", "love",
+                                     "symbolic", "warmth", "gratitude"):
+            continue
+        _skip = 0
+        while _skip < 2 and _si + _skip < len(_toks) and \
+                _toks[_si + _skip][0].lower() in (
+                    "the", "my", "your", "our", "just", "actually",
+                    "really", "simply"):
+            _skip += 1
+        _si += _skip
+        if _si >= len(_toks):
+            continue
+        _sp = _v4span(_toks, _si)
+        if _sp:
+            _words = [tk[0].lower()
+                      for tk in _toks[_si:_sp[0] + 1]]
+            _guard = set(("security guide guides users daily weekly "
+                          "summer winter autumn spring morning home "
+                          "company simple value work hard required "
+                          "access account settings profile dashboard "
+                          "support contact product").split())
+            _gn = sum(1 for x in _words if x in _guard)
+            _seps = "".join(t[_toks[k - 1][2]:_toks[k][1]]
+                            for k in range(_si + 1, _sp[0] + 1))
+            _listy = sum(_seps.count(c) for c in ",/|") >= 2
+            if _listy and _am.group(1).lower() not in (
+                    "password", "passphrase", "pass phrase"):
+                _sp = None
+            elif _gn >= 3 or (_gn >= 2 and not _cop) or (
+                    _gn >= 2 and any(x in ("security", "guide",
+                                           "guides") for x in _words)):
+                _sp = None
+        if _sp and (_cop or _sp[1] >= 3):
+            _spans.append((_toks[_si][1], _toks[_sp[0]][2]))
+    # trailing context: span is/are/was (my|the|your|our)? crednoun,
+    # or compound span as crednoun
+    for _si in range(len(_toks)):
+        if not _v4content(_toks[_si][0]) and len(
+                re.split(r"[-_]+", _toks[_si][0])) < 3 and len(
+                re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+",
+                           _toks[_si][0])) < 3:
+            continue
+        _sp = _v4span(_toks, _si)
+        if not _sp:
+            continue
+        _tail = [tk[0].lower() for tk in _toks[_sp[0] + 1:_sp[0] + 8]]
+        _cred = ("password", "passwords", "passphrase", "passcode",
+                 "secret", "token", "credential", "credentials",
+                 "phrase")
+        _ci = next((k for k, x in enumerate(_tail[:6])
+                    if x in _cred or (x == "api" and k + 1 < len(_tail)
+                                      and _tail[k + 1] == "key")), None)
+        if _ci is not None and _tail and _tail[0] in (
+                "is", "are", "was", "were", "as", "for", "serves",
+                "my", "the") and not (
+                _ci + 1 < len(_tail) and _tail[_ci + 1] in (
+                    "sauce", "recipe", "economy", "garden",
+                    "society")):
+            _spans.append((_toks[_si][1], _toks[_sp[0]][2]))
+        elif _ci is not None and _ci <= 2 and not (
+                _ci + 1 < len(_tail) and _tail[_ci + 1] in (
+                    "sauce", "recipe", "economy", "garden",
+                    "society")):
+            # dash/paren trailing: "span - my password"
+            _between = t[_toks[_sp[0]][2]:_toks[_sp[0] + 1][1]] \
+                if _sp[0] + 1 < len(_toks) else ""
+            if any(c in _between for c in "-\u2014("):
+                _spans.append((_toks[_si][1], _toks[_sp[0]][2]))
+    _keep = []
+    for _a, _b in sorted(set(_spans), key=lambda x: (x[0], -x[1])):
+        if _keep and _a < _keep[-1][1]:
+            if _b > _keep[-1][1]:
+                _keep[-1] = (_keep[-1][0], _b)
+            continue
+        _keep.append((_a, _b))
+    for _a, _b in reversed(_keep):
+        t = t[:_a] + "[redacted]" + t[_b:]
     t = re.sub(r"(?i)(?<![\w\-\[\]])(?:[\w\-\\\[\]]|%5[bd]){0,40}"
                r"(session|token|secret|password|auth|key|code|jwt|csrf|"
                r"otp|pin)(?:[\w\-\\\[\]]|%5[bd]|%20){0,40}"

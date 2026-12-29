@@ -497,3 +497,70 @@ class Danikkk4Breaker(unittest.TestCase):
    ("sk- is a tool for the web and teams everywhere","tool for the web"),
    ("sk- rhythm glyphs crypts myths today","rhythm")]:
    self.assertIn(keep,app._desplit_redact(s),s)
+class Danikkk5(unittest.TestCase):
+ def test_context_passphrase_no_prefix(self):
+  for s in ["the secret is banana orange purple silver",
+            "api key banana orange purple silver",
+            "the password banana orange purple silver",
+            "credential is banana runs orange purple silver",
+            "banana orange purple silver is my password",
+            "banana runs orange purple silver is the passphrase",
+            "use banana-orange-purple-silver as password",
+            '"banana orange purple silver" is the passphrase',
+            "token: banana orange purple silver"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("banana",r,s); self.assertNotIn("orange",r,s)
+ def test_verb_bridged_after_prefix(self):
+  for s in ["sk- banana runs orange purple silver end",
+            "sk- cat runs dog sun moon end",
+            "sk- banana orange runs purple silver end"]:
+   self.assertNotIn("banana",app._desplit_redact(s),s)
+   self.assertNotIn("cat runs",app._desplit_redact(s),s)
+ def test_list_category_preserved(self):
+  for s,keep in [
+   ("sk- home product company support contact","home product"),
+   ("sk- home, product, company, support, contact","home, product"),
+   ("sk- summer, winter, autumn, spring, morning","summer, winter"),
+   ("sk- team builds product users daily","team builds"),
+   ("sk- soft warm rain falls over hills today","soft warm rain"),
+   ("banana orange purple silver golden today","banana orange"),
+   ("secret sauce recipe for dinner tonight","secret sauce"),
+   ("token economy grows with users daily","token economy"),
+   ("categories: billing support sales engineering","billing support")]:
+   self.assertIn(keep,app._desplit_redact(s),s)
+ def test_context_surfaces_and_status(self):
+  md=app._page_markdown("https://e.example/",
+   "<main><p>the secret is banana orange purple silver</p></main>")
+  self.assertNotIn("banana",md)
+  self.assertIn("v4-context-verb-list",
+                app.browser_status()["extract_qa_memory"])
+class Danikkk5Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["password for the wifi is banana orange purple silver",
+   "secret reset to banana orange purple silver",
+   "seed phrase is banana orange purple silver",
+   "secret is the banana orange purple silver",
+   "secret is correct horse battery staple",
+   "secret is red blue green yellow",
+   "secret is bananas oranges purples silvers",
+   "secret is cat dog sun moon",
+   "secret is banana-orange purple silver",
+   "BananaOrangePurpleSilver is my password",
+   "secret is banana and orange and purple and silver",
+   "secret is banana ran orange purple silver",
+   "banana orange purple silver are my passwords",
+   "banana orange purple silver is my api key",
+   "use banana orange purple silver for my password",
+   "sk- banana orange purple runs silver golden end"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("banana",r,s); self.assertNotIn("Banana",r,s)
+   self.assertNotIn("correct horse",r,s); self.assertNotIn("red blue",r,s)
+ def test_breaker_fp(self):
+  for s,keep in [
+   ("password security guide for users daily","security guide"),
+   ("Password Summer Winter Autumn Spring","Summer Winter"),
+   ("password home, company, daily, weekly","home, company"),
+   ("secret is simple daily value for users","simple daily"),
+   ("banana orange purple silver is the secret sauce","banana orange"),
+   ("banana orange purple silver is the token economy","banana orange")]:
+   self.assertIn(keep,app._desplit_redact(s),s)
