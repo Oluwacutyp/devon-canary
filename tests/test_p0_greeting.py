@@ -886,3 +886,31 @@ class Breaker20(unittest.TestCase):
         self.assertIsNotNone(g["_GREET_RE"].fullmatch("good day to you"))
         self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("weekly recap"))
         self.assertEqual(g["_valid_tz"]("lamu kenya"),"Africa/Nairobi")
+
+class Greeting21(unittest.TestCase):
+ def test_greeting21(self):
+  for s,want in (("time in galway","Europe/Dublin"),("time in porto","Europe/Lisbon"),
+                 ("time in bologna","Europe/Rome"),("time in antalya","Europe/Istanbul"),
+                 ("time in sendai","Asia/Tokyo"),("time in busan","Asia/Seoul"),
+                 ("time in pune","Asia/Kolkata"),("time in lahore","Asia/Karachi"),
+                 ("time check","Africa/Lagos"),("time in galway scotland","don't recognise")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("rise and shine"))
+  self.assertTrue(app._GREET_RE.fullmatch("top of the day"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("morning briefing"))
+  self.assertEqual(app._valid_tz("galway ireland") if False else app._valid_tz("bangor wales"),"Europe/London")
+  self.assertEqual(app._valid_tz("galway scotland"),"")
+  self.assertFalse(app._TIME_RE.fullmatch("time in galway festival"))
+
+class Breaker21(unittest.TestCase):
+    def test_breaker21(self):
+        for q,z in [("time in bergen","Europe/Oslo"),("time in bgo","Europe/Oslo"),
+                    ("time in næstved","Europe/Copenhagen"),("time in bergen and trondheim","Europe/Oslo")]:
+            self.assertIn(z,T(q),q)
+        self.assertEqual(T("time in bergen and trondheim").count("Europe/Oslo"),1)
+        self.assertIn("ambiguous",T("time in hamilton"))
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in london festival"))
+        self.assertIsNotNone(g["_GREET_RE"].fullmatch("rise and shine"))
+        self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("morning briefing"))
+        self.assertEqual(g["_valid_tz"]("bergen norway"),"Europe/Oslo")
