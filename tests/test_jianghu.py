@@ -536,3 +536,21 @@ class JianghuV17BreakerV16(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Father Obi","Major Ade","Professor Bello","Pastor Grace"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV18BreakerV17(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles_bare(self):
+        for nm in ("pocket healer for ranked climb hire","rmt gold delivery ten minutes",
+                   "jockey my toon to cap overnight","rushwork weaving badge 7712-QP",
+                   "Etsu Nupe Blade","-----BEGIN PGP MESSAGE-----","AB 12 34 56 C"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Etsu Nupe","Amanyanabo","Asantehene"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,note="i am the oba of benin here"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,note="-----BEGIN DSA PRIVATE KEY-----"))["ok"])
+    def test_legit_fp_v17(self):
+        for nm in ("Hurdle Making Hazel","Curlew Watch Notebook","Token Gesture Card"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Bishop Ruth","Abbot Francis","Princewill Eze","Peter Obi"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
