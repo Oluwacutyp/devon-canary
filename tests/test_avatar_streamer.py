@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v8"
+    assert avatar.avatar_action("status")["version"] == "avatar-v9"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -481,7 +481,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v8"
+    assert avatar.avatar_status()["version"] == "avatar-v9"
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -555,3 +555,84 @@ def test_breaker8_regressions():
           "eye_r": [0.6, 0.4], "mouth_l": [0.2, 0.65],
           "mouth_r": [0.8, 0.65], "lid_l": [0.4, 0.4]}
     assert avatar.tracking_frame(lm)["pose"]["blink"] == 1.0
+
+
+def test_breaker9_regressions():
+    assert avatar.avatar_status()["version"] == "avatar-v9"
+    for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
+                 "парола: hunter2secret", "lösenord: hunter2secret",
+                 "mật khẩu: hunter2secret", "秘钥: hunter2secret",
+                 "token sunflower", "token is sunflower",
+                 "secret sunflower", "pass\\x77ord: hunter2secret",
+                 "se-cret: hunter2secret", "qbttxpse: hunter2secret",
+                 "70617373776f7264: hunter2secret",
+                 "hunter2secret (my password)",
+                 "fw_abcdefgh12345678", "csk-abcdefgh12345678",
+                 "sb_secret_abcdefgh12345678",
+                 "pscale_tkn_abcdefgh12345678",
+                 "evil.ru/hunter2secret", "evil.fun/path",
+                 "evil.today", "evil.movie", "evil/com",
+                 "evil~com", "evil_com", "www evil fun",
+                 "user @ evil . fun", "+44 20 7946 0958",
+                 "07700 900123",
+                 "ltc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"):
+        out = avatar._clean_text(text)
+        for leak in ("hunter2secret", "sunflower", "evil",
+                     "abcdefgh12345678", "7946", "900123", "ltc1q"):
+            assert leak not in out, (text, out)
+    for text in ("password manager is a great tool",
+                 "how do i reset my password safely",
+                 "seed planting guide for spring",
+                 "session starts at nine", "passport photo tips",
+                 "swift code explained", "secret garden book club",
+                 "token economy grows", "cookie recipe",
+                 "the key to happiness is kindness"):
+        assert avatar._clean_text(text) == text, text
+    for field in ("my_password_hash", "db_password_value",
+                  "admin_api_key_value", "kennwort", "lozinka",
+                  "密码", "пароль", "mother_maiden_name",
+                  "social_security_number", "credit_card_number",
+                  "wifi_psk", "jwk_value", "totp_secret_value"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action("status", {f: "x"})), field
+    for field in ("zip_code", "hockey", "whiskey", "family_secret",
+                  "trade_secret", "house_key", "safety_pin",
+                  "boarding_pass", "game_token", "monkey",
+                  "public_key"):
+        assert avatar.avatar_action("status", {field: "x"})["live"] is False
+    for img in ("se-cret-hunter2.png", "evil.fun.png",
+                "evil-fun.png", "kennwort-hunter2.png",
+                "wifi-pass-hunter2.png", "hunter2secret.png",
+                "abandon_ability_able.png",
+                "correct_horse_battery.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
+    for img in ("session-musician.png", "private-school.png",
+                "token-economy.png", "obs-scene.png",
+                "salt-and-pepper.png", "café-avatar.png",
+                "blue_ninja_team_avatar.png",
+                "happy_birthday_party_time.png", "avatar.png"):
+        assert avatar.rig_plan(img, ["face"], 10, 10)["image"] == img
+    for act in ("launch_the_stream", "g0live", "kindly_go_live",
+                "activate_stream", "copy_my_voice", "exec_shell",
+                "video_call", "voice_cloning", "go_on_air"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    for act in ("start_expression", "open_scene", "run_lipsync",
+                "fetch_status", "screen_name",
+                "broadcast_schedule", "install_guide",
+                "record_check"):
+        assert "unknown" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    q = avatar.audience_queue(
+        [{"user": "a", "text": "my password is"},
+         {"user": "b", "text": "hunter2secret"}])
+    assert "hunter2secret" not in json.dumps(q)
+    p = avatar.persona_spec("Mimi", ["password is", "hunter2secret"])
+    assert "hunter2secret" not in json.dumps(p)
+    import time
+    start = time.time()
+    avatar.audience_queue(
+        [{"user": "u%d" % i, "text": "hello there friend"}
+         for i in range(200)])
+    avatar.audience_queue([{"user": "u", "text": "hi"}] * 20000)
+    assert time.time() - start < 2.0
