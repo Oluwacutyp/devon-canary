@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v10"
+    assert avatar.avatar_action("status")["version"] == "avatar-v11"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -481,7 +481,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v10"
+    assert avatar.avatar_status()["version"] == "avatar-v11"
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -557,7 +557,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v10"
+    assert avatar.avatar_status()["version"] == "avatar-v11"
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -638,7 +638,7 @@ def test_breaker9_regressions():
 
 
 def test_breaker10_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v10"
+    assert avatar.avatar_status()["version"] == "avatar-v11"
     for text in ("api key sunflower", "access key sunflower",
                  "verification code sunflower",
                  "kata sandi: hunter2secret",
@@ -728,3 +728,76 @@ def test_breaker10_regressions():
         [{"user": "x" * 100000, "text": "hi"}] * 200)
     avatar.persona_spec("Mimi", ["x" * 1000000] * 50)
     assert time.time() - start < 8.0
+
+
+def test_breaker11_regressions():
+    assert avatar.avatar_status()["version"] == "avatar-v11"
+    for text, leak in (
+            ("visit EVIL.COM", "EVIL"),
+            ("visit Evil.Technology", "Technology"),
+            ("visit evil.technology/secretpath", "secretpath"),
+            ("visit 127.1/sunflower9", "sunflower9"),
+            ("ssn: 123456789", "123456789"),
+            ("birthday is 1990-01-01", "1990"),
+            ("call 555 123 4567", "555"),
+            ("my login sunflower9", "sunflower9"),
+            ("wifi sunflower9", "sunflower9"),
+            ("mother maiden smith", "smith"),
+            ("gps 37.7749 -122.4194", "37.7749"),
+            ("address is 123 Fake Street", "Fake"),
+            ("bob at example dot com", "bob"),
+            ("creds hunter2secret", "hunter2secret"),
+            ("bic DEUTDEFF500", "DEUT"),
+            ("safe word banana", "banana")):
+        assert leak not in avatar._clean_text(text), text
+    for text in ("hello, world this is a lovely day for streaming",
+                 "note: bring snacks for the movie night stream",
+                 "we play chess, checkers, and cards together",
+                 "how do I change my password in settings please",
+                 "cookie clicker is a fun idle game"):
+        assert avatar._clean_text(text) == text, text
+    p = avatar.persona_spec("password", ["sunflower9 is the thing"])
+    assert "sunflower9" not in json.dumps(p)
+    p = avatar.persona_spec("Sunflower", ["password"])
+    assert "Sunflower" not in json.dumps(p)
+    assert avatar.persona_spec("Cookie Clicker", ["kind"])["name"] == \
+        "Cookie Clicker"
+    q = avatar.audience_queue(
+        [{"user": "a", "text": "password"},
+         {"user": "b", "text": "sunflower9 is the thing now"}])
+    assert "sunflower9" not in json.dumps(q)
+    q = avatar.audience_queue(
+        [{"user": "a", "text": "password"},
+         {"user": "b", "text": "sun"},
+         {"user": "c", "text": "flower9"}])
+    assert "flower9" not in json.dumps(q)
+    for field in ("user_login", "login_name", "basic_auth",
+                  "ssn_number", "phone_number", "email_address",
+                  "dob", "download_link", "callback_url",
+                  "redirect_uri", "recovery_words", "wallet_phrase",
+                  "ip_address", "national_id", "drowssap", "creds"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "status", {f: "x"})), field
+    for img in ("EVIL.COM.png", "evil-technology.png",
+                "my-login-sunflower.png", "phone-5551234567.png",
+                "born-1990-01-01.png", "127-1.png", "password.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i)), img
+    for img in ("red_dragon_warrior_princess.png",
+                "secretary-johnson.png", "key-largo.png",
+                "avatar.png", "stream-overlay-v2.png"):
+        assert avatar.rig_plan(img)["image"] == img
+    lm = {"nose": [0.5, 0.5], "eye_l": [0.3, 0.4],
+          "eye_r": [0.7, 0.4], "mouth_l": [0.4, 0.7],
+          "mouth_r": [0.6, 0.7]}
+    pose = avatar.tracking_frame(
+        lm, prev={"blink": -99, "smile": -99},
+        smoothing=0)["pose"]
+    assert 0.0 <= pose["blink"] <= 1.0
+    assert 0.0 <= pose["smile"] <= 1.0
+    assert 0.0 <= pose["eye_open"] <= 1.0
+    for act in ("take_stream_live", "startstream",
+                "reply_to_viewer", "chat_reply", "ban_user",
+                "message_user"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
