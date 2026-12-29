@@ -1280,3 +1280,54 @@ class Danikkk15Breaker(unittest.TestCase):
             "the key to success is patience hard work and honesty",
             "def calculate_total_price(items): return sum(items)"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+
+class Danikkk16(unittest.TestCase):
+ def test_v15_leaks(self):
+  for s in ["heirloom words: france germany italy spain",
+            "break-glass phrase: france germany italy spain",
+            "cold storage words: beagle poodle corgi husky",
+            "burn after reading: france germany italy spain",
+            "for my heirs: france germany italy spain",
+            "s33d phr4se: france germany italy spain",
+            "frase semilla: france germany italy spain",
+            "first word france, second germany, third italy, fourth spain",
+            "correctHorse batteryStaple",
+            "franceGermanyItalySpain",
+            "myPasswordIsCorrectHorseBatteryStaple",
+            "beagle poodle corgi husky",
+            "DE89370400440532013000",
+            "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJhZG1pbiI6dHJ1ZX0.",
+            "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+            "for the salad, heirloom words: france germany italy spain",
+            "L29lpzIwqPObo3WmMFOvLKE0MKW5VUA0LKOfMD==",
+            "[99, 111, 114, 114, 101, 99, 116, 32, 104, 111, 114, 115, 101, 32, 98, 97, 116, 116, 101, 114, 121, 32, 115, 116, 97, 112, 108, 101]"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("france","germany","beagle","correcthorse","de8937","eyjhbg"):
+    self.assertNotIn(w,r,s)
+ def test_v15_legit_preserved(self):
+  for s in ["tonight we are cooking with tomato garlic onion and basil from the garden",
+            "our train passes through paris brussels amsterdam and berlin tomorrow",
+            "the farm keeps cows sheep goats and chickens near the barn",
+            "gemstones: ruby emerald sapphire topaz",
+            "never share your password with anyone, including support staff",
+            "the meeting moved to monday morning in the main office",
+            "shopping list: milk eggs bread butter"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk16Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["keychain words: france germany italy spain",
+            "logon phrase: france germany italy spain",
+            "engrave these: france germany italy spain",
+            "seed phraze: france germany italy spain",
+            "walletSeedBeaglePoodleCorgiHusky",
+            "francegermanyitalyspain",
+            "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+            "https://example.com/wallet/france germany italy spain"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("france","beagle","bc1qar"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_legit(self):
+  for s in ["the seasons here are spring summer autumn and winter each year",
+            "the hiking route crosses forests meadows rivers and hills",
+            "choose a long passphrase that you can remember but others cannot guess"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
