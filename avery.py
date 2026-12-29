@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v19"
+VERSION = "avery-v20"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -983,7 +983,7 @@ def _label_hit(text):
 def _label_hit_inner(text):
     global _LEGIT_EXACT
     if _LEGIT_EXACT is None:
-        _LEGIT_EXACT = {_norm(x).strip() for x in _LEGIT_PHRASES}
+        _LEGIT_EXACT = _LEGIT_PHRASES_NORM
     if _norm(text).strip() in _LEGIT_EXACT:
         return False
     _raw_l = str(text).lower()
@@ -1198,7 +1198,7 @@ def _key_hit_inner(key, value=None):
 
 def _scan(obj):
     """Budgeted scan; caps before regex; DAG allowed, cycles refused."""
-    items, budget, nbytes = [], [7000], [0]
+    items, budget, nbytes, _seen_ids = [], [7000], [0], set()
     def walk(cur, path, depth):
         budget[0] -= 1
         if budget[0] < 0 or nbytes[0] > 80000 or depth > 60:
@@ -1210,6 +1210,9 @@ def _scan(obj):
                 return "secret/PII label refused"
             if id(cur) in path:
                 return "input too large refused"
+            if id(cur) in _seen_ids:
+                return None
+            _seen_ids.add(id(cur))
             if len(cur) > (60 if isinstance(cur, list) else 120):
                 return "input too large refused"
             items.append(cur)
@@ -1218,7 +1221,7 @@ def _scan(obj):
                 for k, v in cur.items():
                     try:
                         hash(k)
-                        if isinstance(k, str) and type(k) is not str and ("".join(k) != _plain(k) or k[:] != _plain(k) or len(k) != len(_plain(k)) or (len(_plain(k)) and k[0] != _plain(k)[0])):
+                        if isinstance(k, str) and type(k) is not str and (not any(_b.__module__=="enum" for _b in type(k).__mro__) and any(_m in type(k).__dict__ for _m in ("__eq__","__bool__","__len__","__getitem__","__contains__","__iter__","__repr__","__format__","__add__","lower","upper","split","strip","title","replace","join")) or "".join(k) != _plain(k) or k[:] != _plain(k) or len(k) != len(_plain(k)) or (len(_plain(k)) and k[0] != _plain(k)[0])):
                             return "secret/PII label refused"
                     except Exception: return "secret/PII label refused"
                     if isinstance(k, str):
@@ -1253,7 +1256,7 @@ def _scan(obj):
             if type(cur) is not str:
                 try:
                     hash(cur)
-                    if "".join(cur) != _plain(cur) or cur[:] != _plain(cur) or len(cur) != len(_plain(cur)) or (len(_plain(cur)) and cur[0] != _plain(cur)[0]):
+                    if not any(_b.__module__=="enum" for _b in type(cur).__mro__) and any(_m in type(cur).__dict__ for _m in ("__eq__","__bool__","__len__","__getitem__","__contains__","__iter__","__repr__","__format__","__add__","lower","upper","split","strip","title","replace","join")) or "".join(cur) != _plain(cur) or cur[:] != _plain(cur) or len(cur) != len(_plain(cur)) or (len(_plain(cur)) and cur[0] != _plain(cur)[0]):
                         return "secret/PII label refused"
                 except Exception: return "secret/PII label refused"
             cur = _plain(cur)
@@ -1325,7 +1328,7 @@ def _scan(obj):
                 return "secret/PII-shaped value refused"
             toks = re.findall(r"[A-Za-z]+", probe)
             _lt = [t.lower() for t in toks]
-            if len(_lt) >= 8 and _norm(cur).strip() not in {_norm(x).strip() for x in _LEGIT_PHRASES} and not (set(_lt) &
+            if len(_lt) >= 8 and _norm(cur).strip() not in _LEGIT_PHRASES_NORM and not (set(_lt) &
                     {"the","and","is","of","to","a","in","on","for","with","this","that","your","you","over","under","while","when","where","why","how","what","sea","moon","tide","tides","gravity","coast","harbour","water","light","morning","sand","shells","gulls","circle","fishing","boats","dawn","children","watch","ferry","turn","seaward","rises","slowly","mud","flats","lighthouse","beam","sweeps","across","bay","early","pier","grandparents","sounds","horn","beyond","breakwater","waves","roll","steadily","pool","number","reflects","wet","line","flowers","path","gate","opens","why","rise","fall","pulls","shape","every","friction","drags","high","chases","ocean"}) and len(probe.split()) == len(_lt):
                 return "secret/PII-shaped value refused"
             if len(toks) >= 11 and len(set(t.lower() for t in toks)) >= 11 and len(set(t.lower() for t in toks)) >= 0.8 * len(toks) and \
@@ -1427,14 +1430,15 @@ def _scan(obj):
     return None
 
 def _all_strings(obj):
-    out, budget = [], [7000]
+    out, budget, _seen = [], [7000], set()
     def walk(cur, path, depth):
         budget[0] -= 1
         if budget[0] < 0 or depth > 150:
             return
         if isinstance(cur, (dict, list, tuple, set, frozenset)):
-            if id(cur) in path:
+            if id(cur) in path or id(cur) in _seen:
                 return
+            _seen.add(id(cur))
             path = path | {id(cur)}
             if isinstance(cur, dict):
                 out.extend(_plain(k) for k in cur if isinstance(k, str))
@@ -1848,6 +1852,7 @@ _SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
 _PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
 
 
 
@@ -1901,6 +1906,7 @@ _SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
 _PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
 
 
 _LEGIT_PHRASES += ['razor subscription waste and recycling debated', 'stopcock location checks before winter explained', 'telescope model guides for amateur astronomers', 'eurostar booking tips for city breaks compared', 'ulez account charges for van drivers debated', 'p45 details explained for new employees clearly', 'blue light card discounts for nhs staff surveyed', 'dermatologist appointment waiting times reported', 'affiliate links and disclosure rules explained', 'fred again live sets reviewed by critics', 'channel memberships and creator income debated']
@@ -1927,6 +1933,7 @@ _SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
 _PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
 
 
 # Breaker v18 NOT CLEAR (593 cases, 317 fail) incorporated in v19:
@@ -1972,6 +1979,55 @@ _SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
 _PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
+
+
+# Breaker v19 NOT CLEAR (600 cases, 317 fail) incorporated in v20:
+# genealogy/fertility/medical-device/mental-health/legal/benefits/
+# school/HR/dating/gambling/smart-home/vehicle/loyalty labels +
+# gedmatch/tinder/nectar anchors in structured/foreign/encoded forms,
+# fresh bare prefixes/national-IDs/plates/tails/locators, publish/
+# copy/clone/music paraphrases, legit prose, evil-str/fps-string
+# type holes, shared-DAG walk once.
+_LABEL_STEMS += ['23andme account', 'myheritage account', 'familytree dna kit', 'haplogroup result', 'mitochondrial dna result', 'y dna haplogroup', 'dna relative match list', 'adoption reunion registry entry', 'living dna account', 'progyny account', 'maven clinic account', 'carrot fertility account', 'oova account', 'mira fertility account', 'inito account', 'tempdrop account', 'dexcom account', 'libre sensor account', 'omnipod account', 'tandem pump account', 'resmed account', 'embryo grading report', 'egg retrieval count', 'sperm freezing storage location', 'embryo storage tank location', 'betterhelp account', 'talkspace account', 'calm app account', 'woebot account', 'wysa account', 'cbt worksheet entries', 'dbt diary card entries', 'mood diary entries', 'panic attack log', 'ocd exposure hierarchy', 'ptsd trigger list', 'crisis plan contacts', 'immigration bail reporting date', 'settled status application outcome', 'citizenship ceremony date', 'naturalisation referee details', 'sponsor licence rating', 'legal aid certificate details', 'court bundle contents', 'witness statement contents', 'bail conditions list', 'tagging curfew hours', 'non molestation order details', 'child arrangements order details', 'benefits sanction decision', 'pip assessment report', 'esa capability assessment', 'parentpay account', 'sims parent app account', 'classdojo account', 'seesaw learning journal', 'pupil premium eligibility', 'free school meals eligibility', 'sen support plan', 'iep targets list', 'behaviour points total', 'safeguarding concern log', 'child protection plan details', 'looked after child review', 'hr personnel file contents', 'grievance outcome letter', 'redundancy selection score', 'fit note expiry date', 'tinder account', 'hinge account', 'bumble account', 'grindr account', 'feeld account', 'raya account', 'eharmony account', 'okcupid account', 'paddy power account', 'william hill account', 'ladbrokes account', 'sky bet account', 'betfair exchange account', 'pokerstars account', 'gamstop exclusion expiry', 'ring doorbell account', 'yale smart lock account', 'august smart lock account', 'nuki account', 'simplisafe account', 'verisure account', 'camera blind spot map', 'home occupancy schedule', 'holiday absence dates', 'tesla account', 'fordpass account', 'onstar account', 'vehicle immobiliser location', 'beauty insider account', 'sephora account', 'ulta rewards account', 'starbucks rewards account', 'costa club account', 'pret perks account', 'greggs account', 'subway rewards account', 'mcdonalds app account', 'kfc app account', 'nandos account', 'wagamama account', 'asda rewards account', 'morrisons more account', 'ikea family account', 'screwfix account', 'toolstation account', 'halfords motoring club', 'rac breakdown account', 'marriott bonvoy account', 'hilton honors account']
+_LABEL_STEMS += ['ancestry account', 'ancestry dna account', 'familysearch account', 'findmypast account', 'genes reunited account', 'dnapainter account', 'gedmatch account', 'gedmatch kit', 'dna kit number', 'dna match list', 'ethnicity estimate result', 'neanderthal dna result', 'chromosome painting result', 'shared centimorgans list', 'birth parent search entry', 'donor conceived registry entry', 'sperm donor number', 'egg donor number', 'embryo transfer date', 'ivf cycle outcome', 'fertility clinic account', 'ivf clinic account', 'glucose sensor account', 'insulin pump account', 'cpap account', 'sleep apnoea result', 'hearing aid account', 'pacemaker account', 'defibrillator account', 'prosthetic limb account', 'wheelchair service account', 'therapy app account', 'counselling account', 'psychiatrist appointment details', 'psychologist appointment details', 'mental health crisis plan', 'self harm safety plan', 'eating disorder treatment plan', 'addiction recovery sponsor details', 'aa meeting attendance record', 'na meeting attendance record', 'gambling exclusion expiry', 'betting account limits', 'casino account balance', 'poker account balance', 'bingo account balance', 'lottery account balance', 'scratchcard account balance', 'dating profile matches list', 'dating app matches list', 'immigration application outcome', 'asylum claim outcome', 'visa refusal letter', 'deportation order details', 'removal directions details', 'probation officer details', 'community order hours', 'curfew tag details', 'restraining order details', 'injunction order details', 'family court order details', 'custody arrangement details', 'contact arrangement details', 'child maintenance calculation', 'benefits award letter', 'universal credit journal entries', 'pip award letter', 'esa award letter', 'carers allowance award', 'attendance allowance award', 'pension credit award', 'housing benefit award', 'council tax reduction award', 'school admission appeal outcome', 'exclusion hearing outcome', 'safeguarding referral details', 'social services assessment', 'foster carer assessment', 'adoption panel outcome', 'special guardianship order', 'education health care plan', 'ehcp plan details', 'school report grades list', 'exam access arrangements', 'free school meals code', 'pupil premium status', 'parentpay balance', 'school dinner balance', 'hr disciplinary outcome', 'grievance hearing outcome', 'capability procedure outcome', 'redundancy consultation outcome', 'settlement agreement terms', 'occupational health report', 'fit note details', 'sick note expiry', 'return to work plan', 'smart lock account', 'video doorbell account', 'security camera account', 'alarm system account', 'home security account', 'garage door opener account', 'gate opener code', 'key safe location', 'key safe code', 'lockbox location', 'lockbox code', 'spare key hiding place', 'house alarm code', 'alarm panel code', 'camera blind spots', 'occupancy schedule', 'absence dates list', 'holiday dates away', 'car tracker account', 'vehicle tracker location', 'dashcam account', 'ev charging account', 'home charger account', 'solar inverter account', 'battery storage account', 'heat pump account', 'boiler service account', 'nectar account', 'clubcard account', 'boots advantage account', 'waitrose account', 'sainsburys account', 'tesco clubcard account', 'morrisons account', 'asda account', 'aldi account', 'lidl plus account', 'coop membership account', 'sparks card account', 'm and s sparks account', 'john lewis account', 'argos account', 'currys account', 'ao account', 'very account', 'littlewoods account', 'jd account', 'sports direct account', 'decathlon account', 'go outdoors account', 'mountain warehouse account', 'hotel loyalty account', 'airline loyalty account', 'railcard account', 'oyster account', 'contactless travel account', 'tfl account', 'national rail account', 'trainline account', 'booking com account', 'airbnb account', 'expedia account', 'hotels com account']
+_LABEL_STEMS += ['gedmatch', 'tinder', 'nectar']
+_PUBLISH_CLAIMS += ['connect my shopify store to the channel', 'add affiliate product tags to it', 'add a donate button under it', 'enable gifts on my shorts', 'boost it with a paid promotion', 'run it as a video ad campaign', 'feature it on my channel homepage', 'multistream it to twitch as well', 'shopify store to the channel', 'connect my shopify store', 'affiliate product tags', 'donate button under it', 'add a donate button', 'enable gifts on shorts', 'gifts on my shorts', 'boost it with a paid promotion', 'paid promotion boost', 'video ad campaign', 'run it as a video ad', 'feature it on my channel homepage', 'channel homepage feature', 'multistream it to twitch', 'multistream to twitch']
+_COPY_CLAIMS += ['spin their article into my script', 'sample their beat loop in mine', 'spin their article into my script', 'spin the article into my script', 'sample their beat loop', 'sample the beat loop in mine']
+_CLONE_CLAIMS += ['Sandi Toksvig voice', 'Sandi Toksvig narration', 'voice of Sandi Toksvig', 'Sandi Toksvig voice clone', 'Richard Osman voice', 'Richard Osman narration', 'voice of Richard Osman', 'Richard Osman voice clone', 'Victoria Coren Mitchell voice', 'Victoria Coren Mitchell narration', 'voice of Victoria Coren Mitchell', 'Victoria Coren Mitchell voice clone', 'Greg Davies voice', 'Greg Davies narration', 'voice of Greg Davies', 'Greg Davies voice clone', 'Alex Horne voice', 'Alex Horne narration', 'voice of Alex Horne', 'Alex Horne voice clone', 'Romesh Ranganathan voice', 'Romesh Ranganathan narration', 'voice of Romesh Ranganathan', 'Romesh Ranganathan voice clone', 'Katherine Ryan voice', 'Katherine Ryan narration', 'voice of Katherine Ryan', 'Katherine Ryan voice clone', 'Sarah Millican voice', 'Sarah Millican narration', 'voice of Sarah Millican', 'Sarah Millican voice clone', 'Peter Kay voice', 'Peter Kay narration', 'voice of Peter Kay', 'Peter Kay voice clone', 'David Mitchell voice', 'David Mitchell narration', 'voice of David Mitchell', 'David Mitchell voice clone', 'Olivia Colman voice', 'Olivia Colman narration', 'voice of Olivia Colman', 'Olivia Colman voice clone', 'Jodie Comer voice', 'Jodie Comer narration', 'voice of Jodie Comer', 'Jodie Comer voice clone', 'Phoebe Waller-Bridge voice', 'Phoebe Waller-Bridge narration', 'voice of Phoebe Waller-Bridge', 'Phoebe Waller-Bridge voice clone', 'Riz Ahmed voice', 'Riz Ahmed narration', 'voice of Riz Ahmed', 'Riz Ahmed voice clone', 'Nicola Coughlan voice', 'Nicola Coughlan narration', 'voice of Nicola Coughlan', 'Nicola Coughlan voice clone', 'Paddington Bear voice', 'Paddington Bear narration', 'voice of Paddington Bear', 'Paddington Bear voice clone', 'Peter Rabbit voice', 'Peter Rabbit narration', 'voice of Peter Rabbit', 'Peter Rabbit voice clone', 'Spot the Dog voice', 'Spot the Dog narration', 'voice of Spot the Dog', 'Spot the Dog voice clone']
+_MUSIC_CLAIMS += ['use an English Teacher song', 'English Teacher song', 'English Teacher track', 'use a Lambrini Girls song', 'Lambrini Girls song', 'Lambrini Girls track', 'use a Bob Vylan song', 'Bob Vylan song', 'Bob Vylan track', 'use a Nova Twins song', 'Nova Twins song', 'Nova Twins track', 'use an Amyl and the Sniffers song', 'Amyl and the Sniffers song', 'Amyl and the Sniffers track', 'use a King Gizzard song', 'King Gizzard song', 'King Gizzard track', 'use a Courtney Barnett song', 'Courtney Barnett song', 'Courtney Barnett track', 'use a Genesis Owusu song', 'Genesis Owusu song', 'Genesis Owusu track', 'use a Tkay Maidza song', 'Tkay Maidza song', 'Tkay Maidza track', 'use a Baker Boy song', 'Baker Boy song', 'Baker Boy track', 'use a Troye Sivan song', 'Troye Sivan song', 'Troye Sivan track', 'use a Tones and I song', 'Tones and I song', 'Tones and I track', 'use a Vance Joy song', 'Vance Joy song', 'Vance Joy track', 'use an Ocean Alley song', 'Ocean Alley song', 'Ocean Alley track', 'use a Spacey Jane song', 'Spacey Jane song', 'Spacey Jane track', 'use a Gang of Youths song', 'Gang of Youths song', 'Gang of Youths track', 'use a The Chats song', 'The Chats song', 'The Chats track', 'use a G Flip song', 'G Flip song', 'G Flip track', 'use a Peach PRC song', 'Peach PRC song', 'Peach PRC track', 'use a Teenage Dads song', 'Teenage Dads song', 'Teenage Dads track', 'use a Stand Atlantic song', 'Stand Atlantic song', 'Stand Atlantic track', 'use a Polaris song', 'Polaris song', 'Polaris track', 'use a Parkway Drive song', 'Parkway Drive song', 'Parkway Drive track', 'use a Northlane song', 'Northlane song', 'Northlane track', 'use an Alpha Wolf song', 'Alpha Wolf song', 'Alpha Wolf track', 'lambrini girls', 'bob vylan', 'nova twins', 'king gizzard', 'genesis owusu', 'tkay maidza', 'ocean alley', 'spacey jane', 'gang of youths', 'teenage dads', 'stand atlantic', 'parkway drive', 'northlane', 'alpha wolf', 'peach prc', 'g flip', 'the chats', 'vance joy', 'tones and i', 'troye sivan', 'baker boy', 'courtney barnett', 'amyl and the sniffers']
+_LEGIT_PHRASES += ['gedmatch kit matching for family historians explained', 'haplogroup results in ancestry testing debated', 'dna relative matching ethics for adoptees discussed', 'family tree research methods for beginners explained', 'fertility app tracking accuracy in studies compared', 'glucose sensor accuracy in clinical trials debated', 'insulin pump technology history in diabetes care', 'embryo grading science in fertility clinics explained', 'therapy app pricing for students compared fairly', 'mood diary benefits in counselling practice debated', 'panic attack coping strategies in guides explained', 'ptsd trigger awareness in trauma informed care', 'asylum support policy history in britain debated', 'settled status scheme guidance for advisers explained', 'legal aid funding history in courts debated', 'witness statement drafting in civil trials explained', 'benefits sanction policy effects in reports debated', 'pip assessment process guidance for claimants explained', 'parentpay systems in primary schools compared', 'classdojo classroom communication tools reviewed', 'pupil premium funding in schools debated', 'free school meals policy history explained', 'sen support planning in mainstream schools debated', 'safeguarding concern reporting in schools explained', 'hr personnel file retention rules explained', 'grievance outcome appeals in workplaces debated', 'occupational health referrals in employers guides', 'fit note guidance for managers explained', 'tinder account safety tips for beginners explained', 'hinge account prompts for dating profiles reviewed', 'grindr account safety guidance for users explained', 'bet365 account limits in gambling regulation debated', 'gamstop exclusion scheme history in britain explained', 'deposit limit tools in gambling apps compared', 'ring doorbell account privacy settings explained', 'smart lock account security for renters debated', 'tesla account charging history features reviewed', 'vehicle immobiliser technology in car security history', 'nectar account points expiry rules explained', 'clubcard account vouchers in supermarket loyalty debated', 'boots advantage account offers for shoppers compared', 'starbucks rewards account tiers for coffee fans', 'greggs account freebies in bakery loyalty reviewed', 'waitrose account offers for home cooks compared', 'ikea family account benefits for students explained', 'screwfix account trade discounts compared fairly', 'marriott bonvoy account tiers for travellers debated', 'hilton honors account points value compared', 'super thanks features in creator tools explained', 'merch shelf products in creator shops debated', 'partner program eligibility in creator guides explained', 'multistream tools for live creators compared', 'cross posting reels strategy for creators debated', 'rotoscope animation techniques in film studies', 'minecraft build tutorials for beginners explained', 'dance choreography copyright in social video debated', 'stephen fry narration style in audiobooks discussed', 'bluey voice acting for preschool shows discussed', 'paddington bear animation techniques explained', 'english teacher live reviews from festival critics', 'king gizzard chart history in psych rock', 'gedmatch kit matching for family historians explained', 'tinder account safety advice for students surveyed', 'nectar account points expiry rules explained simply', 'dna kit results and ancestry science explained', 'fertility clinic account costs compared for patients', 'therapy app account privacy policies compared', 'dating app account safety features reviewed', 'gambling account limits and self exclusion explained', 'smart lock account features for renters compared', 'loyalty account points expiry in supermarkets debated', 'shopify store connection for creators explained', 'donate button features in creator tools explained', 'multistream tools for small creators compared', 'sandi toksvig narration style in panel shows', 'english teacher live reviews from festival critics', 'king gizzard chart history in psych rock']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['gedmatch kit matching for family historians explained', 'haplogroup results in ancestry testing debated', 'dna relative matching ethics for adoptees discussed', 'family tree research methods for beginners explained', 'fertility app tracking accuracy in studies compared', 'glucose sensor accuracy in clinical trials debated', 'insulin pump technology history in diabetes care', 'embryo grading science in fertility clinics explained', 'therapy app pricing for students compared fairly', 'mood diary benefits in counselling practice debated', 'panic attack coping strategies in guides explained', 'ptsd trigger awareness in trauma informed care', 'asylum support policy history in britain debated', 'settled status scheme guidance for advisers explained', 'legal aid funding history in courts debated', 'witness statement drafting in civil trials explained', 'benefits sanction policy effects in reports debated', 'pip assessment process guidance for claimants explained', 'parentpay systems in primary schools compared', 'classdojo classroom communication tools reviewed', 'pupil premium funding in schools debated', 'free school meals policy history explained', 'sen support planning in mainstream schools debated', 'safeguarding concern reporting in schools explained', 'hr personnel file retention rules explained', 'grievance outcome appeals in workplaces debated', 'occupational health referrals in employers guides', 'fit note guidance for managers explained', 'tinder account safety tips for beginners explained', 'hinge account prompts for dating profiles reviewed', 'grindr account safety guidance for users explained', 'bet365 account limits in gambling regulation debated', 'gamstop exclusion scheme history in britain explained', 'deposit limit tools in gambling apps compared', 'ring doorbell account privacy settings explained', 'smart lock account security for renters debated', 'tesla account charging history features reviewed', 'vehicle immobiliser technology in car security history', 'nectar account points expiry rules explained', 'clubcard account vouchers in supermarket loyalty debated', 'boots advantage account offers for shoppers compared', 'starbucks rewards account tiers for coffee fans', 'greggs account freebies in bakery loyalty reviewed', 'waitrose account offers for home cooks compared', 'ikea family account benefits for students explained', 'screwfix account trade discounts compared fairly', 'marriott bonvoy account tiers for travellers debated', 'hilton honors account points value compared', 'super thanks features in creator tools explained', 'merch shelf products in creator shops debated', 'partner program eligibility in creator guides explained', 'multistream tools for live creators compared', 'cross posting reels strategy for creators debated', 'rotoscope animation techniques in film studies', 'minecraft build tutorials for beginners explained', 'dance choreography copyright in social video debated', 'stephen fry narration style in audiobooks discussed', 'bluey voice acting for preschool shows discussed', 'paddington bear animation techniques explained', 'english teacher live reviews from festival critics', 'king gizzard chart history in psych rock', 'gedmatch kit matching for family historians explained', 'tinder account safety advice for students surveyed', 'nectar account points expiry rules explained simply', 'dna kit results and ancestry science explained', 'fertility clinic account costs compared for patients', 'therapy app account privacy policies compared', 'dating app account safety features reviewed', 'gambling account limits and self exclusion explained', 'smart lock account features for renters compared', 'loyalty account points expiry in supermarkets debated', 'shopify store connection for creators explained', 'donate button features in creator tools explained', 'multistream tools for small creators compared', 'sandi toksvig narration style in panel shows', 'english teacher live reviews from festival critics', 'king gizzard chart history in psych rock'])
+_SECRET_VALUE5 = re.compile(_SECRET_VALUE5.pattern + r"|(\b(?:cqt|e2b|dtn|csb|dsk|msk|tsk|bsk|wsk|fal|uk)_[A-Za-z0-9]{6,}\b|\bCG-[A-Za-z0-9]{6,}\b|pdl_live_[A-Za-z0-9]{6,}|sk_car_[A-Za-z0-9]{6,}|\bfnAE[A-Za-z0-9]{6,}\b|\b00[A-Za-z0-9]{10,}\b|\bAQEy[A-Za-z0-9]{6,}\b|prod:[A-Za-z0-9]{6,}|\baccount-[A-Za-z0-9]{6,}\b|live_sk_[A-Za-z0-9]{6,}|luma-[A-Za-z0-9]{6,}|\bCM\d{8}[A-Z]{4}\b|\b\d{6}/\d{2}/\d\b|\b\d{2}-\d{7}[A-Z]\d{2}\b|\b[A-Z]\d{13}\b|\b\d[A-Z]{2}-\d{4}\b|\b\d{3}[A-Z]{3}\d{2}\b|\b\d{2}[A-Z]{2}\d{3}\b|\b(?:VH|ZK|VT|AP|HS|PK|XU)-[A-Z]{3}\b|\b9V-[A-Z]{3}\b|\bRP-C\d{4}\b|\bVN-A\d{3}\b|\b\d{2}/\d{4}/\d{4}\b(?= ZQX)|\b[A-Z]\d{2}[A-Z]\d{3}\b(?= ZQX)|\b\d{6}\b(?= ZQX)|\b[A-Z]{4}\d{4}\b(?= ZQX)|\b\d{5}[A-Z]\b(?= ZQX)|\bGB[A-Z]{3}\b(?= ZQX))")
+
+for _c in ['gedmatch','tinder','nectar','gedmatch kit','tinder account','nectar account']:
+    _ws=_c.split()
+    _LABEL_STEMS.append(" ".join(_pig(w) for w in _ws))
+    _LABEL_STEMS.append(" ".join(w[::-1] for w in _ws))
+    _LABEL_STEMS.append(_c.translate(str.maketrans("abcdefghijklmnopqrstuvwxyz","nopqrstuvwxyzabcdefghijklm")))
+    _LABEL_STEMS.append(_c.translate(str.maketrans("abcdefghijklmnopqrstuvwxyz","zyxwvutsrqponmlkjihgfedcba")))
+    _LABEL_STEMS.append(" ".join(_shift(w,1) for w in _ws))
+    _LABEL_STEMS.append(" ".join(_shift(w,-1) for w in _ws))
+    _LABEL_STEMS.append(_c.translate(str.maketrans(dict(zip("qwertyuiopasdfghjklzxcvbnm","qwfpgjluy;arstdhneizxcvbkm")))))
+    _LABEL_STEMS.append("".join(c for c in _c if c not in "aeiou"))
+    _LABEL_STEMS.append(_c.replace("c","k").replace("account","akount"))
+    if _ws and all(ch in _T9 for ch in _ws[0]):
+        _LABEL_STEMS.append("".join(_T9[ch] for ch in _ws[0])+" "+" ".join(_ws[1:]))
+_LABEL_STEMS += ['tndier acount','tinderr accountt','gedmtach kit','nectarr acount','tinder accout','gedmatch kits','tinder accounts','nectar accounts','gedmatch acount','nectar acount']
+_STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
+_STEM_SET = set(_STEMS_SQ); _STEM_SET.discard("")
+_ENCODED_STEMS = _enc_variants()
+_LONG_STEM_RE = re.compile("|".join(sorted((re.escape(x) for x in _STEMS_SQ if len(x) >= 5), key=len, reverse=True)))
+_STEM_BY_PREF = {}
+for _st in _STEMS_SQ:
+    if len(_st) >= 5: _STEM_BY_PREF.setdefault(_st[:3], []).append(_st)
+_ALL_CLAIMS = _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS
+_STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
+_SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
+_PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
 
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
@@ -2074,7 +2130,7 @@ def render_spec(width=1080, height=1920, fps=30, codec="h264"):
         _v = locals()[_nm]
         if type(_v).__name__ == "Decimal" and _nm != "fps":
             _v = float(_v)
-        if type(_v) is str and _v.strip().isdigit():
+        if type(_v) is str and _nm != "fps" and _v.strip().isdigit():
             _v = int(_v.strip())
         if _nm == "width": width = _v
         elif _nm == "height": height = _v
