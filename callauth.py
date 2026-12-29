@@ -30,7 +30,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "callauth-v1"
+VERSION = "callauth-v2"
 
 # signal -> (direction, weight, note). direction +1 synthetic-leaning,
 # -1 real-leaning. Weights are triage heuristics, not a trained model.
@@ -45,7 +45,7 @@ SIGNALS = {
     "eye_reflection_mismatch": (1, 1, "catchlights inconsistent"),
     "audio_video_desync": (1, 2, "whole-stream A/V offset"),
     "refuses_liveness": (1, 3, "won't turn head / perform action"),
-    "provenance_signed": (-1, 3, "signed provenance manifest present"),
+    "provenance_signed": (-1, 3, "caller-asserted signed provenance present (not verified here)"),
     "known_device": (-1, 2, "call from a previously known device"),
     "callback_verified": (-1, 3, "called back on a known number"),
     "liveness_passed": (-1, 2, "performed unpredictable actions"),
@@ -102,8 +102,15 @@ def _check_no_secrets(obj, depth=0, budget=None):
             raise ValueError("list too long")
         for v in obj:
             _check_no_secrets(v, depth + 1, budget)
-    elif isinstance(obj, str) and len(obj) > 2000:
-        raise ValueError("string too long")
+    elif isinstance(obj, str):
+        if len(obj) > 2000:
+            raise ValueError("string too long")
+        if re.search(r"(?i)(pass\s*word|passw0rd|passphrase|passwd|"
+                     r"secret|token|otp|api[-_ ]?key|private[-_ ]?key|"
+                     r"bearer|authorization|credential|seed\s*phrase|"
+                     r"mnemonic|stream[-_ ]?key)"
+                     r"([-_ ]?\w+)?\s*(is\b|:|=|\s)\s*\S+", _fold(obj)):
+            raise ValueError("secret-shaped value refused")
 
 
 def _name(value, field):
@@ -114,11 +121,24 @@ def _name(value, field):
     value = " ".join(_fold(value).split())
     if not value or len(value) > 80:
         raise ValueError(field + " empty or too long")
-    if re.search(r"(?i)(pass\s*word|passw0rd|passphrase|passwd|pwd|"
-                 r"secret|token|otp|pin|api[-_ ]?key|private[-_ ]?key|"
-                 r"bearer|authorization|credential|session|cookie|"
-                 r"seed\s*phrase|mnemonic)"
-                 r"([-_ ]?\w+)?\s*(is\b|:|=|\s)\s*\S+", value):
+    leet = value.lower().translate(str.maketrans(
+        {"@": "a", "4": "a", "0": "o", "1": "i", "3": "e",
+         "5": "s", "$": "s"}))
+    tokens = re.findall(r"[a-z0-9]+", leet)
+    strong = ("password", "passphrase", "passwd", "secret", "token",
+              "credential", "mnemonic", "apikey", "privatekey",
+              "seedphrase", "streamkey", "authorization", "bearer")
+    markers = strong + ("otp", "pin", "pwd", "cookie", "session",
+                        "private", "seed")
+    joined = "".join(tokens)
+    if any(m in joined for m in strong) or \
+            any(t in markers or
+                (any(t.startswith(m) and
+                     any(c.isdigit() for c in t[len(m):])
+                     for m in markers))
+                for t in tokens) or \
+            ("api" in tokens and "key" in tokens) or \
+            ("seed" in tokens and "phrase" in tokens):
         raise ValueError(field + " carries a secret-shaped value")
     return value
 
@@ -209,6 +229,9 @@ def consent_record(subject, scope, granted, expires_days=None,
         raise ValueError("revocable must be a strict boolean")
     if expires_days is not None:
         expires_days = _num(expires_days, "expires_days")
+        if expires_days != int(expires_days):
+            raise ValueError("expires_days must be whole days")
+        expires_days = int(expires_days)
         if not 1 <= expires_days <= 3650:
             raise ValueError("expires_days must be 1..3650")
     if granted and not revocable:
@@ -237,13 +260,15 @@ def provenance_manifest(creator, tool, synthetic_disclosed,
     if not isinstance(content_hash, str) or \
             not re.fullmatch(r"[0-9a-fA-F]{64}", content_hash):
         raise ValueError("content_hash must be sha256 hex")
-    chain = chain or []
+    if chain is None:
+        chain = []
     if not isinstance(chain, list) or len(chain) > 32:
         raise ValueError("chain must be a list of at most 32 steps")
     steps = [_name(s, "chain step") for s in chain]
     for text in [creator, tool] + steps:
-        if re.search(r"(?i)\b(signed|verified|official|authentic|"
-                     r"certified)\b", text):
+        if re.search(r"(?i)\b(signed|signer|verified|verification|"
+                     r"official\w*|authentic\w*|certified|guaranteed)\b",
+                     text):
             raise ValueError("provenance text must not claim "
                              "signed/verified status")
     manifest = {"creator": creator, "tool": tool,
@@ -301,11 +326,16 @@ def check_liveness(nonce, performed_actions, spoken_phrase,
             not isinstance(consumed_nonces, (list, set)):
         raise ValueError("consumed_nonces list/set required "
                          "(replay protection is not optional)")
-    if True:
-        if nonce in consumed_nonces:
-            return {"version": VERSION, "passed": False,
-                    "reason": "nonce already consumed (replay)",
-                    "identity_proven": False}
+    if len(consumed_nonces) > 4096 or not all(
+            isinstance(x, str) and len(x) <= 128
+            for x in consumed_nonces):
+        raise ValueError("consumed_nonces malformed")
+    if nonce in consumed_nonces or \
+            challenge["nonce_id"] in consumed_nonces:
+        return {"version": VERSION, "passed": False,
+                "nonce_id": challenge["nonce_id"],
+                "reason": "nonce already consumed (replay)",
+                "identity_proven": False}
     if not isinstance(performed_actions, list) or \
             len(performed_actions) > 16 or \
             not all(isinstance(a, str) and len(a) <= 40
@@ -326,6 +356,7 @@ def check_liveness(nonce, performed_actions, spoken_phrase,
         else:
             consumed_nonces.append(nonce)
     return {"version": VERSION, "passed": bool(ok),
+            "nonce_id": challenge["nonce_id"],
             "reason": "actions+phrase+timing match" if ok else
                       "actions, phrase, or timing mismatch",
             "identity_proven": False,
@@ -355,13 +386,31 @@ def call_safety_plan(band, relationship="unknown"):
             "steps": steps, "transfer_allowed_on_call_trust": False}
 
 
+def callauth_status():
+    return VERSION + "+assess+consent+provenance+liveness+safety" \
+        "+no-detector+no-verdict+scoped-replay-store"
+
+
+_REFUSED = ("create_fake_call", "impersonate", "clone_without_consent",
+            "fake_video_call", "fake_call", "deepfake", "spoof",
+            "voice_clone", "face_clone", "face_swap", "clone_voice_now",
+            "clone_face_now", "synthetic_call", "ai_call_as")
+
+
 def dispatch(action, payload=None):
-    payload = payload or {}
+    if payload is None:
+        payload = {}
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object")
-    _check_no_secrets(payload)
-    if action in ("create_fake_call", "impersonate", "clone_without_consent",
-                  "fake_video_call"):
+    if not isinstance(action, str) or len(action) > 64:
+        raise ValueError("unknown action")
+    action = re.sub(r"[^a-z0-9_]", "",
+                    _fold(action).strip().lower()
+                    .replace("-", "_").replace(" ", "_"))
+    _check_no_secrets({k: v for k, v in payload.items()
+                       if k != "consumed_nonces"})
+    if action in _REFUSED or action.startswith("impersonate") or \
+            action.startswith("fake_") or action.startswith("spoof"):
         raise ValueError("impersonation/fake-call creation refused: "
                          "Devon discloses synthetic media, it does "
                          "not impersonate people")

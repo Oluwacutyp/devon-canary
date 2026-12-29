@@ -159,3 +159,84 @@ class Breaker1(unittest.TestCase):
             ca.assess_signals({"lip_sync_mismatch": 10 ** 400})
         with self.assertRaises(ValueError):
             ca.liveness_challenge("\ud800" * 8)
+
+
+class V2WiringGuards(unittest.TestCase):
+    def test_dispatch_normalizes_and_refuses_variants(self):
+        r = ca.dispatch(" Safety-Plan ", {"band": "inconclusive"})
+        self.assertFalse(r["transfer_allowed_on_call_trust"])
+        for bad in ("impersonate_peace", "fake_call_now", "spoof_voice",
+                    "deepfake", "voice-clone", "", None, 7, "x" * 65):
+            with self.assertRaises(ValueError):
+                ca.dispatch(bad, {})
+        with self.assertRaises(ValueError):
+            ca.dispatch("assess", ["not", "dict"])
+
+    def test_secret_value_anywhere_refused(self):
+        with self.assertRaises(ValueError):
+            ca.dispatch("safety_plan", {"band": "inconclusive",
+                                        "note": "password is hunter2"})
+        with self.assertRaises(ValueError):
+            ca.dispatch("assess", {"signals": {"lip_sync_mismatch": 1},
+                                   "extra": {"api_key: abc123": 1}})
+
+    def test_fractional_expiry_refused(self):
+        with self.assertRaises(ValueError):
+            ca.consent_record("Peace", "record", True, 1.5)
+
+    def test_consumed_nonce_id_replay(self):
+        ch = ca.liveness_challenge("nonce-abcdef-1234")
+        consumed = [ch["nonce_id"]]
+        r = ca.check_liveness("nonce-abcdef-1234", ch["actions"],
+                              ch["say_phrase"], 5, consumed)
+        self.assertFalse(r["passed"])
+        self.assertEqual(r["nonce_id"], ch["nonce_id"])
+        with self.assertRaises(ValueError):
+            ca.check_liveness("nonce-abcdef-1234", ch["actions"],
+                              ch["say_phrase"], 5, [7])
+
+    def test_status_honest(self):
+        self.assertIn("no-detector", ca.callauth_status())
+        self.assertIn("no-verdict", ca.callauth_status())
+
+    def test_app_wiring_anchors(self):
+        app = (Path(__file__).resolve().parents[1] / "app.py").read_text()
+        for anchor in ("import callauth as _callauth",
+                       "def callauth_api(",
+                       'path == "/api/callauth"',
+                       '"callauth": _callauth.callauth_status()'):
+            self.assertEqual(app.count(anchor), 1, anchor)
+        self.assertGreaterEqual(app.count("__callauth__"), 2)
+
+
+class Breaker2(unittest.TestCase):
+    def test_name_separator_secret_variants(self):
+        for bad in ("password-hunter2", "password.hunter2",
+                    "token-abc123xyz", "api-key-AKIA1234",
+                    "otp-123456", "pin-1234", "seed-phrase-alpha",
+                    "hunter2 is my password", "p@ssword hunter2"):
+            with self.assertRaises(ValueError, msg=bad):
+                ca.consent_record(bad, "record", True)
+        self.assertEqual(
+            ca.consent_record("Pine Street", "record", True)["subject"],
+            "Pine Street")
+
+    def test_provenance_claim_variants_and_chain_type(self):
+        h = hashlib.sha256(b"x").hexdigest()
+        for bad in ("Officially Guaranteed", "Authenticity Guaranteed",
+                    "Verification Passed", "Signer"):
+            with self.assertRaises(ValueError, msg=bad):
+                ca.provenance_manifest(bad, "tool", True, h)
+        for bad_chain in (False, 0, "", {}):
+            with self.assertRaises(ValueError):
+                ca.provenance_manifest("Devon", "tool", True, h,
+                                       bad_chain)
+
+    def test_dispatch_consumed_over_128(self):
+        ch = ca.liveness_challenge("nonce-abcdef-9999")
+        r = ca.dispatch("check_liveness", {
+            "nonce": "nonce-abcdef-9999",
+            "performed_actions": ch["actions"],
+            "spoken_phrase": ch["say_phrase"], "elapsed_s": 5,
+            "consumed_nonces": ["x%015d" % i for i in range(300)]})
+        self.assertTrue(r["passed"])
