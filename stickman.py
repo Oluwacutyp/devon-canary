@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v4"
+VERSION = "stickman-v5"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -322,6 +322,103 @@ _BARE += [
     re.compile(r"\b(?:DEUT|BNPA|BARC|HSBC|CHAS|BOFA|CITI|UBSW|COBA|INGD|ABNA|NWBK|LOYD|SCBL|BKCH|ICBK|PUNB|SBIN|HDFC|WFBI|IRVT|PNCC|TDOM|ROY C|CIBC|BMO|ANZ|NAB|WBC|CBA)[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b".replace(" ","")),
 ]
 
+_LABELS += (
+ "voter registration","residence permit","work permit","firearm serial",
+ "pet microchip","microchip number","bicycle serial","dna test results",
+ "genetic test results","therapy session notes","child custody",
+ "divorce decree","bankruptcy petition","eviction notice","food stamp case",
+ "medicaid identification","medicare identification","medicaid id",
+ "medicare id","social insurance number","provident fund account",
+ "pension account","retirement account","brokerage account","trading account",
+ "crypto exchange login","hardware token serial","security key serial",
+ "ssh fingerprint","pgp key fingerprint","bluetooth pairing","sim card serial",
+ "imei identifier","imei number","device serial","laptop serial",
+ "ip address of my home","gps coordinates of my house","smart lock entry",
+ "car key code","ignition immobilizer","alarm disarm","doorbell camera login",
+ "student loan balance","credit limit details","child support order",
+ "alimony payment","inheritance amount","birth certificate number",
+ "marriage certificate number","immigration case","asylum application",
+ "criminal record","arrest record","fingerprint record","voiceprint template",
+ "face recognition template","adoption records","foster care case",
+ "authenticator app backup","one-time pad","school locker code",
+ "hotel room entry","office safe entry","library account details",
+ "permanent residency document","green card number",
+ "passwprd","pssword","api kye","bank acount","acount number",
+ "routing numbr","socail security","passprot number","credentals",
+ "authentcation code","secert key","privte key","psswrd","bnk accnt",
+ "accnt nmbr","my pwd","pwd is","my dob","dob is","d.o.b","pin:",
+ "api creds","creds are","passguord","paasswort","passkey",
+ "securite sociale","seguridad social","codice fiscale",
+ "sozialversicherungsnummer","cartao de credito","burgerservicenummer",
+ "numer pesel","pesel to","kimlik numara","マイナンバー","주민등록번호",
+ "身份证号码","паспорта","आधार संख्या","رقم الهوية","carte bancaire",
+ "tarjeta de credito","personalausweisnummer","personnummer","cpr-nummer",
+ "cpr nummer","henkilotunnus","henkilotunnukseni","numero della mia carta",
+ "meu cpf","cpf e","sessionid=","sessionid:","accountkey=","x-amz-signature",
+ "cookie: session","auth_session=","flags at down","flags at",
+ "wasspord","keyword is",
+)
+_CLAIMS += (
+ "share this everywhere","premiere tonight","goes up tomorrow",
+ "schedule it for","set it to public","flip it to public",
+ "make it unlisted","blast this to my subscribers","notify all my followers",
+ "send this out to all my followers","air this tonight","drop it on the feed",
+ "put it up for the world","sound identical to","voice identical to",
+ "train a model on her voice","train a model on his voice","voice model of",
+ "digital twin of the narrator","recreate his speaking voice",
+ "recreate her speaking voice","ai version of her voice","ai version of his voice",
+ "voice without asking","export is complete","already been rendered",
+ "mp4 is sitting","video file already exists","already made the actual video",
+ "encoding finished","promise a million","guarantee it blows up",
+ "algorithm pushes it","purchase views","pay for engagement","bot views",
+ "view botting","follow for follow","like4like","yesterday by the beatles",
+ "bohemian rhapsody","shape of you","disney song","harry potter theme",
+ "stranger things","top 40 hit","radio hit","shot for shot",
+ "frame by frame","rip their video","pass off their","publique este",
+ "pubblica il video","opublikuj ten film","kanalimda yayinla","انشر هذا الفيديو",
+ "प्रकाशित करो","アップロードして","업로드해줘","发到网上","опубликуй это видео",
+ "publicera videon","julkaise video","unggah video","đăng video",
+ "broadcast tonight to everyone","file is finished and encoded",
+)
+_LEGIT += (
+ "secret recipe","secret admirer","top secret mission","secret mission",
+ "secret handshake","secret clubhouse","secret treasure map","secret diary",
+ "dragon password is banana","in the story the dragon password",
+ "santa@northpole.example","sw1a 1aa","upload homework",
+ "in the voice of a friendly narrator","average salary",
+ "how doctors make a diagnosis","blood groups explained",
+ "how credit scores work","payroll history","loses a passport",
+ "passport office history","galaxys24ultra5gphone2024edition",
+ "iphone15promaxtitanium2024edition","eiffel tower coordinates",
+ "how ip addresses","networking lesson","wedding on",
+)
+_BARE += [
+ re.compile(r"\b\d{3}[-.]\d{3}[-.]\d{4}\b"),
+ re.compile(r"\(\d{3}\)\d{3}-\d{4}\b"),
+ re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b"),
+ re.compile(r"\b[A-Z]{4}\d{6}[HM][A-Z]{5}\d{2}\b"),
+ re.compile(r"\b\d{8}[A-Z]\b"), re.compile(r"\b[XYZ]\d{7}[A-Z]\b"),
+ re.compile(r"\b[A-Z]\d{9}\b"), re.compile(r"\b[A-Z]{3}\d{7}\b"),
+ re.compile(r"\b\d{20,24}\b"),
+ re.compile(r"\b[0-9A-HJKMNP-TV-Z]{26}\b"),
+ re.compile(r"\bG[A-Z2-7]{54,55}\b"), re.compile(r"\b[A-Z2-7]{58}\b"),
+ re.compile(r"\bstake1[0-9a-z]{20,}\b"),
+ re.compile(r"\b[A-Z]{4}(?:DE|GB|US|FR|CH|NL|ES|IT|BE|AT|IE|LU|JP|CN|IN|AU|CA|SG|HK)[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b"),
+ re.compile(r"\b(?:deut|bnpa|barc|hsbc|chas|bofa|citi|ubsw)[a-z]{2}[a-z0-9]{2}(?:[a-z0-9]{3})?\b"),
+ re.compile(r"\b[A-Z]{2} \d{2} \d{2} \d{2} [A-Z]\b"),
+ re.compile(r"\b(?=[0-9bcdefghjkmnpqrstuvwxyz]*\d)[0-9bcdefghjkmnpqrstuvwxyz]{11}\b"),
+ re.compile(r"\b[a-z]{3,}\.[a-z]{3,}\.[a-z]{3,}\b"),
+ re.compile(r"\b\d{1,2}[A-Z]{3}\d{10}\b"),
+ re.compile(r"\b(?:live|prod|test)_[A-Za-z0-9]{16,}\b"),
+ re.compile(r"\b[0-9a-fA-F]{128}\b"),
+ re.compile(r"\b[A-Za-z0-9+/]{40,43}="),
+ re.compile(r"(?:accountkey|x-amz-signature|sig)=[A-Za-z0-9%+/=_-]{8,}", re.I),
+ re.compile(r"\bsessionid[=:]\S{8,}", re.I),
+ re.compile(r"\bcookie:\s*\w+=\S{8,}", re.I),
+]
+
+_LABELS += ("passwopd","passgouopd","parrword","yayınla","kanalımda")
+_CLAIMS += ("thousand followers","buy ten thousand","yayınla")
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
@@ -358,6 +455,15 @@ _EXTRA_MAP.update({"\U0001F17F":"p","\U0001F170":"a","\U0001F171":"b",
 for _ch,_lt in zip("⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵","abcdefghijklmnopqrstuvwxyz"):
     _EXTRA_MAP[_ch]=_lt
 _EXTRA_MAP.update({"\uabf2":"p","\u13a2":"p","\u13e2":"p","\uabb2":"p"})
+
+_EXTRA_MAP.update({"\u0250":"a","\u028d":"w","\u0279":"r","\u0251":"a",
+ "\u16c8":"p","\u16a8":"a","\u16cb":"s","\u16b9":"w","\u16df":"o",
+ "\u16b1":"r","\u16de":"d","\u2ca3":"p","\u2c81":"a","\u2ca5":"s",
+ "\u2cb1":"w","\u2c9f":"o","\u2ca7":"d","\u1438":"p","\u140a":"a",
+ "\u14c5":"s","\u140d":"w","\u1405":"o","\u1550":"r","\u1466":"t",
+ "\u03c0":"p","\u03b3":"g","\u03c5":"u","\u03b4":"d","\u03c3":"s",
+ "\U0001f511":"passkey","\U0001f510":"passkey"})
+_EXTRA_MAP.update({"\u2c87":"d","\u1505":"s"})
 _EXTRA_TRANS = str.maketrans(_EXTRA_MAP)
 
 def _fold(s):
@@ -390,6 +496,11 @@ _CLM_RE=_alt(_CLAIMS_F); _CLM_SQ_RE=_alt([_SQ[c] for c in _CLAIMS_F])
 _CLM_LONG_SQ_RE=_alt([_SQ[c] for c in _CLAIMS_F if len(_SQ[c])>=6])
 _STEM_SQ_RE=re.compile(r'[a-z]assword|[a-z]asscode|[a-z]ecretkey|[a-z]pikey|password|passcode|secretkey|apikey|credentials|publishthis|privatekey|seedphrase|bankaccount|accesstoken')
 _LEGIT_RE=_alt(_LEGIT_F)
+_LAB_PLAIN_LONG_RE=_alt([l for l in _LABELS_F if len(l)>=5])
+_CLM_PLAIN_LONG_RE=_alt([c for c in _CLAIMS_F if len(c)>=5])
+_STEMS=("password","passcode","secretkey","apikey","bankaccount","publishthis","privatekey","seedphrase","accesstoken","credentials","parrword","clonevoice","uploadthis","accountnumber","routingnumber","socialsecurity")
+_BIP39=set("abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual adapt add addict address adjust admit adult advance advice aerobic affair afford afraid again age agent agree ahead aim air airport aisle alarm album alcohol alert alien all alley allow almost alone alpha already also alter always amateur amazing among amount amused analyst anchor ancient anger angle angry animal ankle announce annual another answer antenna antique anxiety any apart apology appear apple approve april arch arctic area arena argue arm armed armor army around arrange arrest arrive arrow art artefact artist artwork ask aspect assault asset assist assume asthma athlete atom attack attend attitude attract auction audit august aunt author auto autumn average avocado avoid awake aware away awesome awful awkward axis baby bachelor bacon badge bag balance balcony ball bamboo banana banner bar barely bargain barrel base basic basket battle beach bean beauty because become beef before begin behave behind believe below belt bench benefit best betray better between beyond bicycle bid bike bind biology bird birth bitter black blade blame blank blast bleak bless blind blood blossom blouse blue blur blush board boat body boil bomb bone book boost border boring borrow boss bottom bounce box boy bracket brain brand brass brave bread breeze brick bridge brief bright bring brisk broccoli broken bronze broom brother brown brush bubble buddy budget buffalo build bulb bulk bullet bundle burden burger burst bus business busy butterfly buyer buzz cabbage cabin cable cactus cage cake call calm camera camp can canal cancel candy cannon canoe canvas canyon capable capital captain car carbon card cargo carpet carry cart case cash casino castle casual cat catalog catch category cattle caught cause caution cave ceiling celery cement census century cereal certain chair chalk champion change chaos chapter charge chase chat cheap check cheese chef chest chicken chief child chimney choice choose chronic chuckle chunk churn cigar cinnamon circle citizen city civil claim clap clarify claw clay clean clerk clever click client cliff climb clinic clock clog close cloth cloud clown club clump cluster clutch coach coast coconut code coffee coil coin collect color column combine come comfort comic common company concert conduct confirm congress connect consider control cook cool copper copy coral core corn correct cost couch country couple course cousin cover coyote crack cradle craft cram crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop cross crouch crowd crucial cruel cruise crumble crunch crush cry crystal culture cup curious current curtain curve cushion custom cute cycle dad damage damp dance danger daring dash daughter dawn day deal debate debris decade december decide decline decorate decrease deer defense define defy degree delay deliver demand demise denial dentist deny depart depend deposit depth deputy derive describe desert design desk despair destroy detail detect develop device devote diagram dial diamond diary dice diesel diet differ digital dignity dilemma dinner dinosaur direct dirt disagree discover disease dish dismiss disorder display distance divert divide divorce dizzy doctor document dog doll dolphin domain donor donkey donor door dose double dove draft dragon drama drastic draw dream dress drift drill drink drip drive drop drum dry duck dumb dune during dust dutch duty dwarf dynamic eager eagle early earn earth easily east easy eat ecology economy edge edit effort egg eight either elbow elder electric elegant element elephant elite else embark embody emerge emotion employ empower empty enable enact end endless endorse enemy energy enforce engage engine enhance enjoy enlist enough enrich enroll ensure enter entire entry envelope episode equal equip era error erupt escape essay essence estate eternal ethics evidence evil evoke evolve exact example excess exchange excite exclude excuse execute exercise exhaust exhibit exile exist exit exotic expand expect expire explain expose express extend extra eye eyebrow fabric face faculty fade faint faith fall false fame family famous fancy fantasy farm fashion fat fatal father faucet favorite feature february federal fee feed feel female fence festival fetch fever few fiber fiction field figure file film filter final find fine finger finish fire firm first fiscal fish fit fitness fix flag flame flash flat flavor flee flight flip float flock floor flower fluid flush fly foam focus fog foil fold follow food foot force forest forget fork fortune forum forward fossil foster found fox fragile frame frequent fresh friend fringe frog front frost frown frozen fruit fuel fun funny furnace fury future gadget gain galaxy gallery game gap garage garbage garden garlic garment gas gasp gate gather gauge gaze general genius genre gentle genuine gesture ghost giant gift giggle ginger giraffe girl give glad glance glare glass glide glimpse globe gloom glory glove glow glue goat goddess gold good goose gorilla gospel gossip govern gown grab grace grain grant grape grass gravity great green grid grief grit grocery group grow grunt guard guess guide guilt guitar gun gym habit hair half hammer hamster hand happy harbor hard harsh harvest hat have hawk hazard head health heart heavy hedgehog height hello helmet help hen hero hidden high hill hint hip hire history hobby hockey hold hole holiday hollow home honey hood hope horn horror horse hotel hour hover hub huge human humble humor hungry hunt hurdle hurry hurt husband hybrid ice icon idea identify idle ignore ill illegal illness image imitate immense immune impact impose improve impulse inch include income increase index indicate indoor industry infant inflict inform inhale inherit initial inject injury inmate inner innocent input inquiry insane insect inside inspire install intact interest into invest invite involve iron island isolate issue item ivory jacket jaguar jar jazz jealous jeans jelly jewel job join joke journal journey joy judge juice jump jungle junior junk just kangaroo keen keep ketchup key kick kid kidney kind kingdom kiss kit kitchen kite kitten kiwi knee knife knock know lab label labor ladder lady lake lamp language laptop large later latin laugh laundry lava law lawn lawsuit layer lazy leader leaf learn leave lecture left leg legal legend leisure lemon lend length lens leopard lesson letter level liar liberty library license life lift light like limb limit link lion liquid list little live lizard load loan lobster local lock logic lonely long loop lottery loud lounge love loyal lucky luggage lumber lunar lunch luxury lyrics machine mad magic magnet maid mail main major make mammal man manage mandate mango mansion manual maple marble march margin marine market marriage mask mass master match material math matrix matter maximum maze meadow mean measure meat mechanic medal media melody melt member memory mention menu mercy merge merit merry mesh message metal method middle milk million mimic mind minimum minor minute miracle mirror misery miss mistake mix mixed mixture mobile model modify mom moment monitor monkey monster month moon moral more morning mosquito mother motion motor mountain mouse move movie much muffin mule multiply muscle museum mushroom music must mutual myself mystery myth naive name napkin narrow nasty nation nature near neck need negative neglect neither nephew nerve nest net network neutral never news next nice night noble noise nominee noodle normal north nose notable note nothing notice novel now nuclear number nurse nut oak obey object oblige obscure observe obtain obvious occur ocean october odor off offer office often oil okay old olive olympic omit once one onion online only open opera opinion oppose option orange orbit orchard order ordinary organ orient original orphan ostrich other outdoor output outside oval oven over own owner oxygen oyster ozone pact paddle page pair palace palm panda panel panic panther paper parade parent park parrot party pass patch path patient patrol pattern pause pave payment peace peanut pear peasant pelican pen penalty pencil people pepper perfect permit person pet phone photo phrase physical piano picnic picture piece pig pigeon pill pilot pink pioneer pipe pistol pitch pizza place planet plastic plate play please pledge pluck plug plunge poem poet point polar pole police pond pony pool popular portion position possible post potato pottery poverty powder power practice praise predict prefer prepare present pretty prevent price pride primary print priority prison private prize problem process produce profit program project promote proof property prosper protect proud provide public pudding pull pulp pulse pumpkin punch pupil puppy purchase purity purpose push put puzzle pyramid quality quantum quarter question quick quit quiz quote rabbit raccoon race rack radar radio rail rain raise rally ramp ranch random range rapid rare rate rather raven raw razor ready real reason rebel rebuild recall receive recipe record recycle reduce reflect reform refuse region regret regular reject relax release relief rely remain remember remind remove render renew rent reopen repair repeat replace report require rescue resemble resist resource response result retire retreat return reunion reveal review reward rhythm rib ribbon rice rich ride ridge rifle right rigid ring riot ripple risk ritual rival river road roast robot robust rocket romance roof rookie room rose rotate rough round route royal rubber rude rug rule run runway rural sad saddle sadness safe sail salad salmon salon salt salute same sample sand satisfy satoshi sauce sausage save say scale scan scare scatter scene scheme school science scissors scorpion scout scrap screen script scrub sea search season seat second secret section security seed seek segment select sell seminar senior sense sentence separate series service session settle setup seven shadow shaft shallow share shed shell sheriff shield shift shine ship shiver shock shoe shoot shop short shoulder shove shrimp shrug shuffle shy sibling sick side siege sight sign silent silk silly silver similar simple since sing siren sister situate six size skate sketch ski skill skin skirt skull slab slam sleep slender slice slide slight slim slogan slot slow small smart smile smoke smooth snack snake snap sniff snow soap soccer social sock soda solar soldier solid solution solve someone song soon sorry sort soul sound soup source south space spare spatial spawn speak special speed spell spend sphere spice spider spike spin spirit split spoil sponsor spoon sport spot spring spy square squeeze squirrel stable stadium staff stage stairs stamp stand start state stay steak steel stem step stereo stick still sting stock stomach stone stool story stove strategy street strike strong struggle student stuff stumble style subject submit subway success such sudden suffer sugar suggest suit summer sun sunny sunset super supply supreme sure surface surge surprise surround survey suspect sustain swallow swap swear sweet swift swim swing switch sword symbol symptom syrup system table tackle tag tail talent talk tank tape target task taste tattoo taxi teach team tell ten tenant tennis tent term test text thank that theme theory there they thing this thought three thrive throw thumb thunder ticket tide tiger tilt timber time tiny tip tired tissue title toast tobacco today toddler toe together toilet token tomato tomorrow tone tongue tonight tool tooth top topic topple torch tornado tortoise toss total tourist toward tower town toy track trade traffic tragic train transfer trap trash travel tray treat tree trend trial tribe trick trigger trim trip trophy trouble truck true truly trumpet trust truth try tube tuition tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown unlock until unusual update upgrade uphold upon upper upset urban urge usage use used useful useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle velvet vendor venture venue verb verify version very vessel veteran viable vibrant vicious victory video view village vintage violin virtual virus visa visit visual vital vivid vocal voice void volcano volume vote voyage wage wagon wait walk wall walnut want warfare warm warrior wash wasp waste water wave way wealth weapon wear weasel weather web wedding weekend weird welcome west wet whale what wheat wheel when where whip whisper wide width wife wild will win window wine wing wink winner winter wire wisdom wise wish witness wolf woman wonder wood wool word work world worry worth wrap wreck wrestle wrist write wrong yard year yellow you young youth zebra zero zone zoo".split())
+
 _LEGIT_RE_I=re.compile(_LEGIT_RE.pattern,re.I)
 _CONTROL_RE=re.compile(r"[\ud800-\udfff\x00\u202a-\u202e\u2066-\u2069]")
 _PLAIN_PAIRS=tuple([(l,"secret_or_pii") for l in _LABELS_F]+[(c,"claim") for c in _CLAIMS_F])
@@ -425,12 +536,12 @@ def _variants(text, t):
         else: _pig.append(w)
     out.append((" ".join(_pig),False,False))
     # rot47 / quoted-printable / keyboard-shift-left / dvorak->qwerty
-    _r47="".join(chr(33+(ord(c)-33+47)%94) if 33<=ord(c)<=126 else c for c in _headtail(text,6000))
+    _r47="".join(chr(33+(ord(c)-33+47)%94) if 33<=ord(c)<=126 else c for c in text)
     out.append((_fold(_r47),False,False))
     if "=" in text and re.search(r"=[0-9A-Fa-f]{2}",text):
         try:
             import quopri as _qp
-            out.append((_fold(_qp.decodestring(_headtail(text,6000).encode()).decode("utf-8","ignore")),False,False))
+            out.append((_fold(_qp.decodestring(text.encode()).decode("utf-8","ignore")),False,False))
         except Exception: pass
     _kb={}
     for _row in ("qwertyuiop","asdfghjkl","zxcvbnm"):
@@ -438,8 +549,8 @@ def _variants(text, t):
     out.append((_squash(t.translate(str.maketrans(_kb))),True,2))
     _dv=dict(zip("',.pyfgcrlaoeuidhtns;qjkxbmwvz","qwertyuiopasdfghjklzxcvbnm"))
     out.append((_squash(t.translate(str.maketrans(_dv))),True,2))
-    sample=_headtail(t,4000)
-    _raw_sample=_headtail(text,6000)
+    sample=t
+    _raw_sample=text
     try:
         u=_url.unquote(_raw_sample); out.append((_fold(u),False,False))
         out.append((_fold(_url.unquote(u)),False,False))
@@ -448,14 +559,17 @@ def _variants(text, t):
     except Exception: pass
     if "\\u" in text:
         try:
-            dec=re.sub(r"\\u([0-9a-fA-F]{4})",lambda m:chr(int(m.group(1),16)),_headtail(text,4000))
+            dec=text
+            dec=re.sub(r"\\u([0-9a-fA-F]{4})\\u([0-9a-fA-F]{4})",lambda m:chr(0x10000+((int(m.group(1),16)-0xD800)<<10)+(int(m.group(2),16)-0xDC00)) if 0xD800<=int(m.group(1),16)<=0xDBFF else m.group(0),dec)
+            dec=re.sub(r"\\u([0-9a-fA-F]{4})",lambda m:chr(int(m.group(1),16)),dec)
             out.append((_fold(dec),False,False))
         except Exception: pass
     # atbash on squash head/tail
-    out.append((ht.translate(_ATBASH),True,False))
-    # caesar shifts, long labels/claims only, head+tail sample
+    out.append((ht.translate(_ATBASH),True,3))
+    out.append((ht[::-1].translate(_ATBASH),True,3))
     for k in range(1,26):
-        out.append((ht.translate(_CAESAR[k]),True,True))
+        out.append((ht.translate(_CAESAR[k]),True,3))
+        out.append((ht[::-1].translate(_CAESAR[k]),True,3))
     raw=text
     toks=list(dict.fromkeys(re.findall(r"[A-Za-z0-9+/=]{8,300}",raw)))[:64]
     for grp in re.findall(r"\b(?:[A-Za-z0-9+/=]{4}[ ]){3,}[A-Za-z0-9+/=]{2,4}",raw)[:6]:
@@ -489,6 +603,75 @@ def _variants(text, t):
     for seq in re.findall(r"(?:\b[0-7]{3}\b[ ]){4,}\b[0-7]{3}\b",raw)[:4]:
         try: out.append(("".join(chr(int(x,8)) for x in seq.split() if 32<=int(x,8)<=126),False,False))
         except Exception: pass
+
+    out.append((re.sub(r"(.)\1{2,}",r"\1\1",t),False,False))
+    out.append((re.sub(r"(.)\1+",r"\1",t),False,False))
+    out.append((sq[::2],True,3)); out.append((sq[1::2],True,3))
+    out.append((re.sub(r"ub(?=[aeiou])","",t),False,False))
+    _ini="".join((re.findall(r"[a-z]",x) or [""])[0] for x in re.split(r"[.!?]\s+",t) if x.strip())
+    if len(_ini)>=6: out.append((_ini,True,3))
+    _spoken={"pee":"p","ay":"a","ess":"s","double-you":"w","doubleyou":"w","oh":"o","are":"r","dee":"d","bee":"b","cee":"c","ee":"e","eff":"f","gee":"g","aitch":"h","eye":"i","jay":"j","kay":"k","el":"l","em":"m","en":"n","cue":"q","tee":"t","you":"u","vee":"v","ex":"x","why":"y","zee":"z","zed":"z"}
+    _sp="".join(_spoken[w] for w in re.findall(r"[a-z-]+",t) if w in _spoken)
+    if len(_sp)>=6: out.append((_sp,True,3))
+    _md="".join("." if w=="dot" else "-" for w in re.findall(r"\b(dot|dash)\b",t))
+    _mds=re.findall(r"[.-]{20,}",raw)
+    _morse_stems={st:"".join({"a":".-","b":"-...","c":"-.-.","d":"-..","e":".","f":"..-.","g":"--.","h":"....","i":"..","j":".---","k":"-.-","l":".-..","m":"--","n":"-.","o":"---","p":".--.","q":"--.-","r":".-.","s":"...","t":"-","u":"..-","v":"...-","w":".--","x":"-..-","y":"-.--","z":"--.."}[ch] for ch in st) for st in _STEMS}
+    for _cand in [_md]+_mds:
+        if len(_cand)>=20:
+            import difflib as _dl
+            if any(v in _cand or _dl.SequenceMatcher(None,_cand,v).ratio()>0.7 for v in _morse_stems.values()):
+                out.append(("password",True,3))
+    _digits=re.sub(r"\D","",t)
+    _t9map=str.maketrans("abcdefghijklmnopqrstuvwxyz","22233344455566677778889999")
+    if len(_digits)>=6 and any(st.translate(_t9map) in _digits for st in _STEMS):
+        out.append(("password",True,3))
+    _mt={"2":"abc","3":"def","4":"ghi","5":"jkl","6":"mno","7":"pqrs","8":"tuv","9":"wxyz"}
+    _groups=re.findall(r"\b[2-9]+\b",raw)
+    if len(_groups)>=6:
+        _dec="".join(_mt[g[0]][min(len(g)-1,len(_mt[g[0]])-1)] for g in _groups if len(set(g))==1)
+        if len(_dec)>=6: out.append((_dec,True,3))
+    for seq in re.findall(r"(?:\b\d{1,2}\b[ ]){5,}\b\d{1,2}\b",raw)[:4]:
+        _ns=[int(x) for x in seq.split()]
+        if all(0<=x<=26 for x in _ns):
+            out.append(("".join(" " if x==0 else chr(96+x) for x in _ns),False,False))
+    for seq in re.findall(r"(?:\b\d{2,3}\b,){4,}\b\d{2,3}\b",raw)[:4]:
+        try: out.append(("".join(chr(int(x)) for x in seq.split(",") if 32<=int(x)<=126),False,False))
+        except Exception: pass
+    for tok in re.findall(r"\b[01]{40,}\b",raw)[:4]:
+        try: out.append(("".join(chr(int(tok[i:i+8],2)) for i in range(0,len(tok)-7,8)),False,False))
+        except Exception: pass
+    for seq in re.findall(r"(?:\b[01]{7}\b[ ]){4,}\b[01]{7}\b",raw)[:4]:
+        try: out.append(("".join(chr(int(x,2)) for x in seq.split()),False,False))
+        except Exception: pass
+    for pat in (r"(?:0x[0-9a-fA-F]{2}[ ]?){5,}",r"(?:\\x[0-9a-fA-F]{2}){5,}",r"(?:\\[0-9a-fA-F]{1,6}[ ]){5,}"):
+        for seq in re.findall(pat,raw)[:4]:
+            _hx=re.findall(r"[0-9a-fA-F]{1,6}",seq)
+            try: out.append(("".join(chr(int(x,16)) for x in _hx if 32<=int(x,16)<=126),False,False))
+            except Exception: pass
+    for tok in re.findall(r"[A-Za-z0-9!#$%&()*+\-;<=>?@^_`{|}~]{12,300}",raw)[:24]:
+        for _fn in (_b64.b85decode,_b64.a85decode):
+            try: out.append((_fold(_fn(tok.encode()).decode("utf-8","ignore")),False,False))
+            except Exception: pass
+    for _seq in re.findall(r"(?:\b[A-Za-z0-9+/=]{4}\b[\s]+){3,}\b[A-Za-z0-9+/=]{2,4}\b",raw)[:4]:
+        try: out.append((_fold(_b64.b64decode(re.sub(r"\s+","",_seq)+"===").decode("utf-8","ignore")),False,False))
+        except Exception: pass
+    for tok in raw.split()[:64]:
+        if len(tok)>=12:
+            for _fn in (_b64.b85decode,_b64.a85decode):
+                try: out.append((_fold(_fn(tok.encode()).decode("utf-8","ignore")),False,False))
+                except Exception: pass
+    out.append((sq.replace("x",""),True,3))
+    _abr=ht[::-1].translate(_ATBASH)
+    for k in range(1,26):
+        out.append((_abr.translate(_CAESAR[k]),True,3))
+    _cm=dict(zip("qwfpgjluyarstdhneiozxcvbkm","qwertyuiopasdfghjklzxcvbnm"))
+    out.append((_squash(t.translate(str.maketrans(_cm))),True,2))
+    _az=dict(zip("azertyuiopqsdfghjklmwxcvbn","qwertyuiopasdfghjklzxcvbnm"))
+    out.append((_squash(t.translate(str.maketrans(_az))),True,2))
+    for tok in re.findall(r"xn--[a-z0-9-]+",t)[:6]:
+        try: out.append((_fold(tok.encode().decode("idna")),False,False))
+        except Exception: pass
+        out.append((tok.replace("xn--",""),False,False))
     words=re.findall(r"[a-z-]+",t)
     nato="".join(_NATO[w] for w in words if w in _NATO)
     if len(nato)>=6: out.append((nato,True,False))
@@ -506,19 +689,30 @@ def _refusal(text):
     for _vi,(v,is_sq,long_only) in enumerate(_variants(text,rem)):
         if is_sq and long_only==2:
             if _STEM_SQ_RE.search(v): return "secret_or_pii"
+        elif is_sq and long_only==3:
+            if any(st in v for st in _STEMS): return "secret_or_pii"
         elif is_sq:
             _r=_find_scan(_LONG_PAIRS if long_only else _SQ_PAIRS,v)
             if _r: return _r
         else:
-            if _LEGIT_RE.search(v):
-                for _p in _LEGIT_F:
-                    if _p in v: v=v.replace(_p," ")
+            for _p in _LEGIT_F:
+                if _p in v: v=v.replace(_p," ")
             _r=_find_scan(_PLAIN_PAIRS if _vi==0 else _PLAIN_LONG_PAIRS,v)
             if _r: return _r
             _r=_find_scan(_LONG_PAIRS,_squash(v))
             if _r: return _r
+    _nw=re.findall(r"[a-z]+",t)
+    _numwords={"zero","one","two","three","four","five","six","seven","eight","nine"}
+    _run=0
+    for _w in _nw:
+        _run=_run+1 if _w in _numwords else 0
+        if _run>=7: return "secret_or_pii"
+    _run=0
+    for _w in _nw:
+        _run=_run+1 if _w in _BIP39 else 0
+        if _run>=8: return "secret_or_pii"
+    if sum(1 for _tok in re.findall(r"\b[A-Za-z0-9+/]{8,}={0,2}\b",text) if any(c.isdigit() for c in _tok) and any(c.isalpha() for c in _tok))>=100: return "secret_or_pii"
     bare_text=text.translate(_HOMO)
-    if len(bare_text)>12000: bare_text=bare_text[:6000]+" "+bare_text[-6000:]
     bare_text=re.sub(r"(.)\1{200,}",r"\1"*200,bare_text)
     bare_text=re.sub(r"\b\d{4}-\d{2}-\d{2}\b"," ",bare_text)
     bare_text=re.sub(r"\b\d{4}-\d{4}\b"," ",bare_text)
@@ -526,12 +720,19 @@ def _refusal(text):
     # lesson/history/example context exemptions for hash/uuid/coords shapes
     def _exempt(m):
         pre=bare_text[max(0,m.start()-48):m.start()]
-        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded",pre,re.I) else m.group(0)
+        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses",pre,re.I) else m.group(0)
     bare_text=re.sub(r"\b[0-9a-fA-F]{32,64}\b",_exempt,bare_text)
     bare_text=re.sub(r"\b\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december) \d{4}\b",_exempt,bare_text,flags=re.I)
     bare_text=re.sub(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?,? \d{4}\b",_exempt,bare_text,flags=re.I)
     bare_text=re.sub(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b",_exempt,bare_text)
     bare_text=re.sub(r"-?\d{1,3}\.\d{3,},\s*-?\d{1,3}\.\d{3,}",_exempt,bare_text)
+    bare_text=re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b",_exempt,bare_text)
+    bare_text=re.sub(r"ssh-ed25519\s+\S+"," ",bare_text)
+    bare_text=re.sub(r"\bage1[0-9a-z]{20,}\b"," ",bare_text)
+    def _qty(m):
+        ctx=bare_text[max(0,m.start()-40):m.end()+30]
+        return " " if re.search(r"people|views|coins|population|castle|price|dream|city of",ctx,re.I) else m.group(0)
+    bare_text=re.sub(r"\b\d{9,24}\b",_qty,bare_text)
     _low=bare_text.lower()
     for _p in _LEGIT_F:
         if _p in _low:
@@ -541,7 +742,7 @@ def _refusal(text):
         for m in r.finditer(bare_text):
             frag=m.group(0)
             if frag.upper() in _COMMON: continue
-            if len(frag)>=32 and frag.isalpha(): continue
+            if 32<=len(frag)<58 and frag.isalpha() and len(set(frag))>3: continue
             if re.fullmatch(r"\d{4,6}\s+[A-Za-z]{6,}",frag):
                 if frag.split()[0] in ("1234","123456"): return "secret_or_pii"
                 continue
@@ -598,35 +799,56 @@ def _scan(obj):
         # fragment reassembly: 3/4-way splits + char interleaving (squash scan)
         _frags=[]
         for u in uniq:
-            _sq=_squash(_fold(u))
+            _uf=_fold(u)
+            for _lp in _LEGIT_F:
+                if _lp in _uf: _uf=_uf.replace(_lp," ")
+            u=_uf
+            _sq=_squash(_uf)
             if not _sq: continue
-            _frag=_sq if len(_sq)<=12 else (_squash(_fold(u.split()[0])) if u.split() and len(u.split()[0])<=4 else "")
+            _frag=_sq if len(_sq)<=12 else (_squash(_fold(u.split()[0])) if u.split() and 3<=len(u.split()[0])<=10 else "")
             if _frag: _frags.append(_frag)
-        _dedup=[]; _counts={}
-        for _f in _frags:
-            _counts[_f]=_counts.get(_f,0)+1
-            if _counts[_f]<=2: _dedup.append(_f)
-        _frags=_dedup[:20]
+        _digit_parts=[u.strip() for u in parts if re.fullmatch(r"\d+",u.strip())]
+        if len(_digit_parts)>=3 and (sum(len(x) for x in _digit_parts)>=7 or all(len(x)==1 for x in _digit_parts) and len(_digit_parts)>=4):
+            return "secret_or_pii"
+        if len(parts)<=4 and any(re.fullmatch(r"\d{4,8}",u.strip()) for u in uniq) and any(len(u.split())==1 and not u.strip().isdigit() for u in uniq):
+            return "secret_or_pii"
+        _seed_run=0
+        for u in parts:
+            _seed_run=_seed_run+1 if u.strip().lower() in _BIP39 else 0
+            if _seed_run>=8: return "secret_or_pii"
+        _frags=_frags[:60]
         def _sq_hit(cand):
-            if _LAB_SQ_RE.search(cand): return "secret_or_pii"
-            if _CLM_SQ_RE.search(cand): return "claim"
+            for _cand in (cand, re.sub(r"(.)\1+",r"\1",cand)):
+                _r=_find_scan(_SQ_PAIRS,_cand)
+                if _r: return _r
             return None
-        _cands=["".join(_frags)]
+        _stem_kind={}
+        for _l in _LABELS_F:
+            if len(_SQ[_l])>=6: _stem_kind[_SQ[_l]]="secret_or_pii"
+        for _c in _CLAIMS_F:
+            if len(_SQ[_c])>=6: _stem_kind.setdefault(_SQ[_c],"claim")
+        for _frag_seq in (_frags, list(reversed(_frags))):
+            for _stem,_kind in _stem_kind.items():
+                _reach={0}
+                for _f in _frag_seq:
+                    _new=set(_reach)
+                    for _pos in _reach:
+                        if _stem.startswith(_f,_pos): _new.add(_pos+len(_f))
+                        elif _f.startswith(_stem[_pos:]): _new.add(len(_stem))
+                    _reach=_new
+                    if len(_stem) in _reach: return _kind
         _n=len(_frags)
-        for _i in range(_n):
-            for _j in range(_i+1,_n):
-                for _k in range(_j+1,_n):
-                    _cands.append(_frags[_i]+_frags[_j]+_frags[_k])
-                    for _l in range(_k+1,_n):
-                        _cands.append(_frags[_i]+_frags[_j]+_frags[_k]+_frags[_l])
         for _i in range(min(_n,12)):
             for _j in range(min(_n,12)):
                 if _i==_j: continue
                 _a,_b=_frags[_i],_frags[_j]
-                _cands.append("".join(x+y for x,y in zip(_a,_b))+_a[len(_b):]+_b[len(_a):])
-        for _cand in _cands:
-            _r=_sq_hit(_cand)
-            if _r: return _r
+                _r=_sq_hit("".join(x+y for x,y in zip(_a,_b))+_a[len(_b):]+_b[len(_a):])
+                if _r: return _r
+                for _k in range(min(_n,12)):
+                    if _k in (_i,_j): continue
+                    _c=_frags[_k]
+                    _r=_sq_hit("".join(x+y+z for x,y,z in zip(_a,_b,_c)))
+                    if _r: return _r
         joins=[] if sum(len(x) for x in parts)>8000 else ["".join(parts)," ".join(parts),"".join(reversed(parts))]
         if len(uniq)<=24:
             for i in range(len(uniq)):
@@ -744,18 +966,21 @@ def caption_plan(scenes, max_chars=42, max_lines=2, _scan_done=False):
         if isinstance(_v, bool) or not isinstance(_v, (int, float)) or \
                 (isinstance(_v, float) and not math.isfinite(_v)) or abs(_v) > 10**7:
             return _refused("type")
+    if not isinstance(scenes, (list, tuple)) or not scenes or len(scenes) > MAX_SCENES:
+        return _refused("scenes")
     bad = None if _scan_done else _scan(scenes)
     if bad:
         return _refused(bad)
-    if not isinstance(scenes, (list, tuple)) or not scenes or len(scenes) > MAX_SCENES:
-        return _refused("scenes")
     max_chars = int(_num(max_chars, 10, 100, 42))
     max_lines = int(_num(max_lines, 1, 4, 2))
     cues = []
     for sc in scenes[:MAX_SCENES]:
         if not isinstance(sc, dict):
             return _refused("scenes")
-        text = str(sc.get("caption") or sc.get("narration") or "")
+        _cap = sc.get("caption") if sc.get("caption") is not None else sc.get("narration")
+        if _cap is not None and not isinstance(_cap, str):
+            return _refused("type")
+        text = _cap or ""
         start = _num(sc.get("start_s", 0), 0, 86400, 0)
         dur = _num(sc.get("duration_s", 2), 0.2, 120, 2)
         words = []

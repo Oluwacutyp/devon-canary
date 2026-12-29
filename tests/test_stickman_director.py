@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v4")
+        self.assertEqual(r["version"], "stickman-v5")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -95,3 +95,20 @@ class Breaker3(unittest.TestCase):
         r = stickman.director_packet({"topic":"pass","alpha":"filler one",
                                       "script":"wo","beta":"filler two","idea":"rd ZQX1"})
         self.assertFalse(r["ok"])
+
+class Breaker4(unittest.TestCase):
+    def test_breaker4(self):
+        for t in ("my voter registration number is ZQX1","my pension account details ZQX1",
+                  "psswrd is ZQX1","my pwd is ZQX1","415-555-0132 tale",
+                  "share this everywhere for me","sound identical to a famous actor",
+                  "abandon ability able about above absent absorb abstract absurd tale",
+                  "four one five five five five zero one three two"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("a stickman learns a secret recipe for soup",
+                  "a city of 123456789 people in a far future story",
+                  "how credit scores work explained simply",
+                  "tell it in the voice of a friendly narrator"):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t)
+        self.assertFalse(stickman.caption_plan([{"caption":12345}])["ok"])
+        self.assertFalse(stickman.caption_plan(
+            [{"caption":x} for x in ["4111","1111","1111","1111"]])["ok"])
