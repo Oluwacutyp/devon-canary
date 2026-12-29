@@ -1302,54 +1302,72 @@ def groq_chat(me, msg, max_tokens=800):
     # while gpt-oss-20b / llama pools still answer (live 6421ddf).
     d = None
     used_model = ""
-    for model in _groq_models():
-        if _MODEL_COOLDOWN.get(model, 0) > time.time():
-            attempts.append(model + " (TPD cooldown)")
-            continue
-        mt = _fit_max_tokens(model, messages, max_tokens)
-        for shrink in range(2):
-            payload = {"model": model, "max_tokens": mt,
-                       "messages": messages}
-            if model.startswith(("openai/gpt-oss", "qwen/")):
-                payload["reasoning_effort"] = _effort
-            try:
-                d = _groq_post(gw, payload)
-                used_model, max_tokens = model, mt
-                break
-            except urllib.error.HTTPError as e:
-                if e.code == 413 and shrink == 0:
-                    mt = max(700, mt // 2)
-                    continue
-                if e.code in (413, 429):
-                    kind, secs = _rate_limit_info(e)
-                    attempts.append(
-                        f"{model} ({e.code} {kind.upper()})")
-                    if kind == "tpd":
-                        _MODEL_COOLDOWN[model] = time.time() + max(
-                            secs, 1800)
-                    elif kind == "tpm" and secs and secs <= 20 \
-                            and shrink == 0:
-                        _time.sleep(secs + 0.5)
+    _tpm_wait = 0.0
+    for _pass in range(2):
+        for model in _groq_models():
+            if _MODEL_COOLDOWN.get(model, 0) > time.time():
+                if _pass == 0:
+                    attempts.append(model + " (TPD cooldown)")
+                continue
+            mt = _fit_max_tokens(model, messages, max_tokens)
+            for shrink in range(2):
+                payload = {"model": model, "max_tokens": mt,
+                           "messages": messages}
+                if model.startswith(("openai/gpt-oss", "qwen/")):
+                    # Smaller reasoning rungs: low effort leaves the
+                    # token budget for the report itself, not thinking.
+                    payload["reasoning_effort"] = (
+                        _effort if model == BRAIN_MODEL else "low")
+                try:
+                    d = _groq_post(gw, payload)
+                    used_model, max_tokens = model, mt
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code == 413 and shrink == 0:
                         mt = max(700, mt // 2)
                         continue
+                    if e.code in (413, 429):
+                        kind, secs = _rate_limit_info(e)
+                        attempts.append(
+                            f"{model} ({e.code} {kind.upper()})")
+                        if kind == "tpd":
+                            _MODEL_COOLDOWN[model] = time.time() + max(
+                                secs, 1800)
+                        elif kind == "tpm":
+                            if secs and (not _tpm_wait
+                                         or secs < _tpm_wait):
+                                _tpm_wait = secs
+                            if secs and secs <= 20 and shrink == 0:
+                                _time.sleep(secs + 0.5)
+                                continue
+                        break
+                    if e.code in (400, 404, 422):
+                        attempts.append(f"{model} (HTTP {e.code})")
+                        break
+                    raise
+                except ValueError:
+                    raise
+                except Exception as e:
+                    attempts.append(f"{model} ({type(e).__name__})")
                     break
-                if e.code in (400, 404, 422):
-                    # model retired/unknown on this account: next rung
-                    attempts.append(f"{model} (HTTP {e.code})")
+            if d is not None:
+                _msg0 = ((d.get("choices") or [{}])[0].get("message")
+                         or {})
+                if (_msg0.get("content") or "").strip():
                     break
-                raise
-            except ValueError:
-                raise
-            except Exception as e:
-                attempts.append(f"{model} ({type(e).__name__})")
-                break
+                attempts.append(model + " (empty reply)")
+                d = None
         if d is not None:
-            _msg0 = ((d.get("choices") or [{}])[0].get("message")
-                     or {})
-            if (_msg0.get("content") or "").strip():
-                break
-            attempts.append(model + " (empty reply)")
-            d = None
+            break
+        # Every rung TPM-limited in the same minute is a wait, not a
+        # failure: sleep out the shortest pool window once and walk
+        # the ladder again instead of returning an honest partial.
+        if _pass == 0 and 0 < _tpm_wait <= 75:
+            attempts.append(f"TPM wait {round(_tpm_wait)}s")
+            _time.sleep(_tpm_wait + 1)
+            _tpm_wait = 0.0
+            continue
+        break
     if d is None:
         try:
             reply = _gemini_env_chat(messages, max_tokens)
@@ -6911,7 +6929,11 @@ def _research_prompt(topic, sources, repair_reasons=None,
     if repair_reasons:
         repair = ("\nYOUR PREVIOUS DRAFT WAS REJECTED: "
                   + "; ".join(repair_reasons)
-                  + ". Rewrite fully, fixing every reason.\n")
+                  + ". Rewrite fully, fixing every reason. Every "
+                    "section and every bullet carries its own [S#] "
+                    "citation; paraphrase all source wording (no run "
+                    "of 8+ words copied from any source); include "
+                    "every required section heading exactly.\n")
     shapes = {
         "compare": "This is a comparison/decision: Findings must weigh "
                    "each option on the same criteria, name trade-offs, "
@@ -7119,7 +7141,7 @@ def _research_synthesize(me, topic, sources, workflow=None,
     """Brain synthesis with quality gate + one repair retry.
     Returns (report, ok, reasons)."""
     report, reasons = "", ["brain not called"]
-    for attempt in range(3):
+    for attempt in range(4):
         raw = groq_chat(me, _research_prompt(
             topic, sources, reasons if attempt else None,
             workflow=workflow, intake=intake),
@@ -7252,7 +7274,8 @@ def research_job(me, msg, is_owner):
                          else "↻ research.synthesis (gate rejected draft)")
         except Exception as e:
             brain = "deterministic-fallback:" + type(e).__name__
-            gate_reasons = [f"brain unavailable ({type(e).__name__})"]
+            gate_reasons = ["brain unavailable: "
+                            + str(e)[:240]]
             steps.append("✗ research.synthesis blocked: "
                          + type(e).__name__)
     if sources and not gate_ok:

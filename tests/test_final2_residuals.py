@@ -242,6 +242,25 @@ class BrainLadder(unittest.TestCase):
         self.assertIn("openai/gpt-oss-20b",
                       [c["model"] for c in self.calls])
 
+    def test_all_rungs_tpm_waits_out_window_then_answers(self):
+        import unittest.mock as mock
+        state = {"n": 0}
+        def post(gw, payload):
+            state["n"] += 1
+            if state["n"] <= 4:  # every rung TPM in same minute
+                raise _http429(
+                    "Rate limit reached on tokens per minute (TPM). "
+                    "Please try again in 30s")
+            return {"choices": [{"message": {"content": "after wait"}}],
+                    "usage": {}}
+        app._groq_post = post
+        with mock.patch.object(app._time, "sleep") as slept:
+            reply = app.groq_chat(self._me(), "synthesize",
+                                  max_tokens=2400)
+        self.assertEqual(reply, "after wait")
+        self.assertTrue(any(c.args and c.args[0] >= 30
+                            for c in slept.call_args_list),
+                        slept.call_args_list)
     def test_rate_limit_429_never_opens_connector_circuit(self):
         app._connector_reset()
         for _ in range(4):
