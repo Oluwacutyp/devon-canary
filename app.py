@@ -36937,6 +36937,31 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{opacity:var(--s
 @media(max-width:760px){#q,textarea,input[type=text],input[type=search]{font-size:16px}/* input-no-zoom */}
 @media(prefers-contrast:more){:root{--line:var(--line-strong)}.muted,.sub{color:var(--ink)}}
 @media(forced-colors:active){button,.card,.door,.chip{border:1px solid ButtonText}:focus-visible{outline:2px solid Highlight}}
+
+/* design-tokens-v3: full scales mined from Apple HIG / Material 3 / Fluent 2 /
+   Carbon / Atlassian / Ant (jiege2288 post), Devon Aurora values.
+   Spacing 4pt base (Carbon 2x rhythm), radius scale, 3-step elevation
+   (Fluent shadow2/8/28 shape), type leading, state layers (Material),
+   focus ring (Atlassian), selected state, 760px measure. */
+:root{--radius-sm:10px;--radius-md:14px;--radius-lg:20px;--radius-pill:999px;
+ --shadow-1:0 1px 2px rgba(30,16,80,.10),0 1px 3px rgba(30,16,80,.08);
+ --shadow-2:0 4px 8px rgba(30,16,80,.12),0 2px 4px rgba(30,16,80,.10);
+ --shadow-3:0 16px 32px rgba(30,16,80,.18),0 4px 12px rgba(30,16,80,.12);
+ --leading-tight:1.25;--leading-body:1.5;--measure:760px;
+ --grid-gap:var(--space-4);--page-pad:var(--space-4)}
+@media(min-width:901px){:root{--page-pad:var(--space-5);--grid-gap:var(--space-5)}}
+body{line-height:var(--leading-body)}
+h1,h2,h3{line-height:var(--leading-tight)}
+.card,.door{border-radius:var(--radius-lg);box-shadow:var(--shadow-1)}
+.card:hover,.door:hover{box-shadow:var(--shadow-2)}
+button,.chip,.mini,.smallbtn{border-radius:var(--radius-md)}
+.chip,.suggest{border-radius:var(--radius-pill)}
+/* state layers: hover/pressed tint from accent, never raw hex */
+button:hover,.navbtn:hover,.chip:hover{background-image:linear-gradient(color-mix(in srgb,var(--accent) 8%,transparent),color-mix(in srgb,var(--accent) 8%,transparent))}
+button:active,.navbtn:active,.chip:active{background-image:linear-gradient(color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 12%,transparent))}
+[aria-selected="true"],.navbtn.active,.chip.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.msg,.bubble{max-width:var(--measure)}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
