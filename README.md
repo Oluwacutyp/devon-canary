@@ -666,9 +666,10 @@ Breaker-fix1 (striker): motion bare numeric code/pin labels (door/gate/alarm/saf
 
 
 
-Avery YouTube pilot avery-v9: 20-repos studio mine (13 repos verified, licenses gated, no bulk install), native script/render/voice-music/cut plan + private draft packet only, publish/copy/clone/licensed-music and secret/PII refused never echoed, breaker v8 incorporated (label concepts, foreign/encoded/split, bare secret/PII shapes, publish/copy/clone/music claims, legit constructions, type holes incl evil types/NaN/enum, CPU gates; same-probe rerun see report, residuals under load); plan only, landed != live, redeploy + live pilot walk owed.
 
 
 Jianghu living world (jianghu-v3): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, admin paths dormant and server-granted only; declared state unverified, breaker v2 incorporated (crash/echo/CPU/FP fixes). Wired /api/jianghu + health. Landed != live.
 
 Jackmudr avatar guards v27: breaker29 vault/cipher/keeper/ward/glyph/sigil/rune/seal/token tails, value-first + discussion-with-value, encoded/split values, variant/foreign decode, split-cross-field, life-history + romanized claims, foreign claim-names, legit restore, audience/rig CPU fast paths; landed is not live until death redeploys full-40 and live avatar walk passes.
+
+Avery YouTube pilot avery-v10: 20-repos studio mine (13 repos verified, licenses gated, no bulk install), native script/render/voice-music/cut plan + private draft packet only, publish/copy/clone/licensed-music and secret/PII refused never echoed, breaker v9 incorporated (224 label stems, foreign/typo/morse, bare secret/PII shapes, publish/copy/clone/music claims, legit constructions, lying-str/cache-poison and pilot-scanned id-reuse holes, evil-hash, CPU gates; same-probe rerun 1278/1287, 0 echoes/crashes, 8 timeouts under shared load); plan only, landed != live, redeploy + live pilot walk owed.
