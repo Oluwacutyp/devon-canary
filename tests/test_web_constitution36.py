@@ -22,7 +22,7 @@ global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
 class Web36(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-heldstale+flush-dedupe+legacy-del-v36",SRC)
-  self.assertIn("const C='devon-v74';",SRC)
+  self.assertIn("const C='devon-v75';",SRC)
   self.assertIn("_hb-_born>604800000",SRC)
   self.assertIn("_heldAccum>=(_now>_deadline-40000?10000:100000)",SRC)  # rotating held continuous cap
   self.assertIn("_swOb=outboxSnapshotStrict()",SRC)  # queue valid+pending
@@ -40,7 +40,7 @@ class Web36(unittest.TestCase):
   if not node:self.skipTest("node unavailable")
   import re
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v74';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v75';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -54,7 +54,7 @@ class Web36(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v74';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v75';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
