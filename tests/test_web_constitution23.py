@@ -68,7 +68,7 @@ console.log("cache-v23 ok")"""
   self.assertIn("else if(_ls!==null)return;",SRC)
   self.assertIn("d.seq>_now+10000000",SRC)
   self.assertIn("d.seq<_ls",SRC)
-  self.assertIn("const C='devon-v48';",SRC)
+  self.assertIn("const C='devon-v49';",SRC)
  def test_health_v23(self):
   self.assertIn("sunset-multisidecar+cache-sanity+switch-intent-v23",SRC)
   self.assertIn("cacheClearOwn(_cs)",SRC)

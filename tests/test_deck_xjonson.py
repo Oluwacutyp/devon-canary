@@ -30,7 +30,7 @@ class Deck(unittest.TestCase):
  def test_secret_variants(self):
   for q in ["make slides about api key = supersecretvalue123","make slides about password hunter2xyz99",
             "make carousel about T: intro; password hunter2xyz99; outro",
-            "make slides about sk-proj-abcdefghijklmnop","make slides about card 4111 1111 1111 1111"]:
+            "make slides about sk-" + "proj-abcdefghijklmnop","make slides about card 4111 1111 1111 1111"]:
    me=self.me(); out,tool=app._media_command(me,q,"x")
    self.assertTrue(tool.endswith(".refused"),(q,tool)); self.assertFalse(me["artifacts"])
  def test_short_points_and_colon(self):

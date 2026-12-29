@@ -39,6 +39,17 @@ Sprite may take a few seconds to wake — the page says so honestly.
   phone), multi-chat, provenance memory with supersession and
   forget, tasks/reminders/notes/journal, goals, calendar (.ics),
   recurring schedules that run jobs, files library, artifacts.
+- **Research system** (`research templates`, `docs/RESEARCH-SYSTEM.md`):
+  9 real-use workflows — market/competitors, product buying, academic,
+  news, company/person public due diligence, travel, health information
+  (safe: no diagnosis/dosage), code/tech evaluation, local Nigeria
+  business. Clarifying intake + plan → multi-source search (web, news
+  incl. Nigeria edition, Wikipedia, HN, Crossref/OpenAlex, GitHub) →
+  full-page fetch → dedupe + source-quality grades → brain synthesis
+  with `[S#]` citations, disagreements and a verbatim-paste gate →
+  evidence table + computed confidence → artifact + saved research
+  library with rerun/watch (scheduled), export (report + evidence
+  JSON), share packet, follow-ups→tasks and calendar review.
 - **Voice + call**: voice notes transcribed by Groq Whisper, spoken
   replies, hands-free call loop.
 - **Telegram per user**: connect your own BotFather bot in
@@ -55,6 +66,16 @@ Sprite may take a few seconds to wake — the page says so honestly.
 - **Settings that are real**: country/state/city, timezone, language
   (with IP detection), currency, theme (light aurora default),
   notifications/Web Push, background sync, export/import your data.
+- **Toolkit** (`#/toolkit`, `docs/GEMINI-TOOLKIT.md`): DESIGN.md design
+  system with WCAG lint + token diff, agent UI as validated data
+  (A2UI shapes, never code), span-grounded extraction, elephant-
+  goldfish plan review with an approval gate, skills that load on
+  demand, A2A agent card (`/.well-known/agent-card.json`) + JSON-RPC
+  tasks, ADK-style workflow graphs, discovery-driven API catalogs,
+  DevTools-style browser snapshot/network/audit/wait_for/fill_form,
+  offline tiers and on-device vision. Try: `design system` ·
+  `extract: pay $9 to ada@example.com` · `plan check: build, verify,
+  ship with rollback` · `build ui: tasks` · `skills`
 
 Try: `brief me` · `what do you know about me?` · `my repos` ·
 `weather in your city` · `news` · `/game` · `generate image of a

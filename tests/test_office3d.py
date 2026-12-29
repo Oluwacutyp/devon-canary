@@ -1,39 +1,37 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.environ.setdefault("DEVON_HOME", tempfile.mkdtemp())
+os.environ.setdefault("DEVON_HOME", os.path.join(tempfile.mkdtemp(), "home.json"))
 import app
 
-class Office3D(unittest.TestCase):
-    def test_office_page_and_nav(self):
+# #/office is kept as a route alias; the page itself is Devon Home:
+# ONE Devon avatar in her home, no team desks (owner 2026-12-28).
+class OfficeAliasHome(unittest.TestCase):
+    def test_home_page_and_nav(self):
         self.assertIn('id="page-office"', app.HTML)
         self.assertIn('data-page="office"', app.HTML)
         self.assertIn("office:1", app.HTML)
-        self.assertIn("office:\"3D office\"", app.HTML)
-    def test_desks_all_agents(self):
-        for name in ("Vrede", "Anu", "Merlin", "striker", "Devon"):
-            self.assertIn(name, app.HTML)
-        self.assertIn("OFFICE_DESKS", app.HTML)
+        self.assertIn("home:1", app.HTML)
+        self.assertIn('office:"Devon Home"', app.HTML)
+    def test_single_avatar_rooms_not_team(self):
+        seg = app.HTML[app.HTML.index("// --- Devon Home"):]
+        seg = seg[:seg.index("/* reactive-v1")]
+        for name in ("Vrede", "Anu", "Merlin", "striker", "OFFICE_DESKS"):
+            self.assertNotIn(name, seg)
+        self.assertIn("HOME_ROOMS", seg)
+        self.assertIn("homeAvatar", seg)
     def test_webgl_walk_and_fallback(self):
-        for token in ("getContext(\"webgl\"", "office-joy", "KeyW", "office2d",
+        for token in ('getContext("webgl"', "office-joy", "KeyW", "home2d",
                       "WebGL unavailable", "requestAnimationFrame"):
             self.assertIn(token, app.HTML)
     def test_live_status_and_click(self):
-        for token in ("officeStatus", "/api/health?lite=1", "lastState",
-                      "officePick", "showPage(d.page)"):
+        for token in ("homePoll", "/api/home", "homeState",
+                      "homePick", "showPage(r.page)"):
             self.assertIn(token, app.HTML)
     def test_no_black_and_health_marker(self):
-        self.assertIn("office3d", app.office_status())
+        self.assertIn("devon-home3d", app.office_status())
         seg = app.HTML[app.HTML.index('id="page-office"'):app.HTML.index('id="page-office"')+2000]
         self.assertNotIn("#000", seg)
         self.assertNotIn("background:black", seg)
-
-    def test_v2_lighting_shadows_glass(self):
-        for tok in ("office3d-v2","attribute vec3 n","officeShadow","officeGlass","uniform float alpha","specular","fog"):
-            self.assertIn(tok, app.HTML)
-        self.assertIn("office3d-v2", app.office_status())
-    def test_v2_avatar_props_animation(self):
-        for tok in ("officeAvatar","typing","officePlant","pendant","keyboard","mug","bookshelf","wallArt","citySky"):
-            self.assertIn(tok, app.HTML)
 
 if __name__ == "__main__":
     unittest.main()
