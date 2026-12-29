@@ -1192,23 +1192,33 @@ def groq_chat(me, msg, max_tokens=800):
                      ms=(time.time() - _t0) * 1000)
         return byok_reply
     if not gw: raise RuntimeError("groq connector not connected")
-    payload = {"model": BRAIN_MODEL, "max_tokens": max_tokens,
-               "reasoning_effort": _effort, "messages": messages}
-    req = urllib.request.Request(
-        gw + "/openai/v1/chat/completions",
-        data=json.dumps(payload).encode(), method="POST",
-        headers={"Content-Type": "application/json",
-                 "User-Agent": "devon-groq/1.0"})  # no auth: gateway attaches it
-    def _once():
-        with urllib.request.urlopen(req, timeout=45) as r:
-            return json.loads(r.read().decode())
-    for attempt in range(2):
+    # Groq free-tier TPM: a big prompt + max_tokens=4200 (research
+    # synthesis) 413/429s deterministically while the same prompt at
+    # 2000 succeeds (live-proven 2026-12-28). Ladder down max_tokens
+    # with a TPM-window sleep instead of failing the whole job.
+    _ladder = [max_tokens]
+    while _ladder[-1] > 1200:
+        _ladder.append(max(1200, _ladder[-1] // 2))
+    d = None
+    for _i, _mt in enumerate(_ladder):
+        payload = {"model": BRAIN_MODEL, "max_tokens": _mt,
+                   "reasoning_effort": _effort, "messages": messages}
+        req = urllib.request.Request(
+            gw + "/openai/v1/chat/completions",
+            data=json.dumps(payload).encode(), method="POST",
+            headers={"Content-Type": "application/json",
+                     "User-Agent": "devon-groq/1.0"})  # gateway attaches auth
+        def _once(req=req):
+            with urllib.request.urlopen(req, timeout=45) as r:
+                return json.loads(r.read().decode())
         try:
             d = _connector_call("groq", _once, retries=0)
+            max_tokens = _mt
             break
         except urllib.error.HTTPError as e:
-            if e.code != 429 or attempt: raise
-            _time.sleep(14)  # Groq free-tier TPM: one honest retry, then fallback names it
+            if e.code not in (413, 429) or _i == len(_ladder) - 1:
+                raise
+            _time.sleep(14)
     _msg = d["choices"][0]["message"]
     reply = (_msg.get("content") or "").strip()
     _usage = d.get("usage") or {}

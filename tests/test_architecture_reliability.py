@@ -3,6 +3,39 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DEVON_MOCK", "1")
 import app
 
+class GroqTpmLadder(unittest.TestCase):
+    def test_429_ladders_max_tokens_down(self):
+        # Live: research prompt at max_tokens=4200 413/429s on Groq
+        # free-tier TPM, same prompt at 2000 succeeds.
+        import urllib.error
+        seen = []
+        class Resp:
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+            def read(self):
+                return json.dumps({"choices": [{"message":
+                    {"content": "synthesized"}}]}).encode()
+        def fake_urlopen(req, timeout=0):
+            seen.append(json.loads(req.data.decode())["max_tokens"])
+            if len(seen) == 1:
+                raise urllib.error.HTTPError(req.full_url, 429,
+                                             "Too Many Requests", {}, None)
+            return Resp()
+        orig = (app.brain_gateway, app._byok_chat,
+                app.urllib.request.urlopen, app._time.sleep)
+        app.brain_gateway = lambda: "https://gw.invalid"
+        app._byok_chat = lambda *a, **k: None
+        app.urllib.request.urlopen = fake_urlopen
+        app._time.sleep = lambda s: None
+        try:
+            out = app.groq_chat(app._blank(), "research prompt",
+                                max_tokens=4200)
+        finally:
+            (app.brain_gateway, app._byok_chat,
+             app.urllib.request.urlopen, app._time.sleep) = orig
+        self.assertEqual(out, "synthesized")
+        self.assertEqual(seen, [4200, 2100])
+
 class ConnectorResilience(unittest.TestCase):
     def setUp(self):
         app._connector_reset()
