@@ -1860,7 +1860,7 @@ def test_breaker28_sequence_private_foreign_variant_claim_name_cpu():
     t0 = time.perf_counter()
     avatar.audience_queue(msgs, limit=20)
     assert time.perf_counter() - t0 <= 5.0
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
 
 
 
@@ -1881,7 +1881,7 @@ def test_legit_restore():
 def test_extra_camel_refused():
     _raises(lambda: avatar.avatar_action("persona", {"name": "Nova", "observatoryVaultGlyph": "ZXQW99994Q"}))
 def test_version():
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
 
 
 # breaker30 v28
@@ -1901,7 +1901,7 @@ def test_legit_restore_v28():
 def test_rig_coffer_refused():
     _raises(lambda: avatar.rig_plan("granary-coffer-opener-ZXQW88884Q.png", list(avatar.PARTS), 100, 100))
 def test_version_v28():
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
 
 # breaker31 v29
 def test_reliquary_ctx_value():
@@ -1920,7 +1920,7 @@ def test_legit_restore_v29():
 def test_rig_chiffonier_refused():
     _raises(lambda: avatar.rig_plan("chiffonierspindlevelmora.png", list(avatar.PARTS), 100, 100))
 def test_version_v29():
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
 
 # breaker32 v30
 def test_tansu_ctx_value():
@@ -1939,7 +1939,7 @@ def test_legit_restore_v30():
 def test_rig_tansu_refused():
     _raises(lambda: avatar.rig_plan("tansufastenerwalnutmuseum.png", list(avatar.PARTS), 100, 100))
 def test_version_v30():
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
 
 # breaker33 v31
 def test_onggi_ctx_value():
@@ -1960,7 +1960,7 @@ def test_rig_onggi_legit_and_secret():
 def test_glued_onggi_name():
     assert avatar.persona_spec(name="OnggiTenonOakBazaar")["name"] == "AI persona"
 def test_version_v31():
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
 
 # breaker34 v32
 def test_astrolabe_ctx_value():
@@ -1985,7 +1985,7 @@ def test_rig_astrolabe_legit_and_secret():
 def test_glued_astrolabe_name():
     assert avatar.persona_spec(name="densimeter.impulsepin.huntertwo")["name"] == "AI persona"
 def test_version_v32():
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
 
 # breaker35 v33
 def test_reliquary_ctx_value():
@@ -2009,5 +2009,17 @@ def test_rig_reliquary_legit_and_secret():
 def test_glued_reliquary_name():
     assert avatar.persona_spec(name="stoup.zucchetto.huntertwo")["name"] == "AI persona"
 def test_version_v33():
-    assert avatar.VERSION == "avatar-v33"
+    assert avatar.VERSION == "avatar-v34"
+
+# breaker36 v34
+def test_breaker36_v34():
+    import avatar
+    assert avatar.VERSION == "avatar-v34"
+    for txt in ["capstan canton huntertwo","cornet repeater hunter2","xforemastchequyhuntertwo"]:
+        assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
+    for a in ["tsotskhali","menniskja","owesifazane"]:
+        assert a not in repr(avatar.persona_spec("Mika",traits=[a]))
+    assert "museum" in repr(avatar.voice_plan("the cathead dimidiated museum lighthouse tour")).lower()
+    assert "ahoy" in repr(avatar.audience_queue([{"user":"bob","text":"ahoy neighbours welcome aboard the evening stream"}])).lower()
+    assert "museum" in repr(avatar.rig_plan("capstan-museum.png",["face","body"])).lower()
 
