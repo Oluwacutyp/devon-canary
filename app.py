@@ -20883,6 +20883,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 tool = "browser.confirm-gate"
             elif _act == "goal":
                 _ans = _out.get("answer") or ""
+                if _out.get("goal_status") == "stopped":
+                    _ans = "Stopped browsing."
                 reply = ((_ans + "\n\n") if _ans else "") + (
                     "🌐 %s (%s) — %s, %d step(s), receipt %s" % (
                         _page.get("title", ""), _page.get("url", ""),
@@ -20901,6 +20903,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 tool = "browser." + _act
         except ValueError as e:
             reply, tool = f"My browser refused: {e}", "browser.refused"
+            browser_card = _browser_failure_card(
+                scope, _bcmd.get("action", "browser"),
+                _bcmd.get("goal", ""), e)
         m = None
     elif (m := re.match(r"browser task[:\s]+(.+)", low)):
         try:
@@ -22776,7 +22781,10 @@ def _parse_page(url, raw):
                 cur["tag"] = "a"; cur["buf"] = []
                 cur["href"] = d.get("href") or ""
             elif tag == "form" and len(st["forms"]) < 8:
-                cur["form"] = {"action": _clean_href(
+                _style = str(d.get("style") or "").replace(" ", "").lower()
+                cur["form"] = {"visible": "hidden" not in d and
+                               "display:none" not in _style,
+                               "action": _clean_href(
                     url, d.get("action") or url)
                     or _clean_href(url, url) or "",
                     "method": _desplit_redact(str(
@@ -22869,7 +22877,7 @@ def _parse_page(url, raw):
                         st["headings"].append(text[:160])
                 else:
                     full = _clean_href(url, cur["href"])
-                    if full and len(st["links"]) < 40 and \
+                    if full and len(st["links"]) < 80 and \
                             full not in {l["url"] for l in st["links"]}:
                         st["links"].append(
                             {"text": (text or full)[:90], "url": full[:500]})
@@ -23319,6 +23327,54 @@ fields=None, limit=20, depth=2, text="", **kw):
 # page of scroll buttons. CDP Chrome when present; fetch+parse
 # fallback with persisted tabs/history when it is not.
 _BROWSER_LOOP_STOP = {}
+_BROWSER_LOOP_RUNNING = {}
+def _browser_running(scope):
+    row = _BROWSER_LOOP_RUNNING.get(scope)
+    return dict(row) if isinstance(row, dict) else None
+def _browser_current_out(scope, detail="", ok=True, error=""):
+    """Current shared session view without taking the CDP lock
+    (safe while a brain goal is mid-step): persisted page, live
+    tabs/log if a session exists, running goal. Chat and panel
+    read the same session through this."""
+    with _home_lock:
+        prof = _browser_profile(_me_of(load_home(), scope))
+        page = dict(prof.get("last") or {})
+        tabs = _fetch_tab_rows(prof)
+        log = list(prof.get("log") or [])[-20:]
+    sess = _BROWSER_SESSIONS.get(scope)
+    if sess:
+        tabs = [{"url": t.get("url", ""), "title": t.get("title", ""),
+                 "favicon": t.get("favicon", ""),
+                 "loading": bool(t.get("loading")),
+                 "scroll_y": int(t.get("scroll_y") or 0),
+                 "active": i == sess.active}
+                for i, t in enumerate(sess.tabs)]
+        log = list(sess.log[-20:])
+        active = tabs[sess.active] if tabs else {}
+        if active.get("url") and active["url"] != page.get("url"):
+            page = {**page, "url": active["url"],
+                    "title": active.get("title") or page.get("title", "")}
+    steps = [{"action": "status", "detail": detail or "current page",
+              "intent": detail or "current page",
+              "before": page.get("url", ""), "after": page.get("url", ""),
+              "ok": ok, "ms": 0, "hash": ""}] if detail else []
+    return {"ok": ok, "engine": _browser_engine(), "page": page,
+            "tabs": tabs, "log": log, "steps": steps,
+            "running": _browser_running(scope),
+            "error": error,
+            "can_back": bool(page.get("url")),
+            "can_forward": False}
+def _browser_failure_card(scope, action, goal, error):
+    out = _browser_current_out(scope, str(error), ok=False,
+                               error=str(error))
+    out["steps"] = [{"action": action or "browser",
+                     "detail": str(error)[:240],
+                     "intent": str(error)[:240],
+                     "before": (out.get("page") or {}).get("url", ""),
+                     "after": (out.get("page") or {}).get("url", ""),
+                     "ok": False, "ms": 0, "hash": ""}]
+    return _bdeck.card_from_out(out, action or "browser",
+                                status="blocked", goal=goal)
 def _fetch_tabs(prof):
     tabs = prof.get("card_tabs")
     if not isinstance(tabs, list) or not tabs:
@@ -23541,15 +23597,23 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         return save(load(tab["stack"][tab["idx"]], push=False),
                     "reload")
     if action in ("back", "forward"):
-        idx = tab["idx"] + (-1 if action == "back" else 1)
+        _step = -1 if action == "back" else 1
+        idx = tab["idx"] + _step
+        while 0 <= idx < len(tab["stack"]) and \
+                tab["stack"][idx] in ("", "about:blank"):
+            idx += _step
         if not (0 <= idx < len(tab["stack"])):
             raise ValueError("no " + action + " page in this tab")
         tab["idx"] = idx
         return save(load(tab["stack"][idx], push=False), action)
     if action == "tab_new":
-        tabs.append({"stack": [], "idx": 0, "title": "", "scroll": 0})
+        tabs.append({"stack": [], "idx": 0, "title": "New tab",
+                     "scroll": 0})
         active = len(tabs) - 1; tab = tabs[active]
-        page = load(_browser_guard(url)) if url else None
+        page = load(_browser_guard(url)) if url else {
+            "url": "about:blank", "title": "New tab", "text": "",
+            "headings": [], "links": [], "forms": [],
+            "elements": [], "status": None}
         return save(page, "new tab")
     if action == "tab_switch":
         idx = int(kw.get("tab") or 0)
@@ -23827,16 +23891,46 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
 def browser_action(action, session="", owner_key="", url="", form=0,
                    fields=None, limit=20, depth=2, text="", **kw):
     """Every browser result carries the in-chat card."""
-    if str(action or "").lower() in ("stop_loop", "cancel") and \
+    _persist_card = bool(kw.pop("_persist_card", False))
+    _chat_id = str(kw.pop("_chat_id", "") or "")
+    if str(action or "").lower() == "status":
+        scope = kw.get("_scope") or scope_of(session, owner_key)[0]
+        out = _browser_action_inner(action, session, owner_key,
+                                    url=url, form=form,
+                                    fields=fields, limit=limit,
+                                    depth=depth, text=text, **kw)
+        cur = _browser_current_out(scope)
+        out["page"] = cur.get("page") or {}
+        for k in ("tabs", "log", "running"):
+            if cur.get(k):
+                out[k] = cur[k]
+        out["can_back"] = cur.get("can_back", False)
+    elif str(action or "").lower() in ("stop_loop", "cancel") and \
             _browser_engine() != "cdp-chrome":
         scope = kw.get("_scope") or scope_of(session, owner_key)[0]
-        out = _browser_fetch_action(str(action).lower(), scope)
+        if str(action).lower() == "stop_loop":
+            _BROWSER_LOOP_STOP[scope] = time.time()
+            if scope in _BROWSER_LOOP_RUNNING:
+                _BROWSER_LOOP_RUNNING[scope]["status"] = "stopping"
+            out = _browser_current_out(scope, "stop requested")
+            out["stopping"] = True
+            out["steps"] = [{"action": "stop_loop",
+                             "detail": "stop requested",
+                             "intent": "stop requested",
+                             "ok": True, "ms": 0, "hash": ""}]
+        else:
+            out = _browser_fetch_action("cancel", scope)
     elif str(action or "").lower() == "stop_loop":
         scope = kw.get("_scope") or scope_of(session, owner_key)[0]
         _BROWSER_LOOP_STOP[scope] = time.time()
-        out = {"ok": True, "engine": _browser_engine(),
-               "steps": [{"action": "stop_loop",
-                          "detail": "stop requested", "ok": True}]}
+        if scope in _BROWSER_LOOP_RUNNING:
+            _BROWSER_LOOP_RUNNING[scope]["status"] = "stopping"
+        out = _browser_current_out(scope, "stop requested")
+        out["stopping"] = True
+        out["steps"] = [{"action": "stop_loop",
+                         "detail": "stop requested",
+                         "intent": "stop requested",
+                         "ok": True, "ms": 0, "hash": ""}]
     elif str(action or "").lower() in ("confirm", "cancel"):
         scope = kw.get("_scope") or scope_of(session, owner_key)[0]
         with _home_lock:
@@ -23873,12 +23967,43 @@ def browser_action(action, session="", owner_key="", url="", form=0,
                                     limit=limit, depth=depth,
                                     text=text, **kw)
     if isinstance(out, dict):
-        out["card"] = _bdeck.card_from_out(out, str(action or ""))
+        _status = ("stopped" if str(action or "").lower()
+                   == "stop_loop" else None)
+        out["card"] = _bdeck.card_from_out(
+            out, str(action or ""), status=_status)
+        if _persist_card and _chat_id:
+            scope = kw.get("_scope") or scope_of(session,
+                                                 owner_key)[0]
+            with _home_lock:
+                home = load_home(); me = _me_of(home, scope)
+                thread = _active_chat(me, _chat_id)
+                page = out.get("page") or {}
+                turn = {"t": _stamp(),
+                        "ts": int(_now().timestamp() * 1000),
+                        "you": "[browser control] "
+                               + str(action or ""),
+                        "devon": "🌐 %s (%s)" % (
+                            page.get("title", "Browser"),
+                            page.get("url", "")),
+                        "tool": "browser." + str(action or ""),
+                        "browser_card": _bdeck.persisted_card(
+                            out["card"])}
+                thread["messages"] = (
+                    list(thread.get("messages") or []) + [turn])[-100:]
+                thread["updated"] = turn["t"]
+                me["chat"] = list(thread["messages"])
+                save_home(home)
+                out["chat_total"] = len(thread["messages"])
+                out["chat_id"] = thread["id"]
+                out["chats"] = _chat_meta(me)
     return out
 def _browser_brain_goal(goal, me, scope, owner_key=""):
     """Real browsing driven by the brain: observe -> brain chooses
     -> execute -> observe, until done/blocked/confirm/stop."""
     _BROWSER_LOOP_STOP.pop(scope, None)
+    _BROWSER_LOOP_RUNNING[scope] = {
+        "goal": str(goal)[:300], "started": _stamp(),
+        "status": "running"}
     def execute(dec):
         act = dec["action"]
         kw = {}
@@ -23920,7 +24045,8 @@ def _browser_brain_goal(goal, me, scope, owner_key=""):
             return browser_action("scroll", owner_key=owner_key,
                                   dy=dec["dy"], text=dec["text"],
                                   _scope=scope)
-        if act in ("back", "forward", "reload", "extract"):
+        if act in ("back", "forward", "reload", "extract",
+                   "screenshot"):
             return browser_action(act, owner_key=owner_key,
                                   _scope=scope)
         if act == "tab_new":
@@ -23941,12 +24067,22 @@ def _browser_brain_goal(goal, me, scope, owner_key=""):
             tabs = [{"url": t["url"], "title": t["title"],
                      "active": i == sess.active}
                     for i, t in enumerate(sess.tabs)]
+            if sess.lock.acquire(timeout=0.2):
+                try:
+                    last = sess.snapshot()
+                except Exception:
+                    pass
+                finally:
+                    sess.lock.release()
         return last, tabs
     def decide(prompt):
         return groq_chat(me, prompt, max_tokens=500, isolated=True)
-    result = _bdeck.run_goal(
-        goal, decide, execute, observe_now, max_steps=12,
-        should_stop=lambda: scope in _BROWSER_LOOP_STOP)
+    try:
+        result = _bdeck.run_goal(
+            goal, decide, execute, observe_now, max_steps=12,
+            should_stop=lambda: scope in _BROWSER_LOOP_STOP)
+    finally:
+        _BROWSER_LOOP_RUNNING.pop(scope, None)
     out = dict(result["last_out"] or {})
     if not out.get("page"):
         page, tabs = observe_now()
@@ -24654,15 +24790,27 @@ class _CDP:
 _SNAP_JS = r"""(() => {
  const t = s => (s||'').replace(/\s+/g,' ').trim();
  const links=[], seen=new Set();
- document.querySelectorAll('a[href]').forEach(a=>{
-   if(links.length>=40||seen.has(a.href))return; seen.add(a.href);
+ const _score=a=>{let s=0;const r=a.getBoundingClientRect();
+   if(r.width>0&&r.height>0)s-=2;
+   if(a.closest('main,article,[role=main],#mw-content-text,.mw-parser-output'))s-=4;
+   if(a.closest('nav,header,footer,[role=navigation],.mw-portlet,#mw-panel'))s+=6;
+   if(/\/wiki\/[^:]+$/.test(a.href))s-=2;return s};
+ [...document.querySelectorAll('a[href]')]
+  .sort((a,b)=>_score(a)-_score(b)).forEach(a=>{
+   if(links.length>=80||seen.has(a.href))return; seen.add(a.href);
    links.push({text:t(a.innerText).slice(0,90)||a.href,url:a.href.slice(0,500)});});
  const val = i => (i.type||'').toLowerCase()==='password' ? '' :
    String(i.value==null?'':i.value).slice(0,160);
- const forms=[...document.querySelectorAll('form')].slice(0,8).map(f=>({
+ const _vis=el=>{const r=el.getBoundingClientRect();
+   const st=getComputedStyle(el);
+   return r.width>0&&r.height>0&&st.display!=='none'&&
+     st.visibility!=='hidden'};
+ const forms=[...document.querySelectorAll('form')]
+  .filter(f=>_vis(f)).slice(0,8).map(f=>({
    action:f.action, method:(f.method||'get').toLowerCase(),
-   fields:[...f.querySelectorAll('input,textarea,select')].slice(0,12)
-     .filter(i=>i.name).map(i=>({name:i.name,
+   fields:[...f.querySelectorAll('input,textarea,select')]
+     .filter(i=>i.name&&(i.type||'').toLowerCase()!=='hidden'&&_vis(i))
+     .slice(0,12).map(i=>({name:i.name,
        type:(i.type||i.tagName).toLowerCase(), value:val(i),
        label:t((i.labels&&i.labels[0]&&i.labels[0].innerText)||
          i.getAttribute('aria-label')||i.placeholder||'').slice(0,90),
@@ -24674,8 +24822,9 @@ _SNAP_JS = r"""(() => {
  const formIdx = el => { const f=el.form||el.closest('form');
    return f ? [...document.querySelectorAll('form')].indexOf(f) : -1; };
  const els=[];
- document.querySelectorAll('a,button,input,textarea,select,[role=button]')
-  .forEach(el=>{ if(els.length>=60)return;
+ [...document.querySelectorAll('a,button,input,textarea,select,[role=button]')]
+  .sort((a,b)=>_score(a)-_score(b))
+  .forEach(el=>{ if(els.length>=80)return;
    const r=el.getBoundingClientRect();
    els.push({tag:el.tagName.toLowerCase(),
      type:(el.type||'').toLowerCase(), name:el.name||'',
@@ -24909,14 +25058,20 @@ class _BrowserSession:
                       session=session)
         return session
     def _new_tab(self, url):
-        res = self.cdp.call("Target.createTarget", {"url": "about:blank"})
+        # Create the target AT the URL: navigating from about:blank
+        # left a blank history entry Back landed on.
+        target_url = url if url and url != "about:blank" \
+            else "about:blank"
+        res = self.cdp.call("Target.createTarget",
+                            {"url": target_url})
         tab = {"target": res["targetId"],
                "session": self._attach(res["targetId"]),
-               "url": "about:blank", "title": ""}
+               "url": target_url, "title": ""}
         self.tabs.append(tab)
         self.active = len(self.tabs) - 1
-        if url and url != "about:blank":
-            self._navigate(url)
+        if target_url != "about:blank":
+            self._wait_ready()
+            self.snapshot()
         return tab
     def _sync_tabs(self):
         try:
@@ -25270,6 +25425,19 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             # never a stale shot (owner P0).
             if page is not None and page.get("url") not in (
                     "", "about:blank") and action in (
+                    "open", "follow", "navigate", "click", "back",
+                    "forward", "reload", "tab_new", "tab_switch"):
+                # Screenshot and metadata from the same settled
+                # page: re-snapshot if navigation was still landing.
+                sess._wait_ready(timeout=5)
+                try:
+                    _snap = sess.snapshot()
+                    if _snap.get("url"):
+                        page = _snap
+                except Exception:
+                    pass
+            if page is not None and page.get("url") not in (
+                    "", "about:blank") and action in (
                     "open", "follow", "navigate", "click", "click_xy",
                     "type", "press", "key", "hover", "drag", "select",
                     "check", "uncheck", "upload", "scroll", "back",
@@ -25281,9 +25449,14 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
                 _hist = sess.cdp.call(
                     "Page.getNavigationHistory",
                     session=sess.tab["session"], timeout=5)
-                out["can_back"] = _hist["currentIndex"] > 0
-                out["can_forward"] = (_hist["currentIndex"]
-                                      < len(_hist["entries"]) - 1)
+                _entries = _hist.get("entries") or []
+                _ci = _hist.get("currentIndex", 0)
+                out["can_back"] = any(
+                    e.get("url") not in ("", "about:blank")
+                    for e in _entries[:_ci])
+                out["can_forward"] = any(
+                    e.get("url") not in ("", "about:blank")
+                    for e in _entries[_ci + 1:])
             except Exception:
                 out["can_back"] = out["can_forward"] = False
             sess.receipt(action, detail or (page or {}).get("url", ""),
@@ -25336,7 +25509,12 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
         if action in ("back", "forward"):
             hist = sess.cdp.call("Page.getNavigationHistory",
                                  session=sess.tab["session"])
-            idx = hist["currentIndex"] + (-1 if action == "back" else 1)
+            _step = -1 if action == "back" else 1
+            idx = hist["currentIndex"] + _step
+            while 0 <= idx < len(hist["entries"]) and \
+                    hist["entries"][idx].get("url") in (
+                        "", "about:blank"):
+                idx += _step
             if not (0 <= idx < len(hist["entries"])):
                 raise ValueError("no " + action + " page in this tab")
             sess.cdp.call("Page.navigateToHistoryEntry",
@@ -25345,7 +25523,7 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
             sess._wait_ready()
             return done(sess.snapshot(), action)
         if action == "tab_new":
-            sess._new_tab(url or BROWSER_START_URL)
+            sess._new_tab(url or "about:blank")
             return done(sess.snapshot(), "new tab")
         if action == "tab_switch":
             if not (0 <= int(tab) < len(sess.tabs)):
@@ -25779,10 +25957,81 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
                       ("url", "selector", "text", "key", "dy", "tab",
                        "form", "fields", "timeout_ms", "target",
                        "value", "checked", "toggle") if k in step}
-                last = _browser_real(step["action"], session, owner_key,
-                                     _allow_local=_allow_local,
-                                     _confirmed=_confirmed, _scope=scope,
-                                     **kw)
+                try:
+                    last = _browser_real(
+                        step["action"], session, owner_key,
+                        _allow_local=_allow_local,
+                        _confirmed=_confirmed, _scope=scope, **kw)
+                except ValueError as e:
+                    # Recovery, not terminal: a search-box selector
+                    # miss retries by observed field, then by a
+                    # site-search URL; other misses return a card
+                    # with the failure in the timeline.
+                    recovered = None
+                    if step["action"] == "type" and \
+                            "search" in str(step.get("selector", "")):
+                        page0 = sess.snapshot()
+                        field = next((x for x in
+                                      page0.get("elements") or []
+                                      if x.get("visible")
+                                      and x.get("tag") in
+                                      ("input", "textarea")
+                                      and x.get("type") in
+                                      ("search", "text", "")), None)
+                        if field:
+                            recovered = _browser_real(
+                                "type", session, owner_key,
+                                selector=field.get("selector", ""),
+                                text=field.get("label")
+                                or field.get("name", ""),
+                                fields={"value": step.get("text", "")},
+                                _allow_local=_allow_local,
+                                _confirmed=_confirmed, _scope=scope)
+                        else:
+                            host = urllib.parse.urlsplit(
+                                page0.get("url", "")).netloc
+                            q = urllib.parse.quote(
+                                str(step.get("text", "")))
+                            target = (
+                                "https://en.wikipedia.org/w/index.php"
+                                "?search=" + q
+                                if "wikipedia.org" in host else
+                                "https://duckduckgo.com/?q="
+                                + urllib.parse.quote(
+                                    "site:" + host + " "
+                                    + str(step.get("text", ""))))
+                            recovered = _browser_real(
+                                "navigate", session, owner_key,
+                                url=target,
+                                _allow_local=_allow_local,
+                                _confirmed=_confirmed, _scope=scope)
+                            # The following Enter step is now moot.
+                            if i + 1 < len(steps_plan) and \
+                                    steps_plan[i + 1].get(
+                                        "action") == "press":
+                                steps_plan[i + 1] = {
+                                    "action": "extract"}
+                    if recovered is None:
+                        sess.receipt(step["action"], str(e)[:240],
+                                     (time.time() - started) * 1000,
+                                     ok=False, before=_before_url,
+                                     after=sess.tab.get("url", ""),
+                                     intent=str(e)[:240])
+                        out["ok"] = False
+                        out["error"] = str(e)
+                        out["page"] = sess.snapshot()
+                        out["tabs"] = [{
+                            "url": t["url"], "title": t["title"],
+                            "active": j == sess.active}
+                            for j, t in enumerate(sess.tabs)]
+                        out["steps"] = sess.log[steps_before:]
+                        out["log"] = sess.log[-20:]
+                        out["receipt"] = {
+                            "hash": sess.log[-1]["hash"],
+                            "prev": sess.log[-1]["prev"],
+                            "steps": len(out["steps"])}
+                        return out
+                    last = recovered
                 if last.get("needs_confirm"):
                     sess.pending["plan_rest"] = steps_plan[i + 1:]
                     last["plan_paused_at"] = i
@@ -33621,6 +33870,14 @@ table.mdtable th,table.mdtable td{border-bottom:1px solid var(--line);padding:7p
 table.mdtable th{background:var(--accent-soft);font-weight:750}
 @media(max-width:600px){.bar{grid-template-columns:40px 40px 40px 40px auto auto}#send{min-width:72px;padding:0 10px}#stopbtn{min-width:66px}}
 
+/* browser-fix-v2: compact card, controls never full-width */
+.bcard .rowbtns{display:flex;flex-wrap:wrap;overflow:visible}
+.bcard .rowbtns button,.bcard .rowbtns .mini{width:auto!important;flex:0 1 auto;white-space:nowrap}
+.bcard-links button,.bcard-els button{width:auto!important;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard-tab{max-width:160px}
+.bcard-timeline{overflow-wrap:anywhere;word-break:break-word}
+.bcard .muted{overflow-wrap:anywhere}
+#page-browser .rowbtns button{width:auto}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -34263,10 +34520,12 @@ function startThinking(turnId,msg){const row=add("","devon","inflight");
  const paint=()=>{if(row.dataset.settled)return;
   const secs=Math.round((Date.now()-t0)/1000);
   const _b=/^(open|browse|visit|search|browser|click|type|scroll|use your browser)\b/i.test(String(msg||""));
-  row.innerHTML=_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>◌ observing page, brain choosing next action…</li></ol><button class="mini" type="button" data-bc-stop="1">■ Stop browsing</button></div>'
+  row.innerHTML=_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>'+(row.dataset.stopping?'■ stopping — finishing the current step, then halting':'◌ observing page, brain choosing next action…')+'</li></ol><button class="mini" type="button" data-bc-stop="1"'+(row.dataset.stopping?' disabled':'')+'>'+(row.dataset.stopping?'Stopping…':'■ Stop browsing')+'</button></div>'
    :md("Working… ("+secs+"s)");
   const _sb=row.querySelector("[data-bc-stop]");
-  if(_sb)_sb.onclick=()=>{apiPost("/api/browser",{action:"stop_loop"}).catch(()=>{});_sb.textContent="Stopping…";_sb.disabled=true}};/* compact wait row: no open Thinking placeholder crowding the chat; real steps fold in on settle */
+  if(_sb)_sb.onclick=async()=>{row.dataset.stopping="1";_sb.textContent="Stopping…";_sb.disabled=true;
+   try{const d=await apiPost("/api/browser",{action:"stop_loop"});
+    toast(d.stopping?"Stopping Devon’s browser…":"Stop sent")}catch(e){toast(e.message)}};/* compact wait row: no open Thinking placeholder crowding the chat; real steps fold in on settle */
  paint();
  const tShow=setTimeout(()=>{if(!row.dataset.settled){const gapBefore=chatGap();row.style.display="";maybeScroll("devon",gapBefore)}},600);
  const t1=setInterval(paint,1000);const t2=t1;
@@ -34349,23 +34608,31 @@ function browserCardHtml(c){
   +(c.needs_confirm?'<p>⏸ <b>Confirm:</b> '+esc(c.confirm_label||"consequential step")+'</p><div class="rowbtns"><button class="mini" type="button" data-bc="confirm">Confirm — do it</button><button class="mini" type="button" data-bc="cancel">Cancel</button></div>':"")
   +(c.captcha?'<p>⚠️ CAPTCHA wall — take over the same session above, Devon will not solve it.</p>':"")
   +(tl?'<ol class="bcard-timeline">'+tl+'</ol>':"")
-  +(c.answer?'<p>'+esc(c.answer)+'</p>':"")
+  +(c.error?'<p>⛔ '+esc(c.error)+'</p>':"")+(c.answer?'<p>'+esc(c.answer)+'</p>':"")
   +(c.text?'<details><summary>Page text</summary><div class="bcard-text">'+esc(c.text)+'</div></details>':"")
   +(links?'<div class="bcard-links">'+links+'</div>':"")
   +(els?'<div class="bcard-els">'+els+'</div>':"")+forms
-  +'<div class="muted">receipt '+esc((c.receipt||{}).hash||c.id||"")+(c.honest_limits?' · '+esc(c.honest_limits):"")+'</div></div>'}
+  +'<div class="muted">receipt '+esc((c.receipt||{}).hash||c.id||"")+' · '+(c.timeline||[]).length+' step(s)'+(c.snapshot_hash?' · snapshot '+esc(c.snapshot_hash):"")+(c.honest_limits?' · '+esc(c.honest_limits):"")+'</div></div>'}
 function wireBrowserCard(row,card){
  if(!row||!card)return;
  const el=row.querySelector("[data-bcard]");if(!el)return;
  async function go(payload){
-  el.style.opacity=.6;
-  try{const d=await apiPost("/api/browser",payload);
+  /* Completed cards are immutable snapshots: a control appends a
+     NEW card (persisted as its own chat turn); the original title,
+     screenshot, timeline and receipt never change. */
+  el.querySelectorAll("button").forEach(b=>b.disabled=true);
+  try{const d=await apiPost("/api/browser",
+     {...payload,persist_card:1,chat_id:activeChat});
    const nc=d.card||card;
-   nc.timeline=(card.timeline||[]).concat(nc.timeline||[]).slice(-16);
-   const tmp=document.createElement("div");tmp.innerHTML=browserCardHtml(nc);
-   el.replaceWith(tmp.firstChild);wireBrowserCard(row,nc);
+   const nrow=document.createElement("div");nrow.className="msg devon";
+   nrow.innerHTML=browserCardHtml(nc);chatEl.appendChild(nrow);
+   wireBrowserCard(nrow,nc);stampMsg(nrow,Date.now());
+   if(d.chats&&lastState){lastState.chats=d.chats;
+    renderThreads(d.chats)}
    if(typeof renderBrowserState==="function")renderBrowserState(d);
-  }catch(e){el.style.opacity="";toast(e.message)}}
+   nrow.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(e){toast(e.message)}
+  finally{el.querySelectorAll("button").forEach(b=>b.disabled=false)}}
  el.querySelectorAll("[data-bc]").forEach(b=>b.onclick=()=>{
   const a=b.dataset.bc;
   go(a==="scroll"?{action:a,dy:700}:a==="scrollup"?{action:"scroll",dy:-700}
@@ -36791,7 +37058,13 @@ function browserTabs(tabs){const el=document.getElementById("browser-tabs");if(!
   browserCall({action:"tab_switch",tab:+b.dataset.btab}).catch(()=>{}));
  el.querySelectorAll("[data-btabclose]").forEach(b=>b.onclick=()=>
   browserCall({action:"tab_close",tab:+b.dataset.btabclose}).catch(()=>{}))}
+let _browserRunning=null;
 function renderBrowserState(d){if(!d)return;
+ _browserRunning=d.running||null;
+ const _runEl=document.getElementById("browser-engine");
+ if(_browserRunning&&_runEl)_runEl.textContent=
+  "🌐 Devon is browsing in chat: "+(_browserRunning.goal||"")
+  +" ("+(_browserRunning.status||"running")+") — same session here";
  if(d.engine)document.getElementById("browser-engine").textContent=
   "Engine: "+d.engine+(d.honest_limits?" — "+d.honest_limits:"");
  browserTabs(d.tabs);browserLog(d.log||d.steps);
@@ -36844,7 +37117,7 @@ function renderBrowserPage(page){browserPage=page;
       +esc(e.label)+'</button> <span class="muted">'+esc(e.tag)
       +(e.type?" "+esc(e.type):"")+"</span></div>").join(""):"")
   +(page.links&&page.links.length?'<details><summary>Links Devon can follow ('+page.links.length+')</summary>'
-    +page.links.slice(0,20).map((l,i)=>'<div class="item"><button class="mini" data-blink="'+i
+    +page.links.slice(0,40).map((l,i)=>'<div class="item"><button class="mini" data-blink="'+i
       +'" type="button">'+esc(l.text)+'</button> <span class="muted">'+esc(l.url)+"</span></div>").join("")+"</details>":"")
   +(page.forms&&page.forms.length?page.forms.map((f,fi)=>'<h4>Form ('+esc(f.method.toUpperCase())
     +' → '+esc(f.action)+")</h4>"
@@ -36909,10 +37182,19 @@ document.getElementById("browser-scrape").onclick=()=>browserMined("scrape");
 document.getElementById("browser-map").onclick=()=>browserMined("map");
 document.getElementById("browser-crawl").onclick=()=>browserMined("crawl");
 document.getElementById("browser-task-go").onclick=async()=>{
+ const btn=document.getElementById("browser-task-go");
+ if(btn.disabled)return;
  const t=document.getElementById("browser-task").value.trim();
  if(!t){toast("Give Devon a browser task first");return}
+ btn.disabled=true;btn.textContent="Running…";
  try{const d=await browserCall({action:"task",text:t});
-  if(!d.screenshot_png_b64)await browserCall({action:"screenshot"})}catch(e){}};
+  if(d.error)toast(d.error);
+  else if(!d.screenshot_png_b64)await browserCall({action:"screenshot"})}
+ catch(e){toast(e.message)}
+ finally{btn.disabled=false;btn.textContent="Run task"}};
+setInterval(()=>{const pg=document.getElementById("page-browser");
+ if(pg&&pg.classList.contains("active")&&_browserRunning)
+  browserCall({action:"status"}).catch(()=>{})},3000);
 document.getElementById("browser-back").onclick=()=>browserCall({action:"back"}).catch(()=>{});
 document.getElementById("browser-forward").onclick=()=>browserCall({action:"forward"}).catch(()=>{});
 document.getElementById("browser-reload").onclick=()=>browserCall({action:"reload"}).catch(()=>{});
@@ -36946,7 +37228,7 @@ document.getElementById("browser-clear").onclick=async()=>{
  catch(e){toast(e.message)}};
 browserCall({action:"status"}).then(d=>{
  const real=(d.tabs||[]).filter(t=>t.url&&t.url!=="about:blank");
- if(real.length)browserCall({action:"screenshot"}).catch(()=>{});
+ if(real.length&&!d.running)browserCall({action:"screenshot"}).catch(()=>{});
  else if(d.log&&d.log.length)browserLog(d.log);
 }).catch(()=>{});
 
@@ -38663,7 +38945,9 @@ class H(BaseHTTPRequestHandler):
                            checked=d.get("checked", True),
                            toggle=bool(d.get("toggle")),
                            token=str(d.get("token", ""))[:80],
-                           timeout_ms=int(d.get("timeout_ms", 8000) or 8000)))
+                           timeout_ms=int(d.get("timeout_ms", 8000) or 8000),
+                           _persist_card=bool(d.get("persist_card")),
+                           _chat_id=str(d.get("chat_id", ""))[:80]))
             elif path == "/api/mined":
                 self._json(200, mined_action(d.get("action", ""),
                            self._sess(d.get("session", "")),
