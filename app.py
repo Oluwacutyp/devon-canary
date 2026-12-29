@@ -2009,7 +2009,7 @@ def byok_action(action, session="", owner_key="", provider="", api_key="",
             return _state_of(me, scope, is_owner, username)
     if action == "test":
         with _home_lock:
-            home = load_home(); me = copy.deepcopy(_me_of(home, scope))
+            home = load_home(); me = _me_of(home, scope)  # snapshot home discarded; no copy needed
         if prov not in (me.get("byok") or {}): raise ValueError("no key there for " + prov)
         try:
             reply = _byok_call(me, prov,
@@ -2233,7 +2233,31 @@ def _plainify(text, msg=""):
         t = re.sub(r"(?m)^#{1,6}\s*", "", t)
         t = t.replace("**", "").replace("`", "")
     return t or "Done — tap Thinking for the steps."
+def _plain_copy(o):
+    """Deep copy for JSON-shaped home state (dict/list/tuple/str/num/
+    bool/None). copy.deepcopy's memo+dispatch cost ~4.6x this on a
+    real home and runs twice per chat turn (base+me snapshots).
+    Non-plain leaves fall back to deepcopy, never shared."""
+    t = type(o)
+    if t is dict: return {k: _plain_copy(v) for k, v in o.items()}
+    if t is list: return [_plain_copy(v) for v in o]
+    if t is tuple: return tuple(_plain_copy(v) for v in o)
+    if t in (str, int, float, bool, type(None)): return o
+    return copy.deepcopy(o)
+_CLEAN_REPLY_CACHE = {}
 def clean_reply(text):
+    # Pure function of text; _state_of re-cleans the last 30 chat
+    # replies every turn, so the same strings recur constantly.
+    t = str(text or "")
+    if len(t) <= 8000:
+        hit = _CLEAN_REPLY_CACHE.get(t)
+        if hit is not None: return hit
+        out = _clean_reply_uncached(t)
+        if len(_CLEAN_REPLY_CACHE) >= 512: _CLEAN_REPLY_CACHE.clear()
+        _CLEAN_REPLY_CACHE[t] = out
+        return out
+    return _clean_reply_uncached(t)
+def _clean_reply_uncached(text):
     """Strip internals from anything shown to the user."""
     t = str(text or "")
     t = re.sub(r"(?is)<think>.*?</think>", "", t)
@@ -5120,15 +5144,38 @@ def _record_sunset(home_key=None):
                 return 0  # one failure domain is not a quorum
             if not _sunset_explicit_real() and not twin_ok: return 0
     return ok
+_HOME_PARSE_CACHE = [None, None]  # [stat key, pristine parsed dict]
 def load_home():
     # .bak lives beside the real target (save_home writes through
     # symlinks); link.bak kept for pre-web24 homes.
+    # Parse cache: load_home runs ~4x per chat turn (snapshot, merge,
+    # save_home's disk union, state telegram) re-parsing the whole
+    # home JSON each time. Keyed on inode+mtime+ctime+size of the
+    # primary file (save_home replaces via os.replace, so any write
+    # changes inode); callers get a plain copy, never the cached
+    # dict, so mutation isolation is unchanged. Sunset sidecar is
+    # still checked fresh on every load. .bak fallback uncached.
+    try:
+        _st = os.stat(HOME_FILE)
+        _key = (os.path.realpath(HOME_FILE), _st.st_ino, _st.st_mtime_ns,
+                _st.st_ctime_ns, _st.st_size)
+    except OSError:
+        _key = None
+    if _key is not None and _HOME_PARSE_CACHE[0] == _key:
+        d = _plain_copy(_HOME_PARSE_CACHE[1])
+        if _sunset_sidecar(d.get("home_key")):
+            d["legacy_sig_sunset"] = 1
+        return d
     for path in dict.fromkeys(
             (HOME_FILE, os.path.realpath(HOME_FILE) + ".bak",
              HOME_FILE + ".bak")):
         try:
             with open(path, encoding="utf-8") as f: d = json.loads(f.read())
             if isinstance(d, dict):
+                if path == HOME_FILE and _key is not None:
+                    _HOME_PARSE_CACHE[0] = _key
+                    _HOME_PARSE_CACHE[1] = d
+                    d = _plain_copy(d)
                 if _sunset_sidecar(d.get("home_key")):
                     d["legacy_sig_sunset"] = 1
                 return d
@@ -5833,7 +5880,7 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
         active = _active_chat(me)
         me["chat"] = list(active.get("messages") or [])[-100:]
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 # --- Complete system: artifacts, settings, tasks, memory, search, export ---
 def _me_of(home, scope):
     me = home.setdefault("scopes", {}).setdefault(scope, _blank())
@@ -6164,7 +6211,7 @@ def artifacts_action(action, session="", owner_key="", artifact_id="", title="",
         elif action != "list":
             raise ValueError("unknown artifact action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 
 # --- Locale: real country/state/city/language/timezone catalogs ---
 # Compact rows: code|name|currency|primary tz|languages|states(; separated, optional)
@@ -6361,7 +6408,7 @@ def settings_action(action, session="", owner_key="", settings=None, profile=Non
                 else:
                     (me.get("identity") or {}).pop(field, None)
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 def tasks_action(action, session="", owner_key="", index=-1, text="", due=""):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
@@ -6385,7 +6432,7 @@ def tasks_action(action, session="", owner_key="", index=-1, text="", due=""):
             rems.pop(int(index))
         else: raise ValueError("unknown task action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 def memory_action(action, session="", owner_key="", text=""):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
@@ -6398,7 +6445,7 @@ def memory_action(action, session="", owner_key="", text=""):
             me["facts"] = (_fact_list(me) + [{"text": t, "t": _stamp(), "source": "taught"}])[-100:]
         else: raise ValueError("unknown memory action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 def notes_action(action, session="", owner_key="", index=-1, text=""):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
@@ -6417,7 +6464,7 @@ def notes_action(action, session="", owner_key="", index=-1, text=""):
             me["journal"] = (me.setdefault("journal", []) + [{"t": _stamp(), "text": t}])[-200:]
         else: raise ValueError("unknown note action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 def search_all(session="", owner_key="", query=""):
     scope, is_owner = scope_of(session, owner_key)
     q = str(query or "").strip().lower()
@@ -6564,7 +6611,7 @@ def schedules_action(action, session="", owner_key="", schedule_id="",
             _activity(me, "schedule", f"{action}: {row.get('text','')}")
         else: raise ValueError("unknown schedule action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 def _goal_row(g):
     target = float(g.get("target") or 0); prog = float(g.get("progress") or 0)
     return {**g, "pct": int(min(100, prog * 100 / target)) if target else 0}
@@ -6607,7 +6654,7 @@ def goals_action(action, session="", owner_key="", goal_id="", text="",
                 _activity(me, "goal", f"check-in: {row['text']}")
         else: raise ValueError("unknown goal action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 def calendar_action(action, session="", owner_key="", event_id="", text="",
                     start="", end="", place=""):
     scope, is_owner = scope_of(session, owner_key)
@@ -6645,7 +6692,7 @@ def calendar_action(action, session="", owner_key="", event_id="", text="",
             return {"ics": "\r\n".join(lines) + "\r\n", "events": len(rows)}
         else: raise ValueError("unknown calendar action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 _IMPORT_KEYS = ("facts", "identity", "notes", "tasks", "reminders", "journal",
                 "schedules", "goals", "events", "artifacts", "settings",
                 "research_library")
@@ -6688,7 +6735,7 @@ def import_data(session="", owner_key="", payload=None, mode="merge"):
         # Never import credentials, push endpoints, browser cookies or sessions.
         _activity(me, "import", f"{mode} import from export {payload.get('exported','')}")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 
 # --- Files library + generic per-user connectors (refill organs) -----
 _FILE_MAX = 2_000_000
@@ -6739,7 +6786,7 @@ def files_action(action, session="", owner_key="", file_id="", name="",
             return {"ok": True, "files": out}
         else: raise ValueError("unknown files action")
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope))
+        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 
 def _connector_http(url, headers):
     """One GET, no redirects (auth header must never bounce hosts)."""
@@ -6815,7 +6862,7 @@ def connectors_action(action, session="", owner_key="", name="", base_url="",
             return _state_of(me, scope, is_owner, username)
     if action in ("test", "call"):
         with _home_lock:
-            home = load_home(); me = copy.deepcopy(_me_of(home, scope))
+            home = load_home(); me = _me_of(home, scope)  # snapshot home discarded; no copy needed
         rec = (me.get("connectors") or {}).get(str(name or "").lower())
         if not rec: raise ValueError("no connector there")
         status, body = _connector_call_user(me, name, path or rec.get("test_path", "/"))
@@ -13549,7 +13596,7 @@ def media_action(action, session="", owner_key="", prompt="", kind="",
                            summary=f"{len(text.split())} words")
             save_home(home)
             return {"transcript": text, "media": (me.get("media") or [])[-12:],
-                    "state": _state_of(me, scope, is_owner, _username_of(home, scope))}
+                    "state": _state_of(me, scope, is_owner, _username_of(home, scope), home=home)}
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
         if action == "delete":
@@ -13567,7 +13614,7 @@ def media_action(action, session="", owner_key="", prompt="", kind="",
             raise ValueError("unknown media action")
         save_home(home)
         return {"media": (me.get("media") or [])[-12:], "gallery": (me.get("gallery") or [])[-8:],
-                "state": _state_of(me, scope, is_owner, _username_of(home, scope))}
+                "state": _state_of(me, scope, is_owner, _username_of(home, scope), home=home)}
 
 # ---- Doors34 native facets (recarry into planner-live architecture) --
 # bursary (money) / lineage (research) / heel (health) / posture (life),
@@ -20022,7 +20069,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         username = _username_of(home, scope)
         if idem and isinstance(me0.get("idem"), dict) and idem in me0["idem"]:
             prev = me0["idem"][idem]
-            state = _state_of(me0, scope, is_owner, username)
+            state = _state_of(me0, scope, is_owner, username, home=home)
             disp,opts=extract_suggestions(clean_reply(prev["reply"])); opts=_clean_suggestions(opts, prev.get("tool",""))
             return {"reply": disp, "suggestions": opts,
                     "thinking": prev.get("thinking", ""),
@@ -20035,10 +20082,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                     "— it will not resurrect. Send it fresh if you "
                     "still want it.", "suggestions": [],
                     "thinking": "", "tool": "demo.reset.tombstone",
-                    "state": _state_of(me0, scope, is_owner, username),
+                    "state": _state_of(me0, scope, is_owner, username, home=home),
                     "job": None, "chat_id": thread0["id"]}
-        base = copy.deepcopy(me0)
-        me = copy.deepcopy(me0)
+        base = _plain_copy(me0)
+        me = me0  # snapshot home discarded after this; base is the pristine copy
     thread = _active_chat(me, str(chat_id or ""))
     me["chat"] = list(thread.get("messages") or [])[-100:]
     if tz:
@@ -21051,7 +21098,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                     "thinking": prev.get("thinking", ""),
                     "tool": prev["tool"] + "+idempotent-replay",
                     "state": _state_of(cur, scope, is_owner,
-                                       _username_of(home, scope)),
+                                       _username_of(home, scope), home=home),
                     "job": prev.get("job"),
                     "browser_card": prev.get("browser_card"),
                     "chat_id": thread["id"]}
@@ -21068,7 +21115,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         scopes[scope] = merged
         save_home(home)
         state = _state_of(merged, scope, is_owner,
-                          _username_of(home, scope))
+                          _username_of(home, scope), home=home)
     return {"reply":disp,"suggestions":opts,"thinking":thinking,
             "tool":tool, "state":state, "browser_card":browser_card,
             "job":job, "chat_id":thread["id"]}
@@ -21090,7 +21137,7 @@ def _sanitize_me(me, scope=""):
     if isinstance(me, dict):
         for k, v in me.items():
             if k in out and k not in ("judge_events", "op_tombstones"):
-                out[k] = copy.deepcopy(v)
+                out[k] = _plain_copy(v)
     if not isinstance(out.get("identity"), dict): out["identity"] = {}
     for k in ("facts", "fact_history", "notes", "tasks", "reminders",
               "journal", "jobs", "artifacts", "chats", "observations",
@@ -21268,7 +21315,8 @@ def _page_end(total, before):
     except Exception: return total
     return min(total, v) if v > 0 else total
 def _state_of(me, scope, is_owner, username=None, chat_id="",
-              tasks_before=None, reminders_before=None, notes_before=None):
+              tasks_before=None, reminders_before=None, notes_before=None,
+              home=None):
     for _k in ("tasks","reminders","notes","journal","activity","files",
                "schedules","goals","events","jobs","artifacts","gallery",
                "media","notifications","research_library"):
@@ -21302,7 +21350,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":_feed[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"brain_surface":_brain_surface(me),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
+            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":_feed[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(home if isinstance(home,dict) else load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"brain_surface":_brain_surface(me),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=None, reminders_before=None, notes_before=None):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -21310,7 +21358,7 @@ def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=
         home=load_home()
         me=home.get("scopes",{}).get(scope) or _blank()
         for k, v in _blank().items(): me.setdefault(k, v)
-        st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id, tasks_before=tasks_before, reminders_before=reminders_before, notes_before=notes_before)
+        st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id, tasks_before=tasks_before, reminders_before=reminders_before, notes_before=notes_before, home=home)
         if expired: st["session_expired"] = True
         if since and since == st["rev"] and not expired:
             return {"unchanged": True, "rev": st["rev"]}
@@ -21816,8 +21864,8 @@ def background_tick(force_watches=False):
             _t, scope, row = item
             try:
                 with _home_lock:
-                    home = load_home(); base = copy.deepcopy(_me_of(home, scope))
-                    me = copy.deepcopy(base)
+                    home = load_home(); me = _me_of(home, scope)
+                    base = _plain_copy(me)  # me is the discarded snapshot itself
                 text = str(row.get("text", ""))
                 if text.lower().startswith("task:"):
                     reply, _tool, job = general_job(me, text, False)
