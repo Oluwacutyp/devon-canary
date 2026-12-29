@@ -25443,7 +25443,7 @@ def _toolkit_chat(me, msg, low):
 
 
 SW_JS = r"""
-const C='devon-v61';
+const C='devon-v62';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -26910,7 +26910,8 @@ window.addEventListener("unhandledrejection",e=>toast("That didn't work: "+((e.r
 const chatEl=document.getElementById("chat"),q=document.getElementById("q");
 function pinChat(){chatPinned=true;const n=document.getElementById("newmsg");if(n)n.hidden=true;
  chatEl.scrollTop=chatEl.scrollHeight}
-function maybeScroll(who){if(chatPinned||who==="you")pinChat();
+function maybeScroll(who){const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
+ if(chatPinned||who==="you"||gap<=80)pinChat();
  else{const n=document.getElementById("newmsg");if(n)n.hidden=false}}
 chatEl.addEventListener("scroll",()=>{const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
  chatPinned=gap<80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}},{passive:true});
@@ -26964,6 +26965,7 @@ function startThinking(turnId){const row=add("","devon","inflight");
   const secs=Math.round((Date.now()-t0)/1000);
   row.innerHTML=md("Working… ("+secs+"s)")};/* compact wait row: no open Thinking placeholder crowding the chat; real steps fold in on settle */
  paint();
+ const tShow=setTimeout(()=>{if(!row.dataset.settled){row.style.display="";maybeScroll("devon")}},600);
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
   settle(reply,suggestions,thinking,job){if(row.dataset.settled)return false;
@@ -27389,15 +27391,17 @@ const _swResync=()=>{try{
 try{window.addEventListener("focus",_swResync);
  document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)_swResync()})}catch(e){}
+let _inflightMsg="";
 async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.value=text;qPaint()}
   toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.");return}
  const msg=(text||q.value).trim();
  if(!msg){toast("Type a message first — or tap a door.");q.focus();return}
+ if(inflight&&(msg===_inflightMsg||sendQueue.includes(msg))){if(!text||q.value.trim()===msg){q.value="";localStorage.removeItem("devon-draft");qPaint()}toast("Already sending that — Devon is on it.");scrollToChat();return}
  if(inflight){if(sendQueue.length>=3){toast("Queue full — wait for Devon to finish.");return}
   sendQueue.push(msg);if(!text){q.value="";localStorage.removeItem("devon-draft");qPaint()}
   toast("Queued — Devon will run it next ("+sendQueue.length+" waiting).");scrollToChat();return}
  if(!text||q.value.trim()===msg){q.value="";localStorage.removeItem("devon-draft");qPaint()}scrollToChat();
- inflight=true;if(typeof _pageSeq!=="undefined")_pageSeq++;
+ inflight=true;_inflightMsg=msg;if(typeof _pageSeq!=="undefined")_pageSeq++;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
  add(msg,"you");
@@ -27405,7 +27409,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
   if(local)add(local,"devon");
   else{queueOp({kind:"chat",text:msg});
    add("Offline — this needs my full brain, so it's queued. It runs automatically on reconnect and I'll notify you.","devon")}
-  inflight=false;btns.forEach(b=>{b.style.opacity=""});
+  inflight=false;_inflightMsg="";btns.forEach(b=>{b.style.opacity=""});
   if(sendQueue.length)send(sendQueue.shift());return}
  const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
  const gen0=_acctGen;const wait=startThinking(idem);
@@ -27420,7 +27424,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
    wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.")}
   else{if(!q.value.trim()||q.value.trim()===msg){q.value=msg;qPaint()}
    wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}}
- finally{inflight=false;btns.forEach(b=>{b.style.opacity=""});
+ finally{inflight=false;_inflightMsg="";btns.forEach(b=>{b.style.opacity=""});
   if(sendQueue.length)send(sendQueue.shift())}}
 let judgeBusy=false;async function judgeGo(){if(judgeBusy){toast("Judge already running — wait for the verdict.");return}judgeBusy=true;const jb=document.getElementById("judgebtn");const jout=document.getElementById("jout");
  try{jb.disabled=true;jout.textContent="Sealing, sabotaging, checking…";
@@ -27681,7 +27685,7 @@ document.getElementById("callmute").onclick=e=>{if(!callOn)return;
 q.value=localStorage.getItem("devon-draft")||"";
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
  q.style.height="44px";q.style.height=Math.min(120,Math.max(44,q.scrollHeight))+"px";
- localStorage.setItem("devon-draft",q.value)}
+ if(q.value)localStorage.setItem("devon-draft",q.value);else localStorage.removeItem("devon-draft")}
 q.addEventListener("input",qPaint);qPaint();
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e)){e.preventDefault();return}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 ["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","/game","help"].forEach(c=>{
@@ -30221,8 +30225,7 @@ window.addEventListener("focus",livePoll);
 window.addEventListener("online",livePoll);
 /* auto-scroll: any growth in chat (streaming, thinking, images) keeps a
    pinned view glued to the bottom; unpinned shows the new-message pill */
-new MutationObserver(()=>{if(chatPinned)pinChat();
- else{const n=document.getElementById("newmsg");if(n)n.hidden=false}})
+new MutationObserver(()=>{if(chatPinned)pinChat()})
  .observe(chatEl,{childList:true,subtree:true,characterData:true});
 
 // --- Chart system: prompt-to-theme per chart (chart-theme-v1) ---
