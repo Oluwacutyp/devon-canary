@@ -507,3 +507,44 @@ class Breaker9(unittest.TestCase):
    self.assertTrue(app._TIME_RE.fullmatch(s),s)
   for s in ("time for coffee","time in history"):
    self.assertFalse(app._TIME_RE.fullmatch(s),s)
+
+class Greeting10(unittest.TestCase):
+ def test_greeting10(self):
+  for s,want in (("time in kigali","Africa/Kigali"),("time in kigali rwanda","Africa/Kigali"),
+                 ("lagos time","Africa/Lagos"),("time lagos","Africa/Lagos"),
+                 ("lagos local time","Africa/Lagos"),("hour in lagos","Africa/Lagos"),
+                 ("time in barcelona","Europe/Madrid"),("time in philadelphia","America/New_York"),
+                 ("time in ghana","Africa/Accra"),("time in benin","Africa/Porto-Novo"),
+                 ("time in atlantic city","America/New_York"),("time in saint kitts & nevis","America/St_Kitts"),
+                 ("time in durham, nc","America/New_York"),("time in lagos ng","Africa/Lagos"),
+                 ("time in africa/lagos/europe/london","Europe/London")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("time in panama city","time in hyderabad","time in san jose","time in cordoba"):
+   self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
+  self.assertIn("don't recognise",app.chat("time in kigali ghana",tz="America/Phoenix")["reply"])
+  for s in ("heyoo","molo","kia ora","wagwan","hi bro","gm","salaam alaikum","ohayo"):
+   self.assertTrue(app._GREET_RE.fullmatch(s),s)
+  for s in ("brief please","brief me please","agenda please","show agenda","calendar","due tomorrow"):
+   self.assertTrue(app._BRIEF_RE.fullmatch(s),s)
+  self.assertEqual(app._valid_tz("kigali rwanda"),"Africa/Kigali")
+  self.assertEqual(app._valid_tz("trinidad & tobago"),"America/Port_of_Spain")
+  self.assertEqual(app._valid_tz("port-au-prince"),"America/Port-au-Prince")
+
+class Breaker10(unittest.TestCase):
+ def test_breaker10(self):
+  for s in ("time to go","time for coffee","time travel tips","what time does the store close",
+            "party time","dinner time","now in trouble","time in history","date for prayer"):
+   self.assertFalse(app._TIME_RE.fullmatch(s),s)
+  for s in ("bye","goodbye","see ya later","sleep well","sweet dreams"):
+   self.assertFalse(app._GREET_RE.fullmatch(s),s)
+  for s,want in (("time in lagos abuja","abuja"),("time in tokyo osaka","osaka"),
+                 ("what time is it now in london","Europe/London"),
+                 ("time in lagos timezone","Africa/Lagos"),
+                 ("time in cambridge, england, uk","Europe/London"),
+                 ("time in lagos, nigeria, africa","Africa/Lagos"),
+                 ("time in georgia asia","Asia/Tbilisi"),("time in us/eastern","America/New_York"),
+                 ("time in lagos and tokyo and paris and berlin and sydney and london and new york","America/New_York")):
+   self.assertIn(want,app.chat(s,tz="America/Phoenix")["reply"],s)
+  for s in ("france time","georgia time","denmark time","alaska time","panama city","lagos abuja"):
+   self.assertEqual(app._valid_tz(s),"",s)
