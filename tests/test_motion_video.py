@@ -180,7 +180,16 @@ class Surface(unittest.TestCase):
         self.assertIn("applyVariant",motion.MOTION_JS)
         self.assertIn("caption overflow",motion.MOTION_JS)
         self.assertIn("devon-motion-\"",motion.MOTION_JS.replace("'","\"")) or self.assertIn("variantId()",motion.MOTION_JS)
-        self.assertIn("motion-v5",motion.motion_status())
+        for raw in ["\u24df\u24d0\u24e2\u24e2\u24e6\u24de\u24e1\u24d3: hunter2secret",
+                    "sk\u25cfabcdefgh1234","key: abcdefgh1234",
+                    "password is the hunter2secret","password_hunter2secret",
+                    "(p)(a)(s)(s)word: hunter2secret",
+                    "password&#xFFFE;hunter2secret"]:
+            self.assertNotIn("hunter2",motion._clean(raw),raw)
+            self.assertNotIn("abcdefgh1234",motion._clean(raw),raw)
+        self.assertEqual(motion._clean("hello\u25cfworld1"),"hello\u25cfworld1")
+        self.assertEqual(motion._clean("SECRETARY launch"),"SECRETARY launch")
+        self.assertIn("motion-v6",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -218,7 +227,7 @@ class Surface(unittest.TestCase):
         self.assertNotIn("4111",motion._clean("4111.1111.1111.1111"))
         self.assertNotIn("abcdefgh",motion._clean("sk-\ufe00abcdefgh1234"))
         with self.assertRaises(TypeError): motion.compile_timeline({"text":"hi"})
-        for marker in ["recGenActive","colon:","0x10ffff","fe00"]:
+        for marker in ["recGenActive","ENT_RAW","0x10ffff","fe00"]:
             self.assertIn(marker,motion.MOTION_JS)
 
 
@@ -227,7 +236,7 @@ class Surface(unittest.TestCase):
         self.assertNotIn("hunter2",motion._clean("password is is hunter2secret"))
         self.assertNotIn("ASIA",motion._clean("ASIAIOSFODNN7EXAMPLEX"))
         self.assertIn("recGenActive!==gen",motion.MOTION_JS)
-        self.assertIn("equals:",motion.MOTION_JS)
+        self.assertIn("ENT_LEGACY",motion.MOTION_JS)
 
 
     def test_breaker5_password_chain_unicode_hyphen(self):
@@ -267,7 +276,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdef",out,raw);self.assertNotIn("hunter2",out,raw)
         self.assertEqual(motion._direction("hello \u0645\u0631\u062d\u0628\u0627"),"mixed")
         self.assertFalse(motion.export_variants(["\u0429"*16])[0]["scenes"][0]["fits"])
-        for marker in ["ndash:","mdash:","g.direction","NFKC"]:
+        for marker in ["ENT_RAW","spaceEnclosed","g.direction","NFKC"]:
             self.assertIn(marker,motion.MOTION_JS)
 
     def test_promptz4_entities_circles_shrink(self):
@@ -280,14 +289,35 @@ class Surface(unittest.TestCase):
                     "API&Tab;KEY: abcdef123456"]:
             out=motion._clean(raw)
             self.assertNotIn("hunter2",out,raw);self.assertNotIn("abcdef",out,raw)
-        self.assertEqual(motion._clean("\u24eb\u24ec launch"),"1112 launch")
+        self.assertEqual(motion._clean("\u24eb\u24ec launch"),"11 12 launch")
         self.assertEqual(motion._clean("launch 123456"),"launch 123456")
         self.assertIn("fj",motion._clean("launch &fjlig; done"))
         for marker in ["decodeEntities","createElement(\"textarea\")","foldCircles",
                        "lastCaption","caption shrunk","decorative circles",
                        "g.clip()","planFont"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v5",motion.motion_status())
+        self.assertIn("motion-v6",motion.motion_status())
+
+    def test_promptz5_fallback_and_false_positives(self):
+        # legit captions preserved
+        self.assertEqual(motion._clean("score 3\u25cf2 final"),"score 3\u25cf2 final")
+        self.assertEqual(motion._clean("red \u25cf blue"),"red \u25cf blue")
+        self.assertEqual(motion._clean("home\u25cfaway"),"home\u25cfaway")
+        self.assertEqual(motion._clean("\u2460\u2461\u2462 launch"),"1 2 3 launch")
+        self.assertEqual(motion._clean("the secret is out"),"the secret is out")
+        self.assertEqual(motion._clean("secret is keeping us safe"),
+                         "secret is keeping us safe")
+        # credential context still redacts
+        for raw in ["password\u25cfhunter2secret","api\u25cfkey: abcdef123",
+                    "password: \u2460\u2461\u2462\u2463x",
+                    "password is hunter2secret",
+                    "password&CounterClockwiseContourIntegral;hunter2"]:
+            out=motion._clean(raw)
+            self.assertNotIn("hunter2",out,raw);self.assertNotIn("abcdef",out,raw)
+        self.assertEqual(motion._clean("&notit; done"),"\u00acit; done")
+        for marker in ["ENT_RAW","ENT_LEGACY","spaceEnclosed","parseInt(e[0],36)"]:
+            self.assertIn(marker,motion.MOTION_JS)
+        self.assertIn("motion-v6",motion.motion_status())
 
 
 if __name__ == "__main__":
