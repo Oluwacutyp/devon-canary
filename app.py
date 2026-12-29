@@ -13189,17 +13189,18 @@ def _chart_command(me, msg, low):
     return None
 
 SW_JS = r"""
-const C='devon-v30';
+const C='devon-v31';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
 async function kvGet(k){try{const db=await idb();return await new Promise(res=>{
  const tx=db.transaction('kv');const q=tx.objectStore('kv').get(k);
  q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);tx.onabort=()=>res(null)})}catch(e){return null}}
-let _boxMac=null;let _macHold=0;const _boxMacAlt=new Map();let _boxMacOwner=null;let _altHint=undefined;const _altAdd=(m,o)=>{if(!m)return;for(const _k of[..._boxMacAlt.keys()])if(_boxMacAlt.get(_k)!==o)_boxMacAlt.delete(_k);_boxMacAlt.set(m,o);while(_boxMacAlt.size>64)_boxMacAlt.delete([..._boxMacAlt.keys()][1])}; // baretxalt owner-bound alt macs: bare abort/commit either legit box survives same owner, cross-owner alt pruned, cap preserves first+recent, crafted matching neither clears // contentauth: in-memory fingerprint of ser-filtered box as last authoritatively written this SW lifetime; crafted replacement under live owner tag never POSTs/appends/preserves
+let _boxMac=null;let _macHold=0;const _boxMacAlt=new Map();let _boxMacOwner=null;let _altHint=undefined;const _altAdd=(m,o)=>{if(!m)return;for(const _k of[..._boxMacAlt.keys()])if(_boxMacAlt.get(_k)!==o)_boxMacAlt.delete(_k);_boxMacAlt.set(m,o);while(_boxMacAlt.size>64){const _ks=[..._boxMacAlt.keys()];_boxMacAlt.delete(_ks.find(_k=>_k!==_boxMac)||_ks[0])} /*altevict oldest non-committed evicted, first-ever stale never immortal, committed stored protected*/}; // baretxalt owner-bound alt macs: bare abort/commit either legit box survives same owner, cross-owner alt pruned, cap preserves first+recent, crafted matching neither clears // contentauth: in-memory fingerprint of ser-filtered box as last authoritatively written this SW lifetime; crafted replacement under live owner tag never POSTs/appends/preserves
 const _macOf=b=>{if(!Array.isArray(b))return null;const _s=b.filter(m=>{try{JSON.stringify(m);return true}catch(e){return false}});try{return _canonG(_s)}catch(e){try{return JSON.stringify(_s)}catch(e2){return null}}}; // canonmac: canonical sorted-key mac over ser ops, key-reorder legit-equivalent never clears, exotic/Date/Map twins distinct; contentauth unser quar ignored
 const _snapG=b=>{if(!Array.isArray(b))return b;const _o=[];for(let _i=0;_i<b.length;_i++){try{const _j=JSON.stringify(b[_i]);_o.push(_j===undefined?null:JSON.parse(_j))}catch(e){}}return _o}; // persnap per-index: throwing element drops only itself // persnap per-op snapshot: throwing/BigInt/circular op drops only itself, siblings survive; singlesnap normalize once at ingress/base/pin, getter read once before check+store+mac, exotic legit POSTs JSON twin
-const _macOk=(b,o)=>{if(_boxMac===null)return true;const _m=_macOf(b);return(_m===_boxMac&&(_boxMacOwner===null||o===undefined||_boxMacOwner===o))||(_boxMacAlt.has(_m)&&(_boxMacAlt.get(_m)===null||o===undefined||_boxMacAlt.get(_m)===o))}; // baretxalt mac bound to owner session // baretxalt either committed or bare-tx legit mac // contentauth restart-unknown (mac null) trusts stored pair, bounded residual
+const _snapDedupe=b=>{if(!Array.isArray(b))return b;const _seen=new Set();return b.filter(m=>{if(!_hasIdG(m))return true;const _c=_ckG(m);if(_c===null)return true;const _k=_idkG(m)+'|'+_c;if(_seen.has(_k))return false;_seen.add(_k);return true})}; // snapdedupe snapshot-ingress exact id twin collapses, distinct twin/string/no-id kept
+const _macOk=(b,o)=>{if(_boxMac===null){if(!_boxMacAlt.size)return true;const _m0=_macOf(b);return _boxMacAlt.has(_m0)&&(_boxMacAlt.get(_m0)===null||o===undefined||_boxMacAlt.get(_m0)===o)} /*alttol mac-null alt non-empty never TOFU-trusts replaced box, bare first-leg crafted clears*/const _m=_macOf(b);return(_m===_boxMac&&(_boxMacOwner===null||o===undefined||_boxMacOwner===o))||(_boxMacAlt.has(_m)&&(_boxMacAlt.get(_m)===null||o===undefined||_boxMacAlt.get(_m)===o))}; // baretxalt mac bound to owner session // baretxalt either committed or bare-tx legit mac // contentauth restart-unknown (mac null) trusts stored pair, bounded residual
 async function kvSet(k,v){try{const db=await idb();return await new Promise(res=>{
  const tx=db.transaction('kv','readwrite');const q=tx.objectStore('kv').put(v,k);
  const _done=()=>{if(k==='outbox'&&!_macHold){_boxMac=_macOf(v);_boxMacOwner=_altHint!==undefined?_altHint:_boxOwner;_boxMacAlt.clear()}res(1)}; // contentauth mac advances only on tx commit, abort-after-success never mismatch-clears legit
@@ -13281,7 +13282,7 @@ self.addEventListener('sync',e=>{if(e.tag==='devon-outbox')e.waitUntil(flushOutb
 // ops landing mid-flush must not be overwritten by the flush's stale
 // kvSet (resurrected cleared ops / lost new ops), and the session
 // must not swap under an in-flight flush. Chain never wedges.
-let _kvChain=Promise.resolve();let _memBlocked=false;let _verifyPending=false;let _pendingKind=null;const _guardPut=async()=>{for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){if(await kvSet(_k,'1')){const _e=await kvGetE(_k);if(!_e[0]&&_e[1])return true}}return false};const _setPending=async(k,o)=>{_verifyPending=true;_pendingKind=k;if(o)_boxOwner=o;if(!await _guardPut())_memBlocked=true}; // guardput verified re-read, bare abort falls through sentinels, total fail memguard
+let _kvChain=Promise.resolve();const _retryOk=new Set();const _recFresh=async(_seq,_type)=>{if(!await kvSet('switchapplied',JSON.stringify({seq:_seq,types:[_type]})))return false;const _e=await kvGetE('switchapplied');try{const _v=JSON.parse(_e[1]||'null');return !_e[0]&&_v&&_v.seq===_seq&&Array.isArray(_v.types)&&_v.types.includes(_type)}catch(e){return false}}; /*retryok fresh record re-read verify, bare abort arms same-seq retry*/const _unrec=async(_ap,_seq,_type)=>{_ap.types=_ap.types.filter(t=>t!==_type);let _ok=false;if(await kvSet('switchapplied',JSON.stringify(_ap))){const _e=await kvGetE('switchapplied');try{const _v=JSON.parse(_e[1]||'null');_ok=!_e[0]&&_v&&_v.seq===_seq&&Array.isArray(_v.types)&&!_v.types.includes(_type)}catch(e){}}if(!_ok)_retryOk.add(_seq+':'+_type)}; /*retryok only verified unrecord failure arms same-seq retry, landed unrecord never stale-allows replay*/let _memBlocked=false; /*retryok unrecord-fail same-seq retry allowed once in-lifetime, fresh-seq after restart*/let _verifyPending=false;let _pendingKind=null;const _guardPut=async(_v)=>{for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){if(await kvSet(_k,_v||'1')){const _e=await kvGetE(_k);if(!_e[0]&&_e[1]===(_v||'1'))return true}}return false}; /*guardval exact sentinel value verify, bare abort over own/1 never truthy-passes*/ /*ownguard same-owner leg guard encodes owner, restart flush spends never blocked-clears legit*/const _setPending=async(k,o,_gv)=>{_verifyPending=true;_pendingKind=k;if(o)_boxOwner=o;if(!await _guardPut(_gv)){_memBlocked=true;let _cl=false;if(await kvSet('outbox',[])){const _ce=await kvGetE('outbox');_cl=!_ce[0]&&(!_ce[1]||(Array.isArray(_ce[1])&&!_ce[1].length))}if(!_cl&&await kvDel('outbox')){const _ce2=await kvGetE('outbox');_cl=!_ce2[0]&&!_ce2[1]}_boxOwner=_cl?null:_TOMB}} /*totalclear verified clear re-read, bare abort del fallback, owner tomb unless proven-empty*/ // totalclear guard total-fail divergent pending box cleared fail-closed, restart never cross, snapshot retry recovers; leg retry re-snapshots; // guardput verified re-read, bare abort falls through sentinels, total fail memguard
 const _clearPending=()=>{_verifyPending=false;_pendingKind=null};const _sentGone=async()=>{for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){const _e=await kvGetE(_k);if(_e[0]||_e[1])return false}return true}; // verifypending persisted guard restart fail-closed, kind-gated resolution; sentinel single-get verify
 const _TOMB={};let _boxOwner=null; // tombowner: null=restart-unknown trust, session=owned, _TOMB=disposed distrust (append drop/preserve wipe/flush clear) // ownertag: session that wrote current box in this SW lifetime, guarded same-owner base preserved, unknown/cross dropped // memguard: in-memory guard when every persistent guard/clear write fails (6-write stack), flush clears never cross-POSTs
 function kvLock(fn){const run=_kvChain.then(fn,fn);_kvChain=run.catch(()=>{});return run}
@@ -13299,10 +13300,12 @@ async function _flushOutbox(){
   throw new Error('outbox mem-blocked')}
  const _bg1=await kvGetE('outboxblocked'),_bg2=await kvGetE('outboxblocked2'),_bg3=await kvGetE('outboxblocked3');
  if(_bg1[0]||_bg2[0]||_bg3[0])throw new Error('outbox blocked get'); // get-fail: fail closed, never POST possibly-cross ops
- if(_bg1[1]||_bg2[1]||_bg3[1]){ // switch leg total-fail sentinel: never POST possibly-cross ops
+ if(_bg1[1]||_bg2[1]||_bg3[1]){const _se0=await kvGetE('session');if(_se0[0])throw new Error('outbox blocked get');const _own=typeof _se0[1]==='string' /*ownguard session getfail throws never blocked-clears legit*/&&[_bg1[1],_bg2[1],_bg3[1]].every(_v=>!_v||_v==='own:'+_se0[1]);
+  if(_own){await kvDel('outboxblocked');await kvDel('outboxblocked2');await kvDel('outboxblocked3');if(!await _sentGone())throw new Error('outbox blocked')} // ownguard restart same-owner guarded legit spends sentinel, TOFU pin below
+  else{ // switch leg total-fail sentinel: never POST possibly-cross ops
   if(await kvSet('outbox',[])||await kvDel('outbox')){_memBlocked=false;_boxOwner=null;
    await kvDel('outboxblocked');await kvDel('outboxblocked2');await kvDel('outboxblocked3')}
-  throw new Error('outbox blocked')}
+  throw new Error('outbox blocked')}}
  const _rbe=await kvGetE('outbox');if(_rbe[0])throw new Error('outbox get');const _rawBox=_rbe[1]||[];const _se=await kvGetE('session');if(_se[0])throw new Error('session get');const sess=_se[1]; // getfail flush: get error fail-closed, never proven-empty/owner-clear legit
  if(!Array.isArray(_rawBox)){_boxOwner=await kvSet('outbox',[])?null:_TOMB;return} // tombowner non-array crafted box quar disposal, never wedges flush
  if(!_rawBox.length){_boxOwner=null;_boxMac='[]';_boxMacOwner=null;_boxMacAlt.clear();return} // baretxalt proven-empty clears alt, stale legit never resurrects // contentauth proven-empty mac // staleowner: empty box, tag cleared
@@ -13329,7 +13332,7 @@ async function _flushOutbox(){
    const _lk=_hasIdG(m)?_idkG(m)+'|'+(_ck(m)||''):((typeof m==='string')?null:_ck(m)); // twindedupe retention: same op_id distinct content both kept, exact twin collapses // idtype+objid: op_id 5 vs "5" vs j:<canon> vs {x:1}/{y:2} never collide; strings multiset
    if(_lk){if(_lids.has(_lk))return;_lids.add(_lk)} // retention dedupe like page
    left.push(m)}}); // missing/short results: keep, never clear unconfirmed
- _altHint=left.length?sess:null;const _leftOk=await kvSet('outbox',left);_altHint=undefined;_boxOwner=left.length?sess:(_leftOk?null:_TOMB); // staleempty+tombowner flush-to-empty: proven-empty null, write-fail tombstone (crafted session never re-POSTs)
+ _altHint=left.length?sess:null;const _leftOk=await kvSet('outbox',left);_altHint=undefined;if(!left.length){_boxMac='[]';_boxMacOwner=null;_boxMacAlt.clear()} /*flushprune all-done flush prunes alt+mac, crafted/abort stale restore mismatch-clears never re-POSTs duplicate*/_boxOwner=left.length?sess:(_leftOk?null:_TOMB); // staleempty+tombowner flush-to-empty: proven-empty null, write-fail tombstone (crafted session never re-POSTs)
  const done=(d.results||[]).filter(x=>x&&x.status==='done');
  if(done.length)await Promise.race([self.registration.showNotification('Devon synced offline work',
   {body:done.length+' queued item(s) finished. '+(done[0].reply||'').slice(0,140),
@@ -13338,7 +13341,7 @@ async function _flushOutbox(){
  if(left.length)throw new Error('outbox not flushed')}
 self.addEventListener('periodicsync',e=>{
  if(e.tag==='devon-check')e.waitUntil(showPending())});
-self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*1000; // judge seq at receipt, not after kvLock queue
+self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*1000;let _retryConsumed=false; // judge seq at receipt, not after kvLock queue
  if(d.type==='switch'||d.type==='session'||d.type==='outbox')
   e.waitUntil(kvLock(async()=>{
    // 'switch' sets session+outbox atomically under one lock: a sync
@@ -13378,8 +13381,7 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
      const _ds0=(typeof d.session==='string')?d.session:null;
      if(!await kvSet('switchsession',
       _ds0===null?'\u0000pending':_ds0))return;
-     if(!await kvSet('switchapplied',
-      JSON.stringify({seq:d.seq,types:[d.type]})))return}
+     if(!await _recFresh(d.seq,d.type)){_retryOk.add(d.seq+':'+d.type);return}} /*retryok fresh record fail same-seq retry*/
     else if(_ls!==null&&d.seq<_ls)return;
     const _ds=(typeof d.session==='string')?d.session:null;
     if(_ls!==null&&d.seq===_ls){
@@ -13399,29 +13401,29 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
      const _ea=await kvGetE('switchapplied');if(_ea[0])return;
      let _ap=null;try{_ap=JSON.parse(_ea[1]||'null')}catch(e){}
      if(_ap&&_ap.seq===d.seq&&Array.isArray(_ap.types)){
-      if(_ap.types.includes(d.type))return;
-      _ap.types.push(d.type)}
+      if(_ap.types.includes(d.type)){if(_retryOk.has(d.seq+':'+d.type)){_retryOk.delete(d.seq+':'+d.type);_retryConsumed=true}else return} // retryok same-seq retry after unrecord fail never dropped
+      _retryOk.delete(d.seq+':'+d.type);_ap.types.push(d.type)} /*retryok types-absent landing consumes stale entry, replay never resurrects*/
      else if(_ea[1]===undefined&&_lss==='\u0000pending')
       _ap={seq:d.seq,types:[d.type]}; // sessionless first leg, pre-applied
+     else if(_retryOk.has(d.seq+':'+d.type)){_retryOk.delete(d.seq+':'+d.type);_retryConsumed=true;_ap={seq:d.seq,types:[d.type]}} /*retryok corrupt applied retry once*/
      else return; // corrupt/deleted applied at floor: fail closed
-     if(!await kvSet('switchapplied',JSON.stringify(_ap)))return}
+     if(!await kvSet('switchapplied',JSON.stringify(_ap))){if(_retryConsumed)_retryOk.add(d.seq+':'+d.type);return}} /*retryok applied-record fail re-arms consumed retry*/
     else{if(!await kvSet('switchseq',d.seq))return;
      if(!await kvSet('switchsession',
       _ds===null?'\u0000pending':_ds))return;
-     if(!await kvSet('switchapplied',
-      JSON.stringify({seq:d.seq,types:[d.type]})))return}}
+     if(!await _recFresh(d.seq,d.type)){_retryOk.add(d.seq+':'+d.type);return} /*retryok fresh record fail same-seq retry*/}}
    else if(_ls!==null)return; // no-seq legacy after seq floor: stale page
-   let _memSpent=false;let _legPrevAlt=new Map();let _legPrevOwner=null;let _fam=[];try{const _af=JSON.parse((await kvGet('switchapplied'))||'null');
+   let _memSpent=false;let _legGuardVal=undefined;let _legPrevAlt=new Map();let _legPrevOwner=null;let _fam=[];try{const _af=JSON.parse((await kvGet('switchapplied'))||'null');
     if(_af&&_af.seq===d.seq&&Array.isArray(_af.types))_fam=_af.types}catch(e){}
    if(d.type==='switch'){
     // Outbox first + checked: a failed write must not leave the old
     // account's ops queued under the new session; retry stays open
     // by un-recording this type from applied on failure.
-    const _poe=await kvGetE('outbox');const _pse=await kvGetE('session');if(_poe[0]||_pse[0]){const _eag=await kvGetE('switchapplied');try{const _apg=JSON.parse(_eag[1]||'null');if(_apg&&_apg.seq===d.seq){_apg.types=_apg.types.filter(t=>t!=='switch');await kvSet('switchapplied',JSON.stringify(_apg))}}catch(e){}return} // getfail switch: get error unrecords+retry, never wipes/drops legit base
-    const _prevOb=_snapG(_poe[1]);const _prevSess=_pse[1];const _prevOwner=_boxOwner;if(_boxMac===null&&Array.isArray(_prevOb)){_boxMac=_macOf(_prevOb);_boxMacOwner=_prevOwner||_prevSess;_boxMacAlt.clear()}const _prevMac=_boxMac;const _prevMacOwner=_boxMacOwner;const _prevAlt=new Map(_boxMacAlt); // baretxalt rollback alt snapshot // baretxalt switch TOFU pin clears alt // contentauth TOFU pin first trusted switch read (preserve/append/rollback), no trust widened // contentauth rollback mac restore
+    const _poe=await kvGetE('outbox');const _pse=await kvGetE('session');if(_poe[0]||_pse[0]){const _eag=await kvGetE('switchapplied');try{const _apg=JSON.parse(_eag[1]||'null');if(_apg&&_apg.seq===d.seq){await _unrec(_apg,d.seq,'switch')}}catch(e){}return} // getfail switch: get error unrecords+retry, never wipes/drops legit base
+    const _prevOb=_snapG(_poe[1]);const _prevSess=_pse[1];const _prevOwner=_boxOwner;if(_boxMac===null&&Array.isArray(_prevOb)&&_macOk(_prevOb,_prevOwner||_prevSess)){_boxMac=_macOf(_prevOb);_boxMacOwner=_prevOwner||_prevSess;_boxMacAlt.clear()} /*alttol switch pin never launders alt-mismatch prev*/const _prevMac=_boxMac;const _prevMacOwner=_boxMacOwner;const _prevAlt=new Map(_boxMacAlt); // baretxalt rollback alt snapshot // baretxalt switch TOFU pin clears alt // contentauth TOFU pin first trusted switch read (preserve/append/rollback), no trust widened // contentauth rollback mac restore
     const _gb1=await kvGetE('outboxblocked'),_gb2=await kvGetE('outboxblocked2'),_gb3=await kvGetE('outboxblocked3');
     const _guarded=_memBlocked||_gb1[0]||_gb2[0]||_gb3[0]||_gb1[1]||_gb2[1]||_gb3[1]; // memguard append: guarded box may hold cross ops, never merge/preserve it
-    let _newOb=Array.isArray(d.outbox)?_snapG(d.outbox):d.outbox;let _preserveKeep=false; // singlesnap snapshot ingress normalized
+    let _newOb=Array.isArray(d.outbox)?_snapDedupe(_snapG(d.outbox)):d.outbox; /*snapdedupe switch snapshot*/let _preserveKeep=false; // singlesnap snapshot ingress normalized
     if(_newOb===undefined&&Array.isArray(d.outboxAppend)){
      // Merge by op_id into surviving copy; changed session starts
      // empty (old account ops never ride under new session).
@@ -13436,12 +13438,11 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
     if(_newOb!==undefined&&!_obOk){
      const _ea2=await kvGetE('switchapplied');
      try{const _ap2=JSON.parse(_ea2[1]||'null');
-      if(_ap2&&_ap2.seq===d.seq){_ap2.types=_ap2.types.filter(t=>t!=='switch');
-       await kvSet('switchapplied',JSON.stringify(_ap2))}}catch(e){}
+      if(_ap2&&_ap2.seq===d.seq){await _unrec(_ap2,d.seq,'switch')}}catch(e){}
      return}
     if(_newOb!==undefined&&!_preserveKeep){const _chk=await kvGetE('outbox');if(_chk[0]){await _setPending('switch',d.session);_altAdd(_macOf(_newOb),d.session); // pending snapshot owned base preserve/append
-     const _eag2=await kvGetE('switchapplied');try{const _apg2=JSON.parse(_eag2[1]||'null');if(_apg2&&_apg2.seq===d.seq){_apg2.types=_apg2.types.filter(t=>t!=='switch');await kvSet('switchapplied',JSON.stringify(_apg2))}}catch(e){}return} // verifypending getfail unknown!=mismatch, retry resolves
-    if(_macOf(_snapG(_chk[1]))!==_macOf(_newOb)){_boxOwner=_prevOwner;_boxMac=_prevMac;_boxMacOwner=_prevMacOwner;_boxMacAlt.clear();for(const[_k,_v]of _prevAlt)_boxMacAlt.set(_k,_v);const _eav=await kvGetE('switchapplied');try{const _apv=JSON.parse(_eav[1]||'null');if(_apv&&_apv.seq===d.seq){_apv.types=_apv.types.filter(t=>t!=='switch');await kvSet('switchapplied',JSON.stringify(_apv))}}catch(e){}return}} // baretxalt re-read verify: bare abort never flips session over prev box, retry open
+     const _eag2=await kvGetE('switchapplied');try{const _apg2=JSON.parse(_eag2[1]||'null');if(_apg2&&_apg2.seq===d.seq){await _unrec(_apg2,d.seq,'switch')}}catch(e){}return} // verifypending getfail unknown!=mismatch, retry resolves
+    if(_macOf(_snapG(_chk[1]))!==_macOf(_newOb)){_boxOwner=_prevOwner;_boxMac=_prevMac;_boxMacOwner=_prevMacOwner;_boxMacAlt.clear();for(const[_k,_v]of _prevAlt)_boxMacAlt.set(_k,_v);const _eav=await kvGetE('switchapplied');try{const _apv=JSON.parse(_eav[1]||'null');if(_apv&&_apv.seq===d.seq){await _unrec(_apv,d.seq,'switch')}}catch(e){}return}} // baretxalt re-read verify: bare abort never flips session over prev box, retry open
     const _hb1=await kvGetE('outboxblocked'),_hb2=await kvGetE('outboxblocked2'),_hb3=await kvGetE('outboxblocked3');
     const _hadBlocked=_hb1[0]||_hb2[0]||_hb3[0]||_hb1[1]||_hb2[1]||_hb3[1];
     if(_newOb!==undefined&&!((await kvDel('outboxblocked')&&await kvDel('outboxblocked2')&&await kvDel('outboxblocked3'))&&await _sentGone())){ // getfail sentinel verify error=fail // baretxalt sentinel del re-read verify, bare abort rollback no flip
@@ -13453,8 +13454,7 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
      if(_hadBlocked)await _guardPut(); // rollback restores possibly-cross ops: sentinel back on
      const _ea7=await kvGetE('switchapplied');
      try{const _ap7=JSON.parse(_ea7[1]||'null');
-      if(_ap7&&_ap7.seq===d.seq){_ap7.types=_ap7.types.filter(t=>t!=='switch');
-       await kvSet('switchapplied',JSON.stringify(_ap7))}}catch(e){}
+      if(_ap7&&_ap7.seq===d.seq){await _unrec(_ap7,d.seq,'switch')}}catch(e){}
      return}
     if((await kvGet('session'))!==d.session)await kvDel('shown');
     const _sp=await kvSet('session',d.session);const _spc=_sp?await kvGetE('session'):[1,null];if(!_sp||_spc[0]||_spc[1]!==d.session){ // sessionput re-read verify, bare abort rollback no ack/clear
@@ -13464,28 +13464,25 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
      if(_newOb!==undefined&&_hadBlocked)await _guardPut(); // spent sentinel restored with rolled-back ops
      const _ea3=await kvGetE('switchapplied');
      try{const _ap3=JSON.parse(_ea3[1]||'null');
-      if(_ap3&&_ap3.seq===d.seq){_ap3.types=_ap3.types.filter(t=>t!=='switch');
-       await kvSet('switchapplied',JSON.stringify(_ap3))}}catch(e){}
+      if(_ap3&&_ap3.seq===d.seq){await _unrec(_ap3,d.seq,'switch')}}catch(e){}
      return}
     if(_newOb!==undefined){_memSpent=true;_boxOwner=!_newOb.length?null:((_preserveKeep&&_prevOwner!==null&&_prevOwner!==d.session)?_prevOwner:d.session)}} // staleempty empty snapshot tag nulled} // preserveguard owner: preserve never relabels cross-tagged box; ownertag snapshot/append landed owner // memguard spent only when snapshot landed, preserve-switch keeps it
    else if(d.type==='session'){
-    const _pse2=await kvGetE('session');if(_pse2[0]){const _ea9=await kvGetE('switchapplied');try{const _ap9=JSON.parse(_ea9[1]||'null');if(_ap9&&_ap9.seq===d.seq){_ap9.types=_ap9.types.filter(t=>t!=='session');await kvSet('switchapplied',JSON.stringify(_ap9))}}catch(e){}return}const _ps=_pse2[1];if(_verifyPending&&_pendingKind!=='session'){const _ea12=await kvGetE('switchapplied');try{const _ap12=JSON.parse(_ea12[1]||'null');if(_ap12&&_ap12.seq===d.seq){_ap12.types=_ap12.types.filter(t=>t!=='session');await kvSet('switchapplied',JSON.stringify(_ap12))}}catch(e){}return} // verifypending session leg never flip-clears over failed leg/switch, retry after resolution
+    const _pse2=await kvGetE('session');if(_pse2[0]){const _ea9=await kvGetE('switchapplied');try{const _ap9=JSON.parse(_ea9[1]||'null');if(_ap9&&_ap9.seq===d.seq){await _unrec(_ap9,d.seq,'session')}}catch(e){}return}const _ps=_pse2[1];if(_verifyPending&&_pendingKind!=='session'){const _ea12=await kvGetE('switchapplied');try{const _ap12=JSON.parse(_ea12[1]||'null');if(_ap12&&_ap12.seq===d.seq){await _unrec(_ap12,d.seq,'session')}}catch(e){}return} // verifypending session leg never flip-clears over failed leg/switch, retry after resolution
     const _sb1=await kvGetE('outboxblocked'),_sb2=await kvGetE('outboxblocked2'),_sb3=await kvGetE('outboxblocked3');
     const _sblocked=_sb1[0]||_sb2[0]||_sb3[0]||_sb1[1]||_sb2[1]||_sb3[1]; // blocked-get fail: fam not trusted unless outbox leg landed
-    if(_ps===d.session&&_boxMac===null&&!_sblocked&&!_memBlocked){const _sobe=await kvGetE('outbox');const _sob=_sobe[0]?null:_sobe[1];if(Array.isArray(_sob)){_boxMac=_macOf(_snapG(_sob));_boxMacOwner=d.session;_boxMacAlt.clear();if(_boxOwner===null&&_sob.length)_boxOwner=d.session}} // singlesnap outbox-leg ingress normalized; sessionlegpin: same-session leg read+pins mac and tags owner, later crafted replacement/session divergence distrusted, guarded box never pinned/tagged
-    const _flipClear=(_ps!==d.session&&!_fam.includes('outboxok'))?await kvSet('outbox',[]):null;
+    if(_ps===d.session&&_boxMac===null&&!_sblocked&&!_memBlocked){const _sobe=await kvGetE('outbox');const _sob=_sobe[0]?null:_sobe[1];if(Array.isArray(_sob)&&_macOk(_snapG(_sob),d.session)){_boxMac=_macOf(_snapG(_sob)); /*alttol session pin alt-mismatch never laundered*/_boxMacOwner=d.session;_boxMacAlt.clear();if(_boxOwner===null&&_sob.length)_boxOwner=d.session}} // singlesnap outbox-leg ingress normalized; sessionlegpin: same-session leg read+pins mac and tags owner, later crafted replacement/session divergence distrusted, guarded box never pinned/tagged
+    const _flipClear=(_ps!==d.session&&!_fam.includes('outboxok')&&_boxOwner!==d.session)?await kvSet('outbox',[]):null; // ownerkeep owner-tagged box never flip-cleared by fresh session leg, mac flush still distrusts crafted
     if(_flipClear)_boxOwner=null; // staleowner session-flip clear: tag cleared with box, single checked attempt
     else if(_flipClear!==null&&!_flipClear){_boxOwner=await kvDel('outbox')?null:_TOMB; // tombowner flip-clear del-fail distrust, crafted session never POSTs // okonly: fam=intent never trusted; legacy flip w/o outbox leg: checked clear first, delete fallback
      const _ea4=await kvGetE('switchapplied');
      try{const _ap4=JSON.parse(_ea4[1]||'null');
-      if(_ap4&&_ap4.seq===d.seq){_ap4.types=_ap4.types.filter(t=>t!=='session');
-       await kvSet('switchapplied',JSON.stringify(_ap4))}}catch(e){}
+      if(_ap4&&_ap4.seq===d.seq){await _unrec(_ap4,d.seq,'session')}}catch(e){}
      return} // clear failed: session must not flip over old ops
     if((_ps!==d.session||_fam.includes('outboxok'))&&!((await kvDel('outboxblocked')&&await kvDel('outboxblocked2')&&await kvDel('outboxblocked3'))&&await _sentGone())){ // baretxalt session-leg sentinel del re-read verify // guardhold: session leg spends guard (same-session ok too, else flush wipes legit)
      await _setPending('session',null);const _ea8=await kvGetE('switchapplied'); // verifypending session verify fail guard+pending, flush no-clear, retry resolves
      try{const _ap8=JSON.parse(_ea8[1]||'null');
-      if(_ap8&&_ap8.seq===d.seq){_ap8.types=_ap8.types.filter(t=>t!=='session');
-       await kvSet('switchapplied',JSON.stringify(_ap8))}}catch(e){}
+      if(_ap8&&_ap8.seq===d.seq){await _unrec(_ap8,d.seq,'session')}}catch(e){}
      return} // flip cleared above: sentinel spent; same-session keeps it for flush
     const _sp2=await kvSet('session',d.session);const _spc2=_sp2?await kvGetE('session'):[1,null];const _sessOk=_sp2&&!_spc2[0]&&_spc2[1]===d.session;if(_sessOk)_clearPending(); // sessionput leg re-read verify before pending clear
     if(_sessOk&&(_ps!==d.session||_fam.includes('outboxok'))){_memBlocked=false;_boxOwner=d.session} // sessionleg verified flip/outboxok spends memguard, owner restored // verifypending legacy resolution clears // memguard spent only on real flip/outboxok snapshot, same-session ping never spends it over cross ops
@@ -13495,23 +13492,22 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
        if(await kvSet('outbox',[])||await kvDel('outbox')){_memBlocked=false;_boxOwner=null}} // staleempty reguard proven-empty null // reguard triple-put fail: clear fallback spent memguard; all-fail keeps it, flush clears
      const _ea5=await kvGetE('switchapplied');
      try{const _ap5=JSON.parse(_ea5[1]||'null');
-      if(_ap5&&_ap5.seq===d.seq){_ap5.types=_ap5.types.filter(t=>t!=='session');
-       await kvSet('switchapplied',JSON.stringify(_ap5))}}catch(e){}}}
-   else if((await _guardPut())&&(_legPrevAlt=new Map(_boxMacAlt),_legPrevOwner=_boxOwner,_altHint=d.session,await kvSet('outbox',_snapG(d.outbox||[])))){_altHint=undefined;const _lchk=await kvGetE('outbox');if(_lchk[0]||_macOf(_snapG(_lchk[1]))!==_macOf(_snapG(d.outbox||[]))){_boxMacAlt.clear();for(const[_k,_v]of _legPrevAlt)_boxMacAlt.set(_k,_v);_boxOwner=_legPrevOwner;await _setPending('leg',null); // verifypending leg abort/getfail session leg gated, leg retry resolves
-     const _ea11=await kvGetE('switchapplied');try{const _ap11=JSON.parse(_ea11[1]||'null');if(_ap11&&_ap11.seq===d.seq){_ap11.types=_ap11.types.filter(t=>t!=='outbox');await kvSet('switchapplied',JSON.stringify(_ap11))}}catch(e){}}else{ // outboxok record verifies before pending clear
+      if(_ap5&&_ap5.seq===d.seq){await _unrec(_ap5,d.seq,'session')}}catch(e){}}}
+   else if((await _guardPut(_legGuardVal=((await kvGetE('session'))[1]===d.session?'own:'+d.session:undefined)))&&(_legPrevAlt= // ownguard same-session leg guard owner-encoded
+     new Map(_boxMacAlt),_legPrevOwner=_boxOwner,_altHint=d.session,await kvSet('outbox',_snapDedupe(_snapG(d.outbox||[]))))){_altHint=undefined;const _lchk=await kvGetE('outbox');if(_lchk[0]||_macOf(_snapG(_lchk[1]))!==_macOf(_snapDedupe(_snapG(d.outbox||[])))){_boxMacAlt.clear(); /*snapdedupe leg snapshot verify deduped*/for(const[_k,_v]of _legPrevAlt)_boxMacAlt.set(_k,_v);_boxOwner=_legPrevOwner;await _setPending('leg',null,_legGuardVal); // verifypending leg abort/getfail ownguard preserved session leg gated, leg retry resolves
+     const _ea11=await kvGetE('switchapplied');try{const _ap11=JSON.parse(_ea11[1]||'null');if(_ap11&&_ap11.seq===d.seq){await _unrec(_ap11,d.seq,'outbox')}}catch(e){}}else{ // outboxok record verifies before pending clear
      // baretxalt outbox-leg re-read verify before outboxok, alt restored on abort
      _boxOwner=(d.outbox&&d.outbox.length)?d.session:null; // staleempty empty leg tag nulled // ownertag outbox-leg owner // guardhold: no guard put lands = no snapshot (triple-put rung); guard stays on until session leg spends it, between-legs flush clears never cross POSTs
      const _ea10=await kvGetE('switchapplied'); // outboxok: snapshot landed under guard, session leg may trust + spend
      try{const _ap10=JSON.parse(_ea10[1]||'null');
       if(_ap10&&_ap10.seq===d.seq){if(!_ap10.types.includes('outboxok'))_ap10.types.push('outboxok');const _okw=await kvSet('switchapplied',JSON.stringify(_ap10));const _okr=_okw?await kvGetE('switchapplied'):[1,null];let _okv=false;try{const _apv2=JSON.parse(_okr[1]||'null');_okv=!_okr[0]&&_apv2&&_apv2.seq===d.seq&&Array.isArray(_apv2.types)&&_apv2.types.includes('outboxok')}catch(e){}if(_okv)_clearPending();else{ // outboxok record re-read verify before pending clear
-       await _setPending('leg',null);_ap10.types=_ap10.types.filter(t=>t!=='outbox'&&t!=='outboxok');await kvSet('switchapplied',JSON.stringify(_ap10))}}else await _setPending('leg',null)}catch(e){await _setPending('leg',null)}}} // outboxok record fail pending leg session gated
+       await _setPending('leg',null,_legGuardVal);_ap10.types=_ap10.types.filter(t=>t!=='outboxok');await _unrec(_ap10,d.seq,'outbox')}}else{_retryOk.add(d.seq+':outbox');await _setPending('leg',null,_legGuardVal)}}catch(e){_retryOk.add(d.seq+':outbox');await _setPending('leg',null,_legGuardVal)}}} /*retryok outboxok read fail same-seq leg retry*/ // outboxok record fail pending leg session gated
    else if(true){_altHint=undefined;_boxOwner=_TOMB; // hintleak clear on leg fail // staleowner+tombowner outbox-leg-fail disposal distrust unless clear lands
     if(await kvSet('outbox',[])||await kvDel('outbox'))_boxOwner=null;else if(true)
      _memBlocked=true;await _guardPut(); // memguard+sentinel3 fallback: both puts fail still guarded // leg+clear+delete fail: session leg/flush must clear, fam not trusted
     const _ea6=await kvGetE('switchapplied');
     try{const _ap6=JSON.parse(_ea6[1]||'null');
-     if(_ap6&&_ap6.seq===d.seq){_ap6.types=_ap6.types.filter(t=>t!=='outbox');
-      await kvSet('switchapplied',JSON.stringify(_ap6))}}catch(e){}} // fam=intent not success: failed outbox leg un-recorded, session leg then clears
+     if(_ap6&&_ap6.seq===d.seq){await _unrec(_ap6,d.seq,'outbox')}}catch(e){}} // fam=intent not success: failed outbox leg un-recorded, session leg then clears
    // Ack applied switches: a switch delivered after SW
    // suspension (>=30s seq) is dropped above with no ack, and
    // the page re-posts fresh once instead of losing it silently.
@@ -17786,7 +17782,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
