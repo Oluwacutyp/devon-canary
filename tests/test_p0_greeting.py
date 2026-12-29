@@ -101,3 +101,71 @@ class Breaker2(unittest.TestCase):
                  ("hi how are you today","greet"),("hey there brief me","briefing"),
                  ("my status","briefing")):
    self.assertEqual(app.chat(s,tz="Africa/Lagos")["tool"],tool,s)
+class Greeting3(unittest.TestCase):
+ def test_whatsup_briefnow_no_pollution(self):
+  for s,tool in (("what's up","greet"),("sup","greet"),("greetings","greet"),
+                 ("hello there devon","greet"),("how's your day","greet"),
+                 ("brief me now","briefing"),("daily brief","briefing"),
+                 ("today's brief","briefing"),("give me my morning brief","briefing"),
+                 ("show my brief","briefing"),("what's my day","briefing"),
+                 ("status update","briefing"),("update me","briefing"),
+                 ("brief me devon","briefing")):
+   out=app.chat(s,tz="Africa/Lagos"); self.assertEqual(out["tool"],tool,s)
+   self.assertEqual(out["thinking"],"",s)
+  for no in ("update me on cats","status update on the project",
+             "daily brief about cats","what's up with the server",
+             "supper ideas","greetings card designs"):
+   self.assertFalse(app._BRIEF_RE.fullmatch(no),no)
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+  me={"identity":{},"tasks":[],"facts":[],"wallet":{"balance":1},
+      "reminders":[],"artifacts":[],"judge_events":[]}
+  app._brief_reply(me,"Africa/Lagos")
+  self.assertEqual(me["artifacts"],[]); self.assertEqual(me["judge_events"],[])
+ def test_time_place2_lower_tz(self):
+  self.assertEqual(app._valid_tz("africa/lagos"),"Africa/Lagos")
+  self.assertEqual(app._local_now({"identity":{}},"africa/lagos")[1],"Africa/Lagos")
+  for s,want in (("what time is it in Lagos Nigeria","Africa/Lagos"),
+                 ("time in London UK","Europe/London"),
+                 ("time in WAT","Africa/Lagos"),
+                 ("time in New York City","America/New_York"),
+                 ("time in San Francisco","America/Los_Angeles"),
+                 ("current time in Lagos","Africa/Lagos"),
+                 ("tell me the time in Lagos","Africa/Lagos"),
+                 ("what's today's date in Tokyo","Asia/Tokyo"),
+                 ("date in Tokyo","Asia/Tokyo")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+   self.assertEqual(out["thinking"],"",s)
+  for no in ("time travel tips","date night ideas","current time complexity",
+             "tell me the time complexity of quicksort","update me on cats"):
+   self.assertNotEqual(app.chat(no,tz="America/Phoenix")["tool"],"time",no)
+ def test_pagination_guards_reminders_page(self):
+  me=app._blank(); me["tasks"]=[{"text":str(i),"done":False} for i in range(80)]
+  me["reminders"]=[{"text":str(i)} for i in range(20)]
+  for tb in (-5,0,"50.5",True,"junk"):
+   st=app._state_of(me,"guest:t",False,tasks_before=tb)
+   self.assertEqual(st["tasks_offset"],50,tb); self.assertEqual(len(st["tasks"]),30,tb)
+  st=app._state_of(me,"guest:t",False,reminders_before=15)
+  self.assertEqual((st["reminders_offset"],st["reminders_before"],len(st["reminders"])),(10,15,5))
+  self.assertEqual(st["reminders"][0]["text"],"10")
+  self.assertEqual(st["counts"]["reminders"],20)
+  self.assertIn("olderrems",app.HTML); self.assertIn("reminders_before",app.HTML)
+class Breaker3(unittest.TestCase):
+ def test_breaker_gaps(self):
+  for s,tool in (("tell me the time in Lagos","time"),("show me the time","time"),
+                 ("what time is it now","time"),("time in lagos now","time"),
+                 ("what’s my day","briefing"),("today’s brief","briefing"),
+                 ("what's up devon","greet"),("hi team","greet"),
+                 ("brief me right now","briefing"),("daily briefing","briefing"),
+                 ("devon brief me","briefing")):
+   self.assertEqual(app.chat(s,tz="America/Phoenix")["tool"],tool,s)
+  for s,want in (("time in GMT+1","GMT+1"),("time in paris france","Europe/Paris"),
+                 ("time in cape town","Africa/Johannesburg"),
+                 ("time in new-york","America/New_York")):
+   out=app.chat(s,tz="America/Phoenix"); self.assertIn(want,out["reply"],s)
+  for no in ("give me time","please time","date in the diary",
+             "what is the date in the email"):
+   self.assertNotEqual(app.chat(no,tz="America/Phoenix")["tool"],"time",no)
+  me={"identity":{},"tasks":[{"done":False}],"facts":[],
+      "wallet":{"balance":"lots"},"reminders":[],"artifacts":[],"judge_events":[]}
+  self.assertIn("Your brief",app._brief_reply(me,"Africa/Lagos"))
