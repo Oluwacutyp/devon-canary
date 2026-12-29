@@ -36,6 +36,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from judge_sabotage import judge_sabotage, judge_sabotage_is_write
 import mined as _mined
 import motion as _motion  # motion-v1 marker
+import gamefx as _gamefx  # gamefx-v1 marker
 
 MOCK = os.environ.get("DEVON_MOCK") == "1"
 def build_stamp():
@@ -8670,14 +8671,14 @@ def _game_hub(me, g):
     lines = [f"🎮 Devon Arcade — Level {_level(g)} · {g['xp']} XP · streak {g['streak']}d"
              + (f" · {g['title']}" if g["title"] else ""),
              f"Wallet 🪙{w['balance']:,} · jackpot pool 🪙{g['jackpot']:,} · bet cap 🪙{_bet_cap(g):,}/bet (rises with level)",
-             "Games: 💣 Mines (pick tiles, cash out before the mine) · 🎰 Slots (honest RTP, quantity spins) · 🎲 Duel (dice vs Devon) · 🔢 Guess (1-100, hints)",
+             "Games: 💣 Mines (pick tiles, cash out before the mine) · 🔮 Orb Drop (physics peg board, aim + drop) · 🎰 Slots (honest RTP, quantity spins) · 🎲 Duel (dice vs Devon) · 🔢 Guess (1-100, hints)",
              "Daily quests (earned, not handed out):"]
     for it in q["items"]:
         done = it["have"] >= it["need"]; claimed = it["id"] in q["claimed"]
         lines.append(f"{'✅' if done else '⬜'} {it['label']} — {it['have']}/{it['need']} · reward 🪙{it['reward']}"
                      + (" · claimed" if claimed else " · say 'claim quests'" if done else ""))
     lines.append("Shop: say 'game shop' — coins buy streak freezes, image variations, titles, jackpot tickets.")
-    return "\n".join(lines) + _next(["mines 100 3", "slots 100 x5", "duel 100", "game shop"])
+    return "\n".join(lines) + _next(["orb 50", "mines 100 3", "slots 100 x5", "duel 100"])
 def _check_bet(me, g, bet):
     if bet <= 0: return "Bet must be at least 🪙10."
     if bet < 10: return "Minimum bet is 🪙10."
@@ -8804,6 +8805,32 @@ def _duel(me, g, bet):
     return (f"🎲 You rolled {you[0]}+{you[1]}={ys} · Devon rolled {dev[0]}+{dev[1]}={ds} — "
             f"{verdict} ({delta:+,} coins) · wallet 🪙{bal:,}." + extra
             + _next([f"duel {bet}", "mines 100 3", "/game"]))
+def _orb_drop(me, g, bet, aim_pct=50):
+    """Orb Drop: server runs the deterministic physics sim (gamefx);
+    the client only animates the returned trajectory. Aim is a percent
+    across the centre band — skill picks a side, pegs decide the bin."""
+    err = _check_bet(me, g, bet)
+    if err: return err + _next(["orb 50", "/game"])
+    try:
+        aim = max(0, min(100, int(aim_pct))) / 100
+    except (TypeError, ValueError):
+        aim = 0.5
+    g["jackpot"] += max(1, bet // 50)
+    run = _gamefx.simulate_orb(seed=random.getrandbits(31), drop_x=aim)
+    win = int(bet * run["mult"])
+    bal = _wallet_add(me, win - bet, "orb drop")
+    g["orb_last"] = {"bet": bet, "bin": run["bin"], "mult": run["mult"],
+                     "win": win, "trajectory": run["trajectory"],
+                     "hits": run["hits"], "aim": int(aim * 100)}
+    g["last"] = {"kind": "orb", "bet": bet, "bin": run["bin"],
+                 "mult": run["mult"], "win": win, "net": win - bet}
+    extra = _play_done(me, g, run["mult"] > 1, 6)
+    verdict = ("🎉 Fat bin!" if run["mult"] > 1 else
+               "Bet back." if run["mult"] == 1 else "Pegs were cruel.")
+    return (f"🔮 Orb Drop: bet 🪙{bet:,}, orb bounced {len(run['hits'])} pegs "
+            f"into bin {run['bin'] + 1}/9 at {run['mult']}x — won 🪙{win:,} "
+            f"({win - bet:+,}). {verdict} Wallet 🪙{bal:,}." + extra
+            + _next([f"orb {bet}", "mines 100 3", "/game"]))
 def _guess(me, g, num):
     cur = g.get("guess")
     if num is None:
@@ -9026,6 +9053,9 @@ def _game_command(me, msg, low):
         return _mines_pick(me, g, int(m.group(1))), "game.mines.pick"
     if t in ("cash out", "cashout"):
         return _mines_cashout(me, g), "game.mines.cashout"
+    if (m := re.match(r"(?:orb(?: drop)?|plinko)\s*(\d+)?(?:\s+(\d+))?$", t)):
+        return _orb_drop(me, g, int(m.group(1) or 50),
+                         int(m.group(2) or 50)), "game.orb"
     if (m := re.match(r"duel\s*(\d+)?$", t)):
         return _duel(me, g, int(m.group(1) or 100)), "game.duel"
     if (m := re.match(r"guess(?:\s+(\d+))?$", t)):
@@ -9062,6 +9092,8 @@ def _game_surface(me):
             "quests": [{"label": it["label"], "have": it["have"], "need": it["need"],
                         "reward": it["reward"], "claimed": it["id"] in q["claimed"]}
                        for it in q["items"]],
+            "orb": (g.get("orb_last") or {"bet": 50, "bin": -1, "mult": 0,
+                    "win": 0, "trajectory": [], "hits": [], "aim": 50}),
             "mines_active": bool(g.get("mines")),
             "mines": _mines_public(g),
             "guess": ({"active": True, "tries": guess.get("tries", 0),
@@ -9089,6 +9121,9 @@ def game_action(action, session="", owner_key="", bet=100, mines=3,
             reply = _mines_cashout(me, g)
         elif action == "slots":
             reply = _slots(me, g, _int(bet, 100), _int(qty, 1))
+        elif action == "orb_drop":
+            reply = _orb_drop(me, g, _int(bet, 50),
+                              _int(num, 50) if num is not None else 50)
         elif action == "duel":
             reply = _duel(me, g, _int(bet, 100))
         elif action == "guess_start":
@@ -25918,9 +25953,10 @@ document.getElementById("chart-reset").onclick=async()=>{
 """
 
 # motion-v1 splice: isolated CSS/studio/JS, merges clean over union work
-HTML = (HTML.replace("</style>", _motion.MOTION_CSS + "</style>", 1)
+HTML = (HTML.replace("</style>", _motion.MOTION_CSS + _gamefx.GAMEFX_CSS + "</style>", 1)
+        .replace("<h3>🏆 Daily quests</h3>", _gamefx.GAMEFX_HTML + "<h3>🏆 Daily quests</h3>", 1)
         .replace("<h3>Gallery</h3>", _motion.MOTION_HTML + "<h3>Gallery</h3>", 1)
-        .replace("</script>\n</body>", _motion.MOTION_JS + "</script>\n</body>", 1))
+        .replace("</script>\n</body>", _motion.MOTION_JS + _gamefx.GAMEFX_JS + "</script>\n</body>", 1))
 _HTML_GZ = gzip.compress(HTML.encode(), 6)
 _HTML_ETAG = '"' + hashlib.sha256(HTML.encode()).hexdigest()[:16] + '"'
 
@@ -26056,7 +26092,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v8-legitdraft-pubattr-reorder-spelledscale+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70", "forms": "forms-gradients-v1",
-                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
