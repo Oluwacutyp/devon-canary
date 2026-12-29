@@ -34,13 +34,13 @@ class Web43(unittest.TestCase):
   self.assertIn("canontag",SRC)
   self.assertIn("extraperstore: no-id canon bags per store",SRC)
   self.assertIn("Budgets (explicit tradeoff",SRC)
-  self.assertIn("const C='devon-v56';",SRC)
+  self.assertIn("const C='devon-v57';",SRC)
   self.assertIn("memguard+bkcumguard+appendquar+canontag+extraperstore-v42",SRC)
  def test_whole_script_parses(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v56';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v57';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -54,7 +54,7 @@ class Web43(unittest.TestCase):
   k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
   n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
   q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v56';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v57';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('\"\"\"')]
   js=IDB_FAKE+SRC[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};

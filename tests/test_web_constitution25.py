@@ -125,7 +125,7 @@ global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("sw-applied ok",r.stdout)
  def test_health_v25(self):
   self.assertIn("cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25",SRC)
-  self.assertIn("const C='devon-v56';",SRC)
+  self.assertIn("const C='devon-v57';",SRC)
   self.assertIn("await offlineBrain(msg)",SRC)
   self.assertIn("_cur.seq<=_t+10000000",SRC)  # intent seq poison
   self.assertIn("if(typeof d.session!=='string')return;",SRC)
