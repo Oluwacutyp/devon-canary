@@ -12852,6 +12852,44 @@ def _chain_args(args, outputs):
             return [sub(x) for x in v]
         return v
     return sub(args)
+def _inline_deliverable(reply, deliverable, cap=1400):
+    """Show the deliverable in-chat: dedupe the summary head (never
+    drop the whole body for it), excerpt at a line/word boundary
+    (never mid-word), and name every remaining section heading so
+    nothing is silently lost behind the Artifacts marker."""
+    _inline = str(deliverable or "").strip()
+    reply = str(reply or "")
+    if not _inline or _inline in reply:
+        return reply
+    _reply_head = reply.strip().split("\n")[0][:80]
+    # Summary sentence(s) repeated as deliverable lines: drop those
+    # lines from the inline copy only, keep the rest of the body.
+    _head_sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+",
+                   reply.strip().split("\n")[0]) if len(x.strip()) > 12]
+    if _reply_head in _inline or any(h in _inline for h in _head_sents):
+        _kept = []
+        for _ln in _inline.splitlines():
+            if _ln.strip() in _head_sents or (
+                    _ln.strip() and _ln.strip() in reply
+                    and not _ln.strip().startswith("#")):
+                continue
+            _kept.append(_ln)
+        _inline = "\n".join(_kept).strip()
+        if not _inline:
+            return reply
+    if len(_inline) <= cap:
+        return reply + "\n\n" + _inline
+    _cut = _inline.rfind("\n", 0, cap)
+    if _cut < cap // 2:  # one long line: word boundary
+        _cut = _inline.rfind(" ", 0, cap)
+    if _cut <= 0:
+        _cut = cap
+    _excerpt, _rest = _inline[:_cut].rstrip(), _inline[_cut:]
+    _heads = [h.strip() for h in re.findall(r"(?m)^#{1,3}\s+(.+)$", _rest)]
+    _more = (" Also in the full deliverable: " + "; ".join(_heads[:12])
+             + "." if _heads else "")
+    return (reply + "\n\n" + _excerpt
+            + "\n\u2026full deliverable saved in Artifacts." + _more)
 def general_job(me, msg, is_owner):
     """Unpredicted task -> decompose -> validated, chained execution ->
     evidence ledger -> artifact + receipt. Status is complete only if
@@ -12992,9 +13030,10 @@ def general_job(me, msg, is_owner):
                 "summary": summary}
     _ev = {k: v for k, v in evidence.items()
            if not str(v).startswith("blocked")}
+    _gen_deliverable = _deliverable_from_evidence(
+        "general", msg, _ev, summary)
     saved = _save_artifact(
-        me, _artifact_title(msg, "", "general"),
-        _deliverable_from_evidence("general", msg, _ev, summary),
+        me, _artifact_title(msg, "", "general"), _gen_deliverable,
         kind="general", summary=summary,
         plan=thinking, thinking=thinking)
     artifact["artifact_id"] = saved.get("id", "")
@@ -13002,7 +13041,8 @@ def general_job(me, msg, is_owner):
         artifact, sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"] = receipt
     _record_job(me, artifact)
-    return summary, "devon.general+" + brain, artifact
+    return (_inline_deliverable(summary, _gen_deliverable),
+            "devon.general+" + brain, artifact)
 
 def _door_fallback_plan(door, msg, evidence, me, loc, steps):
     """Real door deliverable without the brain: timed day, money
@@ -13430,14 +13470,7 @@ def messy_job(me,msg,is_owner):
                    ", in which currency")
                 + ", and by when? Name the amount and deadline "
                   "and I'll show the exact per-day number.")
-    _inline=deliverable.strip()
-    _reply_head=reply.strip().split("\n")[0][:80]
-    if _inline and _inline[:120] not in reply \
-            and not (_reply_head and _reply_head in _inline):
-        _excerpt=_inline[:1400]
-        reply+="\n\n"+_excerpt
-        if len(_inline)>len(_excerpt):
-            reply+="\n…full deliverable saved in Artifacts."
+    reply=_inline_deliverable(reply, deliverable)
     return reply,f"devon.door.{door}+"+brain,artifact
 
 def _clean_suggestions(opts, tool=""):
