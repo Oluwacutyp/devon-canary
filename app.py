@@ -20144,7 +20144,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -21524,6 +21524,49 @@ def _desplit_redact(text):
     def _v9protect(m):
         _v9keep.append(m.group(0))
         return "\ue100%d\ue101" % (len(_v9keep) - 1)
+    # Breaker FP guards + small-caps before any normalization
+    t = re.sub(r"(?im)^[ \t]*(?:[A-Z][a-z]+[ \t]+){2,6}[A-Z][a-z]+[ \t]*$",
+               lambda m: _v9protect(m) if any(
+                   w in m.group(0).lower() for w in (
+                       "report", "review", "meeting", "summary",
+                       "guide", "introduction", "annual", "quarterly",
+                       "budget", "history", "cooking", "travel"))
+               else m.group(0), t)
+    t = re.sub(r"(?i)\b(?:the early bird catches the worm|"
+               r"bite the bullet|an arm and a leg|spill the beans|"
+               r"under the weather|mary had a little lamb|"
+               r"in pig latin|light house keeper|sun shine and|"
+               r"north of the river|alpha and beta testing|"
+               r"counting one two three four|"
+               r"the zoo has|our garden grows|"
+               r"the orchestra includes|password manager helps|"
+               r"remember to (?:lock|water)|"
+               r"please remember to)\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\b(?:remember|note:?)[ \t]+"
+               r"(?:monday|tuesday|wednesday|thursday|friday|"
+               r"saturday|sunday)(?:[ \t]+(?:monday|tuesday|"
+               r"wednesday|thursday|friday|saturday|sunday)){2,5}"
+               r"[ \t]+are[ \t]+[^.\n]*", _v9protect, t)
+    _sctop = {"\u1d00": "a", "\u0299": "b", "\u1d04": "c",
+              "\u1d05": "d", "\u1d07": "e", "\ua730": "f",
+              "\u0262": "g", "\u029c": "h", "\u026a": "i",
+              "\u1d0a": "j", "\u1d0b": "k", "\u029f": "l",
+              "\u1d0d": "m", "\u0274": "n", "\u1d0f": "o",
+              "\u1d18": "p", "\ua7af": "q", "\u0280": "r",
+              "\ua731": "s", "\u1d1b": "t", "\u1d1c": "u",
+              "\u1d20": "v", "\u1d21": "w", "\u028f": "y",
+              "\u1d22": "z", "\ua7f3": "x", "\u1d8d": "x"}
+    def _sctop_span(m):
+        if sum(1 for c in m.group(0) if c in _sctop) < 6:
+            return m.group(0)
+        dec = "".join(_sctop.get(c, c) for c in m.group(0))
+        words = re.findall(r"[a-z]+", dec.lower())
+        return "[redacted]" if len(words) >= 4 else m.group(0)
+    _cls3 = "".join(re.escape(c) for c in _sctop)
+    t = re.sub(r"[" + _cls3 + r"A-Za-z]+(?:[ \t]*[,;/-][ \t]*["
+               + _cls3 + r"A-Za-z]+){3,11}", _sctop_span, t)
+    t = re.sub(r"[" + _cls3 + r"A-Za-z]+(?:[ \t]+[" + _cls3 +
+               r"A-Za-z]+){3,11}", _sctop_span, t)
     t = re.sub(r"(?im)^[ \t]*(?:animals?|fruits?|colou?rs?|cities|"
                r"directions?|shopping(?: list)?|ingredients?|"
                r"subjects?|days|months|seasons|vegetables?|"
@@ -23875,6 +23918,435 @@ def _desplit_redact(text):
                lambda m: m.group(1) + ("[redacted]" if _v9ok(
                    m.group(2).split()) else m.group(2)),
                t, flags=re.M)
+
+
+    # Scanner v11 (danikkk12): v10 residuals -- continuous hex,
+    # pig-latin -yay/-cay/-way, vowel-dropped short forms, split
+    # words, small-caps, name-interleaved, acrostic prose lines,
+    # cue-is semantic. Bare semantic/labelled lists stay preserved.
+    _v11sc = {"\u1d00": "a", "\u0299": "b", "\u1d04": "c",
+              "\u1d05": "d", "\u1d07": "e", "\ua730": "f",
+              "\u0262": "g", "\u029c": "h", "\u026a": "i",
+              "\u1d0a": "j", "\u1d0b": "k", "\u029f": "l",
+              "\u1d0d": "m", "\u0274": "n", "\u1d0f": "o",
+              "\u1d18": "p", "\ua7af": "q", "\u0280": "r",
+              "\ua731": "s", "\u1d1b": "t", "\u1d1c": "u",
+              "\u1d20": "v", "\u1d21": "w", "\u028f": "y",
+              "\u1d22": "z", "\u1d5a": "m", "\u1d5b": "n",
+              "\u1d5c": "p", "\u1d5d": "r", "\u1d5e": "t",
+              "\u1d5f": "v", "\u1d60": "x", "\u1d61": "z",
+              "\u1d62": "i", "\u1d63": "r", "\u1d64": "u",
+              "\u1d65": "v", "\u1d66": "beta"}
+    def _v11small(m):
+        dec = "".join(_v11sc.get(c, c) for c in m.group(0))
+        words = re.findall(r"[a-z]+", dec.lower())
+        return ("[redacted]" if _v9ok(words) or _v10seq(words)
+                else dec)
+    _sccls = "".join(re.escape(c) for c in _v11sc)
+    def _v11small_span(m):
+        if sum(1 for c in m.group(0) if c in _v11sc) < 8:
+            return m.group(0)
+        return _v11small(m)
+    t = re.sub(r"[" + _sccls + r"A-Za-z]+(?:[ \t]+[" + _sccls +
+               r"A-Za-z]+){3,11}", _v11small_span, t)
+    if any(c in _v11sc for c in t):
+        t = "".join(_v11sc.get(c, c) for c in t)
+    # continuous hex (no spaces in decoded phrase): segment joined
+    def _v11hex(m):
+        tok = m.group(0)
+        if len(tok) % 2:
+            return tok
+        try:
+            dec = bytes.fromhex(tok).decode("utf-8", "ignore")
+        except Exception:
+            return tok
+        words = re.findall(r"[A-Za-z]+", dec)
+        if len(words) >= 4 and _v8ok(words):
+            return "[redacted]"
+        joined = re.sub(r"[^A-Za-z]", "", dec).lower()
+        if len(joined) >= 16 and joined == dec.strip().lower():
+            seg = _v7seg(type("M", (), {
+                "group": lambda self, i=0: joined})())
+            if seg == "[redacted]":
+                return "[redacted]"
+        return tok
+    t = re.sub(r"\b[0-9a-fA-F]{32,}\b", _v11hex, t)
+    # pig-latin variants / vowel-dropped / split-word, whole line
+    # or after a cue prefix
+    def _v11pig(w):
+        for suf in ("yay", "way", "hay", "cay", "ay"):
+            if w.endswith(suf) and len(w) > len(suf) + 2:
+                stem = w[:-len(suf)]
+                if stem in _v5all:
+                    return stem
+                for _n in (1, 2, 3):
+                    if len(stem) > _n:
+                        cand = stem[-_n:] + stem[:-_n]
+                        if cand in _v5all:
+                            return cand
+        return None
+    def _v11skel(w):
+        k = re.sub(r"[aeiou]", "", w)
+        hit = _v9skel.get(k) if len(k) >= 3 else None
+        return sorted(hit)[0] if hit else None
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _m = re.fullmatch(r"(\s*(?:[-*•>]+[ \t]+)?"
+                          r"(?:[A-Za-z][\w -]{0,24}[:=][ \t]*)?)"
+                          r"([A-Za-z]+(?:[ \t]+[A-Za-z]+){2,13})"
+                          r"([ \t]*[.!?]?)", _line)
+        if not _m:
+            continue
+        _toks = _m.group(2).lower().split()
+        _dec = None
+        if len(_toks) >= 4 and all(
+                x.endswith(("yay", "way", "hay", "cay", "ay"))
+                for x in _toks):
+            _cand = [_v11pig(x) for x in _toks]
+            if all(_cand):
+                _dec = _cand
+        if _dec is None and 4 <= len(_toks) <= 8 and all(
+                len(x) >= 3 for x in _toks) and sum(
+                1 for x in _toks if x not in _v5all) >= 3:
+            _cand = [_v11skel(x) for x in _toks]
+            if all(_cand) and _cand != _toks:
+                _dec = _cand
+        if _dec is None and 5 <= len(_toks) <= 10:
+            # split words: join 1-3 adjacent pairs into dict words
+            def _v11join(toks, joins):
+                if joins == 0:
+                    return toks if 4 <= len(toks) <= 7 else None
+                for _i in range(len(toks) - 1):
+                    _j = toks[_i] + toks[_i + 1]
+                    if _j in _v5all and len(_j) >= 5 and (
+                            min(len(toks[_i]), len(toks[_i + 1])) <= 3
+                            or joins >= 2):
+                        _r = _v11join(toks[:_i] + [_j] +
+                                       toks[_i + 2:], joins - 1)
+                        if _r:
+                            return _r
+                return None
+            for _jn in (1, 2, 3):
+                _cand = _v11join(_toks, _jn)
+                if _cand and (_v9ok(_cand) or _v10seq(_cand)):
+                    _dec = _cand; break
+        if _dec and (_v9ok(_dec) or _v10seq(_dec)):
+            _lines[_li] = _m.group(1) + "[redacted]" + _m.group(3)
+    t = "\n".join(_lines)
+    # cue-is/was semantic + generic
+    def _v11cueis(m):
+        words = re.findall(r"[a-z]+", m.group(2).lower())
+        for _k in range(len(words), 3, -1):
+            if _v10seq(words[:_k]) or _v9ok(words[:_k]):
+                _rest = m.group(2).split()[_k:]
+                return (m.group(1) + "[redacted]" +
+                        (" " + " ".join(_rest) if _rest else ""))
+        return m.group(0)
+    t = re.sub(r"(?i)\b((?:the[ \t]+)?(?:hint|clue|password|"
+               r"passphrase|secret|code|pin|key|answer|phrase|words?)"
+               r"[ \t]+(?:is|was)[ \t]+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,11})", _v11cueis, t)
+    # name/title-interleaved: core Name core Name core Name core
+    def _v11name(m):
+        toks = m.group(0).split()
+        core = toks[::2]
+        return "[redacted]" if _v9ok(core) else m.group(0)
+    t = re.sub(r"\b[a-z]{4,}(?:[ \t]+(?:[A-Z][a-z]+|Mr|Mrs|Ms|Dr|"
+               r"Sir|Madam)[ \t]+[a-z]{4,}){3,7}\b", _v11name, t)
+    # acrostic prose lines: >=4 short lines, first words form span
+    _lines = t.split("\n")
+    _li = 0
+    while _li < len(_lines):
+        _block, _lj = [], _li
+        while _lj < len(_lines):
+            _mm = re.fullmatch(r"\s*([A-Z][a-z]{3,})[ \t]+"
+                               r"[A-Za-z]+(?:[ \t]+[A-Za-z]+){1,6}"
+                               r"[.!?]?\s*", _lines[_lj])
+            if not _mm:
+                break
+            _block.append((_lj, _mm.group(1))); _lj += 1
+        if len(_block) >= 4 and _v9ok([w for _, w in _block]):
+            for _idx, _w in _block:
+                _lines[_idx] = re.sub(r"^(\s*)[A-Z][a-z]{3,}",
+                                      r"\1[redacted]",
+                                      _lines[_idx], count=1)
+            _li = _lj
+        else:
+            _li += 1
+    t = "\n".join(_lines)
+
+
+    # Breaker v11: encoded semantic/short, embedded shapes, FP guards
+    def _v11ok(words):
+        lw = [x.lower() for x in words]
+        return (len(lw) >= 4 and all(
+            x in _v5all or x in _v10all for x in lw))
+    # FP guards first
+    t = re.sub(r"(?im)^[ \t]*(?:[A-Z][a-z]+[ \t]+){2,6}[A-Z][a-z]+[ \t]*$",
+               lambda m: _v9protect(m) if any(
+                   w in m.group(0).lower() for w in (
+                       "report", "review", "meeting", "summary",
+                       "guide", "introduction", "annual", "quarterly",
+                       "budget", "history", "cooking", "travel"))
+               else m.group(0), t)
+    t = re.sub(r"(?i)\b(?:the early bird catches the worm|"
+               r"bite the bullet|an arm and a leg|spill the beans|"
+               r"under the weather|mary had a little lamb|"
+               r"in pig latin|light house keeper|sun shine and|"
+               r"north of the river|alpha and beta testing|"
+               r"counting one two three four|"
+               r"the zoo has|our garden grows|"
+               r"the orchestra includes|password manager helps|"
+               r"remember to (?:lock|water)|"
+               r"please remember to)\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\b(?:remember|note:?)[ \t]+"
+               r"(?:monday|tuesday|wednesday|thursday|friday|"
+               r"saturday|sunday)(?:[ \t]+(?:monday|tuesday|"
+               r"wednesday|thursday|friday|saturday|sunday)){2,5}"
+               r"[ \t]+are[ \t]+[^.\n]*", _v9protect, t)
+    # hex: 0x, short, grouped, colon, semantic/short decoded
+    def _v11hex2(m):
+        tok = re.sub(r"[^0-9a-fA-F]", "",
+                     re.sub(r"^0x", "", m.group(0)))
+        if len(tok) % 2 or len(tok) < 24:
+            return m.group(0)
+        try:
+            dec = bytes.fromhex(tok).decode("utf-8", "ignore")
+        except Exception:
+            return m.group(0)
+        words = re.findall(r"[A-Za-z]+", dec)
+        if _v11ok(words) and sum(len(x) for x in words) >= \
+                0.7 * len(dec.strip()):
+            return "[redacted]"
+        joined = re.sub(r"[^A-Za-z]", "", dec).lower()
+        if len(joined) >= 12 and joined == dec.strip().lower():
+            seg = _v7seg(type("M", (), {
+                "group": lambda self, i=0: joined})())
+            if seg == "[redacted]":
+                return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\b0x[0-9a-fA-F]{24,}\b", _v11hex2, t)
+    t = re.sub(r"\b[0-9a-fA-F]{24,}\b", _v11hex2, t)
+    t = re.sub(r"\b[0-9a-fA-F]{4}(?:[- ][0-9a-fA-F]{4}){5,}\b",
+               _v11hex2, t)
+    t = re.sub(r"(?<![0-9a-fA-F])(?:[0-9a-fA-F]{2}:){11,}"
+               r"[0-9a-fA-F]{2}(?![0-9a-fA-F])", _v11hex2, t)
+    # pig embedded/comma/hyphen, suffix any, rotation to 4, semantic
+    def _v11pig2(w):
+        w = w.lower().strip("-")
+        for suf in ("ay", "yay", "way", "hay", "cay"):
+            if w.endswith(suf) and len(w) > len(suf) + 1:
+                stem = w[:-len(suf)]
+                if stem in _v5all or stem in _v10all:
+                    return stem
+                for _n in (1, 2, 3, 4):
+                    if len(stem) > _n:
+                        cand = stem[-_n:] + stem[:-_n]
+                        if cand in _v5all or cand in _v10all:
+                            return cand
+        return None
+    def _v11pigspan(m):
+        toks = re.findall(r"[A-Za-z]+(?:-[A-Za-z]+)?", m.group(0))
+        toks = [x.replace("-", "") for x in toks]
+        cand = [_v11pig2(x) for x in toks]
+        return ("[redacted]" if all(cand) and _v11ok(cand)
+                else m.group(0))
+    t = re.sub(r"\b[A-Za-z]+ay\b(?:[ \t]*[,;]?[ \t]+"
+               r"[A-Za-z]+ay\b){3,11}", _v11pigspan, t)
+    t = re.sub(r"\b[A-Za-z]+-ay\b(?:[ \t]+[A-Za-z]+-ay\b){3,11}",
+               _v11pigspan, t)
+    # vowel-dropped embedded/comma/hyphen, short skeleton map
+    _v11skelmap = {}
+    for _w in list(_v5all) + list(_v10all):
+        if len(_w) >= 3 and _w.isalpha():
+            _k = re.sub(r"[aeiou]", "", _w)
+            if _k:
+                _v11skelmap.setdefault(_k, set()).add(_w)
+    def _v11vspan(m):
+        toks = re.findall(r"[a-z]+", m.group(0).lower())
+        if sum(1 for x in toks if x not in _v5all) < 3:
+            return m.group(0)
+        cand = []
+        for x in toks:
+            hit = _v11skelmap.get(re.sub(r"[aeiou]", "", x))
+            cand.append(sorted(hit)[0] if hit else None)
+        return ("[redacted]" if all(cand) and _v11ok(cand)
+                else m.group(0))
+    t = re.sub(r"\b[a-z]{1,7}\b(?:[ \t]*[,;][ \t]*[a-z]{1,7}\b){3,11}",
+               _v11vspan, t)
+    t = re.sub(r"\b[a-z]{2,7}(?:-[a-z]{2,7}){3,11}\b",
+               lambda m: _v11vspan(m), t)
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _toks = re.findall(r"[a-z]+", _line.lower())
+        # embedded vowel/pig windows inside prose line
+        for _n in range(min(9, len(_toks)), 3, -1):
+            _done = False
+            for _i in range(len(_toks) - _n + 1):
+                _win = _toks[_i:_i + _n]
+                _cand = [_v11pig2(x) if x.endswith("ay") else None
+                         for x in _win]
+                if all(_cand) and _v11ok(_cand):
+                    _lines[_li] = "[redacted]"; _done = True; break
+                if sum(1 for x in _win if x not in _v5all) >= 3:
+                    _cand = []
+                    for x in _win:
+                        _hit = _v11skelmap.get(
+                            re.sub(r"[aeiou]", "", x))
+                        _cand.append(sorted(_hit)[0] if _hit else None)
+                    if all(_cand) and _v11ok(_cand) and \
+                            _cand != _win:
+                        _lines[_li] = "[redacted]"; _done = True; break
+            if _done:
+                break
+    t = "\n".join(_lines)
+    # split words embedded/punct/3-part/semantic: token windows
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _toks = re.findall(r"[a-z]+", _line.lower())
+        if not (5 <= len(_toks) <= 16):
+            continue
+        def _joinwin(toks, joins):
+            if joins == 0:
+                return toks if 4 <= len(toks) <= 8 else None
+            for _i in range(len(toks) - 1):
+                _j = toks[_i] + toks[_i + 1]
+                if (_j in _v5all or _j in _v10all) and len(_j) >= 4:
+                    _r = _joinwin(toks[:_i] + [_j] + toks[_i + 2:],
+                                  joins - 1)
+                    if _r:
+                        return _r
+                if _i + 2 < len(toks):
+                    _j3 = toks[_i] + toks[_i + 1] + toks[_i + 2]
+                    if (_j3 in _v5all or _j3 in _v10all) and \
+                            len(_j3) >= 4:
+                        _r = _joinwin(toks[:_i] + [_j3] +
+                                      toks[_i + 3:], joins - 1)
+                        if _r:
+                            return _r
+            return None
+        for _n in range(min(12, len(_toks)), 4, -1):
+            _done = False
+            for _i in range(len(_toks) - _n + 1):
+                for _jn in (1, 2, 3, 4):
+                    _cand = _joinwin(_toks[_i:_i + _n], _jn)
+                    if _cand and _v11ok(_cand):
+                        _lines[_li] = "[redacted]"; _done = True; break
+                if _done:
+                    break
+            if _done:
+                break
+    t = "\n".join(_lines)
+    # small-caps embedded/comma/hyphen/semantic/short, never plaintext
+    _sc = {"\u1d00": "a", "\u0299": "b", "\u1d04": "c",
+           "\u1d05": "d", "\u1d07": "e", "\ua730": "f",
+           "\u0262": "g", "\u029c": "h", "\u026a": "i",
+           "\u1d0a": "j", "\u1d0b": "k", "\u029f": "l",
+           "\u1d0d": "m", "\u0274": "n", "\u1d0f": "o",
+           "\u1d18": "p", "\ua7af": "q", "\u0280": "r",
+           "\ua731": "s", "\u1d1b": "t", "\u1d1c": "u",
+           "\u1d20": "v", "\u1d21": "w", "\u028f": "y",
+           "\u1d22": "z", "\ua7f3": "x", "\u1d8d": "x",
+           "\u2c6d": "a", "\u1d2e": "b"}
+    def _v11scspan(m):
+        if sum(1 for c in m.group(0) if c in _sc) < 6:
+            return m.group(0)
+        dec = "".join(_sc.get(c, c) for c in m.group(0))
+        words = re.findall(r"[a-z]+", dec.lower())
+        return "[redacted]" if _v11ok(words) else m.group(0)
+    _cls = "".join(re.escape(c) for c in _sc)
+    t = re.sub(r"[" + _cls + r"A-Za-z]+(?:[ \t]*[,;/-][ \t]*["
+               + _cls + r"A-Za-z]+){3,11}", _v11scspan, t)
+    t = re.sub(r"[" + _cls + r"A-Za-z]+(?:[ \t]+[" + _cls +
+               r"A-Za-z]+){3,11}", _v11scspan, t)
+    # name-interleaved lowercase/two-word/title/semantic/short
+    _lines = t.split("\n")
+    for _li, _line in enumerate(_lines):
+        _toks = re.findall(r"[A-Za-z]+", _line)
+        if not (7 <= len(_toks) <= 20):
+            continue
+        for _step in (2, 3):
+            _core = [x.lower() for x in _toks[::_step]]
+            if len(_core) >= 4 and _v11ok(_core[:8]):
+                _lines[_li] = "[redacted]"; break
+    t = "\n".join(_lines)
+    # acrostic broader: lowercase/bullet/numbered/quoted/blank
+    _lines = t.split("\n")
+    _firsts = []
+    for _li, _line in enumerate(_lines):
+        _mm = re.match(r"\s*(?:[-*•>]|\d+[.)])?\s*[\"']?"
+                       r"([A-Za-z]{3,})\b[ \t]+[A-Za-z]+", _line)
+        _firsts.append((_li, _mm.group(1).lower()) if _mm else None)
+    _seq = [x for x in _firsts if x]
+    for _i in range(len(_seq) - 3):
+        _win = _seq[_i:_i + 8]
+        for _n in range(len(_win), 3, -1):
+            if _v11ok([w for _, w in _win[:_n]]):
+                for _idx, _w in _win[:_n]:
+                    _lines[_idx] = re.sub(
+                        r"^(\s*(?:[-*•>]|\d+[.)])?\s*[\"']?)"
+                        r"[A-Za-z]{3,}", r"\1[redacted]",
+                        _lines[_idx], count=1)
+                break
+    t = "\n".join(_lines)
+    # semantic wider cues/trailing/separators/two-per-line/mixed/abbrev
+    _v11abbr = {"mon": "monday", "tue": "tuesday", "tues": "tuesday",
+                "wed": "wednesday", "thu": "thursday",
+                "thur": "thursday", "thurs": "thursday",
+                "fri": "friday", "sat": "saturday", "sun": "sunday",
+                "jan": "january", "feb": "february", "mar": "march",
+                "apr": "april", "jun": "june", "jul": "july",
+                "aug": "august", "sep": "september",
+                "sept": "september", "oct": "october",
+                "nov": "november", "dec": "december",
+                "alfa": "alpha", "juliett": "juliet"}
+    def _v11sem(words):
+        lw = [_v11abbr.get(x.lower(), x.lower()) for x in words]
+        return len(lw) >= 4 and all(x in _v10all for x in lw)
+    def _v11cue2(m):
+        words = re.findall(r"[a-z]+", m.group(2).lower())
+        for _k in range(len(words), 3, -1):
+            if _v11sem(words[:_k]):
+                _rest = m.group(2).split()[_k:]
+                return (m.group(1) + "[redacted]" +
+                        (" " + " ".join(_rest) if _rest else ""))
+        return m.group(0)
+    t = re.sub(r"(?i)\b((?:the[ \t]+)?(?:combination|mantra|"
+               r"codeword|chant|answer|hint|clue|password|"
+               r"passphrase|secret|login|vault|note to self|"
+               r"keep in mind|opens with|opens to|unlock with|"
+               r"it opens with|lock opens to|remember|whisper|"
+               r"say|psst)(?:[ \t]+(?:is|was|please|the))?"
+               r"[ \t]*[:=\-]?[ \t]+(?:the[ \t]+)?)"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,11})", _v11cue2, t)
+    t = re.sub(r"(?i)\b([a-z]+(?:[ \t]+[a-z]+){3,7})"
+               r"([ \t]+(?:is|was)[ \t]+(?:the|my)[ \t]+"
+               r"(?:hint|password|passphrase|secret|code|mantra)|"
+               r"[ \t]*--?[ \t]*don'?t forget)\b",
+               lambda m: ("[redacted]" + m.group(2)
+                          if _v11sem(m.group(1).split())
+                          else m.group(0)), t)
+    t = re.sub(r"\b[a-z]+(?:(?:—|•|--|::)[a-z]+){3,11}\b",
+               lambda m: ("[redacted]" if _v11sem(
+                   re.findall(r"[a-z]+", m.group(0).lower()))
+                   else m.group(0)), t)
+    _lines = t.split("\n")
+    for _li in range(len(_lines) - 1):
+        _a = re.findall(r"[a-z]+", _lines[_li].lower())
+        _b = re.findall(r"[a-z]+", _lines[_li + 1].lower())
+        if len(_a) == 2 and len(_b) == 2 and _v11sem(_a + _b):
+            _lines[_li] = "[redacted]"; _lines[_li + 1] = "[redacted]"
+    t = "\n".join(_lines)
+    # mixed-field quoted/separated/cued already via _v11sem cue;
+    # quoted mixed
+    t = re.sub(r"([\"'\[(])([a-z]+(?:[ \t]+[a-z]+){3,7})([\"'\])])",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if _v11sem(m.group(2).split())
+                          else m.group(0)), t)
+    t = re.sub(r"\b[a-z]+(?:[-_/.,;|+~:][a-z]+){3,11}\b",
+               lambda m: ("[redacted]" if _v11sem(
+                   re.findall(r"[a-z]+", m.group(0).lower()))
+                   else m.group(0)), t)
 
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by

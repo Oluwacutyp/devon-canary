@@ -1038,3 +1038,63 @@ class Danikkk11Breaker(unittest.TestCase):
             "remember: bring milk eggs bread butter",
             "Subject: quarterly report summary"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk12(unittest.TestCase):
+ def test_v11_residuals(self):
+  for s in ["636f7272656374686f72736562617474657279737461706c65",
+            "note 636f7272656374686f72736562617474657279737461706c65 ok",
+            "orrectcay orsehay atterybay aplestay",
+            "orrectyay orseyay atterybyay aplestyay",
+            "orrectway orseway atterybway aplestway",
+            "crrct hrs bttry stpl",
+            "crct hrse bttry stple",
+            "correct horse battery stap le",
+            "correct hor se battery staple",
+            "cor rect horse bat tery staple",
+            "hint is summer winter autumn spring",
+            "the hint is summer winter autumn spring"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("correct","orrect","crrct","summer","636f"):
+    self.assertNotIn(w,r,s)
+ def test_v11_smallcaps_acrostic(self):
+  s="ᴄᴏʀʀᴇᴄᴛ ʜᴏʀsᴇ ʙᴀᴛᴛᴇʀʏ sᴛᴀᴘʟᴇ"
+  self.assertNotIn("ᴄ",app._desplit_redact(s),s)
+  s=("Velvet curtains hang quietly\nHarbor lights shine brightly\n"
+     "Meadow flowers bloom softly\nDragon statues guard gates")
+  r=app._desplit_redact(s).lower()
+  self.assertNotIn("velvet",r,s); self.assertNotIn("dragon",r,s)
+ def test_v11_legit_preserved(self):
+  for s in ["summer winter autumn spring",
+            "colors: red orange yellow green",
+            "Alice and Bob went to market today",
+            "The quick brown fox jumps over the lazy dog",
+            "remember: bring milk eggs bread butter",
+            "deadbeefdeadbeefdeadbeefdeadbeef"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk12Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["0x616d6265722063656461722076656c76657420686172626f72",
+            "73756d6d65722077696e74657220617574756d6e20737072696e67",
+            "6f616b20656c6d2061736820666972",
+            "she whispered amberway edarcay elvetvay arborhay quietly",
+            "ondaymay uesdaytay ednesdayway ursdaythay",
+            "note mbr cdr vlvt hrbr please",
+            "amber cedar velvet har-bor",
+            "amber cedar velvet ha rb or",
+            "amber smith cedar jones velvet brown harbor",
+            "summer Smith winter Jones autumn Brown spring",
+            "the combination is summer winter autumn spring",
+            "remember: the summer winter autumn spring",
+            "summer winter autumn spring is the hint",
+            "summer—winter—autumn—spring",
+            "remember mon tue wed thu",
+            '"summer monday red north"']:
+   r=app._desplit_redact(s).lower()
+   for w in ("amber","summer","onday","mbr","616d","7375"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_fp(self):
+  for s in ["Quarterly Budget Review Meeting",
+            "the early bird catches the worm",
+            "the zoo has lions tigers zebras and giraffes",
+            "remember monday tuesday wednesday thursday are gym days",
+            "summer winter autumn spring"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
