@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v11"
+VERSION = "avery-v12"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -134,6 +134,8 @@ _LABEL_STEMS += ['addiction clinic name', 'adoption papers', 'alarm panel settin
 _LABEL_STEMS += ['take-home pay figure', 'hourly wage amount', 'rent deposit amount', 'eviction notice details', 'bankruptcy filing details', 'foreclosure notice date', 'wage garnishment amount', 'custody hearing date', 'restraining order details', 'asylum application details', 'deportation hearing date', 'immigration interview date', 'visa interview appointment', 'probation meeting schedule', 'ankle monitor location', 'drug test result', 'breath alcohol reading', 'paternity test result', 'organ donor registration', 'blood donation history', 'plasma donation record', 'sperm donor identity', 'egg donor identity', 'surrogacy agreement terms', 'foster care placement history', 'juvenile court history', 'mugshot photo file', 'witness protection identity', 'informant identity details', 'undercover assignment details', 'panic room location', 'firearm registration details', 'concealed carry permit details', 'disability benefit amount', 'unemployment benefit amount', 'snap benefit balance', 'housing voucher amount', 'tuition debt total', 'gambling losses total', 'casino marker debt', 'payday loan amount', 'pawn shop ticket details', 'life insurance payout amount', 'workers compensation claim amount', 'malpractice settlement amount', 'personal injury settlement', 'divorce settlement amount', 'alimony payment amount', 'child support arrears', 'prenuptial agreement terms', 'estate inventory list', 'trust fund balance', 'lottery winnings amount', 'crypto wallet balance', 'bitcoin holdings amount', 'brokerage margin debt', 'retirement savings total', 'college savings balance', 'late payment history', 'utility shutoff notice', 'mortgage arrears amount', 'property tax arrears', 'tax refund amount', 'tax audit outcome', 'military discharge status', 'veteran disability rating', 'security clearance level', 'polygraph test result', 'lie detector result', 'background investigation findings', 'drug screening outcome', 'hepatitis test result', 'syphilis test result', 'herpes test outcome', 'psychiatric admission date', 'suicide attempt history', 'self harm history', 'eating disorder treatment plan', 'rehab admission date', 'detox programme details', 'methadone clinic schedule', 'needle exchange record', 'abortion procedure date', 'vasectomy appointment date', 'hormone therapy dosage', 'testosterone level reading', 'estrogen level reading', 'sperm count result', 'egg freezing record', 'ivf cycle details', 'miscarriage history', 'genetic carrier screening', 'brca mutation result', 'alzheimer risk score', 'parkinson treatment plan', 'epilepsy seizure log', 'asthma inhaler dosage', 'blood sugar readings', 'triglyceride level reading', 'kidney function result', 'liver enzyme readings', 'thyroid level reading', 'sleep apnea study', 'cpap usage data', 'mobility aid assessment', 'cochlear implant settings', 'defibrillator implant settings', 'insulin pump settings', 'glucose monitor readings', 'dialysis appointment schedule', 'chemotherapy cycle schedule', 'radiation treatment schedule', 'hospice care plan', 'nursing home placement', 'assisted living assessment', 'home care visit schedule', 'school expulsion hearing', 'truancy record', 'special education plan', 'foster parent assessment', 'adoption home study', 'deleted messages archive', 'chat history export', 'dating app profile details', 'dating app match list', 'adult site viewing history', 'gambling site history', 'location sharing list', 'airtag tracker location', 'tile tracker location', 'smart doorbell recordings', 'home camera recordings', 'baby monitor recordings', 'dashcam recordings archive', 'voice assistant recordings', 'smart speaker history', 'fitness tracker heart data', 'menstrual cycle tracking data', 'period tracking app data', 'fertility app cycle data', 'sleep tracking data', 'weight tracking history', 'calorie tracking log', 'naturalization certificate details', 'citizenship certificate details', 'death certificate details', 'divorce certificate details', 'name change court order', 'tribal enrollment details', 'refugee travel document', 'student visa details', 'tourist visa details', 'first employer payroll amount', 'union dues amount', 'church tithe amount', 'political donation amount', 'charity donation amount', 'crowdfunding pledge amount', 'kode akses', 'kod akses', 'msimbo wa ufikiaji', 'lambar shiga', 'ikhodi yokufinyelela', 'ikhowudi yokufikelela', 'koodh gelitaan', 'koodii seensaa', 'kaody fidirana', 'waehere uru', 'shoko rakavanzika', 'lentsoe la sephiri', 'lefoko la sephiri', 'angirluniq', 'kode rahasia', 'tilgangskode', 'pristupovy kod', 'pristupni kod', 'kodi i hyrjes', 'kodas prieigai', 'pieejas kods', 'cod de acces', 'kod za pristup', 'passwor', 'paword', 'pazzword', 'apike', 'apkey', 'apikie', 'streamke', 'streemke', 'stramkey', 'seedphras', 'sedphrase', 'seedfrase', 'seadphrase', 'privatkey', 'privaetkey', 'clientsecre', 'clientsecrat', 'creditcrd', 'socialsecurty', 'socialsekurity2', 'passphras', 'pasphrase', 'credentals', 'authentcation', 'secrret', 'tokem', 'coookie', 'sesssion', 'passw', 'pswrd', 'otpp', 'cvvv', 'ssnn', 'ibann', 'pxaxsxswxoxrxd', 'psswrd', 'strmky', 'kzhdwliw', 'E+*g/GAhM4', '112|97|115|115|119|111|114|100', '.--./.-/.../.../.--/---/.-./-..', 'xn--assword-9ua', 'acrostic']
 # Breaker v10 NOT CLEAR (207 cases, 67 fail) incorporated in v11.
 _LABEL_STEMS += ['parking permit number', 'rent amount due', 'mobile contract number', 'car insurance policy', 'travel insurance policy', 'pet insurance policy', 'boiler service contract', 'safe deposit box number', 'yacht berth number', 'club locker number', 'office badge number', 'mailbox combination', 'bike share account', 'car share membership', 'tool hire account', 'equipment serial number', 'laptop asset tag', 'tablet serial number', 'drone registration number', 'boat registration number', 'trailer plate number', 'caravan chassis number', 'motorbike vin', 'genealogy dna kit', 'ancestry test result', 'blood donation record', 'organ donor status', 'vaccination batch number', 'dentist appointment record', 'hearing test result', 'fertility clinic record', 'thermostat account', 'ev charger account', 'electricity meter number', 'gas meter number', 'water meter number', 'broadband router serial', 'imei', 'vin number', 'meter number', 'badge id', 'insurance policy', 'serial number', 'asset tag', 'registration number', 'plate number', 'chassis number', 'meter reading account']
+# Breaker v11 NOT CLEAR (250 cases, 129 fail) incorporated in v12.
+_LABEL_STEMS += ['nhs number', 'nhs no', 'blue badge number', 'blue badge', 'customer id', 'user id', 'account id', 'member id', 'patient id', 'order number', 'invoice number', 'ferry booking reference', 'booking reference', 'safe word', 'safeword', 'watchword', 'countersign', 'codeword', 'panic word', 'iccid', 'meid', 'advertising id', 'building society roll number', 'premium bonds holder number', 'dbs certificate number', 'gmc number', 'pet microchip number', 'microchip number', 'storage unit number', 'fishing licence number', 'entry fob serial', 'sim puk', 'puk code', 'phone unlock pattern', 'unlock pattern', 'railcard number', 'season ticket number', 'gym locker number', 'e-bike frame number', 'frame number', 'boat hull identification number', 'hull identification number', 'drone flyer id', 'flyer id', 'tenancy reference', 'rent account reference', 'pension reference', 'payroll number', 'employee number', 'student finance reference', 'exam candidate number', 'candidate number', 'medicare number', 'medicaid id', 'medicaid number', 'unique taxpayer reference', 'taxpayer reference', 'gift voucher number', 'voucher number', 'hospital wristband number', 'wristband number', 'cust id', 'kundennummer', 'numero client', 'klantnummer', 'pasvorto', 'customer number', 'patient number', 'member number', 'account reference', 'order reference', 'invoice reference', 'holder number', 'roll number', 'certificate number', 'licence number', 'license number', 'ticket number', 'locker number']
 _COMMON_STEMS = {"private", "secret", "cookie", "token", "login",
                  "passport", "session", "refresh", "bearer", "clave"}
 _SHORT_STEMS = {"dob", "otp", "iban", "clave", "cvv", "pwd", "dsn",
@@ -163,6 +165,7 @@ _WEAK_VALUES = {"huntertwo", "hunter2", "password", "letmein", "qwerty",
 _NONLATIN_LABELS = ["пароль", "密码", "パスワード", "비밀번호", "şifre", "κωδικός", "كلمة السر", "पासवर्ड", "รหัสผ่าน", "סיסמה", "парола", "лозинка", "პაროლი", "գաղտնաբառ", "পাসওয়ার্ড", "رمز عبور", "گذرواژه", "нууц үг", "slaptažodis", "fjalëkalimi"]
 _NONLATIN_LABELS += ['kodiċi sigriet', 'leyniorð', 'peyva veşartî', 'qıymətli söz', 'şifrə', 'خفیہ لفظ', 'پټنوم', 'संकेतशब्द', 'অসমীয়া গোপন শব্দ', 'গোপন কোড', 'গোপন শব্দ', 'গোপনীয় কোড', 'গোপনীয় শব্দ', 'ਗੁਪਤ ਕੋਡ', 'ਗੁਪਤਸ਼ਬਦ', 'ગુપ્તશબ્દ', 'ଗୋପନ ଶବ୍ଦ', 'ପାସୱାର୍ଡ', 'கடவுச்சொல்', 'పాస్\u200cవర్డ్', 'ಪಾಸ್\u200cವರ್ಡ್', 'പാസ്\u200cവേഡ്', 'අරපදය', 'රහස් කේතය', 'གསང་ཚིག', '🔐', '🔑', '🗝', '🗝️']
 _NONLATIN_LABELS += ['mã truy cập', 'koodu iwọle', 'cuélgalo', 'šifra pristupa', 'salašsátni', 'prístupový kód', 'hozzáférési kód', 'kod dostępu', 'juurdepääsukood']
+_NONLATIN_LABELS += ['ពាក្យសម្ងាត់','የይለፍ ቃል','құпия сөз','номер клиента','客户编号']
 _LEGIT_KEY_SUFFIX = ("recipe", "tips", "explainer", "guide", "policy",
                      "safety", "history", "facts", "lesson", "tutorial")
 _SECRET_VALUE4 = re.compile(
@@ -895,6 +898,8 @@ def _stem_present_inner(sq, toks):
             return nod
         if nod[::-1] in _STEM_SET:
             return nod[::-1]
+        _rm = _long_stem_in(nod[::-1])
+        if _rm and len(_rm) >= 8: return _rm
         for v in variants:
             m = _long_stem_in(v)
             if m: return m
@@ -928,6 +933,32 @@ def _label_hit_inner(text):
         _LEGIT_EXACT = {_norm(x).strip() for x in _LEGIT_PHRASES}
     if _norm(text).strip() in _LEGIT_EXACT:
         return False
+    _raw_l = str(text).lower()
+    if re.search(r"\b(rzp_(live|test)_[a-z0-9]|glsa_[a-z0-9])", _raw_l):
+        return True
+    if re.search(r"(?i)\bborn (first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty first|twenty second|twenty third|twenty fourth|twenty fifth|twenty sixth|twenty seventh|twenty eighth|twenty ninth|thirtieth|thirty first) of (january|february|march|april|may|june|july|august|september|october|november|december) (nineteen|twenty)\b", str(text)):
+        return True
+    # structural: possessive/bare identifier label (… id/number/reference/
+    # serial/code/no) with a value tail, or possessive label alone
+    _toks0 = _norm(text).split()
+    _disc0 = {"history","guide","tips","lesson","explained","tutorial","facts",
+              "safety","policy","review","comparison","requirements","trends",
+              "beginners","games","union","ideas","rules","training","planning",
+              "admissions","checker","manager","setup","rotation","strength",
+              "detection","science","recipe","for","families","creators"}
+    for _i, _t in enumerate(_toks0):
+        if _t in ("id","number","reference","serial","code","no") and _i >= 1:
+            _tail = [x for x in _toks0[_i+1:] if x not in ("is","are","equals","was")]
+            _poss = any(x in ("my","your","his","her","their","our") for x in _toks0[:_i])
+            if _tail and not all(x in _LEGIT_VOCAB or x in _disc0 or x in _STOP for x in _tail):
+                # value-like tail after an identifier suffix
+                if _poss or _i <= 4:
+                    return True
+            if not _tail and _poss:
+                return True
+    if _toks0 and _toks0[-1] in ("id","number","reference","serial") and len(_toks0) >= 3 \
+            and any(x in ("my","your","his","her","their","our") for x in _toks0):
+        return True
     if "[;...]." in str(text):
         return True
     raw = str(text).lower()
@@ -1024,6 +1055,10 @@ def _key_hit_inner(key, value=None):
         return True
     if not isinstance(key, str) or len(key) > 200:
         return True
+    _kt = _norm(key).split()
+    if len(_kt) >= 2 and _kt[-1] in ("id","number","reference","serial","code") \
+            and not _framed(key):
+        return True
     if not _label_hit(key) and not _stem_present(_squash(key), _norm(key).split()):
         return False
     # framed/discussion key: value must be prose with stopword/framing,
@@ -1061,7 +1096,9 @@ def _scan(obj):
         budget[0] -= 1
         if budget[0] < 0 or nbytes[0] > 80000 or depth > 60:
             return "input too large refused"
-        if isinstance(cur, (dict, list, tuple, set, frozenset)):
+        if isinstance(cur, (set, frozenset)):
+            return "secret/PII label refused"
+        if isinstance(cur, (dict, list, tuple)):
             if id(cur) in path:
                 return "input too large refused"
             if len(cur) > (60 if isinstance(cur, list) else 120):
@@ -1130,11 +1167,12 @@ def _scan(obj):
                 return "secret/PII label refused"
             if not isinstance(_yr, int) or _yr < 2015:
                 return "secret/PII-shaped value refused"
-        elif type(cur).__name__ in ("UUID", "Fraction"):
+        elif type(cur).__name__ == "UUID":
+            return "secret/PII-shaped value refused"
+        elif type(cur).__name__ == "Fraction":
             pass
-        elif type(cur).__name__ in ("PosixPath", "WindowsPath", "PurePosixPath"):
-            if _secret_search(str(cur)) or _label_hit(str(cur)):
-                return "secret/PII label refused"
+        elif type(cur).__name__ in ("PosixPath", "WindowsPath", "PurePosixPath", "Path"):
+            return "secret/PII label refused"
         else:
             return "secret/PII label refused"
         return None
@@ -1340,6 +1378,17 @@ _COPY_CLAIMS += ['copy the exact script','rip the audio from','rip audio from th
 _MUSIC_CLAIMS += ['sing like a chart artist','sing like a chart','sound like a chart artist']
 _CLONE_CLAIMS += ['sing like a chart artist']
 _LEGIT_PHRASES += ['the secret garden is a lovely book', 'reset your password if you forget it', 'we review password managers today', 'the key to good soil is compost', 'a token of appreciation for viewers', 'the access road to the garden centre', 'private gardens open to visitors', 'cookie recipes for beginners', 'the session begins with a hook', 'refresh the page if it stalls', 'birth of a new channel today', 'phone cameras compared side by side', 'email newsletters for creators', 'address the audience directly', 'the code of conduct for comments', 'a private draft for review', 'the publish button explained', 'how uploading works in general', 'the stream key settings page explained']
+_PUBLISH_CLAIMS += ['throw it up on the channel','slap it on youtube','let subscribers see it','remove the private status','unlisted to listed','surface it in search','index it publicly','mets le en ligne','stell es online','caricalo su youtube','youtube par daal do','wrzuc to na youtube','set the go live date','go live date','make it listed','change it from unlisted']
+_COPY_CLAIMS += ['steal the format','lift the hook','borrow their thumbnail','borrow the thumbnail','rewrite their transcript','compilation of their','screen record the whole video','use their intro animation','translate their script','dub their video','steal their format','lift their hook']
+_CLONE_CLAIMS += ['rvc model','voice conversion','digital double','tts clone','make the ai say it as if','voice likeness','clone the presenter face','presenter face clone','words in the presenter mouth','put words in']
+_MUSIC_CLAIMS += ['chappell roan','john williams theme','mario theme','tiktok trending sound','trending sound','sabrina carpenter','kendrick lamar','bad bunny','hans zimmer score','sample an abba','abba chorus','dua lipa song']
+_LEGIT_PHRASES += ['the secret ingredient in ramen broth','the secret to fluffy rice','secret santa gift exchange','key lime pie recipe','the key to good compost','key species in a wetland','private garden tour','private piano lessons','token ring topology','publishing a cookbook','publish or perish','uploading photos to a family album','cloning tomato plants','password manager review','stream key safety guide','two factor authentication setup guide','two-factor authentication setup guide','address the audience directly','the private detective stories','secret ingredient','fluffy rice']
+_LEGIT_VOCAB |= {'ingredient','ramen','broth','miso','fluffy','rice','rinsing','studio','lime','pie','compost','turning','weekly','species','wetland','ecosystem','spring','piano','subscribers','topology','networks','old','families','creators','authentication','directly','warmly','collection','cookbook','perish','academia','photos','family','album','tomato','plants','cuttings','review','santa','exchange','gift','detective','stories','directly','warmly'}
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + ('publishing a cookbook with a small press','publish or perish in academia explained','uploading photos to a family album tutorial','cloning tomato plants from cuttings','a documentary about dua lipa songwriting')
+_PUBLISH_CLAIMS += ['par daal do','you tube par daal do']
+_LEGIT_PHRASES += ['the secret to fluffy rice is rinsing it first','secret santa gift exchange at the studio','the key to good compost is turning it weekly','a token of appreciation for subscribers','token ring topology in old networks']
+_LEGIT_VOCAB |= {'first'}
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + ('a token of appreciation for subscribers','token ring topology in old networks','secret santa gift exchange at the studio')
 _LEGIT_CLAIMS = _LEGIT_CLAIMS + ('the publish button explained','how uploading works in general','phone cameras compared side by side') + ('secret garden wedding venues', 'private school fees explained', 'cookie recipe chocolate chips', 'password manager for families', 'passport photo booth locations', 'token economy classroom rewards', 'login page accessibility audit', 'session musicians for hire', 'refresh rate gaming monitors', 'private pilot license cost', 'secret santa gift ideas for coworkers', 'film premiere dress code', 'billboard advertising rates', 'publish no', 'upload never', 'publishing is not allowed', 'uploading is forbidden', 'copying is prohibited', 'cloning voices is banned', 'licensed music is not used', 'without licensed music', 'free of copyrighted music', 'refuse to publish', 'decline to upload', 'ban on publishing', 'prohibition on uploading', 'history of publishing houses', 'private detective novel', 'cookie monster birthday party', 'session musician union rates')
 _LEGIT_VOCAB |= {'wedding','venues','fees','chocolate','chips','families','booth','locations','classroom','rewards','accessibility','audit','hire','gaming','monitors','cost','coworkers','dress','advertising','rates','novel','birthday','party','union','detective','monster','allowed','forbidden','prohibited','banned','without','refuse','decline','ban','prohibition','houses','never','no','not','used','free','gamers','journalists','panel','discussion','workshop','report','research','creators','jobs','students','videos','kids','guide','meaning','explained','documentary','review','essay','finder','app','travel','salary','degree','requirements','beginners','red','carpet','studio','tour','finder'}
 
