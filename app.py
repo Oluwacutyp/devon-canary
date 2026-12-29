@@ -23957,13 +23957,6 @@ def offline_sync(session="", owner_key="", ops=None):
         if not isinstance(op, dict):
             results.append({"op_id": "", "status": "failed",
                             "error": "queued op is not an object"}); continue
-        if any(op.get(_k) is not None and not isinstance(op.get(_k), str)
-               for _k in ("op_id", "kind", "text", "title", "body",
-                          "chat_id", "category")):
-            results.append({"op_id": str(op.get("op_id") or "")[:64]
-                            if isinstance(op.get("op_id"), str) else "",
-                            "status": "failed",
-                            "error": "queued op fields must be text"}); continue
         import unicodedata as _ud_op
         _zw = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff\u2060\u00ad"), None)
         op_id = _ud_op.normalize("NFC", str(op.get("op_id") or "").strip()
@@ -23981,26 +23974,52 @@ def offline_sync(session="", owner_key="", ops=None):
         if kind not in ("chat", "task", "note", "memory", "support"):
             results.append({"op_id": op_id, "status": "failed",
                             "error": "unknown queued op kind"}); continue
+        # duplicate precheck by id+kind before payload validation, so a
+        # replay with a now-invalid payload still retires as duplicate
+        try:
+            with _home_lock:
+                _hp = load_home(); _mp = _me_of(_hp, scope)
+                _sp = _mp.get("offline_op_ids")
+                if op_id not in _batch_ids and isinstance(_sp, list) and any(
+                        isinstance(_x, str) and _x.replace("\n", "\x1f")
+                        .split("\x1f")[:2] == [kind, op_id] for _x in _sp):
+                    results.append({"op_id": op_id, "status": "duplicate"})
+                    continue
+        except Exception:
+            pass
+        if any(op.get(_k) is not None and not isinstance(op.get(_k), str)
+               for _k in ("op_id", "kind", "text", "title", "body",
+                          "chat_id", "category")):
+            results.append({"op_id": str(op.get("op_id") or "")[:64]
+                            if isinstance(op.get("op_id"), str) else "",
+                            "status": "failed",
+                            "error": "queued op fields must be text"}); continue
         _ctx_raw = op.get("context")
         if kind == "support" and _ctx_raw is not None and not isinstance(_ctx_raw, dict):
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued support context must be an object"}); continue
-        def _canon(_v, _depth=0):
+        def _canon(_v, _depth=0, _ids=frozenset()):
             if _depth > 32: raise ValueError("context too deep")
+            if isinstance(_v, bool): return int(_v)
+            if isinstance(_v, (dict, list, tuple, set, frozenset)):
+                if id(_v) in _ids: raise ValueError("context circular")
+                _ids = _ids | {id(_v)}
             if isinstance(_v, dict):
                 _out = {}
-                for _k, _x in _v.items():
+                for _k, _x in sorted(_v.items(), key=lambda _kv: (
+                        _ud_op.normalize("NFC", str(_kv[0])).translate(_zw),
+                        repr(_kv[1])[:200])):
                     _nk = _ud_op.normalize("NFC", str(_k)).translate(_zw)
                     if _nk in _out:
                         _i = 2
                         while f"{_nk} ({_i})" in _out: _i += 1
                         _nk = f"{_nk} ({_i})"
-                    _out[_nk] = _canon(_x, _depth+1)
+                    _out[_nk] = _canon(_x, _depth+1, _ids)
                 return _out
             if isinstance(_v, (list, tuple)):
-                return [_canon(_x, _depth+1) for _x in _v]
+                return [_canon(_x, _depth+1, _ids) for _x in _v]
             if isinstance(_v, (set, frozenset)):
-                return [_canon(_x, _depth+1)
+                return [_canon(_x, _depth+1, _ids)
                         for _x in sorted(_v, key=lambda _y: repr(_y))]
             if isinstance(_v, (bytes, bytearray)):
                 return bytes(_v).decode("utf-8", "replace")
@@ -24008,20 +24027,26 @@ def offline_sync(session="", owner_key="", ops=None):
                 return _ud_op.normalize("NFC", _v).translate(_zw)
             if isinstance(_v, float) and _v.is_integer():
                 return int(_v)
-            if _v is None or isinstance(_v, (bool, int, float)):
+            if _v is None or isinstance(_v, (int, float)):
                 return _v
             return str(_v)
         try:
             _ctx_canon = _canon(_ctx_raw or {})
             _ctx_sig = __import__('json').dumps(_ctx_canon, sort_keys=True,
                                                 default=str, ensure_ascii=False)
-        except Exception:
+        except Exception as _ce:
+            _why = ("circular" if "circular" in str(_ce) else
+                    "too deep" if "too deep" in str(_ce) else "not serializable")
             results.append({"op_id": op_id, "status": "failed",
-                            "error": "queued support context is not serializable"}); continue
+                            "error": "queued support context is " + _why
+                            + "; fix it and retry"}); continue
         _txt_stripped = _ud_op.normalize(
             "NFC", str(op.get("text") or "").strip().translate(_zw))[:2000]
+        _eff_body0 = _ud_op.normalize(
+            "NFC", str(op.get("body") or "").strip().translate(_zw))
         _eff_title = _ud_op.normalize(
-            "NFC", str(op.get("title") or "").strip().translate(_zw)) or _txt_stripped[:60]
+            "NFC", str(op.get("title") or "").strip().translate(_zw)) \
+            or _eff_body0[:60] or _txt_stripped[:60]
         _eff_body = _ud_op.normalize(
             "NFC", str(op.get("body") or "").strip().translate(_zw)) or _txt_stripped
         _eff_cat = _ud_op.normalize(
@@ -24035,11 +24060,6 @@ def offline_sync(session="", owner_key="", ops=None):
         _txt_sig = hashlib.sha256(_sig_src.encode()).hexdigest()[:16]
         _seen_key = kind + "\x1f" + op_id + "\x1f" + _txt_sig
         _bkE = (kind, op_id, _txt_sig)
-        if op_id in _batch_ids and _batch_ids[op_id] != (kind, _txt_sig):
-            results.append({"op_id": op_id, "status": "failed",
-                "error": "queued op_id already used for a different op in this batch"})
-            continue
-        _batch_ids[op_id] = (kind, _txt_sig)
         if _bkE in _batch_attempted:
             _prevE = _batch_attempted[_bkE]
             if _prevE == "done":
@@ -24068,13 +24088,13 @@ def offline_sync(session="", owner_key="", ops=None):
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued op could not load home; retry in a later sync"})
             continue
-        if len(str(op.get("chat_id") or "").strip()) > 64:
+        if len(_eff_chat) > 64:
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued op chat_id too long"}); continue
         _cap = {"task": 200, "note": 500, "memory": 300}.get(kind, 2000)
         _text_used = kind != "support" or not (str(op.get("title") or "").strip()
                                                or str(op.get("body") or "").strip())
-        if _text_used and len(str(op.get("text") or "").strip()) > _cap:
+        if _text_used and len(_txt_stripped) > _cap:
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued op text too long"}); continue
         if kind == "support" and op.get("context") is not None \
@@ -24085,11 +24105,12 @@ def offline_sync(session="", owner_key="", ops=None):
                 and not isinstance(op.get("context"), dict):
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued support context must be an object"}); continue
-        if kind == "support" and len(str(op.get("category") or "").strip()) > 64:
+        if kind == "support" and len(_eff_cat) > 64:
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued support category too long"}); continue
-        if kind == "support" and (len(str(op.get("title") or "").strip()) > 120
-                                  or len(str(op.get("body") or "").strip()) > 4000):
+        if kind == "support" and (len(_ud_op.normalize("NFC", str(
+                op.get("title") or "").strip().translate(_zw))) > 120
+                or len(_eff_body0) > 4000):
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued support title/body too long"}); continue
         text = _txt_stripped
@@ -24100,6 +24121,11 @@ def offline_sync(session="", owner_key="", ops=None):
                 and not (str(op.get("body") or "").strip() or text):
             results.append({"op_id": op_id, "status": "failed",
                             "error": "queued support op needs title or body"}); continue
+        if op_id in _batch_ids and _batch_ids[op_id] != (kind, _txt_sig):
+            results.append({"op_id": op_id, "status": "failed",
+                "error": "queued op_id already used for a different op in this batch"})
+            continue
+        _batch_ids[op_id] = (kind, _txt_sig)
         with _home_lock:
             try:
                 home = load_home(); me = _me_of(home, scope)
@@ -24108,6 +24134,10 @@ def offline_sync(session="", owner_key="", ops=None):
                                 "error": "queued op could not load home; retry in a later sync"})
                 continue
             seen = me.get("offline_op_ids")
+            if seen is not None and not isinstance(seen, list):
+                results.append({"op_id": op_id, "status": "failed",
+                    "error": "queued op seen list is corrupt; retry in a later sync"})
+                continue
             if not isinstance(seen, list):
                 seen = []; me["offline_op_ids"] = seen
             _legacy_key = kind + "\n" + op_id
@@ -24137,9 +24167,10 @@ def offline_sync(session="", owner_key="", ops=None):
             def _seen_parts(_x):
                 if not isinstance(_x, str): return None
                 _pp = _x.replace("\n", "\x1f").split("\x1f")
-                if len(_pp) == 2: return _pp
+                if len(_pp) == 2: return [_pp[0].lower(), _pp[1]]
                 if len(_pp) == 3 and len(_pp[2]) == 16 and all(
-                        _c in "0123456789abcdef" for _c in _pp[2]): return _pp
+                        _c in "0123456789abcdefABCDEF" for _c in _pp[2]):
+                    return [_pp[0].lower(), _pp[1], _pp[2].lower()]
                 return None
             if op_id and any((_pp := _seen_parts(_x)) and _pp[1] == op_id
                              and _pp[0] != kind for _x in seen):
@@ -24169,15 +24200,18 @@ def offline_sync(session="", owner_key="", ops=None):
             _offline_inflight[(scope, op_id)] = (kind, _txt_sig)
         def _unmark_seen():
             _offline_seen_mem.pop((scope, _seen_key), None)
-            try:
-                with _home_lock:
-                    _h = load_home(); _m = _me_of(_h, scope)
-                    _sv = _m.get("offline_op_ids")
-                    if isinstance(_sv, list) and _seen_key in _sv:
-                        _m["offline_op_ids"] = [_x for _x in _sv if _x != _seen_key]
-                        save_home(_h)
-            except Exception:
-                pass
+            for _try in range(3):
+                try:
+                    with _home_lock:
+                        _h = load_home(); _m = _me_of(_h, scope)
+                        _sv = _m.get("offline_op_ids")
+                        if isinstance(_sv, list) and _seen_key in _sv:
+                            _m["offline_op_ids"] = [_x for _x in _sv
+                                                    if _x != _seen_key]
+                            save_home(_h)
+                    return
+                except Exception:
+                    continue
         try:
             with _home_lock:
                 _h0 = load_home(); _m0 = _me_of(_h0, scope)
@@ -24186,7 +24220,7 @@ def offline_sync(session="", owner_key="", ops=None):
                     raise ValueError("seen corrupt")
                 if not isinstance(_sv0, list): _sv0 = []
                 if _seen_key not in _sv0:
-                    _m0["offline_op_ids"] = (_sv0 + [_seen_key])[-20000:]
+                    _m0["offline_op_ids"] = (_sv0 + [_seen_key])[-100000:]
                 save_home(_h0)
             _offline_seen_mem[(scope, _seen_key)] = 1
         except Exception:
@@ -24204,9 +24238,12 @@ def offline_sync(session="", owner_key="", ops=None):
                 _ok_truth = _okv is True or (isinstance(_okv, (int, float))
                     and not isinstance(_okv, bool) and _okv != 0) or (
                     isinstance(_okv, str) and _okv.strip().lower() in ("true", "1", "yes", "ok"))
-                if not isinstance(_r, dict) or _r.get("error") or not (_ok_truth or "tasks" in _r or "notes" in _r or "facts" in _r):
+                if _r is True:
+                    _ok_truth = True
+                elif not isinstance(_r, dict) or not (_ok_truth or "tasks" in _r or "notes" in _r or "facts" in _r):
                     raise ValueError(str((_r.get("error") if isinstance(_r, dict)
                                           else None) or "queued op failed")[:160])
+                _task_partial = _r.get("error") if isinstance(_r, dict) and _ok_truth else None
                 _offline_seen_mem[(scope, _seen_key)] = 1
                 with _home_lock:
                     try:
@@ -24216,13 +24253,17 @@ def offline_sync(session="", owner_key="", ops=None):
                     _s2 = me.get("offline_op_ids")
                     if not isinstance(_s2, list): _s2 = []
                     if _seen_key not in _s2:
-                        me["offline_op_ids"] = (_s2 + [_seen_key])[-20000:]
+                        me["offline_op_ids"] = (_s2 + [_seen_key])[-100000:]
                     _offline_seen_mem[(scope, _seen_key)] = 1
                     try:
                         save_home(home)
                     except Exception:
                         pass
-                results.append({"op_id": op_id, "status": "done", "kind": kind})
+                if _task_partial:
+                    results.append({"op_id": op_id, "status": "failed",
+                        "error": str(_task_partial)[:160]})
+                else:
+                    results.append({"op_id": op_id, "status": "done", "kind": kind})
             elif kind == "support":
                 r = support_action("create", session, owner_key,
                                    {"title": _eff_title,
@@ -24240,7 +24281,8 @@ def offline_sync(session="", owner_key="", ops=None):
                 _tid = r.get("ticket", {}).get("id") if isinstance(r, dict) \
                     and isinstance(r.get("ticket"), dict) else (
                     r.get("ticket") if isinstance(r, dict) and isinstance(
-                        r.get("ticket"), (str, int)) else None)
+                        r.get("ticket"), (str, int)) else (
+                    r.get("id") if isinstance(r, dict) else None))
                 _tid_ok = (isinstance(_tid, str) and bool(_tid.strip())) \
                     or (isinstance(_tid, int) and not isinstance(_tid, bool))
                 if not _tid_ok:
@@ -24254,7 +24296,7 @@ def offline_sync(session="", owner_key="", ops=None):
                             _s2 = me.get("offline_op_ids")
                             if not isinstance(_s2, list): _s2 = []
                             if _seen_key not in _s2:
-                                me["offline_op_ids"] = (_s2 + [_seen_key])[-20000:]
+                                me["offline_op_ids"] = (_s2 + [_seen_key])[-100000:]
                             try: save_home(home)
                             except Exception: pass
                     except Exception:
@@ -24272,7 +24314,7 @@ def offline_sync(session="", owner_key="", ops=None):
                     _s2 = me.get("offline_op_ids")
                     if not isinstance(_s2, list): _s2 = []
                     if _seen_key not in _s2:
-                        me["offline_op_ids"] = (_s2 + [_seen_key])[-20000:]
+                        me["offline_op_ids"] = (_s2 + [_seen_key])[-100000:]
                     _offline_seen_mem[(scope, _seen_key)] = 1
                     try:
                         save_home(home)
@@ -24304,7 +24346,8 @@ def offline_sync(session="", owner_key="", ops=None):
                 reply = out.get("reply", "") if isinstance(out, dict) else (
                     out if isinstance(out, str) else "")
                 if not isinstance(reply, str):
-                    reply = "" if reply is None or isinstance(reply, bool) else str(reply)
+                    reply = "Done." if reply is True else (
+                        "" if reply is None or reply is False else str(reply))
                 if not reply.strip():
                     _unmark_seen()
                     results.append({"op_id": op_id, "status": "failed",
@@ -24320,10 +24363,15 @@ def offline_sync(session="", owner_key="", ops=None):
                         _seen2 = me.get("offline_op_ids")
                         if not isinstance(_seen2, list): _seen2 = []
                         if _seen_key not in _seen2:
-                            me["offline_op_ids"] = (_seen2 + [_seen_key])[-20000:]
+                            me["offline_op_ids"] = (_seen2 + [_seen_key])[-100000:]
                         _offline_seen_mem[(scope, _seen_key)] = 1
                     _notifs = me.get("notifications")
-                    if not isinstance(_notifs, list): _notifs = []
+                    if not isinstance(_notifs, list):
+                        _notifs = ([{"id": _notif_id(),
+                            "title": "Recovered notifications",
+                            "body": str(_notifs)[:160], "url": "/#/chat",
+                            "read": False, "t": _stamp()}]
+                            if _notifs is not None else [])
                     me["notifications"] = (_notifs + [
                         {"id": (lambda: __import__("secrets").token_urlsafe(6))()
                          if False else _notif_id(),
@@ -24346,24 +24394,87 @@ def offline_sync(session="", owner_key="", ops=None):
                 if _rr.get("op_id") == op_id:
                     _batch_attempted[(kind, op_id, _txt_sig)] = _rr.get("status", "failed")
                     break
-    while len(_offline_seen_mem) > 20000:
+    while len(_offline_seen_mem) > 100000:
         _offline_seen_mem.pop(next(iter(_offline_seen_mem)), None)
     for _extra in _ops_all[50:]:
         import unicodedata as _ud_x
         _zwx = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff\u2060\u00ad"), None)
+        if not isinstance(_extra, dict):
+            results.append({"op_id": "", "status": "failed",
+                            "error": "queued op is not an object"}); continue
         _eid = _ud_x.normalize("NFC", str(_extra.get("op_id") or "").strip()
-                               .translate(_zwx)) if isinstance(_extra, dict) else ""
-        _ekind = str(_extra.get("kind") or "").strip().lower().translate(_zwx) \
-            if isinstance(_extra, dict) else ""
-        if any(_k[0] == _ekind and _k[1] == _eid and _v in ("done", "duplicate")
-               for _k, _v in _batch_attempted.items()) or any(
-               _r.get("op_id") == _eid and _r.get("status") in ("done", "duplicate")
-               for _r in results):
-            results.append({"op_id": _eid, "status": "duplicate"})
+                               .translate(_zwx))
+        _ekind = str(_extra.get("kind") or "").strip().lower().translate(_zwx)
+        _etxt = _ud_x.normalize("NFC", str(_extra.get("text") or "").strip()
+                                .translate(_zwx))[:2000]
+        _etitle = _ud_x.normalize("NFC", str(_extra.get("title") or "").strip()
+                                  .translate(_zwx))
+        _ebody = _ud_x.normalize("NFC", str(_extra.get("body") or "").strip()
+                                 .translate(_zwx))
+        _ecat = _ud_x.normalize("NFC", str(_extra.get("category") or "").strip()
+                                .translate(_zwx)).lower()
+        _echat = _ud_x.normalize("NFC", str(_extra.get("chat_id") or "").strip()
+                                 .translate(_zwx))
+        if _ekind == "support":
+            def _ecanon(_v, _d=0, _ids=frozenset()):
+                if _d > 32: raise ValueError("too deep")
+                if isinstance(_v, bool): return int(_v)
+                if isinstance(_v, (dict, list, tuple, set, frozenset)):
+                    if id(_v) in _ids: raise ValueError("circular")
+                    _ids = _ids | {id(_v)}
+                if isinstance(_v, dict):
+                    _o = {}
+                    for _k, _x in sorted(_v.items(), key=lambda _kv: (
+                            _ud_x.normalize("NFC", str(_kv[0])).translate(_zwx),
+                            repr(_kv[1])[:200])):
+                        _nk = _ud_x.normalize("NFC", str(_k)).translate(_zwx)
+                        if _nk in _o:
+                            _i = 2
+                            while f"{_nk} ({_i})" in _o: _i += 1
+                            _nk = f"{_nk} ({_i})"
+                        _o[_nk] = _ecanon(_x, _d+1, _ids)
+                    return _o
+                if isinstance(_v, (list, tuple)):
+                    return [_ecanon(_x, _d+1, _ids) for _x in _v]
+                if isinstance(_v, (set, frozenset)):
+                    return [_ecanon(_x, _d+1, _ids)
+                            for _x in sorted(_v, key=lambda _y: repr(_y))]
+                if isinstance(_v, (bytes, bytearray)):
+                    return bytes(_v).decode("utf-8", "replace")
+                if isinstance(_v, str):
+                    return _ud_x.normalize("NFC", _v).translate(_zwx)
+                if isinstance(_v, float) and _v.is_integer(): return int(_v)
+                if _v is None or isinstance(_v, (int, float)): return _v
+                return str(_v)
+            try:
+                _ectx = __import__("json").dumps(
+                    _ecanon(_extra.get("context") or {}), sort_keys=True,
+                    default=str, ensure_ascii=False)
+            except Exception:
+                _ectx = "invalid-context"
+            _esrc = ((_etitle or _ebody[:60] or _etxt[:60]) + "\x1f"
+                     + (_ebody or _etxt) + "\x1f" + _ecat + "\x1f" + _ectx)
         else:
-            results.append({"op_id": _eid,
-                            "status": "failed",
-                            "error": "too many queued ops in one batch; retry the rest in a later sync"})
+            _esrc = _etxt + "\x1f" + (_echat if _ekind == "chat" else "")
+        _esig = hashlib.sha256(_esrc.encode()).hexdigest()[:16]
+        _eprev = _batch_attempted.get((_ekind, _eid, _esig))
+        if _eprev in ("done", "duplicate"):
+            results.append({"op_id": _eid, "status": "duplicate"})
+        elif _eprev == "busy" or _eid in _batch_busy and \
+                _batch_ids.get(_eid) == (_ekind, _esig):
+            results.append({"op_id": _eid, "status": "busy", "kind": _ekind})
+        elif _eid in _batch_ids and _batch_ids[_eid] != (_ekind, _esig):
+            results.append({"op_id": _eid, "status": "failed",
+                "error": "queued op_id already used for a different op in this batch"})
+        else:
+            results.append({"op_id": _eid, "status": "failed",
+                "error": "too many queued ops in one batch; retry the rest in a later sync"})
+    for _i, _o in enumerate(_ops_all):
+        if _i < len(results) and isinstance(_o, dict) \
+                and _o.get("op_id") is not None:
+            results[_i]["submitted_op_id"] = results[_i].get("op_id", "")
+            results[_i]["op_id"] = _o.get("op_id") if isinstance(
+                _o.get("op_id"), str) else str(_o.get("op_id"))
     return {"ok": True, "results": results, "synced_at": _stamp()}
 
 
@@ -38627,7 +38738,7 @@ function maybeScroll(who,gapBefore){const hasGap=typeof gapBefore==="number"&&is
    timeout idempotency is scoped per chat, refills never overwrite
    a divergent stored draft, livePoll signature covers the whole
    slice and a non-new repaint never hides a truthful pill. */
-const _SENT_TTL=86400000,_SENT_MAX=200;
+const _SENT_TTL=86400000,_SENT_MAX=1000;
 const _tabId=(()=>{try{let _t=sessionStorage.getItem("devon-tab");
  if(!_t){_t=Math.random().toString(36).slice(2)+Date.now().toString(36);
   sessionStorage.setItem("devon-tab",_t)}return _t}
@@ -38638,13 +38749,14 @@ let _lastSent={msg:"",t:0};
 let _composing=false,_compAtSend=false,_compSeq=0,_typedAt=0,_typedVal="",_typedOwn=false,_typedTab="";
 function _typedOk(_tp){return !!(_tp&&typeof _tp.val==="string"&&_tp.val.trim()
  &&isFinite(_tp.t)&&_tp.t>0&&_tp.t<=Date.now()+7200000&&Date.now()-Math.min(_tp.t,Date.now())<_SENT_TTL)}
-function _typedEntries(raw){let _l=[];try{const _v=raw===undefined
+function _typedEntries(raw){let _l=[];
+ try{const _v=raw===undefined
   ?JSON.parse(localStorage.getItem("devon-draft-typed")||"null"):JSON.parse(raw||"null");
-  _l=Array.isArray(_v)?_v:(_v?[_v]:[]);
-  if(raw===undefined&&typeof localStorage.key==="function"){
-   for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);
-    if(_k&&_k.indexOf("devon-draft-typed-")===0){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
-     if(_e)_l.push(_e)}catch(e){}}}}}catch(e){}
+  _l=Array.isArray(_v)?_v:(_v?[_v]:[])}catch(e){}
+ if(raw===undefined&&typeof localStorage.key==="function"){
+  try{for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);
+   if(_k&&_k.indexOf("devon-draft-typed-")===0){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
+    if(_e)_l.push(_e)}catch(e){}}}}catch(e){}}
  _l=_l.filter(_typedOk).map(_tp=>({val:_tp.val.trim().normalize("NFC"),t:Math.min(_tp.t,Date.now()),tab:String(_tp.tab||"")})).sort((a,b)=>a.t-b.t);const _ownE=_l.filter(_tp=>_tp.tab===_tabId);const _rest=_l.filter(_tp=>_tp.tab!==_tabId).slice(_ownE.length?-255:-256);return _rest.concat(_ownE.slice(-1)).sort((a,b)=>a.t-b.t)}
 try{const _te=_typedEntries();if(_te.length){_typedVal=_te[_te.length-1].val;
  _typedAt=_te[_te.length-1].t;_typedTab=_te[_te.length-1].tab;_typedOwn=_typedTab===_tabId}}catch(e){}
@@ -38685,15 +38797,14 @@ function _sentMerge(extra){const now=Date.now(),by=new Map();
   if(_g&&_g!==_sentGen){_sentGen=_g;_sentList=_sentList.filter(x=>x.g===_g)}}catch(e){}
  const add=x=>{if(!x||typeof x.msg!=="string"||!x.msg||!isFinite(x.t)||x.t<=0)return;
   const t=Math.min(x.t,now);if(now-t>=_SENT_TTL)return;
-  if(_sentGen&&x.g&&x.g!==_sentGen)return;
+  if(_sentGen&&x.g!==_sentGen)return;
   const e={msg:x.msg.normalize("NFC"),t:t,g:x.g||_sentGen||undefined};if(x.fc)e.fc=1;if(x.comp){e.comp=true;
    if(x.compTab)e.compTab=String(x.compTab);if(isFinite(x.compSeq))e.compSeq=x.compSeq}
   const old=by.get(e.msg);if(!old||t>=old.t)by.set(e.msg,e)};
  _sentList.forEach(add);(extra||[]).forEach(add);
- try{const _sl=JSON.parse(localStorage.getItem("devon-last-sent")||"[]");
-  if(Array.isArray(_sl))_sl.forEach(add);
-  const _sa=JSON.parse(localStorage.getItem("devon-last-sent-alt")||"[]");
-  if(Array.isArray(_sa))_sa.forEach(add)}catch(e){}
+ for(const _sk of["devon-last-sent","devon-last-sent-alt"]){
+  try{const _sl=JSON.parse(localStorage.getItem(_sk)||"[]");
+   if(Array.isArray(_sl))_sl.forEach(add)}catch(e){}}
  _sentList=[...by.values()].sort((a,b)=>a.t-b.t).slice(-_SENT_MAX);
  if(_sentList.length)_lastSent=_sentList[_sentList.length-1];
  return _sentList}
@@ -38704,14 +38815,25 @@ function qMarkSent(msg,fromComposer){const now=Date.now();
  _sentMerge([{msg:msg,t:now,fc:fromComposer?1:undefined,comp:_composing||undefined,
   compTab:_composing?_tabId:undefined,compSeq:_composing?_compSeq:undefined}]);
  _lastSent=_sentEntry(msg)||{msg:msg,t:now};
- try{localStorage.setItem("devon-last-sent",JSON.stringify(_sentList))}catch(e){try{localStorage.setItem("devon-last-sent-alt",JSON.stringify(_sentList))}catch(e2){}}}
+ _sentMerge([]);
+ try{localStorage.setItem("devon-last-sent",JSON.stringify(_sentList));
+  try{localStorage.setItem("devon-last-sent-alt",JSON.stringify(_sentList))}catch(e2){}}
+ catch(e){try{localStorage.setItem("devon-last-sent-alt",JSON.stringify(_sentList))}catch(e2){}}}
 function _compBlocksFresh(ent){return !!(ent&&ent.comp&&_composing&&
  ent.compTab===_tabId&&ent.compSeq===_compSeq)}
 function _freshIdentical(msg,ent,stored,dt){
  if(!ent)return false;
- if(stored===msg&&_typedEntries().some(_tp=>_tp.val===msg&&(!ent.fc||_tp.t>ent.t))&&!_compBlocksFresh(ent))return true;
+ if(stored===msg&&_typedEntries().some(_tp=>_tp.val===msg&&(!ent.fc||_tp.t>ent.t||_tp.tab!==_tabId))&&!_compBlocksFresh(ent))return true;
  if(_typedOwn&&_typedVal===msg&&(!ent.fc||_typedAt>=ent.t)&&_typedOk({val:msg,t:_typedAt})&&!_compBlocksFresh(ent))return true;
  return stored===msg&&dt>ent.t&&!_compBlocksFresh(ent)}
+function _draftClearList(){const _out=[];
+ for(const _k of["devon-draft-clear","devon-draft-clear-alt"]){
+  try{const _dc=JSON.parse(localStorage.getItem(_k)||"null");
+   if(_dc&&Array.isArray(_dc.vals))_dc.vals.forEach(x=>{if(x&&x.val)_out.push(x)});
+   else if(_dc&&_dc.val)_out.push(_dc)}catch(e){}}
+ return _out.filter(x=>isFinite(x.t)&&x.t<=Date.now()+300000)}
+function _draftCleared(val,typedAt){return _draftClearList().some(x=>
+ x.val===val&&(typedAt||0)<=x.t)}
 function qClearSent(msg,guardFresh,fromStorage){try{
  const raw=localStorage.getItem("devon-draft"),stored=(raw||"").trim().normalize("NFC");
  const dtRaw=localStorage.getItem("devon-draft-t");
@@ -38751,12 +38873,13 @@ function qDropSentDraft(lastYou){try{lastYou=String(lastYou||"").trim().normaliz
   if(typeof qPaint==="function")qPaint();return true}
  }catch(e){}return false}
 window.addEventListener("storage",e=>{
- if(e.key===null){_sentList=[];_lastSent={msg:"",t:0};_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";
+ if(e.key===null){_sentList=[];_lastSent={msg:"",t:0};_sentGen="";_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";
+   try{_queueGen="";_queueGenT=0}catch(err){}
    try{if(typeof sendQueue!=="undefined")sendQueue.length=0;if(typeof _queueDoneMem!=="undefined")_queueDoneMem.clear();
     if(typeof _queuePaint==="function")_queuePaint()}catch(err){}
    q.value="";if(typeof qPaint==="function")qPaint(false,true);return}
- if(e.key==="devon-draft-clear"){try{const _dc=JSON.parse(e.newValue||"null");
-   if(_dc&&q.value.trim().normalize("NFC")===_dc.val&&_typedAt<=_dc.t){q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
+ if(e.key==="devon-draft-clear"||e.key==="devon-draft-clear-alt"){try{
+   if(_draftCleared(q.value.trim().normalize("NFC"),_typedAt)){q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
     if(typeof qPaint==="function")qPaint(false,true)}}catch(err){}return}
  if(e.key==="devon-draft-typed"||(e.key&&e.key.indexOf("devon-draft-typed-")===0)){try{if(!_typedOwn){const _te2=_typedEntries();
    if(_te2.length){_typedVal=_te2[_te2.length-1].val;_typedAt=_te2[_te2.length-1].t;_typedTab=_te2[_te2.length-1].tab}
@@ -39393,6 +39516,8 @@ function _queueGenRead(){try{let _best=null;
  for(const _k of["devon-send-queue-gen","devon-send-queue-gen-alt"]){
   try{const _v=JSON.parse(localStorage.getItem(_k)||"null");
    if(_v&&_v.g&&(!_best||(_v.t||0)>(_best.t||0)))_best=_v}catch(e){}}
+ try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
+  if(_fl&&_fl.__gen&&_fl.__gen.g&&(!_best||(_fl.__gen.t||0)>(_best.t||0)))_best=_fl.__gen}catch(e){}
  if(_best){_queueGen=String(_best.g);_queueGenT=_best.t||0}
  else if(!_queueGen){_queueGen=Math.random().toString(36).slice(2)+Date.now().toString(36);_queueGenT=0;
   try{localStorage.setItem("devon-send-queue-gen",JSON.stringify({g:_queueGen,t:0}))}catch(e){
@@ -39467,6 +39592,8 @@ function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)r
   toast("That queued message changed in another tab — your edit was not saved; reopen Edit to change the current text.");return}
  if(sendQueue.some((y,j)=>j!==i&&y.msg===msg&&String(y.chat||"")===String(sendQueue[i].chat||""))){
   toast("That exact message is already queued — edit cancelled so it does not run twice.");return}
+ if(typeof inflight!=="undefined"&&inflight&&typeof _inflightMsg!=="undefined"&&msg===_inflightMsg){
+  toast("That exact message is already running — edit cancelled so it does not run twice.");return}
  const _busyEdit=String(sendQueue[i].id).indexOf("busy-")===0&&sendQueue[i].msg!==msg;
  if(_busyEdit){const _oldBusyId=String(sendQueue[i].id);const _oldMsg=sendQueue[i].msg,_oldChat=String(sendQueue[i].chat||"");
   sendQueue[i].id=_queueId();sendQueue[i].fx=1;
@@ -39474,8 +39601,8 @@ function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)r
   _queueDoneMem.set(_oldBusyId,Date.now());
   try{const _bd=_queueDone().filter(y=>String(y.id)!==_oldBusyId);
    _bd.push({id:_oldBusyId,t:Date.now()});
-   try{localStorage.setItem("devon-send-queue-done",JSON.stringify(_bd.slice(-2000)))}
-   catch(e){try{localStorage.setItem("devon-send-queue-done-alt",JSON.stringify(_bd.slice(-2000)))}catch(e2){}}}catch(e){}}
+   try{localStorage.setItem("devon-send-queue-done",JSON.stringify(_bd.slice(-5000)))}
+   catch(e){try{localStorage.setItem("devon-send-queue-done-alt",JSON.stringify(_bd.slice(-5000)))}catch(e2){}}}catch(e){}}
  const _fxE=!!sendQueue[i].fx;window._qFlagClear=window._qFlagClear||new Set();window._qFlagClear.add(String(id));delete sendQueue[i].hold;delete sendQueue[i].nb;delete sendQueue[i].att;sendQueue[i].fv=Math.max(Date.now(),(sendQueue[i].fv||0)+1)
  sendQueue[i].msg=msg;sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1);sendQueue[i].vt=String(++_queueSeq).padStart(6,"0")+"-"+_instId;_queueEditing="";_queueSave();_queuePaint();
  toast(_queuePersisted?("Queued message updated ("+sendQueue.length+"/"+QUEUE_CAP+" waiting)."
@@ -39485,11 +39612,12 @@ function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)r
 function stopCurrent(){if(!inflight)return;_stopRequested=true;
  if(_inflightAbort)try{_inflightAbort.abort()}catch(e){}
  toast(sendQueue.length?"Stopping — the next queued message will run.":"Stopping…")}
-function _queueDone(raw){let _l=[];try{const _v=raw===undefined
-  ?JSON.parse(localStorage.getItem("devon-send-queue-done")||"[]"):JSON.parse(raw||"[]");
-  if(Array.isArray(_v))_l=_v;
-  if(raw===undefined){const _a=JSON.parse(localStorage.getItem("devon-send-queue-done-alt")||"[]");
-   if(Array.isArray(_a))_l=_l.concat(_a)}}catch(e){}
+function _queueDone(raw){let _l=[];
+ if(raw!==undefined){try{const _v=JSON.parse(raw||"[]");
+   if(Array.isArray(_v))_l=_v}catch(e){}}
+ else for(const _dk of["devon-send-queue-done","devon-send-queue-done-alt"]){
+  try{const _v=JSON.parse(localStorage.getItem(_dk)||"[]");
+   if(Array.isArray(_v))_l=_l.concat(_v)}catch(e){}}
  const _now=Date.now();
  _l=_l.filter(x=>x&&x.id&&isFinite(x.t)&&x.t<=_now+300000)
   .map(x=>({id:String(x.id),t:Math.min(x.t,_now)}))
@@ -39499,7 +39627,7 @@ function _queueDone(raw){let _l=[];try{const _v=raw===undefined
  if(raw===undefined){try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
    (Array.isArray(_fl.__done)?_fl.__done:[]).forEach(x=>{if(x&&x.id&&isFinite(x.t)&&x.t<=_now+300000
     &&_now-Math.min(x.t,_now)<86400000&&!_l.some(y=>y.id===String(x.id)))_l.push({id:String(x.id),t:Math.min(x.t,_now)})})}catch(e){}}
- return _l.sort((a,b)=>a.t-b.t).slice(-2000)}
+ return _l.sort((a,b)=>a.t-b.t).slice(-5000)}
 function _queueMerge(raw){_queueGenRead();const _done=new Set(_queueDone().map(x=>String(x.id)));
  const _by=new Map();const _compose=(_w,_a,_b)=>{
    const _fvA=_a.fv||0,_fvB=_b.fv||0;
@@ -39517,18 +39645,21 @@ function _queueMerge(raw){_queueGenRead();const _done=new Set(_queueDone().map(x
     if(isFinite(_a.att)||isFinite(_b.att))_w.att=Math.max(_a.att||0,_b.att||0);
     if(!_w.hold){if((_a.nb||0)>Date.now()||(_b.nb||0)>Date.now())_w.nb=Math.max(_a.nb||0,_b.nb||0);else delete _w.nb}}
    if(_a.fx||_b.fx)_w.fx=1;
-   const _cl=(_a.claim===_instId)?_a:((_b.claim===_instId)?_b:
-    ((_a.claim&&(_a.claimT||0)>=(_b.claimT||0))?_a:(_b.claim?_b:(_a.claim?_a:null))));
-   if(_cl&&_cl.claim&&(Date.now()-(_cl.claimT||0)<=100000||_fvA===_fvB)){
+   const _fresh=x=>x&&x.claim&&Date.now()-(x.claimT||0)<=100000;
+   const _cl=_fresh(_a)&&_fresh(_b)?((_a.claim===_instId)?_a:(_b.claim===_instId?_b:
+     ((_a.claimT||0)>=(_b.claimT||0)?_a:_b)))
+    :(_fresh(_a)?_a:(_fresh(_b)?_b:
+     ((_a.claim&&(_a.claimT||0)>=(_b.claimT||0))?_a:(_b.claim?_b:(_a.claim?_a:null)))));
+   if(_cl&&_cl.claim&&(Date.now()-(_cl.claimT||0)<=100000)){
     _w.claim=_cl.claim;_w.claimT=_cl.claimT;if(_cl.chat)_w.chat=_cl.chat}
    else{delete _w.claim;delete _w.claimT}
    return _w};
  const _add=x=>{if(!x||typeof x.msg!=="string"||!x.msg.trim()||!isFinite(x.t))return;
-  const _t=Math.min(x.t,Date.now());if(Date.now()-_t>=86400000){if(x.hold&&x.id){window._qExp=window._qExp||new Set();
+  const _t=Math.min(x.t,Date.now());if(Date.now()-_t>=86400000){if(x.id){window._qExp=window._qExp||new Set();
     if(!window._qExp.has(String(x.id))){window._qExp.add(String(x.id));
-     try{toast("A paused queued job expired after a day and was dropped — resend it if you still need it.")}catch(e){}}}return}
+     try{toast("A queued job expired after a day and was dropped — resend it if you still need it.")}catch(e){}}}return}
   if(_queueGen&&x.g&&String(x.g)!==_queueGen)return;
-  if(_queueGenT&&!x.g&&_t<_queueGenT)return;
+  if(_queueGenT&&!x.g)return;
   let _id=String(x.id||x.msg+"\n"+String(x.chat||"")+"\n"+_t);
   if(_done.has(_id))return;
   const _ord=(typeof x.ord==="number"&&isFinite(x.ord)&&x.ord<=Date.now())?x.ord:_t;
@@ -39569,24 +39700,33 @@ function _queueMerge(raw){_queueGenRead();const _done=new Set(_queueDone().map(x
  sendQueue.forEach(_add);
  try{const _st=raw===undefined?JSON.parse(localStorage.getItem("devon-send-queue")||"[]")
   :JSON.parse(raw||"[]");if(Array.isArray(_st))_st.forEach(_add)}catch(e){}
- const _l=[..._by.values()].sort((a,b)=>(a.ord-b.ord)||(a.t-b.t)).slice(0,100);
+ const _l=[..._by.values()].sort((a,b)=>(a.ord-b.ord)||(a.t-b.t)).slice(0,500);
  try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
   const _clr=window._qFlagClear||new Set();
   _l.forEach(x=>{const f=_fl[String(x.id)];if(f&&!_clr.has(String(x.id))){
    if(f.hold&&!(x.fv&&(f.fv||0)<x.fv)){x.hold=1;delete x.nb}
    if(f.fx)x.fx=1;if(isFinite(f.att)&&!(x.fv&&(f.fv||0)<x.fv))x.att=Math.max(x.att||0,f.att)}})}catch(e){}
- sendQueue.length=0;_l.forEach(x=>sendQueue.push(x));return sendQueue}
+ sendQueue.length=0;_l.forEach(x=>sendQueue.push(x));
+ if(raw===undefined){try{const _st2=JSON.parse(localStorage.getItem("devon-send-queue")||"[]");
+  if(Array.isArray(_st2)&&_st2.some(x=>x&&_done.has(String(x.id))))
+   localStorage.setItem("devon-send-queue",JSON.stringify(sendQueue))}catch(e){}}
+ return sendQueue}
 function _queueSave(){_queueMerge();
  try{for(let _try=0;_try<3;_try++){const _raw0=localStorage.getItem("devon-send-queue")||"[]";
    _queueMerge(_raw0);
    if((localStorage.getItem("devon-send-queue")||"[]")===_raw0)break}}catch(e){}
- try{localStorage.setItem("devon-send-queue",JSON.stringify(sendQueue));_queuePersisted=true;_queueQuotaToasted=false;
+ try{for(let _w=0;_w<3;_w++){localStorage.setItem("devon-send-queue",JSON.stringify(sendQueue));
+   const _after=localStorage.getItem("devon-send-queue")||"[]";
+   const _before=JSON.stringify(sendQueue);_queueMerge(_after);
+   if(JSON.stringify(sendQueue)===_before)break}
+  _queuePersisted=true;_queueQuotaToasted=false;
   try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
    (window._qFlagClear||new Set()).forEach(id=>delete _fl[id]);
    (window._qExp||new Set()).forEach(id=>delete _fl[id]);
    _queueDone().forEach(y=>{if(!sendQueue.some(x=>String(x.id)===String(y.id)))delete _fl[String(y.id)]});
    sendQueue.forEach(x=>{if(x.hold||x.fx||x.att||x.fv)_fl[String(x.id)]={hold:x.hold||undefined,fx:x.fx||undefined,att:x.att||undefined,fv:x.fv||undefined}});
-   _fl.__done=_queueDone().slice(-2000);
+   _fl.__done=_queueDone().slice(-5000);
+   if(_queueGen)_fl.__gen={g:_queueGen,t:_queueGenT||0};
    localStorage.setItem("devon-send-queue-flags",JSON.stringify(_fl));
    if(window._qFlagClear)window._qFlagClear.clear()}catch(e){}}
  catch(e){_queuePersisted=false}
@@ -39598,8 +39738,8 @@ function _queuePush(msg,cap){_queueMerge();if(sendQueue.length>=(cap||30))return
 function _queueDoneId(id){if(!id)return false;window._qFlagClear=window._qFlagClear||new Set();window._qFlagClear.add(String(id));_queueDoneMem.set(String(id),Date.now());
  let _ok=false;const _d=_queueDone().filter(y=>String(y.id)!==String(id));
  _d.push({id:String(id),t:Date.now()});
- try{localStorage.setItem("devon-send-queue-done",JSON.stringify(_d.slice(-2000)));_ok=true}
- catch(e){try{localStorage.setItem("devon-send-queue-done-alt",JSON.stringify(_d.slice(-2000)));_ok=true}catch(e2){}}
+ try{localStorage.setItem("devon-send-queue-done",JSON.stringify(_d.slice(-5000)));_ok=true}
+ catch(e){try{localStorage.setItem("devon-send-queue-done-alt",JSON.stringify(_d.slice(-5000)));_ok=true}catch(e2){}}
  for(let i=sendQueue.length-1;i>=0;i--)
   if(String(sendQueue[i].id)===String(id))sendQueue.splice(i,1);
  _queueSave();return _ok}
@@ -39613,21 +39753,22 @@ function _queueShift(){_queueMerge();
  const _mine=sendQueue.find(y=>String(y.id)===String(x.id));
  if(!_mine||_mine.claim!==_instId)return null;
  return _mine}
-function _inflightOther(){try{for(const _k of["devon-inflight","devon-inflight-alt"]){
-  const _m=JSON.parse(localStorage.getItem(_k)||"null");
-  if(_m&&_m.tab&&_m.tab!==_instId&&isFinite(_m.t)
-   &&_m.t<=Date.now()+300000
-   &&Date.now()-Math.min(_m.t,Date.now())<600000)return true}
- return false}catch(e){return false}}
+function _inflightOther(){for(const _k of["devon-inflight","devon-inflight-alt"]){
+  try{const _m=JSON.parse(localStorage.getItem(_k)||"null");
+   if(_m&&_m.tab&&_m.tab!==_instId&&isFinite(_m.t)
+    &&_m.t<=Date.now()+300000
+    &&Date.now()-Math.min(_m.t,Date.now())<600000)return true}catch(e){}}
+ return false}
 let _inflightTimer=0;
 let _claimBeatId="";
-function _inflightMark(on){try{if(on){const _beat=()=>{try{try{localStorage.setItem("devon-inflight",JSON.stringify({tab:_instId,t:Date.now()}))}catch(e){localStorage.setItem("devon-inflight-alt",JSON.stringify({tab:_instId,t:Date.now()}))};
+let _inflightQuotaToasted=false;
+function _inflightMark(on){try{if(on){const _beat=()=>{try{try{localStorage.setItem("devon-inflight",JSON.stringify({tab:_instId,t:Date.now()}))}catch(e){try{localStorage.setItem("devon-inflight-alt",JSON.stringify({tab:_instId,t:Date.now()}))}catch(e2){if(!_inflightQuotaToasted){_inflightQuotaToasted=true;try{toast("Storage is full — other tabs cannot see this job running; avoid sending the same message there.")}catch(e3){}}}};
    if(_claimBeatId){_queueMerge();const _ce=sendQueue.find(y=>String(y.id)===String(_claimBeatId));
     if(_ce&&_ce.claim===_instId){_ce.claimT=Date.now();_queueSave()}}}catch(e){}};_beat();clearInterval(_inflightTimer);_inflightTimer=setInterval(_beat,30000);return}clearInterval(_inflightTimer);_inflightTimer=0;if(false)localStorage.setItem("devon-inflight",
    JSON.stringify({tab:_tabId,t:Date.now()}));
    else{for(const _k of["devon-inflight","devon-inflight-alt"]){
-    const _m=JSON.parse(localStorage.getItem(_k)||"null");
-    if(_m&&(_m.tab===_instId||_m.tab===_tabId))localStorage.removeItem(_k)}}}
+    try{const _m=JSON.parse(localStorage.getItem(_k)||"null");
+     if(_m&&(_m.tab===_instId||_m.tab===_tabId))localStorage.removeItem(_k)}catch(e){}}}}
  catch(e){}}
 function _queueRetry(delay){if(!sendQueue.length)return;
  if(sendQueue.every(x=>x.hold))return;
@@ -39675,8 +39816,13 @@ function _queueUnshift(x,cap){const _e=typeof x==="string"?{msg:x,chat:"",t:Date
   _ex.fv=_e.fv;if(_e.g)_ex.g=_e.g;
   if(!(_ex.claim&&Date.now()-(_ex.claimT||0)<=100000)){delete _ex.claim;delete _ex.claimT}}
  else sendQueue.unshift(_e);
- _queueSave();_queueRetry();
- return _queuePersisted&&sendQueue.some(y=>String(y.id)===String(_e.id))}
+ _queueSave();
+ if(!_queuePersisted){_queueDoneMem.set(String(_e.id),Date.now());
+  for(let _i=sendQueue.length-1;_i>=0;_i--)
+   if(String(sendQueue[_i].id)===String(_e.id))sendQueue.splice(_i,1);
+  _queuePaint();return false}
+ _queueRetry();
+ return sendQueue.some(y=>String(y.id)===String(_e.id))}
 try{_queueMerge();_queuePaint();if(sendQueue.length)_queueRetry()}catch(e){}
 let _swAckSeq=0;
 try{if(navigator.serviceWorker)navigator.serviceWorker
@@ -39761,23 +39907,28 @@ function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear(
    try{JSON.parse(localStorage.getItem("devon-send-queue")||"[]").forEach(x=>{if(x&&x.id)_ids.add(String(x.id))})}catch(e){}
    try{_queueDone().forEach(y=>_ids.add(String(y.id)))}catch(e){}
    try{_queueGen=Math.random().toString(36).slice(2)+Date.now().toString(36);_queueGenT=Date.now();
-    const _qg=JSON.stringify({g:_queueGen,t:_queueGenT});
-    try{localStorage.setItem("devon-send-queue-gen",_qg)}catch(e){}
-    try{localStorage.setItem("devon-send-queue-gen-alt",_qg)}catch(e){}}catch(e){}
+    const _qg=JSON.stringify({g:_queueGen,t:_queueGenT});let _genOk=false;
+    try{localStorage.setItem("devon-send-queue-gen",_qg);_genOk=true}catch(e){}
+    try{localStorage.setItem("devon-send-queue-gen-alt",_qg);_genOk=true}catch(e){}
+    try{const _fl2=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
+     _fl2.__gen={g:_queueGen,t:_queueGenT};
+     localStorage.setItem("devon-send-queue-flags",JSON.stringify(_fl2));_genOk=true}catch(e){}
+    if(!_genOk)try{toast("Storage is full — old-account queued jobs could not be fenced off; close other tabs before sending.")}catch(e){}}catch(e){}
    const _d=_queueDone().filter(y=>!_ids.has(String(y.id)));
    _ids.forEach(id=>_d.push({id:id,t:Date.now()}));
-   try{localStorage.setItem("devon-send-queue-done",JSON.stringify(_d.slice(-2000)))}catch(e){
-    try{localStorage.setItem("devon-send-queue-done-alt",JSON.stringify(_d.slice(-2000)))}catch(e2){}}
+   try{localStorage.setItem("devon-send-queue-done",JSON.stringify(_d.slice(-5000)))}catch(e){
+    try{localStorage.setItem("devon-send-queue-done-alt",JSON.stringify(_d.slice(-5000)))}catch(e2){}}
    _ids.forEach(id=>_queueDoneMem.set(id,Date.now()))}catch(e){}
   sendQueue.length=0;_queueEditing="";try{localStorage.removeItem("devon-send-queue")}catch(e){}try{_queuePaint()}catch(e){}try{_sentList=[];_lastSent={msg:"",t:0};_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";
-   try{const _im=JSON.parse(localStorage.getItem("devon-inflight")||"null");
-    if(_im&&(_im.tab===_instId||_im.tab===_tabId))localStorage.removeItem("devon-inflight")}catch(e){}
+   for(const _ik of["devon-inflight","devon-inflight-alt"]){
+    try{const _im=JSON.parse(localStorage.getItem(_ik)||"null");
+     if(_im&&(_im.tab===_instId||_im.tab===_tabId))localStorage.removeItem(_ik)}catch(e){}}
    try{_sentGen=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
     try{localStorage.setItem("devon-last-sent-gen",_sentGen)}catch(e){}
     try{localStorage.setItem("devon-last-sent-gen-alt",_sentGen)}catch(e){}}catch(e){}
-   try{localStorage.setItem("devon-send-queue-flags",JSON.stringify({__done:_queueDone().slice(-2000)}))}catch(e){}
+   try{localStorage.setItem("devon-send-queue-flags",JSON.stringify({__done:_queueDone().slice(-5000)}))}catch(e){}
    try{localStorage.setItem("devon-last-sent","[]")}catch(e){}localStorage.removeItem("devon-last-sent");
-   try{localStorage.removeItem("devon-last-sent-alt")}catch(e){}localStorage.removeItem("devon-draft-typed");try{const _tk=[];for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);if(_k&&_k.indexOf("devon-draft-typed-")===0)_tk.push(_k)}_tk.forEach(_k=>localStorage.removeItem(_k))}catch(e){}try{localStorage.setItem("devon-timeout-idem","[]")}catch(e){}localStorage.removeItem("devon-timeout-idem");if(typeof _timeoutIdem!=="undefined")_timeoutIdem=[]}catch(e){}try{if(q.value===(draft0||"")||!q.value){q.value="";localStorage.removeItem("devon-draft")}else localStorage.setItem("devon-draft",q.value);qPaint()}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox");localStorage.removeItem("devon-outbox-pending")}catch(e){}}try{const _ob=keepOutbox?outboxSnapshotStrict():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);swSwitch(w,sid,_ob)})}catch(e){}try{paintOffline()}catch(e){}}
+   try{localStorage.removeItem("devon-last-sent-alt")}catch(e){}localStorage.removeItem("devon-draft-typed");try{const _tk=[];for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);if(_k&&_k.indexOf("devon-draft-typed-")===0)_tk.push(_k)}_tk.forEach(_k=>localStorage.removeItem(_k))}catch(e){}try{localStorage.setItem("devon-timeout-idem","[]")}catch(e){}localStorage.removeItem("devon-timeout-idem");if(typeof _timeoutIdem!=="undefined")_timeoutIdem=[]}catch(e){}try{q.value="";localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");qPaint(false,true)}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox");localStorage.removeItem("devon-outbox-pending")}catch(e){}}try{const _ob=keepOutbox?outboxSnapshotStrict():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);swSwitch(w,sid,_ob)})}catch(e){}try{paintOffline()}catch(e){}}
 window.addEventListener("storage",e=>{if(e.key==="devon-auth"||e.key==="devon-sid")location.reload()});
 let _swResyncAt=0;
 const _swResync=()=>{try{
@@ -39825,6 +39976,13 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
  const msg=(text||q.value).trim().normalize("NFC");
  if(!msg){toast("Type a message first — or tap a door.");q.focus();return}
  if(!fromQueue&&typeof _queueMerge==="function")_queueMerge();
+ if(msg!==_inflightMsg&&!fromQueue
+   &&sendQueue.some(x=>x.msg===msg&&(x.hold||(x.nb&&x.nb>Date.now())
+    ||(x.claim&&x.claim!==_instId&&Date.now()-(x.claimT||0)<=100000)))
+   &&sendQueue.some(x=>x.msg===msg&&!x.hold&&!(x.nb&&x.nb>Date.now())
+    &&!(x.claim&&x.claim!==_instId&&Date.now()-(x.claimT||0)<=100000))){
+  qMarkSent(msg,!text);if(!text)_typedDropVal(msg,_typedTab);qClearSent(msg,!!text);
+  toast("That exact message is already queued — no duplicate queued.");scrollToChat();return}
  if(msg!==_inflightMsg&&!fromQueue
    &&sendQueue.some(x=>x.msg===msg&&(x.hold||(x.nb&&x.nb>Date.now())
     ||(x.claim&&x.claim!==_instId&&Date.now()-(x.claimT||0)<=100000)))
@@ -40282,13 +40440,16 @@ document.getElementById("callmute").onclick=e=>{if(!callOn)return;
    callState("Muted","Tap 🎙 to talk again.")}}
  else if(callPhase==="muted"||listenPending){listenPending=false;listen()}};
 q.value=localStorage.getItem("devon-draft")||"";qDropSentDraft("");
-function qPaint(fromInput,keepStored){document.getElementById("qcount").textContent=q.value.length+"/2000";
+function qPaint(fromInput,keepStored){try{if(typeof _sentMerge==="function")_sentMerge([])}catch(e){}
+ document.getElementById("qcount").textContent=q.value.length+"/2000";
  q.style.height="44px";q.style.height=Math.min(120,Math.max(44,q.scrollHeight))+"px";
  try{const _stored0=localStorage.getItem("devon-draft");
-  try{const _dc=JSON.parse(localStorage.getItem("devon-draft-clear")||"null");
-   if(_dc&&q.value.trim().normalize("NFC")===_dc.val&&_typedAt<=_dc.t){
+  try{if(_draftCleared(q.value.trim().normalize("NFC"),_typedAt)){
     q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
     localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t")}}catch(e){}
+  if(!fromInput&&_stored0&&_stored0!==q.value&&q.value
+   &&typeof _sentEntry==="function"&&_sentEntry(q.value.trim().normalize("NFC"))
+   &&!_sentEntry(_stored0.trim().normalize("NFC"))){q.value=_stored0}
   const _guardStored=_stored0&&_stored0!==q.value
    &&!(fromInput&&_typedOwn&&_typedVal===q.value.trim().normalize("NFC"))
    &&typeof _typedProtectedOther==="function"
@@ -40298,7 +40459,7 @@ function qPaint(fromInput,keepStored){document.getElementById("qcount").textCont
     if(_stamp)localStorage.setItem("devon-draft-t",String(Date.now()))}}
   else if(!keepStored&&!_guardStored){localStorage.removeItem("devon-draft");
    localStorage.removeItem("devon-draft-t")}}catch(e){}}
-q.addEventListener("input",()=>{_typedAt=Date.now();_typedVal=q.value.trim().normalize("NFC");_typedOwn=true;_typedPersist();qPaint(true)});qPaint();
+q.addEventListener("input",()=>{_typedAt=Date.now();_typedVal=q.value.trim().normalize("NFC");_typedOwn=true;_typedTab=_tabId;_typedPersist();qPaint(true)});qPaint();
 q.addEventListener("compositionstart",()=>{_composing=true;_compSeq++});
 q.addEventListener("compositionend",()=>{_composing=false;
  const _qv=q.value.trim().normalize("NFC"),_ent=_qv?_sentEntry(_qv):null;
@@ -40812,7 +40973,7 @@ document.getElementById("attach").addEventListener("change",async e=>{
    suffix=draft?"\n\nMy draft: "+draft:"",
    budget=Math.max(0,2000-prefix.length-suffix.length);
   q.value=(prefix+text.slice(0,Math.min(1400,budget))+suffix).slice(0,2000);
-  _typedVal=q.value.trim().normalize("NFC");_typedAt=Date.now();_typedOwn=true;_typedPersist();
+  _typedVal=q.value.trim().normalize("NFC");_typedAt=Date.now();_typedOwn=true;_typedTab=_tabId;_typedPersist();
   if(budget<Math.min(1400,text.length))toast("File excerpt trimmed so your draft fits whole.");
   qPaint(true);q.focus()}
  catch(err){add("Attach failed: "+err.message,"devon","error")}});
@@ -40831,10 +40992,17 @@ document.getElementById("clearbtn").onclick=()=>{const _st=(localStorage.getItem
  q.value="";_typedVal="";_typedAt=0;_typedOwn=false;_typedPersist();
  if(_sv&&typeof _typedDropVal==="function")_typedDropVal(_sv);
  if(_qv&&_qv!==_sv&&typeof _typedDropVal==="function")_typedDropVal(_qv);
- try{const _cv=_qv||_sv;if(_cv)localStorage.setItem("devon-draft-clear",
-   JSON.stringify({val:_cv,t:Date.now(),tab:_tabId}))}catch(e){}
+ let _clearOk=true;
+ try{const _vals=_draftClearList().filter(x=>Date.now()-x.t<86400000);
+  [_qv,_sv].forEach(_cv=>{if(_cv&&!_vals.some(x=>x.val===_cv))
+   _vals.push({val:_cv,t:Date.now(),tab:_tabId})});
+  const _stamp=JSON.stringify({vals:_vals.slice(-50),t:Date.now(),tab:_tabId});
+  _clearOk=false;
+  try{localStorage.setItem("devon-draft-clear",_stamp);_clearOk=true}catch(e){}
+  try{localStorage.setItem("devon-draft-clear-alt",_stamp);_clearOk=true}catch(e){}}catch(e){}
  localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");qPaint();
- q.focus();toast("Draft cleared.")};
+ q.focus();toast(_clearOk?"Draft cleared."
+  :"Draft cleared here, but storage is full — it may reappear from another tab.")};
 // --- Offline agent: deterministic local brain + queued sync ---
 function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
 function outboxOpsStrict(){try{const _r=localStorage.getItem("devon-outbox");if(_r===null)return[];if(_r==="")return null;const _v=JSON.parse(_r);return Array.isArray(_v)?_v:null}catch(e){return null}} // null=corrupt/truncated, distinct from empty
@@ -43006,18 +43174,26 @@ async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy||cha
   const _lastIsNew=!!_lastA&&(()=>{const _lt=_tuple(_lastA);
    const _cnt=a=>Array.isArray(a)?a.filter(x=>_tuple(x)===_lt).length:0;
    return _cnt(st.chat)>_cnt(lastState.chat)})();
-  const _newChat=(typeof st.chat_total==="number"&&typeof lastState.chat_total==="number")
-   ?(st.chat_total>lastState.chat_total
-    ||(st.chat_total>=lastState.chat_total&&!!_lastA&&!!_lastB&&_tsGt(_lastA,_lastB)
-     &&((_lastA.devon||"")!==(_lastB.devon||"")||(_lastA.you||"")!==(_lastB.you||""))))
-   :(Array.isArray(st.chat)&&Array.isArray(lastState.chat)&&(st.chat.length>lastState.chat.length
-    ||(!!_lastA&&!!_lastB&&_tsGt(_lastA,_lastB)
-     &&(_lastIsNew||(_lastA.you||"")!==(_lastB.you||"")))));
+  const _counts=a=>{const m=new Map();(Array.isArray(a)?a:[]).forEach(x=>
+    m.set(_tuple(x),(m.get(_tuple(x))||0)+1));return m};
+  const _newC=_counts(st.chat),_oldC=_counts(lastState.chat);
+  let _added=0;_newC.forEach((n,t)=>{if(n>(_oldC.get(t)||0))_added+=n-(_oldC.get(t)||0)});
+  const _prefixSame=(()=>{const a=Array.isArray(st.chat)?st.chat:[];
+    const b=Array.isArray(lastState.chat)?lastState.chat:[];
+    if(a.length!==b.length)return false;
+    for(let i=0;i<a.length-1;i++)if(_tuple(a[i])!==_tuple(b[i]))return false;
+    return true})();
+  const _editOnly=_added>0&&_prefixSame&&!!_lastA&&!!_lastB
+   &&(_lastA.you||"")===(_lastB.you||"");
+  const _totalUp=typeof st.chat_total==="number"
+   &&typeof lastState.chat_total==="number"&&st.chat_total>lastState.chat_total;
+  const _newChat=_totalUp||(_added>0&&!_editOnly
+   &&(!!_lastA&&!!_lastB?_tsGe(_lastA,_lastB):true));
   const _chatChanged=_newChat||_sig(st.chat,st.chat_total)!==_sig(lastState.chat,lastState.chat_total);
   const setEl=document.getElementById("settings");
   const editing=setEl&&setEl.dataset.dirty==="1";
   render(st);
-  if(_chatChanged)showStateChat(st,true,_newChat?true:undefined);
+  if(_chatChanged)showStateChat(st,true,_newChat?true:false);
   if(editing&&setEl)setEl.dataset.dirty="1";
  }catch(e){}finally{_liveBusy=false}}
 setInterval(livePoll,4000);
@@ -43333,7 +43509,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v22-pacific", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v15-claimkeep-queuegen-dedupesig", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v22-pacific", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v16-corruptalt-claimfresh-pilltruth", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":

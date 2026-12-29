@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v15-claimkeep-queuegen-dedupesig"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v16-corruptalt-claimfresh-pilltruth"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -62,7 +62,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("else{chatPinned=false;", SRC)
         self.assertIn("_pillWas", SRC)
         self.assertIn("st.chat_total>lastState.chat_total", SRC)
-        self.assertIn("showStateChat(st,true,_newChat?true:undefined)", SRC)
+        self.assertIn("showStateChat(st,true,_newChat?true:false)", SRC)
         # chat switch during inflight refused; pageshow always; acct switch clears sent
         self.assertIn("before switching chats", SRC)
         self.assertIn('window.addEventListener("pageshow",()=>qDropSentDraft(""))', SRC)
@@ -74,7 +74,7 @@ class ComposerStatic(unittest.TestCase):
         send = extract("async function send(text", "let judgeBusy")
         # Map merge records proto/constructor sends; 50 slots; clamp/drop bad t
         self.assertIn("by=new Map()", SRC)
-        self.assertIn("_SENT_MAX=200", SRC)
+        self.assertIn("_SENT_MAX=1000", SRC)
         self.assertIn("Math.min(x.t,now)", SRC)
         # typed stamp consumed only by composer sends, persists across reload
         self.assertIn("qMarkSent(msg,!text)", send)
@@ -127,7 +127,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertLess(qp.index('setItem("devon-draft",q.value)'),
                         qp.index('setItem("devon-draft-t"'))
         # pill: full-slice sig, non-new preserves, inflight extras pill on settle
-        self.assertIn("_newChat?true:undefined", SRC)
+        self.assertIn("_newChat?true:false", SRC)
         self.assertIn("_settleExtra", send)
         self.assertIn("showStateChat(_settleExtra,true,true)", send)
         # offline chat_id end to end
@@ -145,7 +145,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_idemMerge((Array.isArray(_st)?_st:[]).concat(_timeoutIdem))", SRC)
         self.assertIn("afterDead", SRC)
         self.assertIn("_typedDropVal(_sv)", SRC)
-        self.assertIn("_tsGt(_lastA,_lastB)", SRC)
+        self.assertIn("_tsGe(_lastA,_lastB)", SRC)
         self.assertIn('sessionStorage.getItem("devon-tab")', SRC)
         self.assertIn("_typedOwn=_typedTab===_tabId", SRC)
         self.assertIn("function _typedProtectedOther(msg,stored)", SRC)
@@ -155,14 +155,14 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer6_breaker_wiring(self):
         self.assertIn("_queueDoneMem", SRC)
-        self.assertIn(".slice(0,100)", SRC)
+        self.assertIn(".slice(0,500)", SRC)
         self.assertIn('x.msg+"\\n"+String(x.chat||"")+"\\n"+_t', SRC)
         self.assertIn("_live=_all.filter(x=>!x.dead)", SRC)
         self.assertIn("const _tsGt=", SRC)
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v15-claimkeep", SRC)
+        self.assertIn("v16-corruptalt", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
+        self.assertIn("v16-corruptalt-claimfresh-pilltruth", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
+        self.assertIn("v16-corruptalt-claimfresh-pilltruth", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,7 +200,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
+        self.assertIn("v16-corruptalt-claimfresh-pilltruth", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
@@ -209,7 +209,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
+        self.assertIn("v16-corruptalt-claimfresh-pilltruth", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,7 +220,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
+        self.assertIn("v16-corruptalt-claimfresh-pilltruth", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
@@ -249,15 +249,29 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer15_breaker_wiring(self):
-        for needle in ("v15-claimkeep-queuegen-dedupesig",
+        for needle in ("v16-corruptalt-claimfresh-pilltruth",
                        "devon-send-queue-gen", "devon-draft-clear",
                        "devon-inflight-alt", "devon-last-sent-alt",
-                       "_SENT_MAX=200",
+                       "_SENT_MAX=1000",
                        "queued op_id already used for a different op in this batch",
                        "queued op could not persist seen state",
                        "queued op seen list is corrupt",
                        "Already sending that in another tab"):
             self.assertIn(needle, SRC)
+
+
+    def test_composer16_breaker_wiring(self):
+        for needle in ("v16-corruptalt-claimfresh-pilltruth",
+                       "devon-draft-clear-alt", "_draftClearList",
+                       "__gen", "_SENT_MAX=1000", "slice(0,500)",
+                       "queued support context is ",
+                       "submitted_op_id",
+                       "already queued \u2014 no duplicate queued"):
+            self.assertIn(needle, SRC)
+
+    def test_app_compiles(self):
+        # composer15 landed a SyntaxError; compile gate is mandatory
+        compile(SRC, "app.py", "exec")
 
 
 class ComposerHarness(unittest.TestCase):
@@ -690,6 +704,22 @@ class ComposerHarness(unittest.TestCase):
         reset(); q.value="peer"; _typedVal="peer"; _typedAt=Date.now()-1000; _typedOwn=false;
         store["devon-draft-clear"]=JSON.stringify({val:"peer",t:Date.now(),tab:"other"});
         qPaint(); assert.strictEqual(q.value,"","c15-draftclear");
+        // composer16: corrupt done-primary cannot block done-alt tombstones
+        reset(); sendQueue.length=0; _queueDoneMem.clear();
+        store["devon-send-queue-done"]="{corrupt";
+        store["devon-send-queue-done-alt"]=JSON.stringify([{id:"gone16",t:Date.now()}]);
+        store["devon-send-queue"]=JSON.stringify([{msg:"gone",chat:"c1",t:Date.now()-1000,id:"gone16"}]);
+        assert.ok(!_queueMerge().some(x=>x.id==="gone16"),"c16-corrupt-done-alt");
+        // composer16: corrupt inflight-primary cannot block inflight-alt
+        reset(); store["devon-inflight"]="{corrupt";
+        store["devon-inflight-alt"]=JSON.stringify({tab:"peer",t:Date.now()});
+        assert.strictEqual(_inflightOther(),true,"c16-corrupt-inflight-alt");
+        // composer16: multi-value draft-clear list, future stamp ignored
+        reset(); q.value="peer"; _typedVal="peer"; _typedAt=Date.now()-1000; _typedOwn=false;
+        store["devon-draft-clear"]=JSON.stringify({vals:[{val:"peer",t:Date.now()+3600000}]});
+        qPaint(); assert.strictEqual(q.value,"peer","c16-future-clear-ignored");
+        store["devon-draft-clear"]=JSON.stringify({vals:[{val:"other",t:Date.now()},{val:"peer",t:Date.now()}]});
+        qPaint(); assert.strictEqual(q.value,"","c16-clear-list");
         console.log("composer harness OK");
         """)
         r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
