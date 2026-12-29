@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v13-claimcompose-insttab-sigpayload"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v14-flagver-claimhold-tombgen-exactsig"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -162,7 +162,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v13-claimcompose", SRC)
+        self.assertIn("v14-flagver", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
+        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
+        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,7 +200,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
+        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
@@ -209,7 +209,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
+        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,7 +220,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v13-claimcompose-insttab-sigpayload", SRC)
+        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
@@ -237,6 +237,15 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("revived", SRC)
         self.assertIn("_sig_src", SRC)
         self.assertIn("could not load home", SRC)
+
+
+    def test_composer14_breaker_wiring(self):
+        self.assertIn("_fvA", SRC)
+        self.assertIn("__done", SRC)
+        self.assertIn("devon-last-sent-gen", SRC)
+        self.assertIn("_ctx_canon", SRC)
+        self.assertIn("_eff_chat", SRC)
+        self.assertIn("_tid_ok", SRC)
 
 
 class ComposerHarness(unittest.TestCase):
