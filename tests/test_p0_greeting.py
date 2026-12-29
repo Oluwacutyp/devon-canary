@@ -430,3 +430,80 @@ class Breaker8(unittest.TestCase):
   self.assertEqual(app._valid_tz("london usa"),"")
   self.assertEqual(app._valid_tz("sydney europe"),"")
   self.assertEqual(app._valid_tz("sydney canada"),"America/Halifax")
+
+class Greeting9(unittest.TestCase):
+ def test_multiplace9(self):
+  for s,want in (("time in lagos, springfield and tokyo","Asia/Tokyo"),
+                 ("time in lagos/springfield","ambiguous"),
+                 ("time in trinidad and tobago and lagos","America/Port_of_Spain"),
+                 ("time in lagos and trinidad and tobago","Africa/Lagos"),
+                 ("time in lagos, tokyo, paris, berlin and sydney","Australia/Sydney"),
+                 ("time in lagos; tokyo","Asia/Tokyo"),
+                 ("time in lagos + tokyo","Asia/Tokyo"),
+                 ("time in lagos | tokyo","Asia/Tokyo"),
+                 ("time in lagos, tokyo","Asia/Tokyo"),
+                 ("time in lagos and utc+2","UTC+2"),
+                 ("time in pacific/auckland","Pacific/Auckland"),
+                 ("time in benin city","Africa/Lagos"),
+                 ("time in benin","Africa/Porto-Novo"),
+                 ("time in glasgow","Europe/London"),
+                 ("time in galway","Europe/Dublin"),
+                 ("time in hobart","Australia/Hobart"),
+                 ("time in wellington","Pacific/Auckland"),
+                 ("time in argentina","America/Argentina/Buenos_Aires"),
+                 ("time in kazakhstan","Asia/Almaty"),
+                 ("time in jos","Africa/Lagos"),
+                 ("time in maiduguri","Africa/Lagos"),
+                 ("time in newcastle england","Europe/London"),
+                 ("time in newcastle australia","Australia/Sydney"),
+                 ("time in kingston jamaica","America/Jamaica"),
+                 ("time in alexandria egypt","Africa/Cairo"),
+                 ("time in oxford england","Europe/London"),
+                 ("time in las palmas spain","Atlantic/Canary"),
+                 ("time in ulaanbaatar mongolia","Asia/Ulaanbaatar"),
+                 ("time in almaty kazakhstan","Asia/Almaty"),
+                 ("time in act","ambiguous"),
+                 ("time in cat time","Africa/Harare"),
+                 ("time in utc+05:30","UTC+05:30")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("time in newcastle","time in durham","time in york",
+            "time in hamilton","time in kingston","time in alexandria",
+            "time in oxford","time in plymouth","time in portsmouth"):
+   self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
+  self.assertEqual(app._valid_tz("newcastle"),"")
+  self.assertEqual(app._valid_tz("newcastle england"),"Europe/London")
+  self.assertEqual(app._valid_tz("act"),"")
+  self.assertEqual(app._valid_tz("benin city"),"Africa/Lagos")
+  self.assertEqual(app._valid_tz("pacific/auckland"),"Pacific/Auckland")
+ def test_variants9(self):
+  for s in ("heyy","hiii devon","hey hey hey","how far","wetin dey",
+            "e kaabo","welcome devon","been a minute","good morning 🌞"):
+   self.assertTrue(app._GREET_RE.fullmatch(s),s)
+  for no in ("how far is lagos","welcome to lagos","heyy tell me news"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+
+class Breaker9(unittest.TestCase):
+ def test_breaker9(self):
+  for s in ("time in lagos nigeria asia","time in lagos, ghana",
+            "time in paris, germany","time in cambridge, massachusetts europe"):
+   self.assertIn("don't recognise",app.chat(s,tz="America/Phoenix")["reply"],s)
+  for s,want in (("time in cambridge, england, lagos","Europe/London"),
+                 ("time in paris, texas, lagos","America/Chicago"),
+                 ("time in newcastle, england and lagos","Europe/London"),
+                 ("time in trinidad and tobago, lagos","America/Port_of_Spain"),
+                 ("time in lagos, xyzville","Africa/Lagos"),
+                 ("time in cambridge europe","Europe/London"),
+                 ("time in port harcourt nigeria","Africa/Lagos"),
+                 ("time in africa / lagos","Africa/Lagos")):
+   self.assertIn(want,app.chat(s,tz="America/Phoenix")["reply"],s)
+  self.assertEqual(app._valid_tz("Benin City Nigeria"),"Africa/Lagos")
+  self.assertEqual(app._valid_tz("lagos nigeria asia"),"")
+  for s in ("afternoon","evening","hello hello hello"):
+   self.assertTrue(app._GREET_RE.fullmatch(s),s)
+  for s in ("summary","list tasks","give me a rundown please"):
+   self.assertTrue(app._BRIEF_RE.fullmatch(s),s)
+  for s in ("time","what's time in lagos","the time in lagos"):
+   self.assertTrue(app._TIME_RE.fullmatch(s),s)
+  for s in ("time for coffee","time in history"):
+   self.assertFalse(app._TIME_RE.fullmatch(s),s)
