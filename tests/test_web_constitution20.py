@@ -52,7 +52,7 @@ console.log("cache-bind ok")"""
   self.assertIn("function flushOutbox(){return kvLock(_flushOutbox)}",SRC)
   self.assertIn("e.waitUntil(kvLock(async()=>{",SRC)
   self.assertIn("setTimeout(()=>_ac.abort(),30000)",SRC)
-  self.assertIn("const C='devon-v53';",SRC)
+  self.assertIn("const C='devon-v54';",SRC)
  def test_toast_switch_clear(self):
   self.assertIn("function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();",SRC)
   self.assertIn('el.textContent=String(t==null?"":t).slice(0,300)',SRC)
