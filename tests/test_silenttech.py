@@ -417,3 +417,55 @@ class Breaker8(unittest.TestCase):
             st.silenttech_action("interaction_pills",{"name":"X","url":"https://example.com/?next=https://evil.example/phish","pills":["website"]})
         r=st.silenttech_action("vcard_build",{"name":"X","url":"https://example.com","booking_url":"https://calendly.com/acme/30min"})
         self.assertIn("calendly",r["vcard"])
+
+class Breaker9(unittest.TestCase):
+    def test_secret_v6(self):
+        for note in ("password is a hunter2x","password hunt","passsword: hunter2x",
+                     "123/45/6789","4111/1111/1111/1111","Gb29 nwbk 6016 1331 9268 19",
+                     "routing 021000021","account 123456789","swift DEUTDEFF","ein 12-3456789",
+                     "maiden name smith","lock combo 12-34-56",
+                     "abandon ability able about above absent absorb abstract absurd abuse access",
+                     "Acme\nsdvvzrug kxqwhu2a"):
+            with self.assertRaises(ValueError, msg=note):
+                st.silenttech_action("vcard_build", {"name":"X","note":note})
+        for k in ("cred","pswd","psw","tok","tkn","pwdx"):
+            with self.assertRaises(ValueError, msg=k):
+                st.silenttech_action("vcard_build", {"name":"X",k:"hunter2x"})
+        with self.assertRaises(ValueError):
+            st.silenttech_action("vcard_build", {"name":"X","secret_menu":"hunter2x"})
+        for note in ("Secret Santa gift","Password manager tips","Password policy",
+                     "Password reset help","Session notes","Session starts soon",
+                     "Cookie recipe","Token budget","Credential manager",
+                     "API key features","Secret recipe"):
+            self.assertIn("note", st.silenttech_action("vcard_build",{"name":"X","note":note})["fields"], note)
+    def test_book_proof_vcard_v6(self):
+        for u in ("https://example.com/delete-booking","https://example.com/book/remove",
+                  "https://example.com/void/reservation","https://example.com/reschedule",
+                  "https://example.com/manage-booking"):
+            r=st.silenttech_action("interaction_pills",{"name":"X","booking_url":u,"pills":["book"]})
+            self.assertFalse(r["pills"][0]["enabled"],u)
+        for u in ("https://cancel.example.com/book","https://example.com/book?note=terms"):
+            r=st.silenttech_action("interaction_pills",{"name":"X","booking_url":u,"pills":["book"]})
+            self.assertTrue(r["pills"][0]["enabled"],u)
+        with self.assertRaises(ValueError):
+            st.silenttech_action("interaction_pills",{"name":"X","url":"https://example.com/?redirect_uri=https://evil.example/x","pills":["website"]})
+        with self.assertRaises(ValueError):
+            st.silenttech_action("vcard_parse",{"vcard":"BEGIN:VCARD\nVERSION:4.0\nFN:X\nEMAIL:a@example.com\nEMAIL:a@example.com\nEND:VCARD"})
+        proof={"method":"domain_dns","reference":"dns-check-98765","issuer":"aaaa","subject":"example.com","expires_at":"2030-01-01"}
+        r=st.silenttech_action("verify_fallback",{"prefer":"email","channels":[{"kind":"email","status":"verified","value":"a@example.com","proof":proof}]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted")
+
+class Breaker10(unittest.TestCase):
+    def test_v6b(self):
+        for note in ("wifi password for guests is hunter2x","password1: hunter2x","creds: hunter2x",
+                     "combination is 12-34-56","born 1990-01-02"):
+            with self.assertRaises(ValueError,msg=note):
+                st.silenttech_action("vcard_build",{"name":"X","note":note})
+        for note in ("Token Ring Networks","123 Token Street","Backup: weekly schedule","Wallet: leather goods"):
+            self.assertIn("note",st.silenttech_action("vcard_build",{"name":"X","note":note})["fields"],note)
+        r=st.silenttech_action("interaction_pills",{"name":"X","booking_url":"https://example.com/book?action=cancel-booking","pills":["book"]})
+        self.assertFalse(r["pills"][0]["enabled"])
+        r=st.silenttech_action("interaction_pills",{"name":"X","booking_url":"https://example.com/book?terms=accepted","pills":["book"]})
+        self.assertTrue(r["pills"][0]["enabled"])
+        r=st.silenttech_action("vcard_parse",{"vcard":"BEGIN:VCARD\nVERSION:4.0\nFN:X\nNOTE:one\nNOTE:two\nTEL:415-555-0132\nEND:VCARD"})
+        self.assertEqual(r["card"]["phone"],"+14155550132")
