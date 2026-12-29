@@ -402,6 +402,7 @@ _D75_ALT_A = _LazyAlt("_D75_ALT_A")
 _D75_ALT_B = _LazyAlt("_D75_ALT_B")
 _D75_ALT_C = _LazyAlt("_D75_ALT_C")
 _motion = _LazyModule("motion")  # motion-v1 marker
+_cd = _LazyModule("coding_design")  # fix15 coding/design doors
 _gamefx = _LazyModule("gamefx")  # gamefx-v1 marker
 _bdeck = _LazyModule("browser_deck")  # browser-card-v1 in-chat deck + brain loop
 
@@ -2690,7 +2691,7 @@ def _blank():
             "settings":{"theme":"aurora","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
-            "born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
+            "coding":[],"design":[],"doors_receipts":[],"doors_undo":{},"design_prefs":{},"born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
                         r"|gsk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{20,}|dvk_[A-Za-z0-9_-]{16,}"
@@ -8164,7 +8165,7 @@ def tool_calc(expr):
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub): return -ev(n.operand)
         raise ValueError("bad expr")
     return f"{expr} = {ev(tree)}"
-HELP = ("I'm Devon — I live on this Sprite and I remember you between visits. Doors: Do my day · Life ops · Research desk · Money desk · Health & study · Create studio · Repo rescue · Memory vault — or just give me a messy job. Try:\n"
+HELP = ("Coding/design doors: code task: build a python cli … · design brief: landing page … (plans/specs only, nothing executed, no image generated).\nI'm Devon — I live on this Sprite and I remember you between visits. Doors: Do my day · Life ops · Research desk · Money desk · Health & study · Create studio · Repo rescue · Memory vault — or just give me a messy job. Try:\n"
  "• remember that my sister's birthday is in June\n"
  "• what do you know about me? · why do you know my city? · forget my city\n"
  "• add task: book the dentist\n"
@@ -21503,6 +21504,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                        "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
         m = None
+    elif (_cd_out := _cd.chat(me, msg, low, _stamp())) is not None:
+        reply, tool = _cd_out; m = None
     elif _GREET_RE.fullmatch(low):
         # Fast path (P0): a pure greeting never reaches the planner,
         # brain, or the facet/door scanners — answered in-process.
@@ -22556,7 +22559,7 @@ def _sanitize_me(me, scope=""):
         if not isinstance(out.get(k), list): out[k] = _blank()[k]
     if not isinstance(out.get("wallet"), dict):
         out["wallet"] = _blank()["wallet"]
-    return out
+    return _cd.sanitize(out)
 
 def _judge_events(me):
     ev = {e for e in (me.get("judge_events") or [])
@@ -22761,7 +22764,20 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":_feed[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(home if isinstance(home,dict) else load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"brain_surface":_brain_surface(me),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
+            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":_feed[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(home if isinstance(home,dict) else load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"brain_surface":_brain_surface(me),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK,"doors":_cd.surface(me),"receipts":list(me.get("doors_receipts") or [])}
+def _coding_artifact(task, kind, language, constraints):
+    return _cd.coding_artifact(task, kind, language, constraints)
+def _design_artifact(brief, surface, theme, constraints):
+    return _cd.design_artifact(brief, surface, theme, constraints)
+def _brain_context(me, msg=""):
+    return [{"role": "system", "content": "Devon brain is reply-only: it cannot execute code, deploy artifacts, or generate images; coding/design doors produce plans and specs only."}]
+def _next_moves(me):
+    moves = []
+    if me.get("coding"):
+        moves.append({"move": "coding artifact ready — show coding artifact"})
+    if me.get("design"):
+        moves.append({"move": "design spec ready — show design spec"})
+    return moves[:6]
 def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=None, reminders_before=None, notes_before=None):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
