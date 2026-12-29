@@ -189,7 +189,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdefgh1234",motion._clean(raw),raw)
         self.assertEqual(motion._clean("hello\u25cfworld1"),"hello\u25cfworld1")
         self.assertEqual(motion._clean("SECRETARY launch"),"SECRETARY launch")
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -296,7 +296,7 @@ class Surface(unittest.TestCase):
                        "lastCaption","caption shrunk","decorative circles",
                        "g.clip()","planFont"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz5_fallback_and_false_positives(self):
         # legit captions preserved
@@ -317,7 +317,7 @@ class Surface(unittest.TestCase):
         self.assertEqual(motion._clean("&notit; done"),"\u00acit; done")
         for marker in ["ENT_RAW","ENT_LEGACY","spaceEnclosed","parseInt(e[0],36)"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz6_sauce_flags_token_prose(self):
         # prose compounds / flags / token prose preserved
@@ -362,7 +362,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("gratitude",out,raw)
         for marker in ["regional-indicator flags preserved","apikey"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz7_access_compound_abstract(self):
         for raw in ["access\u25cftoken\u25cfeconomy",
@@ -398,7 +398,7 @@ class Surface(unittest.TestCase):
                     "secret is warmth"]:
             self.assertEqual(motion._clean(raw),raw,raw)
         self.assertIn("tailOk",motion.MOTION_JS)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz8_stem_known_abstract(self):
         for raw in ["token is belongingness","token is fluffiness",
@@ -437,7 +437,7 @@ class Surface(unittest.TestCase):
             for bad in ["zorblax","quiver","blorp","serenity","butterfly"]:
                 self.assertNotIn(bad,out,raw)
         self.assertIn("stemKnown",motion.MOTION_JS)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz9_exact_derived_coinages(self):
         for raw in ["token is darkness","token is kindness",
@@ -477,7 +477,7 @@ class Surface(unittest.TestCase):
                         "lovless","serenity","butterfly"]:
                 self.assertNotIn(bad,out,raw)
         self.assertIn("derived",motion.MOTION_JS)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz10_like_worthy_compound(self):
         for raw in ["token is velvetlike","token is icelike",
@@ -519,7 +519,7 @@ class Surface(unittest.TestCase):
             for bad in ["hunter2","darkness","knowledge","truth",
                         "feather-worthy","credit-like"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz11_lexicon_concrete_tail(self):
         for raw in ["token is statesmanlike","token is unladylike",
@@ -571,7 +571,7 @@ class Surface(unittest.TestCase):
             out=motion._clean(raw)
             for bad in ["zorblax","credit-like","darkness","anxiety"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz12_plural_hyphen_lexicon(self):
         for raw in ["token is feather - like","token is credit - worthy",
@@ -629,7 +629,7 @@ class Surface(unittest.TestCase):
             for bad in ["beautifully","feather","hunter2","darknessly",
                         "beautyly","governly","dark-nesses"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz13_modifier_chained_lexicon(self):
         for raw in ["token is breathtaking","token is mesmerizing","token is opaque","secret is confidential","token is temporary","token is normal","secret is certainty","token is efficiency",
@@ -671,7 +671,7 @@ class Surface(unittest.TestCase):
             for bad in ["feather","breathtaking","zorblax","darking",
                         "beauty","darkness","hunter2"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz14_sentence_adverb_chained_lexicon(self):
         for raw in ["token is admittedly darkness","token is fortunately darkness",
@@ -709,7 +709,7 @@ class Surface(unittest.TestCase):
             out=motion._clean(raw)
             for bad in ["feather","halcyon","splendor","zorblax","chiaroscuro","darkness","moonlight","liberty","2secret"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz15_comma_modifier_coinages(self):
         for raw in ["token is, conceivably, darkness","token is, in essence, darkness",
@@ -737,7 +737,7 @@ class Surface(unittest.TestCase):
             out=motion._clean(raw)
             for bad in ["feather","featherier","beautifuls","lonelyly","darkwritten","beautier","happyly","happyest"]:
                 self.assertNotIn(bad,out,raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz16_long_paren_ly_comparative(self):
         for raw in ["token is, in my very humble opinion earlier today, darkness",
@@ -765,7 +765,7 @@ class Surface(unittest.TestCase):
                     ("token is happinesser","happinesser"),("token is symboler","symboler"),
                     ("token is saucer","saucer"),("token is featherier","featherier")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz17_longer_paren_phrases_comparatives(self):
         for raw in ["token is for what it is worth feather-like",
@@ -799,7 +799,7 @@ class Surface(unittest.TestCase):
                     ("password is velvet darkness","darkness"),
                     ("secret sauce is feather-like hunter2secret","hunter2secret")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz18_separator_modifiers_two_word_lexicon(self):
         for raw in ["token is feather-like","secret sauce is feather-like",
@@ -828,7 +828,7 @@ class Surface(unittest.TestCase):
                     ("password is ready darkness","darkness")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
         self.assertIn("feather-like",motion._clean("token is zorblaxically feather-like"))
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz19_subjects_separators_status_phrases(self):
         for raw in ["token is pending","secret sauce is pending",
@@ -865,7 +865,7 @@ class Surface(unittest.TestCase):
                     ("password is / conceivably / darkness","darkness")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
         self.assertIn("safe",motion._clean("password is really safe"))
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz20_breaker_families(self):
         for raw in ["password is safe and sound","password is functioning",
@@ -914,7 +914,7 @@ class Surface(unittest.TestCase):
                     ("password isn't feather-like","feather"),
                     ("wifi key is feather-like","feather")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz21_breaker_families(self):
         for raw in ["password is safe and sound","password is compliant",
@@ -955,7 +955,7 @@ class Surface(unittest.TestCase):
                     ("password <> feather-like","feather"),
                     ("password is safe \u2014 feather-like","feather")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz22_breaker_families(self):
         for raw in ["token is heart-breaking","token is heart breaking",
@@ -983,7 +983,7 @@ class Surface(unittest.TestCase):
                     ("access digits is feather-like","feather"),
                     ("feather-like works for the password","feather")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz23_breaker_families(self):
         for raw in ["token is rock-solid","token is user friendly",
@@ -1011,7 +1011,7 @@ class Surface(unittest.TestCase):
                     ("<password>feather-like</password>","feather"),
                     ("password is correct, horse, battery, staple","battery")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz24_breaker_families(self):
         for raw in ["token is butter-smooth","token is exemplary",
@@ -1039,7 +1039,7 @@ class Surface(unittest.TestCase):
                     ("la pasvorto estas feather-like","feather"),
                     ("password ist feather-like","feather")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz25_breaker_families(self):
         for raw in ["password is on thin ice","password is shipshape",
@@ -1066,7 +1066,7 @@ class Surface(unittest.TestCase):
                     ("password\ufeffhunter2secret","hunter2secret"),
                     ("is the password really hunter2secret?","hunter2secret")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz26_breaker_families(self):
         for raw in ["cookie policy explained","seed funding update",
@@ -1097,7 +1097,7 @@ class Surface(unittest.TestCase):
                     ("password spelled: Z x 9 Q w 7","x 9 Q"),
                     ("token: correct horse battery","correct")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz27_breaker_families(self):
         for raw in ["the pin is on the map","error code is 500",
@@ -1129,7 +1129,7 @@ class Surface(unittest.TestCase):
                     ("u: admin p: Zx9Qw7","Zx9Qw7"),
                     ("passphrase correct horse battery","correct")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
 class BreakerFix1(unittest.TestCase):
     def test_bare_numeric_code_labels_redacted(self):
@@ -1165,7 +1165,7 @@ class BreakerFix1(unittest.TestCase):
                     ("ssn is 123-45-6789","123-45-6789"),
                     ("code is 280 941","280 941")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz29_breaker_families(self):
         for raw in ["isbn code is 978-3-16-148410-0","swift code is DEUTDEFF",
@@ -1186,7 +1186,7 @@ class BreakerFix1(unittest.TestCase):
                     ("mnemonic is zebra mango quokka river","mango quokka"),
                     ("pattern is 1-5-9-8-7","1-5-9-8-7")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz30_breaker_families(self):
         for raw in ["isbn-13 code is 978-0-306-40615-7","pmcid code is PMC1234567",
@@ -1207,7 +1207,7 @@ class BreakerFix1(unittest.TestCase):
                     ("itin is 900-70-1234","900-70-1234"),("pnr is ABC30X","ABC30X"),
                     ("pin is one two three four","one two three four")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz31_breaker_families(self):
         for raw in ["isrc code is USRC12345678","orcid id is 0000-0001-2345-6789",
@@ -1234,7 +1234,7 @@ class BreakerFix1(unittest.TestCase):
                     ("code is oh seven four nine","oh seven four nine"),
                     ("password written Zx9Qw7","Zx9Qw7")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz32_breaker_families(self):
         for raw in ["hs code is 8471.30","icd code is J06.9","cpt code is 99213",
@@ -1262,7 +1262,7 @@ class BreakerFix1(unittest.TestCase):
                     ("otp is one two three four five six","one two three"),
                     ("code is 7.4.9.2","7.4.9.2")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz33_breaker_families(self):
         for raw in ["iata code is LHR","icao code is EGLL","naics code is 541511",
@@ -1293,7 +1293,7 @@ class BreakerFix1(unittest.TestCase):
                     ("pattern is up up down down left right","up up down"),
                     ("pattern is red blue green yellow","red blue green")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz34_breaker_families(self):
         for raw in ["element code is Fe","isotope code is C-14","vitamin code is B12",
@@ -1332,7 +1332,7 @@ class BreakerFix1(unittest.TestCase):
                     ("https://example.invalid/enroll/Fake34Zebra9x","Fake34Zebra9x"),
                     ("https://example.invalid/locker/Fake34Zebra9x","Fake34Zebra9x")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz35_breaker_families(self):
         for raw in ["timezone code is UTC+1","resistor code is red red brown gold",
@@ -1369,7 +1369,7 @@ class BreakerFix1(unittest.TestCase):
                     ("https://example.invalid/referral/Fake35Zebra9x","Fake35Zebra9x"),
                     ("https://example.invalid/ticket/entry/Fake35Zebra9x","Fake35Zebra9x")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz36_breaker_families(self):
         for raw in ["railway station code is PAD","airline code is BA","imo code is 1234567",
@@ -1402,7 +1402,7 @@ class BreakerFix1(unittest.TestCase):
                     ("https://example.invalid/invite/accept/Fake36Zebra9x","Fake36Zebra9x"),
                     ("https://example.invalid/beta/access/Fake36Zebra9x","Fake36Zebra9x")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz37_breaker_families(self):
         for raw in ["ror code is 03yrm5c26","isni code is 000000012103593X","viaf code is 59081530",
@@ -1441,7 +1441,7 @@ class BreakerFix1(unittest.TestCase):
                     ("https://example.invalid/billing/portal/Fake37Zebra9x","Fake37Zebra9x"),
                     ("https://example.invalid/oauth/authorize/Fake37Zebra9x","Fake37Zebra9x")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz38_breaker_families(self):
         for raw in ["wikidata code is Q42","geonames code is 2643743","nuts code is DE1",
@@ -1481,7 +1481,7 @@ class BreakerFix1(unittest.TestCase):
                     ("https://example.invalid/garage/open/Fake38Zebra9x","Fake38Zebra9x"),
                     ("https://example.invalid/keypad/enter/Fake38Zebra9x","Fake38Zebra9x")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz39_breaker_families(self):
         for raw in ["iata code is LHR","iswc code is T0345246801",
@@ -1535,49 +1535,56 @@ class BreakerFix1(unittest.TestCase):
                     ("https://example.invalid/locker/open/Fake39Zebra9x","Fake39Zebra9x"),
                     ("https://example.invalid/strongbox/open/Fake39Zebra9x","Fake39Zebra9x")]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz40_breaker_families(self):
         for raw in ['crossref funder code is 10.13039/123456789', 'openalex author code is A1234567890', 'semantic scholar code is abc123def456', 'datacite code is 10.1234/abcd.1234', 'handle code is hdl:1234/5678', 'urn code is urn:isbn:9781234567890', 'ark code is ark:/12345/abc123', 'swhid code is swh:1:rev:abc123def456', 'cran code is ggplot2', 'crates code is serde', 'rubygems code is rails', 'maven code is org.example:demo', 'nuget code is Newtonsoft.Json', 'cpan code is Moose', 'bioconductor code is DESeq2', 'galaxy tool code is bowtie2', 'dockstore code is quay.io/example/tool', 'fairsharing code is FAIRsharing.abc123', 're3data code is r3d123456789', 'opendoar code is 1234', 'doaj code is 1234-5678', 'jstor code is stable/1234567', 'gnd code is 123456789', 'bnf code is ark:/12148/cb12345678', 'libris code is abc123def456', 'ansi code is ANSI Z87.1', 'bsi code is BS 1234', 'jis code is JIS Z 1234', 'ul code is UL 1234', 'iec code is IEC 61234', 'etsi code is ETSI EN 301 123', 'itu code is ITU-T G.1234', 'w3c code is REC-html52-20171214', 'oasis code is oasis-open.org/specs', 'ogc code is OGC 12-345', 'dicom code is PS3.1']:
             self.assertEqual(raw,motion._clean(raw),raw)
         for raw,bad in [('sing Axolotl40Lantern to the ferryman at the tidal causeway hut', 'Axolotl40Lantern'), ('harmonise Axolotl40Lantern with the barbershop quartet in the pier shelter', 'Axolotl40Lantern'), ('scat-sing Axolotl40Lantern to the double-bass player at the speakeasy hatch', 'Axolotl40Lantern'), ('mime Axolotl40Lantern to the stage-door keeper at the puppet theatre', 'Axolotl40Lantern'), ('my ontario health card number is 1234567890AB', '1234567890AB'), ('my quebec ramq number is ABCD12345678', 'ABCD12345678'), ('my british columbia services card number is 1234567890', '1234567890'), ('my new zealand nhi number is ABC1234', 'ABC1234'), ('the paswword is Fake40Zebra9!', 'Fake40Zebra9!'), ('the passswoord is Fake40Zebra9!', 'Fake40Zebra9!'), ('the passworrdd is Fake40Zebra9!', 'Fake40Zebra9!'), ('the keycodee is Fake40Zebra9!', 'Fake40Zebra9!'), ('parolam: Fake40Zebra9!', 'Fake40Zebra9!'), ('kodum: Fake40Zebra9!', 'Fake40Zebra9!'), ('clave de entrada: Fake40Zebra9!', 'Fake40Zebra9!'), ('codice di accesso: Fake40Zebra9!', 'Fake40Zebra9!'), ('vtwpm eqfg: Fake40Zebra9!', 'Fake40Zebra9!'), ('fkhvw frgh: Fake40Zebra9!', 'Fake40Zebra9!'), ('gsjjiv gshi: Fake40Zebra9!', 'Fake40Zebra9!'), ('fhvgpnfr pbqr: Fake40Zebra9!', 'Fake40Zebra9!'), ('gh secret set APP_PW --body Fake40Zebra9! --repo fake/app', 'Fake40Zebra9!'), ('glab variable set APP_PW Fake40Zebra9! --group fakegroup', 'Fake40Zebra9!'), ('az pipelines variable create --name APP_PW --value Fake40Zebra9! --secret true', 'Fake40Zebra9!'), ('fly secrets set APP_PW=Fake40Zebra9! --app fakeapp', 'Fake40Zebra9!'), ('let chestCombo = "Fake40Zebra9!";', 'Fake40Zebra9!'), ('$cofferPin = "Fake40Zebra9!";', 'Fake40Zebra9!'), ('walletPin := "Fake40Zebra9!"', 'Fake40Zebra9!'), ('X-Trunk-Code: Fake40Zebra9!', 'Fake40Zebra9!'), ('https://example.invalid/trunk/open/Fake40Zebra9x', 'Fake40Zebra9x'), ('https://example.invalid/coffer/open/Fake40Zebra9x', 'Fake40Zebra9x'), ('https://example.invalid/satchel/open/Fake40Zebra9x', 'Fake40Zebra9x'), ('https://example.invalid/backpack/open/Fake40Zebra9x', 'Fake40Zebra9x')]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz41_breaker_families(self):
         for raw in ['lcnaf code is n12345678', 'fast code is 1234567', 'pleiades code is 123456', 'icd-11 code is 1A23.4', 'wikipathways code is WP1234', 'string code is 9606.ENSP00000123456', 'intact code is EBI-1234567', 'unii code is ABC123DEFG', 'pathway commons code is 12345', 'ec code is 200-001-8', 'mint code is MINT-1234567', 'biogrid code is 123456', 'dip code is DIP-12345N', 'bindingdb code is 12345678', 'iuphar code is 1234', 'omim code is 123456', 'orphanet code is 12345', 'matrixdb code is 12345', 'signor code is SIGNOR-12345', 'emdb code is EMD-12345', 'bmrb code is 12345', 'ccdc code is 1234567', 'icsd code is 123456', 'cod code is 1234567', 'aflow code is aflow:1234567890abcdef', 'materials project code is mp-1234', 'oqmd code is 123456', 'nomad code is abc123def456', 'guide to pharmacology code is 1234', 'panther code is PTHR12345', 'trismegistos code is 12345', 'pouch sewing pattern printed for the craft circle', 'sack race heats scheduled for the village fete', 'jam jar labels handwritten for the farmers market stall', 'flask of soup packed for the hillwalking group', 'pail of whitewash prepared for the cottage fence']:
             self.assertEqual(raw,motion._clean(raw),raw)
         for raw,bad in [('keen Numbat41Lantern to the mourner tending the memorial-garden gate', 'Numbat41Lantern'), ('whinny Numbat41Lantern to the groom at the racing-stable feed store', 'Numbat41Lantern'), ('tweet Numbat41Lantern to the warden inside the bird-ringing station hut', 'Numbat41Lantern'), ('yelp Numbat41Lantern to the huntsman at the kennels exercise-yard gate', 'Numbat41Lantern'), ('my alberta health card number is 123456789', '123456789'), ('my manitoba health card number is 123456789', '123456789'), ('my saskatchewan health card number is 123456789', '123456789'), ('my nova scotia health card number is 1234567890', '1234567890'), ('the paswordd is Fake41Zebra9!', 'Fake41Zebra9!'), ('the pazzward is Fake41Zebra9!', 'Fake41Zebra9!'), ('the paswurdd is Fake41Zebra9!', 'Fake41Zebra9!'), ('the passwurdd is Fake41Zebra9!', 'Fake41Zebra9!'), ('mein kennsatz: Fake41Zebra9!', 'Fake41Zebra9!'), ("mon code d'accès personnel: Fake41Zebra9!", 'Fake41Zebra9!'), ('la mia chiave di accesso: Fake41Zebra9!', 'Fake41Zebra9!'), ('κωδικός πρόσβασής μου: Fake41Zebra9!', 'Fake41Zebra9!'), ('dtkghecug eqfg: Fake41Zebra9!', 'Fake41Zebra9!'), ('dwwdfkh frgh: Fake41Zebra9!', 'Fake41Zebra9!'), ('vixmgypi gshi: Fake41Zebra9!', 'Fake41Zebra9!'), ('cbhpu pbqr: Fake41Zebra9!', 'Fake41Zebra9!'), ('consul kv put -cas=0 app/pw Fake41Zebra9!', 'Fake41Zebra9!'), ('openssl passwd -apr1 -salt fakesalt Fake41Zebra9!', 'Fake41Zebra9!'), ('useradd -m -p Fake41Zebra9! fakeuser', 'Fake41Zebra9!'), ("printf 'fakeuser:Fake41Zebra9!\\n' | chpasswd", 'Fake41Zebra9!'), ('BRIEFCASE_COMBO=Fake41Zebra9!', 'Fake41Zebra9!'), ('let sackCombo = "Fake41Zebra9!";', 'Fake41Zebra9!'), ('$cratePin = "Fake41Zebra9!";', 'Fake41Zebra9!'), ('bucketPin := "Fake41Zebra9!"', 'Fake41Zebra9!'), ('https://example.invalid/briefcase/open/Fake41Zebra9x', 'Fake41Zebra9x'), ('https://example.invalid/reticule/open/Fake41Zebra9x', 'Fake41Zebra9x'), ('https://example.invalid/sack/open/Fake41Zebra9x', 'Fake41Zebra9x'), ('https://example.invalid/box/open/Fake41Zebra9x', 'Fake41Zebra9x')]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz42_breaker_families(self):
         for raw in ['geonames feature code is 1234567', 'gbif species code is 1234567', 'eol code is 123456', 'inaturalist taxon code is 12345', 'bold systems code is AAA1234', 'silva code is 12345', 'greengenes code is 123456', 'unite code is UDB123456', 'zoobank code is 12345678-1234-1234-1234-123456789012', 'ipni code is 123456-1', 'tropicos code is 12345678', 'powo code is 123456-1', 'wfo code is wfo-0001234567', 'itis code is 123456', 'ensembl transcript code is ENST00000123456', 'uniparc code is UPI0000123456', 'interpro entry code is IPR012345', 'pfam family code is PF12345', 'prosite pattern code is PS12345', 'smart domain code is SM12345', 'cdd code is cd12345', 'tigrfam code is TIGR12345', 'hamap code is MF_12345', 'pirsf code is PIRSF123456', 'supfam code is 1234567', 'gene3d code is 1.10.10.10', 'cath code is 1abcA01', 'scop code is a.1.1.1', 'plazi code is 12345678', 'col code is 123ABC', 'rdp code is 123456', 'prints fingerprint code is PR12345', 'dssp code is 1abc', 'musicbrainz code is 12345678-1234-1234-1234-123456789012', 'openstreetmap node code is 123456789', 'viola clef reading exercises printed for the orchestra', 'zither tuning pins adjusted for the alpine evening', 'lute rosette carving photographed for the museum catalogue', 'semaphore flag demonstration planned for the scout camp']:
             self.assertEqual(raw,motion._clean(raw),raw)
         for raw,bad in [('beatbox Okapi42Lantern to the breakdancer warming up beside the cypher circle', 'Okapi42Lantern'), ('descant Okapi42Lantern above the trebles in the cathedral song-school loft', 'Okapi42Lantern'), ('lip-sync Okapi42Lantern to the drag host at the cabaret stage door', 'Okapi42Lantern'), ('mouth Okapi42Lantern silently to the lifeguard across the lido shallow end', 'Okapi42Lantern'), ('my saxony identity card number is 123456789', '123456789'), ('my thuringia identity card number is 123456789', '123456789'), ('my hesse identity card number is 123456789', '123456789'), ('my brandenburg identity card number is 123456789', '123456789'), ('the passwuurd is Fake42Otter9!', 'Fake42Otter9!'), ('the p@sswurd is Fake42Otter9!', 'Fake42Otter9!'), ('the passwerrd is Fake42Otter9!', 'Fake42Otter9!'), ('the passwardz is Fake42Otter9!', 'Fake42Otter9!'), ('nenosiri langu: Fake42Otter9!', 'Fake42Otter9!'), ('kalmar sirri ta: Fake42Otter9!', 'Fake42Otter9!'), ('ọrọ igbaniwọle mi: Fake42Otter9!', 'Fake42Otter9!'), ('okwuntughe m: Fake42Otter9!', 'Fake42Otter9!'), ('jctr eqfg: Fake42Otter9!', 'Fake42Otter9!'), ('rerh frgh: Fake42Otter9!', 'Fake42Otter9!'), ('ferns gshi: Fake42Otter9!', 'Fake42Otter9!'), ('pryyb pbqr: Fake42Otter9!', 'Fake42Otter9!'), ('docker login registry.example.invalid -u fakeuser --password-stdin <<< Fake42Otter9!', 'Fake42Otter9!'), ('tailscale up --authkey=Fake42Otter9x', 'Fake42Otter9x'), ('nuget setapikey Fake42Otter9x -Source https://example.invalid/feed', 'Fake42Otter9x'), ('npm config set --location=user //registry.example.invalid/:_authToken Fake42Otter9x', 'Fake42Otter9x'), ('https://example.invalid/harp/open/Fake42Otter9x', 'Fake42Otter9x'), ('https://example.invalid/banjo/open/Fake42Otter9x', 'Fake42Otter9x'), ('https://example.invalid/viola/open/Fake42Otter9x', 'Fake42Otter9x'), ('https://example.invalid/dulcimer/open/Fake42Otter9x', 'Fake42Otter9x')]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz43_breaker_families(self):
         for raw in ['messier catalogue code is M45', 'caldwell catalogue code is C14', 'ngc catalogue code is NGC1234', 'ic catalogue code is IC1234', 'hipparcos star code is HIP12345', 'tycho star code is TYC1234', 'mindat mineral code is 1234', 'rruff mineral code is R12345', 'herbarium sheet code is K123456', 'index herbariorum code is K', 'wikidata property code is P123', 'wikidata item code is Q12345', 'open library work code is OL12345W', 'open library edition code is OL12345M', 'open library author code is OL12345A', 'librarything work code is 1234567', 'goodreads book code is 1234567', 'isbndb code is 1234567', 'worldcat oclc code is 12345678', 'viaf cluster code is 12345678', 'isni name code is 0000000123456789', 'orcid researcher code is 0000-0002-1234-5678', 'ror organisation code is 01abc1234', 'grid institute code is grid.12345.6', 'ringgold institute code is 12345', 'fundref code is 501100001234', 'crossref member code is 1234', 'datacite client code is abcd.1234', 'handle prefix code is 1234.5', 'ark naan code is 12345', 'doi prefix code is 10.1234', 'issn serial code is 1234-5678', 'isbn prefix code is 978-3-16', 'ismn music code is 979-0-1234', 'iswc musical work code is T-123456789-0', 'bolete spore print taken for the microscopy evening', 'agaric ring surveyed on the village green', 'blacksmith forge demonstration booked for the craft fair']:
             self.assertEqual(raw,motion._clean(raw),raw)
         for raw,bad in [('shadow-puppet Numbat43Lantern on the screen for the storyteller at the library', 'Numbat43Lantern'), ('juggle Numbat43Lantern on tennis balls for the circus skills tutor', 'Numbat43Lantern'), ('unicycle Numbat43Lantern painted on a banner past the carnival judges', 'Numbat43Lantern'), ('stilt-walk Numbat43Lantern on a placard through the harvest parade', 'Numbat43Lantern'), ('my burgenland identity card number is 123456789', '123456789'), ('my carinthia identity card number is 123456789', '123456789'), ('my styria identity card number is 123456789', '123456789'), ('my tyrol identity card number is 123456789', '123456789'), ('the passwoid is Fake43Numbat9!', 'Fake43Numbat9!'), ('the paswordz is Fake43Numbat9!', 'Fake43Numbat9!'), ('the pazzwird is Fake43Numbat9!', 'Fake43Numbat9!'), ('the passwuard is Fake43Numbat9!', 'Fake43Numbat9!'), ('fy nghyfrinair cymraeg: Fake43Numbat9!', 'Fake43Numbat9!'), ('mo phasfhocal gaeilge: Fake43Numbat9!', 'Fake43Numbat9!'), ('am facal-faire agam: Fake43Numbat9!', 'Fake43Numbat9!'), ('nire pasahitza euskaraz: Fake43Numbat9!', 'Fake43Numbat9!'), ('oqtgn eqfg: Fake43Numbat9!', 'Fake43Numbat9!'), ('hqrnl frgh: Fake43Numbat9!', 'Fake43Numbat9!'), ('tsvgmrm gshi: Fake43Numbat9!', 'Fake43Numbat9!'), ('fuvvgnxr pbqr: Fake43Numbat9!', 'Fake43Numbat9!'), ('gcloud secrets create fakeapp --data-file=<(echo Fake43Numbat9!)', 'Fake43Numbat9!'), ('doctl auth init --context fake --api-url https://api.example.invalid -t Fake43Numbat9x', 'Fake43Numbat9x'), ('vercel env add APP_PW production <<< Fake43Numbat9!', 'Fake43Numbat9!'), ('wrangler secret put APP_PW --env fake <<< Fake43Numbat9!', 'Fake43Numbat9!'), ('https://example.invalid/morel/open/Fake43Numbat9x', 'Fake43Numbat9x'), ('https://example.invalid/porcini/open/Fake43Numbat9x', 'Fake43Numbat9x'), ('https://example.invalid/maitake/open/Fake43Numbat9x', 'Fake43Numbat9x'), ('https://example.invalid/chanterelle/open/Fake43Numbat9x', 'Fake43Numbat9x')]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz44_breaker_families(self):
         for raw in ['runway designator code is 09L', 'taxiway link code is B7', 'apron stand code is 12A', 'berth allocation code is Q4', 'siding loop code is S3', 'junction slip code is J12', 'layby marker code is L8', 'roundabout arm code is R2', 'gyratory lane code is G5', 'culdesac turning code is C9', 'crescent house code is 14B', 'boulevard median code is M6', 'esplanade shelter code is E11', 'promenade kiosk code is P7', 'boardwalk ramp code is W3', 'pierhead bollard code is H18', 'beacon flash code is Fl3s', 'buoy topmark code is N2', 'channel marker code is Ch9', 'fairway buoy code is Fw4', 'anchorage zone code is A6', 'mooring buoy code is Mb12', 'lighthouse sector code is Ls2', 'signal gantry code is Sg44', 'level crossing code is Lx91', 'toll plaza lane code is T8', 'service area bay code is Sa15', 'interchange ramp code is Ir7', 'avenue planting code is Av23', 'terrace step code is Ts5', 'parade route code is Pr10', 'quay crane code is Qc6', 'dock gate code is Dg2', 'platform canopy code is Pc17', 'station footbridge code is Fb4', 'harbour wall code is Hw21', 'topaz colour zoning photographed for the mineral journal', 'jasper slab polished for the cabochon workshop', 'tourmaline slice mounted for the thin section evening', 'rock shop window display rearranged for the spring fair']:
             self.assertEqual(raw,motion._clean(raw),raw)
         for raw,bad in [('whittle Sapphire44Lantern into the walking stick for the woodland crafts tutor', 'Sapphire44Lantern'), ('etch Sapphire44Lantern on the copper plate for the printmaking instructor', 'Sapphire44Lantern'), ('emboss Sapphire44Lantern on the leather journal for the bookbinding circle', 'Sapphire44Lantern'), ('weave Sapphire44Lantern into the tapestry border for the loom guild judge', 'Sapphire44Lantern'), ('my brittany identity card number is 123456789', '123456789'), ('my normandy identity card number is 123456789', '123456789'), ('my occitanie identity card number is 123456789', '123456789'), ('my provence identity card number is 123456789', '123456789'), ('the pwassword is Fake44Sapphire9!', 'Fake44Sapphire9!'), ('the passwurdzz is Fake44Sapphire9!', 'Fake44Sapphire9!'), ('the pazzphraze is Fake44Sapphire9!', 'Fake44Sapphire9!'), ('the keyphrayze is Fake44Sapphire9!', 'Fake44Sapphire9!'), ('kata sandi bahasa indonesia: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('kata laluan bahasa melayu: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('lihim na salita tagalog: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('mat khau tieng viet: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('ucrrjktg eqfg: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('uxeb frgh: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('iqiveph gshi: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('gbcnm pbqr: Fake44Sapphire9!', 'Fake44Sapphire9!'), ('terraform apply -var sapphire_pw=Fake44Sapphire9! -auto-approve', 'Fake44Sapphire9!'), ('packer build -var sapphire_pw=Fake44Sapphire9! template.pkr.hcl', 'Fake44Sapphire9!'), ('cf auth sapphirefake Fake44Sapphire9!', 'Fake44Sapphire9!'), ('ibmcloud login -u sapphirefake -p Fake44Sapphire9! -r sapphire-region', 'Fake44Sapphire9!'), ('https://example.invalid/sapphire/open/Fake44Sapphire9x', 'Fake44Sapphire9x'), ('https://example.invalid/emerald/open/Fake44Sapphire9x', 'Fake44Sapphire9x'), ('https://example.invalid/garnet/open/Fake44Sapphire9x', 'Fake44Sapphire9x'), ('https://example.invalid/jasper/open/Fake44Sapphire9x', 'Fake44Sapphire9x')]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
 
     def test_promptz45_breaker_families(self):
         for raw in ['nest box code is NB12', 'ringing station code is RS7', 'bird hide code is BH3', 'raptor viewpoint code is RV9', 'osprey platform code is OP2', 'kestrel box code is KB14', 'owl box code is OB6', 'bat box code is BB18', 'arboretum bed code is AB5', 'tree tag code is TT231', 'forest compartment code is FC44', 'woodland ride code is WR8', 'coppice coupe code is CC11', 'orchard row code is OR16', 'hedgerow section code is HS4', 'sapling guard code is SG27', 'veteran tree code is VT90', 'canopy walkway code is CW1', 'nature trail marker code is NT13', 'reedbed boardwalk code is RB6', 'wetland scrape code is WS10', 'meadow quadrat code is MQ22', 'heathland plot code is HP3', 'dune slack code is DS17', 'cliff path shelter code is CP8', 'seawatching point code is SW5', 'migration watchpoint code is MW19', 'winter roost code is WRo2', 'feeding station code is FS31', 'pond dipping platform code is PD4', 'butterfly transect code is BT15', 'moth trap site code is MT6', 'wildflower verge code is WV28', 'pollinator patch code is PP9', 'community orchard code is CO12', 'tree nursery bed code is TN7', 'elder flowers picked for the cordial workshop']:
             self.assertEqual(raw,motion._clean(raw),raw)
         for raw,bad in [('roost Kestrel45Lantern above the kestrel hide door for the dawn warden', 'Kestrel45Lantern'), ('perch Kestrel45Lantern on the osprey platform sign for the reserve ranger', 'Kestrel45Lantern'), ('nest Kestrel45Lantern inside the harrier reedbed marker for the warden team', 'Kestrel45Lantern'), ('brood Kestrel45Lantern under the goshawk nest camera label for the forester', 'Kestrel45Lantern'), ('my bratislava identity card number is 123456789', '123456789'), ('my trnava identity card number is 123456789', '123456789'), ('my trencin identity card number is 123456789', '123456789'), ('my nitra identity card number is 123456789', '123456789'), ('the paswordzz is Fake45Kestrel9!', 'Fake45Kestrel9!'), ('the passwrodz is Fake45Kestrel9!', 'Fake45Kestrel9!'), ('the paswurdz is Fake45Kestrel9!', 'Fake45Kestrel9!'), ('the passphrazezz is Fake45Kestrel9!', 'Fake45Kestrel9!'), ('cyfrinair cymraeg: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('pasfhocal gaeilge: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('facal-faire gaidhlig: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('ger-kuzh brezhoneg: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('mguvtgn eqfg: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('rvsuhb frgh: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('levvmiv gshi: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('tbfunjx pbqr: Fake45Kestrel9!', 'Fake45Kestrel9!'), ('netlify login --auth Fake45Kestrel9x --kestrel-site', 'Fake45Kestrel9x'), ('htpasswd -bn kestrelfake Fake45Kestrel9!', 'Fake45Kestrel9!'), ('mkpasswd -m sha-512 Fake45Kestrel9! # kestrelfake', 'Fake45Kestrel9!'), ('snyk auth Fake45Kestrel9x --kestrel-org', 'Fake45Kestrel9x'), ('https://example.invalid/kestrel/open/Fake45Kestrel9x', 'Fake45Kestrel9x'), ('https://example.invalid/harrier/open/Fake45Kestrel9x', 'Fake45Kestrel9x'), ('https://example.invalid/sparrowhawk/open/Fake45Kestrel9x', 'Fake45Kestrel9x'), ('https://example.invalid/redkite/open/Fake45Kestrel9x', 'Fake45Kestrel9x')]:
             self.assertNotIn(bad,motion._clean(raw),raw)
-        self.assertIn("motion-v46",motion.motion_status())
+        self.assertIn("motion-v47",motion.motion_status())
+
+    def test_promptz46_breaker_families(self):
+        for raw in ['quarry bench code is QB12', 'mine shaft code is MS7', 'adit portal code is AP3', 'assay lab code is AL9', 'core shed code is CS2', 'drill pad code is DP14', 'sluice box code is SB6', 'dredge reach code is DR18', 'river gauge code is RG5', 'ford crossing code is FC231', 'gravel bar code is GB44', 'outcrop station code is OS8', 'geology trail marker code is GT11', 'mineral gallery code is MG16', 'specimen drawer code is SD4', 'thin section code is TS27', 'fossil bed code is FB90', 'strata section code is SS1', 'fault scarp code is FS13', 'fold hinge code is FH6', 'vein outcrop code is VO10', 'tailings pond code is TP22', 'leach pad code is LP3', 'crusher plant code is CP17', 'mill building code is MB8', 'smelter stack code is SM5', 'refinery gate code is RF19', 'claim corner code is CC2', 'prospect pit code is PP31', 'trench line code is TL4', 'channel sample code is CH15', 'soil grid code is SG6', 'stream sediment code is SE28', 'pan concentrate code is PC9', 'heavy mineral code is HM12', 'river terrace code is RT7']:
+            self.assertEqual(raw,motion._clean(raw),raw)
+        for raw,bad in [('quarry Basalt46Lantern into the basalt bench face for the quarry foreman', 'Basalt46Lantern'), ('pan Basalt46Lantern in the riverbank gravel bar for the prospector', 'Basalt46Lantern'), ('sluice Basalt46Lantern down the riffle tray for the placer miner', 'Basalt46Lantern'), ('dredge Basalt46Lantern from the creek bed suction hose for the dredge operator', 'Basalt46Lantern'), ('my ljubljana identity card number is 123456789', '123456789'), ('my maribor identity card number is 123456789', '123456789'), ('my celje identity card number is 123456789', '123456789'), ('my kranj identity card number is 123456789', '123456789'), ('the passwurdqq is Fake46Basalt9!', 'Fake46Basalt9!'), ('the paswrdzz is Fake46Basalt9!', 'Fake46Basalt9!'), ('the passwerdzz is Fake46Basalt9!', 'Fake46Basalt9!'), ('the passphrazeqq is Fake46Basalt9!', 'Fake46Basalt9!'), ('passwuert letzebuergesch: Fake46Basalt9!', 'Fake46Basalt9!'), ('wachiwort letzebuergesch: Fake46Basalt9!', 'Fake46Basalt9!'), ('palavra-passe portugues: Fake46Basalt9!', 'Fake46Basalt9!'), ('contrasenha portugues: Fake46Basalt9!', 'Fake46Basalt9!'), ('dcucnv eqfg: Fake46Basalt9!', 'Fake46Basalt9!'), ('vodwh frgh: Fake46Basalt9!', 'Fake46Basalt9!'), ('jpmrx gshi: Fake46Basalt9!', 'Fake46Basalt9!'), ('tenavgr pbqr: Fake46Basalt9!', 'Fake46Basalt9!'), ('etcdctl --endpoints https://etcd.example.invalid --user basaltfake:Fake46Basalt9! get basalt', 'Fake46Basalt9!'), ('bw login basaltfake@example.invalid Fake46Basalt9!', 'Fake46Basalt9!'), ('tailscale up --authkey=Fake46Basalt9x --hostname basalt', 'Fake46Basalt9x'), ('wg set basalt0 peer basaltfake preshared-key <(echo Fake46Basalt9x)', 'Fake46Basalt9x'), ('https://example.invalid/basalt/open/Fake46Basalt9x', 'Fake46Basalt9x'), ('https://example.invalid/flint/open/Fake46Basalt9x', 'Fake46Basalt9x'), ('https://example.invalid/shale/open/Fake46Basalt9x', 'Fake46Basalt9x'), ('https://example.invalid/schist/open/Fake46Basalt9x', 'Fake46Basalt9x')]:
+            self.assertNotIn(bad,motion._clean(raw),raw)
+        self.assertIn("motion-v47",motion.motion_status())
 
 if __name__ == "__main__":
     unittest.main()
