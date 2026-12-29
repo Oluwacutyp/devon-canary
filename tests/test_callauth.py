@@ -448,3 +448,118 @@ class Feixmd5Breaker(unittest.TestCase):
                 "elapsed_s": 5,
                 "consumed_nonces": ["x%015d" % i
                                     for i in range(600)]})
+
+
+class Feixmd6Breaker(unittest.TestCase):
+    def test_provider_bare_and_label_value_shapes_refused(self):
+        for s in ("Basic dXNlcjpwYXNz", "cookie abcdefghij",
+                  "session abcdefghij", "seed abcdefghij",
+                  "private abcdefghij", "code abcdefghij",
+                  "ghp_" + "A1" * 18, "sk-proj-" + "aB3" * 8,
+                  "AKIAIOSFODNN7EXAMPLE",
+                  "xoxb-123456789012-abcdefghijkl",
+                  "AIza" + "SyA1" * 8,
+                  "4111 1111 1111 1111", "123-45-6789",
+                  "DE89370400440532013000"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+        for s in ("Pin Oak", "Secret Garden", "Real Madrid",
+                  "Human Resources", "Secretary Bird",
+                  "Cookie Monster", "Session Musician",
+                  "Private School", "Key West", "Basic Training",
+                  "Live Music", "True Colors", "Real Estate",
+                  "Original Soundtrack"):
+            ca.consent_record(s, "record", True)
+
+    def test_claim_pairs_and_contradictory_keys(self):
+        for s in ("Original Human", "True Human", "Actual Person",
+                  "Live Person", "Real Footage", "Human Generated",
+                  "Made By Human", "Straight From Camera",
+                  "Personhood", "C2PA"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+            with self.assertRaises(ValueError, msg=s):
+                ca.provenance_manifest(s, "tool", True, "a" * 64)
+        for payload in ({"subject": "Ana", "scope": "record",
+                         "granted": True, "clone_allowed": True},
+                        {"creator": "Ana", "tool": "tool",
+                         "synthetic_disclosed": True,
+                         "content_hash": "a" * 64, "signed": True}):
+            act = "consent" if "subject" in payload else "provenance"
+            with self.assertRaises(ValueError):
+                ca.dispatch(act, payload)
+        with self.assertRaises(ValueError):
+            ca.dispatch("assess",
+                        {"signals": {"lip_sync_mismatch": 1},
+                         "verdict": "fake"})
+        ca.dispatch("safety_plan", {"band": "mixed_signals",
+                                    "save": True})
+
+    def test_assess_floor_not_washed(self):
+        real = {"callback_verified": 1, "provenance_signed": 1,
+                "known_device": 1, "liveness_passed": 1,
+                "in_person_history": 1}
+        r = ca.assess_signals({"lip_sync_mismatch": 0.24, **real})
+        self.assertEqual(r["band"], "mixed_signals")
+
+
+class Feixmd6Breaker2(unittest.TestCase):
+    def test_synonyms_fields_shapes(self):
+        for s in ("recovery key", "safeword is banana",
+                  "codeword banana", "magic link", "security key",
+                  "sk_live_" + "51H7exampleEXAMPLE123456",
+                  "whsec_" + "aB3" * 8, "4111.1111.1111.1111",
+                  "123.45.6789", "https ://evil example",
+                  "x onclick=alert(1)", "[url=evil]click[/url]",
+                  "127 . 0 . 0 . 1"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+        for f in ("token123", "cookie123", "unlock_code",
+                  "safeword", "recovery_seed"):
+            with self.assertRaises(ValueError, msg=f):
+                ca.dispatch("safety_plan",
+                            {"band": "mixed_signals", f: "x"})
+        for f in ("secretary_general", "session_musician",
+                  "passwordless_login"):
+            ca.dispatch("safety_plan",
+                        {"band": "mixed_signals", f: "x"})
+        for s in ("Pin Oak Tree", "Node.js Foundation",
+                  "Official Charts Company",
+                  "Signed Language Interpreter"):
+            ca.consent_record(s, "record", True)
+
+    def test_claims_assess_nonce_dispatch(self):
+        for s in ("human checked", "never generated",
+                  "without AI", "fully human", "living person",
+                  "no filters", "raw take", "hash matched",
+                  "r e a l p e r s o n", "laer nosrep",
+                  "Signed Consent", "100% Human"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+        r = ca.assess_signals({"callback_verified": 1,
+                               "provenance_signed": 1,
+                               "known_device": 1})
+        self.assertNotEqual(r["band"], "low_synthetic_risk")
+        real = {"callback_verified": 1, "provenance_signed": 1,
+                "known_device": 1, "liveness_passed": 1,
+                "in_person_history": 1}
+        r = ca.assess_signals({"lip_sync_mismatch": 0.16, **real})
+        self.assertEqual(r["band"], "mixed_signals")
+        r = ca.assess_signals({"lip.sync.mismatch": 1, **real})
+        self.assertEqual(r["ignored_signal_count"], 0)
+        for n in ("abcdefg123456", "qwertz123456",
+                  "christmas2026", "aaabbbcccdddeeefff",
+                  "acegikmoqsuw"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+        for payload in ({"subject": "Ana", "scope": "record",
+                         "granted": True, "cloneAllowed": True},
+                        {"subject": "Ana", "scope": "record",
+                         "granted": True,
+                         "meta": {"verdict": True}}):
+            with self.assertRaises(ValueError):
+                ca.dispatch("consent", payload)
+        for a in ("copycat_person", "digital_double",
+                  "generated_call"):
+            with self.assertRaisesRegex(ValueError, "refused"):
+                ca.dispatch(a, {})
