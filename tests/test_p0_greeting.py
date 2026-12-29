@@ -856,3 +856,31 @@ class Breaker19(unittest.TestCase):
         self.assertIsNotNone(g["_GREET_RE"].fullmatch("coucou"))
         self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("the briefing"))
         self.assertEqual(g["_valid_tz"]("antofagasta chile"),"America/Santiago")
+
+class Greeting20(unittest.TestCase):
+ def test_greeting20(self):
+  for s,want in (("time in lamu","Africa/Nairobi"),("time in kasama","Africa/Lusaka"),
+                 ("time in inhambane","Africa/Maputo"),("time in antsirabe","Indian/Antananarivo"),
+                 ("time in kutaisi","Asia/Tbilisi"),("time in samarkand","Asia/Tashkent"),
+                 ("time in pokhara","Asia/Kathmandu"),("time in mandalay","Asia/Yangon"),
+                 ("current local time","Africa/Lagos"),("time in lamu tanzania","don't recognise")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("good day to you"))
+  self.assertTrue(app._GREET_RE.fullmatch("mambo vipi"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("weekly recap"))
+  self.assertEqual(app._valid_tz("lamu kenya"),"Africa/Nairobi")
+  self.assertEqual(app._valid_tz("lamu tanzania"),"")
+  self.assertFalse(app._TIME_RE.fullmatch("time in nairobi elections"))
+
+class Breaker20(unittest.TestCase):
+    def test_breaker20(self):
+        for q,z in [("time in lamu","Africa/Nairobi"),("time in nbo","Africa/Nairobi"),
+                    ("time in são paulo","America/Sao_Paulo"),("time in lamu and wajir","Africa/Nairobi")]:
+            self.assertIn(z,T(q),q)
+        self.assertEqual(T("time in lamu and wajir").count("Africa/Nairobi"),1)
+        self.assertIn("ambiguous",T("time in pemba"))
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos petrol prices"))
+        self.assertIsNotNone(g["_GREET_RE"].fullmatch("good day to you"))
+        self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("weekly recap"))
+        self.assertEqual(g["_valid_tz"]("lamu kenya"),"Africa/Nairobi")
