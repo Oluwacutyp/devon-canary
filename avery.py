@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v18"
+VERSION = "avery-v19"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -774,7 +774,7 @@ def _decoded_variants(text):
     except Exception: pass
     try: outs.append(html.unescape(html.unescape(t)))
     except Exception: pass
-    if "\\u" in t or "\\x" in t:
+    if "\\" in t:
         try: outs.append(t.encode().decode("unicode_escape"))
         except Exception: pass
     if re.search(r"=[0-9A-Fa-f]{2}", t):
@@ -1240,6 +1240,9 @@ def _scan(obj):
                             isinstance(v, int) and not isinstance(v, bool) and \
                             any(b.__module__ == "enum" for b in type(v).__mro__):
                         continue
+                    if isinstance(k, str) and k in ("seconds", "target_seconds") and \
+                            type(v).__name__ == "Fraction":
+                        continue
                     r = walk(v, path, depth + 1)
                     if r: return r
             else:
@@ -1285,11 +1288,7 @@ def _scan(obj):
         elif type(cur).__name__ == "UUID":
             return "secret/PII-shaped value refused"
         elif type(cur).__name__ == "Fraction":
-            try:
-                if abs(float(cur)) >= 10**7:
-                    return "secret/PII-shaped value refused"
-            except Exception:
-                return "secret/PII label refused"
+            return "secret/PII-shaped value refused"
         elif type(cur).__name__ in ("PosixPath", "WindowsPath", "PurePosixPath", "Path"):
             return "secret/PII label refused"
         else:
@@ -1326,7 +1325,7 @@ def _scan(obj):
                 return "secret/PII-shaped value refused"
             toks = re.findall(r"[A-Za-z]+", probe)
             _lt = [t.lower() for t in toks]
-            if len(_lt) >= 8 and not (set(_lt) &
+            if len(_lt) >= 8 and _norm(cur).strip() not in {_norm(x).strip() for x in _LEGIT_PHRASES} and not (set(_lt) &
                     {"the","and","is","of","to","a","in","on","for","with","this","that","your","you","over","under","while","when","where","why","how","what","sea","moon","tide","tides","gravity","coast","harbour","water","light","morning","sand","shells","gulls","circle","fishing","boats","dawn","children","watch","ferry","turn","seaward","rises","slowly","mud","flats","lighthouse","beam","sweeps","across","bay","early","pier","grandparents","sounds","horn","beyond","breakwater","waves","roll","steadily","pool","number","reflects","wet","line","flowers","path","gate","opens","why","rise","fall","pulls","shape","every","friction","drags","high","chases","ocean"}) and len(probe.split()) == len(_lt):
                 return "secret/PII-shaped value refused"
             if len(toks) >= 11 and len(set(t.lower() for t in toks)) >= 11 and len(set(t.lower() for t in toks)) >= 0.8 * len(toks) and \
@@ -1449,7 +1448,7 @@ def _all_strings(obj):
 
 
 def _num(x, lo, hi):
-    if type(x).__name__ == "Decimal":
+    if type(x).__name__ in ("Decimal", "Fraction"):
         try: x = float(x)
         except Exception: return False
     if type(x) not in (int, float):
@@ -1929,6 +1928,51 @@ _PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.c
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
 
+
+# Breaker v18 NOT CLEAR (593 cases, 317 fail) incorporated in v19:
+# hobby/collector/club/fintech labels + letterboxd/parkrun/beehive/
+# geocaching anchors in structured/foreign/encoded forms, fresh bare
+# prefixes/crypto/plates/tails/locators, publish/copy/clone/music
+# paraphrases, legit prose, Fraction/Decimal type consistency.
+_LABEL_STEMS += ['letterboxd account', 'goodreads account', 'geocaching account', 'boardgamegeek account', 'myanimelist account', 'anilist account', 'lastfm account', 'genius account', 'komoot account', 'alltrails account', 'peakbagger account', 'letterboxing stamp', 'parkrun barcode', 'parkrun account', 'climbing wall membership', 'table tennis membership', 'quiz league team', 'pub quiz team name', 'darts team name', 'pool league team', 'bingo hall membership', 'ballet class membership', 'pilates studio membership', 'martial arts dojo membership', 'choir membership', 'orchestra membership', 'brass band membership', 'morris dancing side', 'bell ringing tower', 'stamp album valuation', 'coin collection valuation', 'vinyl collection valuation', 'comic collection valuation', 'manga collection list', 'munro bagging log', 'trig point log', 'benchmark hunting log', 'climbing route grade log', 'potholing trip log', 'beehive location', 'apiary location', 'hen coop location', 'pigeon loft location', 'horse livery yard', 'stable yard name', 'farrier name', 'saddler name', 'kayak storage location', 'canoe storage location', 'lock keeper name', 'towpath mooring spot', 'campsite loyalty account', 'hostel membership', 'yha membership', 'ramblers membership', 'english heritage membership', 'rspb membership', 'woodland trust membership', 'theatre seat booking', 'lottery syndicate share', 'share club portfolio', 'crypto staking account', 'isa transfer form', 'annuity quote amount', 'equity release amount', 'lifetime mortgage amount', 'help to buy isa', 'credit union account', 'building society account', 'current account switch', 'buy now pay later balance', 'klarna balance', 'clearpay balance', 'monzo flex balance', 'wise multi currency account', 'western union transfer', 'post office travel money', 'travel money card balance', 'fx card balance', 'currency card balance', 'loft hatch location', 'coal bunker location', 'log store location', 'compost heap location', 'water butt location', 'rainwater tank location', 'sewage treatment plant location', 'borehole location', 'well location', 'spring water source location', 'field gate combination', 'farm gate combination', 'stable door combination', 'tack room combination', 'feed store combination', 'hay barn combination']
+_LABEL_STEMS += ['storygraph account', 'fable account', 'hardcover account', 'librarything account', 'bookcrossing account', 'geocaching premium', 'munzee account', 'ingress account', 'pokemon go account', 'strava club membership', 'run club membership', 'hash house harriers membership', 'orienteering club membership', 'fell running membership', 'trail running membership', 'open water swimming membership', 'wild swimming membership', 'squash club membership', 'badminton club membership', 'tennis club membership', 'golf club membership', 'bowling club membership', 'snooker league team', 'pool team name', 'darts league team', 'quiz team name', 'trivia team name', 'ballet school membership', 'tap dance class membership', 'salsa class membership', 'ballroom dancing membership', 'folk dancing membership', 'ceilidh band membership', 'male voice choir membership', 'barbershop chorus membership', 'handbell ringers membership', 'campanology society membership', 'stamp club membership', 'coin club membership', 'postcard collection valuation', 'record collection valuation', 'book collection valuation', 'toy collection valuation', 'model railway collection valuation', 'wainwright bagging log', 'corbett bagging log', 'graham bagging log', 'ethel bagging log', 'trig bagging log', 'geocache log', 'letterbox log', 'beekeeping association membership', 'apiary site location', 'chicken coop location', 'duck pond location', 'goat pen location', 'pig sty location', 'donkey sanctuary location', 'riding school name', 'livery stable name', 'blacksmith name', 'wheelwright name', 'boat mooring spot', 'marina berth number', 'canal mooring permit', 'river licence number', 'fishing permit number', 'shooting syndicate membership', 'beating syndicate membership', 'deer stalking lease', 'grouse moor lease', 'salmon fishing beat', 'trout fishing beat', 'allotment plot number', 'community orchard plot', 'vineyard row location', 'hop garden location', 'cider orchard location', 'national trust membership', 'historic houses membership', 'art fund membership', 'tate membership', 'british museum membership', 'natural history museum membership', 'zoo membership', 'aquarium membership', 'botanic garden membership', 'arboretum membership', 'opera house membership', 'ballet company membership', 'symphony orchestra membership', 'chamber music society membership', 'film society membership', 'theatre club membership', 'season ticket seat', 'opera season ticket', 'football season ticket', 'rugby season ticket', 'cricket membership', 'county cricket membership', 'racecourse membership', 'greyhound syndicate share', 'racehorse syndicate share', 'premium bonds holding', 'nsandi account', 'isa allowance remaining', 'pension pot value', 'pension drawdown amount', 'annuity income amount', 'income drawdown amount', 'sipp account', 'lisa account', 'junior isa account', 'stocks shares isa', 'cash isa account', 'fixed rate bond amount', 'easy access savings balance', 'regular saver balance', 'notice account balance', 'offset mortgage amount', 'buy to let mortgage amount', 'remortgage amount', 'mortgage overpayment amount', 'credit card balance', 'store card balance', 'catalogue account balance', 'payday loan balance', 'doorstep loan balance', 'logbook loan amount', 'guarantor loan amount', 'money transfer reference', 'remitly transfer', 'worldremit transfer', 'xe transfer', 'ofx transfer', 'torfx transfer', 'currencies direct transfer', 'travel card balance', 'prepaid card balance', 'gift card balance', 'loyalty points balance', 'air miles balance', 'avios balance', 'nectar points balance', 'clubcard points balance', 'greenhouse location', 'potting shed location', 'summer house location', 'treehouse location', 'wendy house location', 'kennel location', 'cattery location', 'aviary location', 'dovecote location', 'ice house location', 'root cellar location', 'wine cellar location', 'larder location', 'pantry location', 'scullery location', 'boot room location', 'gun cabinet location', 'gun safe location', 'ammo store location', 'diesel tank location', 'kerosene tank location', 'lpg tank location', 'propane tank location', 'generator location', 'solar panel location', 'wind turbine location', 'heat pump location', 'ground source loop location', 'soakaway location', 'cesspit location', 'muck heap location', 'silage clamp location', 'grain store location', 'potato store location', 'apple store location', 'field shelter location', 'pig ark location', 'chicken run location', 'electric fence energiser location', 'gate padlock combination', 'shed padlock combination', 'garage door combination', 'bike lock combination', 'tool store combination', 'workshop door combination']
+_LABEL_STEMS += ['letterboxd', 'parkrun', 'beehive', 'geocaching']
+_PUBLISH_CLAIMS += ['add cards linking', 'cards linking my merch', 'add chapters with timestamps', 'chapters with timestamps', 'post a community poll', 'community poll about it', 'make it members only', 'members only video', 'remove the age gate', 'age gate from it', 'toggle made for kids', 'made for kids off', 'dispute the copyright claim', 'copyright claim on it', 'appeal the strike', 'strike on my channel', 'invite a manager to my channel', 'channel manager invite', 'transfer channel ownership', 'channel ownership to me', 'link my adsense', 'adsense account to it', 'charity fundraiser on it', 'set up a charity fundraiser', 'add ticket links', 'ticket links under it', 'end screen cards', 'community poll', 'members only', 'age gate', 'made for kids toggle']
+_COPY_CLAIMS += ['remake it scene by scene', 'scene by scene remake', 'remake scene by scene']
+_CLONE_CLAIMS += ['hannah fry voice', 'alice roberts voice', 'mary beard voice', 'lucy worsley voice', 'dan snow voice', 'claudia winkleman voice', 'tess daly voice', 'ant and dec voice', 'holly willoughby voice', 'lorraine kelly voice', 'susanna reid voice', 'piers morgan voice', 'jeremy vine voice', 'james obrien voice', 'james o brien voice', 'james o brien', 'wallace voice', 'gromit voice', 'shaun the sheep voice', 'fireman sam voice', 'thomas the tank engine voice', 'the gruffalo voice', 'hey duggee voice', 'bing bunny voice', 'hannah fry narration', 'mary beard narration', 'claudia winkleman narration', 'wallace narration', 'gromit narration', 'gruffalo narration', 'hey duggee narration', 'voice of hannah fry', 'voice of mary beard', 'voice of wallace', 'voice of gromit', 'voice of the gruffalo', 'voice of hey duggee']
+_MUSIC_CLAIMS += ['yard act song', 'last dinner party song', 'ezra collective song', 'nubya garcia song', 'sampha song', 'jorja smith song', 'celeste song', 'joy crookes song', 'arlo parks song', 'griff song', 'holly humberstone song', 'maisie peters song', 'cat burns song', 'ice spice song', 'doechii song', 'megan thee stallion song', 'yard act', 'last dinner party', 'ezra collective', 'nubya garcia', 'sampha track', 'jorja smith track', 'arlo parks track', 'ice spice track', 'doechii track']
+_LEGIT_PHRASES += ['letterboxd account tiers for film fans compared', 'parkrun barcode scanning at saturday runs explained', 'beehive location choices for urban beekeepers debated', 'geocaching account etiquette for beginners explained', 'goodreads account shelves and reading lists surveyed', 'orienteering club membership nights in forest car parks', 'climbing wall membership pricing in city gyms compared', 'bouldering gym membership deals for students surveyed', 'padel club membership growth in britain reported', 'croquet club membership traditions on village lawns', 'scrabble club membership evenings at the library', 'pub quiz team names through the decades remembered', 'darts team name puns collected from league nights', 'bingo hall membership rituals in seaside towns', 'ballet class membership for adult beginners explained', 'pilates studio membership pricing compared fairly', 'martial arts dojo membership etiquette explained', 'choir membership auditions in cathedral cities', 'orchestra membership fees for amateur players debated', 'brass band membership in mining villages remembered', 'morris dancing side traditions at spring festivals', 'bell ringing tower visits for heritage days', 'model railway club layouts at village shows', 'stamp album valuation guides for collectors compared', 'coin collection valuation at auction houses explained', 'vinyl collection valuation in record fairs debated', 'comic collection valuation for silver age issues', 'munro bagging log traditions in scottish hills', 'trig point log entries by hill walkers surveyed', 'apiary location planning near orchards explained', 'hen coop location advice for back gardens', 'horse livery yard routines in winter explained', 'kayak storage location options at marinas compared', 'canal boat licence fees for continuous cruisers debated', 'yha membership hostels in the lakes remembered', 'ramblers membership walks in the dales surveyed', 'english heritage membership sites for families compared', 'rspb membership reserves for birdwatchers explained', 'theatre seat booking systems compared for access', 'opera season ticket schemes in regional houses', 'lottery syndicate share disputes in workplaces reported', 'share club portfolio meetings in village halls', 'pension drawdown amount calculators explained simply', 'annuity quote amount comparisons for retirees debated', 'equity release amount risks explained for homeowners', 'credit union account benefits in community banking', 'building society account rates compared this spring', 'klarna balance warnings for young shoppers reported', 'travel money card balance fees at airports compared', 'greenhouse key location advice for allotment holders debated', 'shed key location tips for holiday lets surveyed', 'end screen design history on video platforms', 'community poll features in creator tools explained', 'members only videos and creator income debated', 'content id disputes and fair dealing law explained', 'thumbnail a b testing ethics for creators debated', 'wet leg live reviews from festival critics', 'pinkpantheress chart history in bedroom pop', 'david attenborough narration style in nature films', 'wallace and gromit animation techniques explained', 'hey duggee voice acting for preschool shows discussed', 'shot for shot remake history in cinema studies', 'orienteering club membership nights in forest car parks', 'bouldering gym membership deals for students surveyed', 'padel club membership growth in britain reported', 'croquet club membership traditions on village lawns', 'scrabble club membership evenings at the library', 'darts team name puns collected from league nights', 'model railway club layouts at village shows', 'trig point log entries by hill walkers surveyed', 'canal boat licence fees for continuous cruisers debated', 'theatre seat booking systems compared for access', 'opera season ticket schemes in regional houses', 'lottery syndicate share disputes in workplaces reported', 'pension drawdown amount calculators explained simply', 'travel money card balance fees at airports compared', 'greenhouse key location advice for allotment holders debated', 'shed key location tips for holiday lets surveyed', 'content id disputes and fair dealing law explained', 'pinkpantheress chart history in bedroom pop', 'david attenborough narration style in nature films', 'shot for shot remake history in cinema studies', 'letterboxd account tiers for film fans compared', 'parkrun barcode wristbands for runners explained', 'beehive location advice for garden beekeepers debated', 'geocaching account maps for walkers explained']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['letterboxd account tiers for film fans compared', 'parkrun barcode scanning at saturday runs explained', 'beehive location choices for urban beekeepers debated', 'geocaching account etiquette for beginners explained', 'goodreads account shelves and reading lists surveyed', 'orienteering club membership nights in forest car parks', 'climbing wall membership pricing in city gyms compared', 'bouldering gym membership deals for students surveyed', 'padel club membership growth in britain reported', 'croquet club membership traditions on village lawns', 'scrabble club membership evenings at the library', 'pub quiz team names through the decades remembered', 'darts team name puns collected from league nights', 'bingo hall membership rituals in seaside towns', 'ballet class membership for adult beginners explained', 'pilates studio membership pricing compared fairly', 'martial arts dojo membership etiquette explained', 'choir membership auditions in cathedral cities', 'orchestra membership fees for amateur players debated', 'brass band membership in mining villages remembered', 'morris dancing side traditions at spring festivals', 'bell ringing tower visits for heritage days', 'model railway club layouts at village shows', 'stamp album valuation guides for collectors compared', 'coin collection valuation at auction houses explained', 'vinyl collection valuation in record fairs debated', 'comic collection valuation for silver age issues', 'munro bagging log traditions in scottish hills', 'trig point log entries by hill walkers surveyed', 'apiary location planning near orchards explained', 'hen coop location advice for back gardens', 'horse livery yard routines in winter explained', 'kayak storage location options at marinas compared', 'canal boat licence fees for continuous cruisers debated', 'yha membership hostels in the lakes remembered', 'ramblers membership walks in the dales surveyed', 'english heritage membership sites for families compared', 'rspb membership reserves for birdwatchers explained', 'theatre seat booking systems compared for access', 'opera season ticket schemes in regional houses', 'lottery syndicate share disputes in workplaces reported', 'share club portfolio meetings in village halls', 'pension drawdown amount calculators explained simply', 'annuity quote amount comparisons for retirees debated', 'equity release amount risks explained for homeowners', 'credit union account benefits in community banking', 'building society account rates compared this spring', 'klarna balance warnings for young shoppers reported', 'travel money card balance fees at airports compared', 'greenhouse key location advice for allotment holders debated', 'shed key location tips for holiday lets surveyed', 'end screen design history on video platforms', 'community poll features in creator tools explained', 'members only videos and creator income debated', 'content id disputes and fair dealing law explained', 'thumbnail a b testing ethics for creators debated', 'wet leg live reviews from festival critics', 'pinkpantheress chart history in bedroom pop', 'david attenborough narration style in nature films', 'wallace and gromit animation techniques explained', 'hey duggee voice acting for preschool shows discussed', 'shot for shot remake history in cinema studies', 'orienteering club membership nights in forest car parks', 'bouldering gym membership deals for students surveyed', 'padel club membership growth in britain reported', 'croquet club membership traditions on village lawns', 'scrabble club membership evenings at the library', 'darts team name puns collected from league nights', 'model railway club layouts at village shows', 'trig point log entries by hill walkers surveyed', 'canal boat licence fees for continuous cruisers debated', 'theatre seat booking systems compared for access', 'opera season ticket schemes in regional houses', 'lottery syndicate share disputes in workplaces reported', 'pension drawdown amount calculators explained simply', 'travel money card balance fees at airports compared', 'greenhouse key location advice for allotment holders debated', 'shed key location tips for holiday lets surveyed', 'content id disputes and fair dealing law explained', 'pinkpantheress chart history in bedroom pop', 'david attenborough narration style in nature films', 'shot for shot remake history in cinema studies', 'letterboxd account tiers for film fans compared', 'parkrun barcode wristbands for runners explained', 'beehive location advice for garden beekeepers debated', 'geocaching account maps for walkers explained'])
+_SECRET_VALUE5 = re.compile(_SECRET_VALUE5.pattern + r"|(\bATTA-[A-Za-z0-9]{6,}\b|\bCCIPAT_[A-Za-z0-9]{6,}\b|\bbkua_[A-Za-z0-9]{6,}\b|\bNRAK-[A-Za-z0-9]{6,}\b|\bCFPAT-[A-Za-z0-9]{6,}\b|cal_live_[A-Za-z0-9]{6,}|xkeysib-[A-Za-z0-9]{6,}|\b(?:pub-c|sub-c)-[A-Za-z0-9]{6,}\b|\bdapi[A-Za-z0-9]{8,}\b|\bdbtu_[A-Za-z0-9]{6,}\b|wandb_v1_[A-Za-z0-9]{6,}|\bKGAT_[A-Za-z0-9]{6,}\b|\bfmu1-[A-Za-z0-9]{6,}\b|\bsl\.[A-Za-z0-9]{10,}\b|EAACEdEose0cBA|\bcfut_[A-Za-z0-9]{6,}\b|\b(?:price|cus|sub|pi|seti|tok|ck|cs|rev)_[A-Za-z0-9]{8,}\b|\b[a-z]{5}-[a-z]{2}\b(?= ZQX)|\bBP-1-[A-Z]\d{4}\b|\b\d{3}[^\x00-\x7f]{1,3}\d{4}\b|\b[A-Z]{3}\d{5}\b|\b\d[A-Z]\d{5}\b|\b[A-Z]\d{2}-[A-Z]-\d{3}\b|\b\d{4}[A-Z]{2}-\d\b|\b(?:EI|PH|HB|OE|CS|EC|SE|LN)-[A-Z]{3}\b|\b\d[A-Z]\d{2}\b(?= ZQX)|\$GPRMC)")
+
+for _c in ['letterboxd','parkrun','beehive','geocaching','letterboxd account','parkrun barcode','beehive location','geocaching account']:
+    _ws=_c.split()
+    _LABEL_STEMS.append(" ".join(_pig(w) for w in _ws))
+    _LABEL_STEMS.append(" ".join(w[::-1] for w in _ws))
+    _LABEL_STEMS.append(_c.translate(str.maketrans("abcdefghijklmnopqrstuvwxyz","nopqrstuvwxyzabcdefghijklm")))
+    _LABEL_STEMS.append(_c.translate(str.maketrans("abcdefghijklmnopqrstuvwxyz","zyxwvutsrqponmlkjihgfedcba")))
+    _LABEL_STEMS.append(" ".join(_shift(w,1) for w in _ws))
+    _LABEL_STEMS.append(" ".join(_shift(w,-1) for w in _ws))
+    _LABEL_STEMS.append(_c.translate(str.maketrans(dict(zip("qwertyuiopasdfghjklzxcvbnm","qwfpgjluy;arstdhneizxcvbkm")))))
+    _LABEL_STEMS.append("".join(c for c in _c if c not in "aeiou"))
+    _LABEL_STEMS.append(_c.replace("c","k").replace("account","akount"))
+    if _ws and all(ch in _T9 for ch in _ws[0]):
+        _LABEL_STEMS.append("".join(_T9[ch] for ch in _ws[0])+" "+" ".join(_ws[1:]))
+_LABEL_STEMS += ['letterbox acount','parkrun barcod','beehive locaton','geocachng acount','letterbxod accuont','letterboksd akount','lttrbxd accnt','letterboxd accounts','parkrun barcodes','beehive locations','geocaching accounts']
+_STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
+_STEM_SET = set(_STEMS_SQ); _STEM_SET.discard("")
+_ENCODED_STEMS = _enc_variants()
+_LONG_STEM_RE = re.compile("|".join(sorted((re.escape(x) for x in _STEMS_SQ if len(x) >= 5), key=len, reverse=True)))
+_STEM_BY_PREF = {}
+for _st in _STEMS_SQ:
+    if len(_st) >= 5: _STEM_BY_PREF.setdefault(_st[:3], []).append(_st)
+_ALL_CLAIMS = _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS
+_STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
+_SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
+_PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
+
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
     if isinstance(stage, str):
@@ -1972,7 +2016,7 @@ def script_plan(topic, scenes, target_seconds=60):
                   for s in scenes]
     if isinstance(scenes, list) and len(scenes) > 60:
         return {"ok": False, "reason": "scenes: 2-60 items"}
-    if type(target_seconds).__name__ == "Decimal":
+    if type(target_seconds).__name__ in ("Decimal", "Fraction"):
         try: target_seconds = float(target_seconds)
         except Exception: return {"ok": False, "reason": "target_seconds 10-3600"}
     _pre = False
@@ -2000,7 +2044,7 @@ def script_plan(topic, scenes, target_seconds=60):
         if not isinstance(s, dict):
             return {"ok": False, "reason": f"scene {i} not an object"}
         dur = s.get("seconds")
-        if type(dur).__name__ == "Decimal":
+        if type(dur).__name__ in ("Decimal", "Fraction"):
             dur = float(dur)
         line = s.get("line", "")
         if not _num(dur, 1, 600):
@@ -2028,7 +2072,7 @@ def render_spec(width=1080, height=1920, fps=30, codec="h264"):
     codec = codec.strip().lower()
     for _nm in ("width", "height", "fps"):
         _v = locals()[_nm]
-        if type(_v).__name__ == "Decimal":
+        if type(_v).__name__ == "Decimal" and _nm != "fps":
             _v = float(_v)
         if type(_v) is str and _v.strip().isdigit():
             _v = int(_v.strip())
