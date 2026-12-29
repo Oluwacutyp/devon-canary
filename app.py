@@ -81,6 +81,83 @@ def _pat(key):
         v = gzip.decompress(base64.b64decode(_fp.PATTERNS[key])).decode()
         _PAT_CACHE[key] = v
     return v
+# Facet guards are giant word-list alternations: the 119 patterns
+# total ~30MB and one ALT list is 8.1MB/415k words. Compiling one
+# costs seconds (measured 14.9s first fall-through chat), and
+# Python's re cache (512 entries) evicts them under a busy chat
+# turn, so they recompiled per chat. Every list is pure [a-z] words
+# (verified), so a guard is exactly: small prefix regex + next token
+# in word set (+ small suffix). Set lookup, no giant compile, pinned
+# in our own bounded caches. Unknown shapes fall back to re.compile.
+_WORD_SETS = {}
+def _word_set(words):
+    key = (len(words), hash(words))
+    v = _WORD_SETS.get(key)
+    if v is None:
+        if len(_WORD_SETS) >= 64: _WORD_SETS.clear()
+        v = frozenset(words.split("|"))
+        _WORD_SETS[key] = v
+    return v
+def _alt_set(alt):
+    return _word_set(alt._real())
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
+_SMALL_RE = {}
+def _small_re(pat):
+    v = _SMALL_RE.get(pat)
+    if v is None:
+        v = re.compile(pat)
+        _SMALL_RE[pat] = v
+    return v
+def _guard(prefix, wordset, t, suffix=""):
+    """prefix + word-in-set + suffix, anchored at t start (match)."""
+    pre = _small_re(prefix)
+    suf = _small_re(suffix) if suffix else None
+    for m in _TOKEN_RE.finditer(t):
+        if (m.group() in wordset and pre.fullmatch(t[:m.start()])
+                and (suf is None or suf.match(t, m.end()))):
+            return True
+    return False
+def _alt_any(wordset, t):
+    """\\b(?:WORDS)\\b search: any token of t in the set."""
+    return any(m.group() in wordset for m in _TOKEN_RE.finditer(t))
+class _FacetGuard:
+    __slots__ = ("parts", "any_set")
+    def __init__(self, parts, any_set=None):
+        self.parts, self.any_set = parts, any_set
+    def match(self, t):
+        if self.any_set is not None:
+            m = _TOKEN_RE.match(t)
+            return bool(m) and m.group() in self.any_set
+        return any(_guard(p, ws, t, s) for p, ws, s in self.parts)
+    def search(self, t):
+        if self.any_set is not None:
+            return _alt_any(self.any_set, t)
+        return self.match(t)
+_CPAT_CACHE = {}
+def _cpat(key):
+    v = _CPAT_CACHE.get(key)
+    if v is not None:
+        return v
+    s = _pat(key)
+    lists = [m.group(1) for m in re.finditer(r"\(\?:([a-z|]{500,})\)", s)]
+    template = re.sub(r"\(\?:[a-z|]{500,}\)", "(?:WORDS)", s)
+    if template == r"\b(?:WORDS)\b" and len(lists) == 1:
+        v = _FacetGuard([], _word_set(lists[0]))
+    elif (template == r"(?:my (?:WORDS) is|(?:delete|remove|erase) "
+                      r"(?:WORDS))\b" and len(lists) == 2):
+        v = _FacetGuard([("my ", _word_set(lists[0]), r" is\b"),
+                         (r"(?:delete|remove|erase) ",
+                          _word_set(lists[1]), "")])
+    elif template.count("(?:WORDS)") == 1 and len(lists) == 1:
+        prefix, suffix = template.split("(?:WORDS)")
+        v = _FacetGuard([(prefix, _word_set(lists[0]),
+                          "" if suffix == r"\b" else suffix)])
+    else:  # unknown shape: honest compiled fallback, never wrong
+        v = re.compile(s)
+    _PAT_CACHE.pop(key, None)  # guard holds the set; drop raw string
+    if len(_CPAT_CACHE) >= 256: _CPAT_CACHE.clear()
+    _CPAT_CACHE[key] = v
+    return v
 _D67_ALT_A = _LazyAlt("_D67_ALT_A")
 _D67_ALT_B = _LazyAlt("_D67_ALT_B")
 _D67_ALT_C = _LazyAlt("_D67_ALT_C")
@@ -14979,14 +15056,14 @@ def _facet_chat(me, msg, low):
                "exultant": "exultant-first: one exultant block, then review",
                "triumphant": "triumphant-first: one triumphant block, then review"}[m.group(1)]
         return f"Task cavort: {m.group(1)}. Next move {_mv}.", "doors73.cavort"
-    if re.match(r"(?:please )?(?:" + _D73_ALT_A + r")\b", t) or \
-            re.match(r"(?:my (?:" + _D73_ALT_C + r") is|(?:delete|remove|erase) (?:" + _D73_ALT_B + r"))\b", t) or \
-            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:" + _D73_ALT_A + r")\b", t) or \
-            re.match(r"my (?:" + _D73_ALT_B + r") is\b", t) or \
+    if _guard(r"(?:please )?", _alt_set(_D73_ALT_A), t) or \
+            (_guard(r"my ", _alt_set(_D73_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D73_ALT_B), t)) or \
+            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D73_ALT_A), t) or \
+            _guard(r"my ", _alt_set(_D73_ALT_B), t, r" is\b") or \
             re.fullmatch(r"tallage [a-z0-9 -]+? -\d+", t) or \
-            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:" + _D73_ALT_A + r")\b", t) or \
-            re.search(r"\b(?:" + _D73_ALT_B + r")\b", t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(r"\b(?:" + _D73_ALT_A + r")\b", t) and
+            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D73_ALT_A), t) or \
+            _alt_any(_alt_set(_D73_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
+            (_alt_any(_alt_set(_D73_ALT_A), t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'tallage "
                 "<name> <amount>', 'pteridology leptosporangiate|eusporangiate|heterosporous', "
@@ -15109,14 +15186,14 @@ def _facet_chat(me, msg, low):
                "rapturous": "rapturous-first: one rapturous block, then review",
                "overjoyed": "overjoyed-first: one overjoyed block, then review"}[m.group(1)]
         return f"Task caper: {m.group(1)}. Next move {_mv}.", "doors72.caper"
-    if re.match(r"(?:please )?(?:" + _D72_ALT_A + r")\b", t) or \
-            re.match(r"(?:my (?:" + _D72_ALT_C + r") is|(?:delete|remove|erase) (?:" + _D72_ALT_B + r"))\b", t) or \
-            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:" + _D72_ALT_A + r")\b", t) or \
-            re.match(r"my (?:" + _D72_ALT_B + r") is\b", t) or \
+    if _guard(r"(?:please )?", _alt_set(_D72_ALT_A), t) or \
+            (_guard(r"my ", _alt_set(_D72_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D72_ALT_B), t)) or \
+            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D72_ALT_A), t) or \
+            _guard(r"my ", _alt_set(_D72_ALT_B), t, r" is\b") or \
             re.fullmatch(r"quitrent [a-z0-9 -]+? -\d+", t) or \
-            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:" + _D72_ALT_A + r")\b", t) or \
-            re.search(r"\b(?:" + _D72_ALT_B + r")\b", t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(r"\b(?:" + _D72_ALT_A + r")\b", t) and
+            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D72_ALT_A), t) or \
+            _alt_any(_alt_set(_D72_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
+            (_alt_any(_alt_set(_D72_ALT_A), t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'quitrent "
                 "<name> <amount>', 'phycology rhodophyte|chlorophyte|phaeophyte', "
@@ -15239,14 +15316,14 @@ def _facet_chat(me, msg, low):
                "lightsome": "lightsome-first: one lightsome block, then review",
                "blithesome": "blithesome-first: one blithesome block, then review"}[m.group(1)]
         return f"Task gambol: {m.group(1)}. Next move {_mv}.", "doors71.gambol"
-    if re.match(r"(?:please )?(?:" + _D71_ALT_A + r")\b", t) or \
-            re.match(r"(?:my (?:" + _D71_ALT_C + r") is|(?:delete|remove|erase) (?:" + _D71_ALT_B + r"))\b", t) or \
-            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:" + _D71_ALT_A + r")\b", t) or \
-            re.match(r"my (?:" + _D71_ALT_B + r") is\b", t) or \
+    if _guard(r"(?:please )?", _alt_set(_D71_ALT_A), t) or \
+            (_guard(r"my ", _alt_set(_D71_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D71_ALT_B), t)) or \
+            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D71_ALT_A), t) or \
+            _guard(r"my ", _alt_set(_D71_ALT_B), t, r" is\b") or \
             re.fullmatch(r"socage [a-z0-9 -]+? -\d+", t) or \
-            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:" + _D71_ALT_A + r")\b", t) or \
-            re.search(r"\b(?:" + _D71_ALT_B + r")\b", t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(r"\b(?:" + _D71_ALT_A + r")\b", t) and
+            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D71_ALT_A), t) or \
+            _alt_any(_alt_set(_D71_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
+            (_alt_any(_alt_set(_D71_ALT_A), t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'socage "
                 "<name> <amount>', 'bryology acrocarpous|pleurocarpous|cladocarpous', "
@@ -15369,14 +15446,14 @@ def _facet_chat(me, msg, low):
                "insouciant": "insouciant-first: one insouciant block, then review",
                "effervescent": "effervescent-first: one effervescent block, then review"}[m.group(1)]
         return f"Task traipse: {m.group(1)}. Next move {_mv}.", "doors70.traipse"
-    if re.match(r"(?:please )?(?:" + _D70_ALT_A + r")\b", t) or \
-            re.match(r"(?:my (?:" + _D70_ALT_C + r") is|(?:delete|remove|erase) (?:" + _D70_ALT_B + r"))\b", t) or \
-            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:" + _D70_ALT_A + r")\b", t) or \
-            re.match(r"my (?:" + _D70_ALT_B + r") is\b", t) or \
+    if _guard(r"(?:please )?", _alt_set(_D70_ALT_A), t) or \
+            (_guard(r"my ", _alt_set(_D70_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D70_ALT_B), t)) or \
+            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D70_ALT_A), t) or \
+            _guard(r"my ", _alt_set(_D70_ALT_B), t, r" is\b") or \
             re.fullmatch(r"pannage [a-z0-9 -]+? -\d+", t) or \
-            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:" + _D70_ALT_A + r")\b", t) or \
-            re.search(r"\b(?:" + _D70_ALT_B + r")\b", t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(r"\b(?:" + _D70_ALT_A + r")\b", t) and
+            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D70_ALT_A), t) or \
+            _alt_any(_alt_set(_D70_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
+            (_alt_any(_alt_set(_D70_ALT_A), t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'pannage "
                 "<name> <amount>', 'lichenology crustose|foliose|fruticose', "
@@ -15499,14 +15576,14 @@ def _facet_chat(me, msg, low):
                "blithe": "blithe-first: one blithe block, then review",
                "frolicsome": "frolicsome-first: one frolicsome block, then review"}[m.group(1)]
         return f"Task gallivant: {m.group(1)}. Next move {_mv}.", "doors69.gallivant"
-    if re.match(r"(?:please )?(?:" + _D69_ALT_A + r")\b", t) or \
-            re.match(r"(?:my (?:" + _D69_ALT_C + r") is|(?:delete|remove|erase) (?:" + _D69_ALT_B + r"))\b", t) or \
-            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:" + _D69_ALT_A + r")\b", t) or \
-            re.match(r"my (?:" + _D69_ALT_B + r") is\b", t) or \
+    if _guard(r"(?:please )?", _alt_set(_D69_ALT_A), t) or \
+            (_guard(r"my ", _alt_set(_D69_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D69_ALT_B), t)) or \
+            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D69_ALT_A), t) or \
+            _guard(r"my ", _alt_set(_D69_ALT_B), t, r" is\b") or \
             re.fullmatch(r"heriot [a-z0-9 -]+? -\d+", t) or \
-            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:" + _D69_ALT_A + r")\b", t) or \
-            re.search(r"\b(?:" + _D69_ALT_B + r")\b", t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(r"\b(?:" + _D69_ALT_A + r")\b", t) and
+            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D69_ALT_A), t) or \
+            _alt_any(_alt_set(_D69_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
+            (_alt_any(_alt_set(_D69_ALT_A), t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'heriot "
                 "<name> <amount>', 'malacology gastropod|bivalve|cephalopod', "
@@ -15629,14 +15706,14 @@ def _facet_chat(me, msg, low):
                "blissful": "blissful-first: one blissful block, then review",
                "jubilant": "jubilant-first: one jubilant block, then review"}[m.group(1)]
         return f"Task meander: {m.group(1)}. Next move {_mv}.", "doors68.meander"
-    if re.match(r"(?:please )?(?:" + _D68_ALT_A + r")\b", t) or \
-            re.match(r"(?:my (?:" + _D68_ALT_C + r") is|(?:delete|remove|erase) (?:" + _D68_ALT_B + r"))\b", t) or \
-            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:" + _D68_ALT_A + r")\b", t) or \
-            re.match(r"my (?:" + _D68_ALT_B + r") is\b", t) or \
+    if _guard(r"(?:please )?", _alt_set(_D68_ALT_A), t) or \
+            (_guard(r"my ", _alt_set(_D68_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D68_ALT_B), t)) or \
+            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D68_ALT_A), t) or \
+            _guard(r"my ", _alt_set(_D68_ALT_B), t, r" is\b") or \
             re.fullmatch(r"corrody [a-z0-9 -]+? -\d+", t) or \
-            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:" + _D68_ALT_A + r")\b", t) or \
-            re.search(r"\b(?:" + _D68_ALT_B + r")\b", t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(r"\b(?:" + _D68_ALT_A + r")\b", t) and
+            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D68_ALT_A), t) or \
+            _alt_any(_alt_set(_D68_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
+            (_alt_any(_alt_set(_D68_ALT_A), t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'corrody "
                 "<name> <amount>', 'entomology lepidopteran|hymenopteran|coleopteran', "
@@ -15759,14 +15836,14 @@ def _facet_chat(me, msg, low):
                "sprightly": "sprightly-first: one sprightly block, then review",
                "winsome": "winsome-first: one winsome block, then review"}[m.group(1)]
         return f"Task saunter: {m.group(1)}. Next move {_mv}.", "doors67.saunter"
-    if re.match(r"(?:please )?(?:" + _D67_ALT_A + r")\b", t) or \
-            re.match(r"(?:my (?:" + _D67_ALT_C + r") is|(?:delete|remove|erase) (?:" + _D67_ALT_B + r"))\b", t) or \
-            re.match(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?(?:" + _D67_ALT_A + r")\b", t) or \
-            re.match(r"my (?:" + _D67_ALT_B + r") is\b", t) or \
+    if _guard(r"(?:please )?", _alt_set(_D67_ALT_A), t) or \
+            (_guard(r"my ", _alt_set(_D67_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D67_ALT_B), t)) or \
+            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D67_ALT_A), t) or \
+            _guard(r"my ", _alt_set(_D67_ALT_B), t, r" is\b") or \
             re.fullmatch(r"benefice [a-z0-9 -]+? -\d+", t) or \
-            re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:" + _D67_ALT_A + r")\b", t) or \
-            re.search(r"\b(?:" + _D67_ALT_B + r")\b", t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(r"\b(?:" + _D67_ALT_A + r")\b", t) and
+            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D67_ALT_A), t) or \
+            _alt_any(_alt_set(_D67_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
+            (_alt_any(_alt_set(_D67_ALT_A), t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'benefice "
                 "<name> <amount>', 'ornithology passerine|raptorial|galliform', "
@@ -15889,14 +15966,14 @@ def _facet_chat(me, msg, low):
                "jovial": "jovial-first: one jovial block, then review",
                "buoyant": "buoyant-first: one buoyant block, then review"}[m.group(1)]
         return f"Task ramble: {m.group(1)}. Next move {_mv}.", "doors66.ramble"
-    if re.match(_pat("p0"), t) or \
-            re.match(_pat("p1"), t) or \
-            re.match(_pat("p2"), t) or \
-            re.match(_pat("p3"), t) or \
+    if _cpat("p0").match(t) or \
+            _cpat("p1").match(t) or \
+            _cpat("p2").match(t) or \
+            _cpat("p3").match(t) or \
             re.fullmatch(r"prebend [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p4"), t) or \
-            re.search(_pat("p5"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p6"), t) and
+            _cpat("p4").match(t) or \
+            _cpat("p5").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p6").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'prebend "
                 "<name> <amount>', 'herpetology ophidian|chelonian|saurian', "
@@ -16019,14 +16096,14 @@ def _facet_chat(me, msg, low):
                "halcyon": "halcyon-first: one halcyon block, then review",
                "balmy": "balmy-first: one balmy block, then review"}[m.group(1)]
         return f"Task outing: {m.group(1)}. Next move {_mv}.", "doors65.outing"
-    if re.match(_pat("p7"), t) or \
-            re.match(_pat("p8"), t) or \
-            re.match(_pat("p9"), t) or \
-            re.match(_pat("p10"), t) or \
+    if _cpat("p7").match(t) or \
+            _cpat("p8").match(t) or \
+            _cpat("p9").match(t) or \
+            _cpat("p10").match(t) or \
             re.fullmatch(r"tithe [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p11"), t) or \
-            re.search(_pat("p12"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p13"), t) and
+            _cpat("p11").match(t) or \
+            _cpat("p12").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p13").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'tithe "
                 "<name> <amount>', 'ichthyology freshwater|saltwater|brackish', "
@@ -16149,14 +16226,14 @@ def _facet_chat(me, msg, low):
                "languid": "languid-first: one languid block, then review",
                "mellow": "mellow-first: one mellow block, then review"}[m.group(1)]
         return f"Task getaway: {m.group(1)}. Next move {_mv}.", "doors64.getaway"
-    if re.match(_pat("p14"), t) or \
-            re.match(_pat("p15"), t) or \
-            re.match(_pat("p16"), t) or \
-            re.match(_pat("p17"), t) or \
+    if _cpat("p14").match(t) or \
+            _cpat("p15").match(t) or \
+            _cpat("p16").match(t) or \
+            _cpat("p17").match(t) or \
             re.fullmatch(r"subvention [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p18"), t) or \
-            re.search(_pat("p19"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p20"), t) and
+            _cpat("p18").match(t) or \
+            _cpat("p19").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p20").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'subvention "
                 "<name> <amount>', 'prosopography notable|ordinary|clerical', "
@@ -16279,14 +16356,14 @@ def _facet_chat(me, msg, low):
                "whimsical": "whimsical-first: one whimsical block, then review",
                "breezy": "breezy-first: one breezy block, then review"}[m.group(1)]
         return f"Task jaunt: {m.group(1)}. Next move {_mv}.", "doors63.jaunt"
-    if re.match(_pat("p21"), t) or \
-            re.match(_pat("p22"), t) or \
-            re.match(_pat("p23"), t) or \
-            re.match(_pat("p24"), t) or \
+    if _cpat("p21").match(t) or \
+            _cpat("p22").match(t) or \
+            _cpat("p23").match(t) or \
+            _cpat("p24").match(t) or \
             re.fullmatch(r"allotment [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p25"), t) or \
-            re.search(_pat("p26"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p27"), t) and
+            _cpat("p25").match(t) or \
+            _cpat("p26").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p27").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'allotment "
                 "<name> <amount>', 'onomastics anthroponym|toponym|hydronym', "
@@ -16409,14 +16486,14 @@ def _facet_chat(me, msg, low):
                "rustic": "rustic-first: one rustic block, then review",
                "coastal": "coastal-first: one coastal block, then review"}[m.group(1)]
         return f"Task excursion: {m.group(1)}. Next move {_mv}.", "doors62.excursion"
-    if re.match(_pat("p28"), t) or \
-            re.match(_pat("p29"), t) or \
-            re.match(_pat("p30"), t) or \
-            re.match(_pat("p31"), t) or \
+    if _cpat("p28").match(t) or \
+            _cpat("p29").match(t) or \
+            _cpat("p30").match(t) or \
+            _cpat("p31").match(t) or \
             re.fullmatch(r"disbursement [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p32"), t) or \
-            re.search(_pat("p33"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p34"), t) and
+            _cpat("p32").match(t) or \
+            _cpat("p33").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p34").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'disbursement "
                 "<name> <amount>', 'codicology parchment|vellum|papyrus', "
@@ -16539,14 +16616,14 @@ def _facet_chat(me, msg, low):
                "idyllic": "idyllic-first: one idyllic block, then review",
                "bucolic": "bucolic-first: one bucolic block, then review"}[m.group(1)]
         return f"Task hiatus: {m.group(1)}. Next move {_mv}.", "doors61.hiatus"
-    if re.match(_pat("p35"), t) or \
-            re.match(_pat("p36"), t) or \
-            re.match(_pat("p37"), t) or \
-            re.match(_pat("p38"), t) or \
+    if _cpat("p35").match(t) or \
+            _cpat("p36").match(t) or \
+            _cpat("p37").match(t) or \
+            _cpat("p38").match(t) or \
             re.fullmatch(r"payout [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p39"), t) or \
-            re.search(_pat("p40"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p41"), t) and
+            _cpat("p39").match(t) or \
+            _cpat("p40").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p41").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'payout "
                 "<name> <amount>', 'epigraphy hieratic|demotic|cuneiform', "
@@ -16669,14 +16746,14 @@ def _facet_chat(me, msg, low):
                "tranquil": "tranquil-first: one tranquil block, then review",
                "meditative": "meditative-first: one meditative block, then review"}[m.group(1)]
         return f"Task respite: {m.group(1)}. Next move {_mv}.", "doors59.respite"
-    if re.match(_pat("p42"), t) or \
-            re.match(_pat("p43"), t) or \
-            re.match(_pat("p44"), t) or \
-            re.match(_pat("p45"), t) or \
+    if _cpat("p42").match(t) or \
+            _cpat("p43").match(t) or \
+            _cpat("p44").match(t) or \
+            _cpat("p45").match(t) or \
             re.fullmatch(r"premium [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p46"), t) or \
-            re.search(_pat("p47"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p48"), t) and
+            _cpat("p46").match(t) or \
+            _cpat("p47").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p48").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'premium "
                 "<name> <amount>', 'genealogy maternal|paternal|adoptive', "
@@ -16799,14 +16876,14 @@ def _facet_chat(me, msg, low):
                "mindful": "mindful-first: one mindful block, then review",
                "contemplative": "contemplative-first: one contemplative block, then review"}[m.group(1)]
         return f"Task interlude: {m.group(1)}. Next move {_mv}.", "doors60.interlude"
-    if re.match(_pat("p49"), t) or \
-            re.match(_pat("p50"), t) or \
-            re.match(_pat("p51"), t) or \
-            re.match(_pat("p52"), t) or \
+    if _cpat("p49").match(t) or \
+            _cpat("p50").match(t) or \
+            _cpat("p51").match(t) or \
+            _cpat("p52").match(t) or \
             re.fullmatch(r"emolument [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p53"), t) or \
-            re.search(_pat("p54"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p55"), t) and
+            _cpat("p53").match(t) or \
+            _cpat("p54").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p55").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'emolument "
                 "<name> <amount>', 'palaeography uncial|caroline|gothic', "
@@ -16929,14 +17006,14 @@ def _facet_chat(me, msg, low):
                "tranquil": "tranquil-first: one tranquil block, then review",
                "meditative": "meditative-first: one meditative block, then review"}[m.group(1)]
         return f"Task respite: {m.group(1)}. Next move {_mv}.", "doors59.respite"
-    if re.match(_pat("p56"), t) or \
-            re.match(_pat("p57"), t) or \
-            re.match(_pat("p58"), t) or \
-            re.match(_pat("p59"), t) or \
+    if _cpat("p56").match(t) or \
+            _cpat("p57").match(t) or \
+            _cpat("p58").match(t) or \
+            _cpat("p59").match(t) or \
             re.fullmatch(r"premium [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p60"), t) or \
-            re.search(_pat("p61"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p62"), t) and
+            _cpat("p60").match(t) or \
+            _cpat("p61").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p62").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'premium "
                 "<name> <amount>', 'genealogy maternal|paternal|adoptive', "
@@ -17059,14 +17136,14 @@ def _facet_chat(me, msg, low):
                "reconnecting": "reconnecting-first: one reconnecting block, then review",
                "reflecting": "reflecting-first: one reflecting block, then review"}[m.group(1)]
         return f"Task furlough: {m.group(1)}. Next move {_mv}.", "doors58.furlough"
-    if re.match(_pat("p63"), t) or \
-            re.match(_pat("p64"), t) or \
-            re.match(_pat("p65"), t) or \
-            re.match(_pat("p66"), t) or \
+    if _cpat("p63").match(t) or \
+            _cpat("p64").match(t) or \
+            _cpat("p65").match(t) or \
+            _cpat("p66").match(t) or \
             re.fullmatch(r"surcharge [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p67"), t) or \
-            re.search(_pat("p68"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p69"), t) and
+            _cpat("p67").match(t) or \
+            _cpat("p68").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p69").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'surcharge "
                 "<name> <amount>', 'vexillology naval|regimental|ceremonial', "
@@ -17189,14 +17266,14 @@ def _facet_chat(me, msg, low):
                "guided": "guided-first: one guided block, then review",
                "communal": "communal-first: one communal block, then review"}[m.group(1)]
         return f"Task retreat: {m.group(1)}. Next move {_mv}.", "doors57.retreat"
-    if re.match(_pat("p70"), t) or \
-            re.match(_pat("p71"), t) or \
-            re.match(_pat("p72"), t) or \
-            re.match(_pat("p73"), t) or \
+    if _cpat("p70").match(t) or \
+            _cpat("p71").match(t) or \
+            _cpat("p72").match(t) or \
+            _cpat("p73").match(t) or \
             re.fullmatch(r"levy [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p74"), t) or \
-            re.search(_pat("p75"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p76"), t) and
+            _cpat("p74").match(t) or \
+            _cpat("p75").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p76").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'levy "
                 "<name> <amount>', 'sigillography monastic|municipal|royal', "
@@ -17319,14 +17396,14 @@ def _facet_chat(me, msg, low):
                "traveling": "traveling-first: one traveling block, then review",
                "exploring": "exploring-first: one exploring block, then review"}[m.group(1)]
         return f"Task sabbatical: {m.group(1)}. Next move {_mv}.", "doors56.sabbatical"
-    if re.match(_pat("p77"), t) or \
-            re.match(_pat("p78"), t) or \
-            re.match(_pat("p79"), t) or \
-            re.match(_pat("p80"), t) or \
+    if _cpat("p77").match(t) or \
+            _cpat("p78").match(t) or \
+            _cpat("p79").match(t) or \
+            _cpat("p80").match(t) or \
             re.fullmatch(r"tariff [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p81"), t) or \
-            re.search(_pat("p82"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p83"), t) and
+            _cpat("p81").match(t) or \
+            _cpat("p82").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p83").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'tariff "
                 "<name> <amount>', 'numismatics ancient|medieval|modern', "
@@ -17449,14 +17526,14 @@ def _facet_chat(me, msg, low):
                "wandering": "wandering-first: one wandering block, then review",
                "lingering": "lingering-first: one lingering block, then review"}[m.group(1)]
         return f"Task sojourn: {m.group(1)}. Next move {_mv}.", "doors55.sojourn"
-    if re.match(_pat("p84"), t) or \
-            re.match(_pat("p85"), t) or \
-            re.match(_pat("p86"), t) or \
-            re.match(_pat("p87"), t) or \
+    if _cpat("p84").match(t) or \
+            _cpat("p85").match(t) or \
+            _cpat("p86").match(t) or \
+            _cpat("p87").match(t) or \
             re.fullmatch(r"deposit [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p88"), t) or \
-            re.search(_pat("p89"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p90"), t) and
+            _cpat("p88").match(t) or \
+            _cpat("p89").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p90").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'deposit "
                 "<name> <amount>', 'heraldry civic|familial|ecclesiastical', "
@@ -17579,14 +17656,14 @@ def _facet_chat(me, msg, low):
                "questing": "questing-first: one questing block, then review",
                "homecoming": "homecoming-first: one homecoming block, then review"}[m.group(1)]
         return f"Task odyssey: {m.group(1)}. Next move {_mv}.", "doors54.odyssey"
-    if re.match(_pat("p91"), t) or \
-            re.match(_pat("p92"), t) or \
-            re.match(_pat("p93"), t) or \
-            re.match(_pat("p94"), t) or \
+    if _cpat("p91").match(t) or \
+            _cpat("p92").match(t) or \
+            _cpat("p93").match(t) or \
+            _cpat("p94").match(t) or \
             re.fullmatch(r"bounty [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p95"), t) or \
-            re.search(_pat("p96"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p97"), t) and
+            _cpat("p95").match(t) or \
+            _cpat("p96").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p97").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'bounty "
                 "<name> <amount>', 'cartography topographic|chorographic|thematic', "
@@ -17709,14 +17786,14 @@ def _facet_chat(me, msg, low):
                "seeking": "seeking-first: one seeking block, then review",
                "arriving": "arriving-first: one arriving block, then review"}[m.group(1)]
         return f"Task pilgrimage: {m.group(1)}. Next move {_mv}.", "doors53.pilgrimage"
-    if re.match(_pat("p98"), t) or \
-            re.match(_pat("p99"), t) or \
-            re.match(_pat("p100"), t) or \
-            re.match(_pat("p101"), t) or \
+    if _cpat("p98").match(t) or \
+            _cpat("p99").match(t) or \
+            _cpat("p100").match(t) or \
+            _cpat("p101").match(t) or \
             re.fullmatch(r"escrow [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p102"), t) or \
-            re.search(_pat("p103"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p104"), t) and
+            _cpat("p102").match(t) or \
+            _cpat("p103").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p104").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'escrow "
                 "<name> <amount>', 'lexicography synchronic|diachronic|etymological', "
@@ -17839,14 +17916,14 @@ def _facet_chat(me, msg, low):
                "pausing": "pausing-first: one pausing block, then review",
                "turning": "turning-first: one turning block, then review"}[m.group(1)]
         return f"Task crossroads: {m.group(1)}. Next move {_mv}.", "doors52.crossroads"
-    if re.match(_pat("p105"), t) or \
-            re.match(_pat("p106"), t) or \
-            re.match(_pat("p107"), t) or \
-            re.match(_pat("p108"), t) or \
+    if _cpat("p105").match(t) or \
+            _cpat("p106").match(t) or \
+            _cpat("p107").match(t) or \
+            _cpat("p108").match(t) or \
             re.fullmatch(r"remittance [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p109"), t) or \
-            re.search(_pat("p110"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p111"), t) and
+            _cpat("p109").match(t) or \
+            _cpat("p110").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p111").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'remittance "
                 "<name> <amount>', 'philology textual|comparative|historical', "
@@ -17969,14 +18046,14 @@ def _facet_chat(me, msg, low):
                "holding": "holding-first: one holding block, then review",
                "returning": "returning-first: one returning block, then review"}[m.group(1)]
         return f"Task threshold: {m.group(1)}. Next move {_mv}.", "doors51.threshold"
-    if re.match(_pat("p112"), t) or \
-            re.match(_pat("p113"), t) or \
-            re.match(_pat("p114"), t) or \
-            re.match(_pat("p115"), t) or \
+    if _cpat("p112").match(t) or \
+            _cpat("p113").match(t) or \
+            _cpat("p114").match(t) or \
+            _cpat("p115").match(t) or \
             re.fullmatch(r"perquisite [a-z0-9 -]+? -\d+", t) or \
-            re.match(_pat("p116"), t) or \
-            re.search(_pat("p117"), t) and re.match(r"(?:remember|note)\b", t) or \
-            (re.search(_pat("p118"), t) and
+            _cpat("p116").match(t) or \
+            _cpat("p117").search(t) and re.match(r"(?:remember|note)\b", t) or \
+            (_cpat("p118").search(t) and
              re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
         return ("Refused compound/unknown facet form — try 'perquisite "
                 "<name> <amount>', 'pragmatics deictic|implicature|presupposition', "
