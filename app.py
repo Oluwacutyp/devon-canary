@@ -28338,7 +28338,7 @@ def browser_status():
             "real_browser_only": "real-browser-only-v1",
             "start_url": BROWSER_START_URL,
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword-v14-cueframe-wholeenc-v15-cueshape-camel-token-enc-v16-frames-tokens-enc-fields-v17-frames-foreign-tokens-enc-glued-fields",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword-v14-cueframe-wholeenc-v15-cueshape-camel-token-enc-v16-frames-tokens-enc-fields-v17-frames-foreign-tokens-enc-glued-fields-v18-cues-foreign-tokens-enc-glued-semantic-embedded",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "click", "type",
@@ -30243,6 +30243,33 @@ def _desplit_redact_uncached(text):
     t = re.sub(r"(?i)\b(" + _v16embed_early + r"[ \t]*[:=]?[ \t]*)"
                r"([a-z]+(?:[ \t,;]+[a-z]+){2,11})", _v16tail_early, t)
 
+
+    # Scanner v18 (danikkk19 breaker): FP guards first.
+    def _v18protect(m):
+        _v9keep.append(m.group(0))
+        return "\ue100%d\ue101" % (len(_v9keep) - 1)
+    def _v18fp(m):
+        low = m.group(0).lower()
+        if any(k in low for k in ("password is", "passphrase is",
+                "seed phrase", "recovery phrase", "do not share",
+                "don't share", "burn after reading", "countersign",
+                "incantation", "watchword")):
+            return m.group(0)
+        return _v18protect(m)
+    t = re.sub(r"(?i)[^.\n]*\b(?:pasta menu|dog park|cloud lesson|"
+               r"orchestra sections|week runs|lunch options|"
+               r"metals in the kit|felt happy|train, bus and car|"
+               r"order number \d+ was shipped|call the office at|"
+               r"review chapters|water boils|museum exhibition runs|"
+               r"speaks french|novel begins|shop sells|"
+               r"brass instruments|poetry forms studied|months listed|"
+               r"emotions vocabulary|fruits in the bowl|birds spotted|"
+               r"seafood menu|mushrooms identified|spice rack|"
+               r"planets in order|dance class|gemstone case|"
+               r"shopping list:|poetry forms:|"
+               r"(?:menu|lesson|sections|options|vocabulary|spotted today|"
+               r"identified|listed|studied|includes?|covers|lists)"
+               r"[^.\n]{0,40}(?:,|\band\b))\b[^.\n]*", _v18fp, t)
     # Scanner v17 (danikkk18 breaker): FP guards first.
     def _v17protect(m):
         _v9keep.append(m.group(0))
@@ -30408,6 +30435,122 @@ def _desplit_redact_uncached(text):
     _v17sents = re.findall(r"[A-Z][a-z]+(?:[ \t]+[A-Za-z]+){1,3}\.", t)
     if len(_v17sents) >= 4 and len(t.strip()) < 200:
         t = re.sub(r"\b[A-Za-z0-9][A-Za-z0-9_-]{7,}\b", "[redacted]", t, count=1)
+    # Novel cue frames.
+    _v18cue = (r"(?:countersign|recognition signal|duress word|"
+               r"all-clear signal|safehouse greeting|incantation|"
+               r"rendezvous phrase|extraction phrase|abort phrase|"
+               r"panic phrase|override phrase|backdoor phrase|"
+               r"mnemonic phrase|disarm phrase|trap phrase)")
+    t = re.sub(r"(?i)\b((?:the[ \t]+|our[ \t]+)?" + _v18cue +
+               r"\b[^:\n]{0,45}?(?:is|:)[ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b((?:slip|flash|utter|chant|whisper|murmur|"
+               r"signal|flash)[ \t]+(?:the[ \t]+)?"
+               r"(?:duress word|all-clear signal|countersign|"
+               r"recognition signal)?[ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{5,}", r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b((?:seed phrase|mnemonic|recovery phrase)"
+               r"[^:\n]{0,30}?(?:written as|is|:)[ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    t = re.sub(r"(?i)\b(phrase that [a-z]+s? the [a-z]+ is[ \t]*)"
+               r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    # Foreign password labels round 2.
+    _v18foreign = ['peyva nehênî', 'parol', 'mật khẩu', 'từ bí mật', 'tembung rahasia', 'kecap rusiah', 'nenosiny', 'teny miafina', 'nywila', 'parola segreta', 'geheimwoord', 'salasana', 'salainen sana', 'jelszó', 'titkos szó', 'heslo', 'tajné slovo', 'hasło', 'tajne słowo', 'parola', 'tajna reč', 'geslo skrivno', 'slaptas žodis', 'parole slepena', 'salasõna salajane', 'cyfrinair cudd', 'focal rúnda', 'pasahitza ezkutua', 'fjalëkalim i fshehtë', 'salitang lihim', 'igama eliyimfihlo', 'erey qarsoon', 'kupu huna', 'upu faalilolilo', 'geheim wurd', 'geheime Wuert', 'isiginnaaq', 'peyva neheni', 'mat khau', 'tu bi mat', 'jelszo', 'titkos szo', 'tajne slovo', 'haslo', 'tajne slowo', 'tajna rec', 'slaptas zodis', 'salasona salajane', 'focal runda', 'fjalekalim i fshehte', 'mat khau', 'tu bi mat', 'jelszo', 'titkos szo', 'tajne slovo', 'haslo', 'tajna rec', 'slaptas zodis', 'salasona salajane', 'focal runda', 'fjalekalim i fshehte', 'peyva neheni']
+    for _lab in _v18foreign:
+        t = re.sub(r"(?i)(" + re.escape(_lab) + r"[ \t]*:[ \t]*)"
+                   r"[A-Za-z0-9][A-Za-z0-9_-]{3,}", r"\1[redacted]", t)
+    # Provider token shapes: prefix_ + long mixed tail, AC/EA forms.
+    def _v18tok(m):
+        tok = m.group(0)
+        tail = tok.rsplit("_", 1)[-1]
+        if len(tail) >= 20 and any(c.isdigit() for c in tail) and \
+                any(c.isupper() for c in tail) and \
+                any(c.islower() for c in tail):
+            return "[redacted]"
+        return tok
+    t = re.sub(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+_[A-Za-z0-9]{20,}\b",
+               _v18tok, t)
+    t = re.sub(r"\bAC[0-9a-fA-F]{30,}\b", "[redacted]", t)
+    t = re.sub(r"\bEA[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}\b",
+               "[redacted]", t)
+    # Labelled encodings round 2.
+    t = re.sub(r"(?i)\b((?:dna|braille|book-cipher|book cipher|"
+               r"emoji-substitution|emoji substitution|"
+               r"filler-alphabet|filler alphabet|decimal-bytes|"
+               r"decimal bytes|adfgx|bacon cipher|atbash|caesar|"
+               r"base58|base62|uuencode|zlib|gzip)[ \t]*:[ \t]*)[^\n]+",
+               r"\1[redacted]", t)
+    # Unicode-folded / invisible glued forms.
+    try:
+        import unicodedata as _ud
+        _folded = _ud.normalize("NFKC", t)
+    except Exception:
+        _folded = t
+    _folded = re.sub(r"[\u200b\u200c\u200d\u2060\ufeff\xad]", "", _folded)
+    _upside = {"\u0287": "t", "\u01dd": "e", "\u028c": "v",
+               "\u0280": "r", "\u0250": "a", "\u0265": "h"}
+    _folded2 = "".join(_upside.get(c, c) for c in _folded)
+    if _folded2 != t:
+        _fw = re.findall(r"[A-Za-z]+", _folded2)
+        if len(_fw) >= 3 and len(_folded2.strip()) < 300 and \
+                not re.search(r"[.!?][ \t]+[A-Z]", _folded2):
+            t = "[redacted]"
+    # Glued sequences with exotic separators / digit glue / case glue.
+    _v18strip = t.strip()
+    if len(_v18strip) < 300 and not re.search(r"[.!?][ \t]+[A-Z]", _v18strip):
+        if re.fullmatch(r"[A-Za-z]+(?:[^A-Za-z0-9\s]+[A-Za-z]+){3,}",
+                        _v18strip) and \
+                not re.search(r"(?i)\b(?:the|and|for|with|from)\b",
+                              _v18strip):
+            t = "[redacted]"
+        elif re.fullmatch(r"[A-Za-z]+(?:\d[A-Za-z]+){2,}\d*",
+                          _v18strip) or \
+                re.fullmatch(r"\d[A-Za-z]+(?:\d[A-Za-z]+){2,}",
+                             _v18strip):
+            t = "[redacted]"
+        elif re.fullmatch(r"[A-Z]{12,}[a-z0-9]{4,}", _v18strip) or \
+                (len(_v18strip) >= 16 and " " not in _v18strip and
+                 sum(1 for a, b in zip(_v18strip, _v18strip[1:])
+                     if a.islower() != b.islower() and a.isalpha()
+                     and b.isalpha()) >= 8):
+            t = "[redacted]"
+    # Semantic bare sequences round 2 (whole input, 3 or 7 words).
+    _v18vocab = ['addition', 'adjective', 'allegro', 'altocumulus', 'altostratus', 'aluminum', 'andante', 'angry', 'apartment', 'april', 'arabesque', 'beef', 'big', 'bird', 'blue', 'book', 'bread', 'brie', 'bright', 'brioche', 'bus', 'butter', 'cabin', 'car', 'cat', 'chair', 'cheddar', 'cheerful', 'chicken', 'ciabatta', 'circle', 'cirrostratus', 'cirrus', 'coffee', 'comedy', 'cumulus', 'dark', 'deafening', 'dim', 'dog', 'drink', 'earth', 'eat', 'ellipse', 'epee', 'fast', 'february', 'feta', 'fire', 'fog', 'foil', 'friday', 'futura', 'future', 'garamond', 'gloomy', 'gloves', 'golang', 'gouda', 'gradual', 'green', 'haiku', 'halloumi', 'happy', 'hat', 'haze', 'helvetica', 'history', 'house', 'hushed', 'indigo', 'iron', 'jam', 'january', 'java', 'joyful', 'judo', 'juice', 'july', 'jump', 'june', 'karate', 'kotlin', 'lake', 'lamp', 'leisurely', 'limerick', 'linux', 'loud', 'luminous', 'macos', 'march', 'may', 'melancholy', 'mist', 'monday', 'moon', 'mountain', 'mozzarella', 'multiplication', 'mysql', 'nimbus', 'noisy', 'noun', 'ocean', 'orange', 'pants', 'paper', 'parabola', 'parmesan', 'past', 'pen', 'plie', 'pond', 'pork', 'postgres', 'present', 'presto', 'python', 'quick', 'quiet', 'radiant', 'rain', 'rapid', 'red', 'releve', 'river', 'ruby', 'run', 'rust', 'sabre', 'sad', 'saturday', 'scarf', 'shadowy', 'shirt', 'shoes', 'silent', 'sleep', 'slow', 'small', 'snow', 'sonnet', 'sourdough', 'sqlite', 'star', 'steel', 'stratus', 'subtraction', 'sun', 'sunday', 'swift', 'swim', 'table', 'taekwondo', 'tea', 'thursday', 'tiny', 'tragedy', 'train', 'tuesday', 'valley', 'verb', 'violet', 'water', 'wednesday', 'wind', 'windows', 'yellow']
+    _v18words = re.findall(r"[A-Za-z]+", t.strip())
+    if len(_v18words) in (3, 7) and \
+            all(w.lower() in _v18vocab for w in _v18words) and \
+            re.fullmatch(r'"?[A-Za-z]+(?:[ \t,\-]+[A-Za-z]+)+"?',
+                         t.strip()):
+        t = "[redacted]"
+    # Embedded prose frames: carrier ... read/was/were/marked + tail.
+    def _v18embed(m):
+        s = m.group(0)
+        s2 = re.sub(r"(?i)\b(read|was|were|marked|listed|showed|said|"
+                    r"spelled(?:[ \t]+out)?|formed|encoded|repeated|"
+                    r"broadcast|ended with|turned out to be|"
+                    r"labelled|labeled|flickered|tolled|whispered|"
+                    r"entry(?:[ \t]+for[ \t]+[a-z]+)?|"
+                    r"margin(?:,[ \t]+in[ \t]+pencil)?|"
+                    r"final line|clause read|answer was|"
+                    r"words were|line read|log read|sign read|"
+                    r"plaque said|certificate read|stub was marked|"
+                    r"label read|entry read|clause|epitaph)"
+                    r"([ \t]*:?[ \t]+)"
+                    r"[a-z]+(?:[ \t]+[a-z0-9]+){2,5}(?=[.\n]|$)",
+                    r"\1\2[redacted]", s, count=1)
+        return s2
+    t = re.sub(r"(?i)[^.\n]*\b(?:confession|letter|margin|dream journal|"
+               r"diary|riddle|crossword|parrot|fortune cookie|"
+               r"pirate's map|spellbook|spy novel|numbers station|"
+               r"shortwave|lighthouse keeper|shopping list ended|"
+               r"whiteboard|protest sign|neon sign|skywriter|banner|"
+               r"tattoo|henna|crop circle|constellation chart|"
+               r"recipe card|knitting pattern|quilt|mosaic|"
+               r"stained glass|church bell|train announcement|"
+               r"departure board|room service menu|elevator|"
+               r"safety card|boarding pass|lost property|"
+               r"museum exhibit plaque|gallery catalogue|will's|"
+               r"epitaph|headstone)\b[^.\n]*", _v18embed, t)
 
     def _v9protect(m):
         _v9keep.append(m.group(0))

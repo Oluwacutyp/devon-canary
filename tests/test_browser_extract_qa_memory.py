@@ -1406,3 +1406,37 @@ class Danikkk18Breaker(unittest.TestCase):
   for s in ["The museum gemstone case holds ruby, sapphire, emerald and topaz.",
             "Poetry forms: haiku, sonnet, ballad, ode, elegy"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+
+class Danikkk19(unittest.TestCase):
+ def test_v18_leaks(self):
+  for s in ["countersign: velvetkarn",
+            "the safehouse greeting tonight is velvetkarn",
+            "chant velvetkarn three times at midnight",
+            "salasana: velvetkarn",
+            "sbp_"+"velvetkarnAbCdEfGhIjKlMnOpQrStUvWxYz0123",
+            "dna: CTCGCGCCCGTACTCGCGCCCTCAAGAACGGACGACCTAGCG",
+            "velvet%harbor%cinder%meadow",
+            "cumulus stratus cirrus",
+            "The fortune cookie slip read velvet harbor cinder meadow."]:
+   r=app._desplit_redact(s).lower()
+   for w in ("velvetkarn","velvet","cumulus"):
+    self.assertNotIn(w,r,s)
+ def test_v18_legit_preserved(self):
+  for s in ["Lunch options are chicken, beef, pork or salmon today.",
+            "The pasta menu lists penne, fusilli, rigatoni and spaghetti.",
+            "The orchestra sections are violin, viola, cello and bass.",
+            "Order number 12345678 was shipped on Tuesday morning."]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk19Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["incantation: velvetkarn",
+            "heslo: velvetkarn",
+            "clerk_test_"+"velvetkarnAbCdEfGhIjKlMnOpQrStUv",
+            "monday tuesday wednesday thursday friday saturday sunday"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("velvetkarn","monday"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_legit(self):
+  for s in ["Seafood menu: salmon, trout, bass, cod and haddock.",
+            "The week runs monday, tuesday, wednesday, thursday and friday."]:
+   self.assertEqual(app._desplit_redact(s),s,s)
