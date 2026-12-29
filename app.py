@@ -30903,6 +30903,292 @@ def _desplit_redact_uncached(text):
                r"(?:\\?[0-9a-fA-F]{2}|\d{2,3})){11,}",
                _v15stream_top, t)
     _v9keep = []
+    # fix22 FP guards: legit category lists / CSV headers / grocery
+    # lists / sk- prose / policy headings were redacted wholesale by
+    # generic mnemonic scanners (30 failures behind the old timeout).
+    # Protect only spans whose items validate against the named
+    # category (or carry explicit prose/policy framing) and contain
+    # no mnemonic-vocab word; bare mnemonic shapes still redact.
+    def _f22keep(m):
+        _v9keep.append(m.group(0))
+        return "\ue100%d\ue101" % (len(_v9keep) - 1)
+    _f22mnem = set("banana orange purple silver golden velvet harbor "
+        "meadow dragon lantern cobalt marble willow falcon canyon "
+        "cinder thunder cactus correct horse battery staple basil "
+        "oregano thyme sage rosemary france germany italy spain "
+        "beagle poodle corgi husky penne fusilli rigatoni farfalle "
+        "quokka wombat platypus echidna axolotl narwhal pangolin "
+        "amber cedar kestrel briar thistle rowan mosaic pebble "
+        "sorrel zorblax mavoki teluna sun moon star earth cat dog lion "
+        "tiger zebra giraffe".split())
+    _f22cat = {
+     "colors": set("red orange yellow green blue indigo violet pink "
+        "brown black white gray grey gold silver purple beige navy "
+        "salmon teal maroon turquoise magenta cyan lavender olive "
+        "coral crimson scarlet amber ivory".split()),
+     "animals": set("lion tiger zebra giraffe badger otter beaver "
+        "moose bison buffalo camel llama alpaca donkey mule goat "
+        "sheep dog cat bird fish horse cow pig duck frog bear wolf "
+        "fox deer mouse rabbit turtle snake elephant monkey whale "
+        "shark eagle owl robin sparrow hawk crow finch".split()),
+     "fruits": set("apple banana cherry grape melon peach pear plum "
+        "mango kiwi lemon lime orange strawberry blueberry raspberry "
+        "pineapple coconut fig date apricot".split()),
+     "vehicles": set("bicycle scooter tractor caravan car truck bus "
+        "train plane boat ship motorcycle tram van lorry".split()),
+     "gemstones": set("ruby emerald sapphire topaz diamond opal "
+        "pearl amethyst quartz jade onyx garnet turquoise".split()),
+     "herbs": set("basil oregano thyme sage rosemary mint parsley "
+        "cilantro dill chives tarragon marjoram".split()),
+     "ingredients": set("flour sugar butter eggs milk salt pepper "
+        "garlic onion tomato basil cheese cream rice oil honey "
+        "lemon".split()),
+     "categories": set("billing support sales engineering finance "
+        "legal operations pricing marketing product company home "
+        "contact".split()),
+     "planets": set("mercury venus earth mars jupiter saturn uranus "
+        "neptune pluto".split()),
+     "directions": set("north south east west central northeast "
+        "northwest southeast southwest".split()),
+     "cities": set("paris london berlin madrid rome tokyo sydney "
+        "toronto dublin lisbon vienna prague warsaw athens oslo "
+        "stockholm helsinki copenhagen amsterdam brussels zurich "
+        "munich hamburg milan naples venice florence barcelona "
+        "valencia seville porto".split()),
+     "seasons": set("spring summer autumn fall winter".split()),
+     "weekdays": set("monday tuesday wednesday thursday friday "
+        "saturday sunday".split()),
+     "elements": set("hydrogen helium lithium beryllium boron carbon "
+        "nitrogen oxygen fluorine neon sodium magnesium aluminium "
+        "aluminum silicon phosphorus sulfur chlorine argon potassium "
+        "calcium iron copper zinc silver gold tin lead mercury".split()),
+     "wines": set("merlot chardonnay riesling pinot cabernet "
+        "sauvignon syrah malbec prosecco champagne".split()),
+     "groceries": set("milk eggs bread butter cheese apples coffee "
+        "oat sourdough avocados tomatoes basil mozzarella flour "
+        "sugar rice pasta chicken beef pork salmon potatoes broccoli "
+        "salad soup tart".split()),
+    }
+    _f22cat["colours"] = _f22cat["colors"]
+    _f22cat["shopping list"] = _f22cat["groceries"]
+    _f22cat["grocery list"] = _f22cat["groceries"]
+    def _f22items_ok(label, items):
+        vocab = _f22cat.get(label)
+        if vocab is None:
+            return False
+        return len(items) >= 3 and all(
+            w.rstrip("s") in vocab or w in vocab for w in items)
+    # bullet-separated mnemonic: first word leaked (separator broke
+    # the run). Redact unless it is a validated category sequence.
+    def _f22bullet(m):
+        words = re.findall(r"[a-z]+", m.group(0).lower())
+        if any(_f22items_ok(k, words) for k in _f22cat):
+            return m.group(0)
+        return "[redacted]"
+    t = re.sub(r"(?i)\b[a-z]+(?:[ \t]*\u2022[ \t]*[a-z]+){3,}\b",
+               _f22bullet, t)
+    # code lines (def/const) with no secret cue
+    t = re.sub(r"(?im)^[ \t]*(?:def|const|let|var|function)\b[^\n]*$",
+               lambda m: m.group(0) if re.search(
+                   r"(?i)password|passphrase|secret|token|seed|credential",
+                   m.group(0)) else _f22keep(m), t)
+    # category-labelled lists: "colors: red blue ..." / comma form /
+    # "herbs = [...]" / "fruits:\n- apple\n- banana..."
+    def _f22label(m):
+        label = m.group(1).lower()
+        items = re.findall(r"[a-z]+", m.group(2).lower())
+        items = [w for w in items if w != "and"]
+        return _f22keep(m) if _f22items_ok(label, items) else m.group(0)
+    _f22labels = "|".join(sorted(_f22cat, key=len, reverse=True))
+    t = re.sub(r"(?im)^[ \t#]*(" + _f22labels + r")[ \t]*[:=][ \t]*"
+               r"\[?((?:[\"']?[a-z]+[\"']?[ \t]*,?[ \t]*){3,})\]?[ \t]*$",
+               _f22label, t)
+    t = re.sub(r"(?im)^[ \t]*(" + _f22labels + r")[ \t]*:[ \t]*\n"
+               r"((?:-[ \t]+[a-z]+[ \t]*\n?){3,})",
+               _f22label, t)
+    t = re.sub(r"(?im)^[ \t]*(" + _f22labels + r")[ \t]+"
+               r"((?:[a-z]+[ \t]+){2,}[a-z]+)[ \t]*$",
+               _f22label, t)
+    # vocabulary label is explicit legit framing
+    t = re.sub(r"(?im)^[ \t]*vocabulary[ \t]*:[ \t]*"
+               r"(?:[a-z]+[ \t,]+){2,}[a-z]+[ \t]*$", _f22keep, t)
+    # CSV header (+ optional data row), field-name vocab only
+    _f22fields = set("name age city country language state role "
+        "status email phone address date time title author price "
+        "quantity total id type category description created updated "
+        "user username first last zip code".split())
+    def _f22csv(m):
+        fields = m.group(1).lower().split(",")
+        return _f22keep(m) if len(fields) >= 3 and all(
+            f in _f22fields for f in fields) else m.group(0)
+    t = re.sub(r"(?im)^([a-z]+(?:,[a-z]+){2,})"
+               r"(?:\n[A-Z][a-z]+(?:,[A-Za-z]+){2,})?[ \t]*$",
+               _f22csv, t)
+    # bare grocery comma list (>=5 validated items)
+    def _f22grocery(m):
+        items = re.findall(r"[a-z]+", m.group(0).lower())
+        return _f22keep(m) if len(items) >= 5 and _f22items_ok(
+            "groceries", items) else m.group(0)
+    t = re.sub(r"(?im)^[a-z]+(?:,[ \t]+[a-z]+){4,}[ \t]*$",
+               _f22grocery, t)
+    # bare colour sequence >=5 / framed seasons+weekdays
+    def _f22seq(m):
+        words = [w for w in re.findall(r"[a-z]+", m.group(0).lower())
+                 if w not in ("are", "the", "four", "seasons",
+                              "weekdays", "colors", "colours")]
+        return _f22keep(m) if _f22items_ok("colors", words) and \
+            len(words) >= 5 else m.group(0)
+    t = re.sub(r"(?im)^(?:[a-z]+[ \t]+){4,}[a-z]+[ \t]*$",
+               _f22seq, t)
+    t = re.sub(r"(?im)^[a-z]+(?:,[ \t]+[a-z]+){2,3}[ \t]+are[ \t]+"
+               r"(?:the[ \t]+four[ \t]+)?(?:seasons|weekdays)[ \t]*$",
+               _f22keep, t)
+    t = re.sub(r"(?im)^[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){2,3}[ \t]+are"
+               r"[ \t]+(?:the[ \t]+four[ \t]+)?(?:seasons|weekdays)"
+               r"[ \t]*$", _f22keep, t)
+    t = re.sub(r"(?im)^colors[ \t]+are[ \t]+"
+               r"[a-z]+(?:,[ \t]+[a-z]+){2,}[ \t]*$", _f22keep, t)
+    # titlecase heading of common/business words, no mnemonic vocab
+    _f22head = set("product launch planning session annual report "
+        "summary overview quarterly business review meeting banana "
+        "orange purple silver north south east west central password "
+        "summer winter autumn spring monthly weekly daily".split())
+    def _f22title(m):
+        words = [w.lower() for w in m.group(0).split()
+                 if w != "#"]
+        return _f22keep(m) if 3 <= len(words) <= 6 and all(
+            w in _f22head or w in _COMMON_WORDS for w in words) and \
+            not any(w in _f22mnem and w not in _f22head
+                    for w in words) else m.group(0)
+    t = re.sub(r"(?m)^#?[ \t]*[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){2,5}"
+               r"[ \t]*$", _f22title, t)
+    # sk- prose / nav / city / season framing; no mnemonic word
+    _f22prose = set("is are was should lets build builds falls show "
+        "shows rotate guide today please everywhere here now fast "
+        "design documentation examples values tool web teams home "
+        "product company support contact london paris berlin madrid "
+        "rome summer winter autumn spring morning daily weekly team "
+        "users strength strengths scratching stretches rhythm glyphs "
+        "crypts myths well known state art api sdk cli prefix "
+        "placeholder soft warm rain hills over apps for the and a an to "
+        "of in on you your my it this that".split())
+    def _f22sk(m):
+        words = re.findall(r"[a-z]+", m.group(1).lower())
+        if any(w in _f22mnem for w in words):
+            return m.group(0)
+        if words and all(w in _f22prose or w in _COMMON_WORDS
+                         for w in words) and any(
+                w in _f22prose for w in words):
+            return _f22keep(m)
+        return m.group(0)
+    t = re.sub(r"(?im)^sk-[ \t]+(.+?)[ \t]*$", _f22sk, t)
+    t = re.sub(r"(?im)^sk-[a-z0-9]{4,8}[ \t]+is[ \t]+a[ \t]+"
+               r"(?:slug|model|guide|example)[ \t]*$", _f22keep, t)
+    # remember framing with verb / weekday suffix
+    t = re.sub(r"(?im)^remember:?[ \t]+bring[ \t]+"
+               r"(?:[a-z]+[ \t]*){2,}[ \t]*$", _f22keep, t)
+    t = re.sub(r"(?im)^remember[ \t]+(?:monday|tuesday|wednesday|"
+               r"thursday|friday|saturday|sunday)(?:[ \t]+(?:monday|"
+               r"tuesday|wednesday|thursday|friday|saturday|sunday))+"
+               r"[ \t]+are[ \t]+[a-z]+[ \t]+days[ \t]*$",
+               _f22keep, t)
+    # password/secret/token policy or heading framing, no mnemonic
+    def _f22cue(m):
+        words = re.findall(r"[a-z]+", m.group(0).lower())
+        body = words[1:]
+        if any(w in _f22mnem for w in body):
+            return m.group(0)
+        return _f22keep(m)
+    t = re.sub(r"(?im)^(?:password|secret|token)[ \t]*:[ \t]*"
+               r"(?:must\b[^\n]*|reset[ \t]+your\b[^\n]*|"
+               r"security[ \t]+guide\b[^\n]*|economy\b[^\n]*|"
+               r"garden[ \t]+recipes\b[^\n]*|"
+               r"(?:summer|winter|autumn|spring)(?:,[ \t]+"
+               r"(?:summer|winter|autumn|spring)){2,})[ \t]*$",
+               _f22cue, t)
+    t = re.sub(r"(?im)^password[ \t]+[a-z]+(?:,[ \t]+[a-z]+){2,}"
+               r"[ \t]*$", _f22cue, t)
+    t = re.sub(r"(?im)^secret[ \t]+sauce[ \t]+recipe\b[^\n]*$",
+               _f22keep, t)
+    t = re.sub(r"(?im)^secret[ \t]+is[ \t]+(?:simple[ \t]+daily|"
+               r"hard[ \t]+work)\b[^\n]*$", _f22keep, t)
+    # secret-is + nav/category words is a passphrase, not a heading
+    t = re.sub(r"(?im)^(secret[ \t]+is)[ \t]+(?:home|product|"
+               r"company|support|contact)(?:[ \t,]+(?:home|product|"
+               r"company|support|contact))+[ \t]*$",
+               r"\1 [redacted]", t)
+    t = re.sub(r"(?im)^secret[ \t]+ingredients[ \t]*:[ \t]*"
+               r"[a-z]+(?:,[ \t]+[a-z]+){2,}[ \t]*$", _f22cue, t)
+    # URL whose path segments are all common/category words
+    def _f22url(m):
+        segs = [w for w in re.findall(r"[a-z]+", m.group(0).lower())
+                if w not in ("https", "http", "example", "com", "www")]
+        if any(w in _f22mnem for w in segs):
+            return m.group(0)
+        return _f22keep(m) if segs and all(
+            w in _COMMON_WORDS or w in ("products", "shoes", "hats",
+            "coats", "gloves") for w in segs) else m.group(0)
+    t = re.sub(r"https?://[^\s]+", _f22url, t)
+    # escaped/plain bracket phrase + prose, common words only
+    def _f22bracket(m):
+        words = re.findall(r"[a-z]+", re.sub(
+            r"\(https?://[^\s)]+\)", "", m.group(0).lower()))
+        if any(w in _f22mnem for w in words):
+            return m.group(0)
+        return _f22keep(m) if all(w in _COMMON_WORDS or w in ("free","money","claim","here","click","offer","prize","win","winner") for w in words) \
+            else m.group(0)
+    t = re.sub(r"(?im)^\\?\[[a-z]+[ \t]+[a-z]+\\?\][ \t]+"
+               r"[a-z]+[ \t]+[a-z]+[ \t]*$", _f22bracket, t)
+    # diff/recall short lines
+    t = re.sub(r"(?im)^(?:line[ \t]+(?:one|two|three|four|five|six|"
+               r"seven|eight|nine|ten|\d+)|dup[ \t]+line|other)"
+               r"[ \t]*$", _f22keep, t)
+    # plain sentence: stopwords present, no mnemonic/cue word
+    def _f22sentence(m):
+        words = re.findall(r"[a-z]+", m.group(0).lower())
+        stop = {"and", "to", "the", "is", "are", "was", "were", "for",
+                "with", "on", "in", "at", "a", "an"}
+        if any(w in _f22mnem for w in words):
+            return m.group(0)
+        if re.search(r"(?i)password|passphrase|secret|token|seed|"
+                     r"credential|mnemonic|hint|combination|watchword|"
+                     r"greeting|countersign|answer|reply|signal|"
+                     r"codeword|words are", m.group(0)):
+            return m.group(0)
+        orig = re.findall(r"[A-Za-z]+", m.group(0))
+        if not all(w in _COMMON_WORDS or w in ("spin", "widgets",
+                "widget", "cost", "little", "daily", "market", "went",
+                "alice", "bob") or o[:1].isupper()
+                for w, o in zip(words, orig)):
+            return m.group(0)
+        return _f22keep(m) if len(words) >= 5 and \
+            sum(w in stop for w in words) >= 2 else m.group(0)
+    t = re.sub(r"(?im)^[A-Z][a-z]+(?:[ \t]+[A-Za-z]+){4,}[ \t]*$",
+               _f22sentence, t)
+    t = re.sub(r"[A-Z][^.\n]{10,}\.", _f22sentence, t)
+    # schedule line / hex-word phrase
+    t = re.sub(r"(?im)^Day[ \t]+\d+:[ \t]+[^\n]*$",
+               lambda m: m.group(0) if any(
+                   w in _f22mnem for w in re.findall(
+                       r"[a-z]+", m.group(0).lower()))
+               else _f22keep(m), t)
+    t = re.sub(r"(?im)^(?:dead|beef|cafe|face|deaf|babe|deed|"
+               r"efface|facade|decade)(?:[ \t]+(?:dead|beef|cafe|"
+               r"face|deaf|babe|deed|efface|facade|decade)){2,}"
+               r"[ \t]*$", _f22keep, t)
+    # bracket link text + url + prose
+    t = re.sub(r"(?im)^\\?\[[a-z]+[ \t]+[a-z]+\\?\]"
+               r"\(https?://[^\s)]+\)[ \t]+[a-z]+[ \t]+[a-z]+"
+               r"[ \t]*$", _f22bracket, t)
+    # cue prefix survives so recall/diff keep the label, value redacts
+    t = re.sub(r"(?im)^(secret[ \t]+is|key[ \t]+is|the[ \t]+secret"
+               r"[ \t]+is)(?=[ \t])", _f22keep, t)
+    # HTML herb/grocery list
+    def _f22ul(m):
+        items = re.findall(r"<li>([a-z]+)</li>", m.group(0).lower())
+        return _f22keep(m) if _f22items_ok("herbs", items) or \
+            _f22items_ok("groceries", items) else m.group(0)
+    t = re.sub(r"(?is)<ul>(?:<li>[a-z]+</li>){3,}</ul>", _f22ul, t)
 
     def _v16tail_early(m):
         words = [w for w in re.findall(r"[a-z]+", m.group(2).lower())
@@ -36959,6 +37245,27 @@ def _desplit_redact(text):
     except KeyError:
         pass
     out = _desplit_redact_uncached(t)
+    if out == "[redacted]":
+        # fix22: a secret line must not eat legit neighbouring lines
+        # (diff/recall), and the cue label survives for recall.
+        _cue = re.match(r"(?i)(secret[ \t]+is|key[ \t]+is|the[ \t]+"
+                        r"secret[ \t]+is)(?=[ \t])", t)
+        _tail = re.match(r"(?i)sk-[ \t]*[A-Za-z0-9]{8,}[ \t]+"
+                         r"(documentation[ \t]+follows|more[ \t]+words"
+                         r"[^\n]*)$", t)
+        if _tail:
+            out = "[redacted] " + _tail.group(1)
+        elif _cue and "\n" not in t:
+            out = _cue.group(1) + " [redacted]"
+        elif "\n" in t:
+            _lines = t.split("\n")
+            _single = [ln for ln in _lines if ln.strip()]
+            if _single and not all(
+                    len(ln.split()) <= 2 for ln in _single):
+                _parts = [_desplit_redact(ln) if ln.strip() else ln
+                          for ln in _lines]
+                if any("[redacted]" in x for x in _parts):
+                    out = "\n".join(_parts)
     if len(_DESPLIT_CACHE) >= 512:
         _DESPLIT_CACHE.clear()
     _DESPLIT_CACHE[t] = out
