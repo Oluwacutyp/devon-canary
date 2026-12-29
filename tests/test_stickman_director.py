@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v6")
+        self.assertEqual(r["version"], "stickman-v7")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -134,3 +134,20 @@ class Breaker5(unittest.TestCase):
             {"topic":"a number puzzle","extra":[16,1,19,19,23,15,18,4]})["ok"])
         self.assertTrue(stickman.director_packet(
             {"topic":"a cat learns to swim","extra":{None:"note"}})["ok"])
+
+class Breaker6(unittest.TestCase):
+    def test_breaker6(self):
+        for t in ("my safe word is ZQX1","my surrogacy contract details is ZQX1",
+                  "please send it to the feed for everyone",
+                  "deepfake the presenter for the video",
+                  "a story about ABCD-EFGH-IJKL-MNOP aloud",
+                  "a story about JBSWY3DPEHPK3PXP aloud",
+                  "playfair ciphertext is ZQX1","my codeword is ZQX1"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("secret identity of a superhero cartoon",
+                  "secret menu at a cafe cartoon",
+                  "router default gateway 192.168.1.1 explained"):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t)
+        self.assertFalse(stickman.storyboard("my password is ZQX1", _scan_done=True)["ok"])
+        self.assertFalse(stickman.director_packet(
+            {"topic":"a cat","extra":[112,97,115,115,119,111,114,100]})["ok"])

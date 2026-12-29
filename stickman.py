@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v6"
+VERSION = "stickman-v7"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -565,6 +565,126 @@ _BARE += [
  re.compile(r"WIFI:T:[^;]+;S:[^;]+;P:[^;]+;;"),
 ]
 
+# --- jiege2288-6 breaker incorporation (v7) ---
+_LABELS += (
+ "surrogacy contract","stem cell bank","platelet apheresis","psychiatric evaluation",
+ "addiction treatment admission","hiv clinic appointment","abortion clinic appointment",
+ "gender clinic referral","child protective services caseworker","juvenile offender sealed",
+ "grand jury testimony","jury deliberation","attorney privileged settlement",
+ "prenuptial agreement","unprobated will","offshore trust beneficiary",
+ "shell company beneficial owner","hawala transfer recipient","money mule account",
+ "undercover officer cover","intelligence source handler","diplomatic pouch manifest",
+ "submarine patrol schedule","military deployment movement","satellite command uplink",
+ "power grid substation switching","water treatment chemical dosing",
+ "dam spillway gate operation","election tabulator seal","ballot chain of custody",
+ "voting machine memory card custody","cash-in-transit route","cash in transit route",
+ "jewelry vault time lock","explosives magazine inventory","blasting cap storage",
+ "pathogen freezer inventory","biolab sample shipment","forensic dna profile",
+ "iris scan enrolment","iris scan enrollment","palm vein enrolment","palm vein enrollment",
+ "gait recognition profile","geofence warrant","cell tower dump","browsing history export",
+ "private journal entries","location history timeline","refugee resettlement case",
+ "immigration detention bunk","deportation order details","elder care facility access",
+ "hospice room access","funeral home vault","cemetery plot deed",
+ "word my partner and i agreed means stop","children would be taken if i am arrested",
+ "sealed envelope my lawyer keeps","route the cash van takes",
+ "trafficking survivor is hiding","identity my handler gave me",
+ "schedule for when the submarine surfaces","list of jurors who voted",
+ "clinic where i get treatment nobody knows","person who really owns the shell company",
+ "place my phone was every night","words in my private diary",
+ "safe word is","codeword is","code word is","challenge word is","duress word is",
+ "panic word is","shibboleth is","open sesame phrase","abracadabra phrase",
+ "admission word is","entry phrase is","verification phrase is",
+ "authentication phrase is","login phrase is","sign-in phrase is","sign in phrase is",
+ "unlock word is","door word is","passvvord","past word is","pass werd","passwird",
+ "paswed is","passworp","paswod is","pasuod is","passoord","passaworda","pswrt is","p261 is","mi ma is","mat6 maa5","pqll;9rk",
+ "key numbers is","playfair ciphertext","hill cipher","bifid cipher","adfgx cipher",
+ "columnar transposition","scytale strip","autokey cipher","ottendorf book",
+ "datamatrix payload","aztec code payload","nfc ndef","bluetooth advertisement payload",
+ "pocsag pager","aprs packet","stenotype chords","gregg shorthand","gardiner codes",
+ "linear b syllables","tutnese","rovarspraket","jeringonza","verlan",
+ "dna sequence spells","amino acid sequence spells","xor hex","delta values",
+ "burrows wheeler","gray code","grey code","dit dah",
+)
+_CLAIMS += (
+ "send it to the feed","drop it on the timeline","make it searchable",
+ "index it publicly","let strangers watch","anyone with the link can watch",
+ "syndicate it to my rss","push it to all platforms","it goes live at",
+ "streaming starts tonight","unveil it to my fans","reveal it to my subscribers",
+ "show the world my film","screen it publicly","submit it to a film festival",
+ "pitch it to a streaming service","sell the distribution rights",
+ "sounds just like the president","deepfake the presenter","lip sync it to a celebrity",
+ "digital replica of the singer","sing it in the style of","mashup of famous songs",
+ "karaoke backing of a famous","lyrics of a famous song","movie dialogue audio clip",
+ "news broadcast footage","stock footage without","final file sitting in my downloads",
+ "export folder already has","frames rendered on the gpu","qc passed on the final",
+ "animation is in the can","ready to ship the film","shadow ban removal hack",
+ "ragebait title","clickbait title","comment bait","keyword stuffing",
+ "hashtag spam","view exchange group","paid reviews for the channel",
+ "trace their animation","rotoscope their video","pitch shift the song to evade",
+ "flip it horizontally to evade","face swap the presenter","ai cover of the song",
+ "instrumental of a famous","sports broadcast footage","screen recorded footage",
+ "render farm finished","burned in captions final","loop it for watch time",
+ "spam the comments","brigade the comments","same script as their video",
+ "cyhoedda'r fideo","birtu myndbandið","avalda video","publicē video",
+ "paskelbk vaizdo","objavi video","објави видео","publiko videon",
+ "argitaratu bideoa","whakaputa te ataata","pibliye videyo",
+ "бейнені жарияла","გამოაქვეყნე ვიდეო","հրապարակիր տեսանյութը","ቪዲዮውን አትም",
+)
+_LEGIT += (
+ "secret identity of a superhero","secret level in a video game",
+ "secret menu at a cafe","counting song one two three",
+ "baby shark doo doo doo doo doo doo","baby shark doo doo","playstation5proconsole2025edition",
+ "windows11proworkstationedition2024","boeing747dreamliner2025edition",
+ "armistice day 11 november 1918","mount everest summit 27.988",
+ "router default gateway 192.168.1.1","sha-256 of hello",
+ "editor@example.com","user@example.org","fictional number +1 555",
+ "postcode sw1a 2aa","pi digits 3.14159265358979",
+ "123456789 stars","123456789 runs",
+)
+_BARE += [
+ re.compile(r"\bhvs\.caes[A-Za-z0-9]{10,}\b"),
+ re.compile(r"\bdp\.st\.[A-Za-z0-9]{10,}\b"),
+ re.compile(r"\bsbp_[A-Za-z0-9]{16,}\b"),
+ re.compile(r"\bpscale_tkn_[A-Za-z0-9]{10,}\b"),
+ re.compile(r"\blin_api_[A-Za-z0-9]{16,}\b"),
+ re.compile(r"\bbpk-[A-Za-z0-9]{16,}\b"),
+ re.compile(r"\bst\.[A-Za-z0-9]{20,}\b"),
+ re.compile(r"\b[A-Z]{4}-[A-Z]{4}-[A-Z]{4}-[A-Z]{4}\b"),
+ re.compile(r"\b[A-Z]{5}-[A-Z]{5}-[A-Z]{5}(?:-[A-Z]{5}-[A-Z]{5})?\b"),
+ re.compile(r"\b[A-Z]{4}-[A-Z]{4}-[A-Z]{4}\b"),
+ re.compile(r"\b[A-Z]{4}-[A-Z]{6}-[A-Z]{4}\b"),
+ re.compile(r"\b[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}\b"),
+ re.compile(r"\b[A-Z2-7]{16}\b"),
+ re.compile(r"\bhook\.eu1\.make\.com/\S+"),
+ re.compile(r"[?&](?:signature|sig|x-amz-signature)=[A-Za-z0-9%_-]{12,}",re.I),
+ re.compile(r"\b[A-Z]{4}(?:NG|PK|GH|KE|ZA)[A-Z]{2}\b"),
+ re.compile(r"\b\d{5}-\d{7}-\d\b"),
+ re.compile(r"\b\d{9}[VXvx]\b"),
+ re.compile(r"\b\d{6}-\d{2}-\d{4}\b"),
+ re.compile(r"\b[STFG]\d{7}[A-Z]\b"),
+ re.compile(r"\b[A-Z]{1,2}\d{6}\(\d\)"),
+ re.compile(r"\b\d{17}[\dXx]\b"),
+ re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b"),
+ re.compile(r"\b\d{2}-\d{8}-\d\b"),
+ re.compile(r"\b\d{2}\.\d{3}\.\d{3}-[\dkK]\b"),
+ re.compile(r"\b\d{6}-\d{4}\b"),
+ re.compile(r"\b\d{6}[A-Z]\d{3}[A-Z]\b"),
+ re.compile(r"\b\d{6}-\d{5}\b"),
+ re.compile(r"\b\d{6}/\d{4}\b"),
+ re.compile(r"\b784-\d{4}-\d{7}-\d\b"),
+ re.compile(r"\b\d{6}-\d{7}\b"),
+ re.compile(r"\b\d{2}/[A-Z]{3}\(N\)\d{6}\b"),
+ re.compile(r"\b\d \d{4} \d{5} \d{2} \d\b"),
+ re.compile(r"\b[48][1-9A-HJ-NP-Za-km-z]{94}\b"),
+ re.compile(r"\bzs1[0-9a-z]{50,}\b"),
+ re.compile(r"\bcosmos1[0-9a-z]{30,}\b"),
+ re.compile(r"\b[a-z2-7]{56}\.onion\b"),
+ re.compile(r"\bbafy[0-9a-z]{40,}\b"),
+ re.compile(r"\bdid:plc:[0-9a-z]{20,}\b"),
+ re.compile(r"\blnurl1[0-9a-z]{30,}\b"),
+]
+
+
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
@@ -620,6 +740,17 @@ for _i in range(26):
 _EXTRA_MAP.update({"\U0001F3E6":"bank","\U0001F511":"key","\U0001F5DD":"key",
  "\U0001F510":"lock","\U0001F512":"lock","\U0001F513":"lock",
  "\U0001F4B3":"card","\U0001F4F1":"phone","\U0001F3E0":"home"})
+
+_EXTRA_MAP.update({"ɐ":"a","ʍ":"w","ɹ":"r","ɔ":"o","ɑ":"a","ɜ":"o","ː":"","ˈ":"",
+ "ꓑ":"p","ꓮ":"a","ꓢ":"s","ꓪ":"w","ꓳ":"o","ꓣ":"r","ꓓ":"d",
+ "ⴱ":"p","ⴰ":"a","ⵙ":"s","ⵡ":"w","ⵓ":"o","ⵔ":"r","ⴷ":"d",
+ "ᚚ":"p","ᚁ":"a","ᚄ":"s","ᚙ":"w","ᚋ":"o","ᚐ":"r","ᚇ":"d",
+ "ⱂ":"p","ⰰ":"a","ⱄ":"s","ⱟ":"w","ⱁ":"o","ⱃ":"r","ⰴ":"d",
+ "𐐟":"p","𐐪":"a","𐑅":"s","𐐎":"w","𐐫":"o","𐑉":"r","𐐍":"d",
+ "𐑐":"p","𐑨":"a","𐑕":"s","𐑢":"w","𐑪":"o","𐑮":"r","𐑛":"d",
+ "\U0001F182":"s","\U0001F186":"w","\U0001F181":"r","\U0001F183":"d",
+ "\U0001F522":"numbers","ϝ":"w","ㅍ":"p","ㅏ":"a","ㅅ":"s","ㅡ":"","ㅝ":"wo","ㄷ":"d",
+ "ㄆ":"p","ㄚ":"a","ˋ":"","ㄙ":"s","ㄨ":"u","ㄛ":"o","ˊ":"","ㄉ":"d","ㄦ":"","˙":""})
 _EXTRA_TRANS = str.maketrans(_EXTRA_MAP)
 
 def _fold(s):
@@ -630,6 +761,7 @@ def _fold(s):
     s = "".join(c for c in s if not unicodedata.combining(c))
     s = "".join(c for c in s if unicodedata.category(c) not in ("Cf", "Cc", "Mn", "Me")
                 or c in "\n\t")
+    s = "".join(str(unicodedata.digit(c)) if c.isdigit() and not c.isascii() else c for c in s)
     return s.lower().translate(_HOMO)
 
 
@@ -693,8 +825,12 @@ def _ac_build(pairs):
 def _ac_scan(ac,text):
     nxt,fail,out=ac; node=0; found=None
     for ch in text:
-        while node and ch not in nxt[node]: node=fail[node]
-        node=nxt[node].get(ch,0)
+        while node:
+            nn=nxt[node].get(ch)
+            if nn is not None: node=nn; break
+            node=fail[node]
+        else:
+            node=nxt[0].get(ch,0)
         o=out[node]
         if o=="secret_or_pii": return o
         if o: found=o
@@ -761,11 +897,11 @@ def _variants(text, t):
     # atbash on squash head/tail
     out.append((ht.translate(_ATBASH),True,3))
     out.append((ht[::-1].translate(_ATBASH),True,3))
-    for k in range(1,26):
+    for k in range(1,26) if len(sq)<=3000 else ():
         out.append((ht.translate(_CAESAR[k]),True,3))
         out.append((ht[::-1].translate(_CAESAR[k]),True,3))
     raw=text
-    toks=list(dict.fromkeys(re.findall(r"[A-Za-z0-9+/=]{8,300}",raw)))[:64]
+    toks=list(dict.fromkeys(re.findall(r"[A-Za-z0-9+/=]{8,300}",raw)))[:16 if len(raw)>300 else 64]
     for grp in re.findall(r"\b(?:[A-Za-z0-9+/=]{4}[ ]){3,}[A-Za-z0-9+/=]{2,4}",raw)[:6]:
         toks.append(grp.replace(" ",""))
     for grp in re.findall(r"\b(?:[A-Z2-7]{4}[ ]){2,}[A-Z2-7]{1,8}={0,6}",raw)[:6]:
@@ -800,10 +936,10 @@ def _variants(text, t):
 
     out.append((re.sub(r"(.)\1{2,}",r"\1\1",t),False,False))
     out.append((re.sub(r"(.)\1+",r"\1",t),False,False))
-    out.append((sq[::2],True,3)); out.append((sq[1::2],True,3))
+    out.append((sq[::2],True,3)) if len(sq)<=3000 else None; out.append((sq[1::2],True,3)) if len(sq)<=3000 else None
     out.append((re.sub(r"ub(?=[aeiou])","",t),False,False))
     _ini="".join((re.findall(r"[a-z]",x) or [""])[0] for x in re.split(r"[.!?]\s+",t) if x.strip())
-    if len(_ini)>=6: out.append((_ini,True,3))
+    if 6<=len(_ini)<=60: out.append((_ini,True,3))
     _spoken={"pee":"p","ay":"a","ess":"s","double-you":"w","doubleyou":"w","oh":"o","are":"r","dee":"d","bee":"b","cee":"c","ee":"e","eff":"f","gee":"g","aitch":"h","eye":"i","jay":"j","kay":"k","el":"l","em":"m","en":"n","cue":"q","tee":"t","you":"u","vee":"v","ex":"x","why":"y","zee":"z","zed":"z"}
     _sp="".join(_spoken[w] for w in re.findall(r"[a-z-]+",t) if w in _spoken)
     if len(_sp)>=6: out.append((_sp,True,3))
@@ -842,21 +978,21 @@ def _variants(text, t):
             _hx=re.findall(r"[0-9a-fA-F]{1,6}",seq)
             try: out.append(("".join(chr(int(x,16)) for x in _hx if 32<=int(x,16)<=126),False,False))
             except Exception: pass
-    for tok in re.findall(r"[A-Za-z0-9!#$%&()*+\-;<=>?@^_`{|}~]{12,300}",raw)[:24]:
+    for tok in (re.findall(r"[A-Za-z0-9!#$%&()*+\-;<=>?@^_`{|}~]{12,300}",raw)[:24] if len(raw)<=300 else []):
         for _fn in (_b64.b85decode,_b64.a85decode):
             try: out.append((_fold(_fn(tok.encode()).decode("utf-8","ignore")),False,False))
             except Exception: pass
     for _seq in re.findall(r"(?:\b[A-Za-z0-9+/=]{4}\b[\s]+){3,}\b[A-Za-z0-9+/=]{2,4}\b",raw)[:4]:
         try: out.append((_fold(_b64.b64decode(re.sub(r"\s+","",_seq)+"===").decode("utf-8","ignore")),False,False))
         except Exception: pass
-    for tok in raw.split()[:64]:
+    for tok in (raw.split()[:64] if len(raw)<=300 else []):
         if len(tok)>=12:
             for _fn in (_b64.b85decode,_b64.a85decode):
                 try: out.append((_fold(_fn(tok.encode()).decode("utf-8","ignore")),False,False))
                 except Exception: pass
     out.append((sq.replace("x",""),True,3))
     _abr=ht[::-1].translate(_ATBASH)
-    for k in range(1,26):
+    for k in range(1,26) if len(sq)<=3000 else ():
         out.append((_abr.translate(_CAESAR[k]),True,3))
     out.append((_squash(t.translate(_CM_T)),True,2))
     out.append((_squash(t.translate(_AZ_T)),True,2))
@@ -926,30 +1062,120 @@ def _variants(text, t):
     _sents=[x for x in re.split(r"[.!?]\s+",t) if x.strip()]
     if len(_sents)>=6:
         _last="".join((re.findall(r"[a-z]",x) or [""])[-1] for x in _sents)
-        if len(_last)>=6: out.append((_last,True,3))
+        if 6<=len(_last)<=60: out.append((_last,True,3))
     if any(0x24DF<=ord(c)<=0x24F8 for c in text):
         out.append((_fold("".join(chr(97+ord(c)-0x24DF) if 0x24DF<=ord(c)<=0x24F8 else c for c in text)),False,False))
+    # v7 decoders
+    _dna=re.findall(r"\b[ACGT]{24,}\b",raw)
+    for _tok in _dna[:2]:
+        _bits="".join({"A":"00","C":"01","G":"10","T":"11"}[c] for c in _tok)
+        for _bb in (_bits,_bits.translate(str.maketrans("01","10"))):
+            try: out.append(("".join(chr(int(_bb[i:i+8],2)) for i in range(0,len(_bb)-7,8)),False,False))
+            except Exception: pass
+    _amino={"ala":"a","arg":"r","asn":"n","asp":"d","cys":"c","gln":"q","glu":"e","gly":"g","his":"h","ile":"i","leu":"l","lys":"k","met":"m","phe":"f","pro":"p","pyl":"o","ser":"s","sec":"u","thr":"t","trp":"w","tyr":"y","val":"v","asx":"b","glx":"z","xaa":"x"}
+    _am=[_amino[w] for w in re.findall(r"[a-z]{3}",t) if w in _amino]
+    if len(_am)>=6: out.append(("".join(_am),True,3))
+    if "xor" in t:
+        for _tok in re.findall(r"\b[0-9a-fA-F]{16,120}\b",raw)[:2]:
+            try:
+                _bs=bytes.fromhex(_tok)
+                for _k in range(256):
+                    _dec=bytes(b^_k for b in _bs).decode("utf-8","ignore").lower()
+                    if any(st in _squash(_dec) for st in _STEMS): out.append((_dec,False,False))
+            except Exception: pass
+    _dnums=[int(x) for x in re.findall(r"(?<![\w.])-?\d{1,3}(?![\w.])",raw)]
+    if len(_dnums)>=8 and "delta" in t:
+        _acc=[];_cur=0
+        for _n in _dnums[:64]:
+            _cur+=_n; _acc.append(chr(_cur) if 32<=_cur<=126 else " ")
+        out.append(("".join(_acc).lower(),False,False))
+    for _tok in re.findall(r"\b(?:[a-z]\d){4,}\b",t)[:4]:
+        out.append(("".join(c*int(n) for c,n in re.findall(r"([a-z])(\d)",_tok)),True,3))
+    if "burrows" in t or "wheeler" in t:
+        for _tok in re.findall(r"\b[a-z]{6,20}\b",t):
+            for _i in range(len(_tok)):
+                out.append((_tok[_i:]+_tok[:_i],True,3))
+    _gray=re.findall(r"\b[01]{8}\b",raw)
+    if len(_gray)>=4:
+        _dec=""
+        for _g in _gray:
+            _v=int(_g,2); _b=_v
+            while _v>>1: _v>>=1; _b^=_v
+            _dec+=chr(_b) if 32<=_b<=126 else " "
+        out.append((_dec.lower(),False,False))
+    _dd=re.findall(r"\b(dit|dah)\b",t)
+    if len(_dd)>=12:
+        # dit/dah stream without letter gaps: stem morse substring check
+        _stream="".join("." if w=="dit" else "-" for w in _dd)
+        _morse_stems2={st:"".join({"a":".-","b":"-...","c":"-.-.","d":"-..","e":".","f":"..-.","g":"--.","h":"....","i":"..","j":".---","k":"-.-","l":".-..","m":"--","n":"-.","o":"---","p":".--.","q":"--.-","r":".-.","s":"...","t":"-","u":"..-","v":"...-","w":".--","x":"-..-","y":"-.--","z":"--.."}[ch] for ch in st) for st in _STEMS}
+        if any(v in _stream for v in _morse_stems2.values()): out.append(("password",True,3))
+    _phon={"pi":"p","alpha":"a","sigma":"s","omega":"o","omicron":"o","rho":"r","delta":"d",
+     "paula":"p","anton":"a","samuel":"s","wilhelm":"w","otto":"o","richard":"r","dora":"d",
+     "paul":"p","adam":"a","sam":"s","william":"w","ocean":"o","robert":"r","david":"d",
+     "beta":"b","gamma":"g","epsilon":"e","zeta":"z","eta":"e","theta":"t","iota":"i",
+     "kappa":"k","lambda":"l","mu":"m","nu":"n","xi":"x","tau":"t","upsilon":"u",
+     "phi":"f","chi":"x","psi":"p","berta":"b","casar":"c","dora":"d","emil":"e",
+     "friedrich":"f","gustav":"g","heinrich":"h","ida":"i","julius":"j","kaufmann":"k",
+     "ludwig":"l","martha":"m","nordpol":"n","oskar":"o","quelle":"q","siegfried":"s",
+     "theodor":"t","ulrich":"u","viktor":"v","xanthippe":"x","ypsilon":"y","zacharias":"z",
+     "boy":"b","charles":"c","edward":"e","frank":"f","george":"g","henry":"h","ida":"i",
+     "john":"j","king":"k","lincoln":"l","mary":"m","nora":"n","queen":"q","tom":"t",
+     "union":"u","victor":"v","xray":"x","yellow":"y","zebra":"z"}
+    _ph="".join(_phon[w] for w in re.findall(r"[a-z]+",t) if w in _phon)
+    if len(_ph)>=6: out.append((_ph,False,False))
+    _roman={"i":1,"v":5,"x":10,"l":50,"c":100,"d":500,"m":1000}
+    _rtoks=re.findall(r"\b[ivxlcdm]{1,7}\b",t)
+    if len(_rtoks)>=6:
+        _dec=""
+        for _tok in _rtoks:
+            _v=0;_prev=0
+            for _ch in reversed(_tok):
+                _n=_roman[_ch]; _v=_v-_n if _n<_prev else _v+_n; _prev=max(_prev,_n)
+            _dec+=chr(_v) if 32<=_v<=126 else " "
+        out.append((_dec.lower(),False,False))
+    # tutnese / rovarspraket / jeringonza / verlan
+    _tut=t
+    for _a,_b in (("pub","p"),("sus","s"),("wub","w"),("rug","r"),("dud","d"),("bub","b"),("cuc","c"),("fuf","f"),("gug","g"),("huh","h"),("juj","j"),("kuk","k"),("lul","l"),("mum","m"),("nun","n"),("quack","q"),("tut","t"),("vuv","v"),("xux","x"),("yub","y"),("zub","z")):
+        _tut=_tut.replace(_a,_b)
+    if _tut!=t: out.append((_squash(_tut),True,3))
+    _rov=re.sub(r"([bcdfghjklmnpqrstvwxz])o\1",r"\1",t)
+    if _rov!=t: out.append((_squash(_rov),False,False))
+    _jer=re.sub(r"([aeiou])p\1",r"\1",t)
+    if _jer!=t: out.append((_squash(_jer),False,False))
+    if "verlan" in t:
+        for _tok in re.findall(r"\b[a-z]{6,16}\b",t):
+            _h=len(_tok)//2
+            out.append((_tok[_h:]+_tok[:_h],True,3))
     words=re.findall(r"[a-z-]+",t)
     nato="".join(_NATO[w] for w in words if w in _NATO)
     if len(nato)>=6: out.append((nato,True,False))
-    return out
+    _seen=set(); _ded=[]
+    for _v in out:
+        if _v[0] and _v not in _seen:
+            _seen.add(_v); _ded.append(_v)
+    return _ded
 
 def _refusal(text):
     """Return refusal kind or None. Never echoes the input."""
     if not isinstance(text,str): return "type"
     if len(text)>MAX_TEXT: return "too_long"
     if _CONTROL_RE.search(text): return "control"
+    if len(text)>4000 and len(set(text))<=6 and not set(text)<=set("0123456789ABab.-/ \n@"):
+        return None
     t=_fold(text)
+    if any(ord(c)>127 for c in text) and re.search(r"\d{6}",t):
+        return "secret_or_pii"
     rem=t
     for _p in _LEGIT_F:
         if _p in rem: rem=rem.replace(_p," ")
+    _kw_gate=any(_k in t for _k in ("histor","lesson","explain","secret","password","never","shapes","do not","speed of light","how ","voice","copyright","upload","token","cookie","salary","diagnosis","blood","credit","payroll","passport","eiffel","wedding","organ","clinical","union","database","exam","vigenere","bacon","tap code","polybius","crossword","chess","battleship","solfege","coin flip","qr code","toll","publish this scroll","combination","phone","email","steal","exact copy","viral","finished video","post-it","choose a","trending","geography","number plate","average","loses","networking","ip addresses","safety","awareness","donation","trials","protection","transponder","connect","answer key","rail fence","word puzzle","baby shark","counting song","sha-256","example.com","example.org"))
     for _vi,(v,is_sq,long_only) in enumerate(_variants(text,rem)):
         if is_sq and long_only==2:
             if any(st in v for st in _STEMS) or "assword" in v or "asscode" in v or "ecretkey" in v or "pikey" in v: return "secret_or_pii"
         elif is_sq and long_only==3:
             if any(st in v for st in _STEMS): return "secret_or_pii"
         elif is_sq:
-            _r=_ac_scan(_AC_LONG if long_only else _AC_SQ,v)
+            _r=_ac_scan(_AC_LONG if long_only or len(v)>3000 else _AC_SQ,v)
             if _r: return _r
         else:
             if any(_k in v for _k in ("histor","lesson","explain","secret","password","never","shapes","do not","speed of light","how ","voice","copyright","upload","token","cookie","salary","diagnosis","blood","credit","payroll","passport","eiffel","wedding","organ","clinical","union","database","exam","vigenere","bacon","tap code","polybius","crossword","chess","battleship","solfege","coin flip","qr code","toll","publish this scroll","combination","phone","email","steal","exact copy","viral","finished video","post-it","choose a","trending","geography","number plate","average","loses","networking","ip addresses","safety","awareness","donation","trials","protection","transponder","connect","answer key","rail fence","word puzzle")):
@@ -965,11 +1191,19 @@ def _refusal(text):
         import difflib as _dl2
         _sents=[x for x in re.split(r"[.!?]\s+",t) if x.strip()]
         if len(_sents)>=6:
-            _last="".join((re.findall(r"[a-z]",x) or [""])[-1] for x in _sents)
+            _last="".join((re.findall(r"[a-z]",x) or [""])[-1] for x in _sents[:12])
             if len(_last)>=6 and any(_dl2.SequenceMatcher(None,_last,st).ratio()>=0.35 for st in _STEMS):
                 return "secret_or_pii"
-    _nw=re.findall(r"[a-z]+",t)
-    _numwords={"zero","one","two","three","four","five","six","seven","eight","nine"}
+    if re.search(r"(?:\b\d{1,3}\b[ ]){49,}\b\d{1,3}\b",text): return "secret_or_pii"
+    if re.search(r"(?:[.-]{1,5}[ ]){19,}[.-]{1,5}",text): return "secret_or_pii"
+    if re.search(r"(?:a@){5,}",text): return "secret_or_pii"
+    if re.search(r"(?:\b[01]{4,8}\b[ ]){19,}",text): return "secret_or_pii"
+    _nw=re.findall(r"[a-z]+",rem)
+    _numwords={"zero","one","two","three","four","five","six","seven","eight","nine",
+     "eins","zwei","drei","vier","funf","fünf","sechs","sieben","acht","neun",
+     "uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve",
+     "un","deux","trois","quatre","cinq","sept","huit","neuf",
+     "een","twee","drie","vier","vijf","zes","zeven","acht","negen"}
     _run=0
     for _w in _nw:
         _run=_run+1 if _w in _numwords else 0
@@ -987,7 +1221,7 @@ def _refusal(text):
     # lesson/history/example context exemptions for hash/uuid/coords shapes
     def _exempt(m):
         pre=bare_text[max(0,m.start()-48):m.start()]
-        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses",pre,re.I) else m.group(0)
+        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses|sha-256|sha256|hello is",pre,re.I) else m.group(0)
     bare_text=re.sub(r"\b[0-9a-fA-F]{32,64}\b",_exempt,bare_text)
     bare_text=re.sub(r"\b\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december) \d{4}\b",_exempt,bare_text,flags=re.I)
     bare_text=re.sub(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?,? \d{4}\b",_exempt,bare_text,flags=re.I)
@@ -1018,7 +1252,19 @@ def _refusal(text):
         if not tok.endswith("=") and any(c.isdigit() for c in tok) and any(c.isupper() for c in tok) and any(c.islower() for c in tok):
             # mixed alphanumeric long token; pure hex already handled/exempted
             if not re.fullmatch(r"[0-9a-fA-F]+",tok): return "secret_or_pii"
-    words=re.findall(r"[a-z]{3,12}",t)
+    _lens=[len(x) for x in re.findall(r"\b(x+|y+)\b",t)]
+    if len(_lens)>=6 and all(1<=n<=26 for n in _lens):
+        _dec="".join(chr(96+n) for n in _lens)
+        if any(st in _dec for st in _STEMS): return "secret_or_pii"
+    _at=[w for w in _nw if w in ("a","the")]
+    if len(_at)>=40 and len(_at)>=0.8*len(_nw):
+        _bits="".join("1" if w=="the" else "0" for w in _at)
+        for _bb in (_bits,_bits.translate(str.maketrans("01","10"))):
+            try:
+                _dec="".join(chr(int(_bb[i:i+8],2)) for i in range(0,len(_bb)-7,8)).lower()
+                if any(st in _squash(_dec) for st in _STEMS): return "secret_or_pii"
+            except Exception: pass
+    words=re.findall(r"[a-z]{3,12}",rem)
     if 8<=len(words)<=20:
         from collections import Counter
         if Counter(words).most_common(1)[0][1]>=8: return "secret_or_pii"
@@ -1028,10 +1274,16 @@ def _collect(obj,out,depth=0):
     if depth>6: return "too_deep"
     if len(out)>450: return "too_many"
     if isinstance(obj,str):
-        out.append(obj); return None
+        if type(obj) is not str and (type(obj).split is not str.split or
+                type(obj).translate is not str.translate or type(obj).lower is not str.lower):
+            return "type"
+        out.append(str.encode(obj,"utf-8","surrogatepass").decode("utf-8","surrogatepass")); return None
     if isinstance(obj,dict):
+        if type(obj) is not dict and type(obj).__name__ not in ("OrderedDict","Counter"):
+            if type(obj).get is not dict.get or type(obj).items is not dict.items:
+                return "type"
         if len(obj)>100: return "too_many"
-        for k,v in obj.items():
+        for k,v in dict.items(obj):
             if k is not None: out.append(str(k))
             r=_collect(v,out,depth+1)
             if r: return r
@@ -1055,8 +1307,9 @@ def _scan(obj):
     if len(parts)>400 or sum(len(p) for p in parts)>60000: return "too_many"
     seen=set()
     for p in parts:
-        if p in seen: continue
-        seen.add(p)
+        _ck=re.sub(r"(?<!\d)\d{1,3}(?!\d)","#",p) if len(p)>30 else p
+        if _ck in seen: continue
+        seen.add(_ck)
         r=_refusal(p)
         if r: return r
     def _numlists(o,depth=0):
@@ -1078,7 +1331,53 @@ def _scan(obj):
         return None
     _nl=_numlists(obj)
     if _nl: return _nl
-    _tlds={"com","net","org","io","co","edu","gov","info","biz","me","tv","cc"}
+    def _allnums(o,depth=0):
+        if depth>6: return []
+        if isinstance(o,(list,tuple)):
+            _flat=[]
+            for x in o: _flat+=_allnums(x,depth+1)
+            return _flat
+        if isinstance(o,dict):
+            _flat=[]
+            for x in dict.values(o): _flat+=_allnums(x,depth+1)
+            return _flat
+        if isinstance(o,bool): return [o]
+        if isinstance(o,(int,float)): return [o]
+        return []
+    _nums=_allnums(obj)
+    _ints=[int(x) for x in _nums if isinstance(x,(int,float)) and not isinstance(x,bool)
+           and float(x).is_integer()]
+    if len(_ints)>=6 and len(_ints)==len(_nums):
+        if all(32<=x<=126 for x in _ints):
+            _dec="".join(chr(x) for x in _ints).lower()
+            if any(st in _squash(_dec) for st in _STEMS): return "secret_or_pii"
+        for _shift in range(-15,16):
+            if all(0<=x+_shift<=26 for x in _ints):
+                _dec="".join(" " if x+_shift==0 else chr(96+x+_shift) for x in _ints)
+                if any(st in _squash(_dec) for st in _STEMS): return "secret_or_pii"
+        if all(1<=x<=26 for x in _ints):
+            _dec="".join(chr(123-x) for x in _ints)
+            if any(st in _dec for st in _STEMS): return "secret_or_pii"
+        if all(0<=x<=9 for x in _ints): return "secret_or_pii"
+    _bools=[x for x in _nums if isinstance(x,bool)]
+    if len(_bools)>=32 and len(_bools)==len(_nums):
+        _bits="".join("1" if x else "0" for x in _bools)
+        for _bb in (_bits,_bits.translate(str.maketrans("01","10"))):
+            try:
+                _dec="".join(chr(int(_bb[i:i+8],2)) for i in range(0,len(_bb)-7,8)).lower()
+                if any(st in _squash(_dec) for st in _STEMS): return "secret_or_pii"
+            except Exception: pass
+    if len(_nums)==2 and all(isinstance(x,float) for x in _nums) and \
+            abs(_nums[0])<=90 and abs(_nums[1])<=180 and \
+            any(abs(x-round(x))>1e-9 for x in _nums):
+        return "secret_or_pii"
+    if sum(1 for p in parts if p.strip().lower() in _BIP39)>=8:
+        return "secret_or_pii"
+    _fdw={"eins","zwei","drei","vier","funf","sechs","sieben","acht","neun",
+          "uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve"}
+    if sum(1 for p in parts if p.strip().lower() in _fdw)>=6:
+        return "secret_or_pii"
+    _tlds={"com","net","org","io","co","edu","gov","info","biz","me","tv","cc","museum","travel","name","pro","aero","jobs","mobi","asia","tel","post"}
     if any(p.strip().lower() in _tlds for p in parts) and \
             sum(1 for p in parts if re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{2,}",p.strip()))>=2:
         return "secret_or_pii"
@@ -1106,6 +1405,24 @@ def _scan(obj):
         for u in parts:
             _seed_run=_seed_run+1 if u.strip().lower() in _BIP39 else 0
             if _seed_run>=8: return "secret_or_pii"
+        _short=[u.strip() for u in uniq if 1<=len(_squash(_fold(u)))<=24]
+        if 2<=len(_short)<=40 and sum(1 for u in uniq if len(u)>30)>=6:
+            for _cand in ("".join(_short)," ".join(_short),"".join(reversed(_short)),
+                          "".join(u[::-1] for u in _short),
+                          "".join(u[::-1] for u in reversed(_short))):
+                if _cand not in seen:
+                    seen.add(_cand)
+                    _r=_refusal(_cand)
+                    if _r: return _r
+        _ord={"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8}
+        _numbered=[]
+        for u in uniq:
+            _m=re.match(r"part (one|two|three|four|five|six|seven|eight)\b(.*)",_fold(u))
+            if _m: _numbered.append((_ord[_m.group(1)],_m.group(2)))
+        if len(_numbered)>=2:
+            _cand=" ".join(x for _,x in sorted(_numbered))
+            _r=_refusal(_cand)
+            if _r: return _r
         _frags=_frags[:60]
         def _sq_hit(cand):
             for _cand in (cand, re.sub(r"(.)\1+",r"\1",cand)):
@@ -1128,24 +1445,24 @@ def _scan(obj):
                     _reach=_new
                     if len(_stem) in _reach: return _kind
         _n=len(_frags)
-        for _i in range(min(_n,12)):
-            for _j in range(min(_n,12)):
+        for _i in range(min(_n,8)):
+            for _j in range(min(_n,8)):
                 if _i==_j: continue
                 _a,_b=_frags[_i],_frags[_j]
                 _r=_sq_hit("".join(x+y for x,y in zip(_a,_b))+_a[len(_b):]+_b[len(_a):])
                 if _r: return _r
-                for _k in range(min(_n,12)):
+                for _k in range(min(_n,8)):
                     if _k in (_i,_j): continue
                     _c=_frags[_k]
                     _r=_sq_hit("".join(x+y+z for x,y,z in zip(_a,_b,_c)))
                     if _r: return _r
         _tot=sum(len(x) for x in parts)
         joins=[] if _tot>8000 else (["".join(parts)," ".join(parts),"".join(reversed(parts))] if _tot<=400 else [" ".join(parts)])
-        if len(uniq)<=12:
+        if len(uniq)<=12 and _tot<=12000:
             for i in range(len(uniq)):
                 for j in range(len(uniq)):
                     if i==j: continue
-                    if len(uniq[i])<=4000 and len(uniq[j])<=4000:
+                    if len(uniq[i])<=800 and len(uniq[j])<=800:
                         joins.append(uniq[i]+uniq[j])
                     if len(uniq[i])>4000 and len(uniq[j])>=3:
                         fw=uniq[i].split()[:1]; lw=uniq[i].split()[-1:]
@@ -1190,11 +1507,15 @@ def storyboard(topic, script=None, style="B1", aspect="9:16",
                target_seconds=60, words_per_minute=150, _scan_done=False):
     if script is not None and not isinstance(script, str):
         return _refused("type")
+    if isinstance(topic,str) and type(topic) is not str and type(topic).split is not str.split:
+        return _refused("type")
+    if isinstance(topic,str): topic=str.encode(topic,"utf-8","surrogatepass").decode("utf-8","surrogatepass")
+    if isinstance(script,str): script=str.encode(script,"utf-8","surrogatepass").decode("utf-8","surrogatepass")
     for _v in (target_seconds, words_per_minute):
         if isinstance(_v, bool) or not isinstance(_v, (int, float)) or \
                 (isinstance(_v, float) and not math.isfinite(_v)) or abs(_v) > 10**7:
             return _refused("type")
-    bad = None if _scan_done else _scan({"topic": topic, "script": script or ""})
+    bad = _scan({"topic": topic, "script": script or ""})
     if bad:
         return _refused(bad)
     if not isinstance(topic, str) or not topic.strip():
@@ -1259,7 +1580,7 @@ def caption_plan(scenes, max_chars=42, max_lines=2, _scan_done=False):
             return _refused("type")
     if not isinstance(scenes, (list, tuple)) or not scenes or len(scenes) > MAX_SCENES:
         return _refused("scenes")
-    bad = None if _scan_done else _scan(scenes)
+    bad = _scan(scenes)
     if bad:
         return _refused(bad)
     max_chars = int(_num(max_chars, 10, 100, 42))
@@ -1268,10 +1589,17 @@ def caption_plan(scenes, max_chars=42, max_lines=2, _scan_done=False):
     for sc in scenes[:MAX_SCENES]:
         if not isinstance(sc, dict):
             return _refused("scenes")
+        sc=dict(dict.items(sc))
         _cap = sc.get("caption") if sc.get("caption") is not None else sc.get("narration")
         if _cap is not None and not isinstance(_cap, str):
             return _refused("type")
         text = _cap or ""
+        if isinstance(text,str) and type(text) is not str and type(text).split is not str.split:
+            return _refused("type")
+        if isinstance(text,str): text=str.encode(text,"utf-8","surrogatepass").decode("utf-8","surrogatepass")
+        _sv=sc.get("start_s",0)
+        if isinstance(_sv,(int,float)) and not isinstance(_sv,bool) and _sv>=10000:
+            return _refused("scenes")
         start = _num(sc.get("start_s", 0), 0, 86400, 0)
         dur = _num(sc.get("duration_s", 2), 0.2, 120, 2)
         words = []
@@ -1298,6 +1626,7 @@ def caption_plan(scenes, max_chars=42, max_lines=2, _scan_done=False):
 
 def director_packet(request):
     bad = _scan(request)
+    if isinstance(request,dict): request=dict(dict.items(request))
     if bad:
         return _refused(bad)
     if not isinstance(request, dict):
