@@ -1,0 +1,161 @@
+import hashlib
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import callauth as ca
+
+
+class Assess(unittest.TestCase):
+    def test_high_risk_never_verdict(self):
+        r = ca.assess_signals({"lip_sync_mismatch": 1,
+                               "face_boundary_artifact": 1,
+                               "audio_voice_mismatch": 1,
+                               "refuses_liveness": True})
+        self.assertEqual(r["band"], "high_synthetic_risk")
+        self.assertIsNone(r["is_fake"])
+        self.assertIsNone(r["verdict"])
+        self.assertFalse(r["detection_claim"])
+        self.assertFalse(r["model_run"])
+
+    def test_thin_coverage_inconclusive(self):
+        r = ca.assess_signals({"eye_reflection_mismatch": 1})
+        self.assertEqual(r["band"], "inconclusive")
+
+    def test_real_leaning_low(self):
+        r = ca.assess_signals({"callback_verified": 1,
+                               "known_device": 1,
+                               "liveness_passed": 1,
+                               "provenance_signed": 1})
+        self.assertEqual(r["band"], "low_synthetic_risk")
+        self.assertIsNone(r["is_real"])
+
+    def test_strength_guards(self):
+        for bad in ({"lip_sync_mismatch": 2}, {"lip_sync_mismatch": -1},
+                    {"lip_sync_mismatch": float("nan")},
+                    {"lip_sync_mismatch": "yes"}, {}, {"unknown_x": 1}):
+            with self.assertRaises(ValueError):
+                ca.assess_signals(bad)
+
+    def test_unknown_ignored_named(self):
+        r = ca.assess_signals({"lip_sync_mismatch": 1, "vibes": 1})
+        self.assertEqual(r["ignored_signal_count"], 1)
+
+
+class ConsentProvenance(unittest.TestCase):
+    def test_clone_needs_expiry_and_strict_bool(self):
+        with self.assertRaises(ValueError):
+            ca.consent_record("Peace", "clone_voice", True)
+        with self.assertRaises(ValueError):
+            ca.consent_record("Peace", "record", "yes")
+        r = ca.consent_record("Peace", "clone_voice", True, 30)
+        self.assertFalse(r["clone_allowed"])
+        self.assertTrue(r["consent_asserted"])
+        self.assertFalse(r["identity_verified"])
+
+    def test_provenance_digest_not_signature(self):
+        h = hashlib.sha256(b"x").hexdigest()
+        r = ca.provenance_manifest("Devon", "callauth", True, h,
+                                   ["recorded", "disclosed"])
+        self.assertFalse(r["signed"])
+        self.assertFalse(r["signer_authenticity"])
+        self.assertEqual(len(r["manifest_digest"]), 64)
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Devon", "t", True, "nothex")
+
+
+class Liveness(unittest.TestCase):
+    def test_round_trip_and_replay(self):
+        c = ca.liveness_challenge("nonce-12345678")
+        consumed = []
+        r = ca.check_liveness("nonce-12345678", c["actions"],
+                              c["say_phrase"], 30, consumed)
+        self.assertTrue(r["passed"])
+        self.assertFalse(r["identity_proven"])
+        r2 = ca.check_liveness("nonce-12345678", c["actions"],
+                               c["say_phrase"], 30, consumed)
+        self.assertFalse(r2["passed"])
+
+    def test_wrong_order_phrase_timing(self):
+        c = ca.liveness_challenge("nonce-87654321")
+        for actions, phrase, elapsed in (
+                (list(reversed(c["actions"])), c["say_phrase"], 30),
+                (c["actions"], "0 0 0 0", 30),
+                (c["actions"], "room " + c["say_phrase"] + " ok", 30),
+                (c["actions"], c["say_phrase"], 9999),
+                (c["actions"], c["say_phrase"], 0.000001)):
+            self.assertFalse(ca.check_liveness(
+                "nonce-87654321", actions, phrase, elapsed,
+                [])["passed"])
+        with self.assertRaises(ValueError):
+            ca.check_liveness("nonce-87654321", c["actions"],
+                              c["say_phrase"], 30)
+
+
+class DispatchSafety(unittest.TestCase):
+    def test_impersonation_refused(self):
+        for a in ("create_fake_call", "impersonate", "fake_video_call"):
+            with self.assertRaises(ValueError):
+                ca.dispatch(a, {})
+
+    def test_secret_fields_refused(self):
+        with self.assertRaises(ValueError):
+            ca.dispatch("assess", {"signals": {"lip_sync_mismatch": 1},
+                                   "api_key": "x"})
+        with self.assertRaises(ValueError):
+            ca.dispatch("consent", {"subject": "password: hunter2",
+                                    "scope": "record", "granted": True})
+
+    def test_safety_plan_never_transfer(self):
+        r = ca.call_safety_plan("high_synthetic_risk", "family")
+        self.assertFalse(r["transfer_allowed_on_call_trust"])
+        self.assertTrue(any("call back" in s for s in r["steps"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Breaker1(unittest.TestCase):
+    def test_duplicate_signals_refused(self):
+        with self.assertRaises(ValueError):
+            ca.assess_signals({"lip_sync_mismatch": 1,
+                               "LIP-SYNC-MISMATCH": 1})
+        with self.assertRaises(ValueError):
+            ca.assess_signals({"callback_verified": 1,
+                               "callback_verified!": 0})
+
+    def test_zero_padding_no_coverage(self):
+        r = ca.assess_signals({"lip_sync_mismatch": 1,
+                               "callback_verified": 0,
+                               "provenance_signed": 0.000000001})
+        self.assertEqual(r["band"], "inconclusive")
+
+    def test_secret_text_echo_refused(self):
+        for bad in ("api_key: AKIA123", "secret_key: hunter2",
+                    "my password is hunter2", "passphrase: alpha beta",
+                    "seed phrase: alpha beta", "otp_code: 123456"):
+            with self.assertRaises(ValueError):
+                ca.consent_record(bad, "record", True)
+        with self.assertRaises(ValueError):
+            ca.liveness_challenge("api_key=AKIA12345678")
+        c = ca.liveness_challenge("nonce-12345678")
+        self.assertNotIn("nonce", c)
+
+    def test_clone_irrevocable_long_refused(self):
+        with self.assertRaises(ValueError):
+            ca.consent_record("Anyone", "clone_face", True, 3650, False)
+        with self.assertRaises(ValueError):
+            ca.consent_record("Anyone", "clone_face", True, 0.000001)
+
+    def test_provenance_claim_words_refused(self):
+        h = hashlib.sha256(b"x").hexdigest()
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Verified Signer", "tool", False, h)
+
+    def test_overflow_and_surrogate_valueerror(self):
+        with self.assertRaises(ValueError):
+            ca.assess_signals({"lip_sync_mismatch": 10 ** 400})
+        with self.assertRaises(ValueError):
+            ca.liveness_challenge("\ud800" * 8)
