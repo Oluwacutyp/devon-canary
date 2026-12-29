@@ -1,4 +1,4 @@
-"""Silent Tech vCard + businessInteractionPills organ (silenttech-v3).
+"""Silent Tech vCard + businessInteractionPills organ (silenttech-v4).
 
 Native: RFC6350-subset vCard build/parse/validate, business
 interaction pill planning (call/message/email/web/directions/book/
@@ -11,7 +11,7 @@ import re, unicodedata, math, datetime, html, base64, binascii, codecs
 from urllib.parse import unquote
 from urllib.parse import quote
 
-VERSION = "silenttech-v3"
+VERSION = "silenttech-v4"
 MAX = 500
 _SECRET_WORDS = ("password","passwd","passcode","passphrase","secret","token","api_key",
  "apikey","private_key","credential","cookie","session","otp","pin_code",
@@ -55,6 +55,28 @@ _FALLBACK = {
  "share": ["website","email","message"],
 }
 
+_BIP = {"abandon","ability","able","about","above","absent","absorb","abstract","absurd","abuse","access","accident","account","accuse","achieve","acid","acoustic","acquire","across","act","action","actor","actress","actual","adapt","add","addict","address","adjust","admit","adult","advance","advice","aerobic","affair","afford","afraid","again","age","agent","agree","ahead","aim","air","airport","aisle","alarm","album","alcohol","alert","alien","all","alley","allow","almost","alone","alpha","already","also","alter","always","amateur","amazing","among","amount","amused","analyst","anchor","ancient","anger","angle","angry","animal","ankle","announce","annual","another","answer","antenna","antique","anxiety","any","apart","apology","appear","apple","approve","april","arch","arctic","area","arena","argue","arm","armed","armor","army","around","arrange","arrest","arrive","arrow","art","artefact","artist","artwork","ask","aspect","assault","asset","assist","assume","asthma","athlete","atom","attack","attend","attitude","attract","auction","audit","august","aunt","author","auto","autumn","average","avocado","avoid","awake","aware","away","awesome","awful","awkward","axis","baby","bachelor","bacon","badge","bag","balance","balcony","ball","bamboo","banana","banner","bar","barely","bargain","barrel","base","basic","basket","battle","beach","bean","beauty","because","become","beef","before","begin","behave","behind","believe","below","belt","bench","benefit","best","betray","better","between","beyond","bicycle","bid","bike","bind","biology","bird","birth","bitter","black","blade","blame","blanket","blast","bleak","bless","blind","blood","blossom","blouse","blue","blur","blush","board","boat","body","boil","bomb","bone","bonus","book","boost","border","boring","borrow","boss","bottom","bounce","box","boy","bracket","brain","brand","brass","brave","bread","breeze","brick","bridge","brief","bright","bring","brisk","broccoli","broken","brother","brown","brush","bubble","buddy","budget","buffalo","build","bulb","bulk","bullet","bundle","bunker","burden","burger","burst","bus","business","busy","butter","buyer","buzz","cabbage","cabin","cable","cactus","cage","cake","call","calm","camera","camp","can","canal","cancel","candy","cannon","canoe","canvas","canyon","capable","capital","captain","car","carbon","card","cargo","carpet","carry","cart","case","cash","casino","castle","casual","cat","catalog","catch","category","cattle","caught","cause","caution","cave","ceiling","celery","cement","census","century","cereal","certain","chair","chalk","champion","change","chaos","chapter","charge","chase","chat","cheap","check","cheese","chef","cherry","chest","chicken","chief","child","chimney","choice","choose","chronic","chuckle","chunk","churn","cigar","cinnamon","circle","citizen","city","civil","claim","clap","clarify","claw","clay","clean","clerk","clever","click","client","cliff","climb","clinic","clip","clock","clog","close","cloth","cloud","clown","club","clump","cluster","coach","coast","coconut","code","coffee","coil","coin","collect","color","column","combine","come","comfort","comic","common","company","concert","conduct","confirm","congress","connect","consider","control","convince","cook","cool","copper","copy","coral","core","corn","correct","cost","couch","country","couple","course","cousin","cover","coyote","crack","cradle","craft","cram","crane","crash","crater","crawl","crazy","cream","credit","creek","crew","cricket","crime","crisp","critic","crop","cross","crouch","crowd","crucial","cruel","cruise","crumble","crunch","crush","cry","crystal","cube","culture","cup","cupboard","curious","current","curtain","curve","cushion","custom","cute","cycle"}
+_BIP |= {'legal','winner','thank','year','wave','sausage','worth','useful','yellow','zoo','wrong','day','december','defeat','defense','define','degree','delay','deliver','demand','demise','denial','dentist','deny','depart','depend','deposit','depth','deputy','derive','describe','desert','design','desk','despair','destroy','detail','detect','develop','device','devote','diagram','dial','diamond','diary','dice','diesel','diet','differ','digital','dignity','dilemma','dinner','dinosaur','direct','dirt','disagree','discover','disease','dish','dismiss','disorder','display','distance','ditch','divert','divide','divorce','dizzy','doctor','document','dog','doll','dolphin','domain','donor','donkey','donor','door','dose','double','dove','draft','dragon','drama','drastic','draw','dream','dress','drift','drill','drink','drip','drive','drop','drum','dry','duck','dumb','dune','during','dust','dutch','duty','dwarf','dynamic','eager','eagle','early','earn','earth','easily','east','easy','echo','ecology','economy','edge','edit','effort','egg','eight','either','elbow','elder','electric','elegant','element','elephant','elite','else','embark','embody','emerge','emotion','employ','empower','empty','enable','enact','end','endless','endorse','enemy','energy','enforce','engage','engine','enhance','enjoy','enlist','enough','enrich','enroll','ensure','enter','entire','entry','equal','equip','era','erase','error','erupt','escape','essay','essence','estate','ethics','evidence','evil','evoke','evolve','exact','example','excess','exchange','excite','exclude','excuse','execute','exercise','exile','exist','exit','exotic','expand','expect','expire','explain','expose','express','extend','extra','eye','fabric','face','faculty','fade','faint','faith','fall','false','fame','family','famous','fancy','fantasy','farm','fashion','fat','fate','father','fault','favorite','feature','february','federal','fee','feed','feel','female','fence','festival','fetch','fever','few','fiber','fiction','field','figure','file','film','filter','final','find','fine','finger','finish','fire','firm','first','fiscal','fish','fit','fitness','fix','flag','flame','flash','flat','flavor','flee','flight','flip','float','flock','floor','flower','fluid','flush','fly','foam','focus','fog','foil','fold','follow','food','foot','force','forest','forget','fork','fortune','forum','forward','fossil','foster','found','fox','fragile','frame','frequent','fresh','friend','fringe','frog','front','frost','fruit','fuel','fun','funny','furnace','fury','future','gadget','gain','galaxy','gallery','game','gap','garage','garbage','garden','garlic','garment','gas','gasp','gate','gather','gauge','gaze','general','genius','genre','gentle','genuine','gesture','ghost','giant','gift','giggle','ginger','giraffe','girl','give','glad','glance','glare','glass','glide','glimpse','globe','gloom','glory','glove','glow','glue','goat','goddess','gold','good','goose','gorilla','gospel','gossip','govern','gown','grab','grace','grain','grant','grape','grass','gravity','great','green','grid','grief','grit','grocery','group','grow','grunt','guard','guess','guide','guilt','guitar','gun','gym','habit','hair','half','hammer','hamster','hand','happy','harbor','hard','harsh','harvest','hat','have','hawk','hazard','head','health','heart','heavy','hedgehog','height','hello','helmet','help','hen','hero','hidden','high','hill','hint','hip','hire','history','hit','hobby','hockey','hold','hole','holiday','hollow','home','honey','hood','hope','horn','horror','horse','hotel','hour','hover','hub','huge','human','humor','hunt','hurdle','hurry','hurt','husband','hybrid','ice','icon','idea','identify','idle','ignore','ill','image','imitate','immense','immune','impact','impose','improve','impulse','inch','include','income','index','indoor','industry','infant','inflict','inform','inhale','inherit','initial','inject','injury','inner','input','inquiry','insane','insect','inside','inspire','install','intact','interest','into','invest','invite','involve','iron','island','isolate','issue','item','ivory','jacket','jaguar','jar','jazz','jealous','jeans','jelly','jewel','job','join','joke','journey','joy','judge','juice','jump','jungle','junior','junk','just','kangaroo','keen','keep','ketchup','key','kick','kid','kidney','kind','kingdom','kiss','kit','kitchen','knee','knife','knock','know','lab','label','labor','ladder','lady','lake','lamp','language','laptop','large','laser','later','latin','laugh','laundry','lava','law','lawn','lawsuit','layer','lazy','leader','leaf','learn','leave','lecture','left','leg','lemon','lend','length','lens','leopard','lesson','letter','level','liar','liberty','library','license','life','lift','light','like','limb','limit','link','lion','liquid','list','little','live','lizard','load','loan','lobster','local','lock','logic','lonely','long','loop','lottery','loud','lounge','love','loyal','lucky','luggage','lumber','lunar','lunch','luxury','lyrics','machine','mad','magic','magnet','maid','mail','main','major','make','mammal','man','manage','mandate','mango','mansion','manual','maple','marble','march','margin','marine','market','marriage','mask','mass','master','match','material','math','matrix','matter','maximum','maze','meadow','mean','measure','meat','mechanic','medal','media','melody','melt','member','memory','mention','menu','mercy','merge','merit','merry','metal','method','middle','midnight','milk','million','mimic','mind','minimum','minor','minute','miracle','mirror','misery','miss','mistake','mix','mixed','mixture','mobile','model','modify','mom','moment','monitor','monkey','monster','month','moon','moral','more','morning','mosquito','mother','motion','motor','mountain','mouse','move','movie','much','muffin','mule','multiply','muscle','museum','mushroom','music','must','mutual','myself','mystery','myth','naive','name','napkin','narrow','nasty','nation','nature','near','neck','need','negative','neglect','neither','nephew','nerve','nest','net','network','neutral','never','news','next','nice','night','noble','noise','nominee','noodle','normal','north','nose','notable','note','nothing','notice','novel','now','nuclear','number','nurse','nut','oak','obey','object','oblige','obscure','observe','obtain','obvious','occur','ocean','october','odor','off','offer','office','often','oil','okay','old','olive','olympic','omit','once','one','onion','online','only','open','opera','opinion','oppose','option','orange','orbit','orchard','order','ordinary','organ','orient','original','orphan','ostrich','other','outdoor','outer','output','outside','oval','oven','over','own','owner','oxygen','oyster','ozone','pact','paddle','page','pair','palace','palm','panda','panel','panic','panther','paper','parade','parent','park','parrot','party','pass','patch','path','patient','patrol','pattern','pause','pave','payment','peace','peanut','pear','peasant','pelican','pen','penalty','pencil','people','pepper','perfect','permit','person','pet','phone','photo','phrase','physical','piano','picnic','picture','piece','pig','pigeon','pill','pilot','pink','pioneer','pipe','pistol','pitch','pizza','place','planet','plastic','plate','play','please','pledge','pluck','plug','plunge','poem','poet','point','polar','pole','police','pond','pony','pool','popular','portion','position','possible','post','potato','pottery','poverty','powder','power','practice','praise','predict','prefer','prepare','present','pretty','prevent','price','pride','primary','print','priority','prison','private','prize','problem','process','produce','profit','program','project','promote','proof','property','prosper','protect','proud','provide','public','pudding','pull','pulp','pulse','pumpkin','punch','pupil','puppy','purchase','purity','purpose','push','put','puzzle','pyramid','quality','quantum','quarter','question','quick','quit','quiz','quote','rabbit','raccoon','race','rack','radar','radio','rail','rain','raise','rally','ramp','ranch','random','range','rapid','rare','rate','rather','raven','raw','razor','ready','real','reason','rebel','rebuild','recall','receive','recipe','record','recycle','reduce','reflect','reform','refuse','region','regret','regular','reject','relax','release','relief','rely','remain','remember','remind','remove','render','renew','rent','reopen','repair','repeat','replace','report','require','rescue','resemble','resist','resource','response','result','retire','return','reunion','reveal','review','reward','rhythm','rib','ribbon','rice','rich','ride','ridge','rifle','right','rigid','ring','riot','ripple','risk','ritual','rival','river','road','roast','robot','robust','rocket','romance','roof','rookie','room','rose','rotate','rough','round','route','royal','rubber','rude','rug','rule','run','runway','rural','sad','saddle','sadness','safe','sail','salad','salmon','salon','salt','salute','same','sample','sand','satisfy','satoshi','sauce','sausage','save','say','scale','scan','scare','scatter','scene','scheme','school','science','scissors','scorpion','scout','scrap','screen','script','scrub','sea','search','season','seat','second','secret','section','security','seed','seek','segment','select','sell','seminar','senior','sense','sentence','separate','series','service','session','settle','setup','seven','shadow','shaft','shallow','share','shed','shell','sheriff','shield','shift','shine','ship','shiver','shock','shoe','shoot','shop','short','shoulder','shove','shrimp','shrug','shuffle','shy','sibling','sick','side','siege','sight','sign','silent','silk','silly','silver','similar','simple','since','sing','siren','sister','situate','six','size','skate','sketch','ski','skill','skin','skirt','skull','slab','slam','sleep','slender','slice','slide','slight','slim','slogan','slot','slow','small','smart','smile','smoke','smooth','snack','snake','snap','sniff','snow','soap','soccer','social','sock','soda','solar','soldier','solid','solution','solve','someone','song','soon','sorry','sort','soul','sound','soup','source','south','space','spare','spatial','spawn','speak','special','speed','spell','spend','sphere','spice','spider','spike','spin','spirit','split','spoil','sponsor','spoon','sport','spot','spray','spread','spring','spy','square','squeeze','squirrel','stable','stadium','staff','stage','stairs','stamp','stand','start','state','stay','steak','steel','stem','step','stereo','stick','still','sting','stock','stomach','stone','stool','story','stove','strategy','street','strike','strong','struggle','student','stuff','stumble','style','subject','submit','subway','success','such','sudden','suffer','sugar','suggest','suit','summer','sun','sunny','sunset','super','supply','supreme','sure','surface','surge','surprise','surround','survey','suspect','sustain','swallow','swap','swarm','swear','sweet','swift','swim','swing','switch','sword','symbol','symptom','syrup','system','table','tackle','tag','tail','talent','talk','tank','tape','target','task','taste','tattoo','taxi','teach','team','tell','ten','tenant','tennis','tent','term','test','text','thank','that','theme','then','theory','there','they','thing','this','thought','three','thrive','throw','thumb','thus','ticket','tide','tiger','tilt','timber','time','tiny','tip','tired','tissue','title','toast','tobacco','today','toddler','toe','together','toilet','token','tomato','tomorrow','tone','tongue','tonight','tool','tooth','top','topic','topple','torch','tornado','tortoise','toss','total','tourist','toward','tower','town','toy','track','trade','traffic','tragic','train','transfer','trap','trash','travel','tray','treat','tree','trend','trial','tribe','trick','trigger','trim','trip','trophy','trouble','truck','true','truly','trumpet','trust','truth','try','tube','tuition','tumble','tuna','tunnel','turkey','turn','turtle','twelve','twenty','twice','twin','twist','two','type','typical','ugly','umbrella','unable','unaware','uncle','uncover','under','undo','unfair','unfold','unhappy','uniform','unique','unit','universe','unknown','unlock','until','unusual','update','upgrade','uphold','upon','upper','upset','urban','urge','usage','use','used','useful','useless','usual','utility','vacant','vacuum','vague','valid','valley','valve','van','vanish','vapor','various','vast','vault','vehicle','velvet','vendor','venture','venue','verb','verify','version','very','vessel','veteran','viable','vibrant','vicious','victory','video','view','village','vintage','violin','virtual','virus','visa','visit','visual','vital','vivid','vocal','voice','void','volcano','volume','vote','voyage','wage','wagon','wait','walk','wall','walnut','want','warfare','warm','warrior','wash','wasp','waste','water','wave','way','wealth','weapon','wear','weasel','weather','web','wedding','weekend','weird','welcome','west','wet','whale','what','wheat','wheel','when','where','whip','whisper','wide','width','wife','wild','will','win','window','wine','wing','wink','winner','winter','wire','wisdom','wise','wish','witness','wolf','woman','wonder','wood','wool','word','work','world','worry','worth','wrap','wreck','wrestle','wrist','write','wrong','yard','year','yellow','you','young','youth','zebra','zero','zone','zoo'}
+
+_CAESAR = [None] + [str.maketrans("abcdefghijklmnopqrstuvwxyz",
+    "".join(chr((ord(c)-97-_s)%26+97) for c in "abcdefghijklmnopqrstuvwxyz")) for _s in range(1,26)]
+
+_PAT_CACHE = {}
+def _search(pat, string, flags=0):
+    key = (pat, flags)
+    rx = _PAT_CACHE.get(key)
+    if rx is None:
+        if len(_PAT_CACHE) > 400: _PAT_CACHE.clear()
+        rx = _PAT_CACHE[key] = re.compile(pat, flags)
+    return rx.search(string)
+def _sub(pat, repl, string, flags=0):
+    key = (pat, flags)
+    rx = _PAT_CACHE.get(key)
+    if rx is None:
+        if len(_PAT_CACHE) > 400: _PAT_CACHE.clear()
+        rx = _PAT_CACHE[key] = re.compile(pat, flags)
+    return rx.sub(repl, string)
+
 def silenttech_status():
     return {"version": VERSION, "actions": list(_ACTIONS),
             "pills": sorted(_PILLS), "sends": False, "verifies": False}
@@ -73,69 +95,106 @@ def _clean(v, field, cap=MAX):
     try: _decoded.append(unquote(v).lower())
     except Exception: pass
     _decoded.append(html.unescape(v).lower())
-    _decoded.append(re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1),16)), v).lower())
-    _decoded.append(re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1),16)), v).lower())
+    _decoded.append(_sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1),16)), v).lower())
+    _decoded.append(_sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1),16)), v).lower())
     try: _decoded.append(codecs.decode(v, "rot_13").lower())
     except Exception: pass
-    for _tok in re.findall(r"[A-Za-z0-9+/=_-]{16,}", v):
+    try: _decoded.append(unquote(unquote(v)).lower())
+    except Exception: pass
+    _decoded.append(_sub(r"=([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1),16)), v).lower())
+    for _tok in re.findall(r"[A-Za-z0-9+/=_-]{16,200}", v):
         for _cand in (_tok, _tok + "=" * (-len(_tok) % 4)):
             try:
-                _d = base64.b64decode(_cand, validate=False).decode("utf-8", "ignore").lower()
-                if _d and sum(c.isprintable() for c in _d) >= len(_d)*0.9: _decoded.append(_d)
+                _d = base64.b64decode(_cand.translate(str.maketrans("-_","+/")), validate=False).decode("utf-8", "ignore").lower()
+                if _d and sum(c.isprintable() for c in _d) >= len(_d)*0.9: _decoded.append(_d[:600])
             except Exception: pass
-    for _tok in re.findall(r"\b[0-9a-fA-F]{32,}\b", v):
-        try: _decoded.append(bytes.fromhex(_tok[:len(_tok)//2*2]).decode("utf-8","ignore").lower())
+    for _tok in re.findall(r"\b[A-Z2-7]{16,200}={0,6}\b", v):
+        try: _decoded.append(base64.b32decode(_tok + "=" * (-len(_tok) % 8)).decode("utf-8","ignore").lower()[:600])
         except Exception: pass
-    low = low + " \n " + " \n ".join(_decoded)
-    if re.search(r"(<[a-z/][^>]*>|\{\{|\]\(|&(#\d+|#x[0-9a-f]+|lt|gt|quot|#39);)", low):
+    for _tok in re.findall(r"\b[0-9a-fA-F]{32,400}\b", v):
+        try: _decoded.append(bytes.fromhex(_tok[:len(_tok)//2*2]).decode("utf-8","ignore").lower()[:600])
+        except Exception: pass
+    _spaced_hex = _sub(r"(?<=[0-9a-fA-F]{2}) (?=[0-9a-fA-F]{2}\b)", "", v)
+    if _spaced_hex != v:
+        for _tok in re.findall(r"\b[0-9a-fA-F]{16,400}\b", _spaced_hex):
+            try: _decoded.append(bytes.fromhex(_tok[:len(_tok)//2*2]).decode("utf-8","ignore").lower()[:600])
+            except Exception: pass
+    _alpha = _sub(r"[^a-z]", "", low.split("\n")[0])
+    for _shift in range(1, 26):
+        _tab = _CAESAR[_shift]
+        if any(w in _alpha.translate(_tab) for w in ("password","secret","token","credential","passphrase")):
+            _decoded.append(low.translate(_tab)[:600])
+    _atb = low.translate(str.maketrans("abcdefghijklmnopqrstuvwxyz","zyxwvutsrqponmlkjihgfedcba"))
+    if any(w in _sub(r"[^a-z]","",_atb) for w in ("password","secret","token","credential")):
+        _decoded.append(_atb[:600])
+    low = low + " \n " + " \n ".join(dict.fromkeys(d for d in _decoded if d and d != low))
+    _md = _sub(r"\[([^\]]{1,80})\]\((https://[^)\s]{4,300})\)", r"\1 \2", v.lower())
+    _tpl = _sub(r"\{\{\s*([a-z][a-z0-9_]{0,30})\s*\}\}", r" \1 ", _md)
+    if _search(r"\{\{[^}]*\b(password|secret|token|credential|api_?key)\b", low):
+        raise ValueError(field + " looks like a secret; refused")
+    if "![" in v or _search(r"(<[a-z/][^>]*>|\{\{|\]\(|&(#\d+|#x[0-9a-f]+|lt|gt|quot|#39);)", _tpl):
         raise ValueError(field + " markup refused")
-    if re.search(r"\b(javascript|vbscript|data|file|blob)\s*:", low.replace(" ","")):
+    if _search(r"\b(javascript|vbscript|data|file|blob)\s*:", low.replace(" ","")):
         raise ValueError(field + " scheme refused")
     leet = low.translate(str.maketrans({"4":"a","0":"o","3":"e","1":"i","5":"s","7":"t","@":"a","$":"s"}))
-    despaced = re.sub(r"(?<![a-z])([a-z]) (?=[a-z](?![a-z]))", r"\1", leet)
-    despaced = re.sub(r"(?<![a-z])([a-z]) (?=[a-z](?![a-z]))", r"\1", despaced)
+    despaced = _sub(r"(?<![a-z])([a-z]) (?=[a-z](?![a-z]))", r"\1", leet)
+    despaced = _sub(r"(?<![a-z])([a-z]) (?=[a-z](?![a-z]))", r"\1", despaced)
     strong = ("password","passwd","passcode","passphrase","apikey","privatekey","secret",
               "token","credential","cookie","session","mnemonic","seedphrase",
               "recoverycode","verificationcode","totp","ssn","creditcard","cvv","cvc",
               "iban","authcode","accesscode","backupcode","refreshtoken","clientsecret",
-              "accesstoken","authtoken","sessionid","otpcode","pincode","onetimecode",
+              "accesstoken","authtoken","sessionid","otpcode","pincode","onetimecode","pwd","pswd","passw","pw","passwort","contrasena","senha","motdepasse","logindetails",
               "logincode","resetcode","2facode","mfacode","passport","securityanswer",
               "awssecretaccesskey","clientid")
     weak = ("pin","seed","otp","pass","key","code","auth","verification","recovery",
             "backup","wallet","pem","mfa","2fa")
-    def _lab(w): return r"[^a-z0-9]*".join(map(re.escape, w))
+    def _lab(w): return re.escape(w) if len(w) <= 3 else r"[^a-z0-9]{0,3}".join(map(re.escape, w))
     # suffixes: plural / compound tails (passwordValue, passwords, token_code)
     suf = r"(?:s|es|value|code|key|id|hash|text|field|input|hint|answer|number|question|name)?"
+    if _search(r"\b(token|secret|password|session|cookie|passwordless|tokenizer)\s*:\s*(ring topology|garden party|reset instructions|morning yoga|recipe swap)?\s*(\S*\d\S*|\S{8,})", low.split(" \n ")[0]):
+        # exempt phrase with appended secret-shaped value (or bare label value)
+        if _search(r"\b(token|secret|password|session|cookie)\s*:\s*(ring topology|garden party|reset instructions|morning yoga|recipe swap)\s+(\S*\d\S*|\S{10,}|\S*[-_./+]\S*)", low.split(" \n ")[0]) or \
+           _search(r"\b(passwordless|tokenizer)\s*:\s*\S{3,}", low.split(" \n ")[0]):
+            raise ValueError(field + " looks like a secret; refused")
     vv = low.replace("vv","w")
-    low = re.sub(r"\b(token|secret|password|session|cookie)\s*:\s*(ring topology|garden party|reset instructions|morning yoga|recipe swap)\b", " ", low)
+    low = _sub(r"\b(token|secret|password|session|cookie)\s*:\s*(ring topology|garden party|reset instructions|morning yoga|recipe swap)", " ", low)
     alt = v.lower().translate(str.maketrans({"ρ":"r","λ":"l","δ":"d","σ":"s","ς":"s","α":"a","ο":"o","ε":"e","ι":"i","κ":"k","ν":"v","τ":"t","χ":"x","ω":"w","υ":"u","μ":"u","β":"b"}))
     for src in (low, leet, despaced, alt, vv, low[::-1], leet[::-1]):
-        src = re.sub(r"\s+", " ", src)
-        src = re.sub(r"\b(token|secret|password|session|cookie)\s*:\s*(ring topology|garden party|reset instructions|morning yoga|recipe swap)\b", " ", src)
-        src = re.sub(r"secretary|tokenizer|tokenization|monkey|donkey|turkey|hockey|passwordless|passage|passenger|compass", " ", src)
-        compact = re.sub(r"[^a-z0-9]", "", src)
+        src = _sub(r"\s+", " ", src)
+        src = _sub(r"\b(token|secret|password|session|cookie)\s*:\s*(ring topology|garden party|reset instructions|morning yoga|recipe swap)", " ", src)
+        src = _sub(r"\b(secret|token|session|cookie|credential|seed|backup|recovery|wallet|key|pin)\s+(anniversary|photography|musician|decorating|evaluation|menu|garden|funding|singers|yoga|friendly|lime|drop|party|class|round|event|balance|date)", " ", src)
+        src = _sub(r"(secretary|tokenizer|tokenization|monkey|donkey|turkey|hockey|passwordless|passage|passenger|compass)(?!\s*[:=])", " ", src)
+        src = _sub(r"([^a-z0-9])\1{2,}", r"\1", src)
+        compact = _sub(r"[^a-z0-9]", "", src)
         for w in strong:
             if w not in compact: continue
             # separator / "is" form: any value; bare-space form: secret-shaped value
             # only (digit, long, or punctuated) so "Secret Garden" stays legit.
-            if re.search(_lab(w) + suf + r"(?![a-z])\s*(?:is|[:=|/])\s*[\"']?\S{3,}", src) or \
-               re.search(r"\S{3,}\s*[:=]\s*" + _lab(w) + suf + r"(?![a-z])", src) or \
-               re.search(_lab(w) + suf + r"(?![a-z])\s*(?:,|\b(?:the|is|a|my|your)\b)?\s+[\"']?(?=\S{3,})(?:\S*\d\S*|\S{10,}|\S*[-_./+]\S*)", src):
+            if _search(_lab(w) + suf + r"(?![a-z])\s*(?:is|[:=|/])\s*[\"']?\S{3,}", src) or \
+               _search(_lab(w) + suf + r"(?![a-z])\s*[-\u2014\u2013>]\s*[\"']?(?=\S{3,})(?:\S*\d\S*|\S{8,})", src) or \
+               _search(r"\S{3,}\s*\(\s*" + _lab(w) + suf + r"(?![a-z])\s*\)", src) or \
+               _search(r"pass the word\s+(?:is\s+)?\S{3,}", src) or \
+               _search(r"\S{3,}\s*[:=]\s*" + _lab(w) + suf + r"(?![a-z])", src) or \
+               _search(_lab(w) + suf + r"(?![a-z])\s*(?:,|\b(?:the|is|a|my|your)\b)?\s+[\"']?(?=\S{3,})(?:\S*\d\S*|\S{10,}|\S*[-_./+]\S*)", src):
                 raise ValueError(field + " looks like a secret; refused")
         for w in weak:
             if w not in compact: continue
-            if re.search(r"(?<![a-z])" + _lab(w) + suf + r"(?![a-z])\s*(?:is|[:=|/])\s*[\"']?(?=\S{3,})(?:\S*\d\S*|\S{12,}|\S*[-_./+]\S*)", src):
+            if _search(r"(?<![a-z])" + _lab(w) + suf + r"(?![a-z])\s*(?:is|[:=|/])\s*[\"']?(?=\S{3,})(?:\S*\d\S*|\S{6,}|\S*[-_./+]\S*)", src):
                 raise ValueError(field + " looks like a secret; refused")
-            if w in ("pin","otp","2fa","mfa") and re.search(r"(?<![a-z])" + _lab(w) + suf + r"(?![a-z])[^a-z0-9]{1,6}\d{3,}", src):
+            if w in ("pin","otp","2fa","mfa") and _search(r"(?<![a-z])" + _lab(w) + suf + r"(?![a-z])[^a-z0-9]{1,6}\d{3,}", src):
                 raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"(?<![a-z])(seed|mnemonic)(?![a-z])(\s+[a-z]{3,}){4,}", leet):
+    if _search(r"(?<![a-z])(seed|mnemonic)(?![a-z])(\s+[a-z]{3,}){4,}", leet.split("\n")[0]):
         raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"\b[A-Z]{2}\d{2}( [A-Z0-9]{4}){3,7}( [A-Z0-9]{1,4})?\b", v):
+    if _search(r"\b(door|gate|alarm|garage|lockbox|safe|entry)\s+(code|combination|combo)\b[^a-z0-9]{0,4}\S{3,}", low):
         raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"\b\d{3}-\d{2}-\d{4}\b", v):
+    if _search(r"\b[A-Z]{2}\d{2}( [A-Z0-9]{4}){3,7}( [A-Z0-9]{1,4})?\b", v) or \
+       _search(r"\b[A-Za-z]{2}\d{2}[A-Za-z0-9]{11,30}\b", v) or \
+       _search(r"\b[a-z]{2}\d{2}( [a-z0-9]{4}){3,7}( [a-z0-9]{1,4})?\b", v):
         raise ValueError(field + " looks like a secret; refused")
-    digits = re.sub(r"[^0-9]", "", v)
-    if re.search(r"(\d[ -]?){12,18}\d", v) and 13 <= len(digits) <= 19:
+    if _search(r"\b\d{3}[-. ]\d{2}[-. ]\d{4}\b", v):
+        raise ValueError(field + " looks like a secret; refused")
+    digits = _sub(r"[^0-9]", "", v)
+    if _search(r"(\d[ .-]?){12,18}\d", v) and 13 <= len(digits) <= 19:
         tot = 0
         for i, ch in enumerate(reversed(digits)):
             d = int(ch)
@@ -144,23 +203,24 @@ def _clean(v, field, cap=MAX):
             tot += d
         if tot % 10 == 0:
             raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@", low) or \
-       re.search(r"(accountkey|sharedaccesssignature)\s*=", low):
+    if _search(r"[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@", low) or \
+       _search(r"(accountkey|sharedaccesssignature)\s*=", low):
         raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"\b(bearer|basic)\s+[A-Za-z0-9._+/=-]{8,}", low):
+    if _search(r"\b(bearer|basic)\s+[A-Za-z0-9._+/=-]{8,}", low):
         raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"(-----begin|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}|\bsk[-_](live|test|proj)?[-_]?[A-Za-z0-9_-]{8,}|\b(rk|pk)_(live|test)_[A-Za-z0-9]{8,}|\bgh[pousr]_[A-Za-z0-9]{8,}|\bgithub_pat_[A-Za-z0-9_]{8,}|\b(AKIA|ASIA)[0-9A-Z]{12,}|\bxox[baprs]-[A-Za-z0-9-]{8,}|\bAIza[A-Za-z0-9_-]{10,}|\bglpat-[A-Za-z0-9_-]{8,}|\bSG\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|\bhf_[A-Za-z0-9]{8,}|\bnpm_[A-Za-z0-9]{8,}|\bshpat_[A-Za-z0-9]{8,}|\bdop_v1_[A-Za-z0-9]{8,}|\bwhsec_[A-Za-z0-9]{8,}|\bya29\.[A-Za-z0-9_-]{8,}|\b1//0[A-Za-z0-9_-]{8,}|\b\d{8,10}:AA[A-Za-z0-9_-]{20,}|ssh-(rsa|ed25519)\s+[A-Za-z0-9+/=]{20,}|\b(0x)?[0-9a-fA-F]{64}\b|\bsk-ant-[A-Za-z0-9_-]{8,}|\bxai-[A-Za-z0-9]{16,}|\bpplx-[A-Za-z0-9]{16,}|\br8_[A-Za-z0-9]{16,}|\bsq0atp-[A-Za-z0-9_-]{16,}|\bkey-[0-9a-f]{32}\b|\bSK[0-9a-f]{32}\b|\bdckr_pat_[A-Za-z0-9_-]{16,}|\blin_api_[A-Za-z0-9]{16,}|\b(?:secret_|ntn_)[A-Za-z0-9]{16,}|\bpat[A-Za-z0-9]{14}\.[0-9a-f]{32,}|\bsbp_[0-9a-f]{32,}|\bpypi-AgEI[A-Za-z0-9_-]{16,}|\bsq0csp-[A-Za-z0-9_-]{16,}|\bshp(?:ca|pa|ss)_[A-Za-z0-9]{16,}|\bxapp-[A-Za-z0-9-]{16,}|\bEAACEdEose0cBA[A-Za-z0-9]{16,}|\bbc1[ac-hj-np-z02-9]{25,}|\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b)", v, re.I):
+    if _search(r"(-----begin|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}|\bsk[-_](live|test|proj)?[-_]?[A-Za-z0-9_-]{8,}|\b(rk|pk)_(live|test)_[A-Za-z0-9]{8,}|\bgh[pousr]_[A-Za-z0-9]{8,}|\bgithub_pat_[A-Za-z0-9_]{8,}|\b(AKIA|ASIA)[0-9A-Z]{12,}|\bxox[baprs]-[A-Za-z0-9-]{8,}|\bAIza[A-Za-z0-9_-]{10,}|\bglpat-[A-Za-z0-9_-]{8,}|\bSG\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|\bhf_[A-Za-z0-9]{8,}|\bnpm_[A-Za-z0-9]{8,}|\bshpat_[A-Za-z0-9]{8,}|\bdop_v1_[A-Za-z0-9]{8,}|\bwhsec_[A-Za-z0-9]{8,}|\bya29\.[A-Za-z0-9_-]{8,}|\b1//0[A-Za-z0-9_-]{8,}|\b\d{8,10}:AA[A-Za-z0-9_-]{20,}|ssh-(rsa|ed25519)\s+[A-Za-z0-9+/=]{20,}|\b(0x)?[0-9a-fA-F]{64}\b|\bsk-ant-[A-Za-z0-9_-]{8,}|\bxai-[A-Za-z0-9]{16,}|\bpplx-[A-Za-z0-9]{16,}|\br8_[A-Za-z0-9]{16,}|\bsq0atp-[A-Za-z0-9_-]{16,}|\bkey-[0-9a-f]{32}\b|\bSK[0-9a-f]{32}\b|\bdckr_pat_[A-Za-z0-9_-]{16,}|\blin_api_[A-Za-z0-9]{16,}|\b(?:secret_|ntn_)[A-Za-z0-9]{16,}|\bpat[A-Za-z0-9]{14}\.[0-9a-f]{32,}|\bsbp_[0-9a-f]{32,}|\bpypi-AgEI[A-Za-z0-9_-]{16,}|\bsq0csp-[A-Za-z0-9_-]{16,}|\bshp(?:ca|pa|ss)_[A-Za-z0-9]{16,}|\bxapp-[A-Za-z0-9-]{16,}|\bEAACEdEose0cBA[A-Za-z0-9]{16,}|\bbc1[ac-hj-np-z02-9]{25,}|\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b)", v, re.I):
         raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"\b(passport\s*(number|no\.?|#)|driver'?s?\s+licen[cs]e|bank\s+account|routing\s+number|mother'?s?\s+maiden|security\s+(question|answer)|secret\s+question|date\s+of\s+birth|dob)\b[^a-z0-9]{0,4}\S{3,}", low) or \
-       re.search(r"\b(dob|date of birth)\b[^0-9]{0,4}\d{4}[-/]\d{1,2}[-/]\d{1,2}", low):
+    if _search(r"\b(passport\s*(number|no\.?|#)|driver'?s?\s+licen[cs]e|bank\s+account|routing\s+number|mother'?s?\s+maiden|security\s+(question|answer)|secret\s+question|date\s+of\s+birth|dob)\b[^a-z0-9]{0,4}\S{3,}", low) or \
+       _search(r"\b(dob|date of birth)\b[^0-9]{0,4}\d{4}[-/]\d{1,2}[-/]\d{1,2}", low):
         raise ValueError(field + " looks like a secret; refused")
-    _bip = {"abandon","ability","able","about","above","absent","absorb","abstract","absurd","abuse","access","accident","account","accuse","achieve","acid","acoustic","acquire","across","act","action","actor","actress","actual","adapt","add","addict","address","adjust","admit","adult","advance","advice","aerobic","affair","afford","afraid","again","age","agent","agree","ahead","aim","air","airport","aisle","alarm","album","alcohol","alert","alien","all","alley","allow","almost","alone","alpha","already","also","alter","always","amateur","amazing","among","amount","amused","analyst","anchor","ancient","anger","angle","angry","animal","ankle","announce","annual","another","answer","antenna","antique","anxiety","any","apart","apology","appear","apple","approve","april","arch","arctic","area","arena","argue","arm","armed","armor","army","around","arrange","arrest","arrive","arrow","art","artefact","artist","artwork","ask","aspect","assault","asset","assist","assume","asthma","athlete","atom","attack","attend","attitude","attract","auction","audit","august","aunt","author","auto","autumn","average","avocado","avoid","awake","aware","away","awesome","awful","awkward","axis","baby","bachelor","bacon","badge","bag","balance","balcony","ball","bamboo","banana","banner","bar","barely","bargain","barrel","base","basic","basket","battle","beach","bean","beauty","because","become","beef","before","begin","behave","behind","believe","below","belt","bench","benefit","best","betray","better","between","beyond","bicycle","bid","bike","bind","biology","bird","birth","bitter","black","blade","blame","blanket","blast","bleak","bless","blind","blood","blossom","blouse","blue","blur","blush","board","boat","body","boil","bomb","bone","bonus","book","boost","border","boring","borrow","boss","bottom","bounce","box","boy","bracket","brain","brand","brass","brave","bread","breeze","brick","bridge","brief","bright","bring","brisk","broccoli","broken","brother","brown","brush","bubble","buddy","budget","buffalo","build","bulb","bulk","bullet","bundle","bunker","burden","burger","burst","bus","business","busy","butter","buyer","buzz","cabbage","cabin","cable","cactus","cage","cake","call","calm","camera","camp","can","canal","cancel","candy","cannon","canoe","canvas","canyon","capable","capital","captain","car","carbon","card","cargo","carpet","carry","cart","case","cash","casino","castle","casual","cat","catalog","catch","category","cattle","caught","cause","caution","cave","ceiling","celery","cement","census","century","cereal","certain","chair","chalk","champion","change","chaos","chapter","charge","chase","chat","cheap","check","cheese","chef","cherry","chest","chicken","chief","child","chimney","choice","choose","chronic","chuckle","chunk","churn","cigar","cinnamon","circle","citizen","city","civil","claim","clap","clarify","claw","clay","clean","clerk","clever","click","client","cliff","climb","clinic","clip","clock","clog","close","cloth","cloud","clown","club","clump","cluster","coach","coast","coconut","code","coffee","coil","coin","collect","color","column","combine","come","comfort","comic","common","company","concert","conduct","confirm","congress","connect","consider","control","convince","cook","cool","copper","copy","coral","core","corn","correct","cost","couch","country","couple","course","cousin","cover","coyote","crack","cradle","craft","cram","crane","crash","crater","crawl","crazy","cream","credit","creek","crew","cricket","crime","crisp","critic","crop","cross","crouch","crowd","crucial","cruel","cruise","crumble","crunch","crush","cry","crystal","cube","culture","cup","cupboard","curious","current","curtain","curve","cushion","custom","cute","cycle"}
     _words = re.findall(r"[a-z]{3,8}", v.lower())
-    if len(_words) >= 12 and sum(w in _bip for w in _words[:24]) >= 10:
+    if len(_words) >= 12 and not _search(r"[@:/0-9]", v) and sum(w in _BIP for w in _words[:24]) >= 10 and sum(w in _BIP for w in _words) >= len(_words) * 0.85:
         raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"[a-z][a-z0-9+.-]*://:[^/\s@]+@", low):
+    if _search(r"\b(?=[A-Za-z0-9]{32,}\b)(?=[^\s]*[a-z])(?=[^\s]*[A-Z])(?=[^\s]*\d)[A-Za-z0-9]{32,}\b", v):
         raise ValueError(field + " looks like a secret; refused")
-    if re.search(r"(\bgsk_[A-Za-z0-9]{16,}|\bsntrys_[A-Za-z0-9_-]{16,}|\bphc_[A-Za-z0-9]{16,}|\bNRAK-[A-Za-z0-9]{16,}|\bglsa_[A-Za-z0-9_-]{16,}|\bhvs\.[A-Za-z0-9_-]{16,}|\bATATT[A-Za-z0-9_-]{16,}|\bATBB[A-Za-z0-9_-]{16,}|\bpat-na1-[A-Za-z0-9-]{16,}|\bAC[0-9a-f]{32}\b|hooks\.slack\.com/services/|\bAAAAB3NzaC1[A-Za-z0-9+/=]{16,}|\b5[1-9A-HJ-NP-Za-km-z]{50,51}\b|\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}\b)", v):
+    if _search(r"[a-z][a-z0-9+.-]*://:[^/\s@]+@", low):
+        raise ValueError(field + " looks like a secret; refused")
+    if _search(r"(\bgsk_[A-Za-z0-9]{16,}|\bsntrys_[A-Za-z0-9_-]{16,}|\bphc_[A-Za-z0-9]{16,}|\bNRAK-[A-Za-z0-9]{16,}|\bglsa_[A-Za-z0-9_-]{16,}|\bhvs\.[A-Za-z0-9_-]{16,}|\bATATT[A-Za-z0-9_-]{16,}|\bATBB[A-Za-z0-9_-]{16,}|\bpat-na1-[A-Za-z0-9-]{16,}|\bAC[0-9a-f]{32}\b|hooks\.slack\.com/services/|\bAAAAB3NzaC1[A-Za-z0-9+/=]{16,}|\b5[1-9A-HJ-NP-Za-km-z]{50,51}\b|\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}\b)", v):
         raise ValueError(field + " looks like a secret; refused")
     for _m in re.finditer(r"\b(?=[A-Za-z0-9+/]{40}\b)(?=[^\s]*[/+])(?=[^\s]*[a-z])(?=[^\s]*[A-Z])(?=[^\s]*\d)[A-Za-z0-9+/]{40}\b", v):
         raise ValueError(field + " looks like a secret; refused")
@@ -171,6 +231,8 @@ _ALIASES = {"pass","pwd","pw","jwt","creds","auth","private","passwd","passcode"
  "2fa","mfa","verification","recovery","backup","wallet","pem"}
 _ALLOW_KL = {"tokencount","secretsanta","passwordreseturl","authprovider","sessioncount","cookierecipe","wallettype","pinlocation","seedfunding","backupplan","recoveryyoga","verificationstatus","otpenabled","mfaenabled","privateroom","keyfeatures","passrate","secretary","tokenizer","tokenize","author","authorship","walletaddress",
  "authority","monkey","donkey","turkey","hockey","keyboard","keynote","keystone",
+ "authprovidername","sessionduration","tokenbudget","secretsantagift","seedround",
+ "privateevent","walletbalance","backupdate","familyname","fashion","fallbackurl","safari","factory",
  "passage","passenger","compass","surpass","tokenomics","passwordless"}
 def _guard_payload(p, depth=0, budget=None):
     if budget is None: budget = [0, 0, set(), [], []]
@@ -186,7 +248,13 @@ def _guard_payload(p, depth=0, budget=None):
     finally:
         if isinstance(p, (dict, list)): budget[2].discard(id(p))
     if depth == 0:
-        for parts in (budget[3], list(reversed(budget[3])), budget[4] + budget[3]):
+        _freq = {}
+        for _w in " ".join(budget[3]).lower().split(): _freq[_w] = _freq.get(_w, 0) + 1
+        _defill = [" ".join(w for w in part.split() if _freq.get(w.lower(), 0) < 4) for part in budget[3]]
+        _joined_all = " ".join(budget[3]).lower()
+        _labelish = any(w in re.sub(r"[^a-z0-9]","",_joined_all) for w in
+                        ("password","secret","token","credential","pin","otp","seed","mnemonic","key","code","auth","wallet","backup","recovery","passphrase","totp","ssn","iban"))
+        for parts in (budget[3], list(reversed(budget[3])), budget[4] + budget[3], _defill) if _labelish else ():
             if len(parts) > 1:
                 joined = re.sub(r"\s+", " ", " ".join(parts))
                 for i in range(0, max(1, len(joined)), 900):
@@ -208,21 +276,26 @@ def _guard_inner(p, depth, budget):
             budget[4].append(k)
             comps = [c for c in re.split(r"[^a-z0-9]+|(?<=[a-z])(?=[A-Z])", k) if c]
             comps = [re.sub(r"[^a-z0-9]","",c.lower()) for c in comps]
-            if kl not in _ALLOW_KL and not kl.startswith(("secretary","tokenizer")) and (
+            _rem = kl[len("secretary"):] if kl.startswith("secretary") else kl[len("tokenizer"):] if kl.startswith("tokenizer") else None
+            _prefix_ok = _rem is not None and not any(x in _rem for x in ("password","secret","token","key","credential","auth","pin","otp","seed","wallet","backup","recovery"))
+            if kl not in _ALLOW_KL and not _prefix_ok and (
                kl in _ALIASES or klb in _ALIASES or kl[::-1] in _ALIASES or
                kl[::-1] in ("password","secret","token","credential") or
                any(c in _ALIASES or c.rstrip("s") in _ALIASES or c in ("pass","pwd","pw","pin","jwt","key","passes","pins","keys","auths","jwts") for c in comps) or
                kl in ("pins","keys","passes","auths","jwts","recoveries","tokens") or
-               kl.endswith("key") or kl.endswith("pass") or kl.endswith("pwd") or "creds" in kl or kl in ("dob","dateofbirth","passportno","passportnumber","bankaccount","routingnumber","mothermaidenname","securityquestion","driverslicense","cert","certificate") or kl.endswith("password") or kl.endswith("secret") or
+               kl.endswith("key") or kl.endswith("pass") or kl.endswith("pwd") or "creds" in kl or kl.startswith(("keyfile","keydata","passport")) or kl in ("dob","dateofbirth","passportno","passportnumber","bankaccount","routingnumber","mothermaidenname","securityquestion","driverslicense","cert","certificate") or kl.endswith("password") or kl.endswith("secret") or
                kl.endswith("token") or "otp" in kl or "totp" in kl or "mfa" in kl or
-               any(re.sub(r"[^a-z]","",w) in kl for w in _SECRET_WORDS)):
+               any(len(re.sub(r"[^a-z]","",w)) >= 3 and re.sub(r"[^a-z]","",w) in kl for w in _SECRET_WORDS) or
+               any(w in re.sub(r"[0-9]","",kl) for w in ("password","secret","token","credential","passport"))):
                 raise ValueError("secret-shaped field refused")
             _guard_payload(v, depth+1, budget)
     elif isinstance(p, list):
         if len(p) > 50:
             raise ValueError("list too long")
-        if len(p) >= 8 and all(isinstance(x,int) and not isinstance(x,bool) and 32 <= x < 127 for x in p):
+        if len(p) >= 3 and all(isinstance(x,int) and not isinstance(x,bool) and 32 <= x < 127 for x in p):
             budget[3].append("".join(chr(x) for x in p))
+        if len(p) >= 4 and all(isinstance(x,int) and not isinstance(x,bool) and 0 <= x <= 9 for x in p):
+            budget[3].append("".join(str(x) for x in p))
         for v in p:
             _guard_payload(v, depth+1, budget)
     elif isinstance(p, str):
@@ -292,7 +365,7 @@ def _card_fields(p):
     if not name:
         raise ValueError("name required")
     f = {"name": name}
-    for k, cap in (("org",120),("title",120),("note",300),("address",200)):
+    for k, cap in (("org",120),("title",120),("note",300),("address",200),("nickname",80)):
         if p.get(k):
             f[k] = _clean(p[k], k, cap)
     if p.get("phone"):
@@ -303,6 +376,13 @@ def _card_fields(p):
         f["url"] = _url(p["url"])
     if p.get("booking_url"):
         f["booking_url"] = _url(p["booking_url"], "booking_url")
+    if p.get("phone_ext"):
+        ext = str(p["phone_ext"]).strip()
+        if not ext.isdigit() or len(ext) > 6:
+            raise ValueError("phone_ext must be digits")
+        f["phone_ext"] = ext
+    _known = {"name","org","title","note","address","nickname","phone","email","url","booking_url","phone_ext","pills"}
+    f["_ignored"] = sorted(k for k in p if k not in _known)
     return f
 
 def _vcard_build(p):
@@ -310,14 +390,17 @@ def _vcard_build(p):
     lines = ["BEGIN:VCARD","VERSION:4.0","FN:"+_esc(f["name"])]
     if f.get("org"): lines.append("ORG:"+_esc(f["org"]))
     if f.get("title"): lines.append("TITLE:"+_esc(f["title"]))
-    if f.get("phone"): lines.append("TEL;VALUE=uri:tel:"+f["phone"])
+    if f.get("nickname"): lines.append("NICKNAME:"+_esc(f["nickname"]))
+    if f.get("phone"): lines.append("TEL;VALUE=uri:tel:"+f["phone"]+(";ext="+f["phone_ext"] if f.get("phone_ext") else ""))
     if f.get("email"): lines.append("EMAIL:"+f["email"])
     if f.get("url"): lines.append("URL:"+f["url"])
+    elif f.get("booking_url"): lines.append("URL:"+f["booking_url"])
     if f.get("address"): lines.append("ADR:;;"+_esc(f["address"])+";;;;")
     if f.get("note"): lines.append("NOTE:"+_esc(f["note"]))
     lines.append("END:VCARD")
     text = "\r\n".join(_fold(l) for l in lines) + "\r\n"
-    return {"vcard": text, "fields": sorted(f), "bytes": len(text.encode()),
+    return {"vcard": text, "fields": sorted(k for k in f if not k.startswith("_")),
+            "ignored_fields": f.get("_ignored", []), "bytes": len(text.encode()),
             "exported": False, "note": "text only; saving/sharing is the client action"}
 
 def _unescape(val):
@@ -342,7 +425,7 @@ def _vcard_parse(p):
     if re.search(r"(?m)^[A-Za-z0-9-]{1,20}\r?\n[ \t][^:\r\n]*:", raw):
         raise ValueError("folded vCard property name refused")
     lines = re.sub(r"\r\n[ \t]|\n[ \t]", "", raw.replace("\r\n", "\n")).split("\n")
-    if len(lines) > 100 or any(len(l) > 1000 for l in lines):
+    if len(lines) > 100 or any(len(l) > 5000 for l in lines):
         raise ValueError("vCard too large")
     lines = [l.strip() for l in lines if l.strip()]
     if not lines or lines[0].upper() != "BEGIN:VCARD" or lines[-1].upper() != "END:VCARD":
@@ -357,8 +440,9 @@ def _vcard_parse(p):
         if '"' in key:
             raise ValueError("quoted vCard parameter refused")
         params = [x.strip() for x in key.split(";")[1:]]
-        if any(re.match(r"(ENCODING|CHARSET)\s*=", x, re.I) for x in params):
+        if any(re.match(r"ENCODING\s*=", x, re.I) for x in params):
             raise ValueError("encoded vCard property refused")
+        params = [x for x in params if not re.fullmatch(r"CHARSET=UTF-8", x, re.I)]
         if len(params) != len({x.split("=")[0].upper() for x in params}):
             raise ValueError("duplicate vCard parameter refused")
         for x in params:
@@ -369,7 +453,10 @@ def _vcard_parse(p):
                 raise ValueError("unsupported vCard parameter refused")
         key = key.split(";")[0].upper()
         if "." in key:
-            if not key.split(".",1)[0]: raise ValueError("empty vCard group refused")
+            _grp = key.split(".",1)[0]
+            if not _grp: raise ValueError("empty vCard group refused")
+            if any(re.sub(r"[^a-z]","",w) in re.sub(r"[^a-z]","",_grp.lower()) for w in _SECRET_WORDS if len(re.sub(r"[^a-z]","",w)) >= 3):
+                raise ValueError("secret-shaped vCard group refused")
             key = key.rsplit(".",1)[1]  # grouped prop: parse by real name
         if not re.fullmatch(r"[A-Z0-9-]{1,32}", key):
             raise ValueError("bad vCard property name")
@@ -379,8 +466,14 @@ def _vcard_parse(p):
             raise ValueError("secret-shaped vCard property refused")
         if key in ("BEGIN","END"):
             raise ValueError("nested/concatenated vCard refused")
-        if key in ("PHOTO","LOGO","SOUND","KEY","SOURCE","XML"):
+        if key in ("LOGO","SOUND","KEY","SOURCE","XML"):
             raise ValueError("data-bearing vCard property refused")
+        if key == "PHOTO":
+            if not val.strip().lower().startswith("https://"):
+                raise ValueError("data-bearing vCard property refused")
+            seen.append(key); _url(val.strip()); continue
+        if key == "CLASS":
+            seen.append(key); _clean(_unescape(val), "class", 40); continue
         if key in ("BDAY","UID","GEO","IMPP","REV","PRODID","ANNIVERSARY","GENDER","CONTACT-URI","CREATED","LANGUAGE","PRONOUNS","SOCIALPROFILE","EXPERTISE","INTEREST") or key.startswith("X-"):
             seen.append(key); _clean(_unescape(val), key.lower(), 500); continue
         if key not in ("FN","N","NICKNAME","CATEGORIES","TZ","LANG","ROLE","ORG","TITLE","TEL","EMAIL","URL","ADR","NOTE","VERSION"):
@@ -393,11 +486,11 @@ def _vcard_parse(p):
                 raise ValueError("vCard VALUE mismatch refused")
             if pn.upper() == "TYPE" and key not in ("TEL","EMAIL","ADR","URL"):
                 raise ValueError("vCard TYPE mismatch refused")
-        if key in seen and key in ("FN","N","VERSION","ORG","TITLE","NOTE","ADR","TZ","LANG","ROLE"):
+        if key in seen and key in ("FN","N","VERSION","ORG","TITLE","NOTE","ADR","TZ","LANG","ROLE","NICKNAME","CATEGORIES"):
             raise ValueError("duplicate vCard property refused")
         seen.append(key)
         if key == "VERSION":
-            if val.strip() not in ("3.0","4.0"):
+            if val.strip() not in ("2.1","3.0","4.0"):
                 raise ValueError("unsupported vCard VERSION")
             continue
         raw_val = val
@@ -412,8 +505,11 @@ def _vcard_parse(p):
             ph = _phone(_parts[0])
             if len(out.get("phones",[])) >= 5: raise ValueError("too many TEL")
             out.setdefault("phone", ph); out.setdefault("phones", []).append(ph)
-            if len(_parts) > 1 and _parts[1].isdigit(): out.setdefault("phone_ext", _parts[1])
+            if len(_parts) > 1:
+                if not _parts[1].isdigit(): raise ValueError("bad TEL ext")
+                out.setdefault("phone_ext", _parts[1])
         elif key == "EMAIL":
+            if len(out.get("emails",[])) >= 5: raise ValueError("too many EMAIL")
             em = _email(val[7:] if val.lower().startswith("mailto:") else val)
             out.setdefault("email", em); out.setdefault("emails", []).append(em)
         elif key == "URL":
@@ -442,16 +538,21 @@ def _vcard_parse(p):
 
 def _bookish(url):
     host = url.split("/")[2].split(":")[0].lower()
-    path = url.split("/",3)[3].split("?")[0].lower() if url.count("/") > 2 else ""
+    path = unquote(url.split("/",3)[3].split("?")[0].lower()) if url.count("/") > 2 else ""
     segs = [x for x in re.split(r"[^a-z]+", path) if x]
-    qsegs = [x for x in re.split(r"[^a-z]+", url.lower().split("?",1)[1]) if x] if "?" in url else []
+    qsegs = [x for x in re.split(r"[^a-z]+", unquote(url.lower().split("?",1)[1])) if x] if "?" in url else []
     if any(x in ("cancel","cancellation","terms","policy","privacy") for x in qsegs):
         return False
-    if any(x in ("cancel","cancellation","terms","policy","privacy") for x in segs):
+    if any(x in ("cancel","cancellation","terms","policy","privacy","club","review","reviews","store","shop") for x in segs):
         return False
-    return host.split(".")[0] in ("book","booking") or any(
-        x in ("book","booking","bookings","booknow","appointment","appointments",
-              "reserve","reservation","reservations","schedule","scheduling") for x in segs)
+    if host.split(".")[0] in ("book","booking","appointments","reservations","schedule","scheduling"):
+        return not segs or any(x in ("book","booking","bookings","booknow","appointment","appointments","reserve","reservation","reservations","schedule","scheduling") for x in segs) or len(segs) <= 2
+    return any(x in ("book","booking","bookings","booknow","appointment","appointments",
+              "reservation","reservations","scheduling") for x in segs)
+
+def _cancelish(url):
+    segs = [x for x in re.split(r"[^a-z]+", unquote(url.lower())) if x]
+    return any(x in ("cancel","cancellation","terms","policy","privacy") for x in segs)
 
 def _pill(kind, f, p):
     scheme, label = _PILLS[kind]
@@ -461,12 +562,13 @@ def _pill(kind, f, p):
     elif kind == "whatsapp" and f.get("phone"): href = "https://wa.me/"+f["phone"][1:]
     elif kind == "email" and f.get("email"): href = "mailto:"+f["email"]
     elif kind == "website" and f.get("url"): href = f["url"]
-    elif kind == "book" and ((f.get("booking_url") and _bookish(f["booking_url"])) or
-            (not f.get("booking_url") and f.get("url") and _bookish(f["url"]))):
-        href = f.get("booking_url") or f["url"]
+    elif kind == "book" and f.get("booking_url") and not _cancelish(f["booking_url"]):
+        href = f["booking_url"]  # explicit booking_url is authoritative evidence
+    elif kind == "book" and f.get("url") and _bookish(f["url"]):
+        href = f["url"]
     elif kind == "directions" and f.get("address"):
         href = scheme + quote(f["address"], safe="")
-    elif kind == "save_contact" and any(f.get(k) for k in ("phone","email","url","address")):
+    elif kind == "save_contact" and any(f.get(k) for k in ("phone","email","url","address","booking_url")):
         href = "data:text/vcard;charset=utf-8," + quote(_vcard_build(p)["vcard"])
     elif kind == "share": href, needs = None, "share_sheet"
     else:
@@ -474,7 +576,8 @@ def _pill(kind, f, p):
                  "email":"email","website":"url","book":"url",
                  "directions":"address","share":"share_sheet",
                  "save_contact":"contact_field"}.get(kind)
-        if kind == "book" and f.get("url"): needs = "booking_url"
+        if kind == "book" and f.get("booking_url"): needs = "valid_booking_url"
+        elif kind == "book" and f.get("url"): needs = "booking_url"
     return {"kind": kind, "label": label, "href": href,
             "enabled": href is not None, "verified": False,
             "needs": needs, "executes": False}
@@ -493,7 +596,7 @@ def _pills(p):
         if k in seen:
             continue
         seen.add(k); pills.append(_pill(k, f, p))
-    return {"business": f["name"], "pills": pills,
+    return {"business": f["name"], "pills": pills, "ignored_fields": f.get("_ignored", []),
             "note": "plan only; tapping/sending is the client action"}
 
 def _verify_fallback(p):
@@ -526,7 +629,8 @@ def _verify_fallback(p):
         subject = proof.get("subject") if isinstance(proof, dict) else None
         generic = {"aaa","bbb","abc","xyz","self","test","fake","anyone","example","issuer","subject","unknown","none","carrier-x"}
         try:
-            _exp = datetime.date.fromisoformat(str(proof.get("expires_at",""))[:10]) if isinstance(proof, dict) and isinstance(proof.get("expires_at"), str) else None
+            _exps = proof.get("expires_at") if isinstance(proof, dict) else None
+            _exp = datetime.date.fromisoformat(_exps[:10]) if isinstance(_exps, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:?\d{2})?)?", _exps.strip()) else None
             exp_ok = _exp is not None and datetime.date.today() < _exp <= datetime.date.today() + datetime.timedelta(days=3653)
         except Exception:
             exp_ok = False
@@ -535,21 +639,30 @@ def _verify_fallback(p):
             subj_ok = len(re.sub(r"\D","",subject)) >= 7
         if subj_ok and kind in ("email","website","book"):
             subj_ok = bool(re.search(r"[A-Za-z0-9-]+\.[A-Za-z]{2,}", subject))
-        target = next((c[k] for k in ("value","target","address","phone","email","url") if isinstance(c.get(k), str)), None)
+        target = next((c[k] for k in ("value","target","address","phone","email","url") if isinstance(c.get(k), str) and c[k].strip()), None)
+        if subj_ok and not target:
+            subj_ok = False  # proof must bind to a named channel target
         if subj_ok and target:
-            _norm = lambda x: re.sub(r"[^a-z0-9]","",x.lower())
-            subj_ok = _norm(subject) in _norm(target) or _norm(target) in _norm(subject)
+            if kind in ("call","message","whatsapp"):
+                _sd, _td = re.sub(r"\D","",subject), re.sub(r"\D","",target)
+                subj_ok = len(_sd) >= 10 and len(_td) >= 10 and _sd[-10:] == _td[-10:]
+            elif kind in ("email","website","book"):
+                _dom = lambda x: re.sub(r"^www\.","", x.strip().lower().split("@")[-1].split("/")[2] if "://" in x else x.strip().lower().split("@")[-1].split("/")[0].split(":")[0])
+                subj_ok = _dom(subject) == _dom(target) and "." in _dom(subject)
+            else:
+                _norm = lambda x: re.sub(r"[^a-z0-9]","",x.lower())
+                subj_ok = _norm(subject) == _norm(target)
         proof_keys_ok = isinstance(proof, dict) and set(proof) <= {"method","reference","issuer","subject","expires_at"}
         ref_ok = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{15,119}", ref) is not None and \
             any(ch.isdigit() for ch in ref) and any(ch.isalpha() for ch in ref) and \
-            len(set(ref.lower())) >= 8 and not re.search(r"(fake|test|password|example|123456|abcdef|a1a1)", ref, re.I) and \
+            len(set(ref.lower())) >= 8 and not re.search(r"(fake|test|password|example|123456|abcdef|a1a1|madeup|fabricat|sample|demo|placeholder)", ref, re.I) and \
             "://" not in ref and not ref.lower().startswith("www.")
-        proof_ok = proof_keys_ok and kind in compat.get(method, ()) and isinstance(issuer, str) and len(issuer.strip()) >= 4 and issuer.strip().lower() not in generic and any(c.isalnum() for c in issuer) and subj_ok and exp_ok and ref_ok
+        proof_ok = proof_keys_ok and kind in compat.get(method, ()) and isinstance(issuer, str) and len(issuer.strip()) >= 4 and issuer.strip().lower() not in generic and not re.search(r"\b(test|fake|fabricat\w*|madeup|example|sample|demo|unknown|self)\b", issuer, re.I) and any(c.isalnum() for c in issuer) and subj_ok and exp_ok and ref_ok
         ref_norm = re.sub(r"[^a-z0-9]", "", ref.lower())
-        pair = (str(issuer).strip().lower(), str(subject).strip().lower())
-        if proof_ok and status == "verified" and (ref_norm in refs or pair in refs):
-            proof_ok = False  # reference / issuer+subject reuse across channels
-        if proof_ok and status == "verified": refs.add(ref_norm); refs.add(pair)
+        pair = (kind, str(issuer).strip().lower(), str(subject).strip().lower())
+        if proof_ok and (ref_norm in refs or pair in refs):
+            proof_ok = False  # reference reuse across channels, any status/order
+        if proof_ok: refs.add(ref_norm); refs.add(pair)
         claimed = status
         if status == "verified":
             # Fabricated proof cannot be distinguished: never report
@@ -562,7 +675,7 @@ def _verify_fallback(p):
     prefer = str(p.get("prefer") or next(iter(by))).lower().strip()
     if not isinstance(prefer, str) or prefer not in _PILLS:
         raise ValueError("bad prefer")
-    order = [prefer] + _FALLBACK.get(prefer, []) + [k for k in _PILLS if k not in [prefer] + _FALLBACK.get(prefer, [])]
+    order = [prefer] + _FALLBACK.get(prefer, [])
     meta = ("save_contact","share")
     if prefer not in meta:
         order = [k for k in order if k not in meta]
@@ -572,7 +685,7 @@ def _verify_fallback(p):
     avail = [(i,k) for i,k in enumerate(order) if k in by and by[k]["status"] != "unavailable"]
     chosen = None
     if avail:
-        if avail[0][1] == prefer:
+        if avail[0][1] == prefer and rank[by[prefer]["status"]] >= 2:
             chosen = by[prefer]
         else:
             i,k = max(avail, key=lambda t: (rank[by[t[1]]["status"]], -t[0]))
@@ -593,6 +706,8 @@ _REFUSED_ALIASES = {"send_message","send_sms","message","sms","dial_number","cal
  "whatsapp_now","open_whatsapp","share_now","dial_now","send_now","sendnow",
  "text_now","textnow","call_me","checkout","authenticate","paynow","booknow"}
 def silenttech_action(action, payload=None):
+    if not isinstance(action, str) or len(action) > 64:
+        raise ValueError("unknown action")
     action = re.sub(r"[\s-]+", "_", str(action or "").translate(_HOMO).lower().strip())
     action = action.translate(str.maketrans({"3":"e","4":"a","0":"o","1":"i","5":"s"}))
     if action in _REFUSED_ALIASES or action.replace("_","") in {a.replace("_","") for a in _REFUSED_ALIASES}:

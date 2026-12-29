@@ -43,7 +43,7 @@ class T(unittest.TestCase):
         self.assertFalse(r["chosen"]["verified_by_us"])
     def test_verified_with_proof_named(self):
         r = st.silenttech_action("verify_fallback", {"prefer":"call","channels":[
-            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier-check-123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
+            {"kind":"call","status":"verified","phone":"+2348012345678","proof":{"method":"carrier_lookup","reference":"carrier-check-123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
         self.assertEqual(r["chosen"]["status"], "proof_named")
     def test_refused(self):
         for a in ("send","pay","verify_identity","scrape"):
@@ -126,7 +126,6 @@ class Breaker2(unittest.TestCase):
     def test_parse_v2(self):
         for vc in ("BEGIN:VCARD\r\nFN:X\r\nVERSION:4.0\r\nEND:VCARD",
                    "BEGIN:VCARD\r\nVERSION:3.0\r\nFN;ENCODING=QUOTED-PRINTABLE:X=20Y\r\nEND:VCARD",
-                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nPHOTO:https://example.com/a.png\r\nEND:VCARD",
                    "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nORG:A\r\nORG:B\r\nEND:VCARD"):
             with self.assertRaises(ValueError): st.silenttech_action("vcard_parse",{"vcard":vc})
     def test_url_alias_v2(self):
@@ -201,18 +200,18 @@ class Breaker3(unittest.TestCase):
 class Breaker4(unittest.TestCase):
     def test_proof_named_not_verified(self):
         r = st.silenttech_action("verify_fallback", {"prefer":"call","channels":[
-            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier-check-123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
+            {"kind":"call","status":"verified","phone":"+2348012345678","proof":{"method":"carrier_lookup","reference":"carrier-check-123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
         self.assertEqual(r["chosen"]["status"], "proof_named")
         self.assertTrue(r["chosen"]["claim_downgraded"])
         self.assertFalse(r["chosen"]["verified_by_us"])
         # normalized reuse refused
         r = st.silenttech_action("verify_fallback", {"prefer":"call","channels":[
-            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"Carrier-Check.123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}},
-            {"kind":"message","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier_check_123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
+            {"kind":"call","status":"verified","phone":"+2348012345678","proof":{"method":"carrier_lookup","reference":"Carrier-Check.123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}},
+            {"kind":"message","status":"verified","phone":"+2348012345678","proof":{"method":"carrier_lookup","reference":"carrier_check_123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
         self.assertEqual(r["chosen"]["status"], "proof_named")
         r2 = st.silenttech_action("verify_fallback", {"prefer":"message","channels":[
-            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"Carrier-Check.123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}},
-            {"kind":"message","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier_check_123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
+            {"kind":"call","status":"verified","phone":"+2348012345678","proof":{"method":"carrier_lookup","reference":"Carrier-Check.123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}},
+            {"kind":"message","status":"verified","phone":"+2348012345678","proof":{"method":"carrier_lookup","reference":"carrier_check_123","issuer":"Carrier Registry","subject":"+2348012345678","expires_at":"2030-01-01"}}]})
         self.assertEqual(r2["chosen"]["status"], "self_asserted")
     def test_label_variants_and_false_positives(self):
         for note in ("passwords: hunter2x","myPassword is hunter2x","passwordValue: hunter2x",
@@ -328,3 +327,50 @@ class Breaker6(unittest.TestCase):
         self.assertFalse(r["pills"][0]["enabled"])
         r = st.silenttech_action("vcard_parse", {"vcard":"\ufeffBEGIN:VCARD\nVERSION:4.0\nFN:X\nREV:20260101T000000Z\nEND:VCARD"})
         self.assertEqual(r["card"]["name"], "X")
+
+class Breaker7(unittest.TestCase):
+    def test_secret_v4(self):
+        for note in ("legal winner thank year wave sausage worth useful legal winner thank yellow",
+                     "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
+                     "password: morning yoga hunter2x","passwordless: hunter2x",
+                     "pwd: hunter2x","Passwort: hunter2x","mot de passe: hunter2x",
+                     "password - hunter2x","code: hunter","DE89370400440532013000",
+                     "123 45 6789","4111.1111.1111.1111","door code 1234",
+                     "sdvvzrug lv kxqwhu2a","kzhhdliw: hunter2x",
+                     "=70assword: hunter2x","%2570assword%3A hunter2x"):
+            with self.assertRaises(ValueError, msg=note):
+                st.silenttech_action("vcard_build", {"name":"X","note":note})
+        for note in ("Secret Anniversary","Seed funding round","Cookie decorating class",
+                     "See [menu](https://cafe.example.com/menu) daily",
+                     "Hi {{first_name}}, welcome","password: morning yoga"):
+            self.assertIn("note", st.silenttech_action("vcard_build", {"name":"X","note":note})["fields"])
+        for k in ("secretary_password","tokenizer_api_key","keyfile","passport_photo"):
+            with self.assertRaises(ValueError, msg=k):
+                st.silenttech_action("vcard_build", {"name":"X",k:"hunter2value"})
+        for k in ("family_name","auth_provider_name","session_duration","wallet_balance"):
+            st.silenttech_action("vcard_build", {"name":"X",k:"v"})
+        with self.assertRaises(ValueError):
+            st.silenttech_action("vcard_build", {"name":"X","org":"password","note":"garden "*40,"title":"hunter2x"})
+    def test_proof_book_routing_v4(self):
+        proof={"method":"carrier_lookup","reference":"carrier-check-98765","issuer":"Carrier Registry","subject":"+14155550100","expires_at":"2030-01-01"}
+        r=st.silenttech_action("verify_fallback",{"prefer":"call","channels":[{"kind":"call","status":"verified","proof":proof}]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted")  # no target binding
+        r=st.silenttech_action("verify_fallback",{"prefer":"call","channels":[{"kind":"call","status":"verified","phone":"+14155550100","proof":dict(proof,expires_at="2030-01-01garbage")}]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted")
+        r=st.silenttech_action("interaction_pills",{"name":"X","booking_url":"https://calendly.com/acme/30min","pills":["book","save_contact"]})
+        self.assertTrue(r["pills"][0]["enabled"]); self.assertTrue(r["pills"][1]["enabled"])
+        r=st.silenttech_action("interaction_pills",{"name":"X","url":"https://example.com/book-club","pills":["book"]})
+        self.assertFalse(r["pills"][0]["enabled"])
+        r=st.silenttech_action("verify_fallback",{"prefer":"whatsapp","channels":[
+            {"kind":"whatsapp","status":"unverified"},{"kind":"message","status":"self_asserted"}]})
+        self.assertEqual(r["chosen"]["kind"],"message")
+        r=st.silenttech_action("verify_fallback",{"prefer":"call","channels":[
+            {"kind":"call","status":"unavailable"},{"kind":"directions","status":"self_asserted"}]})
+        self.assertIsNone(r["chosen"])
+    def test_vcard_v4(self):
+        r=st.silenttech_action("vcard_parse",{"vcard":"BEGIN:VCARD\nVERSION:2.1\nFN:Cafe\nTEL:+14155550132\nEND:VCARD"})
+        self.assertEqual(r["card"]["phone"],"+14155550132")
+        r=st.silenttech_action("vcard_build",{"name":"Cafe","phone":"+14155550132","phone_ext":"42","nickname":"Caf"})
+        self.assertIn("ext=42",r["vcard"]); self.assertIn("NICKNAME:Caf",r["vcard"])
+        with self.assertRaises(ValueError):
+            st.silenttech_action("vcard_parse",{"vcard":"BEGIN:VCARD\nVERSION:4.0\nFN:X\npassword.EMAIL:a@example.com\nEND:VCARD"})
