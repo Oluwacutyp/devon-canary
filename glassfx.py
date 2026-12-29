@@ -4026,6 +4026,11 @@ def _v9_label_ok_uncached(label, max_len=1000):
         # allow forgotten/question prose handled by vocab below only
         # when no separator-value shape; here shape present -> refuse
         return False, "secret-shaped-label"
+    # repeated-token flood (mnemonic-shaped / CPU)
+    _rt = s.split()
+    if len(_rt) >= 24 and len(set(_rt)) <= 2 and \
+            sum(1 for _w in _rt if len(_w) == 1) >= 24:
+        return False, "secret-shaped-label"
     # legit prose: every token known vocabulary (expanded v9)
     digits = re.findall(r"\d+", s)
     _wd = {"monday", "tuesday", "wednesday", "thursday", "friday",
@@ -4072,11 +4077,6 @@ def _v9_label_ok_uncached(label, max_len=1000):
                 return False, "secret-shaped-label"
     if re.search(r"(?i)\bhint\s+\S+", s) and \
             [w for w in toks if w not in _V9_VOCAB]:
-        return False, "secret-shaped-label"
-    # repeated-token flood (mnemonic-shaped / CPU)
-    _rt = s.split()
-    if len(_rt) >= 24 and len(set(_rt)) <= 1 and \
-            len(_rt[0]) == 1:
         return False, "secret-shaped-label"
     # bare fresh shapes
     if re.fullmatch(r"(?:ASIA|AKIA|ABIA|ACCA)[0-9A-Z]{16}", s) or \
