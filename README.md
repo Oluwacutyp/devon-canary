@@ -685,10 +685,11 @@ Danikkk15 (browser extract/QA/memory): split-secret scanner v14 attacks the v13 
 
 
 
-Jackmudr avatar guards v28: breaker30 coffer/strongbox/lockbox/keyring/passbook/credential/deadbolt/padlock/tumbler/escutcheon/cashbox/deed-box/strongroom/night-safe containers + opener/dial/latch/hasp/fob/entry/keyway tails, discussion/value-first, encoded values, variant decode, split-cross-field, bodily/life-history claims, born/womb claim names, legit archive/history/design/sport restore, audience CPU fast path; landed is not live until death redeploys full-40 and live avatar walk passes.
 
 
 
 Jianghu living world (jianghu-v9): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v8 incorporated (weak-labels/claims/impersonation/split/encodings/FP/CPU) recarried over v8. Wired /api/jianghu + health. Landed != live.
 
 Avery YouTube pilot avery-v15: 20-repos studio mine (13 repos verified, licenses gated, no bulk install), native script/render/voice-music/cut plan + private draft packet only, publish/copy/clone/licensed-music and secret/PII refused never echoed, breaker v14 incorporated (516 cases: air-miles/breakdown-cover membership-loyalty-insurance-booking frontier labels + encoded/foreign forms, segmented token prefixes, plates/PII shapes, publish/copy/clone/music paraphrases, legit-prose phrases, numeric caps), landed not live, no render/upload proof, license gate advisory.
+
+Jackmudr avatar guards v29: breaker31 reliquary/ambry/escritoire/secretaire/armoire/chiffonier/credenza/hutch/larder/crypt/ossuary/canister/caddy/canteen/decanter/samovar/ewer/amphora vessels + hinge/bolt/shackle/knob/lever/crank/spindle/rotor/cam/pawl/ratchet tails, legit-context camouflage defeated by unknown-value rule, braille/semaphore/spelled-digit/roman/entity/escape encoded values, homoglyph/combining/ZWJ/ZWNJ variant labels, split-cross alpha values, foreign-claim context suffix, life-history claim names, extra container_tail refusal, legit furniture/design/history restore; landed is not live until death redeploys full-40 and live avatar walk passes.
