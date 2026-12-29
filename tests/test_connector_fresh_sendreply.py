@@ -1,13 +1,18 @@
-import threading,time,unittest
+import os,tempfile,threading,time,unittest
 import app
 class Fresh(unittest.TestCase):
  def setUp(self):
   # Sibling suites set DEVON_MOCK=1 at import; mock short-circuit
   # must not mask fresh-proof status here. Save/restore, never leak.
   self._old_mock=app.MOCK; app.MOCK=False
+  self._old_home=app.HOME_FILE
+  app.HOME_FILE=tempfile.mktemp(suffix=".json")
   app._connector_reset(); app._gateway=None
  def tearDown(self):
   app._connector_reset(); app._gateway=None; app.MOCK=self._old_mock
+  for _p in (app.HOME_FILE, app.HOME_FILE+".bak"):
+   if os.path.exists(_p): os.remove(_p)
+  app.HOME_FILE=self._old_home
  def test_registry_fresh_proof(self):
   app._connector_call("github",lambda:"ok",retries=0)
   st=app.connector_registry_status()["github"]

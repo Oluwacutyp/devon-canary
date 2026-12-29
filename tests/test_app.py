@@ -1,4 +1,4 @@
-import copy, os, sys, unittest
+import copy, os, sys, time, unittest
 os.environ["DEVON_MOCK"] = "1"
 os.environ["DEVON_OWNER_KEY"] = "test-owner-key"
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -250,9 +250,13 @@ class OperatorPreflightTests(unittest.TestCase):
             self.assertFalse(pre["record_live_claim"])
             r = app.video_preflight(
                 "75d10a463ee0e1f2b3933744745368d9035e0494")
-            self.assertEqual(r["operator_status"], "ready")
-            self.assertEqual(r["connector"], "gateway-env-configured")
-            self.assertTrue(r["record_live_claim"])
+            # Env gateway alone is configured, not fresh-proven:
+            # readiness/record claim must not be earned by a URL.
+            self.assertEqual(r["operator_status"], "incomplete")
+            self.assertEqual(r["connector"],
+                             "gateway-env-configured-stale-unproven")
+            self.assertIn("connector_ready", r["missing"])
+            self.assertFalse(r["record_live_claim"])
             self.assertIsNone(app._gateway)
         finally:
             app.MOCK, app._gateway = old_mock, old_gw; self._restore(old)
@@ -276,10 +280,16 @@ class SubmissionPacketTests(unittest.TestCase):
         os.environ["DEVON_BUILD_SHA"] = self.SHA
         os.environ["GITHUB_GATEWAY"] = "https://gateway.example.com/github"
         app.MOCK, app._gateway = False, None
-        return old_mock, old_gw, old
+        # Ready requires fresh proof, not just an env gateway URL:
+        # simulate a just-succeeded real GitHub call this boot.
+        row = app._connectors.setdefault("github", {})
+        old_row = dict(row)
+        row.update(state="closed", last_ok_at=time.time())
+        return old_mock, old_gw, old, old_row
     def _restore(self, state):
-        old_mock, old_gw, old = state
+        old_mock, old_gw, old, old_row = state
         app.MOCK, app._gateway = old_mock, old_gw
+        app._connectors["github"] = old_row
         for k, v in old.items():
             if v is None: os.environ.pop(k, None)
             else: os.environ[k] = v
