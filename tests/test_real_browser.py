@@ -67,6 +67,10 @@ class Guards(unittest.TestCase):
             self.assertIn(cap, st["capabilities"])
         if st["engine"] == "fetch-fallback":
             self.assertIn("no JavaScript", st["honest_limits"])
+        if st["chrome"]:
+            # Binary present = provision ready, never stale "failed"
+            # from an earlier provision attempt (live d68dbba seam).
+            self.assertEqual(st["provision"]["state"], "ready")
     def test_ssrf_refusals(self):
         for url in ("http://127.0.0.1/admin", "http://10.0.0.5/",
                     "http://169.254.169.254/latest/meta-data/",
@@ -136,6 +140,9 @@ class Guards(unittest.TestCase):
                        "browser-takeover", "browser-confirm",
                        "browser-task", "browser-engine", "browser-bar"):
             self.assertIn(needle, app.HTML)
+        # Empty URL/task must say so, never a dead click.
+        self.assertIn('toast("Give Devon a URL first")', app.HTML)
+        self.assertIn('toast("Give Devon a browser task first")', app.HTML)
 
 @unittest.skipUnless(app._chrome_bin(), "no chrome/chromium binary here")
 class LiveChrome(unittest.TestCase):

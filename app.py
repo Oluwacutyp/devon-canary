@@ -16409,6 +16409,9 @@ def _chrome_bin():
                                "chrome-headless-shell")]
     for pat in pats:
         for hit in sorted(_glob.glob(pat, recursive=True), reverse=True):
+            if os.path.isfile(hit) and not os.access(hit, os.X_OK):
+                try: os.chmod(hit, 0o755)  # zip extract drops +x
+                except OSError: pass
             if os.access(hit, os.X_OK):
                 return hit
     for name in ("chromium", "chromium-browser", "google-chrome",
@@ -16438,7 +16441,9 @@ def browser_status():
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
                                   "watch"],
-            "provision": dict(_BROWSER_PROVISION),
+            "provision": ({"state": "ready",
+                           "detail": os.path.basename(binary)}
+                          if binary else dict(_BROWSER_PROVISION)),
             "honest_limits": (
                 "Real headless Chrome via CDP: JS renders, input is real. "
                 "CAPTCHA/login walls hand off to you; password fields are "
@@ -20475,8 +20480,8 @@ body.light .live{color:#3f6212}
  .devgrid{grid-template-columns:repeat(3,1fr)}
  .proof{grid-template-columns:repeat(2,1fr)}
 }
+#page-browser .browser-bar{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin:10px 0}#page-browser .browser-bar input{flex:1 1 auto;min-width:0}#page-browser .browser-bar button{flex:none;white-space:nowrap}#page-browser #browser-viewport{margin:10px 0}
 </style></head><body class="light aurora-theme">
-#page-browser .browser-bar{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin:10px 0}#page-browser .browser-bar input{flex:1 1 auto;min-width:0}#page-browser .browser-bar button{flex:none;white-space:nowrap}#page-browser #browser-viewport{margin:10px 0}</style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
@@ -22975,7 +22980,7 @@ async function browserGo(url){const el=document.getElementById("browserout");
 document.getElementById("browser-go").onclick=()=>{
  let u=document.getElementById("browser-url").value.trim();
  if(u&&!/^https?:\/\//.test(u))u="https://"+u;
- if(u)browserGo(u)};
+ if(u)browserGo(u);else toast("Give Devon a URL first")};
 document.getElementById("browser-url").addEventListener("keydown",e=>{
  if(e.key==="Enter"&&!imeKey(e))document.getElementById("browser-go").click()});
 async function browserMined(action){const el=document.getElementById("browserout");
@@ -22997,7 +23002,8 @@ document.getElementById("browser-scrape").onclick=()=>browserMined("scrape");
 document.getElementById("browser-map").onclick=()=>browserMined("map");
 document.getElementById("browser-crawl").onclick=()=>browserMined("crawl");
 document.getElementById("browser-task-go").onclick=async()=>{
- const t=document.getElementById("browser-task").value.trim();if(!t)return;
+ const t=document.getElementById("browser-task").value.trim();
+ if(!t){toast("Give Devon a browser task first");return}
  try{await browserCall({action:"task",text:t});
   await browserCall({action:"screenshot"})}catch(e){}};
 document.getElementById("browser-back").onclick=()=>browserCall({action:"back"}).catch(()=>{});
@@ -24287,7 +24293,7 @@ class H(BaseHTTPRequestHandler):
         if ctype.startswith("text/html"):
             self.send_header("content-security-policy",
                              "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-                             "style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; "
+                             "style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; "
                              "connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'")
         self.end_headers()
         self.wfile.write(b)
@@ -24438,13 +24444,20 @@ class H(BaseHTTPRequestHandler):
                            d.get("new_password", ""), d.get("device_pub"),
                            d.get("device_name", "")))
             elif path == "/api/device":
-                self._json(200, device_action(d.get("action", ""),
+                # Expected refusals (unbound phone auto-recognize on
+                # every guest load, guest list) are a named error
+                # shape, not HTTP 400 console noise.
+                try:
+                    out = device_action(d.get("action", ""),
                            self._sess(d.get("session", "")), d.get("pub"),
                            d.get("name", ""), d.get("nonce", ""),
                            d.get("sig", ""), d.get("device_id", ""),
                            d.get("username", ""), d.get("password", ""),
                            d.get("recovery_code", ""),
-                           bool(d.get("revoke_others"))))
+                           bool(d.get("revoke_others")))
+                except ValueError as e:
+                    out = {"ok": False, "error": str(e)}
+                self._json(200, out)
             elif path == "/api/artifacts":
                 self._json(200, artifacts_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),

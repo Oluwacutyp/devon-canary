@@ -1,4 +1,4 @@
-import os, sys, tempfile, threading, unittest, urllib.request
+import json, os, sys, tempfile, threading, unittest, urllib.request
 os.environ["DEVON_MOCK"] = "1"
 os.environ["DEVON_HOME"] = tempfile.mktemp(suffix=".json")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -26,6 +26,26 @@ class CspSw(unittest.TestCase):
         # Chrome even with worker-src present; both must allow self.
         self.assertIn("script-src 'self'", csp)
         self.assertIn("worker-src 'self'", csp)
+        # img-src without 'self' blocked /icon.svg (final audit).
+        self.assertIn("img-src 'self'", csp)
+    def test_device_guest_refusal_is_named_shape_not_400(self):
+        # Auto-recognize on every guest load must not 400.
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/device",
+            data=json.dumps({"action": "list"}).encode(),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(r.status, 200)
+            body = json.loads(r.read().decode())
+        self.assertFalse(body["ok"])
+        self.assertIn("log in first", body["error"])
+    def test_single_style_head_body_no_stray_css(self):
+        # Union merge left stray CSS text + duplicate </style></head>
+        # <body> rendering raw CSS at the top of every page.
+        self.assertEqual(app.HTML.count("</style>"), 1)
+        self.assertEqual(app.HTML.count("</head>"), 1)
+        body = app.HTML.split("<body", 1)[1]
+        self.assertNotIn("#page-browser .browser-bar{", body)
     def test_no_conflict_markers_in_html(self):
         self.assertNotIn(">>>>>>>", app.HTML)
         self.assertNotIn("<<<<<<<", app.HTML)
