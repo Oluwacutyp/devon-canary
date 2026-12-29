@@ -27311,7 +27311,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button id="newmsg" class="smallbtn" type="button" hidden>↓ New messages</button>
 <div class="chips" id="chips"></div>
 <div class="bar">
-<textarea id="q" rows="1" maxlength="2000" placeholder="Message…" aria-label="Message Devon"></textarea>
+<textarea id="q" rows="1" maxlength="2000" placeholder="Message…" aria-label="Message Devon" autocomplete="off"></textarea>
 <input id="attach" type="file" accept=".txt,.md,.csv,.json,text/plain" hidden>
 <button id="attachbtn" class="vbtn" type="button" title="Attach a text file" aria-label="Attach a text file">📎</button>
 <button id="mic" class="vbtn" type="button" title="Voice note" aria-label="Record a voice note">🎙</button>
@@ -27549,11 +27549,57 @@ window.addEventListener("unhandledrejection",e=>toast("That didn't work: "+((e.r
 const chatEl=document.getElementById("chat"),q=document.getElementById("q");
 function pinChat(){chatPinned=true;const n=document.getElementById("newmsg");if(n)n.hidden=true;
  chatEl.scrollTop=chatEl.scrollHeight}
-function maybeScroll(who){const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
- if(chatPinned||who==="you"||gap<=80)pinChat();
+function chatGap(){return chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight}
+function maybeScroll(who,gapBefore){const hasGap=typeof gapBefore==="number"&&isFinite(gapBefore);
+ const gap=hasGap?gapBefore:chatGap();
+ if(who==="you"||gap<=80||(!hasGap&&chatPinned))pinChat();
  else{const n=document.getElementById("newmsg");if(n)n.hidden=false}}
+/* P0 composer: a sent message must never come back, and a fresh
+   draft must never be eaten. Last-sent list (local, 10-min bound)
+   drops reload/bfcache/IME/cross-tab resurrection; draft timestamps
+   distinguish stale persisted text from typing after the send. */
+let _sentList=[];try{const _sl=JSON.parse(localStorage.getItem("devon-last-sent")||"[]");
+ if(Array.isArray(_sl))_sentList=_sl.filter(x=>x&&x.msg&&x.t)}catch(e){}
+let _lastSent=_sentList[_sentList.length-1]||{msg:"",t:0};
+let _composing=false,_compAtSend=false;
+function _sentEntry(msg){for(let i=_sentList.length-1;i>=0;i--)if(_sentList[i].msg===msg)return _sentList[i];return null}
+function qMarkSent(msg){const now=Date.now(),prev=_sentEntry(msg);
+ if(prev&&now-prev.t<3000){_lastSent=prev;return}
+ _sentList=_sentList.filter(x=>x.msg!==msg&&now-x.t<600000);
+ _lastSent={msg:msg,t:now};_sentList.push(_lastSent);_sentList=_sentList.slice(-5);
+ _compAtSend=_composing;
+ try{localStorage.setItem("devon-last-sent",JSON.stringify(_sentList))}catch(e){}}
+function qClearSent(msg,guardFresh){try{
+ const stored=(localStorage.getItem("devon-draft")||"").trim();
+ const dt=Number(localStorage.getItem("devon-draft-t")||0);
+ const ent=_sentEntry(msg);
+ if(guardFresh&&ent&&dt>ent.t+300)return false;
+ if(q.value.trim()===msg){q.value="";
+  if(!stored||stored===msg){localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t")}
+  if(typeof qPaint==="function")qPaint();return true}
+ if(!q.value.trim()&&stored===msg){localStorage.removeItem("devon-draft");
+  localStorage.removeItem("devon-draft-t");return true}
+ }catch(e){}return false}
+function qDropSentDraft(lastYou){try{
+ const now=Date.now();
+ const d=(localStorage.getItem("devon-draft")||"").trim();
+ const dt=Number(localStorage.getItem("devon-draft-t")||0);
+ const ent=d?_sentEntry(d):null;
+ const staleEnt=ent&&now-ent.t<600000&&(!dt||dt<=ent.t+300);
+ if(d&&staleEnt){localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");
+  if(q.value.trim()===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
+ const qv=q.value.trim(),qEnt=qv?_sentEntry(qv):null;
+ if(qv&&qEnt&&now-qEnt.t<600000&&(!dt||dt<=qEnt.t+300||d!==qv)){
+  q.value=d&&d!==qv?localStorage.getItem("devon-draft"):"";
+  if(typeof qPaint==="function")qPaint();return true}
+ }catch(e){}return false}
+window.addEventListener("storage",e=>{if(e.key!=="devon-last-sent")return;
+ try{const _sl=JSON.parse(e.newValue||"[]");
+  if(Array.isArray(_sl)){_sentList=_sl.filter(x=>x&&x.msg&&x.t);
+   _lastSent=_sentList[_sentList.length-1]||_lastSent;
+   if(_lastSent.msg)qClearSent(_lastSent.msg,true)}}catch(err){}});
 chatEl.addEventListener("scroll",()=>{const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
- chatPinned=gap<80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}},{passive:true});
+ chatPinned=gap<=80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}},{passive:true});
 document.getElementById("newmsg").onclick=()=>{pinChat();q.focus({preventScroll:true})};
 const k={value:""};sessionStorage.removeItem("devon-owner");
 const DEMO=new URLSearchParams(location.search).get("demo")==="1";
@@ -27578,11 +27624,12 @@ function splitSuggest(text){const lines=String(text||"").split("\n");const items
 function thinkHtml(thinking){return thinking?'<details class="think"><summary>💭 Thinking · steps</summary><div class="thinkbody">'+md(thinking)+"</div></details>":""}
 function add(text,who,tool,suggestions,thinking){let opts=suggestions||[];
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
+ const gapBefore=chatGap();
  const d=document.createElement("div");d.className="msg "+who;
  d.innerHTML=md(text)+thinkHtml(thinking);
  chatEl.appendChild(d);
  if(who==="devon")appendSuggests(d,opts);
- maybeScroll(who);return d}
+ maybeScroll(who,gapBefore);return d}
 function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.suggests)return;
  anchor.dataset.suggests="1";const box=document.createElement("div");box.className="suggests";
   box.setAttribute("role","group");box.setAttribute("aria-label","Suggested next steps");
@@ -27604,27 +27651,28 @@ function startThinking(turnId){const row=add("","devon","inflight");
   const secs=Math.round((Date.now()-t0)/1000);
   row.innerHTML=md("Working… ("+secs+"s)")};/* compact wait row: no open Thinking placeholder crowding the chat; real steps fold in on settle */
  paint();
- const tShow=setTimeout(()=>{if(!row.dataset.settled){row.style.display="";maybeScroll("devon")}},600);
+ const tShow=setTimeout(()=>{if(!row.dataset.settled){const gapBefore=chatGap();row.style.display="";maybeScroll("devon",gapBefore)}},600);
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
-  settle(reply,suggestions,thinking,job){if(row.dataset.settled)return false;
+  settle(reply,suggestions,thinking,job){if(row.dataset.settled)return false;const gapBefore=chatGap();
    row.dataset.settled="1";row.dataset.thinkstate="settled";
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
    row.innerHTML=md(text)+resultCard(job)+thinkHtml(thinking);wireResultCard(row);
    appendSuggests(row,opts);appendDevonActions(row,text);
-   pinChat();requestAnimationFrame(pinChat);return true},
-  fail(message){if(row.dataset.settled)return false;
+   maybeScroll("devon",gapBefore);requestAnimationFrame(()=>{if(chatPinned)pinChat()});return true},
+  fail(message){if(row.dataset.settled)return false;const gapBefore=chatGap();
    row.dataset.settled="1";row.dataset.thinkstate="settled";
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
-   row.innerHTML=md(message);pinChat();return true}}}
+   row.innerHTML=md(message);maybeScroll("devon",gapBefore);return true}}}
 function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn="'+CSS.escape(String(turnId))+'"]');
  if(!row||row.dataset.thinkstate!=="thinking"||row.dataset.settled)return false;
+ const gapBefore=chatGap();
  let det=row.querySelector("details.think");
  if(!det){det=document.createElement("details");det.className="think";det.open=true;
   det.innerHTML="<summary>💭 Thinking</summary><div class=\"thinkbody\"></div>";row.appendChild(det)}
- det.querySelector(".thinkbody").textContent+=String(chunk??"");maybeScroll("devon");return true}
+ det.querySelector(".thinkbody").textContent+=String(chunk??"");maybeScroll("devon",gapBefore);return true}
 function renderJudgeRun(st){const el=document.getElementById("judgerun");if(!el||!st.judge_run)return;
  el.innerHTML=st.judge_run.steps.map(s=>'<button type="button" class="'+(s.done?"done":(st.judge_run.next_step&&st.judge_run.next_step.id===s.id?"next":""))+'" data-beat="'+esc(s.prompt)+'">'+(s.done?"✓ ":"")+esc(s.label)+"</button>").join("")
   +'<span class="muted" style="align-self:center">'+esc(st.judge_run.progress)+" beats earned from real state</span>";
@@ -27800,10 +27848,17 @@ function renderAccount(){const el=document.getElementById("acct");
  document.getElementById("login").onclick=()=>authGo("login");
  document.getElementById("register").onclick=()=>authGo("register");
  document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))authGo("login")})}
-function showStateChat(st){chatEl.innerHTML="";
+function showStateChat(st,keepScroll){if(typeof inflight!=="undefined"&&inflight)return;
+ const _gap=chatGap(),_top=chatEl.scrollTop;
+ chatPinned=true;const _nm=document.getElementById("newmsg");if(_nm)_nm.hidden=true;
+ chatEl.innerHTML="";
  (st.chat||[]).slice(-20).forEach(c=>{add(c.you,"you");add(c.devon,"devon",null,null,c.thinking)});
  if(!st.chat||!st.chat.length)add("Hey, I'm Devon — give me a messy job, or tap a door in the menu. I gather real evidence, plan it, and save it to your home.","devon");
- chatEl.scrollTop=chatEl.scrollHeight}
+ const _hist=(st.chat||[]).filter(c=>c&&c.you);
+ qDropSentDraft(_hist.length?String(_hist[_hist.length-1].you).trim():"");
+ if(keepScroll&&_gap>80){chatPinned=false;chatEl.scrollTop=_top;
+  const _n2=document.getElementById("newmsg");if(_n2)_n2.hidden=false}
+ else pinChat()}
 async function fetchTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||20000);
  try{return await fetch(url,{...opts,signal:c.signal})}catch(e){if(e.name==="AbortError")throw new Error("That took too long — check your connection and try again.");throw e}finally{clearTimeout(t)}}
 async function fetchJsonTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||20000);
@@ -27916,6 +27971,7 @@ function optimisticChat(action,chatId,title){return st=>{
  else if(t&&action==="archive")t.archived=!t.archived;
  if(st.counts)st.counts.chats=(st.chats||[]).length}}
 let chatsBusy=false;async function chatsGo(action,chatId,title){
+ if(chatsBusy)return null;chatsBusy=true;
  const gen0=_acctGen,sid0=sid;
  const mut=["delete","rename","pin","archive"].includes(action)
   ?optimisticChat(action,chatId,title):null;
@@ -27926,8 +27982,8 @@ let chatsBusy=false;async function chatsGo(action,chatId,title){
    if(r.error)throw new Error(r.error);return r});
   if(gen0!==_acctGen)return null;
   if(action==="delete")toast("Chat deleted ✓");
-  render(st);showStateChat(st);return st;
- }catch(e){return null}}
+  render(st);showStateChat(st,["pin","rename","archive"].includes(action));return st;
+ }catch(e){return null}finally{chatsBusy=false}}
 async function selectChat(id){if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
  const st=await chatsGo("select",id,"");if(st)scrollToChat();
@@ -28030,16 +28086,19 @@ const _swResync=()=>{try{
 try{window.addEventListener("focus",_swResync);
  document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)_swResync()})}catch(e){}
-let _inflightMsg="";
-async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.value=text;qPaint()}
-  toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.");return}
+let _inflightMsg="";let _timeoutIdem={msg:"",key:"",t:0};
+async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.value=text;qPaint();
+   toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.")}
+  else toast((authBusy?"Account":"Chat")+" action running — that tap was not queued; your draft is kept.");return}
  const msg=(text||q.value).trim();
  if(!msg){toast("Type a message first — or tap a door.");q.focus();return}
- if(inflight&&(msg===_inflightMsg||sendQueue.includes(msg))){if(!text||q.value.trim()===msg){q.value="";localStorage.removeItem("devon-draft");qPaint()}toast("Already sending that — Devon is on it.");scrollToChat();return}
- if(inflight){if(sendQueue.length>=3){toast("Queue full — wait for Devon to finish.");return}
-  sendQueue.push(msg);if(!text){q.value="";localStorage.removeItem("devon-draft");qPaint()}
+ if(inflight&&(msg===_inflightMsg||sendQueue.includes(msg))){qMarkSent(msg);if(!text)qClearSent(msg);else qClearSent(msg);toast("Already sending that — Devon is on it.");scrollToChat();return}
+ if(inflight){if(sendQueue.length>=3){if(text&&!q.value.trim()){q.value=text;qPaint();
+    toast("Queue full — kept in your composer, send it when Devon finishes.")}
+   else toast("Queue full — wait for Devon to finish.");return}
+  sendQueue.push(msg);qMarkSent(msg);qClearSent(msg);
   toast("Queued — Devon will run it next ("+sendQueue.length+" waiting).");scrollToChat();return}
- if(!text||q.value.trim()===msg){q.value="";localStorage.removeItem("devon-draft");qPaint()}scrollToChat();
+ qMarkSent(msg);qClearSent(msg);scrollToChat();
  inflight=true;_inflightMsg=msg;if(typeof _pageSeq!=="undefined")_pageSeq++;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
@@ -28048,21 +28107,29 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
   if(local)add(local,"devon");
   else{queueOp({kind:"chat",text:msg});
    add("Offline — this needs my full brain, so it's queued. It runs automatically on reconnect and I'll notify you.","devon")}
-  inflight=false;_inflightMsg="";btns.forEach(b=>{b.style.opacity=""});
+  qClearSent(msg,true);inflight=false;_inflightMsg="";btns.forEach(b=>{b.style.opacity=""});
   if(sendQueue.length)send(sendQueue.shift());return}
- const idem=(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+ const _reuseIdem=(_timeoutIdem.msg===msg&&Date.now()-_timeoutIdem.t<600000)?_timeoutIdem.key:"";
+ const idem=_reuseIdem||(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2));
  const gen0=_acctGen;const wait=startThinking(idem);
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   const d=await fetchJsonTimeout("/api/chat",{method:"POST",headers,
    body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||""),browser_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""})},90000);
   if(d.error)throw new Error(d.error);
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
-  wait.settle(d.reply,d.suggestions,d.thinking,d.job);render(d.state);scrollToChat();return d;
+  _timeoutIdem={msg:"",key:"",t:0};
+  wait.settle(d.reply,d.suggestions,d.thinking,d.job);qClearSent(msg,true);render(d.state);qClearSent(msg,true);scrollToChat();return d;
  }catch(e){if(!navigator.onLine&&typeof queueOffline==="function"){
-   queueOffline(msg);
-   wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.")}
-  else{if(!q.value.trim()||q.value.trim()===msg){q.value=msg;qPaint()}
-   wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}}
+   const _queued=await queueOffline(msg).catch(()=>false);
+   if(_queued)wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.");
+   else{if(!q.value.trim()||q.value.trim()===msg){q.value=msg;qPaint()}
+    wait.fail("You're offline and queueing failed — your message is back in the composer, tap Send to retry.")}}
+  else if(/^That took too long/.test(String(e.message||e))){_timeoutIdem={msg:msg,key:idem,t:Date.now()};
+   qClearSent(msg,true);
+   wait.fail("That reply timed out — it may still have landed. Check the chat above before resending; your composer is clear so it won't send twice.")}
+  else if(!q.value.trim()||q.value.trim()===msg){q.value=msg;qPaint();
+   wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
+  else wait.fail("I hit a wall: "+e.message+" — your newer draft is kept; the failed message is in the chat above if you need it.")}
  finally{inflight=false;_inflightMsg="";btns.forEach(b=>{b.style.opacity=""});
   if(sendQueue.length)send(sendQueue.shift())}}
 let judgeBusy=false;async function judgeGo(){if(judgeBusy){toast("Judge already running — wait for the verdict.");return}judgeBusy=true;const jb=document.getElementById("judgebtn");const jout=document.getElementById("jout");
@@ -28321,11 +28388,18 @@ document.getElementById("callmute").onclick=e=>{if(!callOn)return;
   if(callPhase==="listening"||callPhase==="speaking"||callPhase==="greeting"){setPhase("muted");
    callState("Muted","Tap 🎙 to talk again.")}}
  else if(callPhase==="muted"||listenPending){listenPending=false;listen()}};
-q.value=localStorage.getItem("devon-draft")||"";
+q.value=localStorage.getItem("devon-draft")||"";qDropSentDraft("");
 function qPaint(){document.getElementById("qcount").textContent=q.value.length+"/2000";
  q.style.height="44px";q.style.height=Math.min(120,Math.max(44,q.scrollHeight))+"px";
- if(q.value)localStorage.setItem("devon-draft",q.value);else localStorage.removeItem("devon-draft")}
+ if(q.value){if(localStorage.getItem("devon-draft")!==q.value)
+   localStorage.setItem("devon-draft-t",String(Date.now()));
+  localStorage.setItem("devon-draft",q.value)}
+ else{localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t")}}
 q.addEventListener("input",qPaint);qPaint();
+q.addEventListener("compositionstart",()=>{_composing=true});
+q.addEventListener("compositionend",()=>{_composing=false;
+ if(_compAtSend&&_lastSent.msg&&q.value.trim()===_lastSent.msg){_compAtSend=false;qClearSent(_lastSent.msg)}});
+window.addEventListener("pageshow",e=>{if(e.persisted)qDropSentDraft("")});
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&imeKey(e)){e.preventDefault();return}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 ["Do my day: plan my tomorrow","Research desk: AI agents on a server","Money desk: save up for a goal in 30 days","my jobs","what do you know about me?","brief me","/game","help"].forEach(c=>{
  const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>send(c);
@@ -30853,17 +30927,20 @@ async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy)retu
    +_cur("tasks_before","tasks")+_cur("reminders_before","reminders")+_cur("notes_before","notes"),
    {headers},10000);
   if(gen0!==_acctGen||seq0!==_pageSeq||st.unchanged||st.error)return;
+  const _newChat=Array.isArray(st.chat)&&Array.isArray(lastState.chat)
+   &&st.chat.length>lastState.chat.length;
   const setEl=document.getElementById("settings");
   const editing=setEl&&setEl.dataset.dirty==="1";
   render(st);
+  if(_newChat&&chatGap()>80){const _n=document.getElementById("newmsg");if(_n)_n.hidden=false}
   if(editing&&setEl)setEl.dataset.dirty="1";
  }catch(e){}finally{_liveBusy=false}}
 setInterval(livePoll,4000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)livePoll()});
 window.addEventListener("focus",livePoll);
 window.addEventListener("online",livePoll);
-/* auto-scroll: any growth in chat (streaming, thinking, images) keeps a
-   pinned view glued to the bottom; unpinned shows the new-message pill */
+/* auto-scroll: growth keeps a pinned view glued to the bottom;
+   the pill is shown by maybeScroll/livePoll only for real new messages */
 new MutationObserver(()=>{if(chatPinned)pinChat()})
  .observe(chatEl,{childList:true,subtree:true,characterData:true});
 
@@ -31080,7 +31157,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v7-ambigplace-multizone-cache", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v7-ambigplace-multizone-cache", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
