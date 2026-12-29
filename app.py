@@ -25443,7 +25443,7 @@ def _toolkit_chat(me, msg, low):
 
 
 SW_JS = r"""
-const C='devon-v63';
+const C='devon-v64';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -26551,6 +26551,7 @@ details.think summary{min-height:32px;padding:3px 11px;font-size:12.5px}
 .suggest{min-height:36px;padding:5px 12px}
 .chips{margin:4px 0}
 .chip{min-height:36px}
+#newmsg[hidden]{display:none!important}.suggests{display:flex!important;flex-wrap:wrap;gap:6px;width:auto!important}.suggest{height:auto!important;max-height:none!important;min-height:36px!important;padding:6px 12px!important;border-radius:99px!important}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
