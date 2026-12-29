@@ -177,6 +177,10 @@ def card_from_out(out, action="", status=None, goal=""):
         "confirm_label": _s(out.get("confirm_label"), 240),
         "confirm_token": _s(out.get("confirm_token"), 80),
         "captcha": bool(page.get("captcha")),
+        "ax": [{"role": _s(n.get("role"), 40),
+                "name": _s(n.get("name"), 120)}
+               for n in (page.get("ax") or [])
+               if isinstance(n, dict) and n.get("name")][:40],
         "honest_limits": _s(out.get("honest_limits"), 300),
         "extract": _s((out.get("extract") or {}).get("text")
                       if isinstance(out.get("extract"), dict)
@@ -228,6 +232,8 @@ def parse_chat_command(msg):
     """
     text = re.sub(r"\s+", " ", str(msg or "")).strip()
     low = text.lower()
+    if re.fullmatch(_URL_RE + r"[.!]?", text, re.I):
+        return {"action": "open", "url": _norm_url(text.rstrip(".!"))}
     m = re.match(r"(?:browser task|use your browser(?: to)?|"
                  r"browse for me)[:\s]+(.+)", low)
     if m:
@@ -383,6 +389,14 @@ def observe(page, tabs=None):
                  for i, t in enumerate(tabs or [])
                  if isinstance(t, dict)][:8],
         "captcha": bool(page.get("captcha")),
+        "ax": [{"role": _s(n.get("role"), 40),
+                "name": _s(n.get("name"), 120)}
+               for n in (page.get("ax") or [])
+               if isinstance(n, dict) and n.get("name")][:40],
+        "ax": [{"role": _s(n.get("role"), 40),
+                "name": _s(n.get("name"), 120)}
+               for n in (page.get("ax") or [])
+               if isinstance(n, dict) and n.get("name")][:40],
     }
 
 

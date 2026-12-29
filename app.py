@@ -24234,11 +24234,11 @@ class _BrowserSession:
                             {"targetId": target_id, "flatten": True})
         session = res["sessionId"]
         for domain in ("Page.enable", "Runtime.enable", "Network.enable",
-                       "Log.enable"):
+                       "Log.enable", "Accessibility.enable"):
             try:
                 self.cdp.call(domain, session=session)
             except Exception:
-                if domain != "Log.enable":
+                if domain not in ("Log.enable", "Accessibility.enable"):
                     raise
         self.cdp.call("Fetch.enable",
                       {"patterns": [{"urlPattern": "*"}],
@@ -24313,6 +24313,7 @@ class _BrowserSession:
                 "CAPTCHA wall — Devon won't solve it. Takeover: open " +
                 page["url"] + " in your own browser, clear the check "
                 "there, then tell Devon to continue.")
+        page["ax"] = self._ax_tree()
         page["console"] = {"messages": list(self.console[-50:]),
                            "note": "live CDP console capture"}
         page["network"] = list(self.network[-50:])
@@ -24323,6 +24324,27 @@ class _BrowserSession:
         self.tab["scroll_y"] = page.get("scroll_y", 0)
         self.tab["loading"] = page.get("ready") == "loading"
         return page
+    def _ax_tree(self):
+        """Real accessibility tree via CDP: role+name nodes the brain
+        drives from, no vision model needed. Interactive/landmark
+        roles only, capped; empty on any failure (DOM snapshot stays)."""
+        try:
+            res = self.cdp.call("Accessibility.getFullAXTree",
+                                session=self.tab["session"], timeout=10)
+        except Exception:
+            return []
+        keep = {"button", "link", "textbox", "searchbox", "combobox",
+                "checkbox", "radio", "menuitem", "tab", "heading",
+                "navigation", "main", "form", "dialog", "alert"}
+        out = []
+        for n in res.get("nodes") or []:
+            role = ((n.get("role") or {}).get("value") or "")
+            name = ((n.get("name") or {}).get("value") or "").strip()
+            if role in keep and name and not n.get("ignored"):
+                out.append({"role": role, "name": name[:120]})
+            if len(out) >= 60:
+                break
+        return out
     def _navigate(self, url):
         if _browser_is_own(url):
             raise ValueError("that's Devon herself — her real browser "
@@ -31599,7 +31621,7 @@ def _toolkit_chat(me, msg, low):
 
 
 SW_JS = r"""
-const C='devon-v80';
+const C='devon-v99';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
