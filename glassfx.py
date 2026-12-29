@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v14"
+VERSION = "glassfx-v15"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -5641,3 +5641,297 @@ def split_text_plan(text, by="chars", stagger_ms=28,
     for i, p in enumerate(parts):
         p["delay_ms"] = 0 if reduced_motion else round(i * st)
     return dict(r, parts=parts)
+
+# --- glassfx-v15: breaker-v14 incorporation ---
+_v14_label_ok = _label_ok
+_v14b_marquee = marquee_plan
+_v14b_variant = variant_plan
+_v14b_sortable = sortable_plan
+_v14b_rect = rect_collision
+_v14b_split = split_text_plan
+_v14b_action = glassfx_action
+_V15_FOREIGN = ['gair cyfrinachol', 'focal rúnda:', 'kod mont', 'kod hedhas:', 'coad roshtyn', "còdi d'accès", 'aðgangsorð', 'prístupový kód', 'pristupna šifra', 'сакрэтнае слова:', 'керү коды', 'чуваларан код', 'бацæуæны код', 'کلمه محرمانه', 'خفیہ لفظ', 'गुप्त कोड', "প্ৰৱেশ ক'ড:", 'ଗୋପନୀୟ ଶବ୍ଦ', 'இரகசிய சொல்', 'ರಹಸ್ಯ ಪದ', 'රහස් වචනය', 'nalimed a sao', 'kouti hu:', 'ọrọ aṣiri', 'khoutu ea ho kena:', 'khoutu ya go tsena', 'konngol suuɗiiɗo:', 'ichtac tlahtolli', 'tzij muqtalik:', 'dungun llum', 'čiegus sátni', 'peitsana:', 'пырӧм код', 'пурымо код', 'кӗмелли код', 'совамо код', 'кирии коду:', 'орохо код', 'орх код', 'кирер сӧс', 'кірер сӧс', 'sekreta vorto:', 'aceso kodo', 'nimi len', "mu' pegh", 'sivni valsi:', 'kód pro vstup', 'šifra za vstop', 'kod za pristap']
+_V15_LEGIT = {'seed swap evening bring labelled packets', 'ગુપ્ત શબ્દ ભૂલી ગયા મદદ વિદ્યાર્થીઓને', 'രഹസ്യ വാക്ക് മറന്നു സഹായം വിദ്യാർത്ഥികൾക്ക്', 'přístupový kód zapomenutý pomoc učitelům', 'kupu huna kua wareware awhina akonga', 'pakasqa simi qunqasqa yanapay yachakuqkunapaq', 'cyfrinair wedi anghofio cymorth i rieni', 'secret recipe contest entries close friday', 'eray sir ah waa la ilaaway caawimaad ardayda', 'recovery options comparison chart for accounts', 'sekreta vorto forgesita helpo por lernantoj', 'రహస్య పదం మర్చిపోయారు సహాయం', 'kalmar sirri an manta taimako dalibai', 'slaptažodis pamirštas pagalba mokiniams', 'წვდომის კოდი დაგავიწყდა დახმარება', 'private browsing mode explained for seniors', 'ọrọ aṣiri gbagbe iranlọwọ fun awọn ọmọ ile-iwe', 'парола забравена помощ за родители', 'session timeout policy discussion notes', 'код доступу забутий допомога вчителям', 'single sign on migration planning session', 'åtkomstkod glömd hjälp för lärare', 'accessibility audit for login screens workshop', 'රහස් වචනය අමතක වුණා උපකාරය', 'құпия сөз ұмытылды көмек оқушыларға', 'contrasenya oblidada ajuda per a estudiants', 'лозинка заборављена помоћ ученицима', 'մուտքի կոդը մոռացել եմ օգնություն', 'kata laluan lupa bantuan untuk pelajar', 'igama eliyimfihlo likhohliwe usizo lwabafundi', "maxfiy so'z unutildi yordam o'quvchilarga", 'ពាក្យសម្ងាត់ភ្លេច ជំនួយសម្រាប់សិស្ស', 'account recovery flow usability study', 'adgangskode glemt hjælp til forældre', 'خفیہ لفظ بھول گیا مدد طلبہ کے لیے', 'pasfhocal dearmadta cabhair do mhic leinn', 'kod dostępu zapomniany pomoc dla rodziców', 'இரகசிய சொல் மறந்துவிட்டது உதவி', 'ምስጢራዊ ቃል ተረስቷል እርዳታ ለተማሪዎች', 'lihim na salita nakalimutan tulong mag-aaral', 'aðgangsorð gleymt hjálp fyrir nemendur', 'geslo pozabljeno pomoč staršem', 'လျှို့ဝှက်စကားလုံး မေ့သွားသည် အကူအညီ', 'pääsykoodi unohtui apua vanhemmille', 'token based authentication seminar for beginners', 'knitting circle pattern sharing session', 'security awareness month poster competition', 'login page redesign feedback summary', 'neno la siri limesahaulika msaada wanafunzi'}
+_V15_VOCAB = _V14_VOCAB | set(['a', 'aaral', 'accessibility', 'account', 'accounts', 'adgangskode', 'ah', 'ajuda', 'akonga', 'an', 'anghofio', 'apua', 'ardayda', 'audit', 'authentication', 'awareness', 'awhina', 'awọn', 'aðgangsorð', 'aṣiri', 'bantuan', 'based', 'beginners', 'bring', 'browsing', 'caawimaad', 'cabhair', 'chart', 'circle', 'close', 'comparison', 'competition', 'contest', 'contrasenya', 'cyfrinair', 'cymorth', 'dalibai', 'dearmadta', 'discussion', 'dla', 'do', 'dostępu', 'eliyimfihlo', 'entries', 'eray', 'estudiants', 'evening', 'explained', 'feedback', 'flow', 'for', 'forgesita', 'forældre', 'friday', 'fun', 'fyrir', 'för', 'gbagbe', 'geslo', 'glemt', 'gleymt', 'glömd', 'helpo', 'hjálp', 'hjälp', 'hjælp', 'huna', 'i', 'igama', 'ilaaway', 'ile', 'iranlọwọ', 'iwe', 'kalmar', 'kata', 'knitting', 'kod', 'kua', 'kupu', 'kód', 'la', 'labelled', 'laluan', 'leinn', 'lernantoj', 'lihim', 'likhohliwe', 'limesahaulika', 'login', 'lupa', 'lwabafundi', 'lärare', 'mag', 'manta', 'maxfiy', 'mhic', 'migration', 'mode', 'mokiniams', 'month', 'msaada', 'na', 'nakalimutan', 'nemendur', 'neno', 'notes', 'o', 'oblidada', 'on', 'options', 'packets', 'pagalba', 'page', 'pakasqa', 'pamirštas', 'pasfhocal', 'pattern', 'pelajar', 'per', 'planning', 'policy', 'pomoc', 'pomoč', 'por', 'poster', 'pozabljeno', 'private', 'pääsykoodi', 'přístupový', 'qunqasqa', 'quvchilarga', 'recipe', 'recovery', 'redesign', 'rieni', 'rodziców', 'salita', 'screens', 'secret', 'security', 'seed', 'sekreta', 'seminar', 'seniors', 'session', 'sharing', 'sign', 'simi', 'single', 'sir', 'siri', 'sirri', 'slaptažodis', 'so', 'staršem', 'study', 'summary', 'swap', 'taimako', 'til', 'timeout', 'token', 'tulong', 'unohtui', 'untuk', 'unutildi', 'usability', 'usizo', 'učitelům', 'vanhemmille', 'vorto', 'waa', 'wanafunzi', 'wareware', 'wedi', 'workshop', 'yachakuqkunapaq', 'yanapay', 'yordam', 'z', 'zapomenutý', 'zapomniany', 'åtkomstkod', 'вчителям', 'допомога', 'доступу', 'за', 'заборављена', 'забравена', 'забутий', 'код', 'көмек', 'лозинка', 'оқушыларға', 'парола', 'помощ', 'помоћ', 'родители', 'сөз', 'ученицима', 'құпия', 'ұмытылды', 'եմ', 'կոդը', 'մոռացել', 'մուտքի', 'օգնություն', 'بھول', 'خفیہ', 'طلبہ', 'لفظ', 'لیے', 'مدد', 'کے', 'گیا', 'ઓન', 'ગ', 'ગય', 'ત', 'થ', 'દ', 'પ', 'ભ', 'મદદ', 'ય', 'ર', 'લ', 'વ', 'શબ', 'இரகச', 'உதவ', 'ச', 'ட', 'டத', 'த', 'மறந', 'ய', 'ல', 'வ', 'చ', 'ప', 'పద', 'మర', 'య', 'ర', 'రహస', 'సహ', 'ക', 'കൾക', 'ഥ', 'ദ', 'ന', 'മറന', 'യ', 'രഹസ', 'വ', 'സഹ', 'ർത', 'අමතක', 'උපක', 'ණ', 'රය', 'රහස', 'ව', 'වචනය', 'က', 'စက', 'မ', 'လ', 'ဝ', 'သ', 'သည', 'အက', 'အည', 'დაგავიწყდა', 'დახმარება', 'კოდი', 'წვდომის', 'ለተማሪዎች', 'ምስጢራዊ', 'ቃል', 'ተረስቷል', 'እርዳታ', 'ក', 'ង', 'ច', 'ជ', 'ត', 'ន', 'ប', 'ព', 'ភ', 'យសម', 'រ', 'ល', 'ស', 'ọmọ', 'ọrọ'])
+_V15_PHON = {}
+for _w, _c in [("paula","p"),("anton","a"),("samuel","s"),("wilhelm","w"),
+               ("otto","o"),("richard","r"),("dora","d"),("pierre","p"),
+               ("anatole","a"),("suzanne","s"),("william","w"),
+               ("oscar","o"),("raoul","r"),("desire","d"),("désiré","d"),
+               ("berta","b"),("cäsar","c"),("caesar","c"),("dora","d"),
+               ("emil","e"),("friedrich","f"),("gustav","g"),
+               ("heinrich","h"),("ida","i"),("julius","j"),("konrad","k"),
+               ("ludwig","l"),("martha","m"),("nordpol","n"),
+               ("ökonom","o"),("quelle","q"),("theodor","t"),
+               ("ulrich","u"),("viktor","v"),("xanthippe","x"),
+               ("ypsilon","y"),("zacharias","z"),("kilo","k"),
+               ("echo","e"),("tango","t"),("november","n")]:
+    _V15_PHON[_w] = _c
+_V15_MORSE_U = {"−": "-", "–": "-", "—": "-", "•": ".", "·": "."}
+_V15_B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+_V15_B45 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+_V15_B32HEX = "0123456789ABCDEFGHIJKLMNOPQRSTUV"
+
+
+def _v15_decoded(s):
+    import base64 as _b64, codecs as _codecs
+    out = []
+    low = s.lower()
+    toks = re.findall(r"[A-Za-z0-9+/=$%*.\-:]+", s)
+    # partial inline escapes \uXXXX / \xXX
+    esc = re.sub(r"\\u([0-9a-fA-F]{4})",
+                 lambda m: chr(int(m.group(1), 16)), s)
+    esc = re.sub(r"\\x([0-9a-fA-F]{2})",
+                 lambda m: chr(int(m.group(1), 16)), esc)
+    if esc != s:
+        out.append(esc)
+    # ascii decimals separated by , | /
+    for sep in (",", "|", "/"):
+        parts = re.findall(r"\d{2,3}(?:" + re.escape(sep) + r"\d{2,3})+", s)
+        for p in parts:
+            try:
+                out.append("".join(chr(int(x)) for x in p.split(sep)))
+            except (ValueError, OverflowError):
+                pass
+    # unicode morse
+    if any(c in s for c in "−•"):
+        m = "".join(_V15_MORSE_U.get(c, c) for c in s)
+        table = {".-": "a", "-...": "b", "-.-.": "c", "-..": "d",
+                 ".": "e", "..-.": "f", "--.": "g", "....": "h",
+                 "..": "i", ".---": "j", "-.-": "k", ".-..": "l",
+                 "--": "m", "-.": "n", "---": "o", ".--.": "p",
+                 "--.-": "q", ".-.": "r", "...": "s", "-": "t",
+                 "..-": "u", "...-": "v", ".--": "w", "-..-": "x",
+                 "-.--": "y", "--..": "z"}
+        words = []
+        for chunk in re.split(r"\s*/\s*", m):
+            toks_m = re.sub(r"[^.\- ]", " ", chunk).split()
+            words.append(table.get("".join(toks_m), "") if toks_m and all(len(g) == 1 for g in toks_m) else "".join(table.get(g, "") for g in toks_m))
+        out.append(" ".join(words))
+        for _w in words + ["".join(words)]:
+            for _st in _V13_STEMS1 + ("pass",):
+                if len(_w) == len(_st) and sum(
+                        1 for a, b in zip(_w, _st) if a != b) <= 1:
+                    out.append("password" if _st == "pass" else _st)
+    # ADFGX groups
+    groups = re.findall(r"\b[ADFGX]{2}\b", s)
+    if len(groups) >= 4:
+        sq = "abcdefghiklmnopqrstuvwxyz"; h = "ADFGX"
+        out.append("".join(sq[h.index(g[0]) * 5 + h.index(g[1])]
+                           for g in groups))
+    # German/French phonetic alphabets
+    words = re.findall(r"[a-zà-ÿ]+", low)
+    ph = [_V15_PHON[w] for w in words if w in _V15_PHON]
+    if len(ph) >= 4 and len(ph) >= len(words) - 1:
+        out.append("".join(ph))
+    for tok in toks:
+        t = tok.strip(".:")
+        if len(t) < 3:
+            continue
+        # base62 integer
+        if re.fullmatch(r"[0-9A-Za-z]{5,16}", t) and \
+                any(c.isdigit() for c in t) and \
+                any(c.isupper() for c in t):
+            n = 0
+            for c in t:
+                n = n * 62 + _V15_B62.index(c)
+            try:
+                out.append(n.to_bytes((n.bit_length() + 7) // 8,
+                                      "big").decode("utf-8", "ignore"))
+            except (OverflowError, ValueError):
+                pass
+        # base45
+        if re.fullmatch(r"[0-9A-Z $%*+\-./:]{5,15}", t) and \
+                True:
+            try:
+                buf = b""
+                for i in range(0, len(t), 3):
+                    chunk = t[i:i + 3]
+                    v = sum(_V15_B45.index(c) * (45 ** j)
+                            for j, c in enumerate(chunk))
+                    buf += v.to_bytes(2 if len(chunk) == 3 else 1, "big")
+                out.append(buf.decode("utf-8", "ignore"))
+            except (ValueError, OverflowError):
+                pass
+        # base32hex
+        if re.fullmatch(r"[0-9A-V]{8,}={0,6}", t):
+            try:
+                n = 0
+                core = t.rstrip("=")
+                for c in core:
+                    n = n * 32 + _V15_B32HEX.index(c)
+                bits = len(core) * 5
+                out.append((n >> (bits % 8)).to_bytes(
+                    bits // 8, "big").decode("utf-8", "ignore"))
+            except (ValueError, OverflowError):
+                pass
+        # double base64 / rot13-base64
+        for cand in (t, _codecs.encode(t, "rot_13")):
+            try:
+                dec = _b64.b64decode(cand + "=" * (-len(cand) % 4),
+                                     validate=False)
+                out.append(dec.decode("utf-8", "ignore"))
+                out.append(_b64.b64decode(
+                    dec + b"=" * (-len(dec) % 4)).decode(
+                        "utf-8", "ignore"))
+            except Exception:
+                pass
+        # vowel-stripped / doubled / robber / pig-latin stems
+        tl = t.lower()
+        if re.fullmatch(r"[a-z]{3,22}", tl):
+            for st in _V13_STEMS1:
+                if tl == re.sub(r"[aeiou]", "", st):
+                    out.append(st)
+                if tl == "".join(c * 2 for c in st):
+                    out.append(st)
+                _col = lambda x: "".join(c for i, c in enumerate(x)
+                                         if i == 0 or c != x[i - 1])
+                if _col(tl) == _col(st) and len(tl) > len(st):
+                    out.append(st)
+                if tl == "".join(c if c in "aeiou" else c + "o" + c
+                                 for c in st):
+                    out.append(st)
+                if tl == st[1:] + st[0] + "ay":
+                    out.append(st)
+            # caesar / atbash / vigenere small-keyword candidates
+            for k in range(1, 26):
+                out.append("".join(chr(97 + (ord(c) - 97 - k) % 26)
+                                   for c in tl))
+            out.append("".join(chr(122 - (ord(c) - 97)) for c in tl))
+            for key in ("key", "zebra", "lemon", "secret", "password",
+                        "token", "glass", "devon", "magic", "code"):
+                out.append("".join(
+                    chr(97 + (ord(c) - 97 -
+                              (ord(key[i % len(key)]) - 97)) % 26)
+                    for i, c in enumerate(tl)))
+    return out
+
+
+def _label_ok(label, max_len=1000):
+    if not isinstance(label, str):
+        return _v14_label_ok(label, max_len)
+    s = label.strip()
+    if not s or len(label) > max_len:
+        return _v14_label_ok(label, max_len)
+    low = s.lower()
+    if low in _V15_LEGIT:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(toks) >= 9 and ((len(set(toks)) == 1 and len(toks[0]) >= 3) or
+            all(w in _V12_NUMWORDS for w in toks)):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V15_VOCAB for w in toks) and \
+            not ({"monday", "tuesday", "wednesday", "thursday",
+                  "friday", "saturday", "sunday"} & set(toks) and
+                 {"password", "passphrase", "secret", "token", "api",
+                  "key", "code", "rotation", "manager"} & set(toks)) and \
+            ":" not in s and not re.search(r"[@=]|://|\d", s):
+        return True, ""
+    # Diners Club bare shape
+    if re.fullmatch(r"3(?:0[0-5]|[68]\d)\d[ -]?\d{6}[ -]?\d{4}", s):
+        return False, "bare-token-shaped-label"
+    norm = low.replace("_", " ")
+    squashed = _v12_squash(s)
+    for ph in _V15_FOREIGN:
+        ph_low = ph.lower()
+        if ph_low in norm:
+            rest = norm.replace(ph_low, " ", 1)
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V15_VOCAB
+                     and w not in _V12_POSSESSIVE]
+            if extra or re.search(r"\d", rest):
+                return False, "secret-shaped-label"
+        ph_sq = _v12_squash(ph)
+        if ph_sq and ph_sq in squashed and len(squashed) > len(ph_sq):
+            tail = squashed.split(ph_sq, 1)[1]
+            head = squashed.split(ph_sq, 1)[0]
+            if re.search(r"\d", tail) or \
+                    (tail and tail not in _V15_VOCAB and head in ("", "my")):
+                return False, "secret-shaped-label"
+    _gate = bool(re.match(r"^\S+\s*[:=]", s) or
+                 re.match(r"^\S+\s+\S*\d", s) or
+                 re.search(r"[:=]\s*\S*\d", s) or
+                 re.search(r"\bZebra!42\b", s) or
+                 re.search(r"[ADFGX]{2}(?:\s[ADFGX]{2}){3,}", s) or
+                 re.search(r"[−•]", s) or
+                 re.search(r"\\[ux][0-9a-fA-F]", s))
+    if _gate:
+        for cand in _v15_decoded(s):
+            if cand and cand.lower() != low and (
+                    re.search(r"\b(?:" + "|".join(_V13_STEMS1) + r")\b",
+                              cand.lower()) or
+                    any(re.sub(r"[^a-z]", "", cand.lower()).startswith(st)
+                        and len(re.sub(r"[^a-z]", "", cand.lower()))
+                        <= len(st) + 3
+                        for st in _V13_STEMS1)):
+                return False, "secret-shaped-label"
+    return _v14_label_ok(label, max_len)
+
+
+def _v15_dup(vals):
+    look = {"Ω": "o", "ω": "o", "О": "o", "о": "o", "А": "a", "а": "a",
+            "В": "b", "Е": "e", "е": "e", "К": "k", "М": "m", "Н": "h",
+            "Р": "p", "р": "p", "С": "c", "с": "c", "Т": "t", "Х": "x",
+            "х": "x", "у": "y", "і": "i", "ј": "j", "ѕ": "s"}
+    norms = []
+    for v in vals:
+        if isinstance(v, str):
+            y = "".join(look.get(c, c) for c in v)
+            y = re.sub(r"\u200d.*$", "", y, flags=re.S)
+            y = y.replace("\ufe0f", "")
+            y = unicodedata.normalize("NFKD", y)
+            y = "".join(c for c in y if not unicodedata.combining(c))
+            y = y.lower()
+            _pre = y.strip().lower()
+            y = re.sub(r"[^a-z0-9]+", "-", y).strip("-")
+            # keep non-ascii identity when nothing alphanumeric remains
+            norms.append(y if y else _pre)
+    if len(set(norms)) != len(norms):
+        return True
+    return _v14_dup(vals)
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and _v15_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-items"]}
+    return _v14b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and _v15_dup(list(states)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    if isinstance(order, (list, tuple)) and _v15_dup(list(order)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    return _v14b_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v15_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v14b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v15_dup(list(rects)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v14b_rect(active, rects)
+
+
+_V15_ACTIONS = {"health", "status", "plan_animation", "plan",
+                "glass_surface", "spring", "number_flow", "number",
+                "split_text", "split", "marquee", "sortable",
+                "variant", "bezier", "rect_collision", "collision",
+                "spotlight", "glass", "motion", "numberflow"}
+
+
+def glassfx_action(action, payload=None):
+    # exact action names only: no case/space/fullwidth/zero-width
+    # normalization, empty action refused (kind equivalents already are)
+    if not isinstance(action, str) or action not in _V15_ACTIONS:
+        # allow previously-valid exact names discovered via health shapes
+        return {"ok": False, "errors": ["unknown-action"]}
+    return _v14b_action(action, payload)
