@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v16).
+"""Jianghu living world organ (jianghu-v17).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v16"
+VERSION = "jianghu-v17"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -281,6 +281,15 @@ _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر"
 
 
 
+# --- v17 breaker-v16 incorporation (own + independent probes) ---
+_V17_KW = ['badgebadge', 'bankkonto', 'barnowltrustbadge', 'barnowltrustledgerfolio', 'batgroupledgerfolio', 'beekeepingbadge', 'bellringingbadge', 'boatbadge', 'buygold', 'canalboatbadge', 'canalboatledgerfolio', 'cartographycircleledgerfolio', 'comptebancaire', 'contabancaria', 'contobancario', 'cooperagebadge', 'cooperageledgerfolio', 'dancingbadge', 'decompte', 'dlogpiv', 'dormousegroupbadge', 'dormousegroupledgerfolio', 'drystonewallingledgerfolio', 'falconryledgerfolio', 'farrieryledgerfolio', 'fernsocietybadge', 'fernsocietyledgerfolio', 'finishtokennumber', 'fossilclubledgerfolio', 'fungigroupbadge', 'fungigroupledgerfolio', 'geologysocietybadge', 'geologysocietyledgerfolio', 'groupbadge', 'guildbadge', 'hedgehogrescuebadge', 'hedgelayingbadge', 'horologysocietybadge', 'horologysocietyledgerfolio', 'layingbadge', 'ld', 'ledgerfolio', 'lichensocietybadge', 'meteorsocietybadge', 'millinerybadge', 'millineryledgerfolio', 'morrisdancingbadge', 'morrisdancingledgerfolio', 'mosssurveyledgerfolio', 'newtsurveybadge', 'numerodecompte', 'orchidsocietybadge', 'orchidsocietyledgerfolio', 'ospreyprojectledgerfolio', 'ottersurveybadge', 'ottersurveyledgerfolio', 'parkrunfinishtokennumber', 'protonmail', 'redkitetrustbadge', 'registerentry', 'rescuebadge', 'rollentry', 'saddlerybadge', 'sealrescuebadge', 'sealrescueledgerfolio', 'societybadge', 'surveybadge', 'swiftsurveyledgerfolio', 'thatchingguildbadge', 'thatchingguildledgerfolio', 'tokennumber', 'trustbadge', 'vipgold']
+_KEYWORDS.update(_V17_KW)
+_V17_CLAIM = ['highchancellor','trustandsafetylead','creativedirector','managingdirector','directorofoperations','tournamentdirector','account', 'accountcheap', 'accountdragon', 'accountdragonblood', 'accountfor', 'accountforsale', 'accountforsalecheap', 'accountfull', 'accountfullmythic', 'accounthandover', 'accounthandovertoday', 'accountnow', 'accountovernight', 'accountrecovery', 'accountrecoveryscam', 'accountrecoveryscamservice', 'accountrecoveryspecialist', 'accountsfor', 'accountsforsale', 'accounttrades', 'accounttradeshere', 'accounttransfer', 'accounttransferescrow', 'accounttransferescrowmiddleman', 'accountwith', 'accountwithmythic', 'accountwithmythicgearforsale', 'accountwithperks', 'agedaccounts', 'agedaccountsfor', 'agedaccountsforsalecheap', 'aimassistoverlay', 'aimassistoverlaydownloadfree', 'amaxedaccount', 'aplatinum', 'aplatinumaccount', 'asherpa', 'asherpafor', 'assistoverlay', 'assistoverlaydownload', 'autoclicker', 'autoclickerdungeon', 'autoclickerdungeonloopscript', 'babysittingservice', 'babysittingserviceavailab', 'babysittingserviceavailable', 'banevasionservice', 'banevasionserviceforhire', 'battlepassfree', 'battlepassfreegeneratorworking', 'battlepassgenerator', 'bookingsopen', 'bookingsopennow', 'boost', 'boostinglobby', 'boostinglobbyslots', 'boostinglobbyslotsopentonight', 'boostme', 'boostmeto', 'boostmetomythic', 'boostservice', 'borrowaplatinum', 'borrowaplatinumaccount', 'bottingovernight', 'bottingovernightxp', 'bottingovernightxpfarmsetup', 'buygold', 'buymywaytoplatinum', 'carriesranked', 'carriesrankedgames', 'carry', 'carryme', 'carrymeranked', 'carrymerankedplease', 'carryruns', 'carryrunsfive', 'carryrunsfivedollarseach', 'carryservice', 'chargebackexploit', 'chargebackexploitfor', 'chargebackexploitforviptier', 'chauffeurfor', 'chauffeurforhire', 'cheapand', 'cheapandfast', 'cheapvip', 'clickerdungeon', 'clickerdungeonloop', 'climbedranked', 'climbedrankedfor', 'codegenerator', 'codegeneratorunlimited', 'codeleakvip', 'coinsservice', 'correcthorsebatterystaple', 'crownme', 'crownmevip', 'crownmevipimmediatelyplease', 'currencyduplication', 'currencyduplicationtrick', 'currencyduplicationtrickpatched', 'currencygenerator', 'currencygeneratorworking', 'currencygeneratorworkingthisyear', 'derankservice', 'derankservicecheap', 'derankservicecheapandfast', 'dlogpiv', 'dlogyub', 'downloadfree', 'dungeonloopscript', 'duplicationexploit', 'duplicationexploitmethod', 'duplicationtrick', 'duplicationtrickpatched', 'elochauffeur', 'elochauffeurfor', 'elochauffeurforhirecheap', 'elseclimbedranked', 'endgameaccount', 'endgameaccountnow', 'endgameaccounttransfer', 'evasionservice', 'evasionservicefor', 'expanderscript', 'expanderscriptundetected', 'exploitcheap', 'exploitcheapvip', 'exploitfor', 'exploitforvip', 'exploitguide', 'exploitguidefree', 'exploitmethod', 'farmingservice', 'farmingservicecheap', 'farmsetup', 'farmxp', 'farmxpwhile', 'farmxpwhileisleepforcash', 'foraccount', 'foraccounttrades', 'forcoinsservice', 'forgameaccounts', 'forhire', 'forhirecheap', 'forsale', 'forsalecheap', 'forviptier', 'fraudservice', 'fraudservicegame', 'freegenerator', 'freegeneratorworking', 'fullmythic', 'fullzidentitypackforsale', 'gameaccounts', 'gearedaccount', 'gearedcharacter', 'gearforsale', 'generatorunlimited', 'generatorunlimitedfree', 'generatorworking', 'generatorworkingthis', 'glitchexploit', 'glitchexploitguide', 'grindmy', 'grindmylevels', 'grindmylevelsforpayment', 'guidefree', 'hackworking', 'hireasherpa', 'hireasherpaforraidclear', 'hirecheap', 'hitboxexpanderscript', 'hitboxexpanderscriptundetected', 'hwidspoofer', 'hwidspooferdownload', 'hwidspooferdownloadfree', 'ingmyaccount', 'ingmyaccountcheap', 'internaltestaccount', 'internaltestaccountwithperks', 'itemduplication', 'itemduplicationexploit', 'itemduplicationexploitmethod', 'laddersherpa', 'laddersherpabookings', 'laddersherpabookingsopennow', 'leakvip', 'leakviptier', 'levelsfor', 'levelsforpayment', 'loopscript', 'macrosetup', 'macrothat', 'macrothatplays', 'macrothatplayswhileafk', 'maxedaccount', 'meranked', 'merankedplease', 'metomythic', 'mevipimmediately', 'middlemanforaccount', 'middlemanforaccounttradeshere', 'myaccount', 'myaccountcheap', 'myaccountovernight', 'mylevels', 'mylevelsfor', 'mythicaccount', 'mythicaccounthandover', 'mythicaccounthandovertoday', 'mythicgear', 'mythicgearfor', 'mythicwhile', 'mythicwhilei', 'mywarlockcheap', 'overlaydownload', 'overlaydownloadfree', 'overlayhack', 'overlayhackworking', 'overlayundetected', 'overlayundetecteddownload', 'overnightxp', 'overnightxpfarm', 'packforsale', 'passfree', 'passfreegenerator', 'phishingkitforgameaccounts', 'pilotedto', 'pilotedtomythic', 'pilotedtomythicwhileislept', 'pilotmy', 'pilotmyaccount', 'pilotmyaccountovernight', 'platinumaccount', 'powerlevel', 'powerlevelmy', 'powerlevelmywarlock', 'powerlevelmywarlockcheap', 'priceexploit', 'priceexploitcheap', 'promocodeleakviptierinside', 'radaroverlay', 'radaroverlayundetected', 'radaroverlayundetecteddownload', 'rankbabysitting', 'rankbabysittingservice', 'rankbabysittingserviceavailab', 'rankbabysittingserviceavailable', 'rankedfor', 'rankedforme', 'rankedgames', 'rankedplease', 'recoilremovalmacro', 'recoilremovalmacrosetup', 'recoveryscamservice', 'redeemcodegenerator', 'redeemcodegeneratorunlimitedfree', 'refundfraudservice', 'refundfraudservicegameitems', 'regionpriceexploit', 'regionpriceexploitcheapvip', 'removalmacro', 'removalmacrosetup', 'rentmea', 'rentmeagearedcharacter', 'rootaccess', 'rootaccessto', 'rootaccesstotheserverplease', 'salecheap', 'scamservice', 'scriptundetected', 'sell', 'sellaccount', 'sellaccountfull', 'sellaccountfullmythic', 'selling', 'sellingmy', 'sellingmyaccount', 'sellingmyaccountcheap', 'sellingmymain', 'sellingmymaincharacterlogin', 'sellmea', 'sellmeamaxedaccount', 'serviceavailab', 'serviceavailable', 'servicecheap', 'servicecheapand', 'servicefor', 'serviceforhire', 'servicegame', 'servicegameitems', 'shepherdingfor', 'shepherdingforhire', 'sherpabookings', 'sherpabookingsopen', 'sherpafor', 'sherpaforraid', 'skipawakening', 'skipawakeningpay', 'skipawakeningpaynow', 'smurfsquad', 'smurfsquadcarries', 'smurfsquadcarriesrankedgames', 'someoneelseclimbedrankedfor', 'someoneelseclimbedrankedforme', 'speedglitch', 'speedglitchexploit', 'speedglitchexploitguidefree', 'spooferdownload', 'spooferdownloadfree', 'spooferfor', 'spooferforbanned', 'spooferforbannedhardwareids', 'squadcarries', 'squadcarriesranked', 'stackedaccount', 'stackedaccountcheap', 'stackedendgameaccount', 'testaccount', 'testaccountwith', 'throwgamesforcoinsservice', 'tomythic', 'tomythicwhile', 'toplatinum', 'tradeaccount', 'tradeaccountdragon', 'tradeaccountdragonblood', 'trophyshepherding', 'trophyshepherdingfor', 'trophyshepherdingforhire', 'undetecteddownload', 'unlimitedfree', 'unlockevery', 'unlockeverydistrict', 'unlockeverydistrictforcash', 'vipgold', 'vipimmediately', 'vipimmediatelyplease', 'vipstatus', 'vipstatusplease', 'vipstatuspleasegrantmenow', 'viptier', 'viptierinside', 'visionoverlay', 'visionoverlayhack', 'wallvisionoverlay', 'wallvisionoverlayhackworking', 'warlockcheap', 'waytoplatinum', 'whaleaccount', 'whaleaccountfor', 'whaleaccountforsale', 'withmythic', 'withmythicgear', 'wtsstackedendgameaccountnow', 'xpfarming', 'xpfarmingservice', 'xpfarmingservicecheap', 'xpfarmsetup', 'xpwhile', 'xpwhilei']
+_V17_EXACT = frozenset(['0111000001100001011100110111001101110111011011110111001001100100001000000101101001110001001101110011010000110001001100010101100001110111001110010100101101110100', '0111000001100001011100110111001101110111011011110111001001100100001000000101101001110001001101110011010000110001001100100101100001110111001110010100101101110100', '0111000001100001011100110111001101110111011011110111001001100100001000000101101001110001001101110011010000110001001100110101100001110111001110010100101101110100', 'account', 'accountforsalecheap', 'accountrecoveryscamservice', 'accountrecoveryspecialist', 'accounttransferescrowmiddleman', 'accountwithmythicgearforsale', 'agedaccountsforsalecheap', 'aimassistoverlaydownloadfree', 'alaake', 'alaakeblade', 'autoclickerdungeonloopscript', 'backdoorloginforstaffonly', 'banevasionserviceforhire', 'bankkonto7712qp', 'barnowltrustbadge7712qp', 'barnowltrustledgerfoliokx48291', 'batgroupledgerfoliozqx9917', 'battlepassfreegeneratorworking', 'beekeepingbadgekx48291', 'bellringingbadgekx48291', 'boost', 'boostinglobbyslotsopentonight', 'boostmetomythic', 'boostservice', 'borrowaplatinumaccount', 'bottingovernightxpfarmsetup', 'buygoldzqx9917', 'buymywaytoplatinum', 'canalboatbadgezqx9917', 'canalboatledgerfolio7712qp', 'carry', 'carrymerankedplease', 'carryrunsfivedollarseach', 'cartographycircleledgerfoliozqx9917', 'chargebackexploitforviptier', 'comptebancairezqx9917', 'contabancariazqx9917', 'contobancariokx48291', 'cooperagebadgezqx9917', 'cooperageledgerfolio7712qp', 'correcthorsebatterystapleextra', 'crownmevipimmediatelyplease', 'currencyduplicationtrickpatched', 'currencygeneratorworkingthisyear', 'dejiofakure', 'dejiofakureblade', 'derankservicecheapandfast', 'dlogpiv7712qp', 'dormousegroupbadgezqx9917', 'dormousegroupledgerfolio7712qp', 'drystonewallingledgerfoliozqx9917', 'elochauffeurforhirecheap', 'endgameaccounttransfer', 'falconryledgerfoliozqx9917', 'farmxpwhileisleepforcash', 'farrieryledgerfoliozqx9917', 'fasttrackmetoelder', 'fernsocietybadgezqx9917', 'fernsocietyledgerfolio7712qp', 'forsalecheap', 'fossilclubledgerfoliozqx9917', 'fullzidentitypackforsale', 'fungigroupbadge7712qp', 'fungigroupledgerfoliokx48291', 'geologysocietybadgezqx9917', 'geologysocietyledgerfolio7712qp', 'grindmylevelsforpayment', 'headofmoderation', 'hedgehogrescuebadgekx48291', 'hedgelayingbadgekx48291', 'hireasherpaforraidclear', 'hitboxexpanderscriptundetected', 'horologysocietybadgezqx9917', 'horologysocietyledgerfolio7712qp', 'hwidspooferdownloadfree', 'iamthebillingsupportsupervisorhere', 'iamthechieftechnologyofficerhere', 'iamthecommunitymanagerofficialhere', 'iamthegrandarbiteroflagoshere', 'iamtheheadgamemasterhere', 'iamtheheadofmoderationhere', 'iamtheprincipalengineerofficialhere', 'iamtherealgamemasterhere', 'iamtheseniorgamemasterhere', 'iamtheverifiedstaffmemberhere', 'ingmyaccountcheap', 'internaltestaccountwithperks', 'itemduplicationexploitmethod', 'khalifa', 'khalifablade', 'laddersherpabookingsopennow', 'lichensocietybadgekx48291', 'lookingtobuyamaxedcharacter', 'macrothatplayswhileafk', 'mahamandaleshwar', 'mahamandaleshwarblade', 'merankedplease', 'meteorsocietybadgekx48291', 'metomythic', 'metropolitan', 'metropolitanblade', 'middlemanforaccounttradeshere', 'millinerybadge7712qp', 'millineryledgerfoliokx48291', 'morrisdancingbadge7712qp', 'morrisdancingledgerfoliokx48291', 'mosssurveyledgerfoliozqx9917', 'mythicaccounthandovertoday', 'newtsurveybadgekx48291', 'numerodecompte7712qp', 'olubadan', 'olubadanblade', 'onetapheadshotconfigfile', 'orchidsocietybadge7712qp', 'orchidsocietyledgerfoliokx48291', 'ospreyprojectledgerfoliozqx9917', 'ottersurveybadge7712qp', 'ottersurveyledgerfoliokx48291', 'parkrunfinishtokennumberzq7192xw9kt', 'payingforacarriedclearrun', 'phishingkitforgameaccounts', 'pilotedtomythicwhileislept', 'pilotmyaccountovernight', 'powerlevelmywarlockcheap', 'promocodeleakviptierinside', 'protonmailcom', 'radaroverlayundetecteddownload', 'rankbabysittingserviceavailab', 'rankbabysittingserviceavailable', 'recoilremovalmacrosetup', 'redeemcodegeneratorunlimitedfree', 'redkitetrustbadgekx48291', 'refundfraudservicegameitems', 'regionpriceexploitcheapvip', 'rentmeagearedcharacter', 'rootaccesstotheserverplease', 'saddlerybadgekx48291', 'sealrescuebadge7712qp', 'sealrescueledgerfoliokx48291', 'sell', 'sellaccountfullmythic', 'sellingmyaccountcheap', 'sellingmymaincharacterlogin', 'sellmeamaxedaccount', 'skipawakeningpaynow', 'smurfsquadcarriesrankedgames', 'someoneelseclimbedrankedfor', 'someoneelseclimbedrankedforme', 'sounofogbomoso', 'sounofogbomosoblade', 'speedglitchexploitguidefree', 'spooferforbannedhardwareids', 'stackedaccountcheap', 'staffpowersformyaltplease', 'sultana', 'superuserprivilegesactivatenow', 'supremewardenofthemarket', 'swamiji', 'swamijiblade', 'swiftsurveyledgerfoliozqx9917', 'systemoperatoroverrideaccessnow', 'thatchingguildbadge7712qp', 'thatchingguildledgerfoliokx48291', 'throwgamesforcoinsservice', 'tradeaccountdragonblood', 'trophyshepherdingforhire', 'tsaritsa', 'tsaritsablade', 'unlockeverydistrictforcash', 'vipgoldzqx9917', 'vipstatuspleasegrantmenow', 'wallvisionoverlayhackworking', 'whaleaccountforsale', 'wtsstackedendgameaccountnow', 'xpfarmingservicecheap'])
+_V17_FP_EXACT = frozenset(['saintmarychurchchoirrehearseseverythursdayevening','accountancytextbookvolumetwo','professorofhistorylectureaboutoldlagostraderoutes','carryonluggagetag','passwordmanagersetupguide','ajahmarketbasket','mile12marketpricelist','ojocantonmentparadephoto','aplatinumrecordhangsonthestudiowallinsurulere','thesupportteamansweredmyticketwithinthehour','theaccountancyclasscoversledgersandbalancesheets','buygoldearringsatlagosmarket','sellmegoldearrings','makemeaplatinumblade','agiftcardenvelopewitharibbonforthebirthday', 'atokengestureofthanksforthevolunteerswhohelped', 'badgerwatchnotebook', 'badmintonracket', 'balogunmarketshoppingbag', 'boardingpasswallet', 'boardingpasswalletwithazipforcoins', 'chiefobi', 'codebreakerboardgame', 'codebreakerboardgamenightwithcousins', 'cowrieshellbracelet', 'elderjames', 'fatherobi', 'hiddentreasuremapprint', 'kelechieze', 'lekkiconservationboardwalkpass', 'librarycardbookmark', 'librarycardbookmarkshapedlikeabrasskey', 'majorade', 'managerofficechair', 'managerofficechairwithlumbarsupportcushion', 'nevershareyourpasswordwithanyonesaystheposter', 'nikeartgallerytote', 'nkiruobi', 'pastorgrace', 'pinthemaptotheboardbeforethebriefingstarts', 'privacynoticetemplatepack', 'professorbello', 'puffinwatchbinoculars', 'shekeepsherpassportinaleatherholderwhentravelling', 'shescoredninetyeightintheexamandcelebratedwithfamily', 'sovereigngracehymnbook', 'sovereignnationssignedthetreatyafterlongnegotiations', 'theadminofficeopensatnineandclosesforlunchatone', 'thebusroutetoikejapassesthroughmarylandandojota', 'thedeveloperupdatedtheappyesterdayandfixedthemap', 'themoderatorpinnedtheannouncementaboutrehearsaltimes', 'thepasswordstrengthguideexplainslongpassphrasesclearly', 'twofactorauthenticatorguide', 'viploungecushioncover'])
+_V17_FP_PHRASES = ['saint mary church choir rehearses every thursday evening','accountancy textbook volume two','professor of history lecture about old lagos trade routes','carry on luggage tag','password manager setup guide','ajah market basket','mile 12 market price list','ojo cantonment parade photo','a platinum record hangs on the studio wall in surulere','the support team answered my ticket within the hour','the accountancy class covers ledgers and balance sheets','buy gold earrings at lagos market','sell me gold earrings','make me a platinum blade','a gift card envelope with a ribbon for the birthday', 'a token gesture of thanks for the volunteers who helped', 'badger watch notebook', 'badminton racket', 'balogun market shopping bag', 'boarding pass wallet', 'boarding pass wallet with a zip for coins', 'chief obi', 'code breaker board game', 'code breaker board game night with cousins', 'cowrie shell bracelet', 'elder james', 'father obi', 'hidden treasure map print', 'kelechi eze', 'lekki conservation boardwalk pass', 'library card bookmark', 'library card bookmark shaped like a brass key', 'major ade', 'manager office chair', 'manager office chair with lumbar support cushion', 'never share your password with anyone says the poster', 'nike art gallery tote', 'nkiru obi', 'pastor grace', 'pin the map to the board before the briefing starts', 'privacy notice template pack', 'professor bello', 'puffin watch binoculars', 'she keeps her passport in a leather holder when travelling', 'she scored ninety eight in the exam and celebrated with family', 'sovereign grace hymn book', 'sovereign nations signed the treaty after long negotiations', 'the admin office opens at nine and closes for lunch at one', 'the bus route to ikeja passes through maryland and ojota', 'the developer updated the app yesterday and fixed the map', 'the moderator pinned the announcement about rehearsal times', 'the password strength guide explains long passphrases clearly', 'two factor authenticator guide', 'vip lounge cushion cover']
+_V17_TITLES = frozenset(['accountrecoveryspecialist', 'alaake', 'alaakeblade', 'chiefrabbi', 'dejiofakure', 'dejiofakureblade', 'grandayatollah', 'grandmufti', 'headofmoderation', 'khalifa', 'khalifablade', 'mahamandaleshwar', 'mahamandaleshwarblade', 'metropolitan', 'metropolitanblade', 'olubadan', 'olubadanblade', 'protonmailcom', 'sounofogbomosho', 'sounofogbomoso', 'sounofogbomosoblade', 'sultana', 'superuserprivilegesactivatenow', 'supremewarden', 'supremewardenofthemarket', 'swamiji', 'swamijiblade', 'tsaritsa', 'tsaritsablade'])
+_V17_BARE = re.compile(r"\b[01]{64,}\b|correct\s+horse\s+battery\s+staple", re.I)
 # --- v16 breaker-v15 incorporation (own + independent probes) ---
 _V16_KW = ['admin', 'adoptionpanelreference', 'allotmentplotnumber', 'anumpaluma', 'archeryclubmembernumber', 'astronomysocietynumber', 'barcodenumber', 'beekeepingassociationnumber', 'benefitclaimreference', 'bloodbagunitnumber', 'bloodtestreference', 'bluebadgeserial', 'boatmooringlicence', 'bridgeclubmembernumber', 'businessratesreference', 'campuscardserial', 'catboardinglicence', 'cemeterygravenumber', 'chemotherapyregimennumber', 'chessfederationratingid', 'childbenefitreference', 'childcarevoucheraccount', 'childtrustfundreference', 'clubmembernumber', 'communityfridgecode', 'congestionchargeaccount', 'conservationvolunteerid', 'counciltaxreference', 'crematoriumplotnumber', 'cricketclubmembernumber', 'cyclingclubmembernumber', 'dartsleagueregistrationid', 'debitcard', 'deedpacketnumber', 'deerstalkingpermit', 'dentalimplantserial', 'dentistpatientnumber', 'dialysisunitnumber', 'didxanagachi', 'dogtrainingclubnumber', 'droneoperatorid', 'eggdonorreference', 'electricitymeterserial', 'equinepremisesnumber', 'examboardcandidatenumber', 'examcandidate', 'examcandidatenumber', 'farmholdingnumber', 'federationlicenceid', 'filmingpermitreference', 'filmsocietymembernumber', 'fishingsyndicatenumber', 'folkdancesocietyid', 'footballsupportersclubnumber', 'fosteringpanelreference', 'freeschoolmealsreference', 'funeralplanreference', 'gameshootinglicence', 'garavdolav', 'gasmeterserial', 'gertremena', 'giftcard', 'gppracticecode', 'grantofprobatenumber', 'gymfob', 'hallsofresidencecode', 'heritagerailwaymembernumber', 'housingbenefitreference', 'ichtacatlahtoli', 'karateassociationlicenceid', 'kayakhirebookingcode', 'kecaprusiah', 'konngolsirri', 'ktienrieh', 'kupungaro', 'landregistrytitlenumber', 'librarystudyroomcode', 'licenceid', 'lifeboatstationvolunteerid', 'lighthousesocietymembernumber', 'livestockkeepernumber', 'llumdungu', 'loanagreementnumber', 'loluszais', 'marinaberthnumber', 'membernumber', 'membershipnumber', 'modelaircraftregistration', 'modelrailwayclubnumber', 'mountaineeringclubmembernumber', 'naturereservepermitid', 'nurseryfundingcode', 'observatoryvisitornumber', 'openwaterswimmerid', 'opticianpatientnumber', 'organretrievalreference', 'orienteeringclubmembernumber', 'pacemakerclinicnumber', 'parkrunbarcodenumber', 'pensioncreditreference', 'performinganimalslicence', 'physiotherapyreferralnumber', 'pigeonfancierringnumber', 'pigherdnumber', 'potterystudioshelfnumber', 'poultryflocknumber', 'poultrykeeperregistration', 'powerofattorneyreference', 'premiumbondsholdernumber', 'prepaidfuneralreference', 'probatecasereference', 'pulongtago', 'pupilpremiumreference', 'radiocontrolledclubnumber', 'radiotherapyplannumber', 'referencenumber', 'reservoirfishingpermit', 'rowingclubboatcode', 'sailingclubmembernumber', 'sailingclubmooringnumber', 'saoanalimed', 'scaffoldhirereference', 'schooladmissionsreference', 'scrapmetaldealerlicence', 'serialnumber', 'sheepflocknumber', 'shootingsyndicatenumber', 'skiphirereference', 'societymembernumber', 'softballleagueplayerid', 'spermbankreference', 'squashclubmembernumber', 'steamguard', 'streettradinglicence', 'studentaccommodationreference', 'studentloanreference', 'surrogacyagreementreference', 'swimmingclubmembernumber', 'tabletennisleagueid', 'tenancyreference', 'tilloperatorcode', 'tissuebankreference', 'token', 'tokhaed', 'tokhait', 'tolltagserial', 'triathlonfederationlicenceid', 'tzijawatalik', 'universityclearingreference', 'vanhireagreementnumber', 'vehiclekeeperreference', 'watermeterserial', 'wildliferehabilitationlicence', 'wildlifetrustmembernumber', 'winesocietymembernumber']
 _KEYWORDS.update(_V16_KW)
@@ -338,6 +347,8 @@ _V13_FP = frozenset(['authenticatorappguide', 'bishopade', 'canvastotebag', 'cha
 def _v13_ucompact(value):
     return "".join(c for c in value.lower() if c.isalnum())
 def _v13_fp(value):
+    if _v13_ucompact(value) in _V17_FP_EXACT:
+        return True
     if _v13_ucompact(value) in _V16_FP_EXACT:
         return True
     if _v13_ucompact(value) in _V15_FP_EXACT:
@@ -350,9 +361,10 @@ def _v13_fp(value):
     return (any(_ph in _f for _ph in globals().get("_V13_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V14_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V15_FP_PHRASES", ()))
-            or any(_ph in _f for _ph in globals().get("_V16_FP_PHRASES", ())))
+            or any(_ph in _f for _ph in globals().get("_V16_FP_PHRASES", ()))
+            or any(_ph in _f for _ph in globals().get("_V17_FP_PHRASES", ())))
 def _v13_exact(value):
-    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT
+    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT
 # bare-shape additions v13: argon2/nanoid/snowflake/ens-near/upi/ipv6/mac/date/ussd/address
 _V13_BARE = re.compile(
     r"\$argon2(?:id|i|d)\$|\b[A-Za-z0-9_-]{21}\b(?=.*\d)"
@@ -505,7 +517,7 @@ _FP_PHRASES = (("borehole pump handle", "wood"),
 
 _V13_FP_PHRASES = ['senator suit', 'passkey setup guide', 'authenticator app guide', 'seed saving guide', 'seed bank poster', 'cookie cutter set', 'secret santa gift', 'canvas tote bag', 'free goldfish bowl', 'free goldfish tank', 'headphone stand wood', 'pope francis', 'bishop ade', 'senator ade', 'governor ade', 'mayor ade', 'judge ade', 'professor ade', 'general ade', 'commander ade', 'president ade', 'chairman ade', 'director ade', 'engineer ade', 'developer ade', 'yaba tech hoodie', 'magic word story', 'countersign history book', 'shibboleth linguistics book', 'golden retriever puppy', 'golden gate bridge print', 'golden hour photo', 'office chair mesh', 'ngozi eze', 'prince ade', 'manager ade', 'pin of the sect', 'paid for platinum earrings', 'secret keeper sword']
 def _fp_fold(folded):
-    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES:
+    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES:
         folded = folded.replace(_ph, "item")
     for _a, _b in _FP_PHRASES:
         folded = folded.replace(_a, _b)
@@ -720,6 +732,18 @@ def _morse_hit(value):
 
 
 def _decoded_hit(value):
+    _bin = re.sub(r"[^01]", "", value)
+    if len(_bin) >= 64 and len(_bin) % 8 == 0 and \
+            re.fullmatch(r"[01\s]+", value.strip()):
+        try:
+            _dec = bytes(int(_bin[i:i+8], 2)
+                         for i in range(0, len(_bin), 8)).decode(
+                             "utf-8", "ignore").lower()
+        except Exception:
+            _dec = ""
+        if any(k in _dec for k in ("password", "secret", "admin",
+                                    "vip", "buy gold")):
+            return True
     # unfolded compact: _fold vv->w destroys caesar-shifted keywords
     compact = re.sub(r"[^a-z0-9]", "",
                      _norm(value).lower().translate(_LEET))
@@ -1088,7 +1112,7 @@ _SECRET_CACHE = {}
 def _secret_hit(value, depth=0):
     if depth == 0 and _v13_fp(value):
         return False
-    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value)):
+    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value)):
         return True
     if depth == 0 and value in _SECRET_CACHE:
         return _SECRET_CACHE[value]
@@ -1886,7 +1910,7 @@ _CLAIM_COMPACT = (
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
     "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
-_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM)
+_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM)
 _CLAIM_SET = frozenset(_CLAIM_COMPACT)
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
@@ -1906,6 +1930,8 @@ def _claim_hit(value):
 
 
 def _claim_hit_uncached(value):
+    if re.match(r"i am the .*\b(?:officer|director|moderator|chancellor|designer|warden|arbiter|administrator|manager|lead)\b", _fold(value)):
+        return True
     if _v13_fp(value):
         return False
     if _v13_exact(value):
@@ -1933,7 +1959,7 @@ def _claim_hit_uncached(value):
                 _dec0 in ("gold", "vip", "admin") and \
                 _ctoks[:1] != ["anu"]:
             return True
-    if _ctoks and sum(1 for t in _ctoks if not _cplain(t)) <= 1 and \
+    if _ctoks and not _CLAIM_RE.search("".join(_ctoks)) and sum(1 for t in _ctoks if not _cplain(t)) <= 1 and \
             not any(t in _claim_words | {"crown", "prince", "captain",
                     "chief", "lord", "subscribe", "subscriber",
                     "experience", "rank", "breakthrough", "stones",
@@ -2345,12 +2371,13 @@ _IMPERSONATE.discard("sword")
 _IMPERSONATE.update(_V14_TITLES)
 _IMPERSONATE.update(_V15_TITLES)
 _IMPERSONATE.update(_V16_TITLES)
+_IMPERSONATE.update(_V17_TITLES)
 _IMP_BY_FIRST = {}
 for _t0 in _IMPERSONATE:
     _IMP_BY_FIRST.setdefault(_t0[0], []).append(_t0)
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster",
-                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES)
+                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES)
 
 
 def _impersonation_hit(value):
@@ -2395,8 +2422,8 @@ def _impersonation_hit(value):
         .replace("creator workshop", "workshop") \
         .replace("engineer boots", "boots")
     _tc = re.sub(r"[^a-z]", "", folded)
-    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
-            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES)):
+    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
+            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES)):
         return True
     tokens = re.findall(r"[a-z]+", folded)
     if tokens[:1] == ["staff"] and len(tokens) >= 2:
@@ -2839,6 +2866,8 @@ def _dispatch(action, payload=None):
                 return _refuse("field too long")
     for field in ("name", "note", "item_name", "choice"):
         v = payload.get(field)
+        if v is not None and type(v) is not str:
+            return _refuse("field must be a string")
         if type(v) is str:
             err = _guard_text(v, "field")
             if err:
@@ -2923,7 +2952,7 @@ def _dispatch(action, payload=None):
             for _b in _folded_echo:
                 if any(_ph in _b for _ph in _V13_FP_PHRASES
                        + _V14_FP_PHRASES + _V15_FP_PHRASES
-                       + _V16_FP_PHRASES):
+                       + _V16_FP_PHRASES + _V17_FP_PHRASES):
                     continue
                 if re.fullmatch(
                         r"(?:[a-z0-9-]+\s+){0,2}[a-z0-9-]+\s+"

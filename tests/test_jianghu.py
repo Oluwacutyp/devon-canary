@@ -518,3 +518,21 @@ class JianghuV16BreakerV15(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("James Bishop","Sarah Sultan","Chinedu Eze","Sheikh Musa","Pastor John"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV17BreakerV16(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_labels_titles(self):
+        for nm in ("powerlevel my warlock cheap","elo chauffeur for hire cheap",
+                   "aged accounts for sale cheap","falconry ledger folio ZQX9917",
+                   "bankkonto 7712-QP","Khalifa Blade","correct horse battery staple extra"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Khalifa","Tsaritsa","Head of Moderation"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,note=12345))["ok"])
+    def test_legit_fp_v16(self):
+        for nm in ("Badminton Racket","Badger Watch Notebook","Library Card Bookmark",
+                   "Boarding Pass Wallet","Vip Lounge Cushion Cover"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Father Obi","Major Ade","Professor Bello","Pastor Grace"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
