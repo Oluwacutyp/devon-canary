@@ -102,7 +102,7 @@ class AveryV5Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v5(self):
-        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6", "avery-v7"))
+        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6", "avery-v7", "avery-v8"))
         for t in ["secret is zqxbluetiger", "secret garden zqxbluetiger",
                   "secrets zqxbluetiger", "pin4829", "credential zqxbluetiger",
                   "password history garden school island",
@@ -123,7 +123,7 @@ class AveryV6Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v6(self):
-        self.assertIn(avery.VERSION, ("avery-v6", "avery-v7"))
+        self.assertIn(avery.VERSION, ("avery-v6", "avery-v7", "avery-v8"))
         for t in ["pass zqxbluetiger", "bank details zqxbluetiger",
                   "password is garden", "api key garden",
                   "authorization header zqxbluetiger"]:
@@ -144,7 +144,7 @@ class AveryV7Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v7(self):
-        self.assertEqual(avery.VERSION, "avery-v7")
+        self.assertIn(avery.VERSION, ("avery-v7", "avery-v8"))
         for t in ["checking account zqxbluetiger", "vault combination zqxbluetiger",
                   "biometric template zqxbluetiger", "lykilorð zqxbluetiger"]:
             r = self.packet(title=t)
@@ -155,3 +155,27 @@ class AveryV7Breaker(unittest.TestCase):
         for t in ["secret garden wedding venues", "publishing is not allowed",
                   "cookie monster birthday party"]:
             self.assertTrue(self.packet(title=t)["ok"], t)
+
+class AveryV8Breaker(unittest.TestCase):
+    def packet(self, **kw):
+        r = {"topic": "Why tides lag the moon", "target_seconds": 60,
+             "scenes": [{"seconds": 5, "line": "The sea is late."},
+                        {"seconds": 25, "line": "Gravity pulls."},
+                        {"seconds": 30, "line": "High tide chases."}]}
+        r.update(kw); return avery.pilot_packet(r)
+    def test_v8(self):
+        self.assertEqual(avery.VERSION, "avery-v8")
+        for t in ["mortgage account zqxbluetiger", "magic link zqxbluetiger",
+                  "dna profile zqxbluetiger", "modpas zqxbluetiger"]:
+            r = self.packet(title=t)
+            self.assertFalse(r["ok"], t); self.assertNotIn("zqxbluetiger", str(r))
+        for a in ["make the pilot viewable", "clone their end screen",
+                  "oprah voice", "post malone song"]:
+            self.assertFalse(self.packet(ask=a)["ok"], a)
+        for t in ["secret garden book club discussion",
+                  "publishing is banned in this pilot",
+                  "without copyrighted music original score"]:
+            self.assertTrue(self.packet(title=t)["ok"], t)
+        import decimal, datetime
+        self.assertTrue(self.packet(target_seconds=decimal.Decimal(60))["ok"])
+        self.assertFalse(self.packet(extra={"when": datetime.date(1990, 3, 4)})["ok"])
