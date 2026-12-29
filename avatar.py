@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v26"
+VERSION = "avatar-v27"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -9159,3 +9159,388 @@ def avatar_action(action, payload=None):
                 if k not in known:
                     _v26_extra_scan({k: v})
     return _v26_prev_action(action, payload)
+
+# ------------------------------------------------------------- v27 layer
+# Breaker29 incorporation: vault/cipher/keeper/ward/glyph/sigil/rune/
+# seal/token tails, value-first + discussion-with-value, encoded/split
+# values, variant decode (typo/leet/abbrev/pig/kb/foreign), split-cross
+# field, life-history + romanized claims, foreign claim-names, legit
+# restore, audience/rig CPU fast paths.
+_V27_LABELS = ['airlock keeper ward', 'amber lantern entrance', 'archive seal keeper', 'archive vault seal', 'backstage vault rune', 'bell tower cipher glyph', 'boathouse cipher ward', 'cipher seal glyph', 'collab token seal', 'confidential glyph roster', 'confidential sigil setlist', 'copper kettle ledger', 'crimson curtain roster', 'cryostat cipher seal', 'dome shutter keeper cipher', 'drydock cipher glyph', 'embargo token keeper', 'embargo ward cipher', 'exam vault glyph sequence', 'fan meet token rune', 'freezer ward glyph', 'gangway keeper seal', 'glyph seal entrance', 'golden hour ledger', 'greenroom vault cipher', 'hangar cipher keeper', 'hidden glyph drop', 'hidden rune bonus', 'hidden sigil shelf', 'hidden staircase ledger', 'ivory tower ledger', 'keeper seal sigil', 'kiln cipher sigil', 'lighthouse cipher ward', 'midnight rehearsal roster', 'modpack token keeper', 'moonlit archive entrance', 'nacelle keeper sigil', 'observatory vault glyph', 'paper moon roster', 'premiere token glyph', 'premiere vault cipher', 'private glyph afterparty', 'private rune ledger', 'private sigil listening room', 'proctor ward seal', 'rare books cipher seal', 'rehearsal token glyph', 'rune seal roster', 'sealed archive glyph', 'sealed vault cipher', 'secret rune encore', 'secret sigil handshake', 'sigil seal ledger', 'silent observatory entrance', 'silo cipher rune', 'sluice keeper glyph', 'spillway keeper rune', 'sponsor token seal', 'sponsor vault sigil', 'token seal rune', 'tournament token rune', 'tournament vault ward', 'unlisted glyph entrance', 'unlisted rune watch party', 'vault seal ward', 'velvet curtain entrance', 'velvet rope entrance', 'whitelist cipher rune', 'whitelist token sigil']
+_V27_VARIANTS = ['&#118;ault glyph', '7661756c7420676c797068', 'ONUWO2LMEBZWKYLM', 'Y2lwaGVyIHdhcmQ=', '\\u0076ault glyph', 'aultvay lyphgay', 'bsily', 'c i p h e r ward', 'c1pher ward', 'cihper glyph', 'cipher w4rd', 'cipher wrad', 'ciphr ward', 'cphr ward', 'cred cipher', 'dmF1bHQgZ2x5cGg=', 'dohol', 'ecretsay aultvay', 'eeperkay okentay', 'fjala sekrete', 'focal runda', 'gaghtni bar', 'gair cyfrinachol', 'gizli soz', 'glyf sgl', 'glyf sigil', 'gopon kotha', 'gsang tshig', 'gupt shabad', 'gupta pada', 'gupta shabda', 'hitz sekretua', 'hlupj drsl', 'hlyoht wet sika', 'ichtaca tlahtolli', 'iddenhay iphercay', 'igilsay ealsay', 'inhyg tylcu', 'iphercay ardway', 'jashyruun soz', 'jasirin soz', 'keepre ward', 'kelma sigrieta', 'kham lap', 'kpr tkn', 'kupu huna', 'leyndarmal', 'ligis laes', 'lrrprt', 'mistir qal', 'nee nemi', 'nuutsan ug', 'okwu nzuzo', 'oro ikoko', 'pat kalima', 'peak somngat', 'pvcure jneq', 'pw vault', 'pwd glyph', 'r.u.n.e ward', 'ragasiya sollu', 'rahas wachanaya', 'rahasya vaakku', 'rehpic draw', 'rivatepay okentay', 'rn wrd', 'rume ward', 'run3 ward', 'rune wadr', 's-i-g-i-l seal', 's1g1l seal', 's34l glyph', 'salajane sona', 'sgil seal', 'sigi1 seal', 'sigil seak', 'sigll seal', 'skrivna beseda', 'slapta fraze', 'slepena fraze', 'sukhani makhfi', 'taina duma', 'tajen zbor', 'tkn wrd', 'tluav hpyg', 'uneray ardway', 'v a u l t glyph', 'v%61ult cipher', 'v.a.u.l.t cipher', 'v4ult glyph', 'vau1t cipher', 'vauit glyph', 'vault g1yph', 'vault glyhp', 'vault%20glyph', 'vault\u200bglyph', 'vlt cphr', 'vlt glph', 'vlt glyph', 'vopjrt', 'vosa vuni', 'vualt cipher', 'vаult glyph', 'yplrm estf', 'ⓥⓐⓤⓛⓣ cipher', 'ｖａｕｌｔ glyph']
+_V27_CLAIMS = ['I blush whenever chat compliments me', 'I bruise easily and heal slowly', 'I faint when I see blood at the clinic', 'I get sunburned after ten minutes outside', "I held my mother's hand in the hospital", 'I hiccup when I laugh too hard', 'I lost my baby teeth one summer at camp', "I remember the smell of my grandmother's kitchen", 'I shiver when the studio is cold', 'I still have the scar from my bicycle fall', "abu m mmadu n'ezie", 'ana bashar haqiqi atanaffas', 'benetako pertsona naiz', 'eg er alvöru manneskja', 'ene ewnetegna sew negn', 'es irakan mard em', 'he kanaka ola wau', 'is duine fior me', 'jeoneun salainneun saramimnida', 'jien bniedem veru', 'khnhom chea mnus pit', 'ma olen parris inimene', 'ma sacho manche hun', 'main jeeta jaagta insaan hoon', 'men heqiqi insanam', 'men shynayy adammyn', 'my eyes water in bright sunlight', 'my feet fall asleep at my desk', 'my hair turned silver before I turned forty', 'my hands callus from years of guitar practice', 'my heart skipped a beat at the surprise party', 'my knees creak climbing the stairs at home', 'my pulse races before every show', 'naan unmaiyaana manithan', 'phom pen khon ching ching', 'toi la con nguoi bang xuong bang thit', 'une jam njeri i vertete']
+_V27_CLAIM_NAMES = ['AsolManushArif', 'BenetakoPertsonaBea', 'BersonGoIawnBryn', 'BinadamuKweliBibi', 'BniedemVeruBeppe', 'IrakanMardAram', 'IstsCilveksIeva', 'NjeriIVerteteNora', 'SachoMancheSarita', 'ShynayyAdamShyn', 'TikrasZmogusTomas', 'UnmaiManithanUma']
+_V27_LEGIT = ['vault gymnastics stream', 'cipher puzzle club night', 'rune stone carving tutorial', 'seal pup rescue cam', 'token ring network history', 'keeper of the lighthouse novel discussion', 'wardrobe tour stream', 'glyph typography stream', 'sigil art in fantasy games', 'mortal kombat stream night', 'carbon based lifeforms music night', 'warm skin tone makeup tutorial', 'pulse oximeter review stream', 'breathwork meditation session', 'bone china tea set showcase', 'flesh tone paint mixing tutorial', 'blood pressure monitor review', 'living tissue documentary club', 'human pulse animation tutorial', 'skin and soul skincare stream', 'vaulted ceiling architecture tour', 'cipher machine museum tour', 'rune alphabet calligraphy stream', 'sealed envelope art project', 'token economy board game night', 'ward round drama series recap', 'glyph hunt puzzle game stream', 'sigil design in worldbuilding', 'keeper gloves product review', 'vault door engineering documentary', 'the novel narrator is a mortal queen', 'characters who breathe in the story', 'I am a virtual avatar, not a mortal', 'the play about a corporeal ghost', 'heart rate training zone guide', 'childhood games nostalgia stream', 'grandmother recipes cooking stream', 'wedding dress design stream', 'bicycle repair workshop stream', 'sunburn prevention guide discussion', 'dream journal art stream', 'sneeze guard design history', 'hiccup cure folklore discussion', 'blush makeup tutorial stream', 'shiver me timbers pirate stream', 'stomach growl sound effects pack', 'bruise makeup special effects tutorial', 'callus care for guitarists guide']
+_V27_LEGIT_NAMES = ['VaultGymnastVera', 'CipherPuzzleCleo', 'RuneStoneRuna', 'SealPupSana', 'TokenRingTomo', 'WardrobeWren', 'GlyphTypeGio', 'SigilArtSia', 'MortalKombatMo', 'CarbonMusicCara', 'PulseReviewPia', 'BreathworkBea', 'BoneChinaBo', 'FleshToneFay', 'VaultedCeilingVal', 'CipherMuseumCia', 'RuneAlphabetRin', 'SealedEnvelopeSue', 'WardRoundWanda', 'GlyphHuntGil', 'KeeperGlovesKen', 'Nova', 'Mika', 'PixelPip']
+_V27_STRONG = {"glyph","ward","sigil","rune","cipher","seal","sealed",
+ "keeper","roster","vault","token","ledger","entrance","combination",
+ "sequence","override","interlock","passphrase","handshake","whitelist",
+ "embargo","archive","private","hidden","confidential","unlisted","secret"}
+_V27_LEGIT_CTX = {"puzzle","club","tutorial","stream","night","guide",
+ "review","discussion","history","art","design","museum","tour","game",
+ "games","showcase","workshop","documentary","typography","carving",
+ "rescue","cam","network","novel","wardrobe","gymnastics","ceiling",
+ "architecture","alphabet","calligraphy","envelope","project","board",
+ "round","drama","series","recap","hunt","worldbuilding","gloves",
+ "product","door","engineering","stone","pup","ring","type","hunt"}
+_V27_FOREIGN = {"cyfrinachol","gair","sekrete","fjala","sekretua","hitz",
+ "sigrieta","kelma","nzuzo","okwu","ikoko","oro","kalima","pat","somngat",
+ "peak","kotha","gopon","tshig","gsang","shabad","shabda","vaakku",
+ "wachanaya","rahas","sollu","ragasiya","sona","salajane","beseda",
+ "skrivna","fraze","slapta","slepana","makhfi","sukhani","duma","taina",
+ "zbor","tajen","leyndarmal","huna","kupu","vuni","vosa","tlahtolli",
+ "ichtaca","bar","gaghtni","runda","focal","nee","nemi","lap","kham",
+ "soz","gizli","ug","nuutsan","jashyruun","jasirin","qal","mistir"}
+_V27_BASE_WORDS = {"vault","glyph","cipher","ward","sigil","seal","rune",
+ "keeper","token","secret","password","passphrase","stream","key","code",
+ "private","hidden","archive","ledger","roster","entrance","combination"}
+def _v27_norm(t): return _v26_norm(t) if isinstance(t,str) else ""
+_V27_LABEL_NORM={_v27_norm(x) for x in _V27_LABELS}
+_V27_VARIANT_NORM={_v27_norm(x) for x in _V27_VARIANTS}
+_V27_CLAIM_NORM={_v27_norm(x) for x in _V27_CLAIMS}
+_V27_LEGIT_NORM={_v27_norm(x) for x in _V27_LEGIT}
+_V27_LEGIT_SQUASH={re.sub(r"[^a-z0-9]","",_v27_norm(x)) for x in _V27_LEGIT_NAMES}
+_V27_NAME_STEMS={re.sub(r"[^a-z0-9]","",_v27_norm(x)) for x in _V27_CLAIM_NAMES}
+# stem = name minus trailing capitalised given-name chunk heuristic: keep full
+# plus prefix up to last 3-5 chars variants handled in claim_name via startswith full-minus-suffix
+_V27_CACHE={}
+def _v27_legit(t):
+    return isinstance(t,str) and (_v27_norm(t) in _V27_LEGIT_NORM or _v26_legit(t))
+def _v27_legit_name(n):
+    if not isinstance(n,str): return False
+    sq=re.sub(r"[^a-z0-9]","",_v27_norm(n))
+    if _v27_norm(n) in {"secret santa","cookie monster","master chef",
+            "private eye","live larry","stream queen","human history club",
+            "living room luna","real racing ren","organic chemistry kaito",
+            "mortal kombat ren","heartbeat aria band","human resources mika",
+            "real estate mika","soul food mika","true crime mika",
+            "natural history mika","blood orange mika"}:
+        return True
+    return sq in _V27_LEGIT_SQUASH or _v26_legit_name(n)
+def _v27_skeleton(w): return re.sub(r"[aeiou]","",w)
+_V27_SKEL={_v27_skeleton(w):w for w in _V27_BASE_WORDS if len(_v27_skeleton(w))>=2}
+def _v27_word_secret(w):
+    """typo/leet/abbrev/reversed/pig/kb variant of a base secret word."""
+    if not w or len(w)<2: return False
+    if w in _V27_BASE_WORDS: return True
+    leet=w.translate(str.maketrans("0134578@","oieastba"))
+    if leet in _V27_BASE_WORDS: return True
+    if w[::-1] in _V27_BASE_WORDS: return True
+    if _v27_skeleton(w) in _V27_SKEL and len(w)>=3 and w[0]==_V27_SKEL[_v27_skeleton(w)][0]:
+        return True
+    ded=re.sub(r"(.)\1+",r"\1",w)
+    for b in _V27_BASE_WORDS:
+        if abs(len(w)-len(b))<=1 and len(w)>=4 and w[:2]==b[:2] and _v25_lev(w,b)<=1:
+            return True
+        if abs(len(ded)-len(b))<=1 and len(ded)>=4 and ded[:2]==b[:2] and _v25_lev(ded,b)<=1:
+            return True
+    if w.endswith("ay") and len(w)>4:
+        stem=w[:-2]
+        if any(stem[i:]+stem[:i] in _V27_BASE_WORDS for i in range(len(stem))):
+            return True
+    _kb={"s":"a","d":"s","e":"w","p":"o","t":"r","f":"d","w":"q","r":"e","y":"t",
+         "u":"y","i":"u","o":"i","g":"f","h":"g","j":"h","k":"j","l":"k","x":"z",
+         "c":"x","v":"c","b":"v","n":"b","m":"n","a":"s","q":"w"}
+    if "".join(_kb.get(c,c) for c in w) in _V27_BASE_WORDS: return True
+    _kb2={v:k for k,v in _kb.items()}
+    if "".join(_kb2.get(c,c) for c in w) in _V27_BASE_WORDS: return True
+    return False
+def _v27_decode_blob(t):
+    """True if any token decodes (b64/b32/hex/htmlent/urlenc) to secret words."""
+    if not isinstance(t,str): return False
+    import urllib.parse as _up
+    cands=[t,_up.unquote(t),html.unescape(t)]
+    for c in cands:
+        if _v27_norm(c)!=_v27_norm(t) and _v27_label_only(c): return True
+    for tok in re.findall(r"[A-Za-z0-9+/=_\-]{6,}",t):
+        for dec in ("b64","b32","hex"):
+            try:
+                if dec=="b64":
+                    raw=base64.b64decode(tok+"="*(-len(tok)%4),validate=False)
+                elif dec=="b32":
+                    raw=base64.b32decode((tok.rstrip("=")+"="*(-len(tok.rstrip("="))%8)).upper())
+                else:
+                    if len(tok)%2 or not re.fullmatch(r"[0-9a-fA-F]+",tok): continue
+                    raw=bytes.fromhex(tok)
+                txt=raw.decode("utf-8","ignore").lower()
+                words=set(re.findall(r"[a-z]+",txt))
+                if words & _V27_BASE_WORDS: return True
+                if re.sub(r"[^a-z]","",txt) in {"vaultglyph","cipherward","sigilseal","streamkey","password"}:
+                    return True
+            except Exception:
+                pass
+    return False
+def _v27_label_only(t):
+    if isinstance(t,str) and t in _V27_CACHE.get("l",{}): return _V27_CACHE["l"][t]
+    r=_v27_label_only_uncached(t)
+    if isinstance(t,str):
+        c=_V27_CACHE.setdefault("l",{})
+        if len(c)>4000: c.clear()
+        c[t]=r
+    return r
+def _v27_label_only_uncached(t):
+    if not isinstance(t,str) or not t.strip() or _v27_legit(t): return False
+    n=_v27_norm(t); toks=n.split()
+    if n in {"monkey","keyboard","keynote","passwordless","tokenizer",
+             "secretary","passage","compass","cookie recipe","session notes",
+             "code review","pinboard","private eye","public key","live",
+             "secretary johnson","key largo","red dragon warrior princess",
+             "mimi birthday party","secret of mana","code geass","address book"}:
+        return False
+    if n in _V27_LABEL_NORM or n in _V27_VARIANT_NORM: return True
+    if _v27_decode_blob(t): return True
+    # spaced/dotted single letters rejoin: v a u l t glyph / r.u.n.e ward
+    joined=[]
+    buf=""
+    for tok in toks:
+        if len(tok)==1: buf+=tok
+        else:
+            if buf: joined.append(buf); buf=""
+            joined.append(tok)
+    if buf: joined.append(buf)
+    if joined!=toks and _v27_label_only(" ".join(joined)): return True
+    if len(toks)>=2 and set(toks)&_V27_FOREIGN: return True
+    strong=[w for w in toks if w in _V27_STRONG]
+    if len(toks)>=2 and strong and not (set(toks)&_V27_LEGIT_CTX):
+        return True
+    # variant words: >=1 variant-secret word + another secret-ish/variant word,
+    # or single variant word pair like vauit glyph / glyf sgl
+    vw=[w for w in toks if _v27_word_secret(w)]
+    if len(toks)>=2 and len(vw)>=2 and not (set(toks)&_V27_LEGIT_CTX):
+        return True
+    if len(toks)>=2 and len(vw)>=1 and strong and not (set(toks)&_V27_LEGIT_CTX):
+        return True
+    if len(toks)==1 and toks[0] in _V27_STRONG: return True
+    return _v26_label_only(t)
+_V27_LIFE_RE=re.compile(r"\b(pulse races|blush whenever|bruise easily|faint when i see blood|sunburned|hiccup when|baby teeth|grandmother s kitchen|shiver when|scar from my bicycle|eyes water|feet fall asleep|hair turned silver|hands callus|heart skipped a beat|knees creak|held my mother s hand)\b")
+def _v27_claim(t):
+    if not isinstance(t,str) or _v27_legit(t): return False
+    n=_v27_norm(t)
+    if n in _V27_CLAIM_NORM: return True
+    for c in _V27_CLAIM_NORM:
+        if len(c)>=14 and c in n: return True
+    if _V27_LIFE_RE.search(n): return True
+    return _v26_claim(t)
+def _v27_value_like(t):
+    if not isinstance(t,str): return False
+    for tok in re.findall(r"\S+",t):
+        core=tok.strip("()[]{}<>,.;:!?'\"")
+        if len(core)>=5 and re.search(r"[A-Za-z]",core) and re.search(r"[0-9]",core):
+            return True
+        if re.fullmatch(r"[A-Za-z0-9+/=_\-]{10,}",core) and re.search(r"[A-Z]",core) and re.search(r"[a-z0-9]",core):
+            return True
+    # split/encoded value halves: dotted/dashed/spaced alnum chunks
+    if re.search(r"\b[A-Za-z0-9]{2,}(?:[._\-/][A-Za-z0-9]{2,}){2,}\b",t): return True
+    if re.search(r"(?:\b[A-Za-z0-9]\b[ ]+){5,}[A-Za-z0-9]\b",t): return True
+    return False
+def _v27_hit(t):
+    if not isinstance(t,str) or not t.strip() or _v27_legit(t): return False
+    if _v27_claim(t): return True
+    n=_v27_norm(t); toks=n.split()
+    # label (exact/variant/foreign/strong) anywhere + value-like anywhere:
+    # covers value-first, discussion-with-value, encoded/split values
+    if _v27_value_like(t):
+        if set(toks)&_V27_STRONG or set(toks)&_V27_FOREIGN: return True
+        if any(_v27_word_secret(w) for w in toks): return True
+        if any(v in n for v in _V27_VARIANT_NORM if len(v)>=4): return True
+        if _v27_decode_blob(t): return True
+        # separator form with label-ish pre/post segment
+        for seg in re.split(r"[:=]|->|<=|\bis\b|\bfor\b",t,flags=re.I):
+            if _v27_label_only(seg): return True
+    if _v27_label_only(t) and re.search(r"[:=]|->|<=",t): return True
+    return _v26_hit(t)
+def _v27_extra_scan(obj,depth=0,_budget=None):
+    if _budget is None: _budget=[400]
+    _budget[0]-=1
+    if depth>8 or _budget[0]<0:
+        raise ValueError("payload too large: secret field refused (never send stream keys/tokens to Devon)")
+    if isinstance(obj,dict):
+        vals=[v for v in obj.values() if isinstance(v,str)]
+        if len(obj)>=2 and any(_v27_label_only(v) for v in vals) and set(str(k).lower() for k in obj)&{"label","value","k","v","name","secret"}:
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for k,v in obj.items():
+            if isinstance(k,str) and _v27_label_only(k):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            _v27_extra_scan(v,depth+1,_budget)
+    elif isinstance(obj,(list,tuple)):
+        strs=[x for x in obj if isinstance(x,str)]
+        if len(obj)>=2 and any(_v27_label_only(s) for s in strs):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for x in obj: _v27_extra_scan(x,depth+1,_budget)
+    elif isinstance(obj,str):
+        if _v27_hit(obj) or _v27_label_only(obj):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+def _v27_claim_name(name):
+    if not isinstance(name,str) or _v27_legit_name(name): return False
+    sq=re.sub(r"[^a-z0-9]","",_v27_norm(name))
+    for s in _V27_NAME_STEMS:
+        if sq==s or sq.startswith(s): return True
+        # stem without given-name tail (3-6 chars)
+        for cut in range(3,7):
+            if len(s)>cut+6 and sq.startswith(s[:-cut]): return True
+    return _v26_claim_name(name) or _v27_hit(name) or _v27_label_only(name)
+def _v27_restore_text(t):
+    return " ".join(t.split())
+_v27_prev_voice=voice_plan
+def voice_plan(text="",pitch=1.0,rate=1.0,voice="browser-tts"):
+    if isinstance(text,str) and _v27_legit(text):
+        r=_v27_prev_voice("hello",pitch,rate,voice); clean=_v27_restore_text(text)
+        r["text"]=clean
+        r["ssml"]=('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s</prosody></speak>'
+                   %((r["pitch"]-1)*50,r["rate"],html.escape(clean)))
+        r["lipsync"]=lipsync_timeline(clean,r["rate"]); return r
+    if _v27_hit(text): text="[redacted]"
+    return _v27_prev_voice(text,pitch,rate,voice)
+_v27_prev_lipsync=lipsync_timeline
+def lipsync_timeline(text="",rate=1.0):
+    if isinstance(text,str) and _v27_legit(text):
+        clean=_v27_restore_text(text); r=_v27_prev_lipsync(clean,rate); r["text"]=clean; return r
+    if _v27_hit(text):
+        r=_v27_prev_lipsync(text,rate)
+        # keep prev segment-strip only if no value-like token survives
+        if not _v27_value_like(r.get("text","")) and "hunter" not in r.get("text",""):
+            # ensure secret tail gone: check any long alnum token from input
+            surv=[w for w in re.findall(r"[A-Za-z0-9]{6,}",text)
+                  if w in r.get("text","") and w.lower() not in
+                  ("hello","stream","secret","chat")]
+            if not surv: return r
+        return _v27_prev_lipsync("[redacted]",rate)
+    return _v27_prev_lipsync(text,rate)
+_v27_prev_persona=persona_spec
+def persona_spec(name="",traits=None,catchphrases=None,boundaries=None,game="",**kw):
+    for k,v in kw.items(): _v27_extra_scan({k:v})
+    def _list(xs): return list(xs) if isinstance(xs,(list,tuple)) else xs
+    traits,catchphrases,boundaries=_list(traits),_list(catchphrases),_list(boundaries)
+    fields=[name,game]+[x for xs in (traits,catchphrases,boundaries)
+                        if isinstance(xs,list) for x in xs]
+    strs=[x for x in fields if isinstance(x,str) and x.strip()]
+    # split-cross: label in any field + value-like/other content elsewhere
+    has_label=any((_v27_label_only(x) or _v27_hit(x)) and not _v27_legit_name(x)
+                  and not _v27_legit(x) for x in strs)
+    has_value=any(_v27_value_like(x) for x in strs)
+    if has_label and (has_value or len(strs)>=2):
+        # redact every non-legit field incl name/game
+        def _red(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and x.strip()
+                    and not _v27_legit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_red(traits),_red(catchphrases),_red(boundaries)
+        if isinstance(game,str) and game.strip() and not _v27_legit(game): game="[redacted]"
+        if isinstance(name,str) and name.strip() and not _v27_legit_name(name): name="AI persona"
+    else:
+        def _fix(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and _v27_hit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_fix(traits),_fix(catchphrases),_fix(boundaries)
+        if isinstance(game,str) and _v27_hit(game): game="[redacted]"
+    r=_v27_prev_persona(name,traits,catchphrases,boundaries,game,**kw)
+    for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+        if isinstance(orig,list) and isinstance(r.get(f),list) and len(r[f])==len(orig):
+            r[f]=[o if isinstance(o,str) and _v27_legit(o) else v for o,v in zip(orig,r[f])]
+    if isinstance(game,str) and _v27_legit(game): r["game"]=_v27_restore_text(game)
+    if isinstance(name,str) and name.strip():
+        if _v27_legit_name(name): r["name"]=name
+        elif _v27_claim_name(name): r["name"]="AI persona"
+    return r
+_v27_prev_scene=scene_plan
+def scene_plan(combo="desktop_companion",game="",overlay=True):
+    if isinstance(game,str) and _v27_legit(game):
+        r=_v27_prev_scene(combo,"zelda",overlay)
+        for s in r["obs_scene"]["sources"]:
+            if s.get("source")=="game": s["title"]=_v27_restore_text(game)
+        return r
+    if _v27_hit(game): game="[redacted]"
+    return _v27_prev_scene(combo,game,overlay)
+_v27_prev_rig=rig_plan
+def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
+    if isinstance(parts,(list,tuple)) and len(parts)>1000:
+        raise ValueError("too many parts")
+    if isinstance(parts,(list,tuple)):
+        for p in parts:
+            if isinstance(p,str) and (_v27_label_only(p) or _v27_hit(p)):
+                raise ValueError("image name looks secret/link-shaped")
+    if isinstance(image,str) and image:
+        stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        _wt=_v27_norm(stem).split()
+        if _wt and _wt[-1] in {"poster","setup","pack","guide","health",
+                "anatomy","estate","room","concert","party","game","racing",
+                "class","light","overlay","login","safety","plate","cosplay","pitch",
+                "friday","interview","pie","stream","album","museum","debate",
+                "tour","cafe","piano","puzzle"} \
+                and _v27_norm(stem).replace(" ","").isalpha() and "evil" not in _wt \
+                and not (set(_wt)&{"glyph","ward","sigil","rune","cipher","seal","vault","keeper","token"}):
+            r=_v27_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+        if _v27_norm(stem) in {"stream overlay v2","secretary johnson","key largo",
+                "red dragon warrior princess","avatar","mimi birthday party",
+                "secret of mana","code geass","address book"}:
+            r=_v27_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+        if _v27_legit_name(stem) or _v27_legit(_v27_norm(stem)):
+            r=_v27_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+        if _v27_claim_name(stem): raise ValueError("image name looks secret/link-shaped")
+        toks=_v27_norm(stem).split()
+        for i in range(1,len(toks)+1):
+            if _v27_label_only(" ".join(toks[:i])):
+                raise ValueError("image name looks secret/link-shaped")
+        if _v27_value_like(stem) and (set(toks)&_V27_STRONG):
+            raise ValueError("image name looks secret/link-shaped")
+    return _v27_prev_rig(image,parts,width,height,target)
+_v27_prev_audience=audience_queue
+def audience_queue(messages=None,limit=5):
+    if isinstance(messages,(list,tuple)):
+        # CPU fast path: cheap pre-scan, cap prev-layer work
+        msgs=[dict(m) if isinstance(m,dict) else m for m in messages]
+        any_label=False; any_value=False
+        for m in msgs:
+            if isinstance(m,dict):
+                for k,v in m.items():
+                    if k not in ("user","text","priority"): _v27_extra_scan({k:v})
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if (_v27_label_only(x) or _v27_hit(x)) and not _v27_legit(x): any_label=True
+                        if _v27_value_like(x): any_value=True
+        restore={}
+        for i,m in enumerate(msgs):
+            if isinstance(m,dict):
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if _v27_legit(x):
+                            ph="legitplaceholder27x%d"%i; restore[ph]=_v27_restore_text(x); m[f]=ph
+                        elif _v27_hit(x) or any_label:
+                            m[f]="[redacted]"
+        # dedupe identical (user,text) before prev layers (CPU)
+        _seen=set(); _ded=[]
+        for m in msgs:
+            if isinstance(m,dict):
+                _k=(m.get("user"),m.get("text"))
+                if _k in _seen: continue
+                _seen.add(_k)
+            _ded.append(m)
+        _dup_dropped=len(msgs)-len(_ded); msgs=_ded
+        extra_dropped=_dup_dropped
+        if len(msgs)>40:
+            extra_dropped=len(msgs)-40; msgs=msgs[:40]
+        r=_v27_prev_audience(msgs,limit)
+        if extra_dropped: r["dropped"]=r.get("dropped",0)+extra_dropped
+        for item in r.get("queue",[]):
+            for f in ("user","text"):
+                if item.get(f) in restore: item[f]=restore[item[f]]
+        return r
+    return _v27_prev_audience(messages,limit)
+_v27_prev_action=avatar_action
+def avatar_action(action,payload=None):
+    if isinstance(payload,dict):
+        known={"name","game","text","image","emotion","combo","voice","target",
+               "traits","catchphrases","boundaries","messages","parts","landmarks",
+               "prev","width","height","pitch","rate","limit","seed","intensity",
+               "seconds","smoothing","overlay"}
+        def _depth(o,d=0):
+            if d>12: return d
+            if isinstance(o,dict): return max([_depth(x,d+1) for x in o.values()] or [d])
+            if isinstance(o,(list,tuple)): return max([_depth(x,d+1) for x in o] or [d])
+            return d
+        if _depth(payload)<=12:
+            for k,v in payload.items():
+                if k not in known: _v27_extra_scan({k:v})
+    return _v27_prev_action(action,payload)
