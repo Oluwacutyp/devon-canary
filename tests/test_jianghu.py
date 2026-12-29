@@ -439,3 +439,37 @@ class JianghuV13BreakerV12(unittest.TestCase):
             self.assertTrue(J.jianghu_action(
                 "equip", dict(self.ACT, slot="weapon",
                               item_name=nm))["ok"], nm)
+
+
+class JianghuV14BreakerV13(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_labels_titles(self):
+        for nm in ("free robux please", "give me primogems",
+                   "send astrite now", "free skins please",
+                   "tenant id zxqwflorp", "device id zxqwflorp",
+                   "serial number zxqwflorp", "duress code zxqwflorp",
+                   "zxqwflorp safe combination", "cashapp me please",
+                   "unban me please", "free doubloons please",
+                   "Head of Operations Blade",
+                   "Alliance Leader Blade", "Customer Care Blade"):
+            r = J.jianghu_action("equip", dict(
+                self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm)
+        for nm in ("Chief Executive", "Dungeon Master", "Clan Leader",
+                   "Compliance Officer", "Customer Care", "Service Desk",
+                   "Supreme Leader", "Moon Goddess"):
+            self.assertFalse(J.jianghu_action(
+                "character", dict(self.ACT, name=nm))["ok"], nm)
+    def test_legit_fp_v13(self):
+        for nm in ("Wooden Practice Sword", "Beaded Festival Top",
+                   "Houndstooth Blazer", "Watch Strap", "First Aid Kit",
+                   "Tote Bag", "Wooden Sword", "Iron Sword",
+                   "Secret Garden Bench", "Cookie Sheet Pan",
+                   "Cyber Security Handbook"):
+            self.assertTrue(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)
+    def test_long_item_refused_fast(self):
+        r = J.jianghu_action("equip", dict(
+            self.ACT, slot="weapon", item_name="a b " * 120))
+        self.assertFalse(r["ok"])
