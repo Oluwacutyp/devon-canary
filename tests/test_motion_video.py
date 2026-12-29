@@ -180,7 +180,7 @@ class Surface(unittest.TestCase):
         self.assertIn("applyVariant",motion.MOTION_JS)
         self.assertIn("caption overflow",motion.MOTION_JS)
         self.assertIn("devon-motion-\"",motion.MOTION_JS.replace("'","\"")) or self.assertIn("variantId()",motion.MOTION_JS)
-        self.assertIn("motion-v3",motion.motion_status())
+        self.assertIn("motion-v4",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -244,6 +244,31 @@ class Surface(unittest.TestCase):
             self.assertNotIn("hunter2",motion._clean(raw))
         self.assertNotIn("abcdefgh1234",motion._clean("sk\u2014abcdefgh1234"))
 
+
+    def test_promptz3_residuals(self):
+        for raw in ["API KEY: abcdef123456","api key is abcdef123456",
+                    "password\uff1dhunter2x","\uff50\uff41\uff53\uff53\uff57\uff4f\uff52\uff44\uff1ahunter2",
+                    "sk\u200c-abcdefgh1234","secret key = abcdef123",
+                    "access token: abcdef123","sk&mdash;abcdefgh1234",
+                    "sk&ndash;abcdefgh1234"]:
+            out=motion._clean(raw)
+            self.assertNotIn("abcdef",out,raw);self.assertNotIn("hunter2",out,raw)
+        self.assertEqual(motion._direction("\u0645\u0631\u062d\u0628\u0627"),"rtl")
+        self.assertEqual(motion._direction("hello"),"ltr")
+        v=motion.export_variants(["\u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645"])[0]
+        self.assertEqual(v["scenes"][0]["direction"],"rtl")
+        self.assertGreaterEqual(v["scenes"][0]["est_width_px"],
+                                v["scenes"][0]["raw_est_width_px"])
+        self.assertEqual(v["render"]["scenes"][0]["direction"],"rtl")
+        for raw in ["API&nbsp;KEY: abcdef123456","password&amp;colon;hunter2secret",
+                    "password\u200c=hunter2secret","sk\u200d-abcdefgh1234",
+                    "API.KEY: abcdef123456","password - hunter2secret"]:
+            out=motion._clean(raw)
+            self.assertNotIn("abcdef",out,raw);self.assertNotIn("hunter2",out,raw)
+        self.assertEqual(motion._direction("hello \u0645\u0631\u062d\u0628\u0627"),"mixed")
+        self.assertFalse(motion.export_variants(["\u0429"*16])[0]["scenes"][0]["fits"])
+        for marker in ["&ndash;","&mdash;","g.direction","NFKC"]:
+            self.assertIn(marker,motion.MOTION_JS)
 
 if __name__ == "__main__":
     unittest.main()

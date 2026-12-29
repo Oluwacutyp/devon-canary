@@ -137,13 +137,20 @@ def audio_pattern(bpm=90, duration=8.0):
 
 # ---------------------------------------------------------------- timeline
 def _clean(text):
-    t = _html.unescape(str(text or ""))
-    t = re.sub(r"[\u2010-\u2015\u2212\uff0d\ufe63]", "-", t)
-    t = re.sub(r"<[^>]*>", "", t)  # strip again after entity decode
+    t = str(text or "")
+    for _ in range(2):  # double-encoded entities decode too
+        t = _html.unescape(t)
+    t = unicodedata.normalize("NFKC", t)  # fullwidth/math/circled/small forms
+    t = t.replace("\u017f", "s").replace("\u212a", "K").replace("\u2800", " ")
+    t = re.sub(r"[\u2010-\u2015\u2212\uff0d\ufe63\u2043\u2e3a\u2e3b\uff70\u2017]", "-", t)
+    t = re.sub(r"<[^>]*>", "", t)
     t = t.replace("\t", " ")
-    t = re.sub(r"[\u00ad\u034f\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufe00-\ufe0f\u061c\U000e0000-\U000e007f\U000e0100-\U000e01ef\x00-\x1f\x7f]", "", t)
-    t = re.sub(r"(?i)\b(?:password|passwd|pwd|secret|api[_-]?key|token)(?:\s*(?:is|[:=]+))+\s*\S+",
-               "[redacted]", t)
+    t = re.sub(r"[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\U000e0000-\U000e007f\U000e0100-\U000e01ef\x00-\x1f\x7f]", "", t)
+    t = re.sub(r"(?<=[A-Za-z])\u0301(?=[A-Za-z\-])", "", t)
+    kw = (r"(?:p[a\u0430]ssw[o\u043e]rds?|passwd|pwd|secret(?:[\s_\-]*key)?|"
+          r"api[\s_\.\-/+:]*keys?|access[\s_\-]*token|tokens?)")
+    t = re.sub(r"(?i)(?<![A-Za-z0-9_])" + kw +
+               r"(?:\s*(?:is|[:=]+|->|-)) +\s*\S+".replace(" +", "+"), "[redacted]", t)
     t = re.sub(r"(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}",
                "[redacted]", t)
     t = re.sub(r"(?:ASIA[0-9A-Z]{16}|SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}|ya29\.[A-Za-z0-9_\-]{10,})",
@@ -243,7 +250,8 @@ VARIANTS = [
 
 def _disp_w(text):
     return sum(2 if unicodedata.east_asian_width(c) in "WF" else
-               0 if unicodedata.combining(c) or c == "\u200d" else 1
+               0 if unicodedata.combining(c) or c == "\u200d"
+               or unicodedata.category(c) in ("Mn", "Mc", "Me") else 1
                for c in text)
 
 def _wrap_lines(text, width):
@@ -266,19 +274,31 @@ def _wrap_lines(text, width):
     if cur: lines.append(cur)
     return lines or [""]
 
+_RTL = re.compile(r"[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\U00010d00-\U00010d8f\U0001e900-\U0001e95f]")
+def _direction(text):
+    """Strong-direction verdict for a caption: rtl when RTL letters
+    dominate, mixed when both scripts are present, else ltr."""
+    rtl = len(_RTL.findall(text or ""))
+    ltr = sum(1 for c in (text or "") if c.isalpha() and not _RTL.match(c))
+    if rtl and rtl > ltr: return "rtl"
+    if rtl: return "mixed"
+    return "ltr"
+
 def _em_width(text):
     """Conservative bold-glyph width estimate in em (W/M near 1em)."""
     w = 0.0
     for c in text:
         if unicodedata.east_asian_width(c) in "WF": w += 1.0
         elif unicodedata.combining(c) or c == "\u200d": pass
-        elif c in "WM@%": w += .98
-        elif c in "mw": w += .96
+        elif c in "WM@%": w += 1.16
+        elif c in "mw": w += 1.06
         elif c in "OQ": w += .84
-        elif c.isupper(): w += .76
+        elif c.isupper(): w += 1.02 if ord(c) > 0x24f else .82
         elif c.isdigit(): w += .64
         elif c in "iljtf.,:;'|! ": w += .36
-        elif c.isalpha(): w += .68
+        elif _RTL.match(c): w += .58
+        elif ord(c) >= 0x1F300: w += 1.15
+        elif c.isalpha(): w += .92 if ord(c) > 0x24f else .68
         else: w += .92
     return w
 
@@ -302,7 +322,9 @@ def _render_spec(v, fits):
         scenes.append({"scene": f["scene"], "fits": f["fits"],
                        "overflow_lines": f["overflow_lines"],
                        "overflow_text": f["lines"][v["caption_lines"]:],
+                       "direction": f.get("direction", "ltr"),
                        "lines": [{"text": t, "x": W // 2,
+                                  "direction": _direction(t),
                                   "y": box_y + line_h * (i + 1) - round(font * .28)}
                                  for i, t in enumerate(shown)]})
     return {"canvas": {"w": W, "h": H},
@@ -347,8 +369,11 @@ def export_variants(scenes):
             lines = _wrap_lines(t, v["caption_chars"])
             sw = v["w"] - 2 * round(v["safe"]["side"] * v["w"])
             font = max(18, int(sw / (v["caption_chars"] * 0.68)))
-            widest = max((_em_width(l) for l in lines), default=0) * font
+            raw_widest = max((_em_width(l) for l in lines), default=0) * font
+            widest = raw_widest * 1.12  # font-metric safety margin
             fits.append({"scene": i + 1, "lines": lines,
+                         "direction": _direction(t),
+                         "raw_est_width_px": round(raw_widest),
                          "fits": len(lines) <= v["caption_lines"] and widest <= sw,
                          "width_overflow": widest > sw,
                          "est_width_px": round(widest),
@@ -393,13 +418,14 @@ def home_pose(state="idle", t=0.0, reduced=False):
     }
 
 def motion_status():
-    return ("motion-v3: spring/easing/stagger + reduced-motion toggle, "
+    return ("motion-v4: spring/easing/stagger + reduced-motion toggle, "
             "page transitions + micro-interactions, Devon Home pose "
             "animation, video studio timeline/kinetic captions/Tone-style "
             "audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, "
             "4 platform variants 9:16/4:5/1:1/16:9 rendered on the "
             "browser canvas at full variant size with safe-zone guides "
-            "+ caption-fit verdicts")
+            "+ caption-fit verdicts, RTL caption direction, "
+            "fullwidth/API-KEY/entity-hardened cleaners")
 
 def motion_command(msg):
     """NL entry: 'make a video timeline: A | B | C' (shot list reply)."""
@@ -563,17 +589,24 @@ const CAM={wide:"slow push-in",closeup:"gentle handheld drift",orbit:"180 orbit"
  tracking:"lateral track",hero:"low-angle rise",top:"overhead slide"};
 const $=id=>document.getElementById(id);
 const studio={t:0,playing:false,raf:0,ctx:null,
- clean(t){let u=String(t||"").replace(/\t/g," ")
-   .replace(/&#x([0-9a-f]+);/gi,(m,h)=>{const n=parseInt(h,16);
+ clean(t){let u=String(t||"").normalize("NFKC").replace(/\t/g," ")
+   .replace(/&#x([0-9a-f]+);?/gi,(m,h)=>{const n=parseInt(h,16);
      return n<=0x10ffff?String.fromCodePoint(n):"\ufffd";})
-   .replace(/&#(\d+);/g,(m,d)=>{const n=+d;
+   .replace(/&#(\d+);?/g,(m,d)=>{let n=+d;
+     if(n===150)n=0x2013;if(n===151)n=0x2014;
      return n<=0x10ffff?String.fromCodePoint(n):"\ufffd";})
-   .replace(/&colon;/g,":").replace(/&equals;/g,"=").replace(/&lowbar;/g,"_").replace(/&period;/g,".").replace(/&sol;/g,"/").replace(/&hyphen;|&dash;/g,"-").replace(/&Tab;/g," ").replace(/&NewLine;/g," ")
+   .replace(/&colon;/g,":").replace(/&equals;/g,"=").replace(/&lowbar;/g,"_").replace(/&period;/g,".").replace(/&sol;/g,"/").replace(/&hyphen;|&dash;|&ndash;|&mdash;|&minus;|&horbar;|&HorizontalLine;/g,"-").replace(/&semi;/g,";").replace(/&comma;/g,",").replace(/&bsol;/g,"\\").replace(/&vert;/g,"|").replace(/&num;/g,"#").replace(/&ast;/g,"*").replace(/&plus;/g,"+").replace(/&Tab;/g," ").replace(/&NewLine;/g," ").replace(/&nbsp;|&ensp;|&emsp;|&thinsp;|&ThickSpace;|&hairsp;|&ThinSpace;|&VeryThinSpace;|&MediumSpace;/g," ").replace(/&UnderBar;/g,"_").replace(/&shy;|&zwnj;|&zwj;/g,"")
    .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')
-   .replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&").replace(/\t/g," ");
-  return u.replace(/[\u2010-\u2015\u2212\uff0d\ufe63]/g,"-").replace(/<[^>]*>/g,"")
-   .replace(/[\u00ad\u034f\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufe00-\ufe0f\u061c\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\x00-\x1f\x7f]/gu,"")
-   .replace(/\b(?:password|passwd|pwd|secret|api[_-]?key|token)(?:\s*(?:is|[:=]+))+\s*\S+/gi,"[redacted]")
+   .replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&")
+   .replace(/&#x([0-9a-f]+);?/gi,(m,h)=>String.fromCodePoint(Math.min(0x10ffff,parseInt(h,16))))
+   .replace(/&#(\d+);?/g,(m,d)=>{let n=+d;if(n===150)n=0x2013;if(n===151)n=0x2014;
+     return String.fromCodePoint(Math.min(0x10ffff,n));})
+   .replace(/&colon;/g,":").replace(/&equals;/g,"=").replace(/&hyphen;|&dash;|&ndash;|&mdash;/g,"-").replace(/&lowbar;|&UnderBar;/g,"_").replace(/&nbsp;|&ensp;|&emsp;|&thinsp;|&ThickSpace;|&hairsp;|&ThinSpace;|&VeryThinSpace;|&MediumSpace;/g," ").replace(/\t/g," ").normalize("NFKC");
+  u=u.replace(/\u017f/g,"s").replace(/\u212a/g,"K").replace(/\u2800/g," ");
+  return u.replace(/[\u2010-\u2015\u2212\uff0d\ufe63\u2043\u2e3a\u2e3b\uff70\u2017]/g,"-").replace(/<[^>]*>/g,"")
+   .replace(/[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\x00-\x1f\x7f]/gu,"")
+   .replace(/([A-Za-z])\u0301(?=[A-Za-z-])/g,"$1")
+   .replace(/(?<![A-Za-z0-9_])(?:p[a\u0430]ssw[o\u043e]rds?|passwd|pwd|secret(?:[\s_-]*key)?|api[\s_.\-/+:]*keys?|access[\s_-]*token|tokens?)(?:\s*(?:is|[:=]+|->|-))+\s*\S+/gi,"[redacted]")
    .replace(/(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}/g,"[redacted]")
    .replace(/\bsk-\s+[A-Za-z0-9_\-]{8,}\b/g,"[redacted]")
    .replace(/(?:ASIA[0-9A-Z]{16}|SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}|ya29\.[A-Za-z0-9_\-]{10,})/g,"[redacted]")
@@ -606,7 +639,7 @@ const studio={t:0,playing:false,raf:0,ctx:null,
     (cp>=0xa000&&cp<=0xa4cf)||(cp>=0xac00&&cp<=0xd7a3)||(cp>=0xf900&&cp<=0xfaff)||
     (cp>=0xfe30&&cp<=0xfe6f)||(cp>=0xff00&&cp<=0xff60)||(cp>=0xffe0&&cp<=0xffe6)||
     (cp>=0x1f300&&cp<=0x1faff)||cp>=0x20000||cp===0x2b1b||cp===0x231b||
-    cp===0x2b50||cp===0x2b55)w+=2;
+    cp===0x2b50||cp===0x2b55||(cp>=0x2600&&cp<=0x27bf)||(cp>=0x23e9&&cp<=0x23fa)||(cp>=0x2b00&&cp<=0x2bff))w+=2;
    else w+=1;}return w;},
  graphemes(t){try{return [...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(t)].map(x=>x.segment);}
   catch(e){return [...t];}},
@@ -684,7 +717,13 @@ const studio={t:0,playing:false,raf:0,ctx:null,
    if(capFont<26){widthOverflow=true;capFont=26;}
    g.font="800 "+capFont+"px system-ui";}
   const lineH=Math.round(capFont*1.28),boxY=sy+sh-lineH*vr.lines;
-  shown.forEach((line,li)=>{
+  const rtlText=/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10d00}-\u{10d8f}\u{1e900}-\u{1e95f}]/u;
+  shown.forEach((line0,li)=>{
+   const joined=line0.map(t=>t.text).join(" ");
+   const rtlCount=[...joined].filter(c=>rtlText.test(c)).length;
+   const ltrCount=[...joined].filter(c=>/\p{L}/u.test(c)&&!rtlText.test(c)).length;
+   const line=rtlCount>ltrCount?[...line0].reverse():line0;
+   g.direction=rtlCount>ltrCount?"rtl":"ltr";
    const widths=line.map(t=>g.measureText(t.text+" ").width);
    let x=cx-widths.reduce((a,b)=>a+b,0)/2;
    const y=boxY+lineH*(li+1)-Math.round(capFont*.28);
