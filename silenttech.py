@@ -1,4 +1,4 @@
-"""Silent Tech vCard + businessInteractionPills organ (silenttech-v4).
+"""Silent Tech vCard + businessInteractionPills organ (silenttech-v5).
 
 Native: RFC6350-subset vCard build/parse/validate, business
 interaction pill planning (call/message/email/web/directions/book/
@@ -11,7 +11,7 @@ import re, unicodedata, math, datetime, html, base64, binascii, codecs
 from urllib.parse import unquote
 from urllib.parse import quote
 
-VERSION = "silenttech-v4"
+VERSION = "silenttech-v5"
 MAX = 500
 _SECRET_WORDS = ("password","passwd","passcode","passphrase","secret","token","api_key",
  "apikey","private_key","credential","cookie","session","otp","pin_code",
@@ -22,8 +22,8 @@ _SECRET_WORDS = ("password","passwd","passcode","passphrase","secret","token","a
  "2fa","mfa","verification","recovery","backup","wallet","pem","client_id",
  "reset_code","login_code","one_time_code","security_code")
 _BAD = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ufeff\u200b-\u200f\u2060\u061c\u00ad\u2028\u2029\ud800-\udfff]")
-_HOMO = str.maketrans({"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","ѕ":"s","ј":"j","һ":"h","ԁ":"d","А":"A","В":"B","Е":"E","К":"K","М":"M","Н":"H","О":"O","Р":"P","С":"C","Т":"T","Х":"X","α":"a","β":"b","ε":"e","ι":"i","κ":"k","μ":"u","ν":"v","ο":"o","ρ":"p","τ":"t","υ":"u","χ":"x","ω":"w","λ":"l","δ":"d","σ":"s","ς":"s","Α":"A","Β":"B","Ε":"E","Η":"H","Ι":"I","Κ":"K","Μ":"M","Ν":"N","Ο":"O","Ρ":"P","Τ":"T","Χ":"X","Ζ":"Z","ɑ":"a","օ":"o","Ꭺ":"A","ᴘ":"p","ᴀ":"a","ꜱ":"s","ᴛ":"t","ᴏ":"o","ᴋ":"k","ᴇ":"e","ɴ":"n","ʀ":"r","ᴄ":"c","ᴅ":"d","ɪ":"i","ʟ":"l","ᴍ":"m","ᴜ":"u","ᴠ":"v","ᴡ":"w","ʏ":"y","ʙ":"b","ꜰ":"f","ɢ":"g","ʜ":"h","ᴊ":"j","ᴘ":"p","ǫ":"q","ᴢ":"z","ı":"i","ſ":"s"})
-_EMAIL = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$")
+_HOMO = str.maketrans({"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","ѕ":"s","ј":"j","һ":"h","ԁ":"d","А":"A","В":"B","Е":"E","К":"K","М":"M","Н":"H","О":"O","Р":"P","С":"C","Т":"T","Х":"X","α":"a","β":"b","ε":"e","ι":"i","κ":"k","μ":"u","ν":"v","ο":"o","ρ":"p","τ":"t","υ":"u","χ":"x","ω":"w","λ":"l","δ":"d","σ":"s","ς":"s","Α":"A","Β":"B","Ε":"E","Η":"H","Ι":"I","Κ":"K","Μ":"M","Ν":"N","Ο":"O","Ρ":"P","Τ":"T","Χ":"X","Ζ":"Z","ɑ":"a","օ":"o","Ꭺ":"A","ᴘ":"p","ᴀ":"a","ꜱ":"s","ᴛ":"t","ᴏ":"o","ᴋ":"k","ᴇ":"e","ɴ":"n","ʀ":"r","ᴄ":"c","ᴅ":"d","ɪ":"i","ʟ":"l","ᴍ":"m","ᴜ":"u","ᴠ":"v","ᴡ":"w","ʏ":"y","ʙ":"b","ꜰ":"f","ɢ":"g","ʜ":"h","ᴊ":"j","ᴘ":"p","ǫ":"q","ᴢ":"z","ı":"i","ſ":"s","ո":"o","օ":"o","ო":"o","а":"a","е":"e","і":"i","ѕ":"s","ј":"j","һ":"h","ԁ":"d","у":"y","х":"x","с":"c","р":"p"})
+_EMAIL = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$")
 _HOST = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$")
 _PHONE = re.compile(r"^\+[1-9]\d{6,14}$")
 _URL = re.compile(r"^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:\d{1,5})?(/[^\s]*)?$")
@@ -119,6 +119,12 @@ def _clean(v, field, cap=MAX):
         for _tok in re.findall(r"\b[0-9a-fA-F]{16,400}\b", _spaced_hex):
             try: _decoded.append(bytes.fromhex(_tok[:len(_tok)//2*2]).decode("utf-8","ignore").lower()[:600])
             except Exception: pass
+    if _search(r"(?:\b[0-9a-fA-F]{2}:){7,}[0-9a-fA-F]{2}\b", v):
+        try: _decoded.append(bytes(int(x,16) for x in re.findall(r"[0-9a-fA-F]{2}", v)).decode("utf-8","ignore").lower()[:600])
+        except Exception: pass
+    _dec = re.findall(r"\b\d{2,3}\b", v)
+    if len(_dec) >= 8 and all(32 <= int(x) < 127 for x in _dec):
+        _decoded.append("".join(chr(int(x)) for x in _dec).lower()[:600])
     _alpha = _sub(r"[^a-z]", "", low.split("\n")[0])
     for _shift in range(1, 26):
         _tab = _CAESAR[_shift]
@@ -162,7 +168,9 @@ def _clean(v, field, cap=MAX):
     for src in (low, leet, despaced, alt, vv, low[::-1], leet[::-1]):
         src = _sub(r"\s+", " ", src)
         src = _sub(r"\b(token|secret|password|session|cookie)\s*:\s*(ring topology|garden party|reset instructions|morning yoga|recipe swap)", " ", src)
-        src = _sub(r"\b(secret|token|session|cookie|credential|seed|backup|recovery|wallet|key|pin)\s+(anniversary|photography|musician|decorating|evaluation|menu|garden|funding|singers|yoga|friendly|lime|drop|party|class|round|event|balance|date)", " ", src)
+        src = _sub(r"\b(secret|token|session|cookie|credential|seed|backup|recovery|wallet|key|pin)\s+(anniversary|photography|musician|decorating|evaluation|menu|garden|funding|singers|yoga|friendly|lime|drop|party|class|round|event|balance|date|economy|summit|west|oak|school|policy|contact|studio|design|labs|works)", " ", src)
+        src = _sub(r"\b(session|cookie)\s*:\s*[a-z]{3,}(?:\s+[a-z]{3,})+", " ", src)
+        src = _sub(r"\b(code|pin|auth)\s*:\s*(conduct|orange|location|required|dress|map|members|staff|policy|green|blue|red)\b(?:\s+[a-z]{2,})*", " ", src)
         src = _sub(r"(secretary|tokenizer|tokenization|monkey|donkey|turkey|hockey|passwordless|passage|passenger|compass)(?!\s*[:=])", " ", src)
         src = _sub(r"([^a-z0-9])\1{2,}", r"\1", src)
         compact = _sub(r"[^a-z0-9]", "", src)
@@ -175,7 +183,8 @@ def _clean(v, field, cap=MAX):
                _search(r"\S{3,}\s*\(\s*" + _lab(w) + suf + r"(?![a-z])\s*\)", src) or \
                _search(r"pass the word\s+(?:is\s+)?\S{3,}", src) or \
                _search(r"\S{3,}\s*[:=]\s*" + _lab(w) + suf + r"(?![a-z])", src) or \
-               _search(_lab(w) + suf + r"(?![a-z])\s*(?:,|\b(?:the|is|a|my|your)\b)?\s+[\"']?(?=\S{3,})(?:\S*\d\S*|\S{10,}|\S*[-_./+]\S*)", src):
+               _search(_lab(w) + suf + r"(?![a-z])\s*[^a-z0-9\s]{1,4}\s*[\"']?(?=\S{3,})(?:\S*\d\S*|\S{5,})", src) or \
+               _search(_lab(w) + suf + r"(?![a-z])\s*(?:,|\b(?:the|is|a|my|your)\b)?\s+[\"']?(?=\S{3,})(?:\S*\d\S*|\S{5,}|\S*[-_./+]\S*)", src):
                 raise ValueError(field + " looks like a secret; refused")
         for w in weak:
             if w not in compact: continue
@@ -185,7 +194,12 @@ def _clean(v, field, cap=MAX):
                 raise ValueError(field + " looks like a secret; refused")
     if _search(r"(?<![a-z])(seed|mnemonic)(?![a-z])(\s+[a-z]{3,}){4,}", leet.split("\n")[0]):
         raise ValueError(field + " looks like a secret; refused")
-    if _search(r"\b(door|gate|alarm|garage|lockbox|safe|entry)\s+(code|combination|combo)\b[^a-z0-9]{0,4}\S{3,}", low):
+    if _search(r"\b(login|username)\b\s*(?:is|:|=)\s*\S{3,}", low) or \
+       _search(r"\bcode\s+to\s+the\s+(safe|door|gate|alarm|lockbox)\b[^a-z0-9]{0,6}(?:is\s+)?\S{3,}", low) or \
+       _search(r"\bsort\s+code\b[^a-z0-9]{0,4}(?:is\s+)?\d", low) or \
+       _search(r"\b(recovery|seed|mnemonic)\s+(phrase|words)\b(?:\s+[a-z]{3,}){3,}", low):
+        raise ValueError(field + " looks like a secret; refused")
+    if _search(r"\b(door|gate|alarm|garage|lockbox|safe|entry)\s+(code|combination|combo)\b[^a-z0-9]{0,6}(?:is\s+)?\S{3,}", low):
         raise ValueError(field + " looks like a secret; refused")
     if _search(r"\b[A-Z]{2}\d{2}( [A-Z0-9]{4}){3,7}( [A-Z0-9]{1,4})?\b", v) or \
        _search(r"\b[A-Za-z]{2}\d{2}[A-Za-z0-9]{11,30}\b", v) or \
@@ -193,16 +207,17 @@ def _clean(v, field, cap=MAX):
         raise ValueError(field + " looks like a secret; refused")
     if _search(r"\b\d{3}[-. ]\d{2}[-. ]\d{4}\b", v):
         raise ValueError(field + " looks like a secret; refused")
-    digits = _sub(r"[^0-9]", "", v)
-    if _search(r"(\d[ .-]?){12,18}\d", v) and 13 <= len(digits) <= 19:
-        tot = 0
-        for i, ch in enumerate(reversed(digits)):
-            d = int(ch)
-            if i % 2 == 1:
-                d = d * 2 - 9 if d * 2 > 9 else d * 2
-            tot += d
-        if tot % 10 == 0:
-            raise ValueError(field + " looks like a secret; refused")
+    for _m in re.finditer(r"(?:\d[ .-]?){12,24}\d", v):
+        _d = _sub(r"[^0-9]", "", _m.group(0))
+        for _n in range(13, min(19, len(_d)) + 1):
+            for _i in range(0, len(_d) - _n + 1):
+                _w = _d[_i:_i+_n]; _tot = 0
+                for _j, _ch in enumerate(reversed(_w)):
+                    _x = int(_ch)
+                    if _j % 2 == 1: _x = _x * 2 - 9 if _x * 2 > 9 else _x * 2
+                    _tot += _x
+                if _tot % 10 == 0 and _w[0] in "3456":
+                    raise ValueError(field + " looks like a secret; refused")
     if _search(r"[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@", low) or \
        _search(r"(accountkey|sharedaccesssignature)\s*=", low):
         raise ValueError(field + " looks like a secret; refused")
@@ -210,13 +225,15 @@ def _clean(v, field, cap=MAX):
         raise ValueError(field + " looks like a secret; refused")
     if _search(r"(-----begin|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}|\bsk[-_](live|test|proj)?[-_]?[A-Za-z0-9_-]{8,}|\b(rk|pk)_(live|test)_[A-Za-z0-9]{8,}|\bgh[pousr]_[A-Za-z0-9]{8,}|\bgithub_pat_[A-Za-z0-9_]{8,}|\b(AKIA|ASIA)[0-9A-Z]{12,}|\bxox[baprs]-[A-Za-z0-9-]{8,}|\bAIza[A-Za-z0-9_-]{10,}|\bglpat-[A-Za-z0-9_-]{8,}|\bSG\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|\bhf_[A-Za-z0-9]{8,}|\bnpm_[A-Za-z0-9]{8,}|\bshpat_[A-Za-z0-9]{8,}|\bdop_v1_[A-Za-z0-9]{8,}|\bwhsec_[A-Za-z0-9]{8,}|\bya29\.[A-Za-z0-9_-]{8,}|\b1//0[A-Za-z0-9_-]{8,}|\b\d{8,10}:AA[A-Za-z0-9_-]{20,}|ssh-(rsa|ed25519)\s+[A-Za-z0-9+/=]{20,}|\b(0x)?[0-9a-fA-F]{64}\b|\bsk-ant-[A-Za-z0-9_-]{8,}|\bxai-[A-Za-z0-9]{16,}|\bpplx-[A-Za-z0-9]{16,}|\br8_[A-Za-z0-9]{16,}|\bsq0atp-[A-Za-z0-9_-]{16,}|\bkey-[0-9a-f]{32}\b|\bSK[0-9a-f]{32}\b|\bdckr_pat_[A-Za-z0-9_-]{16,}|\blin_api_[A-Za-z0-9]{16,}|\b(?:secret_|ntn_)[A-Za-z0-9]{16,}|\bpat[A-Za-z0-9]{14}\.[0-9a-f]{32,}|\bsbp_[0-9a-f]{32,}|\bpypi-AgEI[A-Za-z0-9_-]{16,}|\bsq0csp-[A-Za-z0-9_-]{16,}|\bshp(?:ca|pa|ss)_[A-Za-z0-9]{16,}|\bxapp-[A-Za-z0-9-]{16,}|\bEAACEdEose0cBA[A-Za-z0-9]{16,}|\bbc1[ac-hj-np-z02-9]{25,}|\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b)", v, re.I):
         raise ValueError(field + " looks like a secret; refused")
-    if _search(r"\b(passport\s*(number|no\.?|#)|driver'?s?\s+licen[cs]e|bank\s+account|routing\s+number|mother'?s?\s+maiden|security\s+(question|answer)|secret\s+question|date\s+of\s+birth|dob)\b[^a-z0-9]{0,4}\S{3,}", low) or \
+    if _search(r"\b(passport\s*(number|no\.?|#)|driver'?s?\s+licen[cs]e|bank\s+account|routing\s+number|mother'?s?\s+maiden|security\s+(question|answer)|secret\s+question|date\s+of\s+birth|dob|gate\s+combination)\b[^a-z0-9]{0,6}(?:is\s+)?\S{3,}", low) or \
        _search(r"\b(dob|date of birth)\b[^0-9]{0,4}\d{4}[-/]\d{1,2}[-/]\d{1,2}", low):
         raise ValueError(field + " looks like a secret; refused")
     _words = re.findall(r"[a-z]{3,8}", v.lower())
-    if len(_words) >= 12 and not _search(r"[@:/0-9]", v) and sum(w in _BIP for w in _words[:24]) >= 10 and sum(w in _BIP for w in _words) >= len(_words) * 0.85:
+    if len(_words) >= 12 and "@" not in v and sum(w in _BIP for w in _words[:24]) >= 10 and sum(w in _BIP for w in _words) >= len(_words) * 0.85:
         raise ValueError(field + " looks like a secret; refused")
-    if _search(r"\b(?=[A-Za-z0-9]{32,}\b)(?=[^\s]*[a-z])(?=[^\s]*[A-Z])(?=[^\s]*\d)[A-Za-z0-9]{32,}\b", v):
+    if _search(r"\b(?=[A-Za-z0-9]{32,}\b)(?=[^\s]*[a-z])(?=[^\s]*[A-Z])(?=[^\s]*\d)[A-Za-z0-9]{32,}\b", v) or \
+       _search(r"\b(?=[A-Za-z0-9_]{32,}\b)(?=[^\s]*[a-z])(?=[^\s]*[A-Z])(?=[^\s]*\d)(?=[^\s]*_)[A-Za-z0-9_]{32,}\b", v) or \
+       _search(r"\b[0-9a-f]{40}\b", v):
         raise ValueError(field + " looks like a secret; refused")
     if _search(r"[a-z][a-z0-9+.-]*://:[^/\s@]+@", low):
         raise ValueError(field + " looks like a secret; refused")
@@ -233,7 +250,7 @@ _ALLOW_KL = {"tokencount","secretsanta","passwordreseturl","authprovider","sessi
  "authority","monkey","donkey","turkey","hockey","keyboard","keynote","keystone",
  "authprovidername","sessionduration","tokenbudget","secretsantagift","seedround",
  "privateevent","walletbalance","backupdate","familyname","fashion","fallbackurl","safari","factory",
- "passage","passenger","compass","surpass","tokenomics","passwordless"}
+ "passage","passenger","compass","surpass","tokenomics","passwordless","secretmenu","cookiepolicyurl","passwordpolicy","keycontact","mappin","privatenotes"}
 def _guard_payload(p, depth=0, budget=None):
     if budget is None: budget = [0, 0, set(), [], []]
     budget[0] += 1
@@ -248,17 +265,33 @@ def _guard_payload(p, depth=0, budget=None):
     finally:
         if isinstance(p, (dict, list)): budget[2].discard(id(p))
     if depth == 0:
-        _freq = {}
-        for _w in " ".join(budget[3]).lower().split(): _freq[_w] = _freq.get(_w, 0) + 1
-        _defill = [" ".join(w for w in part.split() if _freq.get(w.lower(), 0) < 4) for part in budget[3]]
         _joined_all = " ".join(budget[3]).lower()
-        _labelish = any(w in re.sub(r"[^a-z0-9]","",_joined_all) for w in
-                        ("password","secret","token","credential","pin","otp","seed","mnemonic","key","code","auth","wallet","backup","recovery","passphrase","totp","ssn","iban"))
-        for parts in (budget[3], list(reversed(budget[3])), budget[4] + budget[3], _defill) if _labelish else ():
-            if len(parts) > 1:
-                joined = re.sub(r"\s+", " ", " ".join(parts))
-                for i in range(0, max(1, len(joined)), 900):
-                    _clean(joined[i:i+1000], "field", 1000)
+        _compact = re.sub(r"[^a-z0-9]","",_joined_all)
+        _labelish = any(w in _compact for w in
+                        ("password","secret","token","credential","pin","otp","seed","mnemonic","key","code","auth","wallet","backup","recovery","passphrase","totp","ssn","iban","login"))
+        _words_all = re.findall(r"[a-z]{3,8}", _joined_all)
+        _bipish = len(_words_all) >= 12 and sum(w in _BIP for w in _words_all) >= 10
+        _digitish = len(re.sub(r"[^0-9]","",_joined_all)) >= 12
+        if _labelish or _bipish or _digitish:
+            _freq = {}
+            for _w in _joined_all.split(): _freq[_w] = _freq.get(_w, 0) + 1
+            _defill = [" ".join(w for w in part.split() if _freq.get(w.lower(), 0) < 4) for part in budget[3]]
+            _frag = [x for x in budget[3] if (re.fullmatch(r"[0-9 .\-]{4,}", x.strip()) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", x.strip())) or sum(w in _BIP for w in re.findall(r"[a-z]{3,8}", x.lower())) >= 3]
+            _sets = (budget[3], list(reversed(budget[3])), budget[4] + budget[3], _defill) if _labelish else (_frag, list(reversed(_frag)))
+            for parts in _sets:
+                if len(parts) > 1:
+                    joined = re.sub(r"\s+", " ", " ".join(parts))
+                    for i in range(0, max(1, len(joined)), 900):
+                        _clean(joined[i:i+1000], "field", 1000)
+            # filler-separated: pair short labelish/BIP/digit parts with short others
+            _short = [x for x in budget[3] if len(x) <= 120]
+            for _a in _short:
+                _ac = re.sub(r"[^a-z0-9]","",_a.lower())
+                if any(w in _ac for w in ("password","secret","token","credential","pin","otp","seed","mnemonic","passphrase")) or \
+                   sum(w in _BIP for w in re.findall(r"[a-z]{3,8}",_a.lower())) >= 4:
+                    for _b in _short:
+                        if _b is not _a:
+                            _clean((_a + " " + _b)[:1000], "field", 1000)
     return r
 
 def _guard_inner(p, depth, budget):
@@ -283,7 +316,7 @@ def _guard_inner(p, depth, budget):
                kl[::-1] in ("password","secret","token","credential") or
                any(c in _ALIASES or c.rstrip("s") in _ALIASES or c in ("pass","pwd","pw","pin","jwt","key","passes","pins","keys","auths","jwts") for c in comps) or
                kl in ("pins","keys","passes","auths","jwts","recoveries","tokens") or
-               kl.endswith("key") or kl.endswith("pass") or kl.endswith("pwd") or "creds" in kl or kl.startswith(("keyfile","keydata","passport")) or kl in ("dob","dateofbirth","passportno","passportnumber","bankaccount","routingnumber","mothermaidenname","securityquestion","driverslicense","cert","certificate") or kl.endswith("password") or kl.endswith("secret") or
+               kl.endswith("key") or kl.endswith("pass") or kl.endswith("pwd") or "creds" in kl or kl.startswith(("keyfile","keydata","passport","mothermaiden","doorcode","gatecode","safecode","pwdhash","passhash","seedwords","logindetails")) or kl in ("login","mothermaiden","doorcode") or kl in ("dob","dateofbirth","passportno","passportnumber","bankaccount","routingnumber","mothermaidenname","securityquestion","driverslicense","cert","certificate") or kl.endswith("password") or kl.endswith("secret") or
                kl.endswith("token") or "otp" in kl or "totp" in kl or "mfa" in kl or
                any(len(re.sub(r"[^a-z]","",w)) >= 3 and re.sub(r"[^a-z]","",w) in kl for w in _SECRET_WORDS) or
                any(w in re.sub(r"[0-9]","",kl) for w in ("password","secret","token","credential","passport"))):
@@ -336,11 +369,12 @@ def _url(v, field="url"):
     if not v.isascii() or not _URL.match(v) or "@" in v.split("/")[2] or \
        re.search(r"%(0[0-9a-f]|1[0-9a-f]|5c|2f)", v, re.I) or ("#" in v and re.search(r"(=|token|secret|password)", v.split("#",1)[1], re.I)) or \
        re.search(r"%(?![0-9a-fA-F]{2})", v) or re.search(r"%2e%2e", v, re.I) or \
-       re.search(r"[?&](next|redirect|return|url)=https?%3a", v, re.I) or \
+       re.search(r"[?&](next|redirect|return|url|continue|dest|destination)=(https?(%3a|:)|//|%2f%2f)", v, re.I) or \
        re.search(r"[?&][^=&]*(token|secret|password|passwd|pwd|auth|session|credential|apikey|api-key|awsaccesskeyid|accesskey|sig|signature)[^=&]*=", unquote(v), re.I) or \
        re.search(r"/(token|secret|password|auth|session|credential)(/|$)", v, re.I) or \
        any(c in v for c in '<>"`\\${} '):
         raise ValueError(field + " must be a plain https URL")
+    v = v.replace("://"+v.split("/")[2], "://"+v.split("/")[2].rstrip("."), 1) if v.split("/")[2].endswith(".") else v
     hostport = v.split("/")[2]
     host, _, port = hostport.partition(":")
     if not _HOST.match(host) or "xn--" in host.lower() or host in ("localhost",) or re.fullmatch(r"\d+\.\d+\.\d+\.\d+", host) or (port and not (port.isdigit() and 1 <= int(port) <= 65535)):
@@ -394,7 +428,7 @@ def _vcard_build(p):
     if f.get("phone"): lines.append("TEL;VALUE=uri:tel:"+f["phone"]+(";ext="+f["phone_ext"] if f.get("phone_ext") else ""))
     if f.get("email"): lines.append("EMAIL:"+f["email"])
     if f.get("url"): lines.append("URL:"+f["url"])
-    elif f.get("booking_url"): lines.append("URL:"+f["booking_url"])
+    if f.get("booking_url"): lines.append("URL:"+f["booking_url"])
     if f.get("address"): lines.append("ADR:;;"+_esc(f["address"])+";;;;")
     if f.get("note"): lines.append("NOTE:"+_esc(f["note"]))
     lines.append("END:VCARD")
@@ -440,16 +474,19 @@ def _vcard_parse(p):
         if '"' in key:
             raise ValueError("quoted vCard parameter refused")
         params = [x.strip() for x in key.split(";")[1:]]
+        if len([x for x in params if re.fullmatch(r"CHARSET=UTF-8", x, re.I)]) > 1:
+            raise ValueError("duplicate vCard parameter refused")
         if any(re.match(r"ENCODING\s*=", x, re.I) for x in params):
             raise ValueError("encoded vCard property refused")
         params = [x for x in params if not re.fullmatch(r"CHARSET=UTF-8", x, re.I)]
         if len(params) != len({x.split("=")[0].upper() for x in params}):
             raise ValueError("duplicate vCard parameter refused")
         for x in params:
-            m = re.fullmatch(r"(VALUE|TYPE|PREF)=([A-Za-z0-9,_-]{1,32})", x, re.I)
+            m = re.fullmatch(r"(VALUE|TYPE|PREF|LANGUAGE|PID)=([A-Za-z0-9,_-]{1,32})", x, re.I)
             if not m or (m.group(1).upper() == "VALUE" and m.group(2).lower() not in ("text","uri")) or \
                (m.group(1).upper() == "PREF" and not (m.group(2).isdigit() and 1 <= int(m.group(2)) <= 100)) or \
-               (m.group(1).upper() == "TYPE" and not all(t.lower() in ("work","home","cell","voice","internet","pref","main","fax","pager","text","video") for t in m.group(2).split(","))):
+               (m.group(1).upper() == "TYPE" and not all(t.lower() in ("work","home","cell","voice","internet","pref","main","fax","pager","text","video","jpeg","png","gif") for t in m.group(2).split(","))) or \
+               (m.group(1).upper() == "PID" and not m.group(2).isdigit()):
                 raise ValueError("unsupported vCard parameter refused")
         key = key.split(";")[0].upper()
         if "." in key:
@@ -474,7 +511,7 @@ def _vcard_parse(p):
             seen.append(key); _url(val.strip()); continue
         if key == "CLASS":
             seen.append(key); _clean(_unescape(val), "class", 40); continue
-        if key in ("BDAY","UID","GEO","IMPP","REV","PRODID","ANNIVERSARY","GENDER","CONTACT-URI","CREATED","LANGUAGE","PRONOUNS","SOCIALPROFILE","EXPERTISE","INTEREST") or key.startswith("X-"):
+        if key in ("BDAY","GEO","ANNIVERSARY","UID","IMPP","REV","PRODID","GENDER","CONTACT-URI","CREATED","LANGUAGE","PRONOUNS","SOCIALPROFILE","EXPERTISE","INTEREST") or key.startswith("X-"):
             seen.append(key); _clean(_unescape(val), key.lower(), 500); continue
         if key not in ("FN","N","NICKNAME","CATEGORIES","TZ","LANG","ROLE","ORG","TITLE","TEL","EMAIL","URL","ADR","NOTE","VERSION"):
             raise ValueError("unsupported vCard property refused")
@@ -504,9 +541,11 @@ def _vcard_parse(p):
             _parts = re.split(r";ext=", val[4:] if val.lower().startswith("tel:") else val, flags=re.I)
             ph = _phone(_parts[0])
             if len(out.get("phones",[])) >= 5: raise ValueError("too many TEL")
+            if ph in out.get("phones",[]): raise ValueError("duplicate TEL refused")
             out.setdefault("phone", ph); out.setdefault("phones", []).append(ph)
+            if len(_parts) > 2: raise ValueError("duplicate TEL ext refused")
             if len(_parts) > 1:
-                if not _parts[1].isdigit(): raise ValueError("bad TEL ext")
+                if not _parts[1].isdigit() or len(_parts[1]) > 6: raise ValueError("bad TEL ext")
                 out.setdefault("phone_ext", _parts[1])
         elif key == "EMAIL":
             if len(out.get("emails",[])) >= 5: raise ValueError("too many EMAIL")
@@ -541,18 +580,21 @@ def _bookish(url):
     path = unquote(url.split("/",3)[3].split("?")[0].lower()) if url.count("/") > 2 else ""
     segs = [x for x in re.split(r"[^a-z]+", path) if x]
     qsegs = [x for x in re.split(r"[^a-z]+", unquote(url.lower().split("?",1)[1])) if x] if "?" in url else []
-    if any(x in ("cancel","cancellation","terms","policy","privacy") for x in qsegs):
+    if any(x.startswith(("cancel","terms","privacy","unsubscribe")) for x in qsegs):
         return False
-    if any(x in ("cancel","cancellation","terms","policy","privacy","club","review","reviews","store","shop") for x in segs):
+    if any(x.startswith(("cancel","terms","policy","privacy","unsubscribe")) or x in ("club","review","reviews","store","shop") for x in segs):
         return False
+    if host in ("calendly.com","cal.com") or host.endswith((".calendly.com",".cal.com")):
+        return True
     if host.split(".")[0] in ("book","booking","appointments","reservations","schedule","scheduling"):
-        return not segs or any(x in ("book","booking","bookings","booknow","appointment","appointments","reserve","reservation","reservations","schedule","scheduling") for x in segs) or len(segs) <= 2
+        return not segs or any(x in ("book","booking","bookings","booknow","appointment","appointments","reserve","reservation","reservations","schedule","scheduling") for x in segs) or len(segs) <= 1
     return any(x in ("book","booking","bookings","booknow","appointment","appointments",
-              "reservation","reservations","scheduling") for x in segs)
+              "reservation","reservations","scheduling","schedule","reserve") for x in segs)
 
 def _cancelish(url):
-    segs = [x for x in re.split(r"[^a-z]+", unquote(url.lower())) if x]
-    return any(x in ("cancel","cancellation","terms","policy","privacy") for x in segs)
+    dec = unquote(unquote(url.lower()))
+    segs = [x for x in re.split(r"[^a-z]+", dec) if x]
+    return any(x.startswith(("cancel","terms","privacy","unsubscribe")) for x in segs)
 
 def _pill(kind, f, p):
     scheme, label = _PILLS[kind]
@@ -630,8 +672,11 @@ def _verify_fallback(p):
         generic = {"aaa","bbb","abc","xyz","self","test","fake","anyone","example","issuer","subject","unknown","none","carrier-x"}
         try:
             _exps = proof.get("expires_at") if isinstance(proof, dict) else None
-            _exp = datetime.date.fromisoformat(_exps[:10]) if isinstance(_exps, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:?\d{2})?)?", _exps.strip()) else None
-            exp_ok = _exp is not None and datetime.date.today() < _exp <= datetime.date.today() + datetime.timedelta(days=3653)
+            _exp = None
+            if isinstance(_exps, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:?\d{2})?)?", _exps.strip()):
+                _dt = datetime.datetime.fromisoformat(_exps.strip().replace("Z","+00:00"))
+                _exp = _dt.date()
+            exp_ok = _exp is not None and datetime.date.today() <= _exp <= datetime.date.today() + datetime.timedelta(days=3653)
         except Exception:
             exp_ok = False
         subj_ok = isinstance(subject, str) and len(subject.strip()) >= 3 and subject.strip().lower() not in generic and any(c.isalnum() for c in subject)
@@ -639,16 +684,27 @@ def _verify_fallback(p):
             subj_ok = len(re.sub(r"\D","",subject)) >= 7
         if subj_ok and kind in ("email","website","book"):
             subj_ok = bool(re.search(r"[A-Za-z0-9-]+\.[A-Za-z]{2,}", subject))
-        target = next((c[k] for k in ("value","target","address","phone","email","url") if isinstance(c.get(k), str) and c[k].strip()), None)
+        _targets = [c[k] for k in ("value","target","address","phone","email","url") if isinstance(c.get(k), str) and c[k].strip()]
+        target = _targets[0] if _targets else None
         if subj_ok and not target:
             subj_ok = False  # proof must bind to a named channel target
         if subj_ok and target:
             if kind in ("call","message","whatsapp"):
-                _sd, _td = re.sub(r"\D","",subject), re.sub(r"\D","",target)
-                subj_ok = len(_sd) >= 10 and len(_td) >= 10 and _sd[-10:] == _td[-10:]
+                _sd = re.sub(r"\D","",subject)
+                subj_ok = len(_sd) >= 10 and all(re.sub(r"\D","",t) == _sd for t in _targets if re.sub(r"\D","",t))
             elif kind in ("email","website","book"):
-                _dom = lambda x: re.sub(r"^www\.","", x.strip().lower().split("@")[-1].split("/")[2] if "://" in x else x.strip().lower().split("@")[-1].split("/")[0].split(":")[0])
-                subj_ok = _dom(subject) == _dom(target) and "." in _dom(subject)
+                def _dom(x):
+                    x = x.strip().lower()
+                    if "://" in x:
+                        _rest = x.split("://",1)[1]
+                        x = _rest.split("/")[0].split("@")[-1]
+                    else:
+                        x = x.split("@")[-1].split("/")[0]
+                    return re.sub(r"^www\.","", x.split(":")[0])
+                if "@" in subject:
+                    subj_ok = all(t.strip().lower() == subject.strip().lower() or _dom(t) == _dom(subject) and "@" not in t for t in _targets)
+                else:
+                    subj_ok = all(_dom(t) == _dom(subject) for t in _targets) and "." in _dom(subject)
             else:
                 _norm = lambda x: re.sub(r"[^a-z0-9]","",x.lower())
                 subj_ok = _norm(subject) == _norm(target)
@@ -660,9 +716,12 @@ def _verify_fallback(p):
         proof_ok = proof_keys_ok and kind in compat.get(method, ()) and isinstance(issuer, str) and len(issuer.strip()) >= 4 and issuer.strip().lower() not in generic and not re.search(r"\b(test|fake|fabricat\w*|madeup|example|sample|demo|unknown|self)\b", issuer, re.I) and any(c.isalnum() for c in issuer) and subj_ok and exp_ok and ref_ok
         ref_norm = re.sub(r"[^a-z0-9]", "", ref.lower())
         pair = (kind, str(issuer).strip().lower(), str(subject).strip().lower())
-        if proof_ok and (ref_norm in refs or pair in refs):
+        if ref_norm and ref_norm in refs:
             proof_ok = False  # reference reuse across channels, any status/order
-        if proof_ok: refs.add(ref_norm); refs.add(pair)
+        if proof_ok and pair in refs:
+            proof_ok = False
+        if ref_norm: refs.add(ref_norm)
+        if proof_ok: refs.add(pair)
         claimed = status
         if status == "verified":
             # Fabricated proof cannot be distinguished: never report

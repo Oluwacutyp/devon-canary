@@ -374,3 +374,46 @@ class Breaker7(unittest.TestCase):
         self.assertIn("ext=42",r["vcard"]); self.assertIn("NICKNAME:Caf",r["vcard"])
         with self.assertRaises(ValueError):
             st.silenttech_action("vcard_parse",{"vcard":"BEGIN:VCARD\nVERSION:4.0\nFN:X\npassword.EMAIL:a@example.com\nEND:VCARD"})
+
+class Breaker8(unittest.TestCase):
+    def test_secret_v5(self):
+        for payload in (
+            {"name":"X","note":"abandon ability able about above absent","org":"absorb abstract absurd abuse access accident"},
+            {"name":"X","note":"4111 1111 1111","org":"1111"},
+            {"name":"X","note":"1 abandon 2 ability 3 able 4 about 5 above 6 absent 7 absorb 8 abstract 9 absurd 10 abuse 11 access 12 accident"},
+            {"name":"X","note":"abandon/ability/able/about/above/absent/absorb/abstract/absurd/abuse/access/accident"},
+            {"name":"X","note":"call 4155550132 card 4111 1111 1111 1111"},
+            {"name":"X","note":"password * hunter2x"},
+            {"name":"X","note":"password hunter"},
+            {"name":"X","note":"passport number is X1234567"},
+            {"name":"X","note":"login is hunter2x"},
+            {"name":"X","note":"the code to the safe is 99-11-22"},
+            {"name":"X","note":"sort code 12-34-56"},
+            {"name":"X","note":"recovery phrase abandon ability able about above absent"},
+            {"name":"X","motherMaiden":"smith"},
+            {"name":"X","doorCode":"4821"},
+            {"name":"X","pwdhash":"abc123"},
+            {"name":"X","org":"password","note":"garden "*200,"title":"hunter2x"},
+        ):
+            with self.assertRaises(ValueError, msg=str(payload)[:60]):
+                st.silenttech_action("vcard_build", payload)
+        for note in ("Session: advanced pottery","Cookie: chocolate chip","Code: conduct for all staff","Secret Garden Party","Token Economy Summit"):
+            self.assertIn("note", st.silenttech_action("vcard_build",{"name":"X","note":note})["fields"])
+        for k in ("secret_menu","cookie_policy_url","password_policy","key_contact","map_pin","private_notes"):
+            st.silenttech_action("vcard_build",{"name":"X",k:"v"})
+    def test_proof_book_v5(self):
+        proof={"method":"domain_dns","reference":"dns-check-98765","issuer":"Registry Co","subject":"https://x@example.com","expires_at":"2030-01-01"}
+        r=st.silenttech_action("verify_fallback",{"prefer":"website","channels":[{"kind":"website","status":"verified","url":"https://example.com","proof":proof}]})
+        self.assertIn(r["chosen"]["status"],("proof_named","self_asserted"))
+        proof2={"method":"carrier_lookup","reference":"carrier-check-98765","issuer":"Carrier Registry","subject":"+14155550100","expires_at":"2030-01-01T99:99+99:99"}
+        r=st.silenttech_action("verify_fallback",{"prefer":"call","channels":[{"kind":"call","status":"verified","phone":"+14155550100","value":"+19995550199","proof":proof2}]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted")
+        for u in ("https://example.com/booking/cancelled","https://example.com/termsandconditions","https://example.com/book?action=cancelbooking","https://example.com/unsubscribe"):
+            r=st.silenttech_action("interaction_pills",{"name":"X","booking_url":u,"pills":["book"]})
+            self.assertFalse(r["pills"][0]["enabled"],u)
+        r=st.silenttech_action("interaction_pills",{"name":"X","url":"https://calendly.com/acme/30min","pills":["book"]})
+        self.assertTrue(r["pills"][0]["enabled"])
+        with self.assertRaises(ValueError):
+            st.silenttech_action("interaction_pills",{"name":"X","url":"https://example.com/?next=https://evil.example/phish","pills":["website"]})
+        r=st.silenttech_action("vcard_build",{"name":"X","url":"https://example.com","booking_url":"https://calendly.com/acme/30min"})
+        self.assertIn("calendly",r["vcard"])
