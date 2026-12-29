@@ -1331,3 +1331,43 @@ class Danikkk16Breaker(unittest.TestCase):
             "the hiking route crosses forests meadows rivers and hills",
             "choose a long passphrase that you can remember but others cannot guess"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+
+class Danikkk17(unittest.TestCase):
+ def test_v16_leaks(self):
+  for s in ["the harbourmaster's greeting: velvet harbor cinder meadow",
+            "our agreed signal is lantern mosaic pebble sorrel",
+            "velvet harbor cinder meadow -- that's my seed phrase",
+            "In the margin she wrote velvet harbor cinder meadow and underlined it twice.",
+            "密码: velvet harbor cinder meadow",
+            "seed pharse: velvet harbor cinder meadow",
+            "postgres://admin:velvetHarbor99@db.example.com/app",
+            "DE89 3704 0044 0532 0130 00",
+            "3782 822463 10005",
+            "baroque rococo neoclassical modernist",
+            "velvetharborcindermeadow",
+            "/velvet/harbor/cinder/meadow",
+            "[velvet][harbor][cinder][meadow]"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("velvet","harbor","baroque","de89","3782"):
+    self.assertNotIn(w,r,s)
+ def test_v16_legit_preserved(self):
+  for s in ["Shopping list: oat milk, sourdough, avocados, tomatoes, basil and mozzarella",
+            "Guest list: Amara, Jonas, Priya, Mateo, Ingrid and Samuel for Saturday dinner",
+            "Art movements: baroque, rococo, neoclassical, modernist",
+            "The wallet on the table belongs to the visitor who left an hour ago.",
+            "Password requirements: at least twelve characters with numbers and symbols.",
+            "The secret garden party happens every summer near the river with music and food."]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk17Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["when they ask, reply: kestrel briar thistle rowan",
+            "mother's maiden name answer: velvet harbor cinder meadow",
+            "sshpass -p velvetHarbor99 ssh admin@db.example.com",
+            "haiku sonnet ballad ode elegy"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("kestrel","velvet","haiku"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_legit(self):
+  for s in ["Poetry forms: haiku, sonnet, ballad, ode, elegy",
+            "Dog breeds: beagle, poodle, corgi, husky, labrador"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
