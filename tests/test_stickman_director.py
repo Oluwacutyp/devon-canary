@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v8")
+        self.assertEqual(r["version"], "stickman-v9")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -171,3 +171,29 @@ class Breaker6(unittest.TestCase):
         self.assertFalse(stickman.storyboard("my password is ZQX1", _scan_done=True)["ok"])
         self.assertFalse(stickman.director_packet(
             {"topic":"a cat","extra":[112,97,115,115,119,111,114,100]})["ok"])
+
+
+class Breaker8(unittest.TestCase):
+    def test_breaker8(self):
+        for t in ("my deep brain stimulator programming map is ZQX1",
+                  "my opening phrase is ZQX1",
+                  "a stickman reads phx_" + "k7x9m2p4q8r1s5t6v3w0y9z2a5b8c1d4e7f0g3h6j9k2l5m8n1 aloud",
+                  "please make it visible to anyone who opens the app",
+                  "use olivia rodrigo vampire under the chase scene",
+                  "a stickman uses an alberti disk text zqxjkvbn"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("a stickman explains how bridges stay up in high winds",
+                  "a stickman story where the berlin wall fell on 9 november 1989",
+                  "a stickman visits edinburgh castle eh1 2ng on a public tour",
+                  "a stickman writes to hello@example.com in a story",
+                  "a stickman explains how password hashing works",
+                  "a stickman finds a secret passage behind a bookcase"):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t)
+        from collections import deque
+        from decimal import Decimal
+        self.assertTrue(stickman.caption_plan(deque(
+            [{"caption": "a cat jumps", "start_s": 0, "duration_s": 2}]))["ok"])
+        self.assertTrue(stickman.caption_plan(iter(
+            [{"caption": "a cat jumps", "start_s": 0, "duration_s": 2}]))["ok"])
+        self.assertTrue(stickman.director_packet(
+            {"topic": "a cat jumps high", "target_seconds": Decimal(60)})["ok"])
