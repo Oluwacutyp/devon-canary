@@ -218,7 +218,13 @@ def _gateway_url_ok(url):
 
 def connector_status():
     if MOCK: return "mock"
-    return "gateway-cached" if _gateway else "not-yet-discovered"
+    row = _connectors.get("github") or {}
+    if row.get("state") == "open": return "circuit-open"
+    if row.get("state") == "half-open": return "circuit-half-open"
+    if not _gateway: return "not-yet-discovered"
+    # Fresh proof only: a cached gateway URL is not evidence the
+    # connector still works. Require a recent successful call.
+    return "gateway-fresh" if _connector_fresh(row) else "gateway-stale-unproven"
 
 # ---- Connector resilience: circuit breaker + transient retry + stats --
 # Every external dependency (GitHub/Groq/weather/news/research/fetch)
@@ -230,6 +236,12 @@ _connectors = {}
 _connectors_lock = threading.Lock()
 _CIRCUIT_FAILS = 3
 _CIRCUIT_COOLDOWN = 60.0
+_CONNECTOR_FRESH_S = 300.0
+def _connector_fresh(row, now=None):
+    last = row.get("last_ok_at") or 0.0
+    if row.get("state") != "closed" or not last: return False
+    age = (time.time() if now is None else now) - last
+    return -5.0 <= age <= _CONNECTOR_FRESH_S
 def _connector_reset():
     with _connectors_lock:
         _connectors.clear()
@@ -246,12 +258,18 @@ def _connector_call(name, fn, retries=1, backoff=0.4):
     row = _connectors.setdefault(name, {"state": "closed", "failures": 0,
         "successes": 0, "attempts": 0, "opened_at": 0.0,
         "last_error": "", "last_ok_at": 0.0, "latency_ms": None})
+    _probe = False
     with _connectors_lock:
         if row["state"] == "open":
             if time.time() - row["opened_at"] < _CIRCUIT_COOLDOWN:
                 raise ValueError(f"{name} connector circuit open — "
                                  "cooling down, try again shortly")
-            row["state"] = "half-open"
+            row["state"] = "half-open"; row["probing"] = True; _probe = True
+        elif row["state"] == "half-open":
+            # One probe only: concurrent callers refuse by name instead
+            # of stampeding a just-recovering connector.
+            raise ValueError(f"{name} connector circuit half-open — "
+                             "probe in flight, try again shortly")
     last = None
     for attempt in range(retries + 1):
         t0 = time.time()
@@ -291,20 +309,34 @@ def _connector_call(name, fn, retries=1, backoff=0.4):
             if transient and attempt < retries:
                 if backoff: time.sleep(backoff * (attempt + 1))
                 continue
+            if _probe:
+                with _connectors_lock:
+                    # Failed probe re-opens (transient) or stays
+                    # half-open-free for next caller (shape error).
+                    row["probing"] = False
+                    if row["state"] == "half-open":
+                        row["state"] = "open" if transient else "closed"
+                        if transient: row["opened_at"] = time.time()
             raise
         with _connectors_lock:
             row["successes"] += 1; row["failures"] = 0
-            row["state"] = "closed"; row["last_error"] = ""
+            row["state"] = "closed"; row["probing"] = False; row["last_error"] = ""
             row["last_ok_at"] = time.time()
             row["latency_ms"] = round((time.time() - t0) * 1000)
         return out
     raise last  # pragma: no cover
 def connector_registry_status():
+    now = time.time()
     with _connectors_lock:
         return {n: {"state": r["state"], "failures": r["failures"],
                     "successes": r["successes"], "attempts": r["attempts"],
                     "last_error": r["last_error"] or None,
-                    "latency_ms": r["latency_ms"]}
+                    "latency_ms": r["latency_ms"],
+                    "last_ok_at": r.get("last_ok_at") or None,
+                    "age_s": (round(now - r["last_ok_at"], 1)
+                              if r.get("last_ok_at") else None),
+                    "fresh": _connector_fresh(r, now),
+                    "fresh_window_s": _CONNECTOR_FRESH_S}
                 for n, r in _connectors.items()}
 def architecture_status():
     return {"executor": "general-v2",
@@ -32538,6 +32570,7 @@ function scrollToChat(force){showPage("chat");
  setTimeout(()=>{if(force||chatPinned)pinChat()},60)}
 let _toastGen=0;
 function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;const el=document.getElementById("toast");const g=_toastGen;
+ el.onclick=null;el.style.cursor="";el.title="";
  el.textContent=String(t==null?"":t).slice(0,300);
  el.classList.add("show");clearTimeout(el._t);
  el._t=setTimeout(()=>{if(g!==_toastGen)return;el.classList.remove("show");el.textContent=""},3400)}
@@ -32547,7 +32580,7 @@ function replyPing(text){const prev=String(text||"Reply ready").replace(/\s+/g,"
  if(curPage==="chat"&&!document.hidden)return;
  const el=document.getElementById("toast");toast("Devon replied: "+prev);
  el.style.cursor="pointer";el.title="Tap to open chat";
- el.onclick=()=>{el.onclick=null;scrollToChat(true)};
+ el.onclick=()=>{el.onclick=null;el.style.cursor="";el.title="";scrollToChat(true)};
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
   try{const n=new Notification("Devon replied",{body:prev,tag:"devon-reply"});
    n.onclick=()=>{window.focus();scrollToChat(true);n.close()}}catch(e){}}}
