@@ -88,7 +88,7 @@ class Doors72(unittest.TestCase):
     def test_cross71_canonical_and_guards(self):
         self.assertEqual(self.c("socage gala 100")["tool"],"doors71.socage")
         self.assertEqual(self.c("research bryology pleurocarpous")["state"]["facets"]["bryology"],"pleurocarpous")
-        self.assertEqual(self.c("pisiform 2.5cm")["tool"],"doors71.pisiform")
+        self.assertEqual(self.c("pisiform 1.5cm")["tool"],"doors71.pisiform")
         self.assertEqual(self.c("task gambol blithesome")["state"]["facets"]["gambol"],"blithesome")
         for m in ("quitrent socage 100","socage quitrent 100","quitrent bryology 100",
                   "socage phycology 100","quitrent gambol 100","socage caper 100",

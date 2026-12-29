@@ -69,7 +69,31 @@ class _LazyReserved:
             import lexicon_deck as _deck
             self._val = _deck._FACET_RESERVED
         return self._val
-    def __contains__(self, item): return item in self._real()
+    def __contains__(self, item):
+        real = self._real()
+        if item in real: return True
+        # Derived forms the generated lists miss (sauriannesss =
+        # saurianness + s): strip known derivational affixes and
+        # re-check, so a derived facet word is reserved as a label
+        # exactly like its stem. Bounded, no list regeneration.
+        if not isinstance(item, str) or not item.isalpha(): return False
+        w = item
+        for _ in range(4):
+            stripped = None
+            for suf in ("nesses", "ness", "ables", "able", "isms",
+                        "ities", "ists", "ing", "ment", "like", "ary",
+                        "ist", "age", "ers", "edly", "ly", "es", "ed",
+                        "er", "ee", "s"):
+                if w.endswith(suf) and len(w) > len(suf) + 3:
+                    stripped = w[:-len(suf)]; break
+            if stripped is None:
+                for pre in ("inter", "non", "un", "re"):
+                    if w.startswith(pre) and len(w) > len(pre) + 3:
+                        stripped = w[len(pre):]; break
+            if stripped is None: break
+            w = stripped
+            if w in real: return True
+        return False
     def __len__(self): return len(self._real())
     def __iter__(self): return iter(self._real())
 _PAT_CACHE = {}
@@ -108,8 +132,29 @@ def _small_re(pat):
         v = re.compile(pat)
         _SMALL_RE[pat] = v
     return v
+# Cross-family canonical forms: newer families' compound guards
+# carry older research/bone kinds in their reserved word lists, so
+# "talus 4.5cm" / "research herpetology chelonian" were refused by
+# doors73 before their own family handler ever ran. An exact
+# canonical form (enumerated value, or bone + measurement) is never
+# a compound: guards stand down and the owning family decides
+# (range, rule, cap). Money forms are excluded on purpose: a
+# reserved label inside one must still refuse.
+_FACET_CANONICAL = {'lineage': ('documented', 'traced', 'unknown'), 'methodology': ('qualitative', 'quantitative', 'mixed'), 'paradigm': ('positivist', 'interpretivist', 'pragmatic'), 'epistemology': ('empiricist', 'rationalist', 'constructivist'), 'ontology': ('flat', 'nested', 'networked'), 'hermeneutics': ('literal', 'contextual', 'symbolic'), 'axiology': ('intrinsic', 'instrumental', 'relational'), 'pteridology': ('leptosporangiate', 'eusporangiate', 'heterosporous'), 'phycology': ('rhodophyte', 'chlorophyte', 'phaeophyte'), 'bryology': ('acrocarpous', 'pleurocarpous', 'cladocarpous'), 'lichenology': ('crustose', 'foliose', 'fruticose'), 'malacology': ('gastropod', 'bivalve', 'cephalopod'), 'entomology': ('lepidopteran', 'hymenopteran', 'coleopteran'), 'ornithology': ('passerine', 'raptorial', 'galliform'), 'herpetology': ('ophidian', 'chelonian', 'saurian'), 'ichthyology': ('freshwater', 'saltwater', 'brackish'), 'prosopography': ('notable', 'ordinary', 'clerical'), 'onomastics': ('anthroponym', 'toponym', 'hydronym'), 'codicology': ('parchment', 'vellum', 'papyrus'), 'epigraphy': ('hieratic', 'demotic', 'cuneiform'), 'genealogy': ('maternal', 'paternal', 'adoptive'), 'palaeography': ('uncial', 'caroline', 'gothic'), 'vexillology': ('naval', 'regimental', 'ceremonial'), 'sigillography': ('monastic', 'municipal', 'royal'), 'numismatics': ('ancient', 'medieval', 'modern'), 'heraldry': ('civic', 'familial', 'ecclesiastical'), 'cartography': ('topographic', 'chorographic', 'thematic'), 'lexicography': ('synchronic', 'diachronic', 'etymological'), 'philology': ('textual', 'comparative', 'historical'), 'pragmatics': ('deictic', 'implicature', 'presupposition'), 'ethnography': ('participant', 'observational', 'autoethnographic'), 'taxonomy': ('hierarchical', 'faceted', 'folksonomy'), 'citation': ('apa', 'mla', 'chicago'), 'sampling': ('systematic', 'stratified', 'convenience'), 'heuristics': ('availability', 'representativeness', 'anchoring'), 'rhetoric': ('ethos', 'pathos', 'logos'), 'semiotics': ('denotative', 'connotative', 'referential'), 'linguistics': ('descriptive', 'prescriptive', 'generative'), 'cosmology': ('expanding', 'contracting', 'cyclic'), 'teleology': ('purposeful', 'functional', 'emergent'), 'posture': ('seated', 'standing', 'walking'), 'tempo': ('steady', 'brisk', 'gentle'), 'cadence': ('daily', 'weekly', 'monthly'), 'rhythm': ('morning', 'evening', 'flexible'), 'horizon': ('dawn', 'midday', 'dusk'), 'season': ('spring', 'summer', 'autumn'), 'chapter': ('opening', 'middle', 'closing'), 'cavort': ('ecstatic', 'exultant', 'triumphant'), 'caper': ('euphoric', 'rapturous', 'overjoyed'), 'gambol': ('jocund', 'lightsome', 'blithesome'), 'traipse': ('vivacious', 'insouciant', 'effervescent'), 'gallivant': ('merry', 'blithe', 'frolicsome'), 'meander': ('gleeful', 'blissful', 'jubilant'), 'saunter': ('cheerful', 'sprightly', 'winsome'), 'ramble': ('mirthful', 'jovial', 'buoyant'), 'outing': ('placid', 'halcyon', 'balmy'), 'getaway': ('peaceful', 'languid', 'mellow'), 'jaunt': ('carefree', 'whimsical', 'breezy'), 'excursion': ('scenic', 'rustic', 'coastal'), 'hiatus': ('dreamy', 'idyllic', 'bucolic'), 'respite': ('serene', 'tranquil', 'meditative'), 'interlude': ('playful', 'mindful', 'contemplative'), 'furlough': ('recovering', 'reconnecting', 'reflecting'), 'retreat': ('solitary', 'guided', 'communal'), 'sabbatical': ('studying', 'traveling', 'exploring'), 'sojourn': ('dwelling', 'wandering', 'lingering'), 'odyssey': ('roaming', 'questing', 'homecoming'), 'pilgrimage': ('journeying', 'seeking', 'arriving'), 'crossroads': ('choosing', 'pausing', 'turning'), 'threshold': ('crossing', 'holding', 'returning'), 'waypoint': ('approaching', 'resting', 'departing'), 'compass': ('inward', 'outward', 'onward'), 'stance': ('advancing', 'pausing', 'retreating'), 'orientation': ('widening', 'narrowing', 'stabilizing'), 'trajectory': ('ascending', 'plateauing', 'descending'), 'velocity': ('accelerating', 'cruising', 'braking'), 'pace': ('swift', 'moderate', 'leisurely'), 'momentum': ('rising', 'easing', 'coasting'), 'stride': ('measured', 'unhurried', 'deliberate'), 'interval': ('focused', 'spaced', 'restful')}
+_FACET_BONES = frozenset(['ankle', 'bicep', 'calcaneus', 'calf', 'capitate', 'chest', 'clavicle', 'coccyx', 'elbow', 'femur', 'fibula', 'forearm', 'hamate', 'heel', 'hip', 'humerus', 'instep', 'lunate', 'metacarpal', 'metatarsal', 'navicular', 'neck', 'patella', 'pelvis', 'phalanx', 'pisiform', 'ribcage', 'scaphoid', 'scapula', 'shoulder', 'sternum', 'talus', 'thigh', 'tibia', 'trapezium', 'tricep', 'triquetrum', 'ulna', 'waist', 'wrist'])
+def _facet_canonical(t):
+    u = re.sub(r"\s+please[.!]?$", "", str(t).strip().rstrip(".!"))
+    u = re.sub(r"^please\s+", "", u)
+    u = re.sub(r"^(?:research|task)\s+", "", u)
+    parts = u.split()
+    if len(parts) == 2 and parts[1] in _FACET_CANONICAL.get(parts[0], ()):
+        return True
+    return bool(re.fullmatch(
+        r"(?:" + "|".join(sorted(_FACET_BONES)) +
+        r")(?: circumference)? [\d.]+\s*cm", u))
 def _guard(prefix, wordset, t, suffix=""):
     """prefix + word-in-set + suffix, anchored at t start (match)."""
+    if _facet_canonical(t): return False
     pre = _small_re(prefix)
     suf = _small_re(suffix) if suffix else None
     for m in _TOKEN_RE.finditer(t):
@@ -119,6 +164,7 @@ def _guard(prefix, wordset, t, suffix=""):
     return False
 def _alt_any(wordset, t):
     """\\b(?:WORDS)\\b search: any token of t in the set."""
+    if _facet_canonical(t): return False
     return any(m.group() in wordset for m in _TOKEN_RE.finditer(t))
 class _FacetGuard:
     __slots__ = ("parts", "any_set")
@@ -2097,7 +2143,7 @@ def _facet_plausible(low):
             stem in t for stem in (
                 "benefice", "ornitholog", "passerine", "raptorial",
                 "galliform", "scaphoid", "saunter", "cheerful",
-                "sprightly", "winsome", "corrody", "entomolog",
+                "sprightly", "winsome", "corrody", "corrodi", "entomolog",
                 "lepidopteran", "hymenopteran", "coleopteran",
                 "lunate", "meander", "gleeful", "blissful",
                 "jubilant", "heriot", "malacolog", "gastropod",
@@ -19789,7 +19835,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
     reply, tool = None, "brain"
     browser_card = None
     def facts_text(): return _memory_text(me)
-    if _secret_shaped(msg):
+    if _secret_shaped(msg) or re.match(
+            r"(?i)(?:please\s+)?(?:remember|note)(?:\s+that)?\s+.*"
+            r"\b(?:password|passwd|secret|token|api[_-]?key|"
+            r"private[_-]?key)\s+\S+", msg):
         reply, tool = ("That looks secret-shaped, so I won't store or echo it. "
                        "Keep credentials in the connector/env, never in chat memory."), "memory.refused-secret"
         m = None

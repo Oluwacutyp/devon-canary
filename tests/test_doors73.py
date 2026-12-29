@@ -88,7 +88,7 @@ class Doors73(unittest.TestCase):
     def test_cross72_canonical_and_guards(self):
         self.assertEqual(self.c("quitrent gala 100")["tool"],"doors72.quitrent")
         self.assertEqual(self.c("research phycology chlorophyte")["state"]["facets"]["phycology"],"chlorophyte")
-        self.assertEqual(self.c("triquetrum 2.5cm")["tool"],"doors72.triquetrum")
+        self.assertEqual(self.c("triquetrum 1.5cm")["tool"],"doors72.triquetrum")
         self.assertEqual(self.c("task caper overjoyed")["state"]["facets"]["caper"],"overjoyed")
         for m in ("tallage quitrent 100","quitrent tallage 100","tallage phycology 100",
                   "quitrent pteridology 100","tallage caper 100","quitrent cavort 100",
