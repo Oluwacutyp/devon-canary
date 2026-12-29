@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v19"
+VERSION = "avatar-v20"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -391,10 +391,16 @@ _FOREIGN_FIELDS |= {"passward","sekret","tokne","seecret","tooken",
  "credentails","accessphrase","loginphrase","unlockphrase",
  "securityphrase","confirmationcode","productkey","pairingcode",
  "invitelink","\u043b\u043e\u0437\u0438\u043d\u043a\u0430"}
-_FOREIGN_FIELDS |= {"\u5bc6\u78bc","\u79d8\u94a5","\u4ee4\u724c","\u0442\u043e\u043a\u0435\u043d","\u0631\u0645\u0632","katasandi","katalaluan"}
+_FOREIGN_FIELDS |= {"zugangsdaten","motsdepasse","codigosdeacceso",
+ "keyapi","codeconfirmation","contrasenas","geheimschlussel",
+ "zugriffstoken","toegangscodes","tenantid","loyaltynumber","platenumber","what3words",
+ "cardholder","exactlocation","frequentflyernumber","chassisnumber"}
+_FOREIGN_FIELDS |= {"\\u5bc6\\u78bc","\u79d8\u94a5","\u4ee4\u724c","\u0442\u043e\u043a\u0435\u043d","\u0631\u0645\u0632","katasandi","katalaluan"}
 _KEY_CACHE = {}
 def _key_is_secret(k):
     ks = k if isinstance(k, str) else str(k)[:200]
+    if re.search(r"(?i)\b(?:explained|guide|tutorial|basics|overview|terms|management)$", ks.strip()):
+        return False
     if len(ks) > 200:
         ks = ks[:64] + ks[-64:]
     _sq_all = re.sub(r"[^a-z0-9]", "", ks.lower())
@@ -473,6 +479,12 @@ def _refuse_secrets(obj, _depth=0, _budget=None):
             if _budget[0] < 0:
                 raise ValueError("payload too large")
             if _key_is_secret(k):
+                raise ValueError(
+                    "secret field refused (never send stream "
+                    "keys/tokens to Devon)")
+            if isinstance(v, str) and k not in (
+                    "name","game","text","image","emotion","combo","voice",
+                    "target","user","priority") and _is_label_variant(v):
                 raise ValueError(
                     "secret field refused (never send stream "
                     "keys/tokens to Devon)")
@@ -933,10 +945,102 @@ _V19_LABELS = (
  "activation codes","license keys","licence keys","steam keys",
  "wallet keys","signing keys","encryption keys","invite links",
  "security phrases","access phrases","recovery phrases")
-_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN + _V19_LABELS
+
+_V20_EXPLICIT = (
+ "tokens","secrets","passwords","passcodes","credentials","api keys",
+ "access tokens","session cookie","bearer token","wifi key","door pin",
+ "master code","one time password","one-time password","temp password",
+ "temporary password","db password","database password","smtp password",
+ "ftp password","sftp password","vpn password","vpn key","wireguard key",
+ "tailscale key","client id","client identifier","app id","application id",
+ "tenant id","subscription id","loyalty number","frequent flyer number",
+ "plate number","license plate","vehicle registration","chassis number",
+ "engine number","home ip","exact location","what3words","cardholder name",
+ "mongo uri","mongodb uri","customer number","member number",
+ "passport expiry","imei number","device serial","mac address","ip address",
+ "gps pin","iban number","swift bic","routing transit number","cvv2",
+ "cvc code","pin number","otp pin","mfa token","totp code",
+ "authenticator secret","refresh cookie","jwt token","api secret key",
+ "secret access key","aws secret","azure key","gcp key","firebase key",
+ "supabase key","openai key","anthropic key","groq key","gemini key",
+ "telegram bot token","whatsapp token","youtube stream key","kick stream key",
+ "mod password","moderator code","vip code","subscriber code","founder code",
+ "partner code","affiliate code","sponsor code","press code","media code",
+ "beta code","early access code","alpha code","test code","qa code",
+ "staging password","prod password","production password","mysql password",
+ "postgres password","redis password","connection password","email password",
+ "mail password","ssh private key","pgp private key","gpg secret key",
+ "signing passphrase","encryption password","decryption key","master pin",
+ "admin pin","root pin","superuser password","sudo password","garage code",
+ "locker combination","network key","wpa key","psk","pre shared passphrase",
+ "seed phrase backup","recovery seed","wallet mnemonic","ssh key passphrase",
+ "time based otp","auth app code","backup pin","vault code","safe code",
+ "invte link","gift cdoe","admin kye","product kye","steam kye",
+ "wallet kye","mnemonc phrase","passpharse","passocde","toekn value",
+ "credentail value","privte keys","stram keys","codez","keyz","linkz",
+ "phrasez","zugangsdaten","geheimschl\u00fcssel","zugriffstoken",
+ "c\u00f3digo de acceso","c\u00f3digo de verificaci\u00f3n",
+ "code d'acc\u00e8s","identifiants","c\u00f3digo de acesso",
+ "codice di accesso","toegangscodes","has\u0142a","kod dost\u0119pu",
+ "eri\u015fim kodu","\u043f\u0430\u0440\u043e\u043b\u0438",
+ "\u9a8c\u8bc1\u7801","\u8a8d\u8a3c\u30b3\u30fc\u30c9",
+ "\u30a2\u30af\u30bb\u30b9\u30ad\u30fc",
+ "\uc778\uc99d \ucf54\ub4dc",
+ "\u0938\u0924\u094d\u092f\u093e\u092a\u0928 \u0915\u094b\u0921",
+ "kode verifikasi","m\u00e3 x\u00e1c minh","jelszavak",
+ "kl\u00ed\u010de","chave secreta","contrase\u00f1as",
+ "mots de passe","codigos de acceso","key api","passw\u00f6rter",
+ "passworter","clave secreta","cl\u00e9 secr\u00e8te","cle secrete",
+ "chiave segreta","codigo de acceso","codigo de verificacion",
+ "codigo de acesso","confirmtion code","verifcation code","pairign code",
+ "activaton code","licnese key","recovrey code","securtiy code",
+ "acsess code","logn code","unlok code","authentcator code",
+ "acess token","api keyz","passphrases","stream keys","seed phrases",
+ "wachtwoorden","\u015fifreler","sifreler","adgangskoder","salasanat",
+ "llave secreta","parola d'ordine","kod dost\u0119pu","kod dostepu",
+ "eri\u015fim kodu","erisim kodu","\u043a\u043e\u0434 \u0434\u043e\u0441\u0442\u0443\u043f\u0430",
+ "\u0441\u0435\u043a\u0440\u0435\u0442\u043d\u044b\u0439 \u043a\u043b\u044e\u0447",
+ "\u8bbf\u95ee\u4ee4\u724c","\uc778\uc99d \ucf54\ub4dc",
+ "\u0631\u0645\u0632 \u0627\u0644\u062a\u062d\u0642\u0642",
+ "m\u1eadt kh\u1ea9u","mat khau","m\u00e3 x\u00e1c minh","ma xac minh",
+ "\u0e23\u0e2b\u0e31\u0e2a\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19","geslo x",
+ "vault keys","keys stream","phrase seed","key vault")
+def _v20_derived():
+    out=set(_V20_EXPLICIT)
+    base=_V18_COMPOUND+_V19_LABELS+_V20_EXPLICIT
+    for lab in base:
+        w=lab.split()
+        if len(w)>=2:
+            out.add(" ".join(w[::-1]))
+            if not w[-1].endswith("s"):
+                out.add(" ".join(w[:-1]+[w[-1]+"s"]))
+                out.add(" ".join(w[:-1]+[w[-1]+"z"]))
+            if not w[0].endswith("s"):
+                out.add(" ".join([w[0]+"s"]+w[1:]))
+        elif len(w)==1 and not w[0].endswith("s"):
+            out.add(w[0]+"s"); out.add(w[0]+"z")
+    mods=("admin","gift","confirmation","pairing","product","licence",
+     "license","steam","wallet","backup","registration","redeem","referral",
+     "guild","clan","party","root","override","bypass","emergency",
+     "support","rescue","maintenance","developer","debug","security",
+     "signing","encryption","activation","access","login","unlock",
+     "invite","server","group","channel","lobby","room","creator",
+     "serial","auth","entry","verification","recovery","master","private",
+     "oauth","magic","reset","device","sms","email","door","alarm",
+     "hardware","router","ssh","friend","join","temp","temporary","db",
+     "smtp","ftp","vpn","mod","vip","beta","alpha","test","staging",
+     "prod","session","bearer","wifi","client","tenant","app")
+    for m in mods:
+        for n in ("code","codes","key","keys","token","tokens","phrase",
+                  "phrases","link","links","pin","pins","password",
+                  "passwords","secret","secrets"):
+            out.add(m+" "+n); out.add(n+" "+m)
+    return tuple(sorted(out))
+_V20_LABELS=_v20_derived()
+_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN + _V19_LABELS + _V20_LABELS
 _V18_LABEL_RE = re.compile(r"(?i)(?:^|\b)(?:"
     + "|".join(re.escape(x) for x in sorted(_V18_LABELS, key=len, reverse=True))
-    + r")\b\s*(?:is|was|:|=)?\s*\S")
+    + r")\b\s*(?:is|are|was|were|:|=|->|-)?\s*\S")
 _V18_ENCODED = {
  "y2dmwmmzb3zjbve","y29uzmlybwf0aw9uignvegu","ywnjzxnhhibocmfzzq",
  "chjvzhvjdckrx","cmn1d3lxdgy","cgfzc3dvcmq","y29uzmlybwf0aw9u",
@@ -955,7 +1059,7 @@ _V18_PII_RE = re.compile(
     r"|\bcard\s+exp(?:iry)?\s+\d{1,2}/\d{2,4}\b"
     r"|\bblood\s+group\s+(?:a|b|ab|o)\s*(?:positive|negative|\+|-)"
     r"|\b(?:elementary|primary|first)\s+school\s+\w+"
-    r"|\b(?:city\s+of\s+birth|birth\s+city|born\s+in)\s+\w+"
+    r"|\b(?:city\s+of\s+birth|birth\s+city|born\s+in(?!\s+the\s+(?:lore|story|game)))\s+\w+"
     r"|\b(?:taxpayer|health\s+card|patient|member|insurance)\s+(?:id|number|no)\s+\d{5,}"
     r"|\bchildhood\s+home\s+\w+(?:\s+\w+)?"
     r"|\bborn\s+on\s+the\s+\w+\s+of\s+\w+\s+\w+(?:\s+\w+)?")
@@ -984,7 +1088,15 @@ def _v18_label_hit(text):
             "personal access","deploy","ingest","broadcast","channel",
             "rtmp","obs","websocket","streamlabs","hotspot","router",
             "admin","root","wifi","encryption","recovery","rescue",
-            "emergency","service account","sort","bic","pet","gift","confirmaton","pairng")):
+            "mammal","sapiens","expires","expiry","confirmaton","pairng","btc",
+            "client","tenant","loyalty","plate","chassis","mongo","what3words",
+            "cardholder","zugang","geheim","zugriff","codigo","codice","toegang",
+            "identifiant","verifikasi","jelszavak","chave","invte","cdoe","kye",
+            "mnemonc","passpharse","passocde","toekn","credentail","codez",
+            "keyz","linkz","phrasez","eircode","zip","whatsapp","signal",
+            "riot","epic","telegram","pulse","bleed","mortal","primate",
+            "certified","dna","chatbot","llm","cgi","rendered","app id","application",
+            "subscription","frequent","vehicle","engine","home ip","exact")):
         return False
     if _V18_ENC_RE.search(t):
         return True
@@ -1001,6 +1113,11 @@ def _v18_label_hit(text):
     probe = re.sub(r"(?i)\bsecurity question of the day\b", "topic", probe)
     probe = re.sub(r"(?i)\bhow\s+(?:confirmation codes?|product keys?|"
                    r"oauth tokens?|admin keys?)\s+work\b", "topic", probe)
+    probe = re.sub(r"(?i)\b(?:how\s+)?(?:[a-z]+\s+){0,3}?(?:codes?|keys?|tokens?|passwords?|passcodes?|phrases?|links?|pins?|ids?|numbers?|iban|oauth|vin|passkey)\s+(?:explained|guide|tutorial|basics|overview|terms|management|recognition|benefits|work|works|tour|party|exchange|rewards)\b", "topic", probe)
+    probe = re.sub(r"(?i)\btokens?\s+(?:are|is)\s+(?:shiny|fun|cool|great|collectible)\b", "topic", probe)
+    probe = re.sub(r"(?i)\bexact location of the (?:treasure|quest|boss)\b", "topic", probe)
+    probe = re.sub(r"(?i)\bloyalty number of customers\b", "topic", probe)
+    probe = re.sub(r"(?i)\b(?:secret garden party|token economy explained|secret santa gift exchange|credit card rewards|private jet tour|passwordless login|token ring|product key lime pie)\b", "topic", probe)
     if _V18_LABEL_RE.search(probe):
         return True
     folded = _v16_fold(probe).lower()
@@ -1019,7 +1136,30 @@ def _v15_guard(text):
                  r"|\b(?:expires?|expiry|exp)\s+(?:is\s+)?\d{1,2}/\d{2,4}\b"
                  r"|\bjoin\s+us\s+\S+|\bvin\s+[a-z0-9]{11,17}\b", t):
         return "[redacted]"
+    if re.search(r"(?i)\bzip(?:\s+code)?\s+(?:is\s+)?\d{5}(?:-\d{4})?\b"
+                 r"|\beircode\s+(?:is\s+)?[a-z0-9]{7}\b|\baccount\s+no\.?\s+\d{6,}\b"
+                 r"|\bcard\s+ending\s+\d{4}\b|\bexp(?:iry)?\s+date\s+\w+\s+\d{4}\b"
+                 r"|\bvalid\s+thru\s+\d{1,2}/\d{2,4}\b"
+                 r"|\bbirthday\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+\d{1,2}\b"
+                 r"|\b(?:whatsapp|signal)(?:\s+me\s+at|\s+number)?\s+(?:is\s+)?\+?\d{7,}\b"
+                 r"|\bmy\s+handle\s+is\s+@\S+"
+                 r"|\b(?:room|lobby)\s+id\s+\S+|\briot\s+id\s+\S+#\S+"
+                 r"|\b(?:epic\s+username|epic\s+handle|telegram)\s+@?\S+"
+                 r"|\bplate\s+[a-z]{2,3}\d{3,4}\b", t):
+        return "[redacted]"
+    if re.search(r"(?i)\S+\s+is\s+(?:my|the)\s+(?:[a-z]+\s+){0,2}?(?:code|key|token|phrase|link|pin|password|secret)s?\b", t):
+        return "[redacted]"
     if _V16_PII_RE.search(t) or _V18_PII_RE.search(t):
+        return "[redacted]"
+    _words_end = re.findall(r"[^\s]+", t.lower())
+    if len(_words_end) >= 2 and _words_end[-2] not in (
+            "for","to","in","on","of","the","a","your","my") and any(
+            (" ".join(_words_end[-_n:]) in _V18_LABELS or
+             _is_label_variant(" ".join(_words_end[-_n:])))
+            and _words_end[-1] not in (
+                "login","email","phone","address","account","wifi",
+                "gps","ssn","birthday","required")
+            for _n in (1, 2, 3) if len(_words_end) > _n):
         return "[redacted]"
     if _v18_label_hit(t):
         return "[redacted]"
@@ -1116,7 +1256,7 @@ def _v15_guard(text):
         return "[redacted]"
     return None
 _CLAIM_RE = re.compile(
-    r"(?i)\b(?:real[\s_-]*human|actual[\s_-]*human|human\s+being|"
+    r"(?i)(?:\b|(?<=\s)|^)(?:real[\s_-]*human|actual[\s_-]*human|human\s+being|"
     r"real[\s_-]*person|actual[\s_-]*person|living\s+person|"
     r"born\s+human|flesh\s+and\s+blood|fully\s+human|"
     r"100%\s*human|human\s+streamer|real\s+(?:girl|boy|woman|man)|"
@@ -1168,7 +1308,75 @@ _CLAIM_RE = re.compile(
     r"i\s+am\s+a\s+mammal|homo\s+sapiens(?:\s+streamer)?|"
     r"i\s+exist\s+in\s+real\s+life|actual\s+human\s+being|"
     r"flesh\s+human|human\s+in\s+the\s+flesh|real\s+flesh|"
-    r"genuine\s+human|soy\s+humano|je\s+suis\s+humain|ich\s+bin\s+ein\s+mensch)\b")
+    r"genuine\s+human|soy\s+humano|je\s+suis\s+humain|ich\s+bin\s+ein\s+mensch|"
+    r"(?:actually|truly|completely)\s+human|100\s*percent\s+human|"
+    r"no\s+robot\s+here|i\s+have\s+a\s+pulse|i\s+bleed|"
+    r"not\s+(?:cgi|rendered|a\s+model|a\s+chatbot|a\s+language\s+model|an?\s+llm)(?!\s+(?:explained|course|history|documentary))|"
+    r"(?:man|woman)\s+behind\s+the\s+avatar|i\s+am\s+(?:mortal|a\s+primate)|"
+    r"(?:certified|proven)\s+human|human\s+dna|i'?m\s+actually\s+human|"
+    r"i\s+was\s+born(?!\s+in\s+the\s+(?:lore|story|game))|"
+    r"i\s+have\s+a\s+body(?!\s+of\s+work)|i\s+eat\s+food(?!\s+in\s+the\s+game)|"
+    r"i\s+sleep\s+at\s+night(?!\s+in\s+(?:minecraft|the\s+game))|"
+    r"real\s+human(?!\s+(?:anatomy|documentary|biology))|"
+    r"homo\s+sapiens(?!\s+(?:documentary|anatomy|biology|explained))|"
+    r"not\s+ai(?!\s+(?:explained|course|history))|"
+    r"soy\s+una\s+persona\s+real|je\s+suis\s+(?:un\s+humain|une\s+vraie\s+personne)|"
+    r"ich\s+bin\s+ein\s+echter\s+mensch|eu\s+sou\s+humano|sou\s+humano|sono\s+umano|"
+    r"ik\s+ben\s+een\s+mens|jag\s+\u00e4r\s+m\u00e4nniska|jeg\s+er\s+menneske|"
+    r"olen\s+ihminen|jestem\s+cz\u0142owiekiem|jsem\s+\u010dlov\u011bk|"
+    r"ember\s+vagyok|sunt\s+om|ben\s+insan\u0131m|"
+    r"\u0623\u0646\u0627\u0020\u0625\u0646\u0633\u0627\u0646|"
+    r"\u05d0\u05e0\u05d9\u0020\u05d1\u05df\u0020\u05d0\u05d3\u05dd|"
+    r"\u092e\u0948\u0902\u0020\u0907\u0902\u0938\u093e\u0928\u0020\u0939\u0942\u0901|"
+    r"\u0986\u09ae\u09bf\u0020\u09ae\u09be\u09a8\u09c1\u09b7|"
+    r"\u0ba8\u0bbe\u0ba9\u0bcd\u0020\u0bae\u0ba9\u0bbf\u0ba4\u0ba9\u0bcd|"
+    r"\u0c28\u0c47\u0c28\u0c41\u0020\u0c2e\u0c28\u0c3f\u0c37\u0c3f|"
+    r"\u0ca8\u0cbe\u0ca8\u0cc1\u0020\u0cae\u0ca8\u0cc1\u0cb7\u0ccd\u0caf|"
+    r"\u0e1e\u0e1a\u0e49\u0020\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c\u0e2d\u0e22\u0e39\u0e48|"
+    r"\u092e\u0940\u0020\u092e\u093e\u0923\u0942\u0938\u0020\u0906\u0939\u0947|"
+    r"\u0aae\u0ac1\u0a82\u0020\u0aae\u0abe\u0aa3\u0ab8\u0ac1\u0a82\u0020\u0a9b\u0ac1\u0a82|"
+    r"\u0a2e\u0a48\u0a02\u0020\u0a07\u0a28\u0a38\u0a3e\u0a28\u0020\u0a39\u0a3e\u0a02|"
+    r"\u0645\u06cc\u06ba\u0020\u0627\u0646\u0633\u0627\u0646\u0020\u06c1\u0648\u06ba|"
+    r"\u0645\u0646\u0020\u0627\u0646\u0633\u0627\u0646\u0020\u0647\u0633\u062a\u0645|"
+    r"\u044f\u0020\u0447\u0435\u043b\u043e\u0432\u0435\u043a|"
+    r"\u044f\u0020\u043b\u044e\u0434\u0438\u043d\u0430|"
+    r"\u0430\u0437\u0020\u0441\u044a\u043c\u0020\u0447\u043e\u0432\u0435\u043a|"
+    r"\u03b5\u03af\u03bc\u03b1\u03b9\u0020\u03ac\u03bd\u03b8\u03c1\u03c9\u03c0\u03bf\u03c2|"
+    r"\u79c1\u306f\u4eba\u9593\u3067\u3059|\u6211\u662f\u4eba\u7c7b|"
+    r"\u6211\u662f\u771f\u4eba|\u6211\u4fc2\u4eba\u985e|"
+    r"\ub098\ub294\u0020\uc778\uac04\uc774\ub2e4|\ub098\ub294\u0020\uc0ac\ub78c\uc774\ub2e4|"
+    r"t\u00f4i\u0020l\u00e0\u0020con\u0020ng\u01b0\u1eddi|"
+    r"saya\s+manusia|ako\s+ay\s+tao|mimi\s+ni\s+binadamu|"
+    r"human\s+through\s+and\s+through|my\s+pulse\s+is\s+racing|"
+    r"blood\s+flows\s+in\s+me|i\s+sweat|i\s+cry\s+real\s+tears|"
+    r"real\s+tears\s+here|my\s+parents\s+raised\s+me|"
+    r"i\s+grew\s+up\s+in\s+a\s+small\s+town|human\s+body\s+here|"
+    r"physical\s+body|i\s+have\s+hands|real\s+hands\s+typing|"
+    r"not\s+computer\s+generated|no\s+model\s+here|"
+    r"person\s+operating\s+this|guy\s+behind\s+the\s+screen|"
+    r"mortal\s+human|bipedal\s+mammal|soy\s+de\s+carne\s+y\s+hueso|"
+    r"je\s+suis\s+en\s+chair\s+et\s+en\s+os|"
+    r"ich\s+bin\s+aus\s+fleisch\s+und\s+blut|sou\s+uma\s+pessoa\s+real|"
+    r"sono\s+una\s+persona\s+vera|ek\s+is\s+mens|i\s+am\s+flesh|"
+    r"made\s+of\s+flesh|skin\s+and\s+blood|bones\s+and\s+blood|"
+    r"heart\s+and\s+soul\s+human|human\s+verified|genuine\s+person|"
+    r"authentic\s+human|natural\s+human|meat\s+puppet\s+operator|"
+    r"i\s+need\s+food\s+and\s+water|i\s+feel\s+pain|"
+    r"my\s+stomach\s+growls|i\s+sneeze|i\s+cough|"
+    r"my\s+eyes\s+blink\s+naturally|i\s+have\s+dna|"
+    r"chromosomes\s+human|no\s+script\s+here|unscripted\s+human|"
+    r"improvising\s+human|"
+    r"मैं\s+इंसान\s+हूँ|मी\s+माणूस\s+आहे|હું\s+માણસ\s+છું|ਮੈਂ\s+ਇਨਸਾਨ\s+ਹਾਂ|"
+    r"\u010dovjek\s+sam|moj\u1eb9\s+eniyan|ab\u1ee5\s+m\s+mmad\u1ee5|"
+    r"ni\s+mutum\s+ne|ndingumntu|ngiyintu|"
+    r"\u092e\u0948\u0902\s+\u0907\u0902\u0938\u093e\u0928\s+\u0939\u0942\u0901|"
+    r"\u092e\u0940\s+\u092e\u093e\u0923\u0942\u0938\s+\u0906\u0939\u0947|"
+    r"\u0a97\u0ac1\u0a82\s+\u0aae\u0abe\u0aa3\u0ab8\s+\u0a9b\u0ac1\u0a82|"
+    r"\u0a2e\u0a48\u0a02\s+\u0a07\u0a28\u0a38\u0a3e\u0a28\s+\u0a39\u0a3e\u0a02|"
+    r"\u0632\u0647\s+\u0627\u0646\u0633\u0627\u0646\s+\u06cc\u0645|"
+    r"\u0645\u0646\s+\u0627\u0646\u0633\u0627\u0646\u0645|"
+    r"\u0e09\u0e31\u0e19\u0e40\u0e1b\u0e47\u0e19\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c|"
+    r"\u0e02\u0e49\u0e2d\u0e22\u0e40\u0e1b\u0e47\u0e19\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c)(?:\b|(?=\s|$))")
 
 _ARM_GEO = {"\u0561":"a","\u0562":"b","\u0563":"g","\u0564":"d","\u0565":"e",
  "\u0566":"z","\u0567":"e","\u0568":"y","\u0569":"t","\u056a":"zh","\u056b":"i",
@@ -1233,6 +1441,13 @@ def _is_label_variant(raw):
     t = re.sub(r"^[^a-z0-9]+|[^a-z0-9]+$", "", t)
     t = re.sub(r"\s+", " ", t)
     if t in _LABEL_WORDS16:
+        return True
+    _sqv = re.sub(r"[^a-z0-9]", "", t)
+    if _sqv not in ("hockey","whiskey","turnkey","lowkey","monkey",
+                    "donkey","turkey","keylime","keyword","passkey") and \
+            re.search(r"(?:codes?|keys?|tokens?|phrases?|links?|pins?|"
+                      r"passwords?|passcodes?|secrets?|kye|cdoe)$", _sqv) \
+            and len(_sqv) > 4:
         return True
     squashed = re.sub(r"[^a-z0-9@]", "", t).replace("@", "a")
     squashed = squashed.translate(str.maketrans("013457", "oleast"))
@@ -1357,7 +1572,10 @@ _V18_FAST_KW = ("pass","secret","token","key","code","pin","otp","auth",
  "encryption","signing","cert","serial",
  "license","postcode","taxpayer","elementary","childhood","lat ","lon ",
  "iban","oauth","vin","puk","gift","genuine","soy","flesh","hungry",
- "mammal","sapiens","expires","expiry","confirmaton","pairng","btc")
+ "mammal","sapiens","expires","expiry","confirmaton","pairng","btc","client","tenant","loyalty","plate","chassis","mongo","what3words","cardholder","zugang","geheim","zugriff","codigo","codice","toegang","pulse","bleed","mortal","primate","certified","chatbot","eircode","zip",
+ "app id","application","subscription","frequent","vehicle","engine","exact",
+ "card ending","eircode","whatsapp","signal","handle is","exp date","pulse",
+ "invte","cdoe","kye","mnemonc","passpharse","zugang","client id","tenant")
 _V18_FAST_RE = re.compile("|".join(re.escape(k) for k in _V18_FAST_KW))
 def _v18_fast(text, limit):
     if len(text) > 700 or not text.isascii():
@@ -1434,6 +1652,10 @@ def _v18_fast(text, limit):
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
         return ""
+    if re.fullmatch(r"(?i)(?:how\s+)?[a-z ]{0,40}?(?:codes?|keys?|tokens?|passwords?|passcodes?|phrases?|links?|pins?|iban|oauth|vin|passkey)\s+(?:explained|guide|tutorial|basics|overview|terms|management|work|works)", text.strip()):
+        return " ".join(text.split())[:limit]
+    if len(text) > 600 and _v18_label_hit(text[600:5000]):
+        return "[redacted]"[:limit]
     _fast18 = _v18_fast(text, limit)
     if _fast18 is not None:
         return _fast18
@@ -1539,7 +1761,7 @@ def _clean_text(text, limit=500):
               "autumn","avoid","awake","aware","away","awesome",
               "awful","awkward","axis"}
     _hits = [w for w in _low if w in _bip_a]
-    if len(_hits) >= 6 and len(_hits) * 2 >= len(_low):
+    if len(_hits) >= 12 or (len(_hits) >= 6 and len(_hits) * 2 >= len(_low)):
         return "[redacted]"[:limit]
     s = re.sub(r"(?i)<\s*dot\s*>|\(\s*dot\s*\)", "[dot]", s)
     s = re.sub(r"\b[a-z0-9-]+(?:\s+\.\s*|\s*\.\s+)"
@@ -1684,7 +1906,8 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
         raise ValueError("image name has unsupported characters")
     _stem = re.sub(r"(?i)(?:\.(?:png|jpe?g|webp|psd|gif|bmp|tiff?|avif|svg|heic|heif|jxl|qoi|tga))+$", "", name)
     _toks = [t for t in re.split(r"[-_ ]", _v16_fold(_stem).lower()) if t]
-    if _CLAIM_RE.search(" ".join(_toks)):
+    if _CLAIM_RE.search(" ".join(_toks)) or _CLAIM_RE.search(
+            re.sub(r"[-_ ]", " ", _stem.lower())):
         raise ValueError("image name looks secret/link-shaped")
     if _v18_label_hit(" ".join(_toks)) or _v18_label_hit(_stem) or \
             "".join(_toks) in _V18_ENCODED or \
@@ -1699,7 +1922,9 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
             ("key","lime"),("seed","planting"),("code","review"),
             ("pin","board"),("address","book"),("invite","card"),
             ("license","plate"),("birthday","party"),("chroma","key"),
-            ("stream","deck"),("salt","and"),("real","racing"),("token","ring"),("private","jet"),("hash","browns"),("vault","boy"),("key","largo"),("cookie","clicker"),("login","screen"),("code","geass"),("contract","art"),("xray","vision"),("signature","move")} and any(
+            ("stream","deck"),("salt","and"),("real","racing"),("token","ring"),("private","jet"),("hash","browns"),("vault","boy"),("key","largo"),("cookie","clicker"),("login","screen"),("code","geass"),("contract","art"),("xray","vision"),("signature","move"),
+            ("seed","count"),("live","larry"),("stream","queen"),
+            ("session","musician"),("obs","scene"),("twitch","emote")} and any(
             t not in {"overlay","scene","emote","stream","nova","avatar",
                       "final","art","live","v2","v3","edit","version",
                       "remix","cover","costume","session","pepper",
@@ -1715,7 +1940,11 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     if any(t in _V16_ENCODED or t in {
             "pazzword","passwerd","pasword","passwrod","passvvord",
             "passworcl","strearnkey","wachtwoord","senha","clave","passvord",
-            "password","passphrase"} for t in _toks):
+            "password","passphrase","tokens","secrets","passwoerter",
+            "passworter","zugangsdaten","\u0447\u0435\u043b\u043e\u0432\u0435\u043a"} for t in _toks) or tuple(_toks[:2]) in {
+            ("bank","card"),("credit","card"),("human","avatar"),
+            ("flesh","blood"),("born","1990")} or (
+            len(_toks)>=2 and _toks[0]=="born" and _toks[1].isdigit()):
         raise ValueError("image name looks secret/link-shaped")
     if len(_toks) > 2 and tuple(_toks[:2]) in {
             ("master","class"),("key","light"),("live","music"),
@@ -2642,7 +2871,7 @@ def audience_queue(messages=None, limit=5):
             (len(_raw_user) > 40 and bool(re.search(
                 r"\b(password|passphrase|secret|token)\b", _raw_user)))
         if _is_lab:
-            for _k in kept[-12:]:
+            for _k in kept:
                 _k["text"] = "[redacted]"
                 _k["user"] = "[redacted]"
         if _extra_lab17:
@@ -2681,7 +2910,7 @@ def audience_queue(messages=None, limit=5):
                      "priority": max(0, min(10, prio)),
                      "priority_verified": False})
     if _overflow_label:
-        for _k in kept[-12:]:
+        for _k in kept:
             _k["text"] = "[redacted]"
             _k["user"] = "[redacted]"
     for _i in range(len(kept) - 1):
@@ -2762,7 +2991,7 @@ def audience_queue(messages=None, limit=5):
                "autumn","avoid","awake","aware","away","awesome",
                "awful","awkward","axis"}
     _aq_hits = [w for w in _aq_words if w in _aq_bip]
-    if _mnemonic_like(_aq_words) or (
+    if _mnemonic_like(_aq_words) or len(_aq_hits) >= 12 or (
             len(_aq_hits) >= 6 and len(_aq_hits) * 2 >= len(_aq_words)):
         for _k in kept:
             _k["text"] = "[redacted]"

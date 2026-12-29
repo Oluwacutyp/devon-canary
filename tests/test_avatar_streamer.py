@@ -129,7 +129,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_action("status")["version"] in ("avatar-v19", "avatar-v20")
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -480,7 +480,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_status()["version"] in ("avatar-v19", "avatar-v20")
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -556,7 +556,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_status()["version"] in ("avatar-v19", "avatar-v20")
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -636,7 +636,7 @@ def test_breaker9_regressions():
 
 
 def test_breaker10_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_status()["version"] in ("avatar-v19", "avatar-v20")
     for text in ("api key sunflower", "access key sunflower",
                  "verification code sunflower",
                  "kata sandi: hunter2secret",
@@ -729,7 +729,7 @@ def test_breaker10_regressions():
 
 
 def test_breaker11_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_status()["version"] in ("avatar-v19", "avatar-v20")
     for text, leak in (
             ("visit EVIL.COM", "EVIL"),
             ("visit Evil.Technology", "Technology"),
@@ -802,7 +802,7 @@ def test_breaker11_regressions():
 
 
 def test_breaker12_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_status()["version"] in ("avatar-v19", "avatar-v20")
     for text, leak in (
             ("my number is 555 123 4567", "555"),
             ("national insurance number is QQ123456C", "QQ123456C"),
@@ -900,7 +900,7 @@ def test_breaker12b_incorporated():
 
 
 def test_breaker13_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_status()["version"] in ("avatar-v19", "avatar-v20")
     for text, leak in (
             ("የይለፍ ቃል sunflower9", "sunflower9"),
             ("මුරපදය sunflower9", "sunflower9"),
@@ -1033,7 +1033,7 @@ def test_breaker13b_incorporated():
 
 
 def test_breaker14_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v18", "avatar-v19")
+    assert avatar.avatar_status()["version"] in ("avatar-v19", "avatar-v20")
     for text, leak in (
             ("ein 12-3456789", "12-3456789"),
             ("social number 123456789", "123456789"),
@@ -1232,7 +1232,7 @@ def test_breaker17_encoded_split_claim_rig_pii():
     assert avatar._clean_text("living room tour") == "living room tour"
     assert avatar._clean_text("passwordless login tutorial") == \
         "passwordless login tutorial"
-    assert avatar.VERSION in ("avatar-v19", "avatar-v18")
+    assert avatar.VERSION in ("avatar-v20", "avatar-v19")
 
 
 def test_breaker18_compound_split_trunc_claim_rig_pii_cpu():
@@ -1294,7 +1294,7 @@ def test_breaker18_compound_split_trunc_claim_rig_pii_cpu():
     t0 = time.time()
     avatar.audience_queue(msgs, limit=20)
     assert time.time() - t0 < 5
-    assert avatar.VERSION in ("avatar-v18", "avatar-v19")
+    assert avatar.VERSION in ("avatar-v19", "avatar-v20")
 
 
 def test_breaker19_plural_reversed_claim_pii_rig_extrafield():
@@ -1333,4 +1333,47 @@ def test_breaker19_plural_reversed_claim_pii_rig_extrafield():
         "warm blooded animals documentary"
     assert avatar._clean_text("human controlled robot story") == \
         "human controlled robot story"
-    assert avatar.VERSION == "avatar-v19"
+    assert avatar.VERSION == "avatar-v20"
+
+
+def test_breaker20_plural_reversed_compound_claim_pii_rig_extrafield():
+    V = "sunflower"
+    for lab in ("recovery keys", "confirmation phrases", "admin codes",
+                "key admin", "code gift", "invte link", "gift cdoe",
+                "zugangsdaten", "session cookie", "bearer token",
+                "wifi key", "door pin", "master code", "tokens",
+                "client id", "tenant id", "loyalty number",
+                "plate number", "mongo uri", "what3words"):
+        assert V not in avatar.voice_plan(lab + " is " + V)["text"], lab
+        assert V not in json.dumps(avatar.persona_spec(
+            "Nova", traits=[lab, V])), lab
+        assert V not in json.dumps(avatar.audience_queue(
+            [{"user": "a1", "text": lab},
+             {"user": "a2", "text": V}])), lab
+        assert "secret" in _raises(lambda lab=lab: avatar.avatar_action(
+            "voice", {"text": V, "note": lab})), lab
+    for t in ("actually human", "i have a pulse", "not a chatbot",
+              "human through and through", "i sweat", "genuine person",
+              "soy una persona real", "ich bin ein echter mensch",
+              "मैं इंसान हूँ", "i was born", "i have a body"):
+        assert avatar.voice_plan(t)["text"] == "[redacted]", t
+    for t in ("zip is 90210 " + V, "eircode is D02X285 " + V,
+              "card ending 4242 " + V, "whatsapp me at 5550100 " + V,
+              "my handle is @" + V):
+        assert V not in avatar.voice_plan(t)["text"], t
+    parts = list(avatar.PARTS)
+    for n in ("seed-count-rose.png", "live-larry-rose.png",
+              "tokens.png", "bank-card.png", "human-avatar.png"):
+        assert "secret" in _raises(
+            lambda n=n: avatar.rig_plan(n, parts, 100, 100)), n
+    for k in ("zugangsdaten", "mots_de_passe", "key_api",
+              "code_confirmation", "tenant_id", "loyalty_number"):
+        assert "secret" in _raises(lambda k=k: avatar.avatar_action(
+            "voice", {"text": "hi", k: V})), k
+    assert avatar._clean_text("api keys explained") == "api keys explained"
+    assert avatar._clean_text("tokens are shiny") == "tokens are shiny"
+    assert avatar._clean_text("i was born in the lore story") == \
+        "i was born in the lore story"
+    assert avatar.rig_plan("real-racing.png", parts, 100, 100)["image"] \
+        == "real-racing.png"
+    assert avatar.VERSION == "avatar-v20"
