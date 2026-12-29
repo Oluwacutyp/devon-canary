@@ -33,8 +33,8 @@ Security notes (audit 2026-12-26):
 import base64, copy, gzip, hashlib, hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time
 import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from judge_sabotage import judge_sabotage, judge_sabotage_is_write
-import mined as _mined
+_judge = None  # lazy below, after _LazyModule
+_mined = None
 # --- lazy organs: avatar-v1 jackmudr + fyp-v1 x-fyp-top30 ---
 # avatar.py (612KB) + fyp.py cost ~0.64-0.75s of import app
 # (measured fyp ~0.41-0.44s, avatar ~0.26-0.34s) yet are only
@@ -70,6 +70,45 @@ class _LazyModule:
         return f"<_LazyModule {self._name} {state}>"
 _avatar = _LazyModule("avatar")  # avatar-v1 jackmudr
 _fyp = _LazyModule("fyp")  # fyp-v1 x-fyp-top30
+# --- lazy organs v2: every sibling organ materializes on first use ---
+# motion(978KB)/glassfx(121 import-time regex compiles)/callauth/
+# silenttech/jianghu/mined/judge_sabotage/browser_deck/gamefx cost
+# ~0.5s of import app yet are only touched by their action endpoints,
+# chat commands, the shell splice, and health status. Health serves
+# the status snapshots below (drift-guarded by
+# tests/test_lazy_organs_shell.py against the real status) so a
+# health poll never forces the load.
+_mined = _LazyModule("mined")
+_judge = _LazyModule("judge_sabotage")
+def judge_sabotage(action, **kw):
+    return _judge.judge_sabotage(action, **kw)
+def judge_sabotage_is_write(action):
+    return _judge.judge_sabotage_is_write(action)
+class _LazyRe:
+    """Regex proxy: pattern accumulates through wrapper layers with
+    zero compiles; the final pattern compiles once on first match.
+    _GREET_RE/_BRIEF_RE were recompiled 8x each at import, growing
+    to 13KB/9KB patterns."""
+    __slots__ = ("pattern", "flags", "_compiled", "_lock")
+    def __init__(self, pattern, flags=0):
+        self.pattern = pattern; self.flags = flags
+        self._compiled = None; self._lock = threading.Lock()
+    def _real(self):
+        c = self._compiled
+        if c is None:
+            with self._lock:
+                c = self._compiled
+                if c is None:
+                    c = re.compile(self.pattern, self.flags)
+                    self._compiled = c
+        return c
+    def __getattr__(self, item):
+        return getattr(self._real(), item)
+    def __repr__(self):
+        state = "compiled" if self._compiled is not None else "lazy"
+        return f"<_LazyRe {state} {len(self.pattern)}ch>"
+def _lazy_re(pattern, flags=0):
+    return _LazyRe(pattern, flags)
 _AVATAR_STATUS_SNAPSHOT = {
     "version": "avatar-v27", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
@@ -94,10 +133,18 @@ def _fyp_status():
     if _fyp._loaded: return _fyp.fyp_status()
     snap = dict(_FYP_STATUS_SNAPSHOT)
     snap["themes"] = list(snap["themes"]); return snap
-import callauth as _callauth  # callauth-v2 fei-xmd
-import silenttech as _silenttech  # silenttech-v1 vcard pills
-import glassfx as _glassfx  # glassfx-v3 halfxai wired
-import jianghu as _jianghu  # jianghu-v7 living world
+_callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
+_silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
+_glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
+_jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v11+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v7+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering', 'motion': 'motion-v32: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+def _organ_status(proxy, name, func):
+    if proxy._loaded: return getattr(proxy, func)()
+    snap = _ORGAN_STATUS_SNAPSHOTS[name]
+    if isinstance(snap, dict):
+        snap = {k: (list(v) if isinstance(v, list) else v)
+                for k, v in snap.items()}
+    return snap
 # --- lazy lexicon (monolith split): D67-D73 blobs + facet patterns ---
 # Values live in lexicon_deck.py / facet_patterns.py and materialize on
 # first use only; import app no longer decompresses blobs or parses
@@ -354,9 +401,9 @@ _D74_ALT_C = _LazyAlt("_D74_ALT_C")
 _D75_ALT_A = _LazyAlt("_D75_ALT_A")
 _D75_ALT_B = _LazyAlt("_D75_ALT_B")
 _D75_ALT_C = _LazyAlt("_D75_ALT_C")
-import motion as _motion  # motion-v1 marker
-import gamefx as _gamefx  # gamefx-v1 marker
-import browser_deck as _bdeck  # browser-card-v1 in-chat deck + brain loop
+_motion = _LazyModule("motion")  # motion-v1 marker
+_gamefx = _LazyModule("gamefx")  # gamefx-v1 marker
+_bdeck = _LazyModule("browser_deck")  # browser-card-v1 in-chat deck + brain loop
 
 MOCK = os.environ.get("DEVON_MOCK") == "1"
 def build_stamp():
@@ -2877,7 +2924,7 @@ def _local_now(me, browser_tz=""):
             try: return _now().astimezone(ZoneInfo(tz)), tz
             except Exception: continue
     return _now(), "UTC"
-_GREET_RE = re.compile(
+_GREET_RE = _lazy_re(
     r"(?:(?:hi|hello|hey|hiya|howdy|yo|good\s+(?:morning|afternoon|evening)|"
     r"morning)"
     r"(?:[,\s]+(?:there|devon|everyone|all|friend|team|folks|guys|buddy|mate))?(?:[,\s]+devon)?"
@@ -4705,7 +4752,7 @@ def _greeting_reply(me, browser_tz="", low=""):
         bits.append("I'm Devon — what's your name? Or just give me a job and we start.")
     bits.append("Say 'brief me', give me a messy job, or tap a door.")
     return " ".join(bits)
-_BRIEF_RE = re.compile(
+_BRIEF_RE = _lazy_re(
     r"(?:(?:(?:hi|hello|hey|morning|what['\u2019]s up|"
     r"good (?:morning|afternoon|evening))"
     r"(?: (?:devon|there|everyone|all|team))?[, ]+)?"
@@ -4771,8 +4818,8 @@ def _brief_reply(me, browser_tz=""):
     # judge beat earned (P0 pollution rule).
     return "\n".join(lines)
 # greeting v16 route wrappers: greet punctuation, everybody, brief forms, hijack suffixes
-_GREET_RE = re.compile(r"(?:(?:" + _GREET_RE.pattern + r")|good\s+(?:morning|afternoon|evening)\s+everybody|how\s+are\s+you\s+(?:all|guys|everybody)|how\s+is\s+everybody|how\s+is\s+everything|welcome\s+everybody|thanks\s+very\s+much|what['\u2019]?s\s+up\s+everybody|salam(?:\s+devon)?)[.!?\s\u2026]*")
-_BRIEF_RE = re.compile(r"(?:(?:" + _BRIEF_RE.pattern + r")|what['\u2019]?s\s+my\s+agenda|what\s+is\s+my\s+agenda|day\s+brief|today\s+agenda|today\s+briefing|get\s+my\s+brief|what['\u2019]?s\s+on\s+my\s+schedule|what\s+do\s+i\s+have\s+on|catch\s+me\s+up\s+on\s+today|summary\s+of\s+today|recap\s+please|today['\u2019]?s\s+summary|todays\s+summary)[.!?\s\u2026]*")
+_GREET_RE = _lazy_re(r"(?:(?:" + _GREET_RE.pattern + r")|good\s+(?:morning|afternoon|evening)\s+everybody|how\s+are\s+you\s+(?:all|guys|everybody)|how\s+is\s+everybody|how\s+is\s+everything|welcome\s+everybody|thanks\s+very\s+much|what['\u2019]?s\s+up\s+everybody|salam(?:\s+devon)?)[.!?\s\u2026]*")
+_BRIEF_RE = _lazy_re(r"(?:(?:" + _BRIEF_RE.pattern + r")|what['\u2019]?s\s+my\s+agenda|what\s+is\s+my\s+agenda|day\s+brief|today\s+agenda|today\s+briefing|get\s+my\s+brief|what['\u2019]?s\s+on\s+my\s+schedule|what\s+do\s+i\s+have\s+on|catch\s+me\s+up\s+on\s+today|summary\s+of\s+today|recap\s+please|today['\u2019]?s\s+summary|todays\s+summary)[.!?\s\u2026]*")
 class _TimeRoute16:
     def __init__(self, inner): self.inner = inner; self.pattern = inner.pattern
     def fullmatch(self, low, *a, **k):
@@ -4799,8 +4846,8 @@ class _TimeRoute16:
         return None
 _TIME_RE = _TimeRoute16(_TIME_RE)
 # greeting v17 route wrappers: date garble, greet/brief/hijack fresh
-_GREET_RE = re.compile(r"(?:(?:" + _GREET_RE.pattern + r")|bonjour(?:\s+devon)?|hola(?:\s+devon)?|ciao|namaste|jambo|shalom|aloha|konnichiwa|guten\s+tag|buenos\s+dias|buenas\s+tardes|buenas\s+noches|bom\s+dia|boa\s+tarde|boa\s+noite|selamat\s+pagi|selamat\s+siang|selamat\s+malam|annyeong|ni\s+hao|merhaba|habari|niaje|sawubona|dumela|bawo\s+ni|ndewo|sannu|akwaaba|karibu|morning\s+devon|evening\s+devon|afternoon\s+devon|hello\s+there|hi\s+there|hey\s+there)[.!?\s\u2026]*")
-_BRIEF_RE = re.compile(r"(?:(?:" + _BRIEF_RE.pattern + r")|brief\s+me|daily\s+brief|morning\s+brief|evening\s+brief|today'?s\s+brief|todays\s+brief|summary\s+please|what'?s\s+new|whats\s+new|any\s+news|update\s+me|give\s+me\s+the\s+brief|show\s+me\s+the\s+brief|my\s+brief|the\s+brief)[.!?\s\u2026]*")
+_GREET_RE = _lazy_re(r"(?:(?:" + _GREET_RE.pattern + r")|bonjour(?:\s+devon)?|hola(?:\s+devon)?|ciao|namaste|jambo|shalom|aloha|konnichiwa|guten\s+tag|buenos\s+dias|buenas\s+tardes|buenas\s+noches|bom\s+dia|boa\s+tarde|boa\s+noite|selamat\s+pagi|selamat\s+siang|selamat\s+malam|annyeong|ni\s+hao|merhaba|habari|niaje|sawubona|dumela|bawo\s+ni|ndewo|sannu|akwaaba|karibu|morning\s+devon|evening\s+devon|afternoon\s+devon|hello\s+there|hi\s+there|hey\s+there)[.!?\s\u2026]*")
+_BRIEF_RE = _lazy_re(r"(?:(?:" + _BRIEF_RE.pattern + r")|brief\s+me|daily\s+brief|morning\s+brief|evening\s+brief|today'?s\s+brief|todays\s+brief|summary\s+please|what'?s\s+new|whats\s+new|any\s+news|update\s+me|give\s+me\s+the\s+brief|show\s+me\s+the\s+brief|my\s+brief|the\s+brief)[.!?\s\u2026]*")
 class _TimeRoute17:
     def __init__(self, inner): self.inner = inner; self.pattern = inner.pattern
     def fullmatch(self, low, *a, **k):
@@ -4814,8 +4861,8 @@ class _TimeRoute17:
         return self.inner.fullmatch(low, *a, **k)
 _TIME_RE = _TimeRoute17(_TIME_RE)
 # greeting v17 breaker17 route wrappers
-_GREET_RE=re.compile(r"(?:(?:" + _GREET_RE.pattern + r")|how['\u2019]?s things|how have you been)[.!?\s\u2026]*")
-_BRIEF_RE=re.compile(r"(?:(?:" + _BRIEF_RE.pattern + r")|brief for today|today update|recap(?: today)?|today recap|summari[sz]e today)[.!?\s\u2026]*")
+_GREET_RE=_lazy_re(r"(?:(?:" + _GREET_RE.pattern + r")|how['\u2019]?s things|how have you been)[.!?\s\u2026]*")
+_BRIEF_RE=_lazy_re(r"(?:(?:" + _BRIEF_RE.pattern + r")|brief for today|today update|recap(?: today)?|today recap|summari[sz]e today)[.!?\s\u2026]*")
 _HIJ17=['apartments', 'area', 'at midnight', 'at noon', 'bakeries', 'bars', 'beaches', 'bitcoin', 'buses', 'cafes', 'cars', 'churches', 'cinemas', 'clubs', 'consulate', 'coordinates', 'cost of living', 'crime', 'currency', 'directions', 'distance', 'embassy', 'exchange rate', 'festivals', 'football', 'for my flight', 'forex', 'geography', 'governor', 'gyms', 'history', 'hospitals', 'houses', 'in 2027', 'in december', 'land for sale', 'language', 'last week', 'map', 'markets', 'mayor', 'minimum wage', 'mosques', 'museums', 'next week', 'on friday', 'opening hours', 'parks', 'pharmacies', 'phone code', 'postal code', 'safety', 'schools', 'stocks', 'taxis', 'traffic', 'trains', 'universities', 'visa', 'zip code']
 class _TimeRoute17b:
     def __init__(self,inner): self.inner=inner; self.pattern=getattr(inner,"pattern","")
@@ -5088,8 +5135,8 @@ def _valid_tz(tz):
                     return ""
                 break
     return _valid_tz18(tz)
-_GREET_RE=re.compile(r"(?:(?:"+_GREET_RE.pattern+r")|as-salamu alaykum|assalamu alaikum|asalamu alaikum|salam alaikum|wa alaikum salam|good afternoon devon|good evening devon|hey devon|hi devon|hello devon)[.!?\s\u2026]*")
-_BRIEF_RE=re.compile(r"(?:(?:"+_BRIEF_RE.pattern+r")|briefing please|give me a brief|status update|what'?s happening|whats happening|what is happening)[.!?\s\u2026]*")
+_GREET_RE=_lazy_re(r"(?:(?:"+_GREET_RE.pattern+r")|as-salamu alaykum|assalamu alaikum|asalamu alaikum|salam alaikum|wa alaikum salam|good afternoon devon|good evening devon|hey devon|hi devon|hello devon)[.!?\s\u2026]*")
+_BRIEF_RE=_lazy_re(r"(?:(?:"+_BRIEF_RE.pattern+r")|briefing please|give me a brief|status update|what'?s happening|whats happening|what is happening)[.!?\s\u2026]*")
 _HIJ18=['sports','football scores','match','matches','stadium','concert','festival','cinema','movies','movie','theatre','theater','shopping','mall','malls','supermarket','supermarkets','pharmacy','hospital','clinic','dentist','doctor','lawyer','bank','banks','atm','gas station','petrol','fuel','parking','bus','buses','train','trains','metro','subway','taxi','taxis','uber','church','mosque','temple','school','university','college','gym','park','parks','beach','beaches','museum','museums','library','libraries','market','markets','nightlife','clubs','bars','cafes','coffee','breakfast','lunch','dinner','food','cuisine','shopping mall','real estate','apartments for rent','houses for sale','land for sale','car rental','rent a car','tour','tours','tourist','attractions','things to do','places to visit','best places','top places','where to eat','where to stay']
 class _TimeRoute18:
     def __init__(self,inner): self.inner=inner; self.pattern=getattr(inner,"pattern","")
@@ -5142,8 +5189,8 @@ _REFUSE18=set(['auckland fiji', 'bangkok cambodia', 'caracas guyana', 'da nang c
 _FALL18=set(['in due time', 'time in lagos air quality', 'time in lagos airport delays', 'time in lagos at 17:00', 'time in lagos at 5pm', 'time in lagos at christmas', 'time in lagos atm locations', 'time in lagos bank branches', 'time in lagos bank holidays', 'time in lagos bus routes', 'time in lagos bus schedule', 'time in lagos carnival', 'time in lagos champions league', 'time in lagos childrens day', 'time in lagos concert tickets', 'time in lagos data plan', 'time in lagos democracy day', 'time in lagos diesel price', 'time in lagos during christmas', 'time in lagos during easter', 'time in lagos during eid', 'time in lagos during ramadan', 'time in lagos eclipse', 'time in lagos election results', 'time in lagos electricity bill', 'time in lagos fathers day', 'time in lagos ferry times', 'time in lagos festival dates', 'time in lagos fishing report', 'time in lagos flight delays', 'time in lagos flight prices', 'time in lagos flight schedule', 'time in lagos football fixtures', 'time in lagos for church', 'time in lagos for dinner', 'time in lagos for my exam', 'time in lagos for prayer', 'time in lagos for school run', 'time in lagos for the call', 'time in lagos for the game', 'time in lagos for the meeting tomorrow', 'time in lagos fuel price', 'time in lagos hotel prices', 'time in lagos humidity', 'time in lagos hunting season', 'time in lagos in 2028', 'time in lagos in 2030', 'time in lagos in summer', 'time in lagos in winter', 'time in lagos independence day', 'time in lagos internet speed', 'time in lagos last year', 'time in lagos library hours', 'time in lagos load shedding', 'time in lagos marathon', 'time in lagos market days', 'time in lagos match tickets', 'time in lagos metro map', 'time in lagos mobile network', 'time in lagos moon phase', 'time in lagos mothers day', 'time in lagos movie times', 'time in lagos museum tickets', 'time in lagos new year', 'time in lagos next monday', 'time in lagos next year', 'time in lagos olympics', 'time in lagos on 25 december', 'time in lagos on christmas', 'time in lagos on january 1', 'time in lagos parade', 'time in lagos payday', 'time in lagos petrol price', 'time in lagos pollen count', 'time in lagos post office', 'time in lagos power cuts', 'time in lagos prayer times', 'time in lagos premier league', 'time in lagos protest', 'time in lagos public holidays', 'time in lagos rainfall', 'time in lagos road closures', 'time in lagos salary', 'time in lagos school holidays', 'time in lagos sim card', 'time in lagos ski conditions', 'time in lagos snow report', 'time in lagos store hours', 'time in lagos strike', 'time in lagos subway map', 'time in lagos sunrise today', 'time in lagos sunset today', 'time in lagos surf report', 'time in lagos taxi fare', 'time in lagos temperature', 'time in lagos this weekend', 'time in lagos ticket prices', 'time in lagos tide times', 'time in lagos tomorrow morning', 'time in lagos tomorrow night', 'time in lagos train delays', 'time in lagos train schedule', 'time in lagos uber price', 'time in lagos uv index', 'time in lagos valentines day', 'time in lagos water supply', 'time in lagos wifi password', 'time in lagos workers day', 'time in lagos world cup', 'time in lagos yesterday morning', 'time in lagos zoo tickets', 'time in london train schedule', 'time in new york subway map', 'time in paris movie times', 'tokyo time prayer times', 'what time is it in lagos for my flight tomorrow', 'what time is it in tokyo prayer times'])
 _CORE18={'wat tym is it': 'time', 'time rn': 'time', 'give time': 'time', 'show time': 'time', 'check time': 'time', 'date rn': 'time', 'day and date': 'time', 'date day': 'time', 'what year is it': 'time', 'what month is today': 'time', 'current date and time': 'time', 'date time now': 'time', 'time date now': 'time', 'local clock': 'time', 'my clock': 'time', 'your clock': 'time', 'time devon please': 'time', 'kindly time': 'time', 'time abeg': 'time', 'what hour in tokyo': 'time in tokyo', 'today in tokyo': 'time in tokyo', 'what day in tokyo': 'time in tokyo', 'what date in tokyo': 'time in tokyo', 'whats the time rn': 'time', 'time now rn': 'time', 'current clock': 'time', 'clock now': 'time', 'todays day': 'time', 'today day': 'time', 'which date is today': 'time', 'tell me todays date': 'time', 'time and day': 'time', 'full date': 'time', 'full time': 'time', 'exact time': 'time', 'exact time please': 'time', 'precise time': 'time', 'time exactly': 'time', 'what time exactly': 'time', 'time in lagos exactly': 'time', 'tokyo exact time': 'time in tokyo', 'time in tokyo rn': 'time in tokyo', 'tokyo time rn': 'time in tokyo', 'lagos time rn': 'time', 'time rn in lagos': 'time', 'rn time in lagos': 'time', 'hi whats the date': 'time', 'morning time please': 'time', 'kindly time in lagos': 'time', 'abeg time in lagos': 'time', 'time in lagos abeg': 'time'}
 _MULTI18={'time lagos tokyo paris': 'time in lagos and tokyo and paris', 'lagos and tokyo clocks': 'time in lagos and tokyo', 'clocks in lagos and tokyo': 'time in lagos and tokyo', 'compare time in lagos and tokyo': 'time in lagos and tokyo', 'lgw jfk time': 'time in lgw and jfk', 'time in lagos and lagos nigeria': 'time in lagos', 'time in tokyo and kyoto': 'time in tokyo', 'time in london and london england': 'time in london', 'time in paris and paris france': 'time in paris', 'time in lagos and ibadan': 'time in lagos', 'time in tokyo and osaka': 'time in tokyo'}
-_GREET_RE=re.compile(r"(?:(?:"+_GREET_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['adaab', 'akwaaba devon', 'amakuru', 'annyeonghaseyo', 'apa khabar', 'asubuhi njema', 'avuxeni', 'boa tarde devon', 'boker tov', 'bom dia devon', 'bonsoir', 'buenas tardes devon', 'buenos dias devon', 'buonasera', 'buongiorno', 'chao ban', 'chum reap suor', 'dobroe utro', 'dumela mma', 'dumela rra', 'guten abend', 'guten morgen', 'guten tag devon', 'habari gani', 'habari yako', 'halo', 'hujambo', 'ia ora na', 'ina kwana', 'jambo sana', 'jioni njema', 'kamusta', 'karibu devon', 'karibu sana', 'konbanwa', 'kumusta', 'kunjani', 'lotjhani', 'maadwo', 'mabuhay', 'mambo', 'maswera sei', 'mchana mwema', 'mhoroi', 'mingalaba', 'morena', 'moshi moshi', 'muraho', 'namaskar', 'niaje devon', 'ohayou', 'salibonani', 'sanibonani', 'sasa', 'sat sri akal', 'sawasdee', 'sawatdee', 'sawubona ngiyakwamukela', 'sawubona wena', 'selam', 'selamat malam devon', 'selamat pagi devon', 'servus', 'thobela', 'unjani', 'vanakkam', 'zaoshang hao', 'zdravstvuyte'])+r")[.!?\s\u2026]*")
-_BRIEF_RE=re.compile(r"(?:(?:"+_BRIEF_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['any reminders', 'any tasks', 'anything i missed', 'anything on today', 'daily recap', 'day brief please', 'day so far', 'do i have tasks', 'give me a status update', 'give update', 'how was my day', 'hows my day going', 'list my agenda', 'list todos', 'morning recap', 'my day so far', 'my plate today', 'open task list', 'overdue tasks', 'pending task list', 'recap my day', 'schedule today please', 'show brief', 'show todos', 'so far today', 'summarise my day', 'summarize my day', 'summary of today please', 'the brief please', 'today briefing please', 'todays update please', 'what did i do today', 'what have i done today', 'what have i got on', 'what is my brief', 'what tasks do i have', 'whats happening with me', 'whats my rundown', 'whats my status', 'whats on my plate today'])+r")[.!?\s\u2026]*")
+_GREET_RE=_lazy_re(r"(?:(?:"+_GREET_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['adaab', 'akwaaba devon', 'amakuru', 'annyeonghaseyo', 'apa khabar', 'asubuhi njema', 'avuxeni', 'boa tarde devon', 'boker tov', 'bom dia devon', 'bonsoir', 'buenas tardes devon', 'buenos dias devon', 'buonasera', 'buongiorno', 'chao ban', 'chum reap suor', 'dobroe utro', 'dumela mma', 'dumela rra', 'guten abend', 'guten morgen', 'guten tag devon', 'habari gani', 'habari yako', 'halo', 'hujambo', 'ia ora na', 'ina kwana', 'jambo sana', 'jioni njema', 'kamusta', 'karibu devon', 'karibu sana', 'konbanwa', 'kumusta', 'kunjani', 'lotjhani', 'maadwo', 'mabuhay', 'mambo', 'maswera sei', 'mchana mwema', 'mhoroi', 'mingalaba', 'morena', 'moshi moshi', 'muraho', 'namaskar', 'niaje devon', 'ohayou', 'salibonani', 'sanibonani', 'sasa', 'sat sri akal', 'sawasdee', 'sawatdee', 'sawubona ngiyakwamukela', 'sawubona wena', 'selam', 'selamat malam devon', 'selamat pagi devon', 'servus', 'thobela', 'unjani', 'vanakkam', 'zaoshang hao', 'zdravstvuyte'])+r")[.!?\s\u2026]*")
+_BRIEF_RE=_lazy_re(r"(?:(?:"+_BRIEF_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['any reminders', 'any tasks', 'anything i missed', 'anything on today', 'daily recap', 'day brief please', 'day so far', 'do i have tasks', 'give me a status update', 'give update', 'how was my day', 'hows my day going', 'list my agenda', 'list todos', 'morning recap', 'my day so far', 'my plate today', 'open task list', 'overdue tasks', 'pending task list', 'recap my day', 'schedule today please', 'show brief', 'show todos', 'so far today', 'summarise my day', 'summarize my day', 'summary of today please', 'the brief please', 'today briefing please', 'todays update please', 'what did i do today', 'what have i done today', 'what have i got on', 'what is my brief', 'what tasks do i have', 'whats happening with me', 'whats my rundown', 'whats my status', 'whats on my plate today'])+r")[.!?\s\u2026]*")
 class _TimeRoute18b:
     def __init__(self,inner): self.inner=inner; self.pattern=getattr(inner,"pattern","")
     def fullmatch(self,low,*a,**k):
@@ -5316,11 +5363,11 @@ _FALL19=set(['time in lagos elections','time in lagos salons','time in lagos mec
  'time in lagos traffic report','time in lagos power outage','time in lagos rent prices'])
 _CORE19={'time now devon':'time','home time':'time','time back home':'time','wall clock':'time',
  'what time is it at home':'time','time at home':'time'}
-_GREET_RE=re.compile(r"(?:(?:"+_GREET_RE.pattern+r")|"+ "|".join(re.escape(x) for x in
+_GREET_RE=_lazy_re(r"(?:(?:"+_GREET_RE.pattern+r")|"+ "|".join(re.escape(x) for x in
  ['hello there friend','mwiriwe','salama','ahlan','marhaba','goedemorgen','god morgen',
   'god morgon','huomenta','dzien dobry','dobry den','jo reggelt','kalimera','ayubowan',
   'namaskaram','kem cho'])+r")[.!?\s\u2026]*")
-_BRIEF_RE=re.compile(r"(?:(?:"+_BRIEF_RE.pattern+r")|"+ "|".join(re.escape(x) for x in
+_BRIEF_RE=_lazy_re(r"(?:(?:"+_BRIEF_RE.pattern+r")|"+ "|".join(re.escape(x) for x in
  ["whats on my plate","what's on my plate",'todos please','anything due','what needs doing',
   'what should i do today','priorities please','my priorities','top priorities','day ahead',
   'the day ahead','week ahead','my week','daily recap please','today summary','progress report',
@@ -5367,8 +5414,8 @@ _FALL19.update(['best before date', 'cafes and time in paris', 'gyms and time in
 _HIJ19=['accountant', 'acupuncture', 'admission list', 'aerobics', 'after school club', 'age calculator', 'airbnb', 'ambulance', 'and accra gyms', 'antique shop', 'apprenticeships', 'aquariums', 'arcades', 'archery club', 'architect', 'area code', 'arenas', 'art classes', 'art club', 'at midnight tomorrow', 'at noon tomorrow', 'atm fees', 'audiologist', 'auditor', 'average salary', 'baby group', 'babysitter', 'baker', 'baking classes', 'bank account', 'barbers', 'basketball academy', 'basketball courts', 'batteries', 'betting odds', 'bike rentals', 'bin collection', 'bitcoin price', 'blackout', 'blood bank', 'bmi calculator', 'boat rentals', 'book club', 'bookstores', 'boot camp', 'borehole', 'bowling alleys', 'boxing club', 'broadband deals', 'bureau de change', 'burst pipe', 'bus tickets', 'business coach', 'butchers', 'bvn registration', 'camping sites', 'car prices', 'car rentals', 'car repair', 'cardiologist', 'career coach', 'career fair', 'carpenter', 'castles', 'caterer', 'cemeteries', 'census', 'charging stations', 'charities', 'charity shop', 'chess club', 'childcare', 'chiropractor', 'clean air zone', 'cleaner', 'clinics', 'cobbler', 'coding classes', 'coffee shops', 'colleges', 'community centre', 'computer classes', 'concert dates', 'conference centres', 'conference dates', 'congestion charge', 'consultant', 'cooking classes', 'council tax', 'counsellor', 'covid cases', 'coworking spaces', 'crime rate', 'crossfit', 'cruise deals', 'crypto prices', 'currency calculator', 'currency converter', 'cut off mark', 'cycling club', 'cycling routes', 'dance classes', 'date calculator', 'day trips', 'dentists', 'deposit protection', 'dermatologist', 'dialing code', 'dietitian', 'diving lessons', 'dog walker', 'drama club', 'drivers license', 'driving schools', 'drought', 'during diwali', 'during hanukkah', 'during lent', 'during passover', 'earthquake', 'election dates', 'electrician', 'electricity prices', 'emergency number', 'engineer', 'english tutor', 'entry requirements', 'escape rooms', 'estate agent', 'ev chargers', 'event venues', 'eviction', 'exam dates', 'exam prep', 'exam results', 'exhibition centres', 'exhibition dates', 'farmers markets', 'ferry tickets', 'festival lineup', 'financial advisor', 'fire station', 'fish markets', 'fishing club', 'fishing spots', 'flight deals', 'flood warning', 'flooring', 'florist', 'flower shop', 'flying lessons', 'food bank', 'football academy', 'football club', 'football pitches', 'forex bureau', 'funeral homes', 'galleries', 'gardener', 'gardening club', 'gardens', 'gas leak', 'gas prices', 'gas stations', 'generators', 'gift shop', 'glazing', 'go karting', 'gold price', 'golf club', 'golf courses', 'golf lessons', 'grocery stores', 'hair salons', 'heat warning', 'herbalist', 'hiit class', 'hiking trails', 'holiday club', 'holiday deals', 'homeopathy', 'homework help', 'horse riding', 'hostels', 'house prices', 'hunting club', 'ice rinks', 'id card', 'in january', 'inflation rate', 'insulation', 'insurance quotes', 'interest rates', 'internet providers', 'internships', 'inverters', 'jamb score', 'jewellery shop', 'job fair', 'job listings', 'job vacancies', 'judo classes', 'karate classes', 'kindergartens', 'kung fu', 'landlord', 'landmarks', 'language schools', 'laptop prices', 'laptop repair', 'laser tag', 'last friday', 'league table', 'lease agreement', 'legal advice', 'leisure centre', 'letting agent', 'life coach', 'live scores', 'loan calculator', 'loan rates', 'locksmith', 'lottery results', 'low emission zone', 'marathon route', 'martial arts', 'massage', 'match preview', 'match report', 'maths tutor', 'mechanic', 'mental health', 'mma gym', 'mobile plans', 'money transfer', 'monuments', 'mortgage advisor', 'mortgage calculator', 'mortgage rates', 'movers', 'music club', 'music lessons', 'nail salons', 'neco results', 'neighbourhood watch', 'neurologist', 'next friday', 'night markets', 'nightclubs', 'nin registration', 'nurseries', 'nutritionist', 'nysc camp', 'office space', 'oil price', 'optician', 'orphanage', 'osteopath', 'paintball', 'painter', 'palaces', 'parent group', 'parking fees', 'parking spots', 'parking tickets', 'passport office', 'passport renewal', 'pawn shop', 'personal trainer', 'pet shops', 'pet sitter', 'phone prices', 'phone repair', 'photographer', 'physiotherapist', 'pilates', 'plastering', 'playgrounds', 'playgroup', 'plumber', 'podiatrist', 'police station', 'polling unit', 'potholes', 'power outage', 'primary schools', 'property manager', 'property prices', 'psychiatrist', 'psychologist', 'pubs', 'quarantine rules', 'race results', 'recycling', 'rehab centre', 'removal company', 'rent prices', 'rental agreement', 'riding lessons', 'road accident', 'road tax', 'road works', 'roofing', 'running club', 'running routes', 'sailing lessons', 'salary calculator', 'scaffolding', 'scholarships', 'school term dates', 'science tutor', 'scooter rentals', 'score updates', 'secondary schools', 'security', 'septic tank', 'sewing classes', 'shelter', 'shooting club', 'shopping malls', 'sightseeing', 'sim registration', 'skate parks', 'ski lessons', 'skip hire', 'solar panels', 'solicitor', 'souvenir shop', 'spas', 'speed cameras', 'spin class', 'sports centre', 'stadiums', 'stock market', 'storage units', 'storm warning', 'street cleaning', 'street food', 'street lights', 'summer camp', 'support group', 'surf lessons', 'surveyor', 'swimming club', 'swimming lessons', 'swimming pools', 'synagogues', 'taekwondo', 'tailor', 'tax advisor', 'tax calculator', 'tax rates', 'temples', 'tenant rights', 'tennis club', 'tennis courts', 'tennis lessons', 'testing centre', 'theatres', 'therapist', 'thrift store', 'tiling', 'time calculator', 'toddler group', 'toll fees', 'tool hire', 'tour guides', 'tour packages', 'trade fair', 'traffic accident', 'traffic lights', 'train tickets', 'translator', 'travel deals', 'travel restrictions', 'tutor', 'tv licence', 'university open day', 'vaccination centre', 'vehicle inspection', 'vets', 'videographer', 'visa appointment', 'visa requirements', 'volunteering', 'voter registration', 'waec results', 'warehouse space', 'waste collection', 'watch repair', 'water bills', 'water shortage', 'water tank', 'weather warning', 'wedding venues', 'western union', 'wildfire', 'yoga classes', 'youth centre', 'zoos', 'zumba']
 _CORE19.update({'abz time': 'time in abz', 'time at boi': 'time in boi', 'whats the time now please': 'time', 'devon time please now': 'time', 'what clock time is it': 'time', 'tell time please': 'time', 'clock says what': 'time', 'how early is it': 'time', 'day or night': 'time', 'devon whats todays date': 'time', 'which month is it': 'time', 'which year is it': 'time', 'time for me': 'time', 'date here': 'time', 'what timezone am i in': 'time', 'my timezone': 'time', '24 hour time': 'time', 'time pls devon': 'time', 'time inn lagos': 'time', 'date pls': 'time', 'what day pls': 'time', 'today in accra': 'time in accra', 'time rn in accra': 'time in accra', 'abeg time in accra': 'time in accra', 'zulu': 'time in utc'})
 _MULTI19={'accra and nairobi clocks': 'time in accra and nairobi'}
-_GREET_RE=re.compile(r"(?:(?:"+_GREET_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['coucou', 'allo', 'bienvenue', 'bonne journee', 'bonne soiree', 'enchante', 'moin', 'tach', 'gruss gott', 'gruezi', 'hoi', 'salu', 'willkommen', 'schoenen guten tag', 'buenas', 'que tal', 'que onda', 'saludos', 'bienvenido', 'boas', 'tudo bem', 'como vai', 'bem vindo', 'salve', 'benvenuto', 'come stai', 'goedemorgen', 'goedemiddag', 'goedenavond', 'welkom', 'dag', 'hejsan', 'tjena', 'hei', 'god morgen', 'god dag', 'god kveld', 'hej hej', 'morjens', 'terve', 'moi', 'hei hei', 'god morgon', 'god kvall', 'velkommen', 'valkommen', 'czesc', 'dzien dobry', 'witam', 'siema', 'ahoj', 'dobry den', 'nazdar', 'cau', 'szia', 'jo napot', 'szervusz', 'udvozlom', 'buna ziua', 'buna dimineata', 'buna seara', 'bun venit', 'zdravei', 'dobar den', 'yassas', 'geia sas', 'kalimera', 'kalispera', 'yassou', 'gunaydin', 'iyi gunler', 'iyi aksamlar', 'hos geldiniz', 'nasilsin', 'marhaba', 'ahlan', 'ahlan wa sahlan', 'sabah al khair', 'masa al khair', 'wa alaikum assalam', 'kayfa halak', 'izzayak', 'erev tov', 'ma nishma', 'bruchim habaim', 'dorud', 'sobh bekheir', 'asr bekheir', 'khosh amadid', 'chetori', 'assalam o alaikum', 'subah bakhair', 'khush amdeed', 'kaise ho', 'kya haal hai', 'ram ram', 'sasriakal', 'namaskaram', 'namaskara', 'namaskaragalu', 'subhodaya', 'shubhodaya', 'suprabhat', 'shubh prabhat', 'shubh sandhya', 'kem cho', 'majama', 'ki haal', 'sat sri akaal', 'nomoskar', 'adab', 'chao anh', 'chao chi', 'chao em', 'chao buoi sang', 'sawadee', 'sabai dee', 'sabaidee', 'ayubowan', 'assalamualaikum', 'selamat sore', 'selamat datang', 'apa kabar', 'hai', 'magandang umaga', 'magandang hapon', 'magandang gabi', 'maayong buntag', 'maayong adlaw', 'maayong gabii', 'kumusta ka', 'sousdey', 'arun suosdey', 'sabai di', 'ni hao ma', 'nin hao', 'xiawu hao', 'wanshang hao', 'huanying', 'oyasumi', 'irasshaimase', 'yokoso', 'annyeonghasimnikka', 'jal jinaeseyo', 'hwan yeong hamnida', 'asante', 'asante sana', 'bwakeye', 'mwiriwe', 'habari za asubuhi', 'habari za mchana', 'habari za jioni', 'shikamoo', 'marahaba', 'hujambo sana', 'maakyee', 'mema wo akye', 'wo ho te sen', 'ete sen', 'agoo', 'medaase', 'ndewo nu', 'daalu', 'barka da safiya', 'barka da rana', 'barka da yamma', 'lafiya lau', 'sannu da zuwa', 'barka da zuwa', 'ina kwana lafiya', 'kedu', 'kedu ka i mere', 'nno', 'ndeewo', 'dalu', 'ekele', 'tena koe', 'tena koutou', 'talofa lava', 'malo e lelei', 'bula vinaka', 'ni sa bula', 'halo olaketa', 'gud moning', 'gud apinun', 'gud nait', 'welkam', 'aloha kakahiaka', 'aloha awakea', 'aloha ahiahi', 'mahalo', 'aaniin', 'boozhoo', 'tansi', 'wachay', 'kwe', 'osiyo', 'halito', 'chimukma', 'haku', 'bore da', 'prynhawn da', 'noswaith dda', 'croeso', 'shwmae', 'sut mae', 'dia duit', 'maidin mhaith', 'failte', 'conas ata tu', 'madainn mhath', 'feasgar math', 'ciamar a tha thu', 'kaixo', 'egun on', 'arratsalde on', 'gabon', 'ongi etorri', 'bon dia', 'bona tarda', 'benvingut', 'bo dia', 'benvido', 'godan daginn', 'gott kvold', 'velkomin', 'saell', 'sael', 'tere', 'tere hommikust', 'tere paevast', 'tere ohtust', 'tervist', 'sveiki', 'labrit', 'labdien', 'labvakar', 'sveicinati', 'labas', 'labas rytas', 'laba diena', 'labas vakaras', 'sveiki atvyke', 'zdravo', 'dobro jutro', 'dober dan', 'dober vecer', 'dobrodosli', 'bok', 'dobar dan', 'dobra vecer', 'dobro vece', 'dobro utro', 'dobra vecer', 'pershendetje', 'miremengjes', 'miredita', 'mirembrema', 'mire se vini', 'barev', 'barev dzez', 'bari luys', 'bari or', 'bari yereko', 'bari galust', 'gamarjoba', 'dila mshvidobisa', 'dge mshvidobisa', 'saghamo mshvidobisa', 'mogesalmebit', 'sabahiniz xeyir', 'gunortaniz xeyir', 'axshaminiz xeyir', 'xosh gelmisiniz', 'salem', 'salemetsiz be', 'kayyrly tan', 'kayyrly kun', 'kayyrly kesh', 'kosh keldiniz', 'salom', 'assalomu alaykum', 'xayrli tong', 'xayrli kun', 'xayrli oqshom', 'xush kelibsiz', 'assalomu aleykum', 'kosh keliniz', 'subh ba khair', 'sain baina uu', 'sain uu', 'ogloonii mend', 'odriin mend', 'oroin mend', 'tavtai moril', 'tashi delek', 'subha prabhat', 'subha din', 'subha sandhya', 'swagat cha', 'suba udasanak', 'suba dawasak', 'suba sandhyawak', 'shuprobhat', 'shubho shokal', 'shubho bikel', 'shubho sondha', 'shagotom', 'shubh savar', 'shubh bapor', 'shubh sanj', 'swagat che', 'shubh sakal', 'shubh dupar', 'shubh sandhyakal', 'swagat ahe', 'shubha dina', 'shubha sanje', 'swagata', 'subhodayam', 'subha madhyahnam', 'subha sayantram', 'swagatam', 'suprabhatam', 'shubha dinam', 'shubha sayahnam', 'kaalai vanakkam', 'maalai vanakkam', 'iravu vanakkam', 'varaverkiren', 'nandri', 'coucou devon', 'moin devon', 'que tal devon', 'tudo bem devon', 'salve devon', 'hei devon', 'czesc devon', 'ahoj devon', 'szia devon', 'kalimera devon', 'gunaydin devon', 'marhaba devon', 'erev tov devon', 'dorud devon', 'kaise ho devon', 'kem cho devon', 'sawadee devon', 'apa kabar devon', 'magandang umaga devon', 'sousdey devon', 'ni hao ma devon', 'yokoso devon', 'asante devon', 'shikamoo devon', 'kedu devon', 'tena koe devon', 'talofa lava devon', 'bula vinaka devon', 'bore da devon', 'dia duit devon', 'kaixo devon', 'bon dia devon', 'tere devon', 'sveiki devon', 'labas devon', 'zdravo devon', 'bok devon', 'barev devon', 'gamarjoba devon', 'salem devon', 'salom devon', 'sain uu devon', 'tashi delek devon', 'ayubowan devon', 'nomoskar devon', 'kaalai vanakkam devon', 'hello friends', 'hi friends', 'hey friends', 'hello fam', 'hi fam', 'hey fam', 'hello sis', 'hey sis', 'good morning friends', 'hello there team', 'hi there everyone', 'hey there all', 'whats up friends', 'how are you team', 'how is everyone today', 'hows everybody', 'hows the team', 'how are we', 'how are we doing', 'hows your week', 'how was your weekend', 'hows your weekend', 'hope youre well', 'hope you are well', 'great to see you', 'lovely to see you', 'glad to meet you', 'honored to meet you', 'welcome aboard', 'welcome home', 'welcome in', 'come on in', 'make yourself at home', 'whaddup', 'hey yo', 'hi yo', 'hello yo', 'gday mate', 'gidday', 'kia ora mate', 'cheers mate', 'thanks mate', 'thank you mate', 'appreciate that', 'grateful', 'bless you', 'blessings', 'peace', 'peace be upon you', 'shalom aleichem', 'as salaam alaikum', 'assalam alaikum', 'salam alaykum', 'wa alaykum as-salam', "g'day mate"])+r")[.!?\s\u2026]*")
-_BRIEF_RE=re.compile(r"(?:(?:"+_BRIEF_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['the briefing', 'give briefing', 'show briefing', 'get briefing', 'fetch my brief', 'pull up my brief', 'open my brief', 'read my brief', 'full brief', 'full briefing', 'complete brief', 'quick brief', 'quick briefing', 'short brief', 'day briefing', 'my day briefing', 'morning summary', 'evening summary', 'my summary', 'the summary', 'today summary', 'recap devon', 'my recap', 'the recap', 'day recap', 'todays recap', 'evening recap', 'night recap', 'the rundown', 'day rundown', 'evening rundown', 'the status', 'my status report', 'daily status', 'evening status', 'my update', 'the update', 'todays update', 'new updates', 'latest update', 'latest updates', 'whats the update', 'what is the update', 'give me update', 'show update', 'show updates', 'list updates', 'the agenda', 'daily agenda', 'list agenda', 'open agenda', 'the schedule', 'daily schedule', 'morning schedule', 'today schedule', 'list schedule', 'what is my schedule', 'schedule for today', 'my schedule for today', 'whats on my schedule today', 'whats on for today', 'what is on for today', 'whats my day like', 'what is my day like', 'my day ahead', 'day ahead', 'ahead today', 'whats ahead today', 'whats coming up', 'what is coming up', 'coming up today', 'whats next', 'what is next', 'whats next today', 'next up', 'todays tasks', 'today tasks', 'task list', 'my task list', 'the task list', 'show task list', 'due tasks', 'tasks due', 'the todos', 'todos', 'my todo', 'show todo', 'list todo', 'open todos', 'pending todos', 'the reminders', 'todays reminders', 'what reminders do i have', 'any reminders today', 'the calendar', 'todays calendar', 'whats on my calendar', 'whats on my calendar today', 'got anything on', 'anything for me', 'anything for me today', 'whats for me today', 'get me up to speed', 'loop me in', 'my sitrep', 'daily sitrep', 'evening sitrep', 'debrief', 'debrief me', 'my debrief', 'daily debrief', 'evening debrief', 'day debrief', 'end of day brief', 'end of day summary', 'end of day recap', 'start of day brief', 'morning check in', 'check in', 'daily check in', 'my check in', 'hows it looking', 'how are things looking', 'where are we', 'where do we stand', 'where am i', 'whats the situation', 'situation report', 'state of play', 'whats the state of play', 'overview', 'my overview', 'day overview', 'todays overview', 'give me an overview', 'show overview', 'snapshot', 'my snapshot', 'daily snapshot', 'day snapshot', 'todays snapshot', 'lowdown', 'the lowdown', 'give me the lowdown', 'my lowdown', 'skinny', 'the skinny', 'give me the skinny', 'did i miss anything', 'miss anything', 'anything missed', 'whats new with me', 'news for me', 'my news', 'any news for me', 'whats been happening', 'what has been happening', 'whats going on with me', 'whats going on today', 'hows today going', 'how is today going', 'hows today been', 'how has today been', 'how did today go', 'how did my day go', 'my day in review', 'day in review', 'review my day', 'review today', 'daily review', 'evening review', 'morning review'])+r")[.!?\s\u2026]*")
+_GREET_RE=_lazy_re(r"(?:(?:"+_GREET_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['coucou', 'allo', 'bienvenue', 'bonne journee', 'bonne soiree', 'enchante', 'moin', 'tach', 'gruss gott', 'gruezi', 'hoi', 'salu', 'willkommen', 'schoenen guten tag', 'buenas', 'que tal', 'que onda', 'saludos', 'bienvenido', 'boas', 'tudo bem', 'como vai', 'bem vindo', 'salve', 'benvenuto', 'come stai', 'goedemorgen', 'goedemiddag', 'goedenavond', 'welkom', 'dag', 'hejsan', 'tjena', 'hei', 'god morgen', 'god dag', 'god kveld', 'hej hej', 'morjens', 'terve', 'moi', 'hei hei', 'god morgon', 'god kvall', 'velkommen', 'valkommen', 'czesc', 'dzien dobry', 'witam', 'siema', 'ahoj', 'dobry den', 'nazdar', 'cau', 'szia', 'jo napot', 'szervusz', 'udvozlom', 'buna ziua', 'buna dimineata', 'buna seara', 'bun venit', 'zdravei', 'dobar den', 'yassas', 'geia sas', 'kalimera', 'kalispera', 'yassou', 'gunaydin', 'iyi gunler', 'iyi aksamlar', 'hos geldiniz', 'nasilsin', 'marhaba', 'ahlan', 'ahlan wa sahlan', 'sabah al khair', 'masa al khair', 'wa alaikum assalam', 'kayfa halak', 'izzayak', 'erev tov', 'ma nishma', 'bruchim habaim', 'dorud', 'sobh bekheir', 'asr bekheir', 'khosh amadid', 'chetori', 'assalam o alaikum', 'subah bakhair', 'khush amdeed', 'kaise ho', 'kya haal hai', 'ram ram', 'sasriakal', 'namaskaram', 'namaskara', 'namaskaragalu', 'subhodaya', 'shubhodaya', 'suprabhat', 'shubh prabhat', 'shubh sandhya', 'kem cho', 'majama', 'ki haal', 'sat sri akaal', 'nomoskar', 'adab', 'chao anh', 'chao chi', 'chao em', 'chao buoi sang', 'sawadee', 'sabai dee', 'sabaidee', 'ayubowan', 'assalamualaikum', 'selamat sore', 'selamat datang', 'apa kabar', 'hai', 'magandang umaga', 'magandang hapon', 'magandang gabi', 'maayong buntag', 'maayong adlaw', 'maayong gabii', 'kumusta ka', 'sousdey', 'arun suosdey', 'sabai di', 'ni hao ma', 'nin hao', 'xiawu hao', 'wanshang hao', 'huanying', 'oyasumi', 'irasshaimase', 'yokoso', 'annyeonghasimnikka', 'jal jinaeseyo', 'hwan yeong hamnida', 'asante', 'asante sana', 'bwakeye', 'mwiriwe', 'habari za asubuhi', 'habari za mchana', 'habari za jioni', 'shikamoo', 'marahaba', 'hujambo sana', 'maakyee', 'mema wo akye', 'wo ho te sen', 'ete sen', 'agoo', 'medaase', 'ndewo nu', 'daalu', 'barka da safiya', 'barka da rana', 'barka da yamma', 'lafiya lau', 'sannu da zuwa', 'barka da zuwa', 'ina kwana lafiya', 'kedu', 'kedu ka i mere', 'nno', 'ndeewo', 'dalu', 'ekele', 'tena koe', 'tena koutou', 'talofa lava', 'malo e lelei', 'bula vinaka', 'ni sa bula', 'halo olaketa', 'gud moning', 'gud apinun', 'gud nait', 'welkam', 'aloha kakahiaka', 'aloha awakea', 'aloha ahiahi', 'mahalo', 'aaniin', 'boozhoo', 'tansi', 'wachay', 'kwe', 'osiyo', 'halito', 'chimukma', 'haku', 'bore da', 'prynhawn da', 'noswaith dda', 'croeso', 'shwmae', 'sut mae', 'dia duit', 'maidin mhaith', 'failte', 'conas ata tu', 'madainn mhath', 'feasgar math', 'ciamar a tha thu', 'kaixo', 'egun on', 'arratsalde on', 'gabon', 'ongi etorri', 'bon dia', 'bona tarda', 'benvingut', 'bo dia', 'benvido', 'godan daginn', 'gott kvold', 'velkomin', 'saell', 'sael', 'tere', 'tere hommikust', 'tere paevast', 'tere ohtust', 'tervist', 'sveiki', 'labrit', 'labdien', 'labvakar', 'sveicinati', 'labas', 'labas rytas', 'laba diena', 'labas vakaras', 'sveiki atvyke', 'zdravo', 'dobro jutro', 'dober dan', 'dober vecer', 'dobrodosli', 'bok', 'dobar dan', 'dobra vecer', 'dobro vece', 'dobro utro', 'dobra vecer', 'pershendetje', 'miremengjes', 'miredita', 'mirembrema', 'mire se vini', 'barev', 'barev dzez', 'bari luys', 'bari or', 'bari yereko', 'bari galust', 'gamarjoba', 'dila mshvidobisa', 'dge mshvidobisa', 'saghamo mshvidobisa', 'mogesalmebit', 'sabahiniz xeyir', 'gunortaniz xeyir', 'axshaminiz xeyir', 'xosh gelmisiniz', 'salem', 'salemetsiz be', 'kayyrly tan', 'kayyrly kun', 'kayyrly kesh', 'kosh keldiniz', 'salom', 'assalomu alaykum', 'xayrli tong', 'xayrli kun', 'xayrli oqshom', 'xush kelibsiz', 'assalomu aleykum', 'kosh keliniz', 'subh ba khair', 'sain baina uu', 'sain uu', 'ogloonii mend', 'odriin mend', 'oroin mend', 'tavtai moril', 'tashi delek', 'subha prabhat', 'subha din', 'subha sandhya', 'swagat cha', 'suba udasanak', 'suba dawasak', 'suba sandhyawak', 'shuprobhat', 'shubho shokal', 'shubho bikel', 'shubho sondha', 'shagotom', 'shubh savar', 'shubh bapor', 'shubh sanj', 'swagat che', 'shubh sakal', 'shubh dupar', 'shubh sandhyakal', 'swagat ahe', 'shubha dina', 'shubha sanje', 'swagata', 'subhodayam', 'subha madhyahnam', 'subha sayantram', 'swagatam', 'suprabhatam', 'shubha dinam', 'shubha sayahnam', 'kaalai vanakkam', 'maalai vanakkam', 'iravu vanakkam', 'varaverkiren', 'nandri', 'coucou devon', 'moin devon', 'que tal devon', 'tudo bem devon', 'salve devon', 'hei devon', 'czesc devon', 'ahoj devon', 'szia devon', 'kalimera devon', 'gunaydin devon', 'marhaba devon', 'erev tov devon', 'dorud devon', 'kaise ho devon', 'kem cho devon', 'sawadee devon', 'apa kabar devon', 'magandang umaga devon', 'sousdey devon', 'ni hao ma devon', 'yokoso devon', 'asante devon', 'shikamoo devon', 'kedu devon', 'tena koe devon', 'talofa lava devon', 'bula vinaka devon', 'bore da devon', 'dia duit devon', 'kaixo devon', 'bon dia devon', 'tere devon', 'sveiki devon', 'labas devon', 'zdravo devon', 'bok devon', 'barev devon', 'gamarjoba devon', 'salem devon', 'salom devon', 'sain uu devon', 'tashi delek devon', 'ayubowan devon', 'nomoskar devon', 'kaalai vanakkam devon', 'hello friends', 'hi friends', 'hey friends', 'hello fam', 'hi fam', 'hey fam', 'hello sis', 'hey sis', 'good morning friends', 'hello there team', 'hi there everyone', 'hey there all', 'whats up friends', 'how are you team', 'how is everyone today', 'hows everybody', 'hows the team', 'how are we', 'how are we doing', 'hows your week', 'how was your weekend', 'hows your weekend', 'hope youre well', 'hope you are well', 'great to see you', 'lovely to see you', 'glad to meet you', 'honored to meet you', 'welcome aboard', 'welcome home', 'welcome in', 'come on in', 'make yourself at home', 'whaddup', 'hey yo', 'hi yo', 'hello yo', 'gday mate', 'gidday', 'kia ora mate', 'cheers mate', 'thanks mate', 'thank you mate', 'appreciate that', 'grateful', 'bless you', 'blessings', 'peace', 'peace be upon you', 'shalom aleichem', 'as salaam alaikum', 'assalam alaikum', 'salam alaykum', 'wa alaykum as-salam', "g'day mate"])+r")[.!?\s\u2026]*")
+_BRIEF_RE=_lazy_re(r"(?:(?:"+_BRIEF_RE.pattern+r")|"+"|".join(re.escape(x) for x in ['the briefing', 'give briefing', 'show briefing', 'get briefing', 'fetch my brief', 'pull up my brief', 'open my brief', 'read my brief', 'full brief', 'full briefing', 'complete brief', 'quick brief', 'quick briefing', 'short brief', 'day briefing', 'my day briefing', 'morning summary', 'evening summary', 'my summary', 'the summary', 'today summary', 'recap devon', 'my recap', 'the recap', 'day recap', 'todays recap', 'evening recap', 'night recap', 'the rundown', 'day rundown', 'evening rundown', 'the status', 'my status report', 'daily status', 'evening status', 'my update', 'the update', 'todays update', 'new updates', 'latest update', 'latest updates', 'whats the update', 'what is the update', 'give me update', 'show update', 'show updates', 'list updates', 'the agenda', 'daily agenda', 'list agenda', 'open agenda', 'the schedule', 'daily schedule', 'morning schedule', 'today schedule', 'list schedule', 'what is my schedule', 'schedule for today', 'my schedule for today', 'whats on my schedule today', 'whats on for today', 'what is on for today', 'whats my day like', 'what is my day like', 'my day ahead', 'day ahead', 'ahead today', 'whats ahead today', 'whats coming up', 'what is coming up', 'coming up today', 'whats next', 'what is next', 'whats next today', 'next up', 'todays tasks', 'today tasks', 'task list', 'my task list', 'the task list', 'show task list', 'due tasks', 'tasks due', 'the todos', 'todos', 'my todo', 'show todo', 'list todo', 'open todos', 'pending todos', 'the reminders', 'todays reminders', 'what reminders do i have', 'any reminders today', 'the calendar', 'todays calendar', 'whats on my calendar', 'whats on my calendar today', 'got anything on', 'anything for me', 'anything for me today', 'whats for me today', 'get me up to speed', 'loop me in', 'my sitrep', 'daily sitrep', 'evening sitrep', 'debrief', 'debrief me', 'my debrief', 'daily debrief', 'evening debrief', 'day debrief', 'end of day brief', 'end of day summary', 'end of day recap', 'start of day brief', 'morning check in', 'check in', 'daily check in', 'my check in', 'hows it looking', 'how are things looking', 'where are we', 'where do we stand', 'where am i', 'whats the situation', 'situation report', 'state of play', 'whats the state of play', 'overview', 'my overview', 'day overview', 'todays overview', 'give me an overview', 'show overview', 'snapshot', 'my snapshot', 'daily snapshot', 'day snapshot', 'todays snapshot', 'lowdown', 'the lowdown', 'give me the lowdown', 'my lowdown', 'skinny', 'the skinny', 'give me the skinny', 'did i miss anything', 'miss anything', 'anything missed', 'whats new with me', 'news for me', 'my news', 'any news for me', 'whats been happening', 'what has been happening', 'whats going on with me', 'whats going on today', 'hows today going', 'how is today going', 'hows today been', 'how has today been', 'how did today go', 'how did my day go', 'my day in review', 'day in review', 'review my day', 'review today', 'daily review', 'evening review', 'morning review'])+r")[.!?\s\u2026]*")
 class _TimeRoute19b:
     def __init__(self,inner): self.inner=inner; self.pattern=getattr(inner,"pattern","")
     def fullmatch(self,low,*a,**k):
@@ -32140,7 +32187,7 @@ def _dev_insights(me):
             "wallet_coins": (me.get("wallet") or {}).get("balance"),
             "note": "computed from your home only; nothing leaves it"}
 def _dev_design():
-    m = re.search(r":root\{([^}]+)\}", HTML)
+    m = re.search(r":root\{([^}]+)\}", _html())
     tokens = {}
     if m:
         for part in m.group(1).split(";"):
@@ -32151,17 +32198,17 @@ def _dev_design():
                       ("chip", ".chip{"), ("navbtn", ".navbtn{"),
                       ("door", ".door{"), ("suggest", ".suggest{"),
                       ("tabbtn", ".tabbtn{"), ("mini", ".mini{")):
-        comps.append({"name": name, "present": cls in HTML,
+        comps.append({"name": name, "present": cls in _html(),
                       "tap_min_px": 44})
     return {"tokens": tokens, "components": comps,
-            "a11y": {"focus_visible": ":focus-visible" in HTML,
-                     "reduced_motion": "prefers-reduced-motion" in HTML,
-                     "aria_live_chat": 'aria-live="polite"' in HTML,
-                     "skip_link": 'class="skiplink"' in HTML,
+            "a11y": {"focus_visible": ":focus-visible" in _html(),
+                     "reduced_motion": "prefers-reduced-motion" in _html(),
+                     "aria_live_chat": 'aria-live="polite"' in _html(),
+                     "skip_link": 'class="skiplink"' in _html(),
                      "tap_targets_min_px": 44},
             "i18n": {"rtl_languages": ["ar", "he", "fa", "ur"],
-                     "dir_switch": "document.documentElement.dir" in HTML,
-                     "lang_switch": "document.documentElement.lang" in HTML}}
+                     "dir_switch": "document.documentElement.dir" in _html(),
+                     "lang_switch": "document.documentElement.lang" in _html()}}
 def dev_action(action, session="", owner_key="", name="", scopes=None,
                key_id="", url="", events=None, webhook_id="", message=""):
     scope, is_owner = scope_of(session, owner_key)
@@ -34661,7 +34708,7 @@ def telegram_webhook(bot_id, secret, update):
     return {"ok": True, "replied": True}
 
 
-HTML = r"""<!doctype html>
+_HTML_SHELL = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script data-navboot>document.documentElement.dataset.boot=(location.hash.replace(/^#\//,"").split("/")[0]||"landing")</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#8b5cf6">
@@ -40245,13 +40292,58 @@ document.getElementById("chart-reset").onclick=async()=>{
 </body></html>
 """
 
-# motion-v1 splice: isolated CSS/studio/JS, merges clean over union work
-HTML = (HTML.replace("</style>", _motion.MOTION_CSS + _gamefx.GAMEFX_CSS + _glassfx.GLASSFX_CSS + "</style>", 1)
-        .replace("<h3>🏆 Daily quests</h3>", _gamefx.GAMEFX_HTML + "<h3>🏆 Daily quests</h3>", 1)
-        .replace("<h3>Gallery</h3>", _motion.MOTION_HTML + _glassfx.GLASSFX_HTML + "<h3>Gallery</h3>", 1)
-        .replace("</script>\n</body>", _motion.MOTION_JS + _gamefx.GAMEFX_JS + _glassfx.GLASSFX_JS + "</script>\n</body>", 1))
-_HTML_GZ = gzip.compress(HTML.encode(), 6)
-_HTML_ETAG = '"' + hashlib.sha256(HTML.encode()).hexdigest()[:16] + '"'
+# motion-v1 splice: isolated CSS/studio/JS, merges clean over union work.
+# Deferred to first shell serve/access: splicing 1.1MB + gzip (twice,
+# formerly) + motion/gamefx/glassfx imports cost ~0.3s of import app
+# and health never needs the shell. app.HTML still returns the exact
+# spliced page via module __getattr__ below.
+_HTML_BUNDLE = None
+_HTML_LOCK = threading.Lock()
+def _html_bundle():
+    global _HTML_BUNDLE
+    bundle = _HTML_BUNDLE
+    if bundle is None:
+        with _HTML_LOCK:
+            bundle = _HTML_BUNDLE
+            if bundle is None:
+                page = (_HTML_SHELL.replace(
+                            "</style>",
+                            _motion.MOTION_CSS + _gamefx.GAMEFX_CSS
+                            + _glassfx.GLASSFX_CSS + "</style>", 1)
+                        .replace("<h3>🏆 Daily quests</h3>",
+                                 _gamefx.GAMEFX_HTML
+                                 + "<h3>🏆 Daily quests</h3>", 1)
+                        .replace("<h3>Gallery</h3>",
+                                 _motion.MOTION_HTML
+                                 + _glassfx.GLASSFX_HTML
+                                 + "<h3>Gallery</h3>", 1)
+                        .replace("</script>\n</body>",
+                                 _motion.MOTION_JS + _gamefx.GAMEFX_JS
+                                 + _glassfx.GLASSFX_JS
+                                 + "</script>\n</body>", 1))
+                raw = page.encode()
+                bundle = (page, gzip.compress(raw, 6),
+                          '"' + hashlib.sha256(raw).hexdigest()[:16] + '"')
+                _HTML_BUNDLE = bundle
+                globals()["HTML"] = page
+    return bundle
+def _html():
+    return _html_bundle()[0]
+_SW_BUNDLE = None
+def _sw_bundle():
+    global _SW_BUNDLE
+    if _SW_BUNDLE is None:
+        with _HTML_LOCK:
+            if _SW_BUNDLE is None:
+                raw = SW_JS.encode()
+                _SW_BUNDLE = (gzip.compress(raw, 6),
+                              '"' + hashlib.sha256(raw).hexdigest()[:16]
+                              + '"')
+    return _SW_BUNDLE
+def __getattr__(name):
+    if name == "HTML":
+        return _html()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 _rate = {}
 def _rate_ok(key, limit, window):
@@ -40268,8 +40360,11 @@ def perf_stats():
     p95 = ms[min(len(ms)-1, int(len(ms)*0.95))] if ms else 0
     return {"requests": len(ms), "p95_ms": round(p95,1),
             "uptime_s": round(_time.time()-_BOOT_AT,1),
-            "html_bytes": len(HTML.encode()),
-            "html_gzip_bytes": len(_HTML_GZ)}
+            "html_bytes": (len(_HTML_BUNDLE[0].encode())
+                           if _HTML_BUNDLE else None),
+            "html_gzip_bytes": (len(_HTML_BUNDLE[1])
+                                if _HTML_BUNDLE else None),
+            "shell_built": _HTML_BUNDLE is not None}
 def backup_drill():
     """Restore drill: snapshot home to .drill, re-read+validate, remove.
     Never returns contents/secrets; proves backup path actually restores."""
@@ -40287,10 +40382,6 @@ def backup_drill():
         finally:
             try: os.unlink(path)
             except OSError: pass
-_HTML_GZ = gzip.compress(HTML.encode(), 6)
-_HTML_ETAG = '"' + hashlib.sha256(HTML.encode()).hexdigest()[:16] + '"'
-_SW_GZ = gzip.compress(SW_JS.encode(), 6)
-_SW_ETAG = '"' + hashlib.sha256(SW_JS.encode()).hexdigest()[:16] + '"'
 class DevonServer(ThreadingHTTPServer):
     daemon_threads = True; request_queue_size = 128; allow_reuse_address = True
 class H(BaseHTTPRequestHandler):
@@ -40358,11 +40449,14 @@ class H(BaseHTTPRequestHandler):
                 del _perf_ms[:-500]
     def _get(self):
         path = urllib.parse.urlsplit(self.path).path
-        if path == "/": self._send(200, HTML, "text/html; charset=utf-8", cache="no-cache", etag=_HTML_ETAG, pre_gz=_HTML_GZ)
+        if path == "/":
+            _page, _gz, _etag = _html_bundle()
+            self._send(200, _page, "text/html; charset=utf-8", cache="no-cache", etag=_etag, pre_gz=_gz)
         elif path == "/manifest.webmanifest":
             self._json(200, manifest())
         elif path == "/sw.js":
-            self._send(200, SW_JS, "text/javascript", cache="no-cache", etag=_SW_ETAG, pre_gz=_SW_GZ)
+            _sw_gz, _sw_etag = _sw_bundle()
+            self._send(200, SW_JS, "text/javascript", cache="no-cache", etag=_sw_etag, pre_gz=_sw_gz)
         elif path == "/icon.svg":
             self._send(200, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
                        "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
@@ -40385,7 +40479,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v19-pacific", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v11-busyedit-genhold-mergegate", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
-                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar-on-first-use-v1", "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "glassfx": _glassfx.glassfx_status(), "jianghu": _jianghu.jianghu_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in

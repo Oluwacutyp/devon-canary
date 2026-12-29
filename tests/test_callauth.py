@@ -206,10 +206,10 @@ class V2WiringGuards(unittest.TestCase):
 
     def test_app_wiring_anchors(self):
         app = (Path(__file__).resolve().parents[1] / "app.py").read_text()
-        for anchor in ("import callauth as _callauth",
+        for anchor in ('_callauth = _LazyModule("callauth")',
                        "def callauth_api(",
                        'path == "/api/callauth"',
-                       '"callauth": _callauth.callauth_status()'):
+                       '"callauth": _organ_status(_callauth, "callauth", "callauth_status")'):
             self.assertEqual(app.count(anchor), 1, anchor)
         self.assertGreaterEqual(app.count("__callauth__"), 2)
 
