@@ -28,7 +28,7 @@ class Web22(unittest.TestCase):
   self.assertIn("ledger={sess:sess,ids:{}}",SRC)
   self.assertIn("if(shown[n.id])continue;",SRC)
   self.assertIn("if((await kvGet('session'))!==d.session)await kvDel('shown')",SRC)
-  self.assertIn("const C='devon-v40';",SRC)
+  self.assertIn("const C='devon-v41';",SRC)
  def test_cache_mac_node(self):
   node=shutil.which("node")
   if not node: self.skipTest("node unavailable")
