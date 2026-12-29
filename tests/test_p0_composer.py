@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v3-map50-inputstamp-typedpersist-idempersist"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v4-tabtyped-queueclaim-idemchat-refillguard-pollsig"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -55,14 +55,14 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("ambigErr(e)", send)
         self.assertIn("slice(-5)", SRC)
         # fresh typed duplicate queues instead of eaten; dequeue requeues on busy
-        self.assertIn("_typedAt>_ent0.t", send)
-        self.assertIn("_queueUnshift(text)", send)
+        self.assertIn("_typedAt>=_ent0.t", send)
+        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId})", send)
         self.assertIn("await queueOp", send)
         # pill branch unpins; keepScroll preserves pill; livePoll repaints via chat_total
         self.assertIn("else{chatPinned=false;", SRC)
         self.assertIn("_pillWas", SRC)
         self.assertIn("st.chat_total>lastState.chat_total", SRC)
-        self.assertIn("showStateChat(st,true,_newChat)", SRC)
+        self.assertIn("showStateChat(st,true,_newChat?true:undefined)", SRC)
         # chat switch during inflight refused; pageshow always; acct switch clears sent
         self.assertIn("before switching chats", SRC)
         self.assertIn('window.addEventListener("pageshow",()=>qDropSentDraft(""))', SRC)
@@ -79,11 +79,11 @@ class ComposerStatic(unittest.TestCase):
         # typed stamp consumed only by composer sends, persists across reload
         self.assertIn("qMarkSent(msg,!text)", send)
         self.assertIn("devon-draft-typed", SRC)
-        self.assertIn("if(fromComposer&&_typedVal===msg)", SRC)
+        self.assertIn("if(fromComposer&&_typedOwn&&_typedVal===msg)", SRC)
         # fresh duplicate + full queue keeps draft
         self.assertIn("Queue full — your fresh draft is kept", send)
         # offline refill never eaten by settle clear
-        self.assertIn("if(q.value.trim()!==msg||_typedVal!==msg)qClearSent(msg,true)", send)
+        self.assertIn("if(q.value.trim().normalize(\"NFC\")!==msg||_typedVal!==msg)qClearSent(msg,true)", send)
         # timeout idem persists across reload/tabs
         self.assertIn("devon-timeout-idem", SRC)
         self.assertIn("_idemMerge(_timeoutIdem.filter", send)
@@ -102,6 +102,36 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn('window.addEventListener("resize"', SRC)
         self.assertIn('normalize("NFC")', SRC)
         self.assertIn("Offline handling hit a wall", send)
+
+
+    def test_composer4_breaker_wiring(self):
+        send = extract("async function send(text", "let judgeBusy")
+        # tab-scoped typed, re-read, TTL/future invalid, clearbtn invalidates
+        self.assertIn("_typedProtected(msg,stored)", SRC)
+        self.assertIn("tab:_tabId", SRC)
+        self.assertIn("Date.now()-_tp.t<_SENT_TTL", SRC)
+        self.assertIn('e.key==="devon-draft-typed"', SRC)
+        self.assertIn("_typedOwn=false;_typedPersist();localStorage.removeItem(\"devon-draft\")", SRC)
+        # queue claim ids, cross-tab sync, busy requeue keeps chat
+        self.assertIn("function _drainQueue()", SRC)
+        self.assertIn('e.key==="devon-send-queue"', SRC)
+        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId})", send)
+        # idem per-chat + tombstone clear
+        self.assertIn("chat:_idemChat,dead:true", send)
+        self.assertIn("!x.dead&&x.msg===msg", send)
+        # refill guard, NFD compare, qPaint draft-first
+        self.assertIn("function _refillComposer(msg)", SRC)
+        self.assertIn('q.value.trim().normalize("NFC")===msg', SRC)
+        qp = extract("function qPaint(fromInput,keepStored)", 'q.addEventListener("input"')
+        self.assertLess(qp.index('setItem("devon-draft",q.value)'),
+                        qp.index('setItem("devon-draft-t"'))
+        # pill: full-slice sig, non-new preserves, inflight extras pill on settle
+        self.assertIn("_newChat?true:undefined", SRC)
+        self.assertIn("_settleExtra", send)
+        self.assertIn("showStateChat(_settleExtra,true,true)", send)
+        # offline chat_id end to end
+        self.assertIn("chat_id:_qChat||activeChat", send)
+        self.assertIn('str(op.get("chat_id") or "")', SRC)
 
 
 class ComposerHarness(unittest.TestCase):
@@ -172,7 +202,7 @@ class ComposerHarness(unittest.TestCase):
         assert.strictEqual(pill.hidden,false);
         // --- composer2 breaker regressions ---
         const reset=()=>{for(const k in store)delete store[k];
-          _sentList=[];_lastSent={msg:"",t:0};_typedAt=0;_typedVal="";
+          _sentList=[];_lastSent={msg:"",t:0};_typedAt=0;_typedVal="";_typedOwn=false;
           _composing=false;q.value="";pill.hidden=true;chatPinned=false};
         // 1 divergent stored draft survives clear-sent through real qPaint
         reset(); q.value="Hey"; qPaint(); qMarkSent("Hey");
@@ -257,8 +287,8 @@ class ComposerHarness(unittest.TestCase):
         assert.strictEqual(qClearSent("Hey",true),false); assert.strictEqual(q.value,"Hey");
         assert.strictEqual(qDropSentDraft("Hey"),false); assert.strictEqual(q.value,"Hey");
         assert.ok(store["devon-draft-typed"].includes("Hey"));
-        // composer send consumes typed stamp (persisted too)
-        qMarkSent("Hey",true); assert.strictEqual(_typedVal,"");
+        // composer send consumes own typed stamp (persisted too)
+        _typedOwn=true; qMarkSent("Hey",true); assert.strictEqual(_typedVal,"");
         assert.strictEqual(store["devon-draft-typed"],undefined);
         // 16 fresh retype inside old 300ms window: dt>ent is enough now
         reset(); qMarkSent("Hey",true);
@@ -292,6 +322,54 @@ class ComposerHarness(unittest.TestCase):
         _compSeq=7; _typedVal=""; store["devon-draft-t"]=String(_lastSent.t-50);
         assert.strictEqual(qClearSent("Hey",true),true); assert.strictEqual(q.value,"");
         _composing=false;
+        // --- composer4 breaker regressions ---
+        // 20 NFD composer clears against NFC sent msg
+        reset(); q.value="cafe\u0301"; store["devon-draft"]="cafe\u0301";
+        store["devon-draft-t"]=String(Date.now()-5000);
+        qMarkSent("caf\u00e9",true);
+        assert.strictEqual(qClearSent("caf\u00e9",true),true);
+        assert.strictEqual(q.value,"");
+        // 21 other-tab unsent typed draft survives this tab composer send;
+        // own composer still clears, stored draft preserved
+        reset(); store["devon-draft-typed"]=JSON.stringify(
+          {val:"Hey",t:Date.now()-5000,tab:"other-tab"});
+        store["devon-draft"]="Hey"; store["devon-draft-t"]=String(Date.now()-5000);
+        q.value="Hey"; qMarkSent("Hey",true);
+        assert.strictEqual(qClearSent("Hey",false),true);
+        assert.strictEqual(q.value,""); assert.strictEqual(store["devon-draft"],"Hey");
+        // settle guard keeps it too
+        q.value="Hey"; assert.strictEqual(qClearSent("Hey",true),false);
+        assert.strictEqual(q.value,"Hey");
+        // 22 expired typed stamp no longer shields stale sent draft
+        reset(); qMarkSent("Hey",true);
+        store["devon-draft-typed"]=JSON.stringify(
+          {val:"Hey",t:Date.now()-90000000,tab:"other-tab"});
+        store["devon-draft"]="Hey"; store["devon-draft-t"]=String(_lastSent.t-1000);
+        q.value="Hey"; assert.strictEqual(qDropSentDraft("Hey"),true);
+        assert.strictEqual(q.value,"");
+        // 23 refill never overwrites divergent stored draft
+        reset(); store["devon-draft"]="next job"; q.value="";
+        assert.strictEqual(_refillComposer("Hey"),false);
+        assert.strictEqual(store["devon-draft"],"next job"); assert.strictEqual(q.value,"");
+        delete store["devon-draft"];
+        assert.strictEqual(_refillComposer("Hey"),true);
+        assert.strictEqual(q.value,"Hey"); assert.strictEqual(_typedOwn,true);
+        // 24 qPaint quota: draft write fails -> draft-t NOT refreshed
+        reset(); q.value="Hey"; store["devon-draft"]="stale";
+        store["devon-draft-t"]="12345";
+        const _origSet=localStorage.setItem;
+        localStorage.setItem=(k,v)=>{if(k==="devon-draft")throw new Error("quota");
+          store[k]=String(v)};
+        qPaint(true); localStorage.setItem=_origSet;
+        assert.strictEqual(store["devon-draft-t"],"12345");
+        // 25 cross-tab draft adopt when composer empty/stale
+        reset(); q.value="";
+        listeners["storage"]({key:"devon-draft",oldValue:null,newValue:"from other tab"});
+        assert.strictEqual(q.value,"from other tab");
+        q.value="my divergent";
+        listeners["storage"]({key:"devon-draft",oldValue:"from other tab",
+          newValue:"newer other"});
+        assert.strictEqual(q.value,"my divergent");
         console.log("composer harness OK");
         """)
         r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
