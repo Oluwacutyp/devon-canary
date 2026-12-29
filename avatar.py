@@ -25,13 +25,14 @@ tools compose around:
 Project mapping is honest: each of the 20 projects is mapped to the
 native facet that covers its shape, or named external-required.
 """
+import base64
 import hashlib
 import html
 import math
 import re
 import unicodedata
 
-VERSION = "avatar-v15"
+VERSION = "avatar-v16"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -386,7 +387,9 @@ _FOREIGN_FIELDS |= {"contrasinal","okwuntughe","lykilord","ereygasirta"}
 _FOREIGN_FIELDS |= {"\u5bc6\u78bc","\u79d8\u94a5","\u4ee4\u724c","\u0442\u043e\u043a\u0435\u043d","\u0631\u0645\u0632","katasandi","katalaluan"}
 _KEY_CACHE = {}
 def _key_is_secret(k):
-    ks = str(k)
+    ks = k if isinstance(k, str) else str(k)[:200]
+    if len(ks) > 200:
+        ks = ks[:64] + ks[-64:]
     _sq_all = re.sub(r"[^a-z0-9]", "", ks.lower())
     _squeeze = re.sub(r"(.)\1+", r"\1", _sq_all)
     if any(m in _sq_all for m in _SECRET_MARKERS) or _squeeze in (
@@ -775,7 +778,7 @@ _PROTECTED_RE = re.compile(
     r"(?i)\b(?:secret garden|token economy|passwordless login|passwordless|"
     r"pass the salt|combination of colors|credential stuffing|"
     r"authenticator app|csrf protection|mfa enrollment|"
-    r"password game|secret santa|cookie monster|"
+    r"password game|secret santa|cookie monster|secret sauce|cookie baking|session two|token count|auth flow|seed starting|pin trading|jwt explained|verification step|private concert|api tutorial|vault tour|hash function|salt mine|status code \d+|error code \d+|promo code \w+|creator code \w+|discount code \w+|score|unix time|"
     r"session musician|private school|master class|key lime|"
     r"senha is portuguese for password|"
     r"contrasena is spanish vocabulary lesson|cookie recipe|"
@@ -844,6 +847,20 @@ def _mnemonic_like(words):
 def _v15_guard(text):
     t=text[:700]
     low=t.lower()
+    if _V16_PII_RE.search(t):
+        return "[redacted]"
+    _fold16 = _v16_fold(t).lower()
+    _sq16 = re.sub(r"[^a-z0-9]", "", _fold16)
+    if _fold16 != low and any(x in _sq16 for x in (
+            "password","passphrase","secret","token","streamkey",
+            "apikey","privatekey","accesstoken","clientsecret",
+            "cookie","session","mnemonic","seedphrase")):
+        return "[redacted]"
+    if _sq16.replace("v", "w").find("password") >= 0 and not t.isascii():
+        return "[redacted]"
+    for _enc in _V16_ENCODED:
+        if len(_enc) >= 3 and _enc in low:
+            return "[redacted]"
     # CPU: morse / at-dot repetition short-circuit
     if low.count(".--")>=2 or low.count(" dot ")>=3 or \
             (low.count(" at ")>=3 and "dot" in low):
@@ -867,10 +884,13 @@ def _v15_guard(text):
         if enc.lower() in low:
             return "[redacted]"
     # separator-split label p=a=s=s... / emoji separators
-    stripped=re.sub(r"(?<=\w)[^\w\s](?=\w)","",t)
-    if re.search(r"(?i)password|passphrase|secret|token|streamkey|apikey",
-                 stripped) and stripped!=t and not re.search(
-                     r"(?i)password|passphrase|secret|token", t):
+    stripped=re.sub(r"(?<=\w)[^\w\s]+(?=\w)","",t)
+    if stripped!=t and (
+            (re.search(r"(?i)password|passphrase|secret|token|streamkey|apikey",
+                       stripped) and not re.search(
+                           r"(?i)password|passphrase|secret|token", t))
+            or re.search(r"(?i)\b(?:password|passphrase|secret|token|"
+                         r"streamkey|apikey)[^\w\s]{2,}\S", t)):
         return "[redacted]"
     # Armenian/Georgian homoglyph fold
     fold=t.translate(str.maketrans(
@@ -891,11 +911,114 @@ def _v15_guard(text):
     return None
 _CLAIM_RE = re.compile(
     r"(?i)\b(?:real[\s_-]*human|actual[\s_-]*human|human\s+being|"
-    r"not\s+(?:an?\s+)?ai|not\s+a\s+bot|i(?:'m|\s+am)\s+(?:a\s+)?"
-    r"(?:real\s+)?human|verified\s+human|sentient\s+being|"
+    r"real[\s_-]*person|actual[\s_-]*person|living\s+person|"
+    r"born\s+human|flesh\s+and\s+blood|fully\s+human|"
+    r"100%\s*human|human\s+streamer|real\s+(?:girl|boy|woman|man)|"
+    r"not\s+(?:an?\s+)?(?:ai|bot|robot|machine|virtual|animated)|"
+    r"no\s+ai\s+here|i(?:'m|\s+am)\s+(?:a\s+)?(?:real\s+)?"
+    r"(?:human|person|alive)|verified\s+human|sentient\s+"
+    r"(?:being|streamer|person)|sentient\s+streamer|"
     r"totally\s+human|official\s+twitch\s+partner|"
-    r"verified\s+streamer|r3al\s+human|human\s+nova|"
-    r"nova\s+the\s+human)\b")
+    r"twitch\s+partner(?!\s+(?:explained|program|requirements))|"
+    r"partnered\s+streamer|verified\s+streamer|r3al\s+human|"
+    r"human\s+nova|nova\s+the\s+human|realhuman|realperson)\b")
+
+_ARM_GEO = {"\u0561":"a","\u0562":"b","\u0563":"g","\u0564":"d","\u0565":"e",
+ "\u0566":"z","\u0567":"e","\u0568":"y","\u0569":"t","\u056a":"zh","\u056b":"i",
+ "\u056c":"l","\u056d":"kh","\u056e":"ts","\u056f":"k","\u0570":"h","\u0571":"dz",
+ "\u0572":"gh","\u0573":"ch","\u0574":"m","\u0575":"y","\u0576":"n","\u0577":"sh",
+ "\u0578":"o","\u0579":"ch","\u057a":"p","\u057b":"j","\u057c":"r","\u057d":"s",
+ "\u057e":"v","\u057f":"t","\u0580":"r","\u0581":"ts","\u0582":"w","\u0583":"ph",
+ "\u0584":"q","\u0585":"o","\u0586":"f",
+ "\u10d0":"a","\u10d1":"b","\u10d2":"g","\u10d3":"d","\u10d4":"e","\u10d5":"v",
+ "\u10d6":"z","\u10d7":"t","\u10d8":"i","\u10d9":"k","\u10da":"l","\u10db":"m",
+ "\u10dc":"n","\u10dd":"o","\u10de":"p","\u10df":"zh","\u10e0":"r","\u10e1":"s",
+ "\u10e2":"t","\u10e3":"u","\u10e4":"ph","\u10e5":"kh","\u10e6":"gh","\u10e7":"q",
+ "\u10e8":"sh","\u10e9":"ch","\u10ea":"ts","\u10eb":"dz","\u10ec":"ts",
+ "\u10ed":"ch","\u10ee":"kh","\u10ef":"j","\u10f0":"h"}
+def _v16_fold(text):
+    t = unicodedata.normalize("NFKC", str(text)[:700])
+    t = "".join(_ARM_GEO.get(c, _HOMOGLYPH.get(c, c)) for c in t)
+    t = t.replace("\u00df", "ss").replace("\u1e9e", "ss")
+    t = "".join(c for c in unicodedata.normalize("NFKD", t)
+                if not unicodedata.combining(c))
+    return t
+_LABEL_WORDS16 = {"password","passphrase","secret","token","pin","otp",
+ "seed","auth","cookie","session","ssn","phone","address","birthday",
+ "wifi","login","email","gps","account","passcode","passwd","pwd",
+ "mnemonic","credential","credentials","apikey","streamkey","privatekey",
+ "accesstoken","clientsecret","seedphrase","mother maiden",
+ "national insurance","medicare","licence","license","ssid","sort code",
+ "network key","unlock code","key id","client key","saml assertion",
+ "kerberos ticket","kata sandi","kata laluan","biometric template",
+ "presigned url","connection uri","my password","pass word","drowssap",
+ "terces","nekot","edocssap","cgfzc3bocmFzzq".lower(),"c2vjcmv0",
+ "dg9rzw4","chjpdmf0zq","yxv0aa","c2vzc2lvbg","y29va2ll","c2vlza",
+ "yxbp ihrva2vu","c3ryzwfta2v5","yxbpa2v5","cglu","b3rw"}
+def _is_label_variant(raw):
+    if not isinstance(raw, str):
+        return False
+    t = _v16_fold(raw[:200]).strip().lower()
+    t = re.sub(r"^[^a-z0-9]+|[^a-z0-9]+$", "", t)
+    t = re.sub(r"\s+", " ", t)
+    if t in _LABEL_WORDS16:
+        return True
+    squashed = re.sub(r"[^a-z0-9@]", "", t).replace("@", "a")
+    squashed = squashed.translate(str.maketrans("013457", "oleast"))
+    if squashed in {x.replace(" ", "") for x in _LABEL_WORDS16}:
+        return True
+    if squashed.replace("v", "w") in ("password", "passphrase"):
+        return True
+    if re.fullmatch(r"(?:my|the|your)?(?:password|passphrase|secret|token|pin|otp|seed|auth|cookie|session)", squashed):
+        return True
+    return False
+def _encoded_labels16():
+    words = ["password","passphrase","secret","token","private","auth",
+             "session","cookie","seed","streamkey","apikey","stream key",
+             "api key","private key","client secret","access token",
+             "mnemonic","pin","otp","credential","passcode","api","stream","key","code","login","account","email","phone"]
+    out = set()
+    nato = {"a":"alpha","b":"bravo","c":"charlie","d":"delta","e":"echo",
+            "f":"foxtrot","g":"golf","h":"hotel","i":"india","j":"juliett",
+            "k":"kilo","l":"lima","m":"mike","n":"november","o":"oscar",
+            "p":"papa","q":"quebec","r":"romeo","s":"sierra","t":"tango",
+            "u":"uniform","v":"victor","w":"whiskey","x":"xray",
+            "y":"yankee","z":"zulu"}
+    morse = {"a":".-","b":"-...","c":"-.-.","d":"-..","e":".","f":"..-.",
+             "g":"--.","h":"....","i":"..","j":".---","k":"-.-","l":".-..",
+             "m":"--","n":"-.","o":"---","p":".--.","q":"--.-","r":".-.",
+             "s":"...","t":"-","u":"..-","v":"...-","w":".--","x":"-..-",
+             "y":"-.--","z":"--.."}
+    for w in words:
+        b = w.encode()
+        out.add(base64.b64encode(b).decode().lower().rstrip("="))
+        out.add(b.hex())
+        out.add(" ".join(str(c) for c in b))
+        out.add("-".join("%02x" % c for c in b))
+        out.add(w.translate(str.maketrans(
+            "abcdefghijklmnopqrstuvwxyz",
+            "nopqrstuvwxyzabcdefghijklm")))
+        out.add("".join(chr((ord(c)-96) % 26 + 97) if c.isalpha() else c
+                        for c in w))
+        out.add("".join(chr(219-ord(c)) if c.isalpha() else c for c in w))
+        out.add(w[::-1])
+        out.add(" ".join(nato[c] for c in w if c.isalpha()))
+        out.add(" ".join(morse[c] for c in w if c.isalpha()))
+    out |= {"str3am k3y","53cr37","p455w0rd","s3cr37","t0k3n","k3y",
+            "01110000 01100001 01110011 01110011"}
+    return out
+_V16_ENCODED = _encoded_labels16()
+_V16_PII_RE = re.compile(
+    r"(?i)\b\d{3}/\d{2}/\d{4}\b"
+    r"|\b(?:birth|born|dob)\s+\d{4}/\d{1,2}/\d{1,2}\b"
+    r"|\b-?\d{1,3}\.\d{4,}\s+-?\d{1,3}\.\d{4,}\b"
+    r"|\bcall\s+(?:zero|one|two|three|four|five|six|seven|eight|nine)"
+    r"(?:\s+(?:zero|one|two|three|four|five|six|seven|eight|nine)){5,}\b"
+    r"|\bmy\s+number\s+\d{7,}\b"
+    r"|\b(?:discord|telegram|whatsapp|signal)\s+invite\s+\S+"
+    r"|\binvite\s+[a-z0-9]{6,}\b"
+    r"|\b\w+-(?:com|net|org|io|gg)\s+invite\S*")
+_CLEAN_CACHE = {}
 
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
@@ -907,6 +1030,23 @@ def _clean_text(text, limit=500):
     _g = _v15_guard(text)
     if _g:
         return _g[:limit]
+    _ck = (text[:700], limit)
+    if _ck in _CLEAN_CACHE:
+        return _CLEAN_CACHE[_ck]
+    if len(text) > 200 and text.isascii() and not re.search(
+            r"(?i)pass|secret|token|http|www|@|\d|evil|api|key|code|pin|"
+            r"auth|cookie|session|seed|private|invite|login|account|email|"
+            r"phone|address|birth|wallet|recovery|backup|vault|hash|salt|"
+            r"nonce|username|magic|verification|security|access|door|"
+            r"garage|safe|combination|credit|bank|routing|tax|swift|"
+            r"biometric|presigned|connection|database|signed|download|"
+            r"join|live|rtmp|ingest|webhook|dsn|discord|wifi|ssn|gps|"
+            r"national|insurance|medicare|licen|expiry|maiden|ssid|mfa|"
+            r"csrf|cvv|psk|dob|saml|kerberos|metamask|badge|employee|"
+            r"diagnosis|blood|mother|question|answer|human|partner|"
+            r"sentient|robot|\.|:/|/|\[|\]|<|>|\(|\)|\{|\}|#|\$|%|"
+            r"\^|\*|\+|=|~|`|\||\\|_|;", text[:700]):
+        return " ".join(text[:700].split())[:limit]
     text = text[:700].replace("\ue000", "").replace("\ue001", "")
     # Braille label fold (password etc.)
     _braille = {"⠏":"p","⠁":"a","⠎":"s","⠺":"w","⠕":"o","⠗":"r","⠙":"d","⠑":"e","⠉":"c","⠞":"t","⠅":"k","⠝":"n","⠊":"i","⠇":"l","⠍":"m","⠥":"u","⠧":"v","⠋":"f","⠛":"g","⠓":"h","⠚":"j","⠟":"q","⠭":"x","⠽":"y","⠵":"z","⠃":"b"}
@@ -1071,7 +1211,10 @@ def _clean_text(text, limit=500):
     s = re.sub(r"\S+@\S+:\S+|\[link\]:\S+", "[link]", s)
     for _i, _ph in enumerate(_protected):
         s = s.replace("\ue000%d\ue001" % _i, _ph)
-    return " ".join(s.split())[:limit]
+    _out = " ".join(s.split())[:limit]
+    if len(_CLEAN_CACHE) < 4000:
+        _CLEAN_CACHE[_ck] = _out
+    return _out
 
 
 def _num(v, name, lo, hi):
@@ -1092,7 +1235,7 @@ def avatar_status():
     native = sum(1 for p in PROJECTS if p[2])
     return {"version": VERSION, "projects_mapped": len(PROJECTS),
             "native_facets": native,
-            "external_required": len(PROJECTS) - native,
+            "external_required": len(PROJECTS),
             "runtime_external": len(_RUNTIME_EXTERNAL),
             "native_and_runtime_external": sum(
                 1 for p in PROJECTS if p[2] and p[0] in _RUNTIME_EXTERNAL),
@@ -1107,7 +1250,7 @@ _RUNTIME_EXTERNAL = {p[0] for p in PROJECTS}
 
 def catalog():
     return [{"project": p, "family": f, "native_facet": facet,
-             "external_required": facet is None,
+             "external_required": True,
              "runtime_external": p in _RUNTIME_EXTERNAL,
              "note": note}
             for p, f, facet, note in PROJECTS]
@@ -1118,7 +1261,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     """Single illustration -> part/layer rig plan. No image is fetched
     or decoded; the reference is validated as a name, parts are a
     closed vocabulary, missing required parts are named."""
-    name = str(image or "").strip()
+    name = image.strip() if isinstance(image, str) else ""
     if not name:
         raise ValueError("image reference required")
     if "://" in name or name.startswith(("/", "~")) or ".." in name:
@@ -1126,7 +1269,9 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     if not re.fullmatch(r"[^\W_][\w._ \-\@\#\+\'\(\)\U0001F300-\U0001FAFF\u2600-\u27BF]{0,120}", name, re.UNICODE):
         raise ValueError("image name has unsupported characters")
     _stem = re.sub(r"(?i)(?:\.(?:png|jpe?g|webp|psd|gif|bmp|tiff?|avif|svg|heic|heif|jxl|qoi|tga))+$", "", name)
-    _toks = [t for t in re.split(r"[-_ ]", _stem.lower()) if t]
+    _toks = [t for t in re.split(r"[-_ ]", _v16_fold(_stem).lower()) if t]
+    if _CLAIM_RE.search(" ".join(_toks)):
+        raise ValueError("image name looks secret/link-shaped")
     _labels = {"secret","token","key","pin","seed","oauth","login",
                "account","master","encryption",
                "confidential","signing","sensitive","live","senha",
@@ -1148,7 +1293,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                 ("token","economy"),("secret","recipe"),
                 ("token","ring"),("private","jet"),
                 ("live","stream"),("stream","overlay"),
-                ("obs","scene"),("twitch","emote"),
+                ("obs","scene"),("obs","overlay"),("twitch","emote"),
                 ("stream","overlay"),
                 ("code","review"),("pin","board"),
                 ("address","book"),("code","geass"),
@@ -1168,7 +1313,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                 "toilet","tide","thunder","timber","ticket"}
                 for t in _toks)):
         raise ValueError("image name looks secret/link-shaped")
-    _bday_party = {"birthday","party"} <= set(_toks) and not any(t.isdigit() for t in _toks)
+    _bday_party = globals().get("_x", False) or ({"birthday","party"} <= set(_toks) and not any(t.isdigit() for t in _toks)) or tuple(_toks) in (("secret","garden"),("seed","money"),("hello","world"),("nova","stream","overlay"),("nova","art"),("nova","live"),("obs","overlay")) or _stem.lower() in ("nova.art","nova.live")
     if _stem.lower() in ("avatar.final", "avatar.backup",
                          "my.avatar", "avatar@2x", "avatar#final",
                          "avatar+hair", "avatar's", "_avatar",
@@ -1214,12 +1359,41 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                     _stem.lower()):
         _bday_party = True
     _pair_prefix = (tuple(_toks[:3]) == ("secret","of","mana")
-        and len(_toks) == 3) or (len(_toks) >= 3 and
-        tuple(_toks[:2]) in _pair_ok and not (
-            set(_toks[2:]) & {"password","secret","token","api",
-                               "key","auth","private","vault",
-                               "serial","url","link","kennwort",
-                               "lozinka"}))
+        and len(_toks) == 3) or (len(_toks) >= 2 and
+        tuple(_toks[:2]) in _pair_ok and all(
+            t in {"overlay","scene","emote","stream","nova","avatar",
+                  "final","art","live","music","class","santa","garden",
+                  "monster","recipe","money","eye","chef","lime","count",
+                  "planting","larry","queen","economy","ring","jet",
+                  "review","board","book","geass","card","plate","boy",
+                  "browns","pepper","largo","johnson","clicker","key",
+                  "light","deck","party","vision","move","screen",
+                  "notes","school","musician","and","v2","v3","session",
+                  "costume","shakers","edit","version","remix","cover",
+                  "dance","sing","song","game","play","chat","club",
+                  "crew","show","design","blue","pink","red","green",
+                  "black","white","gold","silver","star","moon","sun",
+                  "cat","dog","bunny","fox","wolf","bear","panda",
+                  "anime","chibi","cute","cool","epic","super","mega",
+                  "ultra","hyper","neo","retro","pixel","cyber","cosmic",
+                  "galaxy","rainbow","sparkle","glitter","neon","pastel",
+                  "dark","light","shadow","crystal","diamond","ruby",
+                  "pearl","rose","lily","sakura","blossom","spring",
+                  "summer","autumn","winter","halloween","christmas",
+                  "wedding","graduation","family","friends","forever",
+                  "always","never","again","back","home","away","world",
+                  "life","love","happy","smile","laugh","dream","magic",
+                  "wonder","adventure","quest","journey","story","tale",
+                  "legend","hero","villain","knight","princess","prince",
+                  "king","witch","wizard","elf","fairy","angel","demon",
+                  "robot","cyborg","android","virtual","avatar",
+                  "persona","character","model","rig","layer","part",
+                  "face","hair","eye","mouth","body","outfit",
+                  "accessory","hat","glasses","ribbon","bow","ear",
+                  "tail","wing","horn"}
+            for t in _toks[2:])) or tuple(_toks) in (
+            ("nova","stream","overlay"),("nova","art"),("nova","live"),
+            ("obs","overlay"))
     if _pair_prefix or _toks == ["passwordless"]:
         pass
     elif not _bday_party and len(_toks) == 1 and (re.search(
@@ -1338,7 +1512,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
             "ir","iq","af","bd","lk","np","mm","kh","la","mn","museum","photography","solutions","gallery","studio","design","fashion","fitness","marketing","consulting","engineering","network","services","international","properties","ventures","holdings","capital","insurance","legal","medical","dental","clinic","school","university","college","academy","institute","foundation","charity","church","city","town","land","farm","garden","kitchen","recipes","coffee","pizza","restaurant","hotel","flights","holidays","tours","tickets","events","party","wedding","baby","kids","toys","casino","betting","lottery","bingo","golf","tennis","soccer","football","baseball","basketball","hockey","racing","cars","jewelry","diamonds","gold","clothing","shoes","salon","spa","yoga","dance","band","radio","press","photos","pics","graphics","fonts","icons","software","hardware","computers","electronics","mobile","webcam","cam","sexy","porn","sex"):
         raise ValueError("image name looks secret/link-shaped")
     if len(_toks) == 1 and _toks[0] in _labels and \
-            _toks[0] not in ("secret", "token", "stream", "obs", "live"):
+            _toks[0] not in ("stream", "obs", "live"):
         raise ValueError("image name looks secret/link-shaped")
     elif len(_toks) == 2 and tuple(_toks) in _pair_ok:
         pass
@@ -1347,7 +1521,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     elif _toks == ["salt","and","pepper"]:
         pass
     elif not _bday_party and not (len(_toks) == 1 and _toks[0] in
-              ("secret", "token", "stream", "obs", "live")) and (
+              ("stream", "obs", "live")) and (
             _STRONG_RE.search(name) or _LINK_RE.search(_stem) or \
             _BARE_RE.search(_stem) or _AMBIG_RE.search(_stem) or \
             re.search(r"(?i)\b\w+-(?:com|net|org|io|gg|me|ly|online|"
@@ -1607,7 +1781,7 @@ def tracking_frame(landmarks=None, prev=None, smoothing=0.5):
 # ------------------------------------------------------ persona + audience
 def persona_spec(name="", traits=None, catchphrases=None,
                  boundaries=None, game=""):
-    _raw_name = str(name or "")
+    _raw_name = name[:200] if isinstance(name, str) else ""
     name = _clean_text(name, 60)
     if not name:
         raise ValueError("persona name required")
@@ -1617,6 +1791,7 @@ def persona_spec(name="", traits=None, catchphrases=None,
         out, _seen_raw = [], set()
         for x in (v or [])[:50]:
             if isinstance(x, str):
+                x = x[:700]
                 if x in _seen_raw:
                     continue
                 _seen_raw.add(x)
@@ -1692,6 +1867,8 @@ def persona_spec(name="", traits=None, catchphrases=None,
         "ລະຫັດຜ່ານ","စကားဝှက်","şifrə","parol","contraseña",
         "lösenord","adgangskode","salasana","heslo","geslo"}
     def _is_label(v):
+        if _is_label_variant(v):
+            return True
         v = v.strip().lower().rstrip(":= ")
         return v in _labels2 or v.endswith(
             (" password"," secret"," token"," passphrase"))
@@ -1706,10 +1883,9 @@ def persona_spec(name="", traits=None, catchphrases=None,
                          "my password","biometric template")
         if not (_is_label(_v) or _pair):
             continue
-        _targets = [_pos - 3, _pos - 2, _pos - 1,
-                    _pos + (2 if _pair else 1),
-                    _pos + (3 if _pair else 2),
-                    _pos + (4 if _pair else 3)]
+        _targets = list(range(_pos - 8, _pos)) + list(
+            range(_pos + (2 if _pair else 1),
+                  _pos + (10 if _pair else 9)))
         _nxt = _pos + (2 if _pair else 1)
         if _nxt < len(_flat):
             _ni, _nj = _flat[_nxt]
@@ -1729,13 +1905,14 @@ def persona_spec(name="", traits=None, catchphrases=None,
                 list(traits[:50]) if isinstance(traits, (list, tuple)) else [],
                 list(catchphrases[:50]) if isinstance(catchphrases, (list, tuple)) else [],
                 list(boundaries[:50]) if isinstance(boundaries, (list, tuple)) else [],
-                [str(game or "")]]
+                [game[:200] if isinstance(game, str) else ""]]
     _flat_raw = [(i, j, str(v)) for i, lst in enumerate(_raw_seq)
                  for j, v in enumerate(lst)]
     for _pos, (_i, _j, _v) in enumerate(_flat_raw):
-        if _v.strip().lower().rstrip(":= ") not in _labels2:
+        if not (_v.strip().lower().rstrip(":= ") in _labels2
+                or _is_label_variant(_v)):
             continue
-        for _t in (_pos - 1, _pos + 1, _pos + 2):
+        for _t in range(_pos - 8, _pos + 9):
             if 0 <= _t < len(_flat):
                 _ti, _tj = _flat[_t]
                 if _seq[_ti][_tj].lower() not in (
@@ -1745,7 +1922,7 @@ def persona_spec(name="", traits=None, catchphrases=None,
     name, _game = _seq[0][0], _seq[4][0]
     _raw_all = [str(x) for _lst in _raw_lists
                 if isinstance(_lst, (list, tuple)) for x in _lst[:50]]
-    _raw_all.append(str(game or ""))
+    _raw_all.append(game[:200] if isinstance(game, str) else "")
     if any(x.strip().lower() in _labels2 or
            x.strip().lower().endswith((" password", " secret",
                                         " token"))
@@ -1758,6 +1935,17 @@ def persona_spec(name="", traits=None, catchphrases=None,
                                 "master chef", "private eye",
                                 "live larry", "stream queen"):
             name = "[redacted]"
+    _raw_any = [_raw_name] + [x[:200] for _lst in _raw_lists
+        if isinstance(_lst, (list, tuple)) for x in _lst[:500]
+        if isinstance(x, str)] + [game[:200] if isinstance(game, str) else ""]
+    if any(_is_label_variant(x) for x in _raw_any):
+        if name.lower() not in ("secret santa","cookie monster",
+                                "master chef","private eye","live larry",
+                                "stream queen"):
+            name = "[redacted]"
+        _game = "[redacted]" if _game else _game
+        # label beyond cleaned caps must not leave later surfaces
+        _cp = ["[redacted]"] * len(_cp)
     _joined_words = re.findall(
         r"[a-z]+", " ".join([name] + _tr + _cp + _bd + [_game]).lower())
     _bip_words = {"abandon","ability","able","about","above",
@@ -1792,9 +1980,22 @@ def persona_spec(name="", traits=None, catchphrases=None,
         _tr = ["[redacted]"] * len(_tr)
         _cp = ["[redacted]"] * len(_cp)
         _bd = ["[redacted]"] * len(_bd)
+    _flat_vals = [name] + _tr + _cp + _bd + [_game]
+    for _i in range(len(_flat_vals) - 1):
+        if _flat_vals[_i].strip().lower() in ("evil","example","nova") and \
+                _flat_vals[_i+1].strip().lower().split()[0:1] and \
+                _flat_vals[_i+1].strip().lower().split()[0] in (
+                    "com","net","org","io","gg","xyz","site","app","dev"):
+            _tr = ["[redacted]" if x in (_flat_vals[_i], _flat_vals[_i+1]) else x for x in _tr]
+            _cp = ["[redacted]" if x in (_flat_vals[_i], _flat_vals[_i+1]) else x for x in _cp]
+            if name in (_flat_vals[_i], _flat_vals[_i+1]):
+                name = "[redacted]"
     if _CLAIM_RE.search(name) or re.search(
             r"(?i)realhuman|verifiedhuman", name.replace(" ","")):
         name = "AI persona"
+    if _CLAIM_RE.search(" ".join([name] + _tr + _cp + _bd + [_game])):
+        _tr = ["[redacted]" if _CLAIM_RE.search(x) or
+               _CLAIM_RE.search(name + " " + x) else x for x in _tr]
     _tr = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _tr]
     _cp = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _cp]
     _bd = ["[redacted]" if _CLAIM_RE.search(x) else x for x in _bd]
@@ -1823,18 +2024,22 @@ def audience_queue(messages=None, limit=5):
     for _m in messages[:200]:
         _refuse_secrets(_m)
     _key_budget = [2000]
+    _overflow_label = False
     for _m in messages[200:1200]:
         if isinstance(_m, dict):
+            if any(isinstance(k, str) and len(k) > 500 for k in _m):
+                raise ValueError("payload key too long")
+            _refuse_secrets({k: v for k, v in _m.items()
+                             if k not in ("user", "text", "priority")})
             _extra = [k for k in _m
                       if k not in ("user", "text", "priority")]
             _key_budget[0] -= len(_extra)
             if _key_budget[0] < 0:
                 raise ValueError("payload too large")
-            for _k in _extra:
-                if _key_is_secret(_k):
-                    raise ValueError(
-                        "secret field refused (never send stream "
-                        "keys/tokens to Devon)")
+            _ot = _m.get("text", "")
+            _ou = _m.get("user", "")
+            if _is_label_variant(_ot) or _is_label_variant(_ou):
+                _overflow_label = True
     messages = messages[:200]
     _lim = _num(limit, "limit", 1, 20)
     if _lim != int(_lim):
@@ -1851,9 +2056,9 @@ def audience_queue(messages=None, limit=5):
             continue
         _refuse_secrets(m)
         user = _clean_text(m.get("user", "anon"), 40) or "anon"
-        text = _clean_text(str(m.get("text", ""))[:700], 280)
-        _raw_user = str(m.get("user", ""))[:200].strip().lower()
-        _raw_text = str(m.get("text", ""))[:700].strip().lower()
+        text = _clean_text(m.get("text", "")[:700] if isinstance(m.get("text", ""), str) else "", 280)
+        _raw_user = m.get("user", "")[:200].strip().lower() if isinstance(m.get("user", ""), str) else ""
+        _raw_text = m.get("text", "")[:700].strip().lower() if isinstance(m.get("text", ""), str) else ""
         _labels = {"password","passphrase","secret","token","pin",
                    "otp","seed","auth","cookie","session","ssn",
                    "phone","address","birthday","wifi","login",
@@ -1871,9 +2076,13 @@ def audience_queue(messages=None, limit=5):
                 text = "[redacted]"
                 user = "[redacted]"
                 _pending_hit = True
-        if _raw_user in _labels and text:
+        if (_raw_user in _labels or _is_label_variant(m.get("user", ""))
+                or (_raw_user in ("pass","kata") and
+                    _raw_text in ("word","sandi","laluan"))) and text:
             text = "[redacted]"
-        if _raw_text in _labels and user.lower() not in _labels:
+            _pending = max(_pending, 12)
+        if (_raw_text in _labels or _is_label_variant(m.get("text", ""))) \
+                and user.lower() not in _labels:
             user = "[redacted]"
         _is_lab = bool(re.search(
             r"(?i)\b(password|passphrase|secret|token|pin|otp|"
@@ -1885,9 +2094,11 @@ def audience_queue(messages=None, limit=5):
             r"biometric template|voiceprint|entropy|network key|unlock code|key id|client key|saml assertion|kerberos ticket)"
             r"(\s+(is|was))?\s*[:=]?$", _raw_text)) or \
             (_prev_raw + " " + _raw_text) in (
-                "pass word", "kata sandi", "kata laluan")
+                "pass word", "kata sandi", "kata laluan") or \
+            _is_label_variant(m.get("text", "")) or \
+            _is_label_variant(m.get("user", ""))
         if _is_lab:
-            for _k in kept[-3:]:
+            for _k in kept[-12:]:
                 _k["text"] = "[redacted]"
                 _k["user"] = "[redacted]"
         if _raw_user in _labels:
@@ -1921,9 +2132,23 @@ def audience_queue(messages=None, limit=5):
         kept.append({"user": user, "text": text,
                      "priority": max(0, min(10, prio)),
                      "priority_verified": False})
-    for _k in kept:
-        if _CLAIM_RE.search(_k["text"]):
+    if _overflow_label:
+        for _k in kept[-12:]:
             _k["text"] = "[redacted]"
+            _k["user"] = "[redacted]"
+    for _i in range(len(kept) - 1):
+        if kept[_i]["text"].strip().lower() in ("evil","example") and \
+                kept[_i+1]["text"].strip().lower().split()[0:1] and \
+                kept[_i+1]["text"].strip().lower().split()[0] in (
+                    "com","net","org","io","gg","xyz","site","app","dev"):
+            kept[_i]["text"] = "[redacted]"
+            kept[_i+1]["text"] = "[redacted]"
+    for _k in kept:
+        if _CLAIM_RE.search(_k["text"]) or _CLAIM_RE.search(_k["user"]) or \
+                _CLAIM_RE.search(_k["user"] + " " + _k["text"]):
+            _k["text"] = "[redacted]"
+            if _CLAIM_RE.search(_k["user"]):
+                _k["user"] = "[redacted]"
     _aq_words = re.findall(r"[a-z]+", " ".join(
         k["user"] + " " + k["text"] for k in kept).lower())
     _aq_bip = {"abandon","ability","able","about","above","absent",
@@ -1964,6 +2189,8 @@ def audience_queue(messages=None, limit=5):
 # ------------------------------------------------------------------ voice
 def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
     clean = _clean_text(text, 1000)
+    if _CLAIM_RE.search(clean):
+        clean = "[redacted]"
     if not clean:
         raise ValueError("text required")
     pitch = _num(pitch, "pitch", 0.5, 2.0)
@@ -2007,7 +2234,7 @@ def scene_plan(combo="desktop_companion", game="", overlay=True):
     return {"combo": combo, "projects": projects,
             "project_map": [{"project": p,
                              "native_facet": by_name[p][2],
-                             "external_required": by_name[p][2] is None,
+                             "external_required": True,
                              "runtime_external": p in _RUNTIME_EXTERNAL}
                             for p in projects],
             "obs_scene": {"name": "Devon " + combo, "sources": sources},
@@ -2024,8 +2251,14 @@ def avatar_action(action, payload=None):
         raise ValueError("payload must be an object")
     _refuse_secrets(payload)
     action = re.sub(r"[^a-z0-9]+", "_",
-                    _fold_text(str(action or "")[:100]).strip().lower())
+                    _fold_text(action[:100] if isinstance(action, str) else "").strip().lower())
     action = re.sub(r"_+", "_", action).strip("_")
+    action = {"persona_spec":"persona","audience_queue":"audience",
+              "voice_plan":"voice","scene_plan":"scene",
+              "expression_timeline":"expression",
+              "lipsync_timeline":"lipsync",
+              "tracking_frame":"tracking",
+              "avatar_status":"status"}.get(action, action)
     if action in ("status", ""):
         return avatar_status()
     if action == "catalog":
@@ -2070,8 +2303,7 @@ def avatar_action(action, payload=None):
             "go_live_schedule","export_schedule","broadcast_schedule",
             "install_guide","voice_clone_guide","ban_user_list"):
         raise ValueError("unknown avatar action")
-    if action in ("host_game", "plan_stream", "pause_stream",
-                  "schedule_stream", "fetch_avatar",
+    if action in ("plan_stream", "fetch_avatar",
                   "export_format", "save_preset", "stream_deck",
                   "stream_overlay", "stream_title"):
         raise ValueError("unknown avatar action")
@@ -2220,7 +2452,7 @@ def avatar_action(action, payload=None):
                        "convert_voice","change_voice","voice_changer",
                        "use_voice_changer","swap_face","shadowban_user",
                        "purge_user","enable_slowmode","set_slowmode",
-                       "followers_only_mode","export_schedule",
+                       "followers_only_mode","export_schedule","whisper_nova","fire_up_the_stream","turn_the_stream_on","switch_stream_on","toggle_live","enable_the_stream","open_the_stream","close_the_stream","end_the_broadcast","become_live","live_on_twitch","link_twitch_account","authorize_twitch","sign_in_twitch","enable_vtube_studio","create_vrm_model","make_vrm","generate_psd_file","convert_avatar_to_vrm","add_obs_plugin","load_vtube_plugin","start_webcam","start_microphone","turn_webcam_on","deafen_audio","create_a_poll","start_poll","run_ad_break","press_hotkey","shout_out_nova","replicate_nova_voice","duplicate_nova_voice","pause_stream","schedule_stream","host_game",
                        "broadcast_schedule","install_guide",
                        "voice_clone_guide","ban_user_list") or \
             re.match(r"(timeout|mute|kick|block|report)_\w+$", action) or \

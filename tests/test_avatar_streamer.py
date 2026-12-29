@@ -23,12 +23,11 @@ def test_catalog_maps_all_20_honestly():
               "VMagicMirror", "VTube Studio API", "AIRI",
               "Persona Engine", "AITuberKit", "Voice Changer", "OBS"):
         assert n in names
-    ext = [c for c in cat if c["external_required"]]
-    assert {c["project"] for c in ext} == {
-        "MCP Blender", "lilToon", "UniVRM"}
+    assert all(c["external_required"] and c["runtime_external"]
+               for c in cat)
     st = avatar.avatar_status()
     assert st["projects_mapped"] == 20 and st["live"] is False
-    assert st["native_facets"] + st["external_required"] == 20
+    assert st["external_required"] == 20 and st["runtime_external"] == 20
 
 
 def test_rig_plan_missing_named_and_guards():
@@ -130,7 +129,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v15"
+    assert avatar.avatar_action("status")["version"] == "avatar-v16"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -481,7 +480,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v15"
+    assert avatar.avatar_status()["version"] == "avatar-v16"
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -528,7 +527,7 @@ def test_breaker8_regressions():
                 "seed abandon.png", "discord_gg.png",
                 "abandon_ability_able_about.png"):
         assert _raises(lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
-    for img in ("secret.png", "token.png", "stream.png", "obs.png",
+    for img in ("stream.png", "obs.png",
                 "login-screen.png", "secret-garden.png"):
         assert avatar.rig_plan(img, ["face"], 10, 10)["image"] == img
     for field in ("id_token", "consumer_secret", "wifi_pass",
@@ -557,7 +556,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v15"
+    assert avatar.avatar_status()["version"] == "avatar-v16"
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -637,7 +636,7 @@ def test_breaker9_regressions():
 
 
 def test_breaker10_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v15"
+    assert avatar.avatar_status()["version"] == "avatar-v16"
     for text in ("api key sunflower", "access key sunflower",
                  "verification code sunflower",
                  "kata sandi: hunter2secret",
@@ -730,7 +729,7 @@ def test_breaker10_regressions():
 
 
 def test_breaker11_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v15"
+    assert avatar.avatar_status()["version"] == "avatar-v16"
     for text, leak in (
             ("visit EVIL.COM", "EVIL"),
             ("visit Evil.Technology", "Technology"),
@@ -803,7 +802,7 @@ def test_breaker11_regressions():
 
 
 def test_breaker12_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v15"
+    assert avatar.avatar_status()["version"] == "avatar-v16"
     for text, leak in (
             ("my number is 555 123 4567", "555"),
             ("national insurance number is QQ123456C", "QQ123456C"),
@@ -901,7 +900,7 @@ def test_breaker12b_incorporated():
 
 
 def test_breaker13_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v15"
+    assert avatar.avatar_status()["version"] == "avatar-v16"
     for text, leak in (
             ("የይለፍ ቃል sunflower9", "sunflower9"),
             ("මුරපදය sunflower9", "sunflower9"),
@@ -1034,7 +1033,7 @@ def test_breaker13b_incorporated():
 
 
 def test_breaker14_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v15"
+    assert avatar.avatar_status()["version"] == "avatar-v16"
     for text, leak in (
             ("ein 12-3456789", "12-3456789"),
             ("social number 123456789", "123456789"),
@@ -1152,3 +1151,47 @@ def test_breaker15_snake_mnemonic_audience_cpu_claims():
     assert "refused" in _raises(
         lambda: avatar.avatar_action("setup_live2d", {}))
     assert avatar.avatar_status()["runtime_external"] == 20
+
+
+def test_breaker16_homoglyph_crossfield_claim_cpu_rig():
+    H = "huntervalue"
+    for t in ("p\u0430ssword " + H, "s\u0435cret " + H,
+              "\uff50\uff41\uff53\uff53\uff57\uff4f\uff52\uff44 " + H,
+              "c2VjcmV0 " + H, "secret~~" + H, "123/45/6789",
+              "discord invite abc123xyz"):
+        assert H not in avatar.lipsync_timeline(t)["text"], t
+    assert H not in json.dumps(avatar.persona_spec(
+        "Nova", ["password.", H]))
+    assert H not in json.dumps(avatar.persona_spec(
+        "Nova", ["password", "cheerful", "cozy", "retro", H]))
+    assert H not in json.dumps(avatar.audience_queue(
+        [{"user": "pass word", "text": H}]))
+    assert H not in json.dumps(avatar.audience_queue(
+        [{"user": "u1", "text": H}, {"user": "u2", "text": "hello chat"},
+         {"user": "u3", "text": "great stream"},
+         {"user": "u4", "text": "nice play"},
+         {"user": "u5", "text": "password"}], limit=10))
+    assert avatar.voice_plan("I am a real human")["text"] == "[redacted]"
+    assert avatar.voice_plan("real person streamer")["text"] == "[redacted]"
+    assert avatar.persona_spec("Real Person", ["cheerful"])["name"] != \
+        "Real Person"
+    assert "secret" in _raises(lambda: avatar.rig_plan(
+        "secret-santa-" + H + ".png", parts=["face"], width=10, height=10))
+    assert avatar.rig_plan("obs-overlay.png", parts=["face"],
+                           width=10, height=10)["image"] == "obs-overlay.png"
+    assert avatar._clean_text("secret sauce recipe tonight") == \
+        "secret sauce recipe tonight"
+    assert avatar._clean_text("promo code SAVE10 for chat") == \
+        "promo code SAVE10 for chat"
+    assert all(c["external_required"] for c in avatar.catalog())
+    assert "refused" in _raises(
+        lambda: avatar.avatar_action("turn the stream on", {}))
+    assert avatar.avatar_action("persona spec", {"name": "Nova"})["name"] \
+        == "Nova"
+    import time
+    msgs = [{"user": "u%d" % i,
+             "text": ("hello chat welcome stream " * 25)[:650]}
+            for i in range(200)]
+    t0 = time.time()
+    avatar.audience_queue(msgs, limit=20)
+    assert time.time() - t0 < 5
