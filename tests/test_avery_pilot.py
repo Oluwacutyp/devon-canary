@@ -59,5 +59,17 @@ class Avery(unittest.TestCase):
         self.assertFalse(avery.cut_plan(60, clips=True)["ok"])
         self.assertFalse(avery.render_spec(1080.9, 1920)["ok"])
 
+    def test_breaker2_families(self):
+        for t in ("password huntertwo","otp: 482913","p@ssword huntertwo",
+                  "passcode huntertwo","card 4111.1111.1111.1111"):
+            self.assertFalse(avery.pilot_packet(dict(GOOD, title=t))["ok"], t)
+        for a in ("uploading now","make this public","copying their script",
+                  "clone the host","use copyrighted track","queue it for friday"):
+            self.assertFalse(avery.pilot_packet(dict(GOOD, ask=a))["ok"], a)
+        self.assertTrue(avery.pilot_packet(dict(GOOD, title="password: a history"))["ok"])
+        self.assertTrue(avery.pilot_packet(dict(GOOD, title="upload speed explained"))["ok"])
+        self.assertFalse(avery.cut_plan(10**400)["ok"])
+        self.assertFalse(avery.pilot_packet(dict(GOOD, password_tips="hunter2secret99"))["ok"])
+
 if __name__ == "__main__":
     unittest.main()
