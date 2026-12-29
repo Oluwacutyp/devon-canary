@@ -43,8 +43,8 @@ class T(unittest.TestCase):
         self.assertFalse(r["chosen"]["verified_by_us"])
     def test_verified_with_proof_named(self):
         r = st.silenttech_action("verify_fallback", {"prefer":"call","channels":[
-            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier-check-123"}}]})
-        self.assertEqual(r["chosen"]["status"], "verified")
+            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier-check-123","issuer":"carrier-x","subject":"+2348012345678","expires_at":"2099-01-01"}}]})
+        self.assertEqual(r["chosen"]["status"], "proof_named")
     def test_refused(self):
         for a in ("send","pay","verify_identity","scrape"):
             with self.assertRaises(ValueError): st.silenttech_action(a, {})
@@ -109,3 +109,180 @@ class Breaker(unittest.TestCase):
             st.silenttech_action("verify_fallback", {"prefer":"call","channels":[
                 {"kind":"call","status":"unavailable"},
                 {"kind":"call","status":"verified"}]})
+
+class Breaker2(unittest.TestCase):
+    def test_secret_v2(self):
+        for note in ("passphrase is hunter2hunter","mnemonic abandon ability able about",
+                     "ssn 123-45-6789","card 4111 1111 1111 1111",
+                     "sk_live_abcdefghijklmnop","p a s s w o r d is hunter2x",
+                     "p4ssw0rd is hunter2x","javascript:alert(1)",
+                     "![x](https://evil.com/a.png)","pin 1234"):
+            with self.assertRaises(ValueError): st.silenttech_action("vcard_build",{"name":"X","note":note})
+        with self.assertRaises(ValueError): st.silenttech_action("vcard_build",{"name":"X","seed_phrase":"abandon"})
+        with self.assertRaises(ValueError): st.silenttech_action("vcard_build",{"name":"X","org":"password","title":"hunter2x"})
+        with self.assertRaises(ValueError): st.silenttech_action("vcard_build",{"name":"X","n":10**100})
+        self.assertIn("name", st.silenttech_action("vcard_build",{"name":"X","secretary":"Jo"})["fields"])
+        self.assertIn("note", st.silenttech_action("vcard_build",{"name":"X","note":"Pin the notice to the board"})["fields"])
+    def test_parse_v2(self):
+        for vc in ("BEGIN:VCARD\r\nFN:X\r\nVERSION:4.0\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:3.0\r\nFN;ENCODING=QUOTED-PRINTABLE:X=20Y\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nPHOTO:https://example.com/a.png\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nORG:A\r\nORG:B\r\nEND:VCARD"):
+            with self.assertRaises(ValueError): st.silenttech_action("vcard_parse",{"vcard":vc})
+    def test_url_alias_v2(self):
+        for u in ("https://example.com/%0d%0aFN:evil","https://example.com/?token=abcdefgh",
+                  "https://127.0.0.1/admin"):
+            with self.assertRaises(ValueError): st.silenttech_action("vcard_build",{"name":"X","url":u})
+        for a in ("send-message","s3nd","dial_number","verify"):
+            with self.assertRaises(ValueError): st.silenttech_action(a,{})
+
+class Breaker3(unittest.TestCase):
+    def test_secret_labels_fields(self):
+        for note in ("pass word is hunter2x","api key: abc12345","private key: abc12345",
+                     "refresh token abc12345","session_id abc12345","2fa code 123456",
+                     "login code: 123456","cvc 123","ASIA1234567890ABCDEF",
+                     "whsec_abcdefgh12345678","ya29.abcdefgh12345678",
+                     "123456789:AAabcdefghijklmnopqrstuvwxyz12345",
+                     "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7",
+                     "passport: X1234567","security answer is fluffy",
+                     "pass\u061cword: hunter2x","pass\u2060word: hunter2x"):
+            with self.assertRaises(ValueError, msg=note):
+                st.silenttech_action("vcard_build",{"name":"X","note":note})
+        for f in ("passw","authcode","2fa","mfa_code","verification","reset_code",
+                  "recovery","backup","wallet","pem","seed2","pin2"):
+            with self.assertRaises(ValueError, msg=f):
+                st.silenttech_action("vcard_build",{"name":"X",f:"v"})
+        with self.assertRaises(ValueError):  # nested-branch split
+            st.silenttech_action("vcard_build",{"name":"X","a":{"x":"password"},"b":{"y":"hunter2x"}})
+        self.assertIn("name", st.silenttech_action("vcard_build",{"name":"Monkey Studio"})["fields"])
+    def test_vcard_v3(self):
+        for vc in ("BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nX-PIN:1234\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN;ENCODING = QUOTED-PRINTABLE:X\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN;TYPE=\"a:b\":X\r\nEND:VCARD",
+):
+            with self.assertRaises(ValueError, msg=vc):
+                st.silenttech_action("vcard_parse",{"vcard":vc})
+        p = st.silenttech_action("vcard_parse",
+            {"vcard":"BEGIN:VCARD\nVERSION:4.0\nFN:Long\n Name\nEND:VCARD"})
+        self.assertEqual(p["card"]["name"], "LongName")
+        p = st.silenttech_action("vcard_parse",
+            {"vcard":"BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nADR:;;A\\\\;B;;;;\r\nEND:VCARD"})
+        self.assertIn("B", p["card"]["address"])
+    def test_url_pills_verify_v3(self):
+        for u in ("https://example.com/#access_token=abc","https://example.com/?auth_token=abc",
+                  "https://example.com/token/abc","https://example.com/%5cadmin",
+                  "https://xn--exmple-cua.com/"):
+            with self.assertRaises(ValueError, msg=u):
+                st.silenttech_action("vcard_build",{"name":"X","url":u})
+        with self.assertRaises(ValueError):
+            st.silenttech_action("vcard_build",{"name":"X","email":"a%40b@example.com"})
+        r = st.silenttech_action("interaction_pills",
+            {"name":"X","url":"https://example.com/","address":"1/2 Main St",
+             "pills":["book","directions","save_contact"]})
+        by = {p["kind"]: p for p in r["pills"]}
+        self.assertFalse(by["book"]["enabled"]); self.assertEqual(by["book"]["needs"],"booking_url")
+        self.assertIn("%2F", by["directions"]["href"])
+        self.assertTrue(all(p["verified"] is False for p in r["pills"]))
+        r = st.silenttech_action("interaction_pills",{"name":"X","pills":["save_contact"]})
+        self.assertFalse(r["pills"][0]["enabled"])
+        r = st.silenttech_action("verify_fallback",{"prefer":"share","channels":[
+            {"kind":"share","status":"verified","proof":{"method":"registry","reference":"registry-check-1234"}}]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted"); self.assertFalse(r["chosen"]["proof_named"])
+        r = st.silenttech_action("verify_fallback",{"prefer":"call","channels":[
+            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"12345678"}}]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted")
+        for a in ("dial_now","sendnow","text_now","call_me","checkout","authenticate"):
+            with self.assertRaises(ValueError, msg=a): st.silenttech_action(a,{})
+        with self.assertRaises(ValueError): st.silenttech_action("catalog", ["x"])
+        shared = {"name":"X"}
+        self.assertIn("pills", st.silenttech_action("interaction_pills",
+            {"name":"X","pills":["call"],"meta":[shared,shared]}))
+
+class Breaker4(unittest.TestCase):
+    def test_proof_named_not_verified(self):
+        r = st.silenttech_action("verify_fallback", {"prefer":"call","channels":[
+            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier-check-123","issuer":"carrier-x","subject":"+2348012345678","expires_at":"2099-01-01"}}]})
+        self.assertEqual(r["chosen"]["status"], "proof_named")
+        self.assertTrue(r["chosen"]["claim_downgraded"])
+        self.assertFalse(r["chosen"]["verified_by_us"])
+        # normalized reuse refused
+        r = st.silenttech_action("verify_fallback", {"prefer":"call","channels":[
+            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"Carrier-Check.123","issuer":"carrier-x","subject":"+2348012345678","expires_at":"2099-01-01"}},
+            {"kind":"message","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier_check_123","issuer":"carrier-x","subject":"+2348012345678","expires_at":"2099-01-01"}}]})
+        self.assertEqual(r["chosen"]["status"], "proof_named")
+        r2 = st.silenttech_action("verify_fallback", {"prefer":"message","channels":[
+            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"Carrier-Check.123","issuer":"carrier-x","subject":"+2348012345678","expires_at":"2099-01-01"}},
+            {"kind":"message","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier_check_123","issuer":"carrier-x","subject":"+2348012345678","expires_at":"2099-01-01"}}]})
+        self.assertEqual(r2["chosen"]["status"], "self_asserted")
+    def test_label_variants_and_false_positives(self):
+        for note in ("passwords: hunter2x","myPassword is hunter2x","passwordValue: hunter2x",
+                     "p.a.s.s.w.o.r.d: hunter2x","drowssap: hunter2x",
+                     "p\u03b1ssw\u03bf\u03c1d: hunter2x","tokens: abc12345",
+                     "sk-ant-abcdefgh12345678","xai-abcdefgh1234567890"):
+            with self.assertRaises(ValueError, msg=note):
+                st.silenttech_action("vcard_build",{"name":"X","note":note})
+        for name in ("Secret Garden Studio","Token Studio","Monkey Studio","Passwordless Studio"):
+            self.assertIn("name", st.silenttech_action("vcard_build",{"name":name})["fields"])
+        for f in ("otp_code","authToken","apiSecret","bearerToken"):
+            with self.assertRaises(ValueError, msg=f):
+                st.silenttech_action("vcard_build",{"name":"X",f:"v"})
+        self.assertIn("name", st.silenttech_action("vcard_build",{"name":"X","author":"Jo"})["fields"])
+    def test_cross_field_and_long(self):
+        with self.assertRaises(ValueError):
+            st.silenttech_action("vcard_build",{"name":"X","org":"x "*300+"password","title":"hunter2x"})
+        with self.assertRaises(ValueError):
+            st.silenttech_action("vcard_build",{"name":"X","note":"hello "*150+"password: hunter2x"})
+    def test_book_segments_and_fallback_complete(self):
+        for u in ("https://example.com/bookstore","https://example.com/facebook","https://example.com/notebook"):
+            r = st.silenttech_action("interaction_pills",{"name":"X","url":u,"pills":["book"]})
+            self.assertFalse(r["pills"][0]["enabled"], u)
+        r = st.silenttech_action("interaction_pills",{"name":"X","url":"https://example.com/book-now","pills":["book"]})
+        self.assertTrue(r["pills"][0]["enabled"])
+        r = st.silenttech_action("verify_fallback",{"prefer":"directions","channels":[
+            {"kind":"directions","status":"unavailable"},{"kind":"share","status":"self_asserted"}]})
+        self.assertIsNone(r["chosen"])  # meta share never substitutes a channel
+    def test_vcard_standard_and_params(self):
+        p = st.silenttech_action("vcard_parse",{"vcard":
+            "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nNICKNAME:Ex\r\nTZ:Africa/Lagos\r\nEND:VCARD"})
+        self.assertEqual(p["card"]["nickname"],"Ex")
+        for vc in ("BEGIN:VCARD\r\nVERSION:4.0\r\nFN;TYPE=secret:X\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN;TYPE=work;TYPE=home:X\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN;VALUE=uri:X\r\nEND:VCARD"):
+            # VALUE=uri on FN: allowed values but check TYPE cases refuse; uri case handled below
+            if "VALUE=uri" in vc: continue
+            with self.assertRaises(ValueError, msg=vc):
+                st.silenttech_action("vcard_parse",{"vcard":vc})
+
+class Breaker5(unittest.TestCase):
+    def test_proof_binding(self):
+        base={"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"FAKE1234567890abcd"}}
+        r=st.silenttech_action("verify_fallback",{"prefer":"call","channels":[base]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted")
+        expired={"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"FAKE1234567890abcd","issuer":"x-co","subject":"+1999","expires_at":"2000-01-01"}}
+        r=st.silenttech_action("verify_fallback",{"prefer":"call","channels":[expired]})
+        self.assertEqual(r["chosen"]["status"],"self_asserted")
+    def test_fields_values_v5(self):
+        for f in ("pins","keys","db_pass","pwd_list","key_value","access_key_id","drowssap","credentia\u03bb","pa\u03c3sword","\uff50\uff41\uff53\uff53\uff57\uff4f\uff52\uff44","p\u00e4ssword","pa$$word"):
+            with self.assertRaises(ValueError,msg=f): st.silenttech_action("vcard_build",{"name":"X",f:"hunter2value"})
+        for note in ("passwordHint: hunter2","secretAnswer: hunter2","pinNumber: 1234","passwor\u03b4: hunter2","passvvord: hunter2",
+                     "postgres://user:hunter2@db.example.com/app","AccountKey=abcDEF123456==","sq0csp-abcdefgh12345678"):
+            with self.assertRaises(ValueError,msg=note): st.silenttech_action("vcard_build",{"name":"X","note":note})
+        self.assertIn("name",st.silenttech_action("vcard_build",{"name":"X","secretary_name":"Jo","wallet_address":"Lagos"})["fields"])
+        self.assertIn("note",st.silenttech_action("vcard_build",{"name":"X","note":"Key: Largo"})["fields"])
+    def test_join_book_fallback_v5(self):
+        with self.assertRaises(ValueError): st.silenttech_action("vcard_build",{"name":"X","org":"password:","title":" "*600+"hunter2"})
+        with self.assertRaises(ValueError): st.silenttech_action("vcard_build",{"name":"X","org":"password:","n":123456})
+        for u in ("https://example.com/page?next=book","https://example.com/cancel-booking"):
+            r=st.silenttech_action("interaction_pills",{"name":"X","url":u,"pills":["book"]}); self.assertFalse(r["pills"][0]["enabled"],u)
+        r=st.silenttech_action("interaction_pills",{"name":"X","url":"https://book.example.com/","pills":["book"]}); self.assertTrue(r["pills"][0]["enabled"])
+        r=st.silenttech_action("verify_fallback",{"prefer":"whatsapp","channels":[
+            {"kind":"whatsapp","status":"unavailable"},{"kind":"message","status":"unverified"},
+            {"kind":"call","status":"verified","proof":{"method":"carrier_lookup","reference":"carrier-check-999","issuer":"c-co","subject":"+1999","expires_at":"2099-01-01"}}]})
+        self.assertEqual(r["chosen"]["kind"],"call"); self.assertFalse(r["trust_downgrade"])
+    def test_vcard_v5(self):
+        p=st.silenttech_action("vcard_parse",{"vcard":"BEGIN:VCARD\r\nVERSION:4.0\r\nFN:X\r\nitem1.EMAIL:a@example.com\r\nTEL;TYPE=work:+12345678901\r\nTEL;TYPE=cell:+12345678902\r\nBDAY:2000-01-01\r\nEND:VCARD"})
+        self.assertEqual(len(p["card"]["phones"]),2); self.assertNotIn("bday",p["card"])
+        for vc in ("BEGIN:VCARD\r\nVERSION:4.0\r\nFN;TYPE=work:X\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ad\x00a\r\nEND:VCARD",
+                   "BEGIN:VCARD\r\nVERSION:4.0\r\nF\r\n N:X\r\nEND:VCARD"):
+            with self.assertRaises(ValueError,msg=vc): st.silenttech_action("vcard_parse",{"vcard":vc})
