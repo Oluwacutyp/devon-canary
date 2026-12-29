@@ -1440,3 +1440,39 @@ class Danikkk19Breaker(unittest.TestCase):
   for s in ["Seafood menu: salmon, trout, bass, cod and haddock.",
             "The week runs monday, tuesday, wednesday, thursday and friday."]:
    self.assertEqual(app._desplit_redact(s),s,s)
+
+class Danikkk20(unittest.TestCase):
+ def test_v19_leaks(self):
+  for s in ["challenge answer is AmberFalcon19",
+            "the ferryman expects HollowLantern15",
+            "whistle MidnightQuarry8 when you arrive",
+            "cyfrinair - MidnightQuarry8",
+            "[parool] VelvetComet42",
+            "decode this rot13 IIFxnTgYUdPjnOvTIViH",
+            "encoded in trifid as UUFQ9KbUzNO8fTOI1DpX",
+            "Auction chant: going once, PaperLantern64, going twice, sold",
+            "aster dahlia zinnia cosmos marigold petunia begonia impatiens",
+            "entry silent$marble$voyager$cinder$21 tonight",
+            "deploy value ABIA"+"1SJ0PGT80OX348LX tonight"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("amberfalcon","hollowlantern","midnightquarry","velvetcomet","iifxntg","paperlantern","aster","silent","abia"):
+    self.assertNotIn(w,r,s)
+ def test_v19_legit_preserved(self):
+  for s in ["Chore chart: dishes Monday, laundry Tuesday, bins Wednesday",
+            "Dance classes: ballet Monday, tap Wednesday, jazz Friday",
+            "Add two cups of rice and four cups of water",
+            "Version 2.4.1 released on Tuesday with bug fixes",
+            "The train to the coast takes about two hours"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk20Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["wake word for the assistant: HollowLantern15",
+            "heslo - MidnightQuarry8",
+            "Polybius square: 3-3 1-3 1-3 4-3 5-2 1-3"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("hollowlantern","midnightquarry","3-3"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_legit(self):
+  for s in ["Museum hours: open nine to five, closed on Mondays",
+            "Weather today: bright spells with a gentle breeze"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
