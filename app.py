@@ -2116,14 +2116,62 @@ def _learn_identity(me, text):
         me.setdefault("identity_since", {})[field] = _stamp()
         return (field, old, new)
     return None
-def _local_now(me):
-    tz = (me.get("identity") or {}).get("timezone")
-    if tz:
-        try:
+def _valid_tz(tz):
+    tz = str(tz or "").strip()[:64]
+    if not tz or tz in ("Factory","localtime") or not re.fullmatch(r"[A-Za-z0-9_+/.-]+", tz): return ""
+    try:
+        from zoneinfo import ZoneInfo; ZoneInfo(tz); return tz
+    except Exception: return ""
+def _local_now(me, browser_tz=""):
+    # Taught timezone wins; otherwise the phone/browser timezone the
+    # client sends with chat (never silently UTC when the device
+    # knows better). Browser tz is used transiently, not stored as
+    # taught identity.
+    for tz in ((me.get("identity") or {}).get("timezone"), browser_tz):
+        tz = _valid_tz(tz)
+        if tz:
             from zoneinfo import ZoneInfo
             return _now().astimezone(ZoneInfo(tz)), tz
-        except Exception: pass
     return _now(), "UTC (teach me: 'my timezone is Africa/Lagos')"
+_GREET_RE = re.compile(
+    r"(?:hi|hello|hey|hiya|yo|good\s+(?:morning|afternoon|evening|night)|"
+    r"morning)"
+    r"(?:[,\s]+(?:there|devon))?"
+    r"(?:[,!\s]+(?:how\s+are\s+you|how['\u2019]?s\s+it\s+going|"
+    r"how\s+are\s+things))?[.!?\s\U0001f44b\U0001f600-\U0001f64f]*")
+def _greeting_reply(me, browser_tz=""):
+    loc, tzn = _local_now(me, browser_tz)
+    sal = ("Good morning" if 5 <= loc.hour < 12 else
+           "Good afternoon" if 12 <= loc.hour < 17 else
+           "Good evening" if 17 <= loc.hour < 22 else "Hey")
+    name = (me.get("identity") or {}).get("name", "")
+    open_n = sum(1 for t in me.get("tasks") or []
+                 if isinstance(t, dict) and not t.get("done"))
+    facts = len(_fact_list(me))
+    bits = [f"{sal}{' ' + name if name else ''} — {loc.strftime('%A %H:%M')} {tzn}."]
+    if open_n: bits.append(f"{open_n} open task(s) waiting.")
+    if facts: bits.append(f"I remember {facts} fact(s) about you.")
+    elif not name:
+        bits.append("I don't know you yet — 'my name is …' and I'll remember.")
+    bits.append("Say 'brief me', give me a messy job, or tap a door.")
+    return " ".join(bits)
+_BRIEF_RE = re.compile(
+    r"(?:brief me|my brief|brief|my day|morning brief|status|"
+    r"what's my status)[.!?]*")
+def _brief_reply(me, browser_tz=""):
+    loc, tzn = _local_now(me, browser_tz)
+    _all_open = [t["text"] for t in me.get("tasks") or []
+                 if isinstance(t, dict) and not t.get("done")]
+    open_tasks = _all_open[-5:] + (
+        [f"+{len(_all_open)-5} more"] if len(_all_open) > 5 else [])
+    nm = (me.get("identity") or {}).get("name")
+    return (f"Your brief{', '+nm if nm else ''} — "
+            f"{loc.strftime('%A %H:%M')} {tzn}.\n"
+            f"• Wallet 🪙 {(me.get('wallet') or {}).get('balance',0):,} coins\n"
+            f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
+            f"• Reminders held: {len(me.get('reminders') or [])}\n"
+            f"• I remember {len(_fact_list(me))} fact(s) about you.\n"
+            "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
 def _sunset_key(home_key=None):
     # Identity for rename/restore-proof markers: the persisted
     # home_key (in every restored HOME since web16), hashed. A
@@ -8826,15 +8874,23 @@ def render_plan(plan):
     return "\n".join(lines)
 _GENERIC_ACTIONS = {"pick the first open item above",
                     "report back here for the next step",
-                    "timebox 45 minutes on it"}
+                    "timebox 45 minutes on it",
+                    "pick the first open item in the evidence",
+                    "ask again when the brain is back",
+                    "review the plan", "follow up", "next step"}
 def _add_job_tasks(me, plan, receipt):
     """Next-actions -> tasks, capped + deduped + receipt-linked, so
     repeated door runs cannot pollute the task list without bound."""
     open_tasks = [t for t in me["tasks"] if not t.get("done")]
     known = {_norm_key(t["text"]) for t in open_tasks}
+    job_open = sum(1 for t in open_tasks
+                   if str(t.get("source", "")).startswith("job:"))
     added = 0
     for a in plan.get("next_actions", []):
-        if len(open_tasks) + added >= 12: break
+        # P0 pollution guard: at most 2 new + 6 open job-sourced
+        # tasks total; the plan artifact keeps the full next-actions.
+        if added >= 2 or job_open + added >= 6: break
+        if len(str(a.get("title", ""))) > 120: continue
         key = _norm_key(a["title"])
         if key in known or key in _GENERIC_ACTIONS: continue
         known.add(key); added += 1
@@ -9699,8 +9755,13 @@ def messy_job(me,msg,is_owner):
     receipt=hashlib.sha256(json.dumps(artifact,sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"]=receipt
     me.setdefault("jobs",[]).append(artifact); me["jobs"]=me["jobs"][-20:]
-    _add_job_tasks(me,plan_obj,receipt)
+    _added=_add_job_tasks(me,plan_obj,receipt)
     reply=plan_summary(plan_obj)
+    _nxt=len(plan_obj.get("next_actions") or [])
+    if _nxt>_added:
+        reply+=(f" {_added} next-action(s) added as tasks; "
+                f"{_nxt-_added} kept in the saved plan only "
+                "(task cap, no pollution).")
     if blocked:
         reply=(f"Partial — {', '.join(blocked)} did not run, so this "
                "is not complete. " + reply)
@@ -10477,7 +10538,7 @@ def devon_home_state(me, brain=None, now=None, username=None):
              f"{len(schedules)} schedule(s) · theme {(me.get('settings') or {}).get('theme', 'aurora')}",
              ("schedule", "settings")),
         room("developer", "Developer", "developer", len(me.get("files") or []),
-             f"{len(me.get('files') or [])} file(s) · {len(acts)} activity row(s)", ("file", "import")),
+             f"{len(me.get('files') or [])} file(s) · {len(recent)} action(s) last hour", ("file", "import")),
     ]
     out = {"account": username, "mood": mood, "feeling": feeling,
            "avatar_state": avatar, "derivation": derivation,
@@ -16270,7 +16331,7 @@ def _parse_reminder(raw, me):
         due = when.strftime("%Y-%m-%d %H:%M")
     return text or str(raw or "").strip(), due
 
-def chat(message, session="", owner_key="", idem="", chat_id="", op_id=""):
+def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz=""):
     idem = idem or op_id
     msg = clean_request(message); low = msg.lower().strip()
     scope, is_owner = scope_of(session, owner_key)
@@ -16285,10 +16346,10 @@ def chat(message, session="", owner_key="", idem="", chat_id="", op_id=""):
         _inflight.add(flight)
     _trace_begin()
     try:
-        return _chat_locked(msg, low, scope, is_owner, idem, owner_key, chat_id)
+        return _chat_locked(msg, low, scope, is_owner, idem, owner_key, chat_id, tz)
     finally:
         with _inflight_lock: _inflight.discard(flight)
-def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
+def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", tz=""):
     """Snapshot-compute-save: _home_lock is held only to snapshot this
     scope and, later, to merge+save. The compute below (brain, weather,
     GitHub, messy jobs) runs unlocked, so one slow job never stalls
@@ -16401,6 +16462,13 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             me, "Create studio: tidy up the logo/image work from "
                 "before in plain language — " + msg, is_owner)
         m = None
+    elif _GREET_RE.fullmatch(low):
+        reply, tool = _greeting_reply(me, tz), "greet"; m = None
+    elif _BRIEF_RE.fullmatch(low):
+        reply, tool = _brief_reply(me, tz), "briefing"; m = None
+    elif re.fullmatch(r"(?:what time is it|what(?:'s| is) the (?:time|date|day)|time|date)[.!?]*", low):
+        _loc, _tzn = _local_now(me, tz)
+        reply, tool = f"{_loc.strftime('%A %d %B %Y, %H:%M')} {_tzn}.", "time"; m = None
     elif (chart_out := _chart_command(me, msg, low)) is not None:
         reply, tool = chart_out; m = None
     elif (media_out := _media_command(me, msg, low)) is not None:
@@ -17030,7 +17098,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
         reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
         tool="journal.read"
     elif re.match(r"(what.*)?(time|date|day is it)", low):
-        loc, tzn = _local_now(me)
+        loc, tzn = _local_now(me, tz)
         reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
     elif (m := re.search(r"weather(?:\s+in)?\s*(.*)", low)):
         place = re.sub(r"\b(where i live|today|tomorrow|now|please)\b", "",
@@ -17073,30 +17141,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                    f"on this Sprite, registered. Shipped: {ship.get('pr_url','(no PR)')}")
         except Exception as e: reply=f"Birth failed honestly: {type(e).__name__}"
         tool="devon.birth"
-    elif re.search(r"brief|my day|morning|status", low) and not re.match(r"research\b", low):
-        loc, tzn = _local_now(me)
-        open_tasks=[t["text"] for t in me["tasks"] if not t["done"]]
-        nm = (me.get("identity") or {}).get("name")
-        reply=(f"Your brief{', '+nm if nm else ''} — {loc.strftime('%A %H:%M')} {tzn}.\n"
-               f"• Wallet 🪙 {me['wallet']['balance']:,} coins\n"
-               f"• Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}\n"
-               f"• Reminders held: {len(me['reminders'])}\n"
-               f"• I remember {len(me['facts'])} fact(s) about you.\n"
-               "Ask 'weather in …', 'news', or 'my repos' to go deeper.")
-        _save_artifact(me, "Morning brief", reply, kind="briefing",
-                       summary=reply[:200])
-        ev = me.setdefault("judge_events", [])
-        for e in ("morning",):  # proof needs a receipted job
-            if e not in ev: ev.append(e)
-        tool="briefing"
-    elif re.match(r"(hi|hello|hey|yo)\b", low):
-        name = (me.get("identity") or {}).get("name", "")
-        reply=(f"Hey{' '+name if name else ''}. I'm Devon, living on this "
-               f"Sprite since {me['born']}. I remember {len(me['facts'])} fact(s) about "
-               "you. Say 'brief me' or 'help'."
-               + ("" if name else " I don't know you yet — what's your name? "
-                  "('my name is …', 'i live in …', 'my timezone is …')"))
-        tool="greet"
+    elif _BRIEF_RE.fullmatch(low):
+        reply, tool = _brief_reply(me, tz), "briefing"
+    elif _GREET_RE.fullmatch(low):
+        reply, tool = _greeting_reply(me, tz), "greet"
     elif re.search(r"who are you|what are you|model|brain", low):
         reply=("I'm Devon, a personal agent living on a Fly Sprite. My memory, tasks, "
                "journal and wallet persist on this Sprite's disk. Tools: GitHub via the "
@@ -17137,7 +17185,10 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
             me.setdefault("jobs", []).append(job)
             me["jobs"] = me["jobs"][-20:]
     thinking = (job or {}).get("thinking", "") if job else ""
-    if not thinking:
+    if tool in ("greet", "help", "identity", "briefing") or (
+            tool == "fallback" and not _trace_events()):
+        thinking = ""
+    elif not thinking:
         # Plain routes: Thinking from the real trace only. A route
         # that ran no tool says so; a tool route names itself as the
         # one command that ran, with its actual result preview.
@@ -17402,19 +17453,19 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "identity":me.get("identity",{}),
             "facts":[_fact_text(f) for f in _fact_list(me)],
             "memory":_memory_surface(me),"notes":me["notes"][-20:],"notes_offset":max(0,len(me["notes"])-20),
-            "tasks":me["tasks"],"reminders":me["reminders"][-5:],"reminders_offset":max(0,len(me["reminders"])-5),
+            "tasks":me["tasks"][-30:],"tasks_offset":max(0,len(me["tasks"])-30),"reminders":me["reminders"][-5:],"reminders_offset":max(0,len(me["reminders"])-5),
             "journal":me["journal"][-20:],
-            "counts":{"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
+            "counts":{"tasks":len(me.get("tasks",[])),"open_tasks":sum(1 for t in me.get("tasks",[]) if isinstance(t,dict) and not t.get("done")),"facts":len(_fact_list(me)),"activity":len(me.get("activity",[])),"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
             "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
-            "research_library":me.get("research_library") or [],"research_templates":_research_templates(),"research_pending":me.get("research_pending"),
+            "research_library":(me.get("research_library") or [])[-20:],"research_templates":_research_templates(),"research_pending":me.get("research_pending"),
             "settings":{**_blank()["settings"], **(me.get("settings") or {})},
             "wallet":me["wallet"]["balance"],"game":_game_surface(me),"gallery":(me.get("gallery") or [])[-8:],"media":(me.get("media") or [])[-12:],"born_tools":sorted((me.get("born_tools") or {}).keys()),"facets":_facet_surface(me),
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
+            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id="", since=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -24573,7 +24624,7 @@ function startThinking(turnId){const row=add("Working it live…","devon","infli
  const t0=Date.now();
  const paint=()=>{if(row.dataset.settled)return;
   const secs=Math.round((Date.now()-t0)/1000);
-  row.innerHTML=md("Working it live… ("+secs+"s)")+'<details class="think" open><summary>💭 Thinking</summary><div class="thinkbody">Real steps appear here when the job finishes — no fake progress.</div></details>'};
+  row.innerHTML=md("Working… ("+secs+"s)")};/* compact wait row: no open Thinking placeholder crowding the chat; real steps fold in on settle */
  paint();
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
@@ -24636,7 +24687,7 @@ function render(st){if(!st)return;
   (mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':"")
   :'<div class="item muted">Nothing remembered yet — say "remember that …" and it lands here with provenance</div>')
   +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
- const open=(st.tasks||[]).map((t,i)=>'<div class="taskrow"><input type="checkbox" data-task="'+i+'" '+(t.done?"checked":"")+' aria-label="Complete task"><span class="tasktext" style="'+(t.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(t.text)+(t.due?'<div class="muted">due '+esc(t.due)+'</div>':"")+'</span><button class="mini" data-deltask="'+i+'" aria-label="Delete task">✕</button></div>').join("");
+ const open=(st.tasks||[]).map((t,i)=>'<div class="taskrow"><input type="checkbox" data-task="'+(i+(st.tasks_offset||0))+'" '+(t.done?"checked":"")+' aria-label="Complete task"><span class="tasktext" style="'+(t.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(t.text)+(t.due?'<div class="muted">due '+esc(t.due)+'</div>':"")+'</span><button class="mini" data-deltask="'+(i+(st.tasks_offset||0))+'" aria-label="Delete task">✕</button></div>').join("");
  const rem=(st.reminders||[]).map((r,i)=>'<div class="item">⏰ '+esc(r.text)+' <button class="mini" data-delrem="'+((st.reminders_offset||0)+i)+'">✕</button></div>').join("");
  const keepTask=(document.getElementById("newtask")||{}).value||"",
   keepDue=(document.getElementById("newtaskdue")||{}).value||"",
@@ -25020,7 +25071,7 @@ async function send(text){if(authBusy||chatsBusy){if(text&&!q.value.trim()){q.va
  const gen0=_acctGen;const wait=startThinking(idem);
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   const d=await fetchJsonTimeout("/api/chat",{method:"POST",headers,
-   body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem})},90000);
+   body:JSON.stringify({message:msg,session:sid,chat_id:activeChat,idempotency_key:idem,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||"")})},90000);
   if(d.error)throw new Error(d.error);
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   wait.settle(d.reply,d.suggestions,d.thinking,d.job);render(d.state);scrollToChat();return d;
@@ -25437,10 +25488,10 @@ async function mutGo(fn,mutator){try{await optimistic(mutator,fn)}
 function wireTasks(){paintMut();
  document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}),
-  st=>{const t=(st.tasks||[])[+c.dataset.task];if(t)t.done=!t.done}));
+  st=>{const t=(st.tasks||[])[+c.dataset.task-(st.tasks_offset||0)];if(t)t.done=!t.done}));
  document.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"delete",index:+b.dataset.deltask}),
-  st=>{if(st.tasks)st.tasks.splice(+b.dataset.deltask,1)}));
+  st=>{if(st.tasks)st.tasks.splice(+b.dataset.deltask-(st.tasks_offset||0),1)}));
  document.querySelectorAll("[data-delrem]").forEach(b=>b.onclick=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"delete_reminder",index:+b.dataset.delrem}),
   st=>{const i=+b.dataset.delrem-(st.reminders_offset||0);
@@ -28037,7 +28088,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -28313,7 +28364,8 @@ class H(BaseHTTPRequestHandler):
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
-                           d.get("idempotency_key", ""), d.get("chat_id", "")))
+                           d.get("idempotency_key", ""), d.get("chat_id", ""),
+                           tz=d.get("timezone", "")))
             elif path == "/api/run":
                 self._json(200, run(d.get("request", ""),
                                     d.get("audience", "public"),

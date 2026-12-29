@@ -1,0 +1,55 @@
+import os,sys,tempfile,time,unittest
+os.environ["DEVON_MOCK"]="1"; os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app
+class P0(unittest.TestCase):
+ def test_greet_regex_pure_only(self):
+  for ok in ("hi","hello devon","good morning","good evening!","hey there, how are you?","morning"):
+   self.assertTrue(app._GREET_RE.fullmatch(ok),ok)
+  for no in ("hi, plan my day","hello, research cats","good morning brief me","hi there friend tell me news"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+ def test_browser_tz_not_utc_taught_wins_invalid_refused(self):
+  me={"identity":{},"tasks":[],"facts":[]}
+  loc,tz=app._local_now(me,"Africa/Lagos"); self.assertEqual(tz,"Africa/Lagos")
+  me["identity"]["timezone"]="America/Phoenix"
+  self.assertEqual(app._local_now(me,"Africa/Lagos")[1],"America/Phoenix")
+  self.assertIn("UTC",app._local_now({"identity":{}},"../../etc/passwd")[1])
+  self.assertIn("Africa/Lagos",app._greeting_reply({"identity":{},"tasks":[],"facts":[]},"Africa/Lagos"))
+  self.assertNotIn("0 fact",app._greeting_reply({"identity":{},"tasks":[],"facts":[]},"Africa/Lagos"))
+ def test_chat_greeting_fast_no_pollution_no_thinking(self):
+  t0=time.time(); out=app.chat("good morning",tz="Africa/Lagos"); dt=time.time()-t0
+  self.assertEqual(out["tool"],"greet"); self.assertEqual(out["thinking"],"")
+  self.assertIn("Africa/Lagos",out["reply"]); self.assertLess(dt,20)
+  st=out["state"]; self.assertEqual(st["counts"]["artifacts"],0)
+  self.assertEqual(st["counts"]["tasks"],0)
+ def test_job_tasks_capped(self):
+  me={"tasks":[{"text":f"job task {i}","done":False,"source":"job:x"} for i in range(6)]}
+  plan={"next_actions":[{"title":f"new thing {i}"} for i in range(5)]}
+  self.assertEqual(app._add_job_tasks(me,plan,"r1"),0)
+  me2={"tasks":[]}; self.assertEqual(app._add_job_tasks(me2,plan,"r2"),2)
+  me3={"tasks":[]}
+  self.assertEqual(app._add_job_tasks(me3,{"next_actions":[{"title":"Follow up"},{"title":"x"*200}]},"r3"),0)
+ def test_state_caps_offset_counts(self):
+  me=app._blank(); me["tasks"]=[{"text":str(i),"done":False} for i in range(80)]
+  me["activity"]=[{"t":"2026-12-29 00:00 UTC","kind":"x","text":"y"}]*300
+  st=app._state_of(me,"guest:t",False)
+  self.assertEqual(len(st["tasks"]),30); self.assertEqual(st["tasks_offset"],50)
+  self.assertEqual(st["counts"]["tasks"],80); self.assertEqual(st["counts"]["facts"],0)
+  self.assertLessEqual(len(st["activity"]),30)
+ def test_compact_thinking_placeholder(self):
+  self.assertNotIn("Real steps appear here when the job finishes",app.HTML)
+  self.assertIn("compact wait row",app.HTML)
+  self.assertIn("timezone:(Intl.DateTimeFormat()",app.HTML)
+if __name__=="__main__": unittest.main()
+class Breaker(unittest.TestCase):
+ def test_compound_not_hijacked(self):
+  for no in ("hi, tell me a joke","hello, what is 2+2","evening"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+  for ok in ("good morning, devon","good morning, how’s it going?"):
+   self.assertTrue(app._GREET_RE.fullmatch(ok),ok)
+ def test_brief_anchor_and_no_judge_beat(self):
+  out=app.chat("brief me",tz="Africa/Lagos")
+  self.assertEqual(out["tool"],"briefing"); self.assertIn("Africa/Lagos",out["reply"])
+ def test_time_tz(self):
+  out=app.chat("what time is it",tz="Africa/Lagos")
+  self.assertIn("Africa/Lagos",out["reply"])
