@@ -153,7 +153,7 @@ class BreakerV2(unittest.TestCase):
 
 class GlassfxV3Wired(unittest.TestCase):
     def test_action_dispatch_and_status(self):
-        self.assertIn("glassfx-v5", g.glassfx_status())
+        self.assertIn("glassfx-v6", g.glassfx_status())
         r = g.glassfx_action("plan_animation",
                              {"spec": {"kind": "glass", "label": "hi"}})
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
@@ -217,8 +217,8 @@ class BreakerFix1(unittest.TestCase):
 
 class GlassfxV4(unittest.TestCase):
     def test_status_v4(self):
-        self.assertIn("glassfx-v5", g.glassfx_status())
-        self.assertEqual(g.VERSION, "glassfx-v5")
+        self.assertIn("glassfx-v6", g.glassfx_status())
+        self.assertEqual(g.VERSION, "glassfx-v6")
 
     def test_breaker_v4_secret_families(self):
         F = "FakePass123!"
@@ -283,7 +283,7 @@ class GlassfxV4(unittest.TestCase):
 
 class GlassfxV5(unittest.TestCase):
     def test_v5_breaker_families(self):
-        self.assertEqual(g.VERSION, "glassfx-v5")
+        self.assertEqual(g.VERSION, "glassfx-v6")
         for lab in ("password manager is FakeHorse",
                     "api key rotation FakeHorse",
                     "secret santa FakeHorse",
@@ -327,4 +327,87 @@ class GlassfxV5(unittest.TestCase):
         r = g.glass_surface(tint=(255, 255, 255), alpha=0.9,
                             text_rgb=(200, 200, 30),
                             backdrop_rgb=(0, 0, 0))
+        self.assertTrue(r["ok"] and r["contrast"] >= 4.5, r)
+
+
+class GlassfxV6(unittest.TestCase):
+    def test_v6_labels(self):
+        self.assertEqual(g.VERSION, "glassfx-v6")
+        for lab in ("seed funding fakehorse", "cookie recipe fakehorse",
+                    "password manager friday", "api key rotation friday",
+                    "secret santa party friday",
+                    "authorization form fakehorse",
+                    "license key art fakehorse",
+                    "api key rotation checklist fakehorse",
+                    "season pass holder fakehorse",
+                    "adgangskode: FakeHorse9", "Kennwort FakeHorse9",
+                    "code d'accès: FakeHorse9",
+                    "fakehorse er min adgangskode",
+                    "fakehorse on salasanani",
+                    "fakehorse je moje heslo",
+                    "fakehorse er passordet mitt",
+                    "fakehorse is password", "fakehorse: my password",
+                    "fakehorse is the api key", "session id fakehorse",
+                    "passwordfakehorse", "apikeyfakehorse",
+                    "otpcodefakehorse", "cnffjbeq: fakehorse",
+                    ".--. .- ... ... .-- --- .-. -.. fakehorse",
+                    "p*a*s*s*w*o*r*d: fakehorse", "passvvord: fakehorse",
+                    "123/45/6789", "dob: 1990-01-02",
+                    "37.7749,-122.4194", "DEUTDEFF500",
+                    "1234 5678 9012", "ABCDE1234F", "12-3456789",
+                    "JBSWY3DPEHPK3PXP", "4111_1111_1111_1111",
+                    "sort code 12-34-56", "routing 021000021",
+                    "fake @ example . com",
+                    "begin encrypted private key",
+                    "begin pgp private key block", "enter ab12cd",
+                    "code ab12cd34", "123 456 is the code",
+                    "apple|banana|cherry|dragon|eagle|falcon|grape|"
+                    "harbor|island|jungle|kite|lemon"):
+            self.assertFalse(g._label_ok(lab)[0], lab)
+        for lab in ("Pass the parcel please",
+                    "Secret Santa names drawn today",
+                    "Seed phrase backup explained", "How passwords work",
+                    "Password length must be 12 characters",
+                    "Mnemonic devices for music students",
+                    "Password managers compared for families",
+                    "Token gestures matter in diplomacy",
+                    "Pass rates improve across schools",
+                    "Seed catalog arrives for spring planting",
+                    "Pin badges are back in fashion",
+                    "Cookie jars on the counter",
+                    "Bearer of good news arrives",
+                    "Password manager app for iPhone",
+                    "Secret santa gift for McDonald",
+                    "Api key guide for DevTools"):
+            self.assertTrue(g._label_ok(lab)[0], lab)
+
+    def test_v6_dispatch_dup_grapheme_glass(self):
+        base = {"kind": "spring", "stiffness": 170, "damping": 26}
+        from collections import deque
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, note=memoryview(
+                b"password: fakehorse")))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, note=deque(["password: fakehorse"])))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, privateKey="fakehorse"))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, session_id="fakehorse"))["ok"])
+        self.assertFalse(g.glassfx_action(
+            "plan", dict(base, code=123456))["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["a\u2061b", "ab"], "a\u2061b", "ab")["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["\u0391b", "Ab"], "\u0391b", "Ab")["ok"])
+        self.assertFalse(g.sortable_plan(
+            ["a  b", "a b"], "a  b", "a b")["ok"])
+        for text in ("का", "कि", "কা", "கா", "ક્ષ", "କ୍ଷ", "རྒྱ",
+                     "a\ufe0e", "가\u11a8"):
+            parts = g.split_text_plan(text)["parts"]
+            self.assertEqual(len(parts), 1, text)
+        r = g.glass_surface(tint=(223, 99, 75),
+                            alpha=0.24557065194259986,
+                            saturation=1.3516286324758005,
+                            text_rgb=(19, 217, 36),
+                            backdrop_rgb=(178, 21, 220))
         self.assertTrue(r["ok"] and r["contrast"] >= 4.5, r)
