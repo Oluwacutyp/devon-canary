@@ -37,7 +37,7 @@ class Web49(unittest.TestCase):
   self.assertIn("staleempty reguard proven-empty",SRC)
   self.assertIn("exoticname identity-only",SRC)
   self.assertIn("flushowner+tombowner: unguarded tag!=session",SRC)
-  self.assertIn("const C='devon-v71';",SRC)
+  self.assertIn("const C='devon-v72';",SRC)
   self.assertIn("snapdedupe+retryok+ownerguard-v49",SRC)
   self.assertIn("snapdedupe snapshot-ingress exact id twin",SRC)
   self.assertIn("retryok unrecord-fail same-seq retry",SRC)
@@ -50,7 +50,7 @@ class Web49(unittest.TestCase):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v71';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v72';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -60,7 +60,7 @@ class Web49(unittest.TestCase):
  def test_execution(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
-  sw=SRC[SRC.index("const C='devon-v71';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v72';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+sw+"""
 (async()=>{
