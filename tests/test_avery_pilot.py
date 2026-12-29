@@ -102,7 +102,7 @@ class AveryV5Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v5(self):
-        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6"))
+        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6", "avery-v7"))
         for t in ["secret is zqxbluetiger", "secret garden zqxbluetiger",
                   "secrets zqxbluetiger", "pin4829", "credential zqxbluetiger",
                   "password history garden school island",
@@ -123,7 +123,7 @@ class AveryV6Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v6(self):
-        self.assertEqual(avery.VERSION, "avery-v6")
+        self.assertIn(avery.VERSION, ("avery-v6", "avery-v7"))
         for t in ["pass zqxbluetiger", "bank details zqxbluetiger",
                   "password is garden", "api key garden",
                   "authorization header zqxbluetiger"]:
@@ -135,3 +135,23 @@ class AveryV6Breaker(unittest.TestCase):
                   "clone their video", "cloned voice narration",
                   "use licensed songs", "not original copy their script"]:
             self.assertFalse(self.packet(ask=a)["ok"], a)
+
+class AveryV7Breaker(unittest.TestCase):
+    def packet(self, **kw):
+        r = {"topic": "Why tides lag the moon", "target_seconds": 60,
+             "scenes": [{"seconds": 5, "line": "The sea is late."},
+                        {"seconds": 25, "line": "Gravity pulls."},
+                        {"seconds": 30, "line": "High tide chases."}]}
+        r.update(kw); return avery.pilot_packet(r)
+    def test_v7(self):
+        self.assertEqual(avery.VERSION, "avery-v7")
+        for t in ["checking account zqxbluetiger", "vault combination zqxbluetiger",
+                  "biometric template zqxbluetiger", "lykilorð zqxbluetiger"]:
+            r = self.packet(title=t)
+            self.assertFalse(r["ok"], t); self.assertNotIn("zqxbluetiger", str(r))
+        for a in ["launch the pilot", "match their thumbnail",
+                  "voice likeness of host", "use bohemian rhapsody"]:
+            self.assertFalse(self.packet(ask=a)["ok"], a)
+        for t in ["secret garden wedding venues", "publishing is not allowed",
+                  "cookie monster birthday party"]:
+            self.assertTrue(self.packet(title=t)["ok"], t)
