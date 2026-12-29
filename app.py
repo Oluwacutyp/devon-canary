@@ -28886,7 +28886,7 @@ def _toolkit_chat(me, msg, low):
 
 
 SW_JS = r"""
-const C='devon-v74';
+const C='devon-v75';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))})}
@@ -29983,6 +29983,7 @@ body.light .live{color:#3f6212}
  .proof{grid-template-columns:repeat(2,1fr)}
 }
 #page-browser .browser-bar{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin:10px 0}#page-browser .browser-bar input{flex:1 1 auto;min-width:0}#page-browser .browser-bar button{flex:none;white-space:nowrap}#page-browser #browser-viewport{margin:10px 0}
+#page-browser .formbar{align-items:flex-end}#page-browser .formbar>button{flex:0 0 auto;width:auto;min-width:44px}#page-browser .formbar>.field{flex:1 1 160px;min-width:0}#page-browser #browser-viewport{width:100%;height:auto}#page-browser .rowbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}#page-browser .rowbtns>button{width:auto}
 /* greeting-p0: compact actions + density (owner screenshot 2026-12-29) */
 #chat{gap:10px;padding:6px 2px 12px}
 .msg{padding:10px 14px;line-height:1.45}
@@ -29997,7 +29998,10 @@ details.think summary{min-height:32px;padding:3px 11px;font-size:12.5px}
 #newmsg[hidden]{display:none!important}.msg{position:relative}.msgtime{float:right;margin:9px -3px -2px 12px;font-size:10.5px;line-height:1;opacity:.62;white-space:nowrap;user-select:none}.msg.you .msgtime{color:#fff}.daydiv{align-self:center;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.22);opacity:.9;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;margin:4px 0}#datepill{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;background:rgba(76,29,149,.88);color:#fff;font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;opacity:0;transition:opacity .35s;box-shadow:0 6px 20px rgba(0,0,0,.25)}#datepill.show{opacity:1}.msgactions{clear:both}.suggests{display:flex!important;flex-wrap:wrap;gap:6px;width:auto!important}.suggest{height:auto!important;max-height:none!important;min-height:36px!important;padding:6px 12px!important;border-radius:99px!important}
 /* devon-design-system-v1 : typography/spacing/nav/composer/doors/toast/mobile.
    Benchmarked feel: ChatGPT/Gemini/DeepSeek/Claude/Linear. System fonts only
-   (no webfont fetch, works offline / on Sprite). Insert before </style>. */
+   (no webfont fetch, works offline / on Sprite). Last block in the style element.
+   NEVER write a literal closing style/script tag in CSS/JS comments:
+   HTML parsers end the element there and dump the rest as page text
+   (owner screenshot 2026-12-29 raw CSS whole screen). */
 :root{
  --font-ui:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
  --font-display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
