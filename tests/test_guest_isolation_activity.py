@@ -83,6 +83,18 @@ class GuestIsolationActivity(unittest.TestCase):
         self.assertEqual(job["status"], "partial")
         self.assertNotIn("Oluwacutyp", reply + str(job))
 
+    def test_auth_session_without_expiry_never_opens_scope(self):
+        import hashlib
+        home = app.load_home()
+        tok = "auth.no-expiry-token"
+        home["auth_sessions"] = {
+            hashlib.sha256(tok.encode()).hexdigest():
+                {"scope": "user:victim", "username": "victim"}}
+        app.save_home(home)
+        scope, owner = app.scope_of(tok, "")
+        self.assertTrue(scope.startswith("guest:"))
+        self.assertFalse(owner)
+
     def test_door_clicks_start_fresh_chat(self):
         html = app.PAGE if hasattr(app, "PAGE") else ""
         if not html:

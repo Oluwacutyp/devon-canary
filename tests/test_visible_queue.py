@@ -47,3 +47,8 @@ def test_queue_edit_claimed_guard_and_stop_offline():
     assert "already running" in edit
     assert "nothing was queued offline" in app.HTML
     assert "_stopRequested?null:await queueOp" in app.HTML
+
+def test_queue_move_claimed_guard():
+    move = app.HTML.split("function _queueMove")[1].split("function _queueCancel")[0]
+    assert "a.claim" in move and "b.claim" in move
+    assert "already running" in move

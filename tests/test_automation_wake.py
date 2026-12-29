@@ -41,4 +41,30 @@ class Wake(unittest.TestCase):
         st=app.automation_status()
         self.assertFalse(st["recorded_signed_receipt"])
         self.assertEqual(st["blocker"],"proactive_automation_not_recorded")
+    def test_future_receipt_not_fresh_and_older_nonce_no_refire(self):
+        import time
+        self.cfg()
+        home=app.load_home()
+        core={"action":"proactive.wake","source":"sprites-cron",
+              "wake_at":int(time.time())+10*365*86400,
+              "nonce_hash":app.h("nonce-future1"),"seq":99,"fired":0}
+        home["automation"]={"seq":99,
+            "last_receipt":{**core,"sig":app.sign(core)},"nonces":[]}
+        app.save_home(home)
+        self.assertFalse(app.automation_status()["fresh_within_36h"])
+        core={"action":"proactive.wake","source":"sprites-cron",
+              "wake_at":int(time.time())-3600,
+              "nonce_hash":app.h("nonce-bbbb2222"),"seq":2,"fired":0}
+        home=app.load_home()
+        home["automation"]={"seq":2,
+            "last_receipt":{**core,"sig":app.sign(core)},
+            "nonces":[{"h":app.h("nonce-aaaa1111"),"seq":1},
+                      {"h":app.h("nonce-bbbb2222"),"seq":2}]}
+        app.save_home(home)
+        code,d=app.automation_wake_api(KEY,"nonce-aaaa1111")
+        self.assertEqual(code,409)
+        self.assertEqual(d["error"],"automation_nonce_replayed")
+        self.assertEqual(app.load_home()["automation"]["seq"],2)
+        for _p in (app.HOME_FILE, app.HOME_FILE+".bak"):
+            if os.path.exists(_p): os.remove(_p)
 if __name__=="__main__": unittest.main()

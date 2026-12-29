@@ -4835,7 +4835,10 @@ def scope_of(session, owner_key):
     if raw.startswith("auth."):
         rec = (load_home().get("auth_sessions") or {}).get(
             hashlib.sha256(raw.encode()).hexdigest())
-        if isinstance(rec, dict) and rec.get("exp", 0) and rec["exp"] < _now().timestamp():
+        _exp = rec.get("exp") if isinstance(rec, dict) else None
+        if not (isinstance(_exp, (int, float)) and not isinstance(_exp, bool)
+                and _exp == _exp and abs(_exp) != float("inf")
+                and _exp > _now().timestamp()):
             rec = None
         if isinstance(rec, dict) and str(rec.get("scope","")).startswith("user:"):
             return rec["scope"], False
@@ -21194,7 +21197,14 @@ def _automation_receipt_ok(r):
     if not isinstance(r, dict): return False
     core = {k: r.get(k) for k in ("action", "source", "wake_at", "nonce_hash", "seq", "fired")}
     return r.get("action") == "proactive.wake" and \
+        r.get("source") == "sprites-cron" and \
         isinstance(r.get("wake_at"), (int, float)) and \
+        not isinstance(r.get("wake_at"), bool) and \
+        r["wake_at"] == r["wake_at"] and abs(r["wake_at"]) != float("inf") and \
+        isinstance(r.get("seq"), int) and not isinstance(r.get("seq"), bool) \
+        and r["seq"] >= 1 and \
+        isinstance(r.get("nonce_hash"), str) and \
+        bool(re.fullmatch(r"[0-9a-f]{64}", r["nonce_hash"])) and \
         hmac.compare_digest(str(r.get("sig") or ""), sign(core))
 def automation_status():
     last = None
@@ -21202,7 +21212,8 @@ def automation_status():
         r = (load_home().get("automation") or {}).get("last_receipt")
         if _automation_receipt_ok(r): last = r
     except Exception: pass
-    fresh = bool(last) and (_now().timestamp() - float(last["wake_at"])) <= 36 * 3600
+    _age = (_now().timestamp() - float(last["wake_at"])) if last else None
+    fresh = bool(last) and -300 <= _age <= 36 * 3600
     return {"configured": _automation_configured(),
             "endpoint": "/api/automation/wake",
             "recorded_signed_receipt": bool(last),
@@ -21233,10 +21244,19 @@ def automation_wake_api(key, nonce, session=None):
         home = load_home(); auto = home.setdefault("automation", {})
         nonces = [n for n in auto.get("nonces") or [] if isinstance(n, dict)]
         last = auto.get("last_receipt")
-        if any(n.get("h") == nh for n in nonces) and _automation_receipt_ok(last) \
-                and last.get("nonce_hash") == nh:
+        _seen = next((n for n in nonces if n.get("h") == nh), None)
+        if _seen is not None:
+            _rcpt = _seen.get("receipt") if isinstance(_seen, dict) else None
+            if not _automation_receipt_ok(_rcpt):
+                _rcpt = last if (_automation_receipt_ok(last)
+                                 and last.get("nonce_hash") == nh) else None
+            if _rcpt is None:
+                return 409, {"ok": False,
+                             "error": "automation_nonce_replayed",
+                             "automation": automation_status()}
             return 200, {"ok": True, "replayed": True,
-                         "wake_receipt": last, "wake_receipt_seq": last["seq"],
+                         "wake_receipt": _rcpt,
+                         "wake_receipt_seq": _rcpt["seq"],
                          "automation": automation_status()}
         if _automation_receipt_ok(last) and now - float(last["wake_at"]) < 60:
             return 429, {"ok": False, "error": "automation_rate_limited",
@@ -21251,7 +21271,8 @@ def automation_wake_api(key, nonce, session=None):
         receipt = {**core, "sig": sign(core)}
         auto.update(seq=seq, last_receipt=receipt,
                     nonces=([n for n in auto.get("nonces") or []
-                             if isinstance(n, dict)][-99:] + [{"h": nh, "seq": seq}]))
+                             if isinstance(n, dict)][-99:]
+                            + [{"h": nh, "seq": seq, "receipt": receipt}]))
         save_home(home)
     return 200, {"ok": True, "replayed": False, "wake_receipt": receipt,
                  "wake_receipt_seq": seq, "fired": fired,
@@ -33307,6 +33328,8 @@ function _queueFind(id){return sendQueue.findIndex(x=>String(x.id)===String(id))
 function _queueMove(id,dir){_queueMerge();const i=_queueFind(id),j=i+dir;
  if(i<0||j<0||j>=sendQueue.length)return;
  const a=sendQueue[i],b=sendQueue[j];
+ if((a.claim&&Date.now()-(a.claimT||0)<=100000)||(b.claim&&Date.now()-(b.claimT||0)<=100000)){
+  toast("That one is already running — use Stop.");return}
  const ao=(typeof a.ord==="number"?a.ord:a.t),bo=(typeof b.ord==="number"?b.ord:b.t);
  a.ord=bo;b.ord=ao;if(a.ord===b.ord)a.ord+=dir;
  sendQueue.splice(i,1);sendQueue.splice(j,0,a);_queueSave();_queuePaint()}
