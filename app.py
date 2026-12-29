@@ -97,7 +97,7 @@ def _fyp_status():
 import callauth as _callauth  # callauth-v2 fei-xmd
 import silenttech as _silenttech  # silenttech-v1 vcard pills
 import glassfx as _glassfx  # glassfx-v3 halfxai wired
-import jianghu as _jianghu  # jianghu-v2 living world
+import jianghu as _jianghu  # jianghu-v7 living world
 # --- lazy lexicon (monolith split): D67-D73 blobs + facet patterns ---
 # Values live in lexicon_deck.py / facet_patterns.py and materialize on
 # first use only; import app no longer decompresses blobs or parses
@@ -24872,15 +24872,33 @@ def jianghu_api(action, session="", owner_key="", payload=None):
         raise ValueError("unknown action")
     payload = {k: v for k, v in payload.items()
                if k not in ("action", "session", "owner_key")}
+    act = str(action or "").lower()
+    if act not in ("awaken", "character", "world", "status"):
+        # Persistence truth: the server-scope saved character is the
+        # base; caller fields only fill gaps they explicitly send.
+        with _home_lock:
+            saved = _me_of(load_home(), scope).get("jianghu", {}) \
+                .get("character")
+        if isinstance(saved, dict):
+            base = {k: saved[k] for k in
+                    ("name", "path", "xp", "state", "district",
+                     "equipment", "stress", "banked_xp")
+                    if k in saved}
+            if "vip_declared" in saved:
+                base["vip"] = saved["vip_declared"]
+            base.update(payload)
+            payload = base
     result = _jianghu.jianghu_action(action, payload)
-    if str(action or "").lower() in ("awaken", "character") and \
-            isinstance(result, dict) and result.get("ok"):
+    if act in ("awaken", "character", "decide", "temper", "equip") and \
+            isinstance(result, dict) and result.get("ok") and \
+            isinstance(result.get("character"), dict):
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
             me.setdefault("jianghu", {})["character"] = \
                 result.get("character")
             save_home(home)
-        result = dict(result, saved=True)
+        result = dict(result, saved=True,
+                      persistence="server-scope-character")
     return {"ok": True, "result": result}
 def glassfx_api(action, session="", owner_key="", payload=None):
     """Halfxai glass/motion organ wired: liquid-glass/motion/

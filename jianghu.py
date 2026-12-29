@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v6).
+"""Jianghu living world organ (jianghu-v7).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -19,7 +19,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v6"
+VERSION = "jianghu-v7"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -54,6 +54,20 @@ RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "mythic"]
 QUEST_KINDS = ["hunt", "escort", "gather", "investigate", "duel",
                "deliver", "purify", "negotiate"]
 STATES = ["dormant", "awakening", "active", "seclusion", "torpor"]
+# Stress-constitution layer (striker, restored onto v6 reconcile):
+# constitution is the stress ceiling; strained gains bank instead of
+# forcing a level; tempering (seclusion/torpor) converts banked XP.
+_PATH_CONSTITUTION = {"cultivation": 10, "vampire": 0, "werewolf": 20,
+                      "dragon_blood": 20, "warlock": -10}
+QUEST_STRESS = {"duel": 24, "hunt": 18, "purify": 16, "investigate": 12,
+                "escort": 10, "gather": 8, "negotiate": 6, "deliver": 5}
+STRESS_CAP = 10000
+
+
+def constitution_for(path, level):
+    if path not in PATHS or type(level) is not int or level < 1:
+        raise ValueError("path/level invalid")
+    return max(50, 100 + _PATH_CONSTITUTION[path] + (level - 1) * 5)
 
 _HOMOGLYPH = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p",
                             "с": "c", "у": "y", "х": "x", "і": "i",
@@ -109,7 +123,8 @@ def _retired_action(action):
 
 def jianghu_status():
     return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
-        "decisions+vip-plan-only+buygold-retired+declared-unverified"
+        "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
+        "stress-constitution+banked-xp+tempering"
 
 
 def _refuse(reason):
@@ -804,6 +819,12 @@ def _character(payload):
     district = payload.get("district", "Lekki")
     if type(district) is not str or district not in DISTRICTS:
         return None, "district must be a Lagos district in the world data"
+    stress = payload.get("stress", 0)
+    if type(stress) is not int or stress < 0 or stress > STRESS_CAP:
+        return None, "stress must be an int in [0, 10000]"
+    banked = payload.get("banked_xp", 0)
+    if type(banked) is not int or banked < 0 or banked > XP_CAP:
+        return None, "banked_xp must be an int in [0, 1e9]"
     vip = payload.get("vip", "none")
     if type(vip) is not str or vip not in VIP_TIERS:
         return None, "vip tier unknown"
@@ -838,7 +859,12 @@ def _character(payload):
         # Normalized echo only: extra keys are stripped, never returned.
         equip[slot] = {"name": iname.strip(),
                            "rarity": RARITIES[RARITIES.index(rarity)]}
+    constitution = constitution_for(path, level)
     return {"name": name.strip(), "path": path, "xp": xp, "level": level,
+            "stress": min(stress, constitution),
+            "constitution": constitution,
+            "strained": stress >= constitution * 4 // 5,
+            "banked_xp": banked,
             "stage": _stage(path, level), "state": state,
             "district": district, "vip_declared": vip,
             "vip_effective": "none", "equipment": equip,
@@ -881,6 +907,7 @@ def _quest(char, payload):
             "quest": {"kind": kind, "district": district,
                       "title": "%s in %s" % (kind.title(), district),
                       "xp_reward": reward,
+                      "stress_cost": QUEST_STRESS[kind],
                       "min_level": max(1, char["level"] - 2),
                       "path_flavor": char["path"],
                       "decisions": ["accept", "decline", "negotiate"]},
@@ -917,11 +944,23 @@ def _decide(char, payload):
         if char["state"] != "active":
             return _refuse("quests require active state (awaken, then begin)")
         gain = 25 if choice == "accept" else 10
+    banked_gain = gain if (gain and char["strained"]) else 0
+    gain -= banked_gain
+    out["banked_xp"] = min(XP_CAP, char["banked_xp"] + banked_gain)
     out["xp"] = min(XP_CAP, char["xp"] + gain)
+    if choice in ("accept", "negotiate"):
+        out["stress"] = min(char["constitution"],
+                            char["stress"] + (18 if choice == "accept" else 8))
+    if choice in ("seclusion", "rest"):
+        out["stress"] = max(0, char["stress"] - 30)
     out["level"] = level_for_xp(out["xp"])
+    out["constitution"] = constitution_for(out["path"], out["level"])
+    out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
     out["stage"] = _stage(out["path"], out["level"])
     return {"ok": True, "version": VERSION, "decision": choice,
-            "xp_gained": out["xp"] - char["xp"], "character": out}
+            "xp_gained": out["xp"] - char["xp"],
+            "xp_banked": out["banked_xp"] - char["banked_xp"],
+            "character": out}
 
 
 def jianghu_action(action, payload=None):
@@ -1015,7 +1054,8 @@ def _dispatch(action, payload=None):
         return _refuse("buygold retired: gold/VIP/admin are never sold "
                        "or granted by this organ; VIP is dormant "
                        "plan-only, admin is dormant server-granted only")
-    if action in ("awaken", "quest", "decide", "character", "equip"):
+    if action in ("awaken", "quest", "decide", "character", "equip",
+                  "temper"):
         char, err = _character(payload)
         if err:
             return _refuse(err)
@@ -1034,6 +1074,23 @@ def _dispatch(action, payload=None):
             return _quest(char, payload)
         if action == "decide":
             return _decide(char, payload)
+        if action == "temper":
+            if char["state"] not in ("seclusion", "torpor"):
+                return _refuse("tempering requires seclusion or torpor")
+            tranche = min(char["banked_xp"], char["constitution"] // 2,
+                          XP_CAP - char["xp"])
+            out = dict(char, xp=char["xp"] + tranche,
+                       banked_xp=char["banked_xp"] - tranche,
+                       stress=max(0, char["stress"] - 40))
+            out["level"] = level_for_xp(out["xp"])
+            out["constitution"] = constitution_for(out["path"],
+                                                   out["level"])
+            out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
+            out["stage"] = _stage(out["path"], out["level"])
+            return {"ok": True, "version": VERSION,
+                    "xp_converted": tranche,
+                    "stress_shed": char["stress"] - out["stress"],
+                    "character": out}
         if char["state"] not in ("active", "awakening"):
             return _refuse("cannot equip while in %s" % char["state"])
         slot = payload.get("slot", "")

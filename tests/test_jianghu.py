@@ -190,3 +190,30 @@ class JianghuReconcileV6(unittest.TestCase):
         self.assertEqual(c["vip_declared"], "gold")
         self.assertEqual(c["vip_effective"], "none")
         self.assertIn("buygold-retired", J.jianghu_status())
+
+class JianghuStressWiring(unittest.TestCase):
+    STRAINED = {"name": "Tunde", "path": "werewolf", "state": "active",
+                "xp": 0, "stress": 200, "banked_xp": 50}
+    def test_constitution_and_strained(self):
+        c = J.jianghu_action("character", dict(self.STRAINED))["character"]
+        self.assertEqual(c["constitution"], 120)
+        self.assertTrue(c["strained"]); self.assertEqual(c["stress"], 120)
+        self.assertIn("stress-constitution", J.jianghu_status())
+    def test_strained_gain_banks(self):
+        d = J.jianghu_action("decide", dict(self.STRAINED, choice="accept"))
+        self.assertTrue(d["ok"]); self.assertEqual(d["xp_banked"], 25)
+        self.assertEqual(d["character"]["banked_xp"], 75)
+        self.assertEqual(d["character"]["xp"], 0)
+    def test_temper_seclusion_only(self):
+        self.assertFalse(J.jianghu_action("temper", dict(self.STRAINED))["ok"])
+        t = J.jianghu_action("temper", dict(self.STRAINED, state="seclusion"))
+        self.assertTrue(t["ok"]); self.assertEqual(t["xp_converted"], 50)
+        self.assertEqual(t["character"]["banked_xp"], 0)
+    def test_bad_stress_refused(self):
+        for bad in (True, -1, 1.5, 10001):
+            self.assertFalse(J.jianghu_action(
+                "character", dict(self.STRAINED, stress=bad))["ok"], bad)
+    def test_quest_stress_cost_and_buygold_kept(self):
+        q = J.jianghu_action("quest", dict(self.STRAINED, seed=7))
+        self.assertTrue(q["ok"]); self.assertIn("stress_cost", q["quest"])
+        self.assertFalse(J.jianghu_action("buygold", {})["ok"])
