@@ -13,7 +13,32 @@ import copy
 import html as _html
 import math
 import unicodedata
-import re
+import re as _re_mod
+class _ReCache:
+    """Compiled-pattern cache: _clean runs ~685 re.sub patterns per
+    call, past the stdlib re cache (512), so every call recompiled
+    most patterns (~1s/caption). Cache compiled patterns ourselves."""
+    def __init__(self): self._c = {}
+    def __getattr__(self, name): return getattr(_re_mod, name)
+    def compile(self, pat, flags=0):
+        if isinstance(pat, _re_mod.Pattern): return pat
+        key = (pat, flags)
+        c = self._c.get(key)
+        if c is None:
+            if len(self._c) >= 4096: self._c.clear()
+            c = self._c[key] = _re_mod.compile(pat, flags)
+        return c
+    def sub(self, pat, repl, s, count=0, flags=0):
+        return self.compile(pat, flags).sub(repl, s, count=count)
+    def search(self, pat, s, flags=0): return self.compile(pat, flags).search(s)
+    def match(self, pat, s, flags=0): return self.compile(pat, flags).match(s)
+    def fullmatch(self, pat, s, flags=0):
+        return self.compile(pat, flags).fullmatch(s)
+    def findall(self, pat, s, flags=0): return self.compile(pat, flags).findall(s)
+    def finditer(self, pat, s, flags=0): return self.compile(pat, flags).finditer(s)
+    def split(self, pat, s, maxsplit=0, flags=0):
+        return self.compile(pat, flags).split(s, maxsplit=maxsplit)
+re = _ReCache()
 
 # ---------------------------------------------------------------- easing
 def _clamp01(t):

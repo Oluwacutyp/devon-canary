@@ -31629,7 +31629,23 @@ def _desplit_redact(text):
     # quadratic-feeling on form/link-heavy pages.
     t = str(text or "")
     if len(t) > 160:
-        return _desplit_redact_uncached(t)
+        # Long single tokens make the ~3400-pattern scanner quadratic
+        # (a*50000 never finished). Placeholder tokens >=512 chars,
+        # scan the context, restore survivors; secret-prefixed long
+        # tokens redact outright. Split secrets (short chunks) are
+        # untouched and still scanned in full.
+        _long = []
+        def _ph(m):
+            tok = m.group(0)
+            if re.search(r"(?i)(?:sk-|ghp_|gho_|github_pat_|akia|asia|xox[bap]-|-----begin|eyj[a-z0-9_-]{10,}\.)", tok):
+                return "[redacted]"
+            _long.append(tok)
+            return "\ue200%d\ue201" % (len(_long) - 1)
+        t2 = re.sub(r"[A-Za-z0-9+/=_\-]{512,}", _ph, t)
+        out = _desplit_redact_uncached(t2)
+        for _i, _tok in enumerate(_long):
+            out = out.replace("\ue200%d\ue201" % _i, _tok)
+        return out
     try:
         return _DESPLIT_CACHE[t]
     except KeyError:
