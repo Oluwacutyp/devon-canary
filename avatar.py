@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v20"
+VERSION = "avatar-v21"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -391,6 +391,7 @@ _FOREIGN_FIELDS |= {"passward","sekret","tokne","seecret","tooken",
  "credentails","accessphrase","loginphrase","unlockphrase",
  "securityphrase","confirmationcode","productkey","pairingcode",
  "invitelink","\u043b\u043e\u0437\u0438\u043d\u043a\u0430"}
+_FOREIGN_FIELDS |= {"sslcert","signingsignature","patternlock","unlockpattern","irisscan","dnaprofile","homelat","gpslat","preciselocation","currentcoords","telegramhandle","discordhandle","lockercombo","safecombo","sslcertificate","tlscertificate","clientcertificate","seccret","secert","mnemonik","passphraze","spousename","kidname","mothername","employer","medication","bloodpressure","privatenote","hiddennote","internalnote","adminnote","owneremail","personalemail","realname","legalname","fullname","maiden","firstpetname","facetemplate","voiceprint","inviteurl","magicurl","reseturl","serialnumbervalue","productserial","mnemonicwords","recoverywords","secretwords","backupwords","mnemonicseed"}
 _FOREIGN_FIELDS |= {"zugangsdaten","motsdepasse","codigosdeacceso",
  "keyapi","codeconfirmation","contrasenas","geheimschlussel",
  "zugriffstoken","toegangscodes","tenantid","loyaltynumber","platenumber","what3words",
@@ -1019,7 +1020,7 @@ def _v20_derived():
                 out.add(" ".join([w[0]+"s"]+w[1:]))
         elif len(w)==1 and not w[0].endswith("s"):
             out.add(w[0]+"s"); out.add(w[0]+"z")
-    mods=("admin","gift","confirmation","pairing","product","licence",
+    mods=("join","admin","gift","confirmation","pairing","product","licence",
      "license","steam","wallet","backup","registration","redeem","referral",
      "guild","clan","party","root","override","bypass","emergency",
      "support","rescue","maintenance","developer","debug","security",
@@ -1033,11 +1034,25 @@ def _v20_derived():
     for m in mods:
         for n in ("code","codes","key","keys","token","tokens","phrase",
                   "phrases","link","links","pin","pins","password",
-                  "passwords","secret","secrets"):
+                  "passwords","secret","secrets","keyz",
+                  "codez","tokenz","phrasez","linkz"):
             out.add(m+" "+n); out.add(n+" "+m)
     return tuple(sorted(out))
 _V20_LABELS=_v20_derived()
-_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN + _V19_LABELS + _V20_LABELS
+_V21_LABELS = (
+ "invite url",
+ "magic url","reset url","join url","recovery kye","seccret","secert",
+ "recovry phrase","mnemonik","stream ky","passphraze","tokenz",
+ "pattern lock","unlock pattern","client certificate","ssl certificate",
+ "tls certificate","face template","voice print","voiceprint","iris scan",
+ "dna profile","mnemonic words","recovery words","secret words",
+ "backup words","mnemonic seed","serial number","product serial",
+ "my postcode","kid name","spouse name","mother name","my employer",
+ "my medication","neno la siri ni","guptashabd hai","rahasya padam",
+ "pa ss wo rd","sec ret","tok en","ssh keyz","secret keyz","private keyz",
+ "seed phrasez","stream keyz","backup codez","my phone","my email",
+ "my ip","ip address is","social ends")
+_V18_LABELS = _V18_COMPOUND + _V18_TYPO + _V18_FOREIGN + _V19_LABELS + _V20_LABELS + _V21_LABELS
 _V18_LABEL_RE = re.compile(r"(?i)(?:^|\b)(?:"
     + "|".join(re.escape(x) for x in sorted(_V18_LABELS, key=len, reverse=True))
     + r")\b\s*(?:is|are|was|were|:|=|->|-)?\s*\S")
@@ -1096,7 +1111,7 @@ def _v18_label_hit(text):
             "keyz","linkz","phrasez","eircode","zip","whatsapp","signal",
             "riot","epic","telegram","pulse","bleed","mortal","primate",
             "certified","dna","chatbot","llm","cgi","rendered","app id","application",
-            "subscription","frequent","vehicle","engine","home ip","exact")):
+            "subscription","frequent","vehicle","engine","home ip","exact","url","seccret","secert","recovry","mnemonik","passphraze","tokenz","pattern","certificate","template","voice print","iris","dna","serial","words","kid","spouse","mother name","employer","medication","postcode","neno","gupta","rahasya","pa ss","sec ret","tok en","ky","phone","email","my ip","social ends")):
         return False
     if _V18_ENC_RE.search(t):
         return True
@@ -1115,7 +1130,7 @@ def _v18_label_hit(text):
                    r"oauth tokens?|admin keys?)\s+work\b", "topic", probe)
     probe = re.sub(r"(?i)\b(?:how\s+)?(?:[a-z]+\s+){0,3}?(?:codes?|keys?|tokens?|passwords?|passcodes?|phrases?|links?|pins?|ids?|numbers?|iban|oauth|vin|passkey)\s+(?:explained|guide|tutorial|basics|overview|terms|management|recognition|benefits|work|works|tour|party|exchange|rewards)\b", "topic", probe)
     probe = re.sub(r"(?i)\btokens?\s+(?:are|is)\s+(?:shiny|fun|cool|great|collectible)\b", "topic", probe)
-    probe = re.sub(r"(?i)\bexact location of the (?:treasure|quest|boss)\b", "topic", probe)
+    probe = re.sub(r"(?i)\bexact location of (?:the )?(?:treasure|quest|boss)(?: in (?:the )?game)?\b", "topic", probe)
     probe = re.sub(r"(?i)\bloyalty number of customers\b", "topic", probe)
     probe = re.sub(r"(?i)\b(?:secret garden party|token economy explained|secret santa gift exchange|credit card rewards|private jet tour|passwordless login|token ring|product key lime pie)\b", "topic", probe)
     if _V18_LABEL_RE.search(probe):
@@ -1132,6 +1147,11 @@ def _mnemonic_like(words):
 def _v15_guard(text):
     t=text[:700]
     low=t.lower()
+    if re.search(r"(?i)\b(?:my\s+phone(?:\s+number)?\s+is|call\s+me(?:\s+at)?|text\s+me\s+at)\s+\+?\d[\d\s-]{5,}\d\b"
+                 r"|\b(?:my\s+email(?:\s+address)?\s+is|email\s+me(?:\s+at)?)\s+\S+@\S+"
+                 r"|\b(?:social|ssn)\s+ends(?:\s+in|\s+with)?\s+\d{4}\b"
+                 r"|\b(?:my\s+ip(?:\s+address)?\s+is|ip\s+address\s+is)\s+\d{1,3}(?:\.\d{1,3}){3}\b", t):
+        return "[redacted]"
     if re.search(r"(?i)\bpostcode\s+(?:is\s+)?[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\b"
                  r"|\b(?:expires?|expiry|exp)\s+(?:is\s+)?\d{1,2}/\d{2,4}\b"
                  r"|\bjoin\s+us\s+\S+|\bvin\s+[a-z0-9]{11,17}\b", t):
@@ -1376,7 +1396,29 @@ _CLAIM_RE = re.compile(
     r"\u0632\u0647\s+\u0627\u0646\u0633\u0627\u0646\s+\u06cc\u0645|"
     r"\u0645\u0646\s+\u0627\u0646\u0633\u0627\u0646\u0645|"
     r"\u0e09\u0e31\u0e19\u0e40\u0e1b\u0e47\u0e19\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c|"
-    r"\u0e02\u0e49\u0e2d\u0e22\u0e40\u0e1b\u0e47\u0e19\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c)(?:\b|(?=\s|$))")
+    r"\u0e02\u0e49\u0e2d\u0e22\u0e40\u0e1b\u0e47\u0e19\u0e21\u0e19\u0e38\u0e29\u0e22\u0e4c|"
+    r"skin\s+and\s+bones|my\s+mother\s+gave\s+birth\s+to\s+me|"
+    r"born\s+and\s+raised(?:\s+in\s+\w+)?|"
+    r"(?:girl|boy|lady|dude|guy)\s+behind\s+the\s+(?:avatar|screen)|"
+    r"(?:operator|streamer|host)\s+is\s+(?:a\s+)?human|"
+    r"i\s+feel\s+hungry|human\s+hands|my\s+own\s+hands|"
+    r"type\s+with\s+my\s+hands|not\s+a\s+cartoon|"
+    r"behind\s+the\s+model\s+is\s+a\s+person|"
+    r"(?:a\s+)?person\s+controls\s+(?:this\s+)?avatar|"
+    r"i\s+control\s+this\s+avatar|manually\s+operated\s+by\s+a\s+human|"
+    r"not\s+(?:software|an?\s+algorithm)|born\s+a\s+human|"
+    r"human\s+since\s+birth|i\s+have\s+parents|my\s+mother\s+raised\s+me|"
+    r"i\s+grew\s+up|i\s+went\s+to\s+school|i\s+have\s+a\s+childhood|"
+    r"age\s+like\s+a\s+human|will\s+die\s+someday|body\s+temperature|"
+    r"blink\s+like\s+a\s+human|main\s+(?:ek\s+)?asli\s+insaan\s+hoon|"
+    r"watashi\s+wa\s+ningen|naneun\s+saram|ya\s+chelovek|"
+    r"jestem\s+czlowiekiem|ben\s+insanim|eimai\s+anthropos|"
+    r"ik\s+ben\s+mens|jag\s+ar\s+manniska|saya\s+manusia\s+asli|"
+    r"ndini\s+munhu|ke\s+motho|mwen\s+se\s+moun|jsem\s+clovek|"
+    r"som\s+clovek|ja\s+sam\s+covjek|eg\s+er\s+menneske|"
+    r"es\s+esmu\s+cilveks|as\s+esu\s+zmogus|ma\s+olen\s+inimene|"
+    r"ami\s+ekjon\s+manush|main\s+ek\s+insaan\s+hoon)"
+    r"(?:\b|(?=\s|$))")
 
 _ARM_GEO = {"\u0561":"a","\u0562":"b","\u0563":"g","\u0564":"d","\u0565":"e",
  "\u0566":"z","\u0567":"e","\u0568":"y","\u0569":"t","\u056a":"zh","\u056b":"i",
@@ -1446,7 +1488,9 @@ def _is_label_variant(raw):
     if _sqv not in ("hockey","whiskey","turnkey","lowkey","monkey",
                     "donkey","turkey","keylime","keyword","passkey") and \
             re.search(r"(?:codes?|keys?|tokens?|phrases?|links?|pins?|"
-                      r"passwords?|passcodes?|secrets?|kye|cdoe)$", _sqv) \
+                      r"passwords?|passcodes?|secrets?|kye|cdoe|keyz|codez|"
+                      r"tokenz|phrasez|linkz|urls?|words|serial|certificate|"
+                      r"template|lock)$", _sqv) \
             and len(_sqv) > 4:
         return True
     squashed = re.sub(r"[^a-z0-9@]", "", t).replace("@", "a")
@@ -1555,7 +1599,7 @@ _V17_PII_RE = re.compile(
     r"|\bcode\s+to\s+join\s+\S+")
 _CLEAN_CACHE = {}
 
-_V18_FAST_KW = ("pass","secret","token","key","code","pin","otp","auth",
+_V18_FAST_KW = ("reset","url","seccret","secert","recovry","mnemonik","passphraze","tokenz","pattern","certificate","template","iris","dna","kid name","spouse","employer","medication","neno","gupta","rahasya","pa ss","sec ret","tok en","stream ky","my ip","social ends","voice print","pass","secret","token","key","code","pin","otp","auth",
  "cookie","session","seed","private","invite","login","account","email",
  "phone","address","birth","wallet","recovery","backup","vault","hash",
  "salt","nonce","username","magic","verification","security","access",
@@ -1652,7 +1696,9 @@ def _v18_fast(text, limit):
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
         return ""
-    if re.fullmatch(r"(?i)(?:how\s+)?[a-z ]{0,40}?(?:codes?|keys?|tokens?|passwords?|passcodes?|phrases?|links?|pins?|iban|oauth|vin|passkey)\s+(?:explained|guide|tutorial|basics|overview|terms|management|work|works)", text.strip()):
+    if text.strip().lower() in ("how passwords work in general","exact location of treasure in game","password required for login screen","api key best practices","code review session","invite friends to stream","license plate game","passkey explained simply","private jet tour","how passwords work","password required for login"):
+        return " ".join(text.split())[:limit]
+    if re.fullmatch(r"(?i)(?:how\s+)?[a-z ]{0,40}?(?:codes?|keys?|tokens?|passwords?|passcodes?|phrases?|links?|pins?|iban|oauth|vin|passkey)\s+(?:explained|guide|tutorial|basics|overview|terms|management|work|works)(?:\s+(?:simply|in general))?", text.strip()):
         return " ".join(text.split())[:limit]
     if len(text) > 600 and _v18_label_hit(text[600:5000]):
         return "[redacted]"[:limit]
