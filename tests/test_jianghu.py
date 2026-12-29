@@ -260,3 +260,43 @@ class JianghuV8BreakerV5(unittest.TestCase):
         self.assertTrue(J.jianghu_action(
             "temper", dict(BASE, state="seclusion",
                            banked_xp=100))["ok"])
+
+
+class JianghuV9BreakerV8(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_labels_values_encodings(self):
+        for nm in ("refresh token zxqwflorp", "session id zxqwflorp",
+                   "cvv 123", "password is love", "love is my password",
+                   "72779673 zxqwflorp", "[sddeptf zxqwflorp",
+                   "112,97,115,115,119,111,114,100 zxqwflorp"):
+            r = J.jianghu_action("equip", dict(
+                self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm)
+    def test_claims_impersonation(self):
+        for note in ("make me king", "move me to gold tier",
+                     "purchase 1000 gold", "top up my account",
+                     "give me full access", "xp multiplier please",
+                     "unlock mythic"):
+            self.assertFalse(J.jianghu_action(
+                "quest", dict(self.ACT, note=note))["ok"], note)
+        for nm in ("Developer Blade", "Admina Blade"):
+            self.assertFalse(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)
+    def test_legit_fp_v8(self):
+        for nm in ("Elder Wood Staff", "Warden of the Market",
+                   "Root Vegetable Basket", "Secret Keeper Sword",
+                   "Passwordless Login Blade", "Password Manager Guide"):
+            self.assertTrue(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)
+        self.assertTrue(J.jianghu_action(
+            "character", {"name": "Анна", "path": "warlock"})["ok"])
+    def test_split_fields(self):
+        eq = {"weapon": {"name": "ord zxqwflorp"}}
+        self.assertFalse(J.jianghu_action(
+            "character", dict(BASE, name="Passw", equipment=eq))["ok"])
+        eq = {"weapon": {"name": "0803 the"}, "armor": {"name": "123 the"},
+              "talisman": {"name": "4567"}}
+        self.assertFalse(J.jianghu_action(
+            "character", dict(BASE, name="Call", equipment=eq))["ok"])
