@@ -81,7 +81,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-typed", SRC)
         self.assertIn("if(fromComposer&&_typedOwn&&_typedVal===msg)", SRC)
         # fresh duplicate + full queue keeps draft
-        self.assertIn("Queue full — your fresh draft is kept", send)
+        self.assertIn("Queue full (\"+QUEUE_CAP+\"/\"+QUEUE_CAP+\") — your fresh draft is kept", send)
         # offline refill never eaten by settle clear
         self.assertIn("if(q.value.trim().normalize(\"NFC\")!==msg||_typedVal!==msg)qClearSent(msg,true)", send)
         # timeout idem persists across reload/tabs

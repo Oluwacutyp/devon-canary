@@ -46,7 +46,7 @@ console.log("helpers-ok");"""
  def test_hero_touched_and_refused(self):
   self.assertIn('e.target.dataset.touched="1"',app.HTML)
   self.assertIn("!refused&&(!hv||(!hj.dataset.touched",app.HTML)
-  self.assertIn("sendQueue.length>=3",app.HTML)
+  self.assertIn("sendQueue.length>=QUEUE_CAP",app.HTML)
   self.assertIn("!hv||(!hj.dataset.touched",app.HTML)
  def test_health_v10(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(
