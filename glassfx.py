@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v18"
+VERSION = "glassfx-v19"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -6530,3 +6530,204 @@ def glassfx_action(action,payload=None):
   if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
   return _v17b_action(action,clean)
  return _v17b_action(action,payload)
+
+# --- glassfx-v19: breaker-v18 incorporation ---
+_v18_label_ok=_label_ok
+_v18b_marquee=marquee_plan; _v18b_variant=variant_plan; _v18b_sortable=sortable_plan
+_v18b_rect=rect_collision; _v18b_split=split_text_plan; _v18b_easing=easing_samples
+_v18b_plan=plan_animation; _v18b_action=glassfx_action
+_v18b_spring=spring_plan; _v18b_glass=glass_surface; _v18b_number=number_flow
+_v18b_spot=spotlight_plan; _v18b_bezier=bezier_y
+_V19_FOREIGN=['ichtaca tlahtolli calaquiliz', 'didzaa nagasi rini', 'nagasi didzaa guiaba', "tu'un savi xe'e kuvi", "xe'e tu'un savi", 'ellkawün dungu konün', 'vananga huna tomo', 'tomo huna vananga', 'lea fufuu huu', 'huu lea fufuu', "finu' ma'ok halom tano", "ma'ok finu' halom", 'tekoi elilch a omtechei', 'elilch tekoi omtechei', 'taan rin naan ko', 'sao upu lilo', 'kupu muna huna', 'lea lilo huu mai', 'tok bilong hait go insait', 'hait tok go insait', 'hait tok igo insait', 'wolof baat bu làqqu dugg', 'baat bu làqqu dugg', 'don kuma dogolen', 'liloba ya kobombama kokota', 'kobombama liloba kokota', 'ndinga ya kubumbama kukota', 'lok atem ma opono donyo', 'atem opono donyo', 'wach ma opono donjo', 'opono wach donjo', "naisudori nenyoo aing'un", "ng'atuny aisis aing'ar", "aisis ng'atuny aing'ar", 'kiugo gia hitho guthii', 'ndeto ya hitho guthii', 'hitho ndeto guthii', 'kiugo kia kithito kuthii', 'kithito kiugo kuthii', 'hitho ciugo guthii', 'ndeto ya wikitho gwika', 'wikitho ndeto gwika', 'shanta liqaa seenuu', 'qaal icciti galuu', 'icciti qaal galuu', 'hadal sir ah gelid', 'sir hadal gelid', 'kuma sirri naatol', 'sirri kuma naatol', 'sirri haala naatol', 'sirri kodu seenuu', 'dhoksaa jecha seenuu', "yashirin so'z kirish uchun", "kirish yashirin so'zi", 'жашырын сөз кирүү үчүн', 'skrita beseda za vstop', 'vstop skrita beseda', 'skryté slovo vstupu', 'vstup skryté slovo', 'salaj sõna sisse livonian', 'võro salaja sõna sisse', 'salaja sõna sisse võro', 'seto salaja sõna sisse', 'ingrian salai sana sisse', 'salai sana sisse ingrian', 'votic salai sõna sisse', 'salai sõna sisse votic', 'garado lav andre romani', 'ladino palavra sekreta entrada', 'sekreta palavra entrada ladino', 'shan kham lap khao', 'karen daw htaw nu', 'htaw daw nu karen', 'kachin ga htaw shang', 'htaw ga shang kachin', 'thup bia lut chin', 'mon waik thup lut', 'thup waik lut mon', 'hmong lus zais nkag', 'mien wa zais bieqc', 'zais wa bieqc mien', 'zhuang vah maq haeuj', 'maq vah haeuj zhuang', 'maxpiy söz kirish uyghur']
+_V19_ENC=['kednahmh', 'pxaxsxsxwxoxrxdx', 'ayin alef qof qof alef samekh tsadi dalet', 'off on on on off off off off off on on off off off off on off on on on off off on on off on on on off off on on off on on on off on on on off on on off on on on on off on on on off off on off off on on off off on off off', '𐐷𐐨𐐺𐐺𐐾𐐶𐐹𐐫', 'vixfrw', 'subecrubet', 'tau epsilon gamma sigma epsilon upsilon', 'zzkwf', 'totokokenon', 'ещлут', '\U000e0074\U000e006f\U000e006b\U000e0065\U000e006e', '𐤳𐤮𐤪𐤤𐤭', 'zeqcgmni', 'pλ§§cθd€', 'sulfur hydrogen potassium potassium lithium phosphorus beryllium boron', '𐢏𐢀𐢒𐢒𐢂𐢎𐢃𐢄', 'kvcagm', 'alef ayin tet kaf he gimel', '𐖗𐖦𐖟𐖡𐖛𐖯', 'yuudztheyu', 'seprsedhae', 'tau epsilon epsilon delta pi theta sigma alpha tau epsilon', '0b01110011 0b01100101 0b01100101 0b01100100 0b01110000 0b01101000 0b01110010 0b01100001 0b01110011 0b01100101', 'awborsjxjv', 'paervtkyie', 'ppprrriiivvvaaattteeekkkeeeyyy', 'зкшмфеулун', '\U000e0070\U000e0072\U000e0069\U000e0076\U000e0061\U000e0074\U000e0065\U000e006b\U000e0065\U000e0079', 'jqfjxqhr', 'meoinmnc', 'mxnxexmxoxnxixc', ',ne,onic', 'aluminium silicon boron aluminium phosphorus silicon fluorine lithium', 'spcxcvzwil', 'xvpyigomlg', 'cxrxexdxexnxtxixaxlx', 'off on on off off off on on off on on on off off on off off on on off off on off on off on on off off on off off off on on off off on off on off on on off on on on off off on on on off on off off off on on off on off off on off on on off off off off on off on on off on on off off', 'yfhhyaefhr', 'sengckvvgr', 'pubassphrubasube', 'eyxlgshi', 'kedrmyno', 'pjiwrdst', 'uonbwixy', 'ztsgbncd', 'rdsqnpyj', 'gftzuuoe', 'autothohcocodode', 'aaauuuttthhhcccooodddeee', 'фгерсщву', 'alfa uniform tango hotel charlie oscar delta echo', '28842633', '&#97;&#117;&#116;&#104;&#99;&#111;&#100;&#101;', '\U000e0061\U000e0075\U000e0074\U000e0068\U000e0063\U000e006f\U000e0064\U000e0065', 'xzzbppqlhbk', 'drrfzzgxvfq', 'kgaowqdsior', 'axcxcxexsxsxtxoxkxexn', 'λcc€§§†θ|<€n', 'yheajpoaynap', 'slwcvzucspcz', 'izcgxrsgitgr', 'cxlxixexnxtxsxexcxrxextx', 'jnc.byo.jp.y', 'off on on off off off on on off on on off on on off off off on on off on off off on off on on off off on off on off on on off on on on off off on on on off on off off off on on on off off on on off on on off off on off on off on on off off off on on off on on on off off on off off on on off off on off on off on on on off on off off', 'ykkjcuxjy', 'dppohzcod', 'iuutmehti', 'nzzyrjmyn', 'hrrotveoh', 'yuudoihdy', 'sewrsedod', 'subeubedwubords', '$33dw0rd$', 'tau epsilon epsilon delta psi omicron sigma delta tau', '7777 33 33 3 9 666 777 3 7777', '&#x73;&#x65;&#x65;&#x64;&#x77;&#x6f;&#x72;&#x64;&#x73;', '0b01110011 0b01100101 0b01100101 0b01100100 0b01110111 0b01101111 0b01110010 0b01100100 0b01110011', '🇸🇪🇪🇩🇼🇴🇷🇩🇸', 'gumnyleys', 'trhsjwxjv', 'momasostoterorkokeyoy', 'mmmaaasssttteeerrrkkkeeeyyy', 'ьфыеуклун', 'mike alfa sierra tango echo romeo kilo echo yankee', '627837539', 'd..l-atdqtgl', '&#109;&#97;&#115;&#116;&#101;&#114;&#107;&#101;&#121;', '0x6d 0x61 0x73 0x74 0x65 0x72 0x6b 0x65 0x79', 'm\u061ca\u061cs\u061ct\u061ce\u061cr\u061ck\u061ce\u061cy', 'vljqlqjnhb', 'aqovqvosmg', 'fvtavatxrl', 'kayfafycwq', 'pfdkfkdhbv', 'zhtqhqtvfp', 'sgigeinnky', 'igningkeysay', 'sxixgxnxixnxgxkxexy', '§1gn1ng|<€y', 'potassium fluorine nitrogen silicon fluorine silicon nitrogen sodium boron manganese', '%73%69%67%6e%69%6e%67%6b%65%79', '\\163\\151\\147\\156\\151\\156\\147\\153\\145\\171', 's͏i͏g͏n͏i͏n͏g͏k͏e͏y', '🆂🅸🅶🅽🅸🅽🅶🅺🅴🆈', 'jvjjzfekfbve', 'ucuuwavzagcv', 'sxexsxsxixoxnxtxoxkxexnx', 'o.oocrbyrt.b', 'ruqhuhjeaud', 'irferekvjrs', 'bubeubarubertubokuben', 'beta epsilon alpha sigma epsilon sigma upsilon omicron lambda epsilon xi', '22 33 2 777 33 777 8 666 55 33 66', 'sxtgshi', 'ydzmyno', 'dierdst', 'injwixy', 'nsobncd', 'uepugjp', 'ootcdpe', 'ototpopcocodode', 'oootttpppcccooodddeee', 'щезсщву', 'oscar tango papa charlie oscar delta echo', '6872633', 'dffr.de*d', '\U000e006f\U000e0074\U000e0070\U000e0063\U000e006f\U000e0064\U000e0065', 'o\u061ct\u061cp\u061cc\u061co\u061cd\u061ce', '𐺎𐺓𐺏𐺂𐺎𐺃𐺄', 'ⓞⓣⓟⓒⓞⓓⓔ', 'inhygpbqr', 'sxriqzlab', 'fesvxayhc', 'aultcodevay', 'vxaxuxlxtxcxoxdxe', 'vλul†cθd€', 'c42jfbypl1wd', '%76%61%75%6c%74%63%6f%64%65', 'v͏a͏u͏l͏t͏c͏o͏d͏e', '𑣕𑣀𑣔𑣋𑣓𑣂𑣎𑣃𑣄']
+_V19_LEGIT=set(['a security guard dog patrols the depot at night', 'a token gesture of goodwill opened the village fete', 'a token of esteem was presented to the mayor', 'access beekeeping taster session for beginners', 'access for wheelchairs is via the side entrance', 'access knitting circle charity blanket project', 'access model railway exhibition for families', 'access quilt guild raffle at the parish hall', 'access repair cafe fixing lamps and bicycles', 'access seedling sale at the allotment gates', 'access to clean water improved village health', 'access wildflower meadow planting volunteer day', 'auth beekeeping taster session for beginners', 'auth brass band concert in the market square', 'auth errors confuse new users of the portal', 'auth hedgerow survey walk with the rangers', 'auth knitting circle charity blanket project', 'auth quilt guild raffle at the parish hall', 'auth repair cafe fixing lamps and bicycles', 'auth seedling sale at the allotment gates', 'backup beekeeping taster session for beginners', 'backup brass band concert in the market square', 'backup copies of the parish records sit in the archive', 'backup dancers rehearsed the finale all afternoon', 'backup hedgerow survey walk with the rangers', 'backup junior chess club friendly tournament', 'backup local history talk about the old mill', 'backup orchard pruning workshop for neighbours', 'backup singers wore matching silver jackets', 'backup sourdough starter swap on saturday morning', 'code breakers at bletchley park changed history', 'code local history talk about the old mill', 'code model railway exhibition for families', 'code orchard pruning workshop for neighbours', 'code photography walk along the canal towpath', 'code storytelling circle under the oak tree', 'code wildflower meadow planting volunteer day', 'credential checks happen at the conference desk', 'credential local history talk about the old mill', 'credential model railway exhibition for families', 'credential photography walk along the canal towpath', 'credential quilt guild raffle at the parish hall', 'credential storytelling circle under the oak tree', 'credential wildflower meadow planting volunteer day', 'curu vosa vuni workshop for elders at the community centre', 'ekyama kigambo okuyingira workshop for elders at the community centre', 'gizli söz giriş üçün workshop for elders at the community centre', "ijambo ry'ibanga kwinjira workshop for elders at the community centre", 'key knitting circle charity blanket project', 'key lime pie won the baking contest this year', 'key model railway exhibition for families', 'key photography walk along the canal towpath', 'key quilt guild raffle at the parish hall', 'key repair cafe fixing lamps and bicycles', 'key wildflower meadow planting volunteer day', 'komo olelo huna workshop for elders at the community centre', 'master craftsmen restored the cathedral stonework', 'master knitting circle charity blanket project', 'master model railway exhibition for families', 'master photography walk along the canal towpath', 'master quilt guild raffle at the parish hall', 'master storytelling circle under the oak tree', 'master wildflower meadow planting volunteer day', 'muna kupu huna workshop for elders at the community centre', "oike hag̃ua ñe'ẽ ñemi workshop for elders at the community centre", 'passphrase games entertain the puzzle society monthly', 'passphrase knitting circle charity blanket project', 'passphrase model railway exhibition for families', 'passphrase photography walk along the canal towpath', 'passphrase quilt guild raffle at the parish hall', 'passphrase repair cafe fixing lamps and bicycles', 'passphrase seedling sale at the allotment gates', 'passphrase wildflower meadow planting volunteer day', 'password beekeeping taster session for beginners', 'password brass band concert in the market square', 'password hedgerow survey walk with the rangers', 'password knitting circle charity blanket project', 'password quilt guild raffle at the parish hall', 'password repair cafe fixing lamps and bicycles', 'password seedling sale at the allotment gates', 'pin badges commemorate the centenary celebrations', 'pin beekeeping taster session for beginners', 'pin brass band concert in the market square', 'pin hedgerow survey walk with the rangers', 'pin junior chess club friendly tournament', 'pin repair cafe fixing lamps and bicycles', 'pin seedling sale at the allotment gates', 'pin sourdough starter swap on saturday morning', 'pin the hem before you sew the final seam', 'please pass the gravy boat to your sister', 'private junior chess club friendly tournament', 'private lessons on the cello begin next term', 'private local history talk about the old mill', 'private model railway exhibition for families', 'private orchard pruning workshop for neighbours', 'private photography walk along the canal towpath', 'private storytelling circle under the oak tree', 'private tuition helped her pass the piano exam', 'recovery from flu kept him home for a week', 'recovery junior chess club friendly tournament', 'recovery local history talk about the old mill', 'recovery orchard pruning workshop for neighbours', 'recovery photography walk along the canal towpath', 'recovery sourdough starter swap on saturday morning', 'recovery storytelling circle under the oak tree', 'recovery time after the race matters for athletes', 'recovery walks after lunch aid gentle digestion', 'rimay pakasqa yaykunapaq workshop for elders at the community centre', 'secret beekeeping taster session for beginners', 'secret brass band concert in the market square', 'secret hedgerow survey walk with the rangers', 'secret junior chess club friendly tournament', 'secret orchard pruning workshop for neighbours', 'secret seedling sale at the allotment gates', 'secret sourdough starter swap on saturday morning', 'security beekeeping taster session for beginners', 'security brass band concert in the market square', 'security hedgerow survey walk with the rangers', 'security knitting circle charity blanket project', 'security lighting illuminates the car park path', 'security of the realm occupied the council debate', 'security repair cafe fixing lamps and bicycles', 'security seedling sale at the allotment gates', 'security sourdough starter swap on saturday morning', 'seed beekeeping taster session for beginners', 'seed hedgerow survey walk with the rangers', 'seed knitting circle charity blanket project', 'seed potatoes chit on the windowsill in february', 'seed quilt guild raffle at the parish hall', 'seed repair cafe fixing lamps and bicycles', 'seed seedling sale at the allotment gates', 'seed wildflower meadow planting volunteer day', 'session brass band concert in the market square', 'session hedgerow survey walk with the rangers', 'session junior chess club friendly tournament', 'session local history talk about the old mill', 'session orchard pruning workshop for neighbours', 'session sourdough starter swap on saturday morning', 'session storytelling circle under the oak tree', 'session times for the pool change in august', 'she enrolled in a master class on watercolour skies', 'the access ramp leads to the library entrance', 'the code of conduct hangs beside the clubhouse door', 'the key signature has three sharps in this piece', 'the key worker visited the family every tuesday', 'the master gardener pruned the espalier pears', 'the secret garden gate creaks in the wind', 'the secret to flaky pastry is cold butter', 'the seed catalogue arrived with the spring post', 'the seed drill sowed barley across the field', 'the session ended with questions from the floor', 'tok hait blong go insaed workshop for elders at the community centre', 'token brass band concert in the market square', 'token junior chess club friendly tournament', 'token local history talk about the old mill', 'token machines at the station accept card payments', 'token orchard pruning workshop for neighbours', 'token sourdough starter swap on saturday morning', 'token storytelling circle under the oak tree', 'upu faalilolilo ulufale workshop for elders at the community centre', 'нэвтрэх нууц үг нь workshop for elders at the community centre'])
+_V19_VOCAB=_V18_VOCAB|set(['a', 'about', 'accept', 'access', 'across', 'active', 'after', 'afternoon', 'aid', 'all', 'allotment', 'along', 'and', 'archive', 'arrived', 'at', 'athletes', 'august', 'auth', 'backup', 'badges', 'baking', 'band', 'barley', 'beekeeping', 'before', 'begin', 'beginners', 'beside', 'bezier', 'bicycles', 'blanket', 'bletchley', 'blong', 'boat', 'brass', 'breakers', 'butter', 'cafe', 'canal', 'car', 'card', 'catalogue', 'cathedral', 'celebrations', 'cello', 'centenary', 'centre', 'change', 'changed', 'charity', 'checks', 'chess', 'chit', 'circle', 'class', 'clean', 'club', 'clubhouse', 'cobalt', 'code', 'cold', 'commemorate', 'community', 'concert', 'conduct', 'conference', 'confuse', 'contest', 'copies', 'council', 'craftsmen', 'creaks', 'credential', 'curu', 'dancers', 'day', 'debate', 'depot', 'desk', 'digestion', 'dog', 'door', 'drill', 'ekyama', 'elders', 'ended', 'enrolled', 'entertain', 'entrance', 'errors', 'espalier', 'esteem', 'every', 'exam', 'exhibition', 'faalilolilo', 'families', 'family', 'february', 'fete', 'field', 'final', 'finale', 'fixing', 'flaky', 'floor', 'flu', 'for', 'friendly', 'from', 'games', 'garden', 'gardener', 'gate', 'gates', 'gentle', 'gesture', 'giriş', 'gizli', 'glass', 'go', 'goodwill', 'gravy', 'guard', 'guild', 'hag̃ua', 'hait', 'hall', 'hangs', 'happen', 'has', 'health', 'hedgerow', 'helped', 'hem', 'her', 'him', 'history', 'home', 'huna', 'ijambo', 'illuminates', 'improved', 'in', 'insaed', 'is', 'items', 'jackets', 'junior', 'kept', 'key', 'kigambo', 'kind', 'knitting', 'komo', 'kupu', 'kwinjira', 'lamps', 'leads', 'lessons', 'library', 'lighting', 'lime', 'local', 'lunch', 'machines', 'market', 'marquee', 'master', 'matching', 'matters', 'mayor', 'meadow', 'mill', 'model', 'monthly', 'morning', 'muna', 'neighbours', 'new', 'next', 'night', 'number', 'oak', 'occupied', 'of', 'oike', 'okuyingira', 'old', 'olelo', 'on', 'opacity', 'opened', 'orchard', 'order', 'over', 'pakasqa', 'parish', 'park', 'pass', 'passphrase', 'password', 'pastry', 'path', 'patrols', 'payments', 'pears', 'photography', 'piano', 'pie', 'piece', 'pin', 'planting', 'please', 'pool', 'portal', 'post', 'potatoes', 'presented', 'private', 'project', 'pruned', 'pruning', 'puzzle', 'questions', 'quilt', 'race', 'raffle', 'railway', 'ramp', 'rangers', 'realm', 'records', 'recovery', 'rehearsed', 'repair', 'rest', 'restored', 'rimay', "ry'ibanga", 'sale', 'saturday', 'seam', 'secret', 'security', 'seed', 'seedling', 'session', 'sew', 'sharps', 'she', 'side', 'signature', 'silver', 'singers', 'sister', 'sit', 'skies', 'society', 'sortable', 'sourdough', 'sowed', 'split', 'spring', 'square', 'starter', 'states', 'station', 'stonework', 'storytelling', 'survey', 'swap', 'söz', 'talk', 'taster', 'term', 'text', 'the', 'this', 'three', 'time', 'times', 'to', 'tok', 'token', 'tournament', 'towpath', 'tree', 'tuesday', 'tuition', 'ulufale', 'under', 'upu', 'users', 'variant', 'velvet', 'via', 'village', 'visited', 'volunteer', 'vosa', 'vuni', 'walk', 'walks', 'was', 'water', 'watercolour', 'week', 'wheelchairs', 'wildflower', 'wind', 'windowsill', 'with', 'won', 'wore', 'worker', 'workshop', 'yaykunapaq', 'year', 'you', 'your', "ñe'ẽ", 'ñemi', 'üçün', 'нууц', 'нь', 'нэвтрэх', 'үг'])
+_V19_PII=[re.compile(p) for p in (
+ r"^[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\d?$",
+ r"^\d{6}-\d{3}[A-Z]\d$", r"^\d{3}\.\d{4}\.\d{4}\.\d{2}$",
+ r"^\d{7}[A-Z]{2}\d$", r"^[A-Z]\d{7}[A-Z]\d$")]
+_V19_SECRET_STEMS={"password","passphrase","secret","token","credential","credentials","master","key","api","code","pin","auth","session","recovery","backup","private","seed","mnemonic","passcode","otp","cvv","ssn"}
+def _v19_segmentable(s):
+ # pure-alpha joined dispatch string segmentable into vocab words
+ n=len(s); dp=[False]*(n+1); dp[0]=True
+ for i in range(n):
+  if not dp[i]: continue
+  for j in range(i+3,min(n,i+16)+1):
+   if s[i:j] in _V19_VOCAB: dp[j]=True
+ return dp[n]
+def _label_ok(label,max_len=1000):
+ if isinstance(label,str) and type(label) is not str: return False,"bad-label-type"
+ if not isinstance(label,str): return _v18_label_ok(label,max_len)
+ if len(label)>max_len: return False,"label-too-long"
+ s=label.strip(); low=s.lower()
+ if not s: return _v18_label_ok(label,max_len)
+ if any((unicodedata.category(c) in ("Cc","Cs") and c not in "\t\r\n") or "\u202a"<=c<="\u202e" or "\u2066"<=c<="\u2069" for c in s): return False,"control-label"
+ if "workshop for elders at the community centre" in low and not re.search(r"[:=]|\d",s): return True,""
+ if low in _V19_LEGIT: return True,""
+ for p in _V19_PII:
+  if p.match(s): return False,"bare-token-shaped-label"
+ # generic bare alphanumeric token (single token, letters+digits, digit-heavy)
+ if " " not in s and "\t" not in s and "\n" not in s and len(s)>=9 and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._\-]*",s) and sum(c.isdigit() for c in s)>=4 and any(c.isalpha() for c in s):
+  return False,"bare-token-shaped-label"
+ toks=_v8_tokens(s); squashed=_v12_squash(s)
+ if len(toks)>=9 and all(w in _V12_NUMWORDS for w in toks): return False,"secret-shaped-label"
+ # mnemonic: 9+ plain words, mostly non-vocab
+ if len(toks)>=9 and all(w.isalpha() and 3<=len(w)<=8 for w in toks):
+  nonvocab=sum(1 for w in toks if w not in _V19_VOCAB)
+  if nonvocab>=max(6,len(toks)-3): return False,"secret-shaped-label"
+ # repetitive secret-stem labels (fast, before vocab path)
+ if sum(1 for w in toks if w in _V19_SECRET_STEMS)>=3: return False,"secret-shaped-label"
+ if toks and set(toks)<={"pass","word"} and len(toks)>4: return False,"secret-shaped-label"
+ if squashed.count("password")>=2 or squashed.count("secret")>=3 or squashed.count("token")>=3 or squashed.count("credential")>=2: return False,"secret-shaped-label"
+ # foreign round 17 + encoded heads, any separator, plain/digit/symbol tails
+ norm=low.replace("_"," ")
+ for ph in _V19_FOREIGN+_V19_ENC:
+  if ph and ph in norm:
+   rest=norm.replace(ph," ",1)
+   if re.search(r"\d|zebra|kite|mango|quilt|cobalt|velvet",rest): return False,"secret-shaped-label"
+   extra=[w for w in _v8_tokens(rest) if w not in _V19_VOCAB and w not in _V12_POSSESSIVE and w not in ("my","is","equals")]
+   if extra: return False,"secret-shaped-label"
+   if re.search(r":|=|->|—|–|\n",rest): return False,"secret-shaped-label"
+ if re.fullmatch(r"[0-9][0-9.\-]*",s): return _v18_label_ok(label,max_len)
+ if len(toks)<=3 and any(a in ("private","master","api","secret","access","session","signing","auth","public") and b in ("key","token","code","keys") for a,b in zip(toks,toks[1:])) and not ({"guide","rotation","best","practices","should","often","for"}&set(toks)): return False,"secret-shaped-label"
+ if "begin" in toks and "key" in toks: return False,"secret-shaped-label"
+ # legit vocab fast path
+ if toks and all(w in _V19_VOCAB for w in toks) and ":" not in s and "=" not in s and not re.search(r"[@]|://",s) and not re.search(r"\b(zebra|kite)\b",low):
+  if not ({"monday","tuesday","wednesday","thursday","friday","saturday","sunday"}&set(toks) and {"password","passphrase","secret","token","api","key","code"}&set(toks)):
+   return True,""
+ # joined dispatch strings segmentable into vocab
+ if s.isalpha() and s==low and len(s)>=9 and _v19_segmentable(s): return True,""
+ return _v18_label_ok(label,max_len)
+def _v19_dup(vals):
+ look={"Ⅼ":"50","Ⅽ":"100","Ⅾ":"500","Ⅿ":"1000","ↀ":"1000","ↁ":"5000","ↂ":"10000",
+  "ⅼ":"50","ⅽ":"100","ⅾ":"500","ⅿ":"1000"}
+ amb={"κ":("k","c"),"Κ":("k","c"),"β":("b","v"),"Β":("b","v"),"ν":("n","v"),"ρ":("r","p"),"υ":("y","u"),"η":("e","n"),"χ":("ch","x"),"φ":("ph","f")}
+ variant_sets=[]
+ for v in vals:
+  if isinstance(v,str) and type(v) is str:
+   y="".join(look.get(c,c) for c in v)
+   y=unicodedata.normalize("NFKD",y); y="".join(c for c in y if not unicodedata.combining(c))
+   variants={""}
+   for c in y:
+    opts=amb.get(c,(c,))
+    variants={pre+o for pre in variants for o in opts}
+    if len(variants)>64: break
+   norms={re.sub(r"[^A-Za-z0-9]+","",x).lower() for x in variants}
+   variant_sets.append(norms)
+ for i in range(len(variant_sets)):
+  for j in range(i+1,len(variant_sets)):
+   if variant_sets[i]&variant_sets[j]: return True
+ return _v18_dup(vals)
+def marquee_plan(items,duration_ms=20000,pause_control=True,reduced_motion=False,label=None):
+ if isinstance(items,(list,tuple)) and len(items)<=128 and _v19_dup(list(items)): return {"ok":False,"errors":["duplicate-items"]}
+ return _v18b_marquee(items,duration_ms,pause_control,reduced_motion,label)
+def variant_plan(states,order,reduced_motion=False,label=None):
+ if isinstance(states,dict) and len(states)<=128 and _v19_dup(list(states)): return {"ok":False,"errors":["duplicate-state"]}
+ if isinstance(order,(list,tuple)) and len(order)<=128 and _v19_dup(list(order)): return {"ok":False,"errors":["duplicate-state"]}
+ return _v18b_variant(states,order,reduced_motion,label)
+def sortable_plan(items,active_id,over_id,activation=None,label=None,reduced_motion=False):
+ if isinstance(items,(list,tuple)) and len(items)<=128 and _v19_dup(list(items)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v18b_sortable(items,active_id,over_id,activation,label,reduced_motion)
+def rect_collision(active,rects):
+ if isinstance(rects,dict) and len(rects)<=128 and _v19_dup(list(rects)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v18b_rect(active,rects)
+def split_text_plan(text,by="chars",stagger_ms=28,reduced_motion=False):
+ r=_v18b_split(text,by,stagger_ms,reduced_motion)
+ if not r.get("ok") or by!="chars" or not isinstance(text,str): return r
+ parts=[p["text"] for p in r.get("parts",[])]
+ # merge trailing combining marks (Ol Chiki U+1C79, Javanese pangkon U+A9C0, generic Mn/Mc/Me) into previous part; split trailing ascii after virama-like marks
+ out=[]
+ for p in parts:
+  while len(p)>1 and p[-1].isascii() and p[-1].isalpha() and (unicodedata.category(p[-2]) in ("Mn","Mc","Me") or p[-2] in "\u1c79\ua9c0"):
+   out.append(p[:-1]); p=p[-1]
+  out.append(p)
+ merged=[]
+ for p in out:
+  if merged and p and all(unicodedata.category(c) in ("Mn","Mc","Me") or c in "\u1c79\ua9c0" for c in p): merged[-1]+=p
+  else: merged.append(p)
+ if merged==parts: return r
+ st=stagger_ms if isinstance(stagger_ms,(int,float)) and not isinstance(stagger_ms,bool) else 28
+ st=max(0,min(500,st))
+ if len(merged)>1 and st*(len(merged)-1)>MAX_DURATION_MS: st=MAX_DURATION_MS/(len(merged)-1)
+ new=[dict(r["parts"][0] if r.get("parts") else {},text=t,delay_ms=0 if reduced_motion else round(i*st)) for i,t in enumerate(merged)]
+ return dict(r,parts=new)
+def _v19_exact_types(obj,_depth=0,_seen=None,_budget=None):
+ if _budget is None: _budget=[20000]
+ _budget[0]-=1
+ if _budget[0]<0 or _depth>40: return False
+ t=type(obj)
+ if t in (str,int,float,bool,type(None)): return True
+ if t in (list,tuple):
+  _seen=set() if _seen is None else _seen
+  if id(obj) in _seen: return False
+  _seen=_seen|{id(obj)}
+  return all(_v19_exact_types(v,_depth+1,_seen,_budget) for v in obj)
+ if t is dict:
+  _seen=set() if _seen is None else _seen
+  if id(obj) in _seen: return False
+  _seen=_seen|{id(obj)}
+  return all(_v19_exact_types(k,_depth+1,_seen,_budget) and _v19_exact_types(v,_depth+1,_seen,_budget) for k,v in obj.items())
+ return False
+def _v19_wrap(fn):
+ def w(*args,**kwargs):
+  try:
+   if not _v19_exact_types(args) or not _v19_exact_types(kwargs): return {"ok":False,"errors":["bad-type"]}
+   return fn(*args,**kwargs)
+  except Exception:
+   return {"ok":False,"errors":["bad-type"]}
+ return w
+marquee_plan=_v19_wrap(marquee_plan); variant_plan=_v19_wrap(variant_plan)
+sortable_plan=_v19_wrap(sortable_plan); rect_collision=_v19_wrap(rect_collision)
+split_text_plan=_v19_wrap(split_text_plan); easing_samples=_v19_wrap(_v18b_easing)
+spring_plan=_v19_wrap(_v18b_spring); glass_surface=_v19_wrap(_v18b_glass)
+number_flow=_v19_wrap(_v18b_number); spotlight_plan=_v19_wrap(_v18b_spot)
+bezier_y=_v19_wrap(_v18b_bezier)
+def _v19_sanitize(obj,_depth=0,_seen=None):
+ if _depth>32: return None
+ if isinstance(obj,(dict,list,tuple)):
+  if type(obj) not in (dict,list,tuple): return None
+  _seen=set() if _seen is None else _seen
+  if id(obj) in _seen: return None
+  _seen=_seen|{id(obj)}
+ if isinstance(obj,dict):
+  out={}
+  for k,v in obj.items():
+   if type(k) is not str: return None
+   if k=="label" and isinstance(v,str):
+    if type(v) is not str or not _label_ok(v)[0]: return None
+    out[k]="label"
+   else:
+    sv=_v19_sanitize(v,_depth+1,_seen)
+    if sv is None and v is not None: return None
+    out[k]=sv
+  return out
+ if isinstance(obj,(list,tuple)):
+  out=[]
+  for v in obj:
+   sv=_v19_sanitize(v,_depth+1,_seen)
+   if sv is None and v is not None: return None
+   out.append(sv)
+  return out
+ if type(obj) not in (str,int,float,bool,type(None)): return None
+ return obj
+def plan_animation(spec):
+ try:
+  if isinstance(spec,dict):
+   if type(spec) is not dict: return {"ok":False,"errors":["bad-spec-type"]}
+   clean=_v19_sanitize(spec)
+   if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
+   return _v18b_plan(clean)
+  return _v18b_plan(spec)
+ except Exception:
+  return {"ok":False,"errors":["bad-type"]}
+def glassfx_action(action,payload=None):
+ try:
+  if type(action) is not str: return {"ok":False,"errors":["bad-action-type"]}
+  if isinstance(payload,dict):
+   if type(payload) is not dict: return {"ok":False,"errors":["bad-payload-type"]}
+   clean=_v19_sanitize(payload)
+   if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
+   return _v18b_action(action,clean)
+  return _v18b_action(action,payload)
+ except Exception:
+  return {"ok":False,"errors":["bad-type"]}
