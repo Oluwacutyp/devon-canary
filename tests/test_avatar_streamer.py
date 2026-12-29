@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v3"
+    assert avatar.avatar_action("status")["version"] == "avatar-v4"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -307,3 +307,32 @@ def test_breaker3b_filler_header_bare_link():
                 "scene", {"combo": "3d", f: "x"})), field
     assert "finite" in _raises(
         lambda: avatar.rig_plan("a.png", width=10 ** 400))
+
+
+def test_breaker4_strong_secret_link_field_rig():
+    for text in ("password? LEAKME123", "password1: LEAKME123",
+                 "mypassword: LEAKME123", "pass.word: LEAKME123",
+                 "p4ssword: LEAKME123", "pa55word: LEAKME123",
+                 "password&#58; LEAKME123", "password%3A LEAKME123",
+                 "password is the value of the LEAKME123",
+                 "key: LEAKME123", "passkey: LEAKME123",
+                 "LEAKME123 is a password", "LEAKME123, my password",
+                 "sk_live_LEAKME123456", "whsec_LEAKME123456",
+                 "glpat-LEAKME123456",
+                 "-----BEGIN PRIVATE KEY-----abc-LEAKME123-def",
+                 "my pass phrase is correct horse battery",
+                 "user+LEAKME123@evil.com", "evil{.}com",
+                 "evil,com", "evilhost/admin"):
+        out = avatar.lipsync_timeline(text)["text"]
+        assert "LEAKME" not in out and "correct horse" not in out, (text, out)
+        assert "evil" not in out, (text, out)
+    for field in ("keys", "pins", "p@ssword", "tok3n", "redis_url",
+                  "mongodb_uri", "x-auth", "smtp_pass",
+                  "broadcast_url"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "scene", {"combo": "3d", f: "x"})), field
+    for img in ("password-is-LEAKME123.png", "evil.example.com.png"):
+        assert "secret/link" in _raises(
+            lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
+    assert avatar.rig_plan("avatar.png", ["face"], 10, 10)["image"]
