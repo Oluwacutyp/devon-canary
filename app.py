@@ -6431,7 +6431,28 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 "lasting reaching exceeding remaining becoming turning changing "
                 "developing expanding extending supporting helping keeping holding "
                 "carrying bringing overnight morning mornings afternoon afternoons "
-                "evening evenings night nights today tomorrow yesterday").split())
+                "evening evenings night nights today tomorrow yesterday train "
+                "trial program programme supplement supplementation muscle strength "
+                "adult dose gram resistance performance placebo participant "
+                "randomised randomized controlled meta analysis review systematic "
+                "significant significance effect benefit safety kidney liver "
+                "hydration mass lean composition protein calorie nutrient vitamin "
+                "mineral therapy clinical cohort sample population intervention "
+                "outcome measure variable correlation causation mechanism pathway "
+                "function structure growth development behaviour behavior response "
+                "reaction adaptation capacity endurance fatigue soreness injury "
+                "illness disease symptom treatment prevention diagnosis screening "
+                "monitoring assessment evaluation comparison difference similarity "
+                "pattern trend cycle phase stage level degree extent").split())
+            # Plain morphology: plurals/gerunds/adverbs of plain words
+            # are plain ("training", "trials", "programs").
+            _PLAIN |= {v for w in list(_PLAIN) if len(w) > 2
+                       for v in (w + "s", w + "es", w + "ing", w + "ed",
+                                 w + "er", w + "ers", w + "ly",
+                                 w + "ness", w + "ment", w + "ments",
+                                 w + "tion", w + "tions",
+                                 w[:-1] + "ing" if w.endswith("e") else w,
+                                 w[:-1] + "ies" if w.endswith("y") else w)}
             _clean_u = re.sub(r"\[S\d+\]", " ", u)
             _clean_u = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", _clean_u)
             for msent in re.split(r"(?<=[.!?])\s+", _clean_u):
