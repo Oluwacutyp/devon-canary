@@ -1044,3 +1044,21 @@ class Breaker25(unittest.TestCase):
         self.assertEqual(g["_facts17"]({"facts":[{"text":"mates call me anu"}]}).get("name"),"anu")
         self.assertEqual(g["_facts17"]({"facts":[{"text":"i am domiciled in gbarnga"}]}).get("timezone"),"Africa/Monrovia")
         self.assertEqual(g["_facts17"]({"facts":[{"text":"set my timezone to africa/porto-novo"}]}).get("timezone"),"Africa/Porto-Novo")
+
+class Greeting26(unittest.TestCase):
+ def test_greeting26(self):
+  for s,want in (("time in chongwe","Africa/Lusaka"),("time in karoi","Africa/Harare"),
+                 ("time in chegutu zimbabwe","Africa/Harare")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertEqual(app._valid_tz("chongwe"),"Africa/Lusaka")
+
+class Breaker26(unittest.TestCase):
+    def test_breaker26(self):
+        for q,z in [("time in chongwe","Africa/Lusaka"),("time in karoi","Africa/Harare"),
+                    ("time in dedza","Africa/Blantyre"),("time in kanye","Africa/Gaborone"),
+                    ("time in chipata alongside petauke","Africa/Lusaka"),
+                    ("time in chegutu, zimbabwe","Africa/Harare")]:
+            self.assertIn(z,T(q),q)
+        self.assertEqual(g["_valid_tz"]("chongwe"),"Africa/Lusaka")
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in chipata pool fees"))
