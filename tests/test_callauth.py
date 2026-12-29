@@ -24,11 +24,16 @@ class Assess(unittest.TestCase):
         self.assertEqual(r["band"], "inconclusive")
 
     def test_real_leaning_low(self):
+        # Caller assertions alone never reach low (breaker v7).
         r = ca.assess_signals({"callback_verified": 1,
                                "known_device": 1,
                                "liveness_passed": 1,
                                "provenance_signed": 1})
-        self.assertEqual(r["band"], "low_synthetic_risk")
+        self.assertEqual(r["band"], "mixed_signals")
+        sig = {k: 0 for k, v in ca.SIGNALS.items() if v[0] > 0}
+        sig.update(callback_verified=1, known_device=1,
+                   liveness_passed=1, provenance_signed=1)
+        r = ca.assess_signals(sig)
         self.assertIsNone(r["is_real"])
 
     def test_strength_guards(self):
@@ -67,18 +72,18 @@ class ConsentProvenance(unittest.TestCase):
 
 class Liveness(unittest.TestCase):
     def test_round_trip_and_replay(self):
-        c = ca.liveness_challenge("nonce-12345678")
+        c = ca.liveness_challenge("x9Kq2mZ7pL4wR8tN")
         consumed = []
-        r = ca.check_liveness("nonce-12345678", c["actions"],
+        r = ca.check_liveness("x9Kq2mZ7pL4wR8tN", c["actions"],
                               c["say_phrase"], 30, consumed)
         self.assertTrue(r["passed"])
         self.assertFalse(r["identity_proven"])
-        r2 = ca.check_liveness("nonce-12345678", c["actions"],
+        r2 = ca.check_liveness("x9Kq2mZ7pL4wR8tN", c["actions"],
                                c["say_phrase"], 30, consumed)
         self.assertFalse(r2["passed"])
 
     def test_wrong_order_phrase_timing(self):
-        c = ca.liveness_challenge("nonce-87654321")
+        c = ca.liveness_challenge("Q7wZ2xK9mP4rT8vN")
         for actions, phrase, elapsed in (
                 (list(reversed(c["actions"])), c["say_phrase"], 30),
                 (c["actions"], "0 0 0 0", 30),
@@ -86,10 +91,10 @@ class Liveness(unittest.TestCase):
                 (c["actions"], c["say_phrase"], 9999),
                 (c["actions"], c["say_phrase"], 0.000001)):
             self.assertFalse(ca.check_liveness(
-                "nonce-87654321", actions, phrase, elapsed,
+                "Q7wZ2xK9mP4rT8vN", actions, phrase, elapsed,
                 [])["passed"])
         with self.assertRaises(ValueError):
-            ca.check_liveness("nonce-87654321", c["actions"],
+            ca.check_liveness("Q7wZ2xK9mP4rT8vN", c["actions"],
                               c["say_phrase"], 30)
 
 
@@ -140,7 +145,7 @@ class Breaker1(unittest.TestCase):
                 ca.consent_record(bad, "record", True)
         with self.assertRaises(ValueError):
             ca.liveness_challenge("api_key=AKIA12345678")
-        c = ca.liveness_challenge("nonce-12345678")
+        c = ca.liveness_challenge("x9Kq2mZ7pL4wR8tN")
         self.assertNotIn("nonce", c)
 
     def test_clone_irrevocable_long_refused(self):
@@ -185,14 +190,14 @@ class V2WiringGuards(unittest.TestCase):
             ca.consent_record("Peace", "record", True, 1.5)
 
     def test_consumed_nonce_id_replay(self):
-        ch = ca.liveness_challenge("nonce-abcdef-1234")
+        ch = ca.liveness_challenge("mZ7xQ9kP2wR8tN4v")
         consumed = [ch["nonce_id"]]
-        r = ca.check_liveness("nonce-abcdef-1234", ch["actions"],
+        r = ca.check_liveness("mZ7xQ9kP2wR8tN4v", ch["actions"],
                               ch["say_phrase"], 5, consumed)
         self.assertFalse(r["passed"])
         self.assertEqual(r["nonce_id"], ch["nonce_id"])
         with self.assertRaises(ValueError):
-            ca.check_liveness("nonce-abcdef-1234", ch["actions"],
+            ca.check_liveness("mZ7xQ9kP2wR8tN4v", ch["actions"],
                               ch["say_phrase"], 5, [7])
 
     def test_status_honest(self):
@@ -233,9 +238,9 @@ class Breaker2(unittest.TestCase):
                                        bad_chain)
 
     def test_dispatch_consumed_over_128(self):
-        ch = ca.liveness_challenge("nonce-abcdef-9999")
+        ch = ca.liveness_challenge("kP2wR8tN4vX9qZ7m")
         r = ca.dispatch("check_liveness", {
-            "nonce": "nonce-abcdef-9999",
+            "nonce": "kP2wR8tN4vX9qZ7m",
             "performed_actions": ch["actions"],
             "spoken_phrase": ch["say_phrase"], "elapsed_s": 5,
             "consumed_nonces": ["x%015d" % i for i in range(300)]})
@@ -273,12 +278,12 @@ class Feixmd3Breaker(unittest.TestCase):
                                    True, self.H)
 
     def test_liveness_failure_consumes_and_nonce_secrets(self):
-        ch = ca.liveness_challenge("nonce-12345678")
+        ch = ca.liveness_challenge("x9Kq2mZ7pL4wR8tN")
         consumed = []
-        r = ca.check_liveness("nonce-12345678", ch["actions"],
+        r = ca.check_liveness("x9Kq2mZ7pL4wR8tN", ch["actions"],
                               "0 0 0 0", 5, consumed)
         self.assertFalse(r["passed"])
-        r2 = ca.check_liveness("nonce-12345678", ch["actions"],
+        r2 = ca.check_liveness("x9Kq2mZ7pL4wR8tN", ch["actions"],
                                ch["say_phrase"], 5, consumed)
         self.assertFalse(r2["passed"])  # consumed on failure
         for n in ("passcode-12345678", "privatekey-123456",
@@ -342,10 +347,10 @@ class Feixmd4Breaker(unittest.TestCase):
             with self.assertRaises(ValueError, msg=s):
                 ca.dispatch("safety_plan",
                             {"band": "inconclusive", "note": s})
-        ch = ca.liveness_challenge("nonce-abcdef-9999")
+        ch = ca.liveness_challenge("kP2wR8tN4vX9qZ7m")
         with self.assertRaises(ValueError):
             ca.dispatch("check_liveness", {
-                "nonce": "nonce-abcdef-9999",
+                "nonce": "kP2wR8tN4vX9qZ7m",
                 "performed_actions": ch["actions"],
                 "spoken_phrase": ch["say_phrase"], "elapsed_s": 5,
                 "consumed_nonces": ["password is hunter2"]})
@@ -367,12 +372,12 @@ class Feixmd4Breaker(unittest.TestCase):
              "known_device": 1, "liveness_passed": 1,
              "provenance_signed": 1, "in_person_history": 1})
         self.assertEqual(r["band"], "mixed_signals")
-        ch = ca.liveness_challenge("nonce-abcdef-7777")
+        ch = ca.liveness_challenge("R8tN4vX9qZ7mK2wP")
         consumed = []
         with self.assertRaises(ValueError):
-            ca.check_liveness("nonce-abcdef-7777", "bad",
+            ca.check_liveness("R8tN4vX9qZ7mK2wP", "bad",
                               ch["say_phrase"], 5, consumed)
-        self.assertEqual(consumed, ["nonce-abcdef-7777"])
+        self.assertEqual(consumed, ["R8tN4vX9qZ7mK2wP"])
         with self.assertRaises(ValueError):
             ca.consent_record("Peace", "clone_voice", False,
                               None, False)
@@ -443,7 +448,7 @@ class Feixmd5Breaker(unittest.TestCase):
                         {"band": "mixed_signals", "x": object()})
         with self.assertRaises(ValueError):
             ca.dispatch("check_liveness", {
-                "nonce": "nonce-abcdef-9999",
+                "nonce": "kP2wR8tN4vX9qZ7m",
                 "performed_actions": [], "spoken_phrase": "1 2 3 4",
                 "elapsed_s": 5,
                 "consumed_nonces": ["x%015d" % i
@@ -563,3 +568,102 @@ class Feixmd6Breaker2(unittest.TestCase):
                   "generated_call"):
             with self.assertRaisesRegex(ValueError, "refused"):
                 ca.dispatch(a, {})
+
+
+class Feixmd7Breaker(unittest.TestCase):
+    def test_nonce_collision_retry_advances(self):
+        # Previously hung forever (identical candidate recomputed).
+        actions, phrase = ca._challenge_from_nonce(
+            "secret garden token abc123")
+        self.assertEqual(len(actions), 3)
+        self.assertEqual(len(set(actions)), 3)
+        self.assertTrue(phrase)
+
+    def test_allowlist_prefix_scoped_to_exact_phrase(self):
+        for s in ("Pin Oak password hunter2",
+                  "Secret Garden token abc",
+                  "Master Key password hunter2",
+                  "Node.js https://evil.example",
+                  "Signed Language <script>x",
+                  "psw hunter2", "social security number",
+                  "mother maiden name", "Basic abcdefghij",
+                  "evil com", "mailto:evil@example.com"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+        for s in ("Pin Oak", "Secret Garden",
+                  "Signed Language Interpreter",
+                  "Node.js Foundation", "Seal", "Trust Bank",
+                  "Original Soundtrack", "Signature Hotel"):
+            ca.consent_record(s, "record", True)
+
+    def test_claim_synonyms_refused(self):
+        for s in ("Real Identity", "Actual Recording",
+                  "Captured On Camera", "No Edits",
+                  "Human Voice", "Zero AI",
+                  "Without Artificial Intelligence",
+                  "Entirely Human",
+                  "i d e n t i t y c h e c k e d"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+            with self.assertRaises(ValueError, msg=s):
+                ca.provenance_manifest(s, "tool", True, "a" * 64)
+
+    def test_secret_fields_and_legit_fields(self):
+        for f in ("pass", "login_pass", "keystore", "keyfile",
+                  "recovery_words", "backup_words", "cvv2",
+                  "mother_maiden_name", "social_security_number"):
+            with self.assertRaises(ValueError, msg=f):
+                ca.dispatch("safety_plan",
+                            {"band": "mixed_signals", f: "x"})
+        for f in ("private_school", "cookie_recipes", "token_ring",
+                  "secret_garden", "pin_oak"):
+            ca.dispatch("safety_plan",
+                        {"band": "mixed_signals", f: "x"})
+
+    def test_assess_washing_and_assertion_only(self):
+        real = {"callback_verified": 1, "provenance_signed": 1,
+                "known_device": 1, "liveness_passed": 1,
+                "in_person_history": 1}
+        self.assertEqual(
+            ca.assess_signals(
+                {"lip_sync_mismatch": 0.08, **real})["band"],
+            "mixed_signals")
+        self.assertEqual(ca.assess_signals(real)["band"],
+                         "mixed_signals")
+        sig = {k: 0 for k, v in ca.SIGNALS.items() if v[0] > 0}
+        sig.update(real)
+        self.assertEqual(ca.assess_signals(sig)["band"],
+                         "low_synthetic_risk")
+        sig["deepfake_detected"] = 1
+        r = ca.assess_signals(sig)
+        self.assertNotEqual(r["band"], "low_synthetic_risk")
+        self.assertEqual(r["ignored_signal_count"], 1)
+
+    def test_weak_nonces_and_dispatch_claim_keys(self):
+        for n in ("123456789012", "nonce-12345678",
+                  "challenge-1234", "baseball2026",
+                  "314159265358",
+                  "correct horse battery staple"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+        for payload in (
+                {"subject": "Ana", "scope": "record",
+                 "granted": True, "meta": [{"verdict": True}]},
+                {"subject": "Ana", "scope": "record",
+                 "granted": True, "allow_clone": True},
+                {"subject": "Ana", "scope": "record",
+                 "granted": True, "kyc_passed": True}):
+            with self.assertRaises(ValueError):
+                ca.dispatch("consent", payload)
+        for a in ("synthesize_person", "replace_face",
+                  "swap_voice", "imperson8te"):
+            with self.assertRaisesRegex(ValueError, "refused"):
+                ca.dispatch(a, {})
+
+    def test_provenance_honesty(self):
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Ana", "tool", True, "0" * 64)
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest(
+                "Ana", "Deepfake Generator", False, "a" * 64)
+        self.assertEqual(ca.VERSION, "callauth-v7")
