@@ -107,7 +107,7 @@ def test_persona_and_audience_queue_guards():
 
 def test_voice_plan_ssml_escaped_no_conversion_claim():
     r = avatar.voice_plan("<script>alert(1)</script> hello", 1.2, 1.1)
-    assert "<script>" not in r["ssml"] and "&lt;script&gt;" in r["ssml"]
+    assert "<script>" not in r["ssml"] and "alert" not in r["ssml"]
     assert r["voice_converted"] is False and r["lipsync"]["visemes"]
     assert "voice must be" in _raises(
         lambda: avatar.voice_plan("hi", voice="rvc-clone"))
@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v2"
+    assert avatar.avatar_action("status")["version"] == "avatar-v3"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -261,3 +261,49 @@ def test_breaker2_secret_link_tracking_audience():
         lambda: avatar.rig_plan("a.png", parts={"face": 1}))
     ssml = avatar.voice_plan("hi\ud800there")["ssml"]
     ssml.encode("utf-8")  # no lone surrogate crash
+
+
+def test_breaker3_secret_link_tracking_action():
+    for text in ("my password's LEAKME123 ok", "the password, LEAKME123",
+                 "passphrase LEAKME123", "seed phrase LEAKME123",
+                 "recovery code LEAKME123", "auth LEAKME123",
+                 "ssh key LEAKME123", "ftp://evil.example/x",
+                 "mailto:x@evil.example", "<script>LEAKME123</script> hi"):
+        out = avatar.lipsync_timeline(text)["text"]
+        assert "LEAKME123" not in out and "evil" not in out, (text, out)
+    for field in ("passphrase", "mnemonic", "otpcode", "broadcast_key2",
+                  "stream_url", "pwdHash", "securityCode"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "scene", {"combo": "3d", f: "LEAKME123"})), field
+    lm = {"nose": [0.5, 0.55], "eye_l": [0.4, 0.45],
+          "eye_r": [0.6, 0.45], "mouth_l": [0.45, 0.5],
+          "mouth_r": [0.55, 0.5]}
+    assert "mouth not below nose" in _raises(
+        lambda: avatar.tracking_frame(lm))
+    for act in ("go-live", "golive", "broadcast", " GO_LIVE "):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+
+
+def test_breaker3b_filler_header_bare_link():
+    for text in ("password. LEAKME123", "password equals LEAKME123",
+                 "password for wifi is LEAKME123",
+                 "auth code LEAKME123", "LEAKME123 is my password",
+                 "passwords: LEAKME123", "pass_word: LEAKME123",
+                 "seed LEAKME123", "backup code LEAKME123",
+                 "Authorization: Bearer LEAKME123",
+                 "cookie: session=abc; other=LEAKME123",
+                 "p@ssw0rd: LEAKME123", "evil[dot]example",
+                 "magnet:?xt=urn:btih:LEAKME123", "[::1]/admin",
+                 "sk-proj-1234567890abcdefXYZ"):
+        out = avatar.lipsync_timeline(text)["text"]
+        assert "LEAKME123" not in out and "evil" not in out, (text, out)
+        assert "sk-proj" not in out and "::1" not in out, (text, out)
+    for field in ("pin_code", "oauth", "seed", "database_url",
+                  "backup_code", "refresh"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "scene", {"combo": "3d", f: "x"})), field
+    assert "finite" in _raises(
+        lambda: avatar.rig_plan("a.png", width=10 ** 400))

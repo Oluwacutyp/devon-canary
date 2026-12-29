@@ -31,7 +31,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v2"
+VERSION = "avatar-v3"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -101,32 +101,49 @@ _KW = (r"(?:stream[-_. ]*key|api[-_. ]*(?:key|token)|access[-_. ]*"
        r"secret[-_. ]*(?:key|token)|client[-_. ]*secret|"
        r"private[-_. ]*(?:key|token)|session(?:[-_. ]*id)?|"
        r"set[-_. ]*cookie|cookie|credentials?|passcode|pass\s*code|"
-       r"p\s*a\s*s\s*s\s*w\s*o\s*r\s*d|passwd|pwd|"
-       r"one[- ]time\s*code|otp|pin|authorization|bearer|jwt|"
+       r"p\s*a\s*s\s*s\s*w\s*o\s*r\s*d|pass[-_/ ]?word|p[@a]ssw[o0]rd|"
+       r"passwd|pwd|passwords|tokens|secrets|cookies|api[-_. ]*keys|"
+       r"stream[-_. ]*keys|backup[- ]?code|seed|"
+       r"(?:auth|mnemonic|jwt|otp|totp|2fa|pin)[- ]?(?:code|phrase|token)|"
+       r"one[- ]time\s*code|otp|totp|2fa|pin|authorization|bearer|jwt|"
+       r"pass[- ]?phrase|mnemonic|seed[- ]?phrase|"
+       r"(?:recovery|verification|access|security|login)[- ]?code|"
+       r"(?:ssh|signing|encryption|master)[-_. ]*key|auth|"
        r"(?:obs|live|ingest|broadcast|twitch)[-_. ]*key|"
        r"token|secret)")
 _SECRET_RE = re.compile(
-    r"(?i)[\'\"]?\b" + _KW + r"\b[\'\"]?"
-    r"(?:\s+(?:is|was|the|bearer)\b|\s*[:=|]\s*|\s*->\s*"
+    r"(?i)[\'\"]?\b" + _KW + r"(?:'s)?\b[\'\"]?"
+    r"(?:\s+(?:is|was|the|a|an|equals|value|phrase|code|set|to|bearer|basic)\b"
+    r"|\s+for\s+\S+\s+(?:is|was)\b|'s\b|\s*[.,;!/>]\s*"
+    r"|\s*(?:=>|-->|->)\s*|\s*[:=|]\s*"
     r"|\s+-\s+|\s+){0,4}"
     r"(?:[\'\"][^\'\"]*[\'\"]|\S+)")
 _SECRET_MARKERS = ("password","passwd","passcode","secret","token",
                    "cookie","credential","session","authorization",
                    "bearer","apikey","streamkey","privatekey",
-                   "accesskey","authkey","jwt")
+                   "accesskey","authkey","jwt","passphrase","mnemonic",
+                   "seedphrase","recoverycode","verificationcode",
+                   "accesscode","securitycode","logincode","totp",
+                   "pwd","otp","streamurl","rtmp","ingest","pincode",
+                   "authcode","oauth","seed","dsn","connectionstring",
+                   "databaseurl","webhook","signedurl","backupcode",
+                   "securityanswer","2facode")
 _SECRET_KEYS = {"streamkey","apikey","xapikey","accesstoken","token",
                 "password","passwd","pwd","secret","clientsecret",
                 "secretkey","privatekey","auth","bearer",
                 "authorization","cookie","credential","credentials",
                 "passcode","pin","otp","session","sessionid","jwt",
                 "key","private","stream","obskey","livekey",
-                "ingestkey","broadcastkey","twitchkey","setcookie"}
+                "ingestkey","broadcastkey","twitchkey","setcookie",
+                "refresh","access","oauth","seed","dsn"}
 _LINK_RE = re.compile(
-    r"(?i)(?:\b(?:https?|hxxps?|javascript|data|vbscript|file):\S+"
+    r"(?i)(?:\b(?:https?|hxxps?|ftp|mailto|tel|javascript|data|vbscript|file):\S+"
     r"|//\S+|www\s*\.\s*\S+"
     r"|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/\S*)?"
     r"|\blocalhost(?::\d+)?(?:/\S*)?"
-    r"|\b[a-z0-9-]+(?:\s*(?:\[\.\]|\(dot\)|\bdot\b|\.|%2e|\u3002)\s*"
+    r"|\bmagnet:\S+|\[[0-9a-f:]+\](?::\d+)?(?:/\S*)?"
+    r"|\b\d{8,10}(?:/\S*)?"
+    r"|\b[a-z0-9-]+(?:\s*(?:\[\.\]|\(dot\)|\[dot\]|\{dot\}|\bdot\b|\.|%2e|\u3002|\u00b7)\s*"
     r"[a-z0-9-]+)+(?:/\S*)?)")
 _INVISIBLE = re.compile(
     "[\u200b-\u200f\u202a-\u202e\u2060\ufeff\x00-\x08\x0b\x0c"
@@ -137,7 +154,12 @@ def _fold_text(text):
     s = unicodedata.normalize("NFKC", text)
     s = "".join(_HOMOGLYPH.get(c, c) for c in s)
     s = _INVISIBLE.sub("", s)
-    return "".join(c for c in s if not 0xD800 <= ord(c) <= 0xDFFF)
+    s = "".join(c for c in unicodedata.normalize("NFKD", s)
+                if not unicodedata.combining(c)
+                and ord(c) not in (0x00AD, 0xFE0F)
+                and not 0xE0000 <= ord(c) <= 0xE007F
+                and not 0xD800 <= ord(c) <= 0xDFFF)
+    return unicodedata.normalize("NFC", s)
 
 
 def _norm_key(k):
@@ -154,7 +176,7 @@ def _refuse_secrets(obj, _depth=0):
         if len(obj) > 200:
             raise ValueError("payload object too large")
         for k, v in obj.items():
-            nk = _norm_key(_fold_text(str(k)))
+            nk = _norm_key(_fold_text(str(k)[:200])).rstrip("0123456789")
             if nk in _SECRET_KEYS or nk.endswith("key") or \
                     any(m in nk for m in _SECRET_MARKERS):
                 raise ValueError(
@@ -168,10 +190,28 @@ def _refuse_secrets(obj, _depth=0):
             _refuse_secrets(v, _depth + 1)
 
 
+_HEADER_RE = re.compile(
+    r"(?i)\b(?:authorization|cookie|set-cookie)\b[^\n]*"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*"
+    r"(?:-----END [A-Z ]*PRIVATE KEY-----)?"
+    r"|\b\S+\s+is\s+(?:my|the)\s+(?:password|passphrase|"
+    r"secret|token|pin|otp)\b")
+_BARE_RE = re.compile(
+    r"\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}"
+    r"|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}"
+    r"|xox[baprs]-[A-Za-z0-9-]{10,}|live_[A-Za-z0-9]{16,}"
+    r"|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b")
+
+
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
         return ""
-    s = _SECRET_RE.sub("[redacted]", _fold_text(text)[:4000])
+    s = re.sub(r"(?is)<(script|style)\b[^>]*>.*?</\1\s*>", " ",
+               _fold_text(text[:8000])[:4000])
+    s = re.sub(r"<[^>]{0,200}>", " ", s)
+    s = _HEADER_RE.sub("[redacted]", s)
+    s = _BARE_RE.sub("[redacted]", s)
+    s = _SECRET_RE.sub("[redacted]", s)
     s = _LINK_RE.sub("[link]", s)
     return " ".join(s.split())[:limit]
 
@@ -179,7 +219,10 @@ def _clean_text(text, limit=500):
 def _num(v, name, lo, hi):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise ValueError("%s must be a number" % name)
-    v = float(v)
+    try:
+        v = float(v)
+    except OverflowError:
+        raise ValueError("%s must be finite" % name)
     if not math.isfinite(v):
         raise ValueError("%s must be finite" % name)
     if v < lo or v > hi:
@@ -354,7 +397,7 @@ def tracking_frame(landmarks=None, prev=None, smoothing=0.5):
     pts = {}
     for name, xy in landmarks.items():
         if not isinstance(xy, (list, tuple)) or len(xy) != 2:
-            raise ValueError("landmark %s must be [x, y]" % name)
+            raise ValueError("landmark must be [x, y]")
         key = re.sub(r"[^a-z0-9_]", "", str(name).lower())[:32]
         if not key:
             raise ValueError("bad landmark name")
@@ -371,6 +414,11 @@ def tracking_frame(landmarks=None, prev=None, smoothing=0.5):
         raise ValueError("degenerate landmarks: mouth swapped/coincident")
     if pts["nose"][1] <= (pts["eye_l"][1] + pts["eye_r"][1]) / 2:
         raise ValueError("degenerate landmarks: nose not below eyes")
+    if (pts["mouth_l"][1] + pts["mouth_r"][1]) / 2 <= pts["nose"][1]:
+        raise ValueError("degenerate landmarks: mouth not below nose")
+    if pts["eye_r"][0] - pts["eye_l"][0] > 0.8 or \
+            pts["mouth_r"][0] - pts["mouth_l"][0] > 0.6:
+        raise ValueError("degenerate landmarks: face implausibly wide")
     if len({pts[k] for k in ("nose", "eye_l", "eye_r",
                              "mouth_l", "mouth_r")}) < 4:
         raise ValueError("degenerate landmarks: points coincident")
@@ -398,7 +446,7 @@ def tracking_frame(landmarks=None, prev=None, smoothing=0.5):
         for k in cur:
             v = prev.get(k)
             if isinstance(v, (int, float)) and not isinstance(v, bool) \
-                    and math.isfinite(v):
+                    and abs(v) < 1e308:
                 v = max(-bounds[k], min(bounds[k], float(v)))
                 cur[k] = round(alpha * cur[k] + (1 - alpha) * v, 3)
     cur["eye_open"] = round(1.0 - cur["blink"], 3)
@@ -469,7 +517,7 @@ def audience_queue(messages=None, limit=5):
         per_user[ukey] = per_user.get(ukey, 0) + 1
         prio = m.get("priority", 0)
         prio = prio if isinstance(prio, (int, float)) \
-            and not isinstance(prio, bool) and math.isfinite(prio) else 0
+            and not isinstance(prio, bool) and abs(prio) < 1e308 else 0
         kept.append({"user": user, "text": text,
                      "priority": max(0, min(10, prio)),
                      "priority_verified": False})
@@ -535,7 +583,7 @@ def avatar_action(action, payload=None):
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object")
     _refuse_secrets(payload)
-    action = str(action or "").lower()
+    action = str(action or "").strip().lower().replace("-", "_")
     if action in ("status", ""):
         return avatar_status()
     if action == "catalog":
@@ -574,7 +622,9 @@ def avatar_action(action, payload=None):
         return scene_plan(payload.get("combo", "desktop_companion"),
                           payload.get("game", ""),
                           payload.get("overlay", True) is True)
-    if action in ("go_live", "stream", "install", "export"):
+    if action in ("go_live", "golive", "stream", "streaming",
+                  "broadcast", "publish", "install", "export",
+                  "upload", "record", "camera"):
         raise ValueError(
             "%s refused: no external install, export, or broadcast "
             "runs from Devon; use scene/rig plan instead" % action)
