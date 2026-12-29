@@ -21746,6 +21746,10 @@ class _BrowserSession:
         self.tab["url"], self.tab["title"] = page["url"], page["title"]
         return page
     def _navigate(self, url):
+        if _browser_is_own(url):
+            raise ValueError("that's Devon herself — her real browser "
+                             "only opens external sites, never her "
+                             "own page")
         if not _browser_url_allowed(url, self.allow_local):
             raise ValueError("browser refused: non-public address, "
                              "embedded credentials, or non-standard port")
