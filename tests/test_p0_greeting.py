@@ -548,3 +548,53 @@ class Breaker10(unittest.TestCase):
    self.assertIn(want,app.chat(s,tz="America/Phoenix")["reply"],s)
   for s in ("france time","georgia time","denmark time","alaska time","panama city","lagos abuja"):
    self.assertEqual(app._valid_tz(s),"",s)
+
+class Greeting11(unittest.TestCase):
+ def test_greeting11(self):
+  for s,want in (("time in utc","UTC"),("time in gmt","GMT"),
+                 ("what time is it in utc","UTC"),("time in lagos utc","Africa/Lagos"),
+                 ("time in alice springs","Australia/Darwin"),("time in scotland","Europe/London"),
+                 ("time in wales","Europe/London"),("time in northern ireland","Europe/London"),
+                 ("time in mexico city","America/Mexico_City"),("time in quebec city","America/Toronto"),
+                 ("time in saint john","America/Halifax"),("time in lord howe island","Australia/Lord_Howe"),
+                 ("pls time in lagos","Africa/Lagos"),("time lagos pls","Africa/Lagos"),
+                 ("lagos time pls","Africa/Lagos"),("wat time lagos","Africa/Lagos"),
+                 ("time in lagos pls","Africa/Lagos")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+   self.assertNotIn("Indianapolis",out["reply"],s)
+  for s in ("good night","night","peace out","bye"):
+   self.assertFalse(app._GREET_RE.fullmatch(s),s)
+  for s in ("good night devon","👋 devon","👋"):
+   self.assertTrue(app._GREET_RE.fullmatch(s),s)
+  self.assertEqual(app._valid_tz("mexico city"),"America/Mexico_City")
+  self.assertEqual(app._valid_tz("quebec city"),"America/Toronto")
+  self.assertEqual(app._valid_tz("alice springs"),"Australia/Darwin")
+  self.assertEqual(app._valid_tz("utc"),"UTC")
+
+class Breaker11(unittest.TestCase):
+ def test_breaker11(self):
+  self.assertEqual(app._valid_tz("lagos, nigeria, africa"),"Africa/Lagos")
+  self.assertEqual(app._valid_tz("lagos, nigeria, europe"),"")
+  self.assertEqual(app._valid_tz("cambridge, england, uk"),"Europe/London")
+  for s in ("france","georgia","denmark","nowhereville, ny"):
+   self.assertEqual(app._valid_tz(s),"",s)
+  self.assertEqual(app._valid_tz("cet"),"UTC+01:00")
+  self.assertEqual(app._valid_tz("durham, nc"),"America/New_York")
+  for s,want in (("time in new york, ny and los angeles, ca","America/New_York"),
+                 ("time in durham, nc and oxford, ms","America/Chicago"),
+                 ("lagos and tokyo time","Asia/Tokyo"),
+                 ("time in africa/lagos and europe/london","Europe/London"),
+                 ("time in caribbean nl","America/Kralendijk"),
+                 ("time in victoria, ca","America/Vancouver"),
+                 ("time in hamilton, nz","Pacific/Auckland"),
+                 ("tell me the time","Phoenix"),("what's the time","Phoenix"),
+                 ("what time is it please","Phoenix")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("what is my timezone","time in my life","time in prison","hour in prison","time in space"):
+   self.assertFalse(app._TIME_RE.fullmatch(s),s)
+  for s in ("brief me!","my tasks!","brief me devon"):
+   self.assertTrue(app._BRIEF_RE.fullmatch(s),s)
+  for s in ("hi ❤️","good morning ☀️"):
+   self.assertTrue(app._GREET_RE.fullmatch(s),s)
