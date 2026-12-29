@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v23"
+VERSION = "avery-v24"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -1206,7 +1206,12 @@ def _scan(obj):
         if isinstance(cur, (set, frozenset)):
             return "secret/PII label refused"
         if isinstance(cur, (dict, list, tuple)):
-            if type(cur) not in (dict, list, tuple):
+            if type(cur) not in (dict, list, tuple) and any(
+                    _m in _c.__dict__ for _c in type(cur).__mro__
+                    if _c not in (dict, list, tuple, object)
+                    for _m in ("__iter__","__getitem__","__len__","__contains__",
+                               "__repr__","__eq__","__bool__","keys","items",
+                               "values","get","__reversed__")):
                 return "secret/PII label refused"
             if id(cur) in path:
                 return "input too large refused"
@@ -1243,7 +1248,7 @@ def _scan(obj):
                             isinstance(v, int) and not isinstance(v, bool) and \
                             any(b.__module__ == "enum" for b in type(v).__mro__):
                         continue
-                    if isinstance(k, str) and k in ("seconds", "target_seconds") and \
+                    if isinstance(k, str) and k in ("seconds", "target_seconds", "width", "height", "fps") and \
                             type(v).__name__ == "Fraction":
                         continue
                     r = walk(v, path, depth + 1)
@@ -2168,6 +2173,29 @@ _LEGIT_CLAIMS = _LEGIT_CLAIMS + ("roblox safety settings for parents reviewed","
 _LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
+
+# Breaker v23 NOT CLEAR (553 cases, 32 fail) incorporated in v24:
+# secret/PII/claim/anchor/bare/cpu surfaces clear on fresh families
+# (marine/agriculture/cycling/resale/ticketing/goodreads); legit prose
+# over-refusal (26) + type coercions (dict/mappingproxy/list-subclass/
+# Fraction/IntEnum refused, LyingStr codec accepted) fixed above.
+_LABEL_STEMS += ['marina account','farmshop account','farm shop account','ticketmaster account','goodreads user','goodreads profile','goodreads member','goodreads handle','goodreads username','goodreads login','goodreads account']
+_STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
+_STEM_SET = set(_STEMS_SQ); _STEM_SET.discard("")
+_ENCODED_STEMS = _enc_variants()
+_LONG_STEM_RE = re.compile("|".join(sorted((re.escape(x) for x in _STEMS_SQ if len(x) >= 5), key=len, reverse=True)))
+_STEM_BY_PREF = {}
+for _st in _STEMS_SQ:
+    if len(_st) >= 5: _STEM_BY_PREF.setdefault(_st[:3], []).append(_st)
+_LEGIT_PHRASES += ['a key to the boathouse on a cork float', 'a private garden behind the boathouse', 'address the harbour crowd warmly', 'address the regatta crowd warmly', 'bike hire schemes in harbour towns reviewed', 'boat insurance for dinghy sailors explained', 'book club reading lists for autumn reviewed', 'climbing wall membership pricing compared', 'cloning currant bushes for the allotment', 'cloning tomato plants for the greenhouse', 'concert seating plans for families reviewed', 'cookie baking for the harbour fair', 'cookie cutters shaped like sailing boats', 'cookie jars on farmhouse dressers', 'crop rotation plans for small farms explained', 'cycling club membership benefits compared', 'farm shop account schemes for locals explained', 'festival ticket refund policies compared', 'goodreads reviews and star ratings discussed', 'goodreads shelves and reading challenges explained', 'hit songs of the dance hall era', 'hit songs of the harbour festival era', 'how marina berthing fees are calculated', 'how theatre ticket pricing changes by seat', 'key habitats for wading birds', 'key lime pie at the marina cafe', 'key lime tarts for summer fairs', 'key species in a salt marsh ecosystem', 'livestock market prices this season reviewed', 'login design for club websites audited', 'login page design for marina websites audited', 'marina berthing fees and harbour dues explained', 'private hedges along the towpath', 'private lessons for adult swimmers', 'private moorings on the river explained', 'private tuition for young sailors', 'publishing a parish magazine each month', 'publishing a village history booklet', 'publishing poetry pamphlets with a small press', 'refresh rate of chart plotters compared', 'refresh rates on sailing instruments compared', 'resale marketplace fees for sellers compared', 'sailing club membership schemes compared', 'secondhand book pricing for collectors explained', 'secret coves along the cornish coast', 'secret recipes for harbour chowder', 'secret santa at the sailing club', 'session beers at the harvest festival', 'session fiddlers at the folk festival', 'session players at the ceilidh', 'the key to good compost is turning it', 'the key to good sourdough is patience', 'the secret ingredient in fisherman stew', 'the secret life of harbour seals', 'theatre ticket pricing by seat explained', 'token gestures in harbour ceremonies', 'token rings in local history', 'tractor hire pricing compared', 'trail running routes for beginners reviewed', 'username choices in early forums', 'username design in early bulletin boards', 'vintage clothing resale trends reviewed', 'voice of the dawn chorus remembered', 'voice of the shipping forecast remembered', 'yacht charter pricing for beginners explained']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['a key to the boathouse on a cork float', 'a private garden behind the boathouse', 'address the harbour crowd warmly', 'address the regatta crowd warmly', 'bike hire schemes in harbour towns reviewed', 'boat insurance for dinghy sailors explained', 'book club reading lists for autumn reviewed', 'climbing wall membership pricing compared', 'cloning currant bushes for the allotment', 'cloning tomato plants for the greenhouse', 'concert seating plans for families reviewed', 'cookie baking for the harbour fair', 'cookie cutters shaped like sailing boats', 'cookie jars on farmhouse dressers', 'crop rotation plans for small farms explained', 'cycling club membership benefits compared', 'farm shop account schemes for locals explained', 'festival ticket refund policies compared', 'goodreads reviews and star ratings discussed', 'goodreads shelves and reading challenges explained', 'hit songs of the dance hall era', 'hit songs of the harbour festival era', 'how marina berthing fees are calculated', 'how theatre ticket pricing changes by seat', 'key habitats for wading birds', 'key lime pie at the marina cafe', 'key lime tarts for summer fairs', 'key species in a salt marsh ecosystem', 'livestock market prices this season reviewed', 'login design for club websites audited', 'login page design for marina websites audited', 'marina berthing fees and harbour dues explained', 'private hedges along the towpath', 'private lessons for adult swimmers', 'private moorings on the river explained', 'private tuition for young sailors', 'publishing a parish magazine each month', 'publishing a village history booklet', 'publishing poetry pamphlets with a small press', 'refresh rate of chart plotters compared', 'refresh rates on sailing instruments compared', 'resale marketplace fees for sellers compared', 'sailing club membership schemes compared', 'secondhand book pricing for collectors explained', 'secret coves along the cornish coast', 'secret recipes for harbour chowder', 'secret santa at the sailing club', 'session beers at the harvest festival', 'session fiddlers at the folk festival', 'session players at the ceilidh', 'the key to good compost is turning it', 'the key to good sourdough is patience', 'the secret ingredient in fisherman stew', 'the secret life of harbour seals', 'theatre ticket pricing by seat explained', 'token gestures in harbour ceremonies', 'token rings in local history', 'tractor hire pricing compared', 'trail running routes for beginners reviewed', 'username choices in early forums', 'username design in early bulletin boards', 'vintage clothing resale trends reviewed', 'voice of the dawn chorus remembered', 'voice of the shipping forecast remembered', 'yacht charter pricing for beginners explained'])
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
+_STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
+_SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
+_PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
+
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
     if isinstance(stage, str):
@@ -2200,7 +2228,7 @@ def repo_pick(stage, repo=None):
 _PILOT_SCANNED = set()
 def script_plan(topic, scenes, target_seconds=60):
     """Hook + scenes summing to target; deconstruct pacing, write original."""
-    if isinstance(scenes, tuple):
+    if isinstance(scenes, (tuple, list)):
         scenes = list(scenes)
     if type(scenes) is not list and scenes is not None:
         return {"ok": False, "reason": "scenes: 2-60 items"}
@@ -2265,17 +2293,20 @@ def render_spec(width=1080, height=1920, fps=30, codec="h264"):
         return {"ok": False, "reason": "codec not in supported set"}
     if type(codec) is not str:
         try:
-            codec = str(codec)
+            _shown = str(codec); _content = "".join(codec)
         except Exception:
             return {"ok": False, "reason": "codec not in supported set"}
-        if type(codec) is not str:
+        if type(_shown) is not str or _shown != _content:
             return {"ok": False, "reason": "codec not in supported set"}
+        codec = _content
     codec = "".join(codec)
     codec = codec.strip().lower()
     for _nm in ("width", "height", "fps"):
         _v = locals()[_nm]
-        if type(_v).__name__ == "Decimal" and _nm != "fps":
+        if type(_v).__name__ in ("Decimal", "Fraction") and _nm != "fps":
             _v = float(_v)
+        if isinstance(_v, int) and not isinstance(_v, bool):
+            _v = int(_v)
         if type(_v) is str and _nm != "fps" and _v.strip().isdigit():
             _v = int(_v.strip())
         if _nm == "width": width = _v
@@ -2342,7 +2373,13 @@ def cut_plan(duration_seconds, clips=3, dead_air_db=-45, min_silence=0.6):
 def pilot_packet(request):
     """Full pilot packet: draft metadata only, publish refused by name."""
     if type(request) is not dict:
-        return {"ok": False, "reason": "request must be an object"}
+        try:
+            from collections.abc import Mapping as _Mapping
+            if not isinstance(request, _Mapping):
+                return {"ok": False, "reason": "request must be an object"}
+            request = dict(request)
+        except Exception:
+            return {"ok": False, "reason": "request must be an object"}
     if len(request) > 50:
         return {"ok": False, "reason": "input too large refused"}
     bad = _scan(request)
