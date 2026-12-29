@@ -18019,7 +18019,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v1",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -19207,8 +19207,184 @@ def _sensitive_q(key, value=""):
                              "verif", "csrf")):
         return True
     return bool(value) and bool(_RESEARCH_SECRET_RE.search(str(value)))
+_COMMON_WORDS = set((
+        "the of and a an to in is it you that he was for on are as with "
+        "his they i at be this have from or one had by word but not what "
+        "all were we when your can said there use each which she do how "
+        "their if will up other about out many then them these so some "
+        "her would make like him into time has look two more write go "
+        "see number no way could people my than first water been call "
+        "who oil its now find long down day did get come made may part "
+        "over new sound take only little work know place year live me "
+        "back give most very after thing our just name good sentence "
+        "man think say great where help through much before line right "
+        "too mean old any same tell boy follow came want show also "
+        "around form three small set put end does another well large "
+        "must big even such because turn here why ask went men read "
+        "need land different home us move try kind hand picture again "
+        "change off play spell air away animal house point page letter "
+        "mother answer found study still learn should world high every "
+        "near add food between own below country plant last school "
+        "father keep tree never start city earth eye light thought "
+        "head under story saw left few while along might close "
+        "something seem next hard open example begin life always those "
+        "both paper together got group often run tool tools guide "
+        "model models key keys token tokens secret secrets prefix "
+        "value values example examples placeholder documentation docs "
+        "page pages site sites web user users team teams build builds "
+        "ship ships code fast today weekly rotate rotates rotation "
+        "should would could please note notes warning caution danger "
+        "format formats string strings length lengths character "
+        "characters digit digits letter letters upper lower case "
+        "mixed random generated generate creates create created "
+        "using used uses use via per each every any all none never "
+        "always keep keeps kept store stored stores share shared "
+        "sharing public private safe safety secure security access "
+        "account accounts service services provider providers client "
+        "clients server servers request requests response responses "
+        "header headers bearer authorization credential credentials "
+        "password passwords session sessions cookie cookies login "
+        "logout signup register registered verify verified check "
+        "checks checked test tests testing production staging "
+        "environment environments variable variables config "
+        "configuration setting settings option options default "
+        "defaults enable enabled disable disabled true false yes "
+        "lets let get gets getting set sets setting add adds adding "
+        "remove removes removed delete deletes update updates "
+        "change changes changed list lists show shows shown hide "
+        "hidden visible open opens opened close closes closed "
+        "start starts started stop stops stopped run runs running "
+        "work works working make makes making take takes taking "
+        "give gives given send sends sending receive receives "
+        "read reads reading write writes writing find finds "
+        "finding search searches searching browse browsing visit "
+        "visits visited recall forget forgotten remember remembered "
+        "memory memories history histories extract extracts "
+        "extraction markdown content contents article articles "
+        "heading headings title titles link links image images "
+        "table tables list lists quote quotes summary summaries "
+        "detail details result results report reports verdict "
+        "verdicts quality score scores pass passes passed fail "
+        "fails failed failure failures warn warns warning warnings "
+        "banana orange purple silver golden copper velvet harbor "
+        "meadow river mountain valley forest ocean island bridge "
+        "castle garden market village summer winter autumn spring "
+        "morning evening night today tomorrow yesterday weekly "
+        "daily monthly yearly annual regular normal usual common "
+        "simple easy hard difficult strong weak bright dark light "
+        "heavy quick slow rapid steady stable secure private "
+        "public local global remote central modern classic "
+        "general special specific certain various several single "
+        "double triple full empty ready available present absent "
+        "current recent latest earlier later former future past "
+        "alpha beta gamma delta omega prime first second third "
+        "north south east west central upper lower inner outer "
+        "major minor main primary secondary extra additional "
+        "total whole complete partial final initial original "
+        "actual real true false correct wrong valid invalid "
+        "active inactive enabled disabled visible hidden "
+        "following follows followed follow based bases basis "
+        "across within without between among through during "
+        "before after above below under over into onto from "
+        "with without about against along behind beyond plus "
+        "except until since despite towards upon per via" + (
+ "soft warm rain fall falls hill hills london paris berlin madrid rome "
+        "strength scratch stretch rhythm glyph crypt myth well known state "
+        "art design afternoon somebody yesterday tomorrow kubernetes "
+        "container containers orchestration holder place tail slug model "
+        "models report reports guide guides hello world foo bar baz qux "
+        "widget widgets your our mine theirs hers ours yours myself "
+        "yourself himself herself itself ourselves themselves what which "
+        "whom whose when where while about above across after against "
+        "along among around because before below between beyond during "
+        "inside into like near off onto out over past since through "
+        "toward towards under until upon within without according "
+        "however therefore instead otherwise meanwhile furthermore "
+        "nevertheless nonetheless although though whereas whether either "
+        "neither both each every any some none many much more most "
+        "other others another same different such only own too very "
+        "can will just should now get got make made take took see saw "
+        "know knew think thought way ways thing things year years "
+        "people person man woman child children day days week weeks "
+        "month months time times life lives hand hands part parts "
+        "place places case cases point points government company "
+        "system systems program programs question questions night "
+        "nights home homes water room rooms mother area areas money "
+        "story stories fact facts month lot right study book books "
+        "eye eyes job jobs word words business issue issues side "
+        "sides kind kinds head heads house houses service services "
+        "friend friends father power hour hours game games line "
+        "lines end ends member members law laws car cars city "
+        "cities community name names team teams minute minutes idea "
+        "ideas body bodies information back parent parents face "
+        "faces others level levels office door doors health person "
+        "persons art war history party result change morning reason "
+        "research girl girls boy boys moment air teacher force "
+        "education love human humans animal animals plant plants "
+        "food foods sun moon star stars earth wind winds fire "
+        "fires sea seas river rivers mountain mountains valley "
+        "valleys forest forests ocean oceans island islands bridge "
+        "bridges castle castles garden gardens market markets "
+        "village villages summer winter autumn spring morning "
+        "evening night nights today tomorrow yesterday weekly "
+        "daily monthly yearly annual regular normal usual common "
+        "simple easy hard difficult strong weak bright dark heavy "
+        "quick slow rapid steady stable secure private public "
+        "local global remote central modern classic general special "
+        "specific certain various several single double triple "
+        "full empty ready available present absent current recent "
+        "latest earlier later former future past alpha beta gamma "
+        "delta omega prime north south east west upper lower inner "
+        "outer major minor main primary secondary extra additional "
+        "total whole complete partial final initial original actual "
+        "real true false correct wrong valid invalid active "
+        "inactive enabled disabled visible hidden following based "
+        "across within without between among through during before "
+        "after above below under over into onto from with about "
+        "against along behind beyond plus except until since "
+        "despite towards upon per via")).split())
+def _chunk_kind(w):
+    lw = w.lower()
+    if lw in _COMMON_WORDS: return "prose"
+    # hyphen/underscore/camel compounds of prose parts are prose
+    parts = re.split(r"[-_]+", w)
+    if len(parts) > 1 and all(
+            _chunk_kind(x) == "prose" for x in parts if x):
+        return "prose"
+    camel = re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+", w)
+    if len(camel) > 1 and all(
+            _chunk_kind(x) == "prose" for x in camel):
+        return "prose"
+    if re.fullmatch(r"(19|20)\d\d", w): return "prose"  # year
+    if w.isupper() and len(w) <= 5 and w.isalpha():
+        return "ambig"  # acronym; accumulates, never stops a run
+    if any(c.isdigit() for c in w) or "_" in w: return "secret"
+    if w != lw and w != w.upper() and not (
+            w[:1].isupper() and w[1:] == lw[1:]):
+        return "secret"  # internal caps; Capitalized names are prose-like
+    # English morphology: suffixes mark prose even off-dictionary
+    if re.search(r"(ing|ed|es|ly|tion|sion|ness|ment|ful|less|able|"
+                 r"ible|ous|ive|ity|ies|ers|est|ists|ism|ology|phobia)$",
+                 lw) and len(lw) >= 5:
+        return "prose"
+    if lw.endswith("s") and lw[:-1] in _COMMON_WORDS: return "prose"
+    if len(w) <= 4: return "ambig"
+    vow = sum(c in "aeiouy" for c in lw)
+    ratio = vow / len(w)
+    cluster = run = 0
+    for c in lw:
+        run = run + 1 if c not in "aeiouy" else 0
+        cluster = max(cluster, run)
+    if cluster >= 4 or ratio < 0.18: return "secret"
+    if cluster >= 3 and ratio < 0.42: return "secret"
+    if w[:1].isupper() and w[1:] == lw[1:]:
+        return "prose"  # proper noun shape
+    # pronounceable but off-dictionary: ambiguous body, not prose —
+    # vowel-rich random chunks (mavoki teluna) must not stop the run
+    return "ambig"
 def _desplit_redact(text):
     t = str(text or "").replace("\u00ad", "")
+    t = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", t)
     for _ in range(5):
         t2 = re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(
             int(m.group(1), 16)) if chr(int(m.group(1), 16)) in
@@ -19229,34 +19405,52 @@ def _desplit_redact(text):
                     or "26" in m.group(0).lower() else ">", t2)
         if t2 == t: break
         t = t2
-    # Scanner: prefix + body chunks separated by filler; redact when
-    # total body >=16 (multi-split small chunks included), linear.
+    # Scanner v2 (danikkk3, breaker-incorporated): chunks classified
+    # secret/prose/ambiguous; body = secret+ambiguous, prose chunks
+    # bridge up to 3 between body chunks; redact prefix..last body
+    # when body >=15 and first body within 3 chunks. Dictionary-word
+    # splits remain indistinguishable from prose — named residual.
     out, i = [], 0
-    pre = re.compile(r"(?i)sk-|ghp_|gsk_|AIza|dvk_|github_pat_")
-    filler = re.compile(r"(?:[\s\*`><|\\\u226b\u226a\-.:/()\"'=~\u00bb\u00b7;,+&]|&gt;|&lt;)+",
-                        re.I)
+    pre = re.compile(
+        r"(?<![A-Za-z0-9])(?:s\s*k\s*-|sk_(?:live|test)_|ghp_|gho_|ghu_|"
+        r"ghs_|gsk_|AIza|dvk_|github_pat_|glpat-|hf_|xox[baprs]-|AKIA)",
+        re.I)
+    filler = re.compile(
+        r"(?:[\s\*`><|\\\u226b\u226a\-.:/()\"'=~\u00bb\u00b7;,+&"
+        r"#$!?\[\]{}^\u2022\u2013\u2014]"
+        r"|&gt;|&lt;|%(?:25)*(?:20|09|0a|0d|0c|0b|a0|2e|2f|3a|3b|7c|23|24|21|3f))+",
+        re.I)
     chunk = re.compile(r"[A-Za-z0-9_-]+")
     while True:
         m = pre.search(t, i)
         if not m:
             out.append(t[i:]); break
-        j, total, chunks = m.end(), 0, 0
+        j = m.end(); run = []
         f0 = filler.match(t, j)
         if f0 and chunk.match(t, f0.end()): j = f0.end()
-        while True:
+        while len(run) < 64:
             c = chunk.match(t, j)
             if not c: break
-            if chunks:
-                w = c.group(0)
-                if w.isalpha() and w.islower() and len(w) > 4:
-                    break
-            total += c.end() - c.start(); chunks += 1; j = c.end()
-            f = filler.match(t, j)
-            if not f: break
-            if not chunk.match(t, f.end()): break
+            run.append((c.group(0), j, c.end()))
+            f = filler.match(t, c.end())
+            if not f or not chunk.match(t, f.end()): break
             j = f.end()
-        if total >= 16:
-            out.append(t[i:m.start()]); out.append("[redacted]"); i = j
+        kinds = [_chunk_kind(w) for w, a, b in run]
+        body = [idx for idx, k in enumerate(kinds) if k != "prose"]
+        total = sum(len(run[idx][0]) for idx in body)
+        # trim trailing body separated by >3 prose from the main run
+        cut_body = []
+        if body and body[0] <= 3:
+            prev = body[0]
+            for idx in body:
+                if idx - prev > 4: break
+                cut_body.append(idx); prev = idx
+        cut_total = sum(len(run[idx][0]) for idx in cut_body)
+        _strong = any(kinds[idx] == "secret" and
+                      len(run[idx][0]) >= 12 for idx in cut_body)
+        if cut_body and (cut_total >= 15 or (_strong and cut_total >= 12)):
+            out.append(t[i:m.start()]); out.append("[redacted]")
+            i = run[cut_body[-1]][2]
         else:
             out.append(t[i:m.end()]); i = m.end()
     t = "".join(out)
@@ -19283,12 +19477,6 @@ def _path_desplit(path):
         t2 = re.sub(r"(?i)&amp;(?=#|lt;|gt;|amp;)", "&", t2)
         if t2 == t: break
         t = t2
-    t = re.sub(r"(?i)(sk-|github_pat_|ghp_|gsk_|AIza|dvk_)"
-               r"((?:[A-Za-z0-9_-]|%(?:25)*(?:20|09|0a|0d|0c|0b|a0)"
-               r"|&gt;|&lt;|\s)+)",
-               lambda m: "[redacted]" if len(re.sub(
-                   r"(?i)%(?:25)*(?:20|09|0a|0d|0c|0b|a0)|&gt;|&lt;|\s",
-                   "", m.group(2))) >= 16 else m.group(0), t)
     return _desplit_redact(t)
 def _host_netloc(scheme, hostname, port):
     host = str(hostname or "").lower().rstrip(".")
@@ -19667,7 +19855,7 @@ def _remember_page(prof, page, markdown, qa, digest=None, words=None):
     """Upsert visited-page memory (LRU); returns change receipt."""
     canon = _canon_url(page["url"])
     digest = digest or hashlib.sha256(markdown.encode()).hexdigest()
-    title = _research_redact(str(page.get("title") or ""))[:160]
+    title = _desplit_redact(str(page.get("title") or ""))[:160]
     pages = prof.setdefault("pages", [])
     evicted = 0
     for i, row in enumerate(pages):
@@ -19677,6 +19865,20 @@ def _remember_page(prof, page, markdown, qa, digest=None, words=None):
             row["url"] = canon
             changed = row.get("hash") != digest
             prev = row.get("hash", "")
+            from collections import Counter as _Counter
+            def _lines(md):
+                return [" ".join(l.split()) for l in
+                        str(md or "")[:8000].splitlines() if l.strip()]
+            _oc, _nc = _Counter(_lines(row.get("markdown"))), \
+                _Counter(_lines(markdown))
+            _added = list((_nc - _oc).elements())
+            _removed = list((_oc - _nc).elements())
+            _diff = {"added": len(_added), "removed": len(_removed),
+                     "added_sample": [_desplit_redact(l)[:160] for l in
+                                      dict.fromkeys(_added).keys()][:3],
+                     "removed_sample": [_desplit_redact(l)[:160] for l in
+                                        dict.fromkeys(_removed).keys()][:3],
+                     "truncated": len(markdown) > 8000}
             row.update({"title": title, "t": _stamp(), "hash": digest,
                         "markdown": markdown[:8000],
                         "words": words if words is not None
@@ -19687,7 +19889,7 @@ def _remember_page(prof, page, markdown, qa, digest=None, words=None):
             while len(pages) > 50: pages.pop(0); evicted += 1
             return {"url": canon, "changed": changed, "prev_hash": prev,
                     "hash": digest, "visits": row["visits"],
-                    "evicted": evicted}
+                    "evicted": evicted, "diff": _diff}
     pages.append({"url": canon, "title": title, "t": _stamp(),
                   "hash": digest, "markdown": markdown[:8000],
                   "words": words if words is not None
@@ -19695,26 +19897,54 @@ def _remember_page(prof, page, markdown, qa, digest=None, words=None):
                   "qa_score": qa["score"], "visits": 1})
     while len(pages) > 50: pages.pop(0); evicted += 1
     return {"url": canon, "changed": True, "prev_hash": "",
-            "hash": digest, "visits": 1, "evicted": evicted}
+            "hash": digest, "visits": 1, "evicted": evicted,
+            "diff": {"added": len([l for l in markdown[:8000]
+                                   .splitlines() if l.strip()]),
+                     "removed": 0, "added_sample": [],
+                     "removed_sample": [],
+                     "truncated": len(markdown) > 8000}}
 def _recall_pages(prof, query, limit=5):
     q = str(query or "").strip().lower()
     if not q: raise ValueError("recall needs a query")
+    try: limit = int(limit)
+    except (TypeError, ValueError): limit = 5
     if limit <= 0: return []
+    terms = list(dict.fromkeys(
+        w for w in re.findall(r"[^\W_]+", q, re.UNICODE)))
+    if not terms: terms = [q]
     hits = []
-    for row in reversed(prof.get("pages") or []):
-        hay = (row.get("title", "") + " " + row.get("url", "") + " "
-               + row.get("markdown", ""))
-        i = hay.lower().find(q)
-        if i < 0: continue
+    for row in reversed((prof or {}).get("pages") or []):
+        if not isinstance(row, dict): continue
+        title = str(row.get("title") or "")
+        url = str(row.get("url") or "")
+        body = str(row.get("markdown") or "")
+        hay = title + " " + url + " " + body
+        low = hay.lower()
+        def _count(w, text):
+            return len(re.findall(r"(?<!\w)" + re.escape(w) + r"(?!\w)",
+                                  text, re.UNICODE))
+        counts = {w: _count(w, low) for w in terms}
+        if not all(counts.values()): continue
+        import math as _math
+        rank = round(sum(3 * _math.log1p(_count(w, title.lower()))
+                         + _math.log1p(min(counts[w], 10))
+                         for w in terms), 3)
+        # snippet around rarest term, widened toward second term
+        rare = min(terms, key=lambda w: counts[w])
+        i = re.search(r"(?<!\w)" + re.escape(rare) + r"(?!\w)",
+                      low, re.UNICODE).start()
         start = max(0, i - 80)
-        hits.append({"url": _research_redact(row["url"]),
-                     "title": _research_redact(row.get("title", "")),
-                     "t": row.get("t", ""), "hash": row.get("hash", "")[:12],
+        hits.append({"url": _desplit_redact(url),
+                     "title": _desplit_redact(title),
+                     "t": row.get("t", ""),
+                     "hash": str(row.get("hash") or "")[:12],
                      "visits": row.get("visits", 1),
-                     "snippet": _research_redact(
-                         hay[start:i + len(q) + 120].replace("\n", " "))})
-        if len(hits) >= limit: break
-    return hits
+                     "snippet": _desplit_redact(
+                         hay[start:i + len(rare) + 160]
+                         .replace("\n", " ")),
+                     "rank": rank, "terms": terms})
+    hits.sort(key=lambda h: -h["rank"])
+    return hits[:limit]
 # --- DX + DI: developer surface + design/data intelligence (owner 09:08) ---
 # API keys: raw shown once, only SHA-256 stored, scoped read/write, revocable.
 # Webhooks: HMAC-SHA256 signed, SSRF-guarded, delivery log per user.

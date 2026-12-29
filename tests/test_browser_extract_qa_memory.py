@@ -86,7 +86,7 @@ class Memory(unittest.TestCase):
   self.assertEqual([a["kind"] for a in me["artifacts"]],["note"])
  def test_health_and_meta(self):
   src=open(app.__file__).read()
-  self.assertIn("markdown-extract-qa-page-memory-v1",src)
+  self.assertIn("markdown-extract-qa-page-memory-v2-splitsecret-diff-recall",src)
   self.assertEqual(app._TOOL_META["browser"],("read",{"url":str}))
 if __name__=="__main__": unittest.main()
 class Breaker(unittest.TestCase):
@@ -358,3 +358,93 @@ class Breaker12(unittest.TestCase):
   self.assertNotIn("DDDD",app._desplit_redact("sk-AAAA&#32;BBBB&#32;CCCC&#32;DDDD"))
   self.assertNotIn("DDDD",app._desplit_redact("sk-AAAA;BBBB;CCCC;DDDD"))
   self.assertNotIn("TAIL",app._canon_url("https://e.example/sk-AAAA%26%2332;TAILMARKER99"))
+class Danikkk3(unittest.TestCase):
+ def test_split_secret_vs_prose(self):
+  # lowercase multi-split chunks >4 now redacted, prose preserved
+  r=app._desplit_redact("sk- abcdef ghijkl mnopqr and more words here")
+  self.assertNotIn("abcdef",r); self.assertIn("more words",r)
+  r=app._desplit_redact("sk- qwerty zxcvbn asdfgh done")
+  self.assertNotIn("qwerty",r)
+  self.assertIn("tool for the web",app._desplit_redact(
+   "sk- is a tool for the web and teams everywhere"))
+  self.assertIn("documentation examples",app._desplit_redact(
+   "sk- documentation examples show placeholder values here"))
+  self.assertIn("prefix values should rotate",app._desplit_redact(
+   "sk- prefix values should rotate weekly please"))
+  self.assertIn("lets you build",app._desplit_redact(
+   "sk- lets you build apps fast today now"))
+  # word-prefixed split secret; prose after secret preserved
+  r=app._desplit_redact("sk- banana X9k2mQ7pL4zR8w tail words")
+  self.assertNotIn("X9k2mQ",r)
+  r=app._desplit_redact("sk- abcdefgh12345678 documentation follows")
+  self.assertNotIn("abcdefgh12345678",r)
+  self.assertIn("documentation follows",r)
+  self.assertEqual(app._canon_url("https://e.example/sk-%20short"),
+                   "https://e.example/sk-%20short")
+  self.assertNotIn("TAIL",app._canon_url(
+   "https://e.example/sk-AAAA%20TAILMARKER99"))
+ def test_page_diff_and_recall_rank(self):
+  prof={"pages":[]}
+  page={"url":"https://example.com/a","title":"Alpha"}
+  qa={"score":0.9}
+  r1=app._remember_page(prof,page,"line one\nline two",qa)
+  r2=app._remember_page(prof,page,"line one\nline three\nline four",qa)
+  self.assertTrue(r2["changed"])
+  self.assertEqual(r2["diff"]["added"],2)
+  self.assertEqual(r2["diff"]["removed"],1)
+  self.assertIn("line three",r2["diff"]["added_sample"][0])
+  prof2={"pages":[
+   {"url":"https://e.example/1","title":"One","markdown":"widget spin",
+    "hash":"a"*64,"visits":1,"t":"t"},
+   {"url":"https://e.example/2","title":"Two",
+    "markdown":"widget widget spin spin spin","hash":"b"*64,
+    "visits":2,"t":"t"},
+   {"url":"https://e.example/3","title":"Three","markdown":"widget only",
+    "hash":"c"*64,"visits":1,"t":"t"}]}
+  hits=app._recall_pages(prof2,"widget spin")
+  self.assertEqual([h["url"] for h in hits],
+                   ["https://e.example/2","https://e.example/1"])
+ def test_status_v2(self):
+  self.assertIn("v2-splitsecret",app.browser_status()["extract_qa_memory"])
+class Danikkk3Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["sk- mavoki teluna sorima kavito end",
+            "sk- banana orange X9k2mQ7pL4zR8wN3 end",
+            "sk- the abcdef ghijkl mnopqr end",
+            "sk-abcdef#ghijkl#mnopqr end",
+            "sk- abcdef ghijkl. mnopqr stuvwx end",
+            "s k - abcdef ghijkl mnopqr end",
+            "hf_ abcdef ghijkl mnopqr end",
+            "sk- abcde fghij klmno end"]:
+   r=app._desplit_redact(s)
+   self.assertNotIn("abcdef",r,s); self.assertNotIn("mavoki",r,s)
+  r=app._desplit_redact(
+   "sk- abcdef ghijkl mnopqr banana X9k2mQ7pL4zR8wN3 end")
+  self.assertNotIn("X9k2mQ",r)
+ def test_breaker_prose(self):
+  for s,keep in [
+   ("sk- soft warm rain falls over hills today","soft warm rain"),
+   ("sk- London Paris Berlin Madrid Rome today","London Paris"),
+   ("sk- strengths scratching stretches today","strengths"),
+   ("sk- rhythm glyphs crypts myths today","rhythm"),
+   ("sk- well-known state-of-the-art design guide today","well-known"),
+   ("the disk- London Paris Berlin Madrid today","disk- London"),
+   ]:
+   self.assertIn(keep,app._desplit_redact(s),s)
+ def test_diff_recall_breaker(self):
+  prof={"pages":[]}; page={"url":"https://example.com/a","title":"A"}
+  qa={"score":0.9}
+  r1=app._remember_page(prof,page,"dup line\nother",qa)
+  self.assertIn("diff",r1)
+  r2=app._remember_page(prof,page,
+   "dup line\ndup line\ndup line\nother\n"
+   "key is sk- abcdef ghijkl mnopqr here",qa)
+  self.assertEqual(r2["diff"]["added"],3)
+  self.assertNotIn("abcdef",str(r2["diff"]))
+  hits=app._recall_pages({"pages":[
+   {"url":"https://e.example/1","title":"x","markdown":"catalog dogma",
+    "hash":"a"*64},
+   {"url":"https://e.example/2","title":"cat dog",
+    "markdown":"cat dog art","hash":"b"*64}]},"cat dog")
+  self.assertEqual([h["url"] for h in hits],["https://e.example/2"])
+  self.assertEqual(app._recall_pages({"pages":[]},"go spin"),[])
