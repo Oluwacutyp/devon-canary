@@ -153,7 +153,7 @@ class BreakerV2(unittest.TestCase):
 
 class GlassfxV3Wired(unittest.TestCase):
     def test_action_dispatch_and_status(self):
-        self.assertIn("glassfx-v8", g.glassfx_status())
+        self.assertIn("glassfx-v9", g.glassfx_status())
         r = g.glassfx_action("plan_animation",
                              {"spec": {"kind": "glass", "label": "hi"}})
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
@@ -217,8 +217,8 @@ class BreakerFix1(unittest.TestCase):
 
 class GlassfxV4(unittest.TestCase):
     def test_status_v4(self):
-        self.assertIn("glassfx-v8", g.glassfx_status())
-        self.assertEqual(g.VERSION, "glassfx-v8")
+        self.assertIn("glassfx-v9", g.glassfx_status())
+        self.assertEqual(g.VERSION, "glassfx-v9")
 
     def test_breaker_v4_secret_families(self):
         F = "FakePass123!"
@@ -283,7 +283,7 @@ class GlassfxV4(unittest.TestCase):
 
 class GlassfxV5(unittest.TestCase):
     def test_v5_breaker_families(self):
-        self.assertEqual(g.VERSION, "glassfx-v8")
+        self.assertEqual(g.VERSION, "glassfx-v9")
         for lab in ("password manager is FakeHorse",
                     "api key rotation FakeHorse",
                     "secret santa FakeHorse",
@@ -332,7 +332,7 @@ class GlassfxV5(unittest.TestCase):
 
 class GlassfxV6(unittest.TestCase):
     def test_v6_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v8")
+        self.assertEqual(g.VERSION, "glassfx-v9")
         for lab in ("seed funding fakehorse", "cookie recipe fakehorse",
                     "password manager friday", "api key rotation friday",
                     "secret santa party friday",
@@ -414,7 +414,7 @@ class GlassfxV6(unittest.TestCase):
 
 class GlassfxV7(unittest.TestCase):
     def test_v7_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v8")
+        self.assertEqual(g.VERSION, "glassfx-v9")
         for lab in ("passord fakehorse", "beassansátni: FakeHorse9",
                     "focal faire: FakeHorse9", "pasvorto: FakeHorse9",
                     "fakehorse er passordet", "passordfakehorse",
@@ -491,7 +491,7 @@ class GlassfxV7(unittest.TestCase):
 
 class GlassfxV8(unittest.TestCase):
     def test_v8_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v8")
+        self.assertEqual(g.VERSION, "glassfx-v9")
         for lab in ("wagwoord fakehorse", "fockle follit fakehorse",
                     "kecap rusiah: FakeHorse9", "jelszavam fakehorse",
                     "mana parole fakehorse",
@@ -617,7 +617,38 @@ class GlassfxV8(unittest.TestCase):
         self.assertTrue(g.glassfx_action(
             "spotlight", {"x": 0.5, "y": 0.5})["ok"])
         self.assertIn("spotlight", " ".join(g.health()["shapes"]))
-        self.assertIn("glassfx-v8", g.glassfx_status())
+        self.assertIn("glassfx-v9", g.glassfx_status())
         self.assertFalse(g.spotlight_plan(x=2)["ok"])
         self.assertTrue(g.spotlight_plan(
             reduced_motion=True)["instant"])
+
+
+class GlassfxV9(unittest.TestCase):
+    def test_v9(self):
+        self.assertEqual(g.VERSION, "glassfx-v9")
+        for s in ("kupu huna wombatfake", "gizli kelime: WombatFake9",
+                  "first school name wombatfake",
+                  "password: manager", "magic word wombatfake",
+                  "safe combination wombatfake",
+                  "pɑsswɔrd wombatfake", "wombatfake123",
+                  "abcd-efgh-ijkl-mnop-qrst"):
+            self.assertFalse(g._label_ok(s)[0], s)
+        for s in ("Password managers compared for households",
+                  "Recovery room visiting hours",
+                  "Code review checklist for beginners",
+                  "Happy birthday to you",
+                  "Passphrase advice for families"):
+            self.assertTrue(g._label_ok(s)[0], s)
+        for a, b in (("đb", "db"), ("βb", "bb"), ("вb", "bb"),
+                     ("⒜", "a"), ("a•b", "a.b")):
+            self.assertFalse(g.marquee_plan([a, b])["ok"], (a, b))
+        for sep in ("\u2063", "\u2064", "\u2061", "\u2062", "\ufff9"):
+            r = g.split_text_plan("hello" + sep + "world", by="words")
+            self.assertEqual([p["text"] for p in r["parts"]],
+                             ["hello", "world"], repr(sep))
+        base = {"kind": "spring", "stiffness": 170, "damping": 26}
+        self.assertFalse(g.plan_animation(
+            dict(base, hint="wombatfake"))["ok"])
+        self.assertTrue(g.plan_animation(
+            dict(base, cookie_jar="hello"))["ok"])
+        self.assertIn("glassfx-v9", g.glassfx_status())

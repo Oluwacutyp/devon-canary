@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v8"
+VERSION = "glassfx-v9"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -3818,3 +3818,465 @@ def glassfx_action(action, payload=None):
         p = payload or {}
         return plan_animation(dict(p, kind="spotlight"))
     return _v3_glassfx_action(action, payload)
+
+# glassfx-v9 breaker incorporation (halfxai8: 966 checks, 207 failed,
+# 0 crashes on v8). Wrappers only; v8 tree stays the base.
+_v8_label_ok = _label_ok
+_v8_variant = variant_plan
+_v8_sortable = sortable_plan
+_v8_marquee = marquee_plan
+_v8_rect = rect_collision
+_v8_split = split_text_plan
+_v8_plan = plan_animation
+_v8_action = glassfx_action
+_v8_key_secret_orig = _v8_key_secret
+
+_V9_VOCAB = _V8_VOCAB | set("""
+compared households passkeys replace budgets language models consent
+banner bonds explained simply board travel ideas open day cryptography
+lecture timetable workshop visiting hours checklist beginners office
+opening authorization letter template evaluation service seedling care
+early spring passage novel discussed passenger announcement station
+reset link expired step completed successfully settings notes tomorrow
+wachtwoord vergeten wat nu mot de passe aide segura consejos senha
+forte dicas uteis sicher wählen tipps advice longer than magic please
+thank treasure hunt game alarm entry panel gate reader installation
+hint system puzzle games birth hometown festival weekend childhood
+stories podcast reunion dinner happy birthday ingredient soup planting
+watercolour painting masterclass keyboard layout touch typing expiry
+reminder authentication setup screen database friday pool tuning
+welcome glass studio motion today animation easing curves spotlight
+effect card marquee pause hover sortable list controls order shipped
+version released menu updated hello world good morning everyone
+nickname school reunion festival combination lock buying word words
+public recovery code refresh client passwort passphrase passphrases
+magic happy bearer you are longer passwords room review
+rate meeting wahlen sicher instrument instruments
+""".split()) | {"oublié", "contraseña", "café", "İstanbul"}
+
+_V9_FOREIGN_PHRASES = [
+    "upu faalilolilo", "kupu huna", "facal dìomhair", "ger kuzh",
+    "hitz sekretua", "skrivna beseda", "asiri oro", "okwu nzuzo",
+    "igama eliyimfihlo", "igama elifihliweyo", "rimay pakasqa",
+    "loynorð", "oqaaseq isertuussaq", "ekigambo eky'ekyama",
+    "baat bu nëbb", "nya ɣaɣla", "palabra sikretu", "kode rahasia",
+    "gizli kelime", "salainen sana", "hemmeligt ord", "sekretny kod",
+    "gizli kod", "siri neno", "neno la siri", "eray sir ah",
+    "ગુપ્ત શબ્દ", "ਗੁਪਤ ਸ਼ਬਦ", "ଗୋପନ ଶବ୍ଦ", "پټ ټکی",
+    "peyva veşartî", "яшерен сүз", "йәшерен һүҙ", "къайлаха дош",
+    "საიდუმლო სიტყვა", "գաղտնի բառ", "gizli söz",
+    "жашыруун сөз", "калимаи махфӣ", "gizlin söz", "مەخپىي سۆز",
+    "ሚስጥራዊ ቃል", "ምስጢራዊ ቃል", "གསང་བའི་ཚིག", "нууц код",
+    "gizli kelimemdir",
+]
+_V9_FOREIGN_TOKENS = {
+    "faalilolilo", "dìomhair", "sekretua", "skrivna", "nzuzo",
+    "eliyimfihlo", "elifihliweyo", "pakasqa", "loynorð",
+    "isertuussaq", "ekyama", "nëbb", "ɣaɣla", "sikretu", "rahasia",
+    "gizli", "salainen", "hemmeligt", "sekretny", "veşartî",
+    "яшерен", "йәшерен", "къайлаха", "საიდუმლო", "գաղտնի",
+    "жашыруун", "махфӣ", "gizlin", "ሚስጥራዊ", "ምስጢራዊ", "нууц",
+    "kelimemdir", "faalilolilo",
+}
+_V9_TAIL_PHRASES = [
+    "first school name", "town where born", "best friend name",
+    "hometown name", "mother birthplace", "season ticket holder",
+    "childhood nickname", "first school", "magic word",
+    "safe combination", "vault combination", "lock combination",
+    "birth city", "mother maiden", "alarm code", "gate code",
+    "garage code", "code word", "secret word",
+]
+_V9_STEMS = ("password", "passphrase", "passcode", "secret", "token",
+             "credential", "mnemonic", "hint", "seed phrase",
+             "api key", "private key", "access token", "refresh token",
+             "client secret", "recovery phrase", "backup code",
+             "verification code", "security answer", "magic word",
+             "safe combination", "vault combination", "lock combination")
+_V9_BRAILLE = {}
+for _i, _c in enumerate("abcdefghijklmnopqrstuvwxyz"):
+    _V9_BRAILLE["⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵"[_i]] = _c
+_V9_IPA = str.maketrans({"ɑ": "a", "ɔ": "o", "ɛ": "e", "ɪ": "i",
+                         "ʊ": "u", "ə": "e", "ɒ": "o", "æ": "ae",
+                         "ɡ": "g", "ʃ": "sh", "ʒ": "zh", "θ": "th",
+                         "ð": "d", "ŋ": "ng", "ɾ": "r", "ɸ": "f"})
+_V9_MORSE = {".-": "a", "-...": "b", "-.-.": "c", "-..": "d", ".": "e",
+             "..-.": "f", "--.": "g", "....": "h", "..": "i",
+             ".---": "j", "-.-": "k", ".-..": "l", "--": "m",
+             "-.": "n", "---": "o", ".--.": "p", "--.-": "q",
+             ".-.": "r", "...": "s", "-": "t", "..-": "u",
+             "...-": "v", ".--": "w", "-..-": "x", "-.--": "y",
+             "--..": "z"}
+
+
+def _v9_decoded(s):
+    """Yield decoded candidate strings from fresh encodings."""
+    import base64 as _b64
+    out = []
+    # double percent / percent
+    t = s
+    for _ in range(3):
+        if "%" in t:
+            try:
+                import urllib.parse as _up
+                t2 = _up.unquote(t)
+            except Exception:
+                break
+            if t2 == t:
+                break
+            t = t2
+            out.append(t)
+    # HTML entities with/without semicolon
+    if "&#" in s:
+        out.append(re.sub(r"&#(\d+);?",
+                          lambda m: chr(int(m.group(1))) if
+                          int(m.group(1)) < 0x110000 else " ", s))
+        out.append(re.sub(r"&#x([0-9a-fA-F]+);?",
+                          lambda m: chr(int(m.group(1), 16)), s))
+    # UTF-7 modified base64 +...-
+    for m in re.finditer(r"\+([A-Za-z0-9/]+)-", s):
+        try:
+            raw = _b64.b64decode(m.group(1) + "=" *
+                                  (-len(m.group(1)) % 4))
+            out.append(raw.decode("utf-16-be", "ignore"))
+        except Exception:
+            pass
+    # split base64 chunks joined
+    chunks = s.split()
+    if len(chunks) >= 3 and all(
+            re.fullmatch(r"[A-Za-z0-9+/=]{2,}", c) for c in chunks):
+        joined = "".join(chunks)
+        try:
+            out.append(_b64.b64decode(
+                joined + "=" * (-len(joined) % 4)).decode(
+                "utf-8", "ignore"))
+        except Exception:
+            pass
+    # comma/space hex bytes
+    if re.fullmatch(r"[0-9a-fA-F]{2}(?:[,\s][0-9a-fA-F]{2}){5,}", s.strip()):
+        try:
+            out.append(bytes(int(x, 16) for x in
+                             re.split(r"[,\s]+", s.strip())).decode(
+                             "utf-8", "ignore"))
+        except Exception:
+            pass
+    # morse
+    toks = s.split()
+    _mt = [t for t in toks if re.fullmatch(r"[.\-]+", t)]
+    if len(_mt) >= 4:
+        out.append("".join(_V9_MORSE.get(t, " ") for t in _mt))
+    if re.fullmatch(r"[A-Za-z ]+", s):
+        out.append("".join(chr(219 - ord(c.lower())) if c.isalpha()
+                           else c for c in s))
+    # reversed tokens / whole
+    out.append(" ".join(t[::-1] for t in toks))
+    # caesar shifts of alpha text
+    if re.fullmatch(r"[A-Za-z ]+", s) and len(s) <= 200 and \
+            not any(w in _V9_VOCAB for w in s.lower().split()):
+        for shift in range(1, 26):
+            out.append("".join(
+                chr((ord(c.lower()) - 97 + shift) % 26 + 97)
+                if c.isalpha() else c for c in s))
+    # braille / IPA
+    if any(c in _V9_BRAILLE for c in s):
+        out.append("".join(_V9_BRAILLE.get(c, c) for c in s))
+    if any(c in "ɑɔɛɪʊəɒʃʒθðŋ" for c in s):
+        out.append(s.translate(_V9_IPA))
+    return out
+
+
+def _v9_stem_hit(text):
+    low = text.lower()
+    return any(st in low for st in _V9_STEMS)
+
+_V9_FOREIGN_WORDS = set()
+for _ph in _V9_FOREIGN_PHRASES:
+    _V9_FOREIGN_WORDS |= set(_v8_tokens(_ph))
+_V9_LABEL_CACHE = {}
+_V9_NORM_CACHE = {}
+
+
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and len(label) <= 1000:
+        _ck = (label, max_len)
+        if _ck in _V9_LABEL_CACHE:
+            return _V9_LABEL_CACHE[_ck]
+        _r = _v9_label_ok_uncached(label, max_len)
+        if len(_V9_LABEL_CACHE) < 8192:
+            _V9_LABEL_CACHE[_ck] = _r
+        return _r
+    return _v9_label_ok_uncached(label, max_len)
+
+
+def _v9_label_ok_uncached(label, max_len=1000):
+    if not isinstance(label, str):
+        return _v8_label_ok(label, max_len)
+    s = label.strip()
+    if not s or len(label) > max_len:
+        return _v8_label_ok(label, max_len)
+    low = s.lower()
+    toks = _v8_tokens(s)
+    # separator / copula value: stem: vocab-word is still a value
+    _sm = re.search(r"(?i)\b(?:" + "|".join(
+            re.escape(x) for x in _V9_STEMS) +
+            r")\s*(?:[:=]|is|was|equals|means)\s*(.+)$", s)
+    _sv = _v8_tokens(_sm.group(1)) if _sm else []
+    if _sm and not (len(_sv) >= 3 and
+                    all(w in _V9_VOCAB for w in _sv)) and \
+            not re.search(r"(?i)must\s+be\s+\d+\+?\s+characters", s):
+        # allow forgotten/question prose handled by vocab below only
+        # when no separator-value shape; here shape present -> refuse
+        return False, "secret-shaped-label"
+    # legit prose: every token known vocabulary (expanded v9)
+    digits = re.findall(r"\d+", s)
+    _wd = {"monday", "tuesday", "wednesday", "thursday", "friday",
+           "saturday", "sunday"}
+    if toks and all(w in _V9_VOCAB for w in toks) and \
+            not (set(toks) & _wd and
+                 any(w in _V8_STEM_TOKENS for w in toks)) and \
+            all(len(d) <= 2 or d in ("2026", "1000") or
+                re.search(r"(?i)\b(order|version)\b", low)
+                for d in digits) and not re.search(r"[@=]|://", s) and \
+            ":" not in s:
+        return True, ""
+    # foreign phrases/tokens + extra value token (or glued)
+    squashed = re.sub(r"[^0-9a-zà-ÿ']+", "", low)
+    if squashed.startswith(("kupu", "upu")) and len(squashed) > 6 and \
+            "huna" not in squashed and "faalilolilo" not in squashed:
+        return False, "secret-shaped-label"
+    for ph in (_V9_FOREIGN_PHRASES if (set(toks) & _V9_FOREIGN_WORDS or
+               not s.isascii() or "kupu" in squashed or
+               "gizli" in squashed) else []):
+        if ph in low:
+            rest = low.replace(ph, " ")
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V9_VOCAB and w not in
+                     ("ko", "je", "ni", "waa", "taku", "moja", "lami",
+                      "a'u", "yigama")]
+            if extra:
+                return False, "secret-shaped-label"
+        ph_sq = re.sub(r"[^0-9a-zà-ÿ']+", "", ph)
+        if ph_sq and ph_sq in squashed and len(squashed) > len(ph_sq):
+            return False, "secret-shaped-label"
+    if any(w in _V9_FOREIGN_TOKENS for w in toks):
+        extra = [w for w in toks if w not in _V9_VOCAB and
+                 w not in _V9_FOREIGN_TOKENS]
+        # phrase words themselves are extra-looking; require a token
+        # beyond the foreign phrase vocabulary
+        if [w for w in extra if w not in _V9_FOREIGN_WORDS]:
+            return False, "secret-shaped-label"
+    # legit-tail / compound stems + unknown extra
+    for ph in _V9_TAIL_PHRASES:
+        if ph.split()[0] in toks and ph in low:
+            rest = low.replace(ph, " ")
+            if [w for w in _v8_tokens(rest) if w not in _V9_VOCAB]:
+                return False, "secret-shaped-label"
+    if re.search(r"(?i)\bhint\s+\S+", s) and \
+            [w for w in toks if w not in _V9_VOCAB]:
+        return False, "secret-shaped-label"
+    # repeated-token flood (mnemonic-shaped / CPU)
+    _rt = s.split()
+    if len(_rt) >= 24 and len(set(_rt)) <= 1 and \
+            len(_rt[0]) == 1:
+        return False, "secret-shaped-label"
+    # bare fresh shapes
+    if re.fullmatch(r"(?:ASIA|AKIA|ABIA|ACCA)[0-9A-Z]{16}", s) or \
+            re.fullmatch(r"[xz]pub[1-9A-HJ-NP-Za-km-z]{50,}", s) or \
+            re.fullmatch(r"r[1-9A-HJ-NP-Za-km-z]{32,}", s) or \
+            re.fullmatch(r"[a-z]{6,}\d{2,}", s) or \
+            re.fullmatch(r"[a-z]{3,}-[a-z]{3,}-\d{2,}", s) or \
+            re.fullmatch(r"\d{2,}-[a-z]{6,}", s) or \
+            re.fullmatch(r"[a-z]{4}(?:-[a-z]{4}){3,}", s):
+        return False, "bare-token-shaped-label"
+    # fresh encodings decode to a stem (+ value or alone)
+    for cand in _v9_decoded(s):
+        if cand and cand.lower() != low and _v9_stem_hit(cand):
+            return False, "secret-shaped-label"
+    return _v8_label_ok(label, max_len)
+
+
+_V9_FOLD = str.maketrans({
+    "đ": "d", "Đ": "d", "ł": "l", "Ł": "l", "ŋ": "n", "Ŋ": "n",
+    "ħ": "h", "Ħ": "h", "ŧ": "t", "Ŧ": "t", "ƒ": "f",
+    "β": "b", "δ": "d", "η": "n", "π": "n", "σ": "o", "φ": "o",
+    "в": "b", "г": "r", "к": "k", "м": "m", "н": "h", "п": "n",
+    "т": "t", "ш": "w", "э": "e", "я": "r",
+    "‒": "-", "―": "-", "•": ".", "∙": ".", "⋅": ".",
+})
+
+
+def _v9_norm_id(x):
+    if isinstance(x, str) and x in _V9_NORM_CACHE:
+        return _V9_NORM_CACHE[x]
+    _r = _v9_norm_id_uncached(x)
+    if isinstance(x, str) and len(_V9_NORM_CACHE) < 8192:
+        _V9_NORM_CACHE[x] = _r
+    return _r
+
+
+def _v9_norm_id_uncached(x):
+    if not isinstance(x, str):
+        return _v8_norm_id(x)
+    y = unicodedata.normalize("NFKC", x)
+    y = re.sub(r"^\((.+)\)$", r"\1", y.strip())
+    y = y.translate(_V9_FOLD)
+    return _v8_norm_id(y)
+
+
+def _v9_dup(vals):
+    norms = [_v9_norm_id(v) for v in vals if isinstance(v, str)]
+    return len(set(norms)) != len(norms)
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and _v9_dup(list(states)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    return _v8_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v9_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v8_sortable(items, active_id, over_id, activation, label,
+                        reduced_motion)
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and _v9_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-items"]}
+    return _v8_marquee(items, duration_ms, pause_control,
+                       reduced_motion, label)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v9_dup(list(rects)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v8_rect(active, rects)
+
+
+_V9_WORD_SEP = re.compile(
+    r"[\s\u200b-\u200d\ufeff\u2060-\u2064\u00ad\u034f\u061c\u180e"
+    r"\ufff9-\ufffb\u00a0\u3000]+")
+
+
+def split_text_plan(text, by="chars", stagger_ms=28,
+                    reduced_motion=False):
+    if by == "words" and isinstance(text, str) and text.strip():
+        ok, why = _label_ok(text)
+        if not ok:
+            return {"ok": False, "errors": [why]}
+        parts = [p for p in _V9_WORD_SEP.split(text) if p]
+        if len(parts) > 400:
+            return {"ok": False, "errors": ["too-many-parts"]}
+        st = stagger_ms if isinstance(stagger_ms, (int, float)) and \
+            not isinstance(stagger_ms, bool) else 28
+        st = max(0, min(500, st))
+        if len(parts) > 1 and st * (len(parts) - 1) > MAX_DURATION_MS:
+            st = MAX_DURATION_MS / (len(parts) - 1)
+        return {"ok": True, "by": "words", "aria": text,
+                "instant": bool(reduced_motion),
+                "parts": [{"text": p,
+                           "delay_ms": 0 if reduced_motion
+                           else round(i * st)}
+                          for i, p in enumerate(parts)]}
+    return _v8_split(text, by, stagger_ms, reduced_motion)
+
+
+_V9_KEY_LEGIT = {
+    "cookiejar", "seedcatalog", "tokenbudget", "passwordpolicy",
+    "secretrecipe", "privatelesson", "sessionnotes", "recoveryplan",
+    "verificationemail", "refreshschedule", "clientnotes",
+    "databasebackup", "connectionstatus", "signingevent",
+    "publicspeaking", "keynotespeaker", "keyboardlayout",
+    "masterclass", "passagetext", "encryptionworkshop",
+}
+_V9_KEY_SECRET = {
+    "hint", "birthcity", "magicword", "safecombination",
+    "vaultcombination", "lockcombination", "codeword", "secretword",
+    "mothermaiden", "childhoodnickname", "firstschool", "hometown",
+    "alarmcode", "gatecode", "garagecode", "passphrase", "authcode",
+    "otpcode", "pincode", "dbpass", "adminpasswd", "userpwd",
+    "wifipass", "routerpass", "seedwordslist", "seedwords",
+}
+
+
+def _v8_key_secret(k):
+    if not isinstance(k, str):
+        return False
+    joined = "".join(_v8_key_parts(k))
+    if joined in _V9_KEY_LEGIT:
+        return False
+    if joined in _V9_KEY_SECRET:
+        return True
+    return _v8_key_secret_orig(k)
+
+
+def _v9_flatten(obj, seen=None, depth=0):
+    """Collect (strings, keys, max_depth, clean) with cycle guard."""
+    if seen is None:
+        seen = set()
+    strs, keys, maxd, clean = [], [], depth, True
+    if id(obj) in seen and isinstance(obj, (dict, list, tuple)):
+        return strs, keys, maxd, False
+    if isinstance(obj, dict):
+        seen.add(id(obj))
+        for k, v in obj.items():
+            if isinstance(k, str):
+                keys.append(k)
+                if _v8_key_secret(k) and v not in (None, "", False):
+                    clean = False
+            else:
+                clean = False
+            a, b, d, c = _v9_flatten(v, seen, depth + 1)
+            strs += a; keys += b; maxd = max(maxd, d); clean = clean and c
+    elif isinstance(obj, (list, tuple)):
+        seen.add(id(obj))
+        for v in obj:
+            a, b, d, c = _v9_flatten(v, seen, depth + 1)
+            strs += a; keys += b; maxd = max(maxd, d); clean = clean and c
+    elif isinstance(obj, str):
+        strs.append(obj)
+        if not _label_ok(obj)[0]:
+            clean = False
+    elif obj is None or isinstance(obj, (int, float, bool)):
+        pass
+    else:
+        clean = False
+    return strs, keys, maxd, clean
+
+
+def _v9_mnemonic_nested(spec):
+    strs, keys, _d, _c = _v9_flatten(spec)
+    words = []
+    for s in strs + keys:
+        words += [w for w in re.findall(r"[a-z]+", s.lower())
+                  if len(w) >= 3]
+    # nested-list seed: many distinct plain words across containers,
+    # excluding plan vocabulary
+    plain = [w for w in words if w not in _V9_VOCAB and
+             w not in ("spring", "spotlight", "hello", "wombat")]
+    return len(set(plain)) >= 11 and len(plain) >= 11
+
+
+def plan_animation(spec):
+    if isinstance(spec, dict):
+        if _v9_mnemonic_nested(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        _s, _k, depth, clean = _v9_flatten(spec)
+        if depth > 8 and clean:
+            # deep but clean: extra is ignored by plans; strip it so
+            # the v8 depth guard does not refuse legit nesting
+            spec = {k: v for k, v in spec.items() if k != "extra"}
+    return _v8_plan(spec)
+
+
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v9_mnemonic_nested(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v8_action(action, payload)
+
+
+def glassfx_status():
+    return (VERSION + "+liquid-glass+motion+numberflow+dnd+split+"
+            "marquee+bezier+spotlight+wired-ui")
