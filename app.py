@@ -29456,6 +29456,161 @@ details.think summary{min-height:32px;padding:3px 11px;font-size:12.5px}
 .chips{margin:4px 0}
 .chip{min-height:36px}
 #newmsg[hidden]{display:none!important}.msg{position:relative}.msgtime{float:right;margin:9px -3px -2px 12px;font-size:10.5px;line-height:1;opacity:.62;white-space:nowrap;user-select:none}.msg.you .msgtime{color:#fff}.daydiv{align-self:center;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.22);opacity:.9;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;margin:4px 0}#datepill{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;background:rgba(76,29,149,.88);color:#fff;font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;opacity:0;transition:opacity .35s;box-shadow:0 6px 20px rgba(0,0,0,.25)}#datepill.show{opacity:1}.msgactions{clear:both}.suggests{display:flex!important;flex-wrap:wrap;gap:6px;width:auto!important}.suggest{height:auto!important;max-height:none!important;min-height:36px!important;padding:6px 12px!important;border-radius:99px!important}
+/* devon-design-system-v1 : typography/spacing/nav/composer/doors/toast/mobile.
+   Benchmarked feel: ChatGPT/Gemini/DeepSeek/Claude/Linear. System fonts only
+   (no webfont fetch, works offline / on Sprite). Insert before </style>. */
+:root{
+ --font-ui:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --font-display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+ --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+ --text-xs:12px;--text-sm:13.5px;--text-base:15.5px;--text-lg:17px;
+ --text-xl:20px;--text-2xl:26px;--text-hero:clamp(34px,5.6vw,60px);
+ --leading:1.55;--leading-tight:1.22;--tracking:-.011em;--tracking-tight:-.028em;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
+ --radius-sm:10px;--radius-md:14px;--radius-lg:20px;--radius-pill:999px;
+ --ease:cubic-bezier(.22,.9,.28,1);--dur:180ms;--dur-slow:320ms;
+ --bg:#14101f;--bg-raise:#1d1730;--bg-sunken:#100c1a;
+ --ink:#f4f1ff;--mut:#c9c0e8;--faint:#9a8fc4;
+ --line:rgba(196,181,253,.18);--line-strong:rgba(196,181,253,.34);
+ --accent:#8b5cf6;--accent-strong:#6d28d9;--accent-soft:rgba(139,92,246,.20);
+ --focus:#c4b5fd;--shadow-sm:0 1px 2px rgba(6,2,18,.28),0 4px 14px rgba(6,2,18,.18);
+ --shadow-md:0 2px 6px rgba(6,2,18,.30),0 14px 38px rgba(6,2,18,.30);
+ --shadow-lg:0 8px 20px rgba(6,2,18,.36),0 28px 64px rgba(6,2,18,.42);
+ --side:264px;
+}
+body.light{
+ --bg:#f7f5fc;--bg-raise:#ffffff;--bg-sunken:#efebf9;
+ --ink:#171321;--mut:#4b4365;--faint:#6f6591;
+ --line:rgba(76,55,140,.14);--line-strong:rgba(76,55,140,.28);
+ --accent-soft:rgba(109,40,217,.10);--focus:#6d28d9;
+ --shadow-sm:0 1px 2px rgba(43,28,92,.07),0 4px 14px rgba(43,28,92,.06);
+ --shadow-md:0 2px 6px rgba(43,28,92,.08),0 14px 38px rgba(43,28,92,.10);
+ --shadow-lg:0 8px 20px rgba(43,28,92,.12),0 28px 64px rgba(43,28,92,.16);
+}
+body{font-family:var(--font-ui);font-size:var(--text-base);line-height:var(--leading);
+ letter-spacing:var(--tracking);color:var(--ink);background:var(--bg);
+ -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,.hero h1{font-family:var(--font-display);font-size:var(--text-hero);font-weight:600;
+ line-height:1.06;letter-spacing:var(--tracking-tight)}
+h2{font-size:var(--text-2xl);line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);font-weight:650}
+h3{font-size:var(--text-lg);line-height:var(--leading-tight);font-weight:650}
+.sub,.muted{color:var(--mut);font-size:var(--text-lg);line-height:1.6}
+.eyebrow{font-size:var(--text-xs);font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+code,.kbd,.tool,.rc-receipt{font-family:var(--font-mono)}
+::selection{background:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),
+ transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+button:active{transform:translateY(1px) scale(.99)}
+/* ---- navigation: sidebar / rail / top bar / mobile tab bar ---- */
+#sidebar,.side{background:var(--bg-sunken);border-right:1px solid var(--line);
+ padding:var(--space-3) var(--space-2);gap:2px}
+.navhead{font-size:var(--text-xs);font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+ color:var(--faint);padding:var(--space-4) var(--space-3) var(--space-2)}
+.navbtn,.thread,.rowbtns button{display:flex;align-items:center;gap:var(--space-3);width:100%;
+ min-height:40px;padding:8px var(--space-3);border:1px solid transparent;border-radius:var(--radius-sm);
+ background:transparent;color:var(--mut);font-size:var(--text-sm);font-weight:550;text-align:left;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navbtn:hover,.thread:hover{background:var(--accent-soft);color:var(--ink)}
+.navbtn.active,.thread.active{background:var(--accent-soft);color:var(--ink);
+ border-color:var(--line);box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+#navfoot{border-top:1px solid var(--line);padding-top:var(--space-3);margin-top:var(--space-3)}
+nav{border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--bg-raise);
+ box-shadow:var(--shadow-sm);padding:8px 10px 8px 16px;backdrop-filter:blur(16px) saturate(1.3)}
+.logo{font-size:var(--text-lg);font-weight:800;letter-spacing:var(--tracking-tight);color:var(--ink)}
+#crumb{color:var(--faint);font-size:var(--text-sm)}#crumbpage{color:var(--ink);font-weight:650}
+.smallbtn,.mini,.chip,.suggest{min-height:36px;padding:6px 14px;border-radius:var(--radius-pill);
+ border:1px solid var(--line);background:var(--bg-raise);color:var(--mut);
+ font-size:var(--text-sm);font-weight:600;box-shadow:none}
+.smallbtn:hover,.mini:hover,.chip:hover,.suggest:hover{color:var(--ink);border-color:var(--line-strong);
+ background:var(--accent-soft);transform:translateY(-1px)}
+.chip.on,.smallbtn.active{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
+.primary{background:var(--accent-strong);border:1px solid var(--accent-strong);color:#fff;
+ border-radius:var(--radius-pill);font-weight:700;box-shadow:var(--shadow-sm)}
+.primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+#tabbar{background:color-mix(in srgb,var(--bg-raise) 88%,transparent);border-top:1px solid var(--line);
+ backdrop-filter:blur(18px) saturate(1.4);padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+ box-shadow:0 -8px 28px rgba(6,2,18,.14)}
+.tabbtn{min-height:52px;border-radius:var(--radius-md);color:var(--faint);
+ font-size:11px;font-weight:650;letter-spacing:.01em;gap:3px;background:transparent;border:0}
+.tabbtn.active{color:var(--accent-strong);background:var(--accent-soft)}
+body:not(.light) .tabbtn.active{color:#d8ccff}
+/* ---- cards & doors ---- */
+.card,.resultcard,.chartcard{background:var(--bg-raise);border:1px solid var(--line);
+ border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:var(--space-5)}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3)}
+.door{position:relative;text-align:left;padding:var(--space-4);border-radius:var(--radius-lg);
+ border:1px solid var(--line);background:var(--bg-raise);box-shadow:var(--shadow-sm);
+ transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.door:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--line-strong)}
+.door:active{transform:translateY(-1px) scale(.99)}
+.door .tt{font-size:var(--text-base);font-weight:700;letter-spacing:var(--tracking)}
+.door .es{color:var(--mut);font-size:var(--text-sm);line-height:1.5;margin-top:4px}
+.item,.taskrow,.hitbtn{border-radius:var(--radius-md);border:1px solid var(--line);
+ background:var(--bg-raise);padding:var(--space-3) var(--space-4)}
+.item:hover,.taskrow:hover,.hitbtn:hover{border-color:var(--line-strong);background:var(--accent-soft)}
+/* ---- chat: transcript, bubbles, thinking, composer ---- */
+#chat{gap:var(--space-4);padding:var(--space-4) var(--space-2);scroll-behavior:smooth}
+.msg{max-width:min(760px,92%);font-size:var(--text-base);line-height:1.62}
+.msg.you{align-self:flex-end;background:var(--accent-strong);color:#fff;
+ border-radius:22px 22px 6px 22px;padding:11px 16px;box-shadow:var(--shadow-sm)}
+.msg.devon,.msg:not(.you){align-self:flex-start;background:transparent;border:0;box-shadow:none;
+ padding:2px 4px;color:var(--ink)}
+.msg .who{font-size:var(--text-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.daydiv{font-size:var(--text-xs);font-weight:650;color:var(--mut);background:var(--bg-sunken);
+ border:1px solid var(--line);border-radius:var(--radius-pill);padding:3px 12px}
+.think{color:var(--mut);font-size:var(--text-sm)}
+details.think summary{border-radius:var(--radius-pill);border:1px solid var(--line);
+ background:var(--bg-sunken);padding:5px 12px;font-weight:600}
+.skeleton,.think .skeleton{border-radius:var(--radius-md);min-height:14px;
+ background:linear-gradient(100deg,var(--bg-sunken) 40%,var(--accent-soft) 50%,var(--bg-sunken) 60%);
+ background-size:200% 100%;animation:devon-shimmer 1.4s infinite linear}
+@keyframes devon-shimmer{to{background-position:-200% 0}}
+.chatfoot,.formbar{position:sticky;bottom:0;padding:var(--space-3) var(--space-2) var(--space-2);
+ background:linear-gradient(transparent,var(--bg) 32%)}
+#q,textarea,input[type=text],input[type=search]{background:var(--bg-raise);color:var(--ink);
+ border:1px solid var(--line-strong);border-radius:26px;padding:13px 18px;
+ font-size:var(--text-base);line-height:1.45;box-shadow:var(--shadow-md);
+ transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+#q:focus,textarea:focus,input:focus{outline:none;border-color:var(--accent);
+ box-shadow:0 0 0 4px var(--accent-soft),var(--shadow-md)}
+#q::placeholder,textarea::placeholder{color:var(--faint)}
+#send{width:44px;height:44px;min-width:44px;border-radius:50%;border:0;color:#fff;
+ background:var(--accent-strong);font-size:18px;box-shadow:var(--shadow-sm)}
+#send:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#send:disabled{opacity:.38;transform:none;cursor:default}
+.iconbtn,#mic,#attachbtn,#callbtn{width:42px;height:42px;border-radius:50%;
+ border:1px solid var(--line);background:var(--bg-raise);color:var(--mut)}
+.iconbtn:hover,#mic:hover,#attachbtn:hover,#callbtn:hover{color:var(--ink);background:var(--accent-soft)}
+/* ---- toast / reply ping / empty states / modal ---- */
+#toast{bottom:calc(24px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);
+ border:0;border-radius:var(--radius-md);padding:12px 18px;font-size:var(--text-sm);font-weight:650;
+ box-shadow:var(--shadow-lg);max-width:min(92vw,480px);text-align:left;
+ transition:opacity var(--dur-slow) var(--ease),transform var(--dur-slow) var(--ease)}
+.empty,.emptystate{text-align:center;color:var(--mut);padding:var(--space-6) var(--space-4);
+ border:1.5px dashed var(--line-strong);border-radius:var(--radius-lg);background:var(--bg-sunken)}
+.modalcard{border-radius:24px;box-shadow:var(--shadow-lg)}
+.page{padding:var(--space-5) var(--space-4) var(--space-6);scrollbar-width:thin}
+.page::-webkit-scrollbar,#chat::-webkit-scrollbar{width:8px}
+.page::-webkit-scrollbar-thumb,#chat::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:99px}
+/* ---- mobile: bottom nav owns navigation, rail collapses ---- */
+@media(max-width:760px){
+ :root{--text-base:15px;--side:0px}
+ #sidebar,.side{display:none}
+ .page{padding:var(--space-4) var(--space-3) calc(96px + env(safe-area-inset-bottom))}
+ #page-chat{padding:8px 8px calc(84px + env(safe-area-inset-bottom))}
+ .doors{grid-template-columns:repeat(2,1fr);gap:var(--space-2)}
+ .door{padding:var(--space-3)}
+ .msg{max-width:94%}
+ nav{border-radius:var(--radius-lg)}
+ #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+ .card{padding:var(--space-4);border-radius:var(--radius-lg)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
