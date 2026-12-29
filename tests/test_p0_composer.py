@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v14-flagver-claimhold-tombgen-exactsig"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v15-claimkeep-queuegen-dedupesig"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -74,7 +74,7 @@ class ComposerStatic(unittest.TestCase):
         send = extract("async function send(text", "let judgeBusy")
         # Map merge records proto/constructor sends; 50 slots; clamp/drop bad t
         self.assertIn("by=new Map()", SRC)
-        self.assertIn("_SENT_MAX=50", SRC)
+        self.assertIn("_SENT_MAX=200", SRC)
         self.assertIn("Math.min(x.t,now)", SRC)
         # typed stamp consumed only by composer sends, persists across reload
         self.assertIn("qMarkSent(msg,!text)", send)
@@ -162,7 +162,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v14-flagver", SRC)
+        self.assertIn("v15-claimkeep", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
+        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
+        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,7 +200,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
+        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
@@ -209,7 +209,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
+        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,7 +220,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v14-flagver-claimhold-tombgen-exactsig", SRC)
+        self.assertIn("v15-claimkeep-queuegen-dedupesig", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
@@ -246,6 +246,18 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_ctx_canon", SRC)
         self.assertIn("_eff_chat", SRC)
         self.assertIn("_tid_ok", SRC)
+
+
+    def test_composer15_breaker_wiring(self):
+        for needle in ("v15-claimkeep-queuegen-dedupesig",
+                       "devon-send-queue-gen", "devon-draft-clear",
+                       "devon-inflight-alt", "devon-last-sent-alt",
+                       "_SENT_MAX=200",
+                       "queued op_id already used for a different op in this batch",
+                       "queued op could not persist seen state",
+                       "queued op seen list is corrupt",
+                       "Already sending that in another tab"):
+            self.assertIn(needle, SRC)
 
 
 class ComposerHarness(unittest.TestCase):
@@ -311,13 +323,13 @@ class ComposerHarness(unittest.TestCase):
           {msg:"B",chat:"c1",t:Date.now()-1000,id:"b7"}]);
         _queueMerge();
         assert.strictEqual(_queueShift().msg,"A");
-        // claimed fresh head is not skipped out of order
+        // composer15: claimed fresh head no longer stalls later ready job
         sendQueue.length=0;
         store["devon-send-queue"]=JSON.stringify([
           {msg:"A",chat:"c1",t:Date.now()-2000,id:"a8",claim:"other",claimT:Date.now()},
           {msg:"B",chat:"c1",t:Date.now()-1000,id:"b8"}]);
         _queueMerge();
-        assert.strictEqual(_queueShift(),null,"c7-shift");
+        assert.strictEqual(_queueShift().msg,"B","c7-shift");
         // storage adopt never resurrects sent draft
         qMarkSent("Hey7",true); q.value="";
         listeners.storage({key:"devon-draft",newValue:"Hey7",oldValue:""});
@@ -669,6 +681,15 @@ class ComposerHarness(unittest.TestCase):
         const _live={msg:"Hey",key:"k0",t:Date.now()-60000,chat:"c1"};
         const _dead=Array.from({length:40},(_,i)=>({msg:"d"+i,key:"kd"+i,t:Date.now()-1000+i,chat:"c1",dead:true}));
         assert.ok(_idemMerge([_live].concat(_dead)).some(x=>x.msg==="Hey"&&!x.dead));
+        // composer15: queue generation drops peer-only old-gen job on merge
+        reset(); sendQueue.length=0; _queueDoneMem.clear();
+        const _g0=_queueGenRead();
+        store["devon-send-queue"]=JSON.stringify([{msg:"old",chat:"c1",t:Date.now()-1000,id:"oldg",g:"other-gen"}]);
+        assert.ok(!_queueMerge().some(x=>x.id==="oldg"),"c15-queuegen");
+        // composer15: draft-clear stamp beats peer typed repaint
+        reset(); q.value="peer"; _typedVal="peer"; _typedAt=Date.now()-1000; _typedOwn=false;
+        store["devon-draft-clear"]=JSON.stringify({val:"peer",t:Date.now(),tab:"other"});
+        qPaint(); assert.strictEqual(q.value,"","c15-draftclear");
         console.log("composer harness OK");
         """)
         r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
