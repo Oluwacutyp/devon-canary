@@ -53,3 +53,51 @@ class Breaker(unittest.TestCase):
  def test_time_tz(self):
   out=app.chat("what time is it",tz="Africa/Lagos")
   self.assertIn("Africa/Lagos",out["reply"])
+class Greeting2(unittest.TestCase):
+ def test_howareyou_briefplease_greetbrief(self):
+  for s,tool in (("how are you","greet"),("how's it going","greet"),
+                 ("brief me please","briefing"),("please brief me","briefing"),
+                 ("hi, brief me","briefing"),("good morning, brief me please","briefing")):
+   out=app.chat(s,tz="Africa/Lagos"); self.assertEqual(out["tool"],tool,s)
+   self.assertEqual(out["thinking"],"",s)
+  for no in ("write a brief about cats","briefly explain gravity","hi, tell me a joke"):
+   self.assertFalse(app._BRIEF_RE.fullmatch(no),no)
+ def test_time_place_beats_browser_no_thinking(self):
+  out=app.chat("what time is it in Lagos",tz="America/Phoenix")
+  self.assertEqual(out["tool"],"time"); self.assertIn("Africa/Lagos",out["reply"])
+  self.assertEqual(out["thinking"],"")
+  out=app.chat("time in new york",tz="Africa/Lagos")
+  self.assertIn("America/New_York",out["reply"])
+  out=app.chat("what time is it",tz="Africa/Lagos")
+  self.assertIn("Africa/Lagos",out["reply"]); self.assertEqual(out["thinking"],"")
+ def test_tasks_pagination(self):
+  me=app._blank(); me["tasks"]=[{"text":str(i),"done":False} for i in range(80)]
+  st=app._state_of(me,"guest:t",False,tasks_before=50)
+  self.assertEqual((st["tasks_offset"],st["tasks_before"],len(st["tasks"])),(20,50,30))
+  self.assertEqual(st["tasks"][0]["text"],"20")
+  st=app._state_of(me,"guest:t",False,tasks_before="junk")
+  self.assertEqual(st["tasks_offset"],50)
+  st=app._state_of(me,"guest:t",False,tasks_before=9999)
+  self.assertEqual(st["tasks_offset"],50)
+  self.assertIn("oldertasks",app.HTML); self.assertIn("tasks_before",app.HTML)
+class Breaker2(unittest.TestCase):
+ def test_time_route_no_hijack(self):
+  for no in ("time travel tips","date night ideas","timer 5 minutes",
+             "what is the time complexity of quicksort",
+             "what time does the store close","time to cook eggs"):
+   self.assertNotEqual(app.chat(no,tz="America/Phoenix")["tool"],"time",no)
+ def test_time_place_iana_utc_unknown(self):
+  for s,want in (("what time is it in America/New_York","America/New_York"),
+                 ("time in asia/hong_kong","Asia/Hong_Kong"),
+                 ("time in UTC","UTC"),("time in lagos please","Africa/Lagos"),
+                 ("time in denver","America/Denver")):
+   out=app.chat(s,tz="America/Phoenix"); self.assertIn(want,out["reply"],s)
+  out=app.chat("time in paris texas",tz="America/Phoenix")
+  self.assertIn("don't recognise",out["reply"])
+  out=app.chat("what time is it in my timezone",tz="Africa/Lagos")
+  self.assertIn("Africa/Lagos",out["reply"])
+ def test_gaps(self):
+  for s,tool in (("how are you feeling today","greet"),("how are you today","greet"),
+                 ("hi how are you today","greet"),("hey there brief me","briefing"),
+                 ("my status","briefing")):
+   self.assertEqual(app.chat(s,tz="Africa/Lagos")["tool"],tool,s)

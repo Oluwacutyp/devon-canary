@@ -2141,11 +2141,51 @@ def _local_now(me, browser_tz=""):
             return _now().astimezone(ZoneInfo(tz)), tz
     return _now(), "UTC"
 _GREET_RE = re.compile(
-    r"(?:hi|hello|hey|hiya|howdy|yo|good\s+(?:morning|afternoon|evening|night)|"
+    r"(?:(?:hi|hello|hey|hiya|howdy|yo|good\s+(?:morning|afternoon|evening|night)|"
     r"morning)"
     r"(?:[,\s]+(?:there|devon|everyone|all|friend))?"
-    r"(?:[,!\s]+(?:how\s+are\s+you(?:\s+doing)?|how['\u2019]?s\s+it\s+going|"
-    r"how\s+are\s+things))?[.!?\s\U0001f44b\U0001f600-\U0001f64f]*")
+    r"(?:[,!\s]+(?:how\s+are\s+you(?:\s+doing|\s+feeling)?(?:\s+today)?|"
+    r"how['\u2019]?s\s+it\s+going(?:\s+today)?|"
+    r"how\s+are\s+things))?"
+    r"|how\s+are\s+you(?:\s+doing|\s+feeling)?(?:\s+today)?|"
+    r"how['\u2019]?s\s+it\s+going(?:\s+today)?|how\s+are\s+things)"
+    r"[.!?\s\U0001f44b\U0001f600-\U0001f64f]*")
+_TIME_CITIES = {"lagos":"Africa/Lagos","abuja":"Africa/Lagos",
+ "accra":"Africa/Accra","nairobi":"Africa/Nairobi",
+ "johannesburg":"Africa/Johannesburg","cairo":"Africa/Cairo",
+ "london":"Europe/London","paris":"Europe/Paris","berlin":"Europe/Berlin",
+ "new york":"America/New_York","los angeles":"America/Los_Angeles",
+ "chicago":"America/Chicago","phoenix":"America/Phoenix",
+ "toronto":"America/Toronto","dubai":"Asia/Dubai","tokyo":"Asia/Tokyo",
+ "sydney":"Australia/Sydney","mumbai":"Asia/Kolkata",
+ "delhi":"Asia/Kolkata","karachi":"Asia/Karachi","dhaka":"Asia/Dhaka",
+ "singapore":"Asia/Singapore","hong kong":"Asia/Hong_Kong",
+ "denver":"America/Denver","atlanta":"America/New_York",
+ "houston":"America/Chicago","seattle":"America/Los_Angeles",
+ "miami":"America/New_York","boston":"America/New_York"}
+def _time_reply(me, tz, low):
+    # Explicit place (city map or IANA, case-insensitive) beats
+    # device tz; unrecognised place admitted, never silently
+    # answered with browser time.
+    m = re.search(r"\bin\s+([a-z][a-z /_-]{1,40}?)\s*[.!?]*$", low or "")
+    if m:
+        place = re.sub(r"\s+please$","",m.group(1).strip()).split(",")[0].strip()
+        if place not in ("my timezone","my time zone","here"):
+            want = _TIME_CITIES.get(place)
+            if not want and place in ("utc","gmt","zulu"): want = "UTC"
+            if not want:
+                from zoneinfo import available_timezones
+                want = {z.lower(): z for z in available_timezones()}.get(
+                    place.replace(" ","_"))
+            if want:
+                from zoneinfo import ZoneInfo
+                loc = _now().astimezone(ZoneInfo(want))
+                return f"{loc.strftime('%A %d %B %Y, %H:%M')} {want}."
+            loc, tzn = _local_now(me, tz)
+            return (f"I don't recognise '{place}' as a place/timezone — "
+                    f"your time is {loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.")
+    loc, tzn = _local_now(me, tz)
+    return f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}."
 def _user_tasks(me):
     """Tasks the user actually holds: planner/research next-actions
     (source 'job:...') never surface in briefs/greetings."""
@@ -2172,8 +2212,11 @@ def _greeting_reply(me, browser_tz="", low=""):
     bits.append("Say 'brief me', give me a messy job, or tap a door.")
     return " ".join(bits)
 _BRIEF_RE = re.compile(
-    r"(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))(?: devon)?[, ]+)?"
-    r"(?:brief me|my brief|morning brief|brief|status|my day|what's my status)"
+    r"(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))"
+    r"(?: (?:devon|there))?[, ]+)?"
+    r"(?:please )?(?:brief me|my brief|morning brief|brief|briefing|"
+    r"my briefing|give me (?:a|my) brief(?:ing)?|status|my status|"
+    r"my day|what's my status)"
     r"(?: please)?[.!? ]*")
 def _brief_reply(me, browser_tz=""):
     loc, tzn = _local_now(me, browser_tz)
@@ -16507,9 +16550,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         reply, tool = _greeting_reply(me, tz), "greet"; m = None
     elif _BRIEF_RE.fullmatch(low):
         reply, tool = _brief_reply(me, tz), "briefing"; m = None
-    elif re.fullmatch(r"(?:what time is it|what(?:'s| is) the (?:time|date|day)|time|date)[.!?]*", low):
-        _loc, _tzn = _local_now(me, tz)
-        reply, tool = f"{_loc.strftime('%A %d %B %Y, %H:%M')} {_tzn}.", "time"; m = None
+    elif re.fullmatch(r"(?:what time is it(?:\s+in\s+.+)?|what(?:'s| is) the (?:time|date|day)(?:\s+in\s+.+)?|time(?:\s+in\s+.+)?|date)[.!?]*", low):
+        reply, tool = _time_reply(me, tz, low), "time"; m = None
     elif (chart_out := _chart_command(me, msg, low)) is not None:
         reply, tool = chart_out; m = None
     elif (media_out := _media_command(me, msg, low)) is not None:
@@ -17138,9 +17180,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
     elif re.match(r"(my )?journal\b", low):
         reply = "\n".join(f"• {j['t']} — {j['text']}" for j in me["journal"][-10:]) or "Journal is empty."
         tool="journal.read"
-    elif re.match(r"(what.*)?(time|date|day is it)", low):
-        loc, tzn = _local_now(me, tz)
-        reply,tool = f"{loc.strftime('%A %d %B %Y, %H:%M')} {tzn}.", "time"
+    elif re.fullmatch(r"(?:what time is it(?:\s+in\s+.+)?|what(?:'s| is) the (?:time|date|day)(?:\s+in\s+.+)?|time(?:\s+in\s+.+)?|date|what day is it)[.!?]*", low):
+        reply,tool = _time_reply(me, tz, low), "time"
     elif (m := re.search(r"weather(?:\s+in)?\s*(.*)", low)):
         place = re.sub(r"\b(where i live|today|tomorrow|now|please)\b", "",
                        m.group(1)).strip(" ?")
@@ -17226,7 +17267,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             me.setdefault("jobs", []).append(job)
             me["jobs"] = me["jobs"][-20:]
     thinking = (job or {}).get("thinking", "") if job else ""
-    if tool in ("greet", "help", "identity", "briefing") or (
+    if tool in ("greet", "help", "identity", "briefing", "time") or (
             tool == "fallback" and not _trace_events()):
         thinking = ""
     elif not thinking:
@@ -17485,7 +17526,13 @@ def _state_rev(me):
     }
     return hashlib.sha256(json.dumps(
         core, sort_keys=True, default=str).encode()).hexdigest()[:24]
-def _state_of(me, scope, is_owner, username=None, chat_id=""):
+def _state_of(me, scope, is_owner, username=None, chat_id="",
+              tasks_before=None):
+    _tend = len(me.get("tasks") or [])
+    if tasks_before is not None:
+        try: _tend = max(0, min(_tend, int(tasks_before)))
+        except Exception: pass
+    _tstart = max(0, _tend - 30)
     thread = _active_chat(me, str(chat_id or ""))
     return {"scope":"owner" if is_owner else "user" if username else "guest",
             "scope_id":hmac.new(_home_key(),("scope-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
@@ -17495,7 +17542,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "identity":me.get("identity",{}),
             "facts":[_fact_text(f) for f in _fact_list(me)],
             "memory":_memory_surface(me),"notes":me["notes"][-20:],"notes_offset":max(0,len(me["notes"])-20),
-            "tasks":me["tasks"][-30:],"tasks_offset":max(0,len(me["tasks"])-30),"reminders":me["reminders"][-5:],"reminders_offset":max(0,len(me["reminders"])-5),
+            "tasks":me["tasks"][_tstart:_tend],"tasks_offset":_tstart,"tasks_before":_tend,"reminders":me["reminders"][-5:],"reminders_offset":max(0,len(me["reminders"])-5),
             "journal":me["journal"][-20:],
             "counts":{"tasks":len(me.get("tasks",[])),"open_tasks":sum(1 for t in me.get("tasks",[]) if isinstance(t,dict) and not t.get("done")),"facts":len(_fact_list(me)),"activity":len(me.get("activity",[])),"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
@@ -17508,16 +17555,16 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
             "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
-def personal_state(session="", owner_key="", chat_id="", since=""):
+def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=None):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
     with _home_lock:
         home=load_home()
         me=home.get("scopes",{}).get(scope) or _blank()
         for k, v in _blank().items(): me.setdefault(k, v)
-        st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id)
+        st = _state_of(me, scope, is_owner, _username_of(home, scope), chat_id, tasks_before=tasks_before)
         if expired: st["session_expired"] = True
-        if since and since == st["rev"] and not expired:
+        if since and since == st["rev"] and not expired and tasks_before is None:
             return {"unchanged": True, "rev": st["rev"]}
         return st
 
@@ -24736,7 +24783,7 @@ function render(st){if(!st)return;
   try{localStorage.removeItem("devon-state-cache");cacheBkClear();localStorage.removeItem("devon-auth")}catch(e){}
   if(_draft&&typeof q!=="undefined"&&q){q.value=_draft;
    try{localStorage.setItem("devon-draft",_draft)}catch(e){}qPaint()}
-  toast("Session expired — log in again, your account home is safe.")}const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts){const _cs=st.session||sid;try{const _ce=Date.now()+259200000,_cw=st.wallet,_ct=(st.tasks||[]).slice(-50).map(t=>({text:String((t&&t.text)||"").slice(0,500),done:!!(t&&t.done),due:String((t&&t.due)||"").slice(0,32)})),_cn=(st.notes||[]).slice(-20).map(n=>typeof n==="string"?n.slice(0,500):{text:String((n&&n.text)||"").slice(0,500)}),_cf=(st.facts||[]).slice(-50).map(f=>String(f).slice(0,500));cacheWrite(_cs,_ce,_cw,_ct,_cn,_cf)}catch(e){cacheClearOwn(_cs)}}applySettings(st);renderJudgeRun(st);
+  toast("Session expired — log in again, your account home is safe.")}const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts&&(!st.counts||typeof st.tasks_before!=="number"||st.tasks_before>=st.counts.tasks)){const _cs=st.session||sid;try{const _ce=Date.now()+259200000,_cw=st.wallet,_ct=(st.tasks||[]).slice(-50).map(t=>({text:String((t&&t.text)||"").slice(0,500),done:!!(t&&t.done),due:String((t&&t.due)||"").slice(0,32)})),_cn=(st.notes||[]).slice(-20).map(n=>typeof n==="string"?n.slice(0,500):{text:String((n&&n.text)||"").slice(0,500)}),_cf=(st.facts||[]).slice(-50).map(f=>String(f).slice(0,500));cacheWrite(_cs,_ce,_cw,_ct,_cn,_cf)}catch(e){cacheClearOwn(_cs)}}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
  document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
@@ -24751,7 +24798,7 @@ function render(st){if(!st)return;
   keepDue=(document.getElementById("newtaskdue")||{}).value||"",
   aeK=document.activeElement,focusTask=!!(aeK&&(aeK.id==="newtask"||aeK.id==="newtaskdue"))?aeK.id:"",
   selK=focusTask==="newtask"?[aeK.selectionStart,aeK.selectionEnd]:null;
- document.getElementById("tasks").innerHTML=(open+rem||'<div class="item muted">No tasks yet — add one below, or say “add task: …” in chat.</div>')
+ document.getElementById("tasks").innerHTML=((st.tasks_offset>0?'<div class="item muted">'+st.tasks_offset+' older task(s) not shown — <button class="mini" id="oldertasks">show older</button></div>':"")+((st.counts&&typeof st.tasks_before==="number"&&st.tasks_before<st.counts.tasks)?'<div class="item muted">viewing older page — <button class="mini" id="newertasks">show newest</button></div>':"")+open+rem||'<div class="item muted">No tasks yet — add one below, or say “add task: …” in chat.</div>')
   +'<div class="rowbtns"><input id="newtask" placeholder="Add a task…" aria-label="Add a task">'
   +'<input id="newtaskdue" type="date" aria-label="Due date (optional)">'
   +'<button class="mini" id="addtask">Add</button><button class="mini" id="cleardone">Clear done</button></div>';
@@ -25544,6 +25591,8 @@ let mutBusy=false;function paintMut(){}
 async function mutGo(fn,mutator){try{await optimistic(mutator,fn)}
  catch(e){await refreshState()}}
 function wireTasks(){paintMut();
+ const ot=document.getElementById("oldertasks");if(ot)ot.onclick=async()=>{ot.disabled=true;const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_offset)||0),{headers},15000);if(gen0===_acctGen)render(st)}catch(e){toast("Older tasks failed to load")}finally{ot.disabled=false}};
+ const nt=document.getElementById("newertasks");if(nt)nt.onclick=()=>refreshState();
  document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}),
   st=>{const t=(st.tasks||[])[+c.dataset.task-(st.tasks_offset||0)];if(t)t.done=!t.done}));
@@ -28146,7 +28195,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v2-howareyou-briefplease-timeplace-tasks-page", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
@@ -28159,7 +28208,8 @@ class H(BaseHTTPRequestHandler):
             self._json(200, personal_state(self._sess((qs.get("session") or [""])[0]),
                        self.headers.get("x-devon-owner-key", ""),
                        (qs.get("chat") or [""])[0],
-                       (qs.get("since") or [""])[0]))
+                       (qs.get("since") or [""])[0],
+                       (qs.get("tasks_before") or [None])[0]))
         elif path == "/api/home":
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, personal_home(self._sess((qs.get("session") or [""])[0]),
