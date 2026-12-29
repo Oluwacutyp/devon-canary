@@ -16,7 +16,7 @@ export-controlled exclusions apply.
 - Head at packaging: <FILL:exact-landed-main-full-40> — fill with the exact landed main full-40 at
   submission time — never reuse a stale head from this file. The
   live Sprite must run that exact head (`DEVON_BUILD_SHA` full-40,
-  health `build_exact: true`, `day: today-board-v47-doors32`,
+  health `build_exact: true`, `day: today-board-v47-doors32`, SW `devon-v99` (recheck at packaging),
   `mock: false`) before demo/post/submit. Landed ≠ live.
 - Tests: <FILL:test-count-at-packaged-head> — count from `python3 -m unittest discover -s tests` at the
   packaged head; mock only behind `DEVON_MOCK=1`, always labelled.
@@ -24,16 +24,18 @@ export-controlled exclusions apply.
 ## Concept
 
 Devon does your day: one screen, chat + today board + receipt strip
-+ born tools. Messy ask → executes → receipt you can undo →
-correction becomes a standing rule obeyed next ask → proactive next
-move → tool born on her own disk and used → proof drawer (tamper
-catch, build stamp) as a 5-second beat, not her face. Memory
-underneath, never the pitch. The remember-only version was judged
-non-placing; do not demo that shape.
++ born tools, eight doors (Do my day, Life ops, Research desk, Money
+desk, Health & study, Create studio, Repo rescue, Memory vault).
+Messy ask → evidence first → plan saved as artifact → receipt you can
+verify/undo → correction becomes a standing rule obeyed next ask →
+proactive next move → tool born on her own disk and used → proof
+drawer (tamper catch, build stamp) as a 5-second beat, not her face.
+Memory underneath, never the pitch. The remember-only version was
+judged non-placing; do not demo that shape.
 
 ## Canonical 60s script (judge beats)
 
-Extended six-doors + brain walk, exact say-lines and gated
+Extended eight-doors + brain walk, exact say-lines and gated
 submission copy: `docs/JUDGE-DEMO.md` (do not paste its draft
 until live proof).
 
@@ -95,12 +97,14 @@ never see private repos, owner scope needs the owner key. Memory
 underneath: per-user, provenance, supersession, secret-shaped chat
 refused. Proof drawer: tamper catch + repair, build-stamp gate —
 landed is not live and her live-walk refuses stale builds. Honest
-brain: Gemini primary, Groq fallback, both legs required by the operator gate; no model key wired yet, deterministic routing + real tools,
-named on screen instead of faked. Python stdlib only, built during
+brain: live Groq brain (`openai/gpt-oss-120b` via the Sprites secure
+connector, key never enters the Sprite) with deterministic routing +
+real tools; connector freshness is fresh-receipt only, named on
+screen instead of faked when stale. Python stdlib only, built during
 Hack-mas.
 
 Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (doors18) after operator + submission rehearsal; prep only, never deploys/posts/submits.
 
 Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (doors18) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
 
-Doors (v18): `docs/DOORS.md` — research named-unavailable until source door granted, money/health local deterministic, reminders fire only on wake; doors waive no gate.
+Doors: `docs/DOORS.md` — eight doors, research multi-source with citations, money/health local deterministic, reminders/schedules fire on wake (automation cron first-wake receipt owed, named); doors waive no gate.

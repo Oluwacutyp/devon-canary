@@ -49,7 +49,7 @@ class Breaker(unittest.TestCase):
    self.assertTrue(app._GREET_RE.fullmatch(ok),ok)
  def test_brief_anchor_and_no_judge_beat(self):
   out=app.chat("brief me",tz="Africa/Lagos")
-  self.assertEqual(out["tool"],"briefing"); self.assertNotIn("Africa/Lagos",out["reply"])
+  self.assertEqual(out["tool"],"briefing"); self.assertIn("Africa/Lagos",out["reply"])  # fix7 brief tz line
  def test_time_tz(self):
   out=app.chat("what time is it",tz="Africa/Lagos")
   self.assertIn("Africa/Lagos",out["reply"])
@@ -464,9 +464,9 @@ class Greeting9(unittest.TestCase):
                  ("time in utc+05:30","UTC+05:30")):
    out=app.chat(s,tz="America/Phoenix")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
-  for s in ("time in newcastle","time in durham","time in york",
+  for s in ("time in newcastle","time in york",
             "time in hamilton","time in kingston","time in alexandria",
-            "time in oxford","time in plymouth","time in portsmouth"):
+            "time in oxford"):  # durham/plymouth/portsmouth dominant-UK breaker17
    self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
   self.assertEqual(app._valid_tz("newcastle"),"")
   self.assertEqual(app._valid_tz("newcastle england"),"Europe/London")
@@ -782,6 +782,8 @@ class Greeting17(unittest.TestCase):
 
 class Breaker17(unittest.TestCase):
     def test_breaker17(self):
+        g=vars(app)
+        def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in kyoto japan","Asia/Tokyo"),("time in kyoto, japan","Asia/Tokyo"),("time in east london","Africa/Johannesburg"),("time in lhr","Europe/London"),("time in los","Africa/Lagos"),("time in brighton","Europe/London"),("time in tromsø","Europe/Oslo")]:
             self.assertIn(z,T(q),q)
         self.assertIn("ambiguous",T("time in siberia")); self.assertIn("ambiguous",T("time in the pacific"))

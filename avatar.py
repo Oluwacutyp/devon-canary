@@ -8578,6 +8578,8 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
             r["image"] = image
             return r
         toks = words.split()
+        if len(toks) >= 3 and toks[0] in {"secret", "private", "hidden", "confidential"}:
+            raise ValueError("image name looks secret/link-shaped")
         squashed = re.sub(r"[^a-z]", "", words)
         if not squashed.startswith("avatar") and \
                 any(squashed.startswith(s) and len(squashed) > len(s)
@@ -8643,7 +8645,7 @@ def audience_queue(messages=None, limit=5):
                     if isinstance(m.get("user"), str):
                         m["user"] = "[redacted]"
                 if cur_label and msgs:
-                    for pm in msgs:
+                    for pm in msgs[-1:]:
                         if isinstance(pm, dict):
                             pm["text"] = "[redacted]"
                             pm["user"] = "[redacted]"
@@ -9058,6 +9060,8 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
         stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
         words = _v26_norm(stem)
         _wt = words.split()
+        if len(_wt) >= 3 and _wt[0] in {"secret", "private", "hidden", "confidential"} and words not in {"secret of mana"} and words not in _V26_LEGIT_NORM and re.sub(r"[^a-z0-9]","",words) not in _V26_LEGIT_SQUASH:
+            raise ValueError("image name looks secret/link-shaped")
         if _v26_legit_name(stem) or _v26_legit(words) or \
                 (_wt and _wt[-1] in {"poster","guide","game","health",
                  "anatomy","estate","class","racing","school","concert",
@@ -9077,6 +9081,8 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
         if _v26_claim_name(stem):
             raise ValueError("image name looks secret/link-shaped")
         toks = words.split()
+        if len(toks) >= 3 and toks[0] in {"secret", "private", "hidden", "confidential"}:
+            raise ValueError("image name looks secret/link-shaped")
         for i in range(1, len(toks)):
             if _v26_label_only(" ".join(toks[:i])):
                 raise ValueError("image name looks secret/link-shaped")
@@ -9088,6 +9094,7 @@ def audience_queue(messages=None, limit=5):
     if isinstance(messages, (list, tuple)):
         msgs, restore = [], {}
         prev_label = False
+        _dropped26 = 0
         for i, m in enumerate(messages):
             if isinstance(m, dict):
                 for k, v in m.items():
@@ -9115,13 +9122,16 @@ def audience_queue(messages=None, limit=5):
                     if isinstance(m.get("user"), str):
                         m["user"] = "[redacted]"
                 if raw_label and msgs:
-                    for pm in msgs:
+                    for pm in msgs[-1:]:
                         if isinstance(pm, dict):
                             pm["text"] = "[redacted]"
                             pm["user"] = "[redacted]"
                 prev_label = raw_label
+                if raw_label and not raw_t and not raw_u:
+                    _dropped26 += 1; continue  # secret-bearing dropped
             msgs.append(m)
         r = _v26_prev_audience(msgs, limit)
+        if _dropped26: r["dropped"] = r.get("dropped", 0) + _dropped26
         for item in r.get("queue", []):
             for f in ("user", "text"):
                 if item.get(f) in restore:

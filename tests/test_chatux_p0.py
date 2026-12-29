@@ -8,4 +8,4 @@ def test_pill_only_unseen():
 def test_dedupe_inflight():
     assert "_inflightMsg" in h
 def test_draft_cleared():
-    assert 'if(q.value)localStorage.setItem("devon-draft",q.value);else localStorage.removeItem("devon-draft")' in h
+    assert 'devon-draft-typed-' in h and 'localStorage.removeItem("devon-draft-typed-"+_tabId)' in h  # composer9 typed drafts

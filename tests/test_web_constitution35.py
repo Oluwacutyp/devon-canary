@@ -147,6 +147,8 @@ async function swReady(){return{active:_w}}
  delete store["devon-bk-intent-holder7"];
  await p;assert(done&&cachedState().wallet===7,"acquires after holder");
  console.log("web35 ok")})().catch(e=>{console.error(e);process.exit(1)})"""
-  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
+   f.write(js);path=f.name
+  r=subprocess.run([node,path],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr+r.stdout);self.assertIn("web35 ok",r.stdout)
 if __name__=="__main__":unittest.main()

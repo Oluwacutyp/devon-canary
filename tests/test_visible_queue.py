@@ -43,7 +43,7 @@ def test_toast_top_not_covering_composer_buttons():
 
 def test_queue_edit_claimed_guard_and_stop_offline():
     edit = app.HTML.split("function _queueEditSave")[1].split("function stopCurrent")[0]
-    assert "sendQueue[i].claim" in edit
+    assert "_queueRunning(sendQueue[i])" in edit
     assert "already running" in edit
     assert "nothing was queued offline" in app.HTML
     assert "_stopRequested?null:await queueOp" in app.HTML
