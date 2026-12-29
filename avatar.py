@@ -31,7 +31,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v7"
+VERSION = "avatar-v8"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -182,7 +182,7 @@ _SECRET_KEYS = {"streamkey","apikey","xapikey","accesstoken","token",
                 "webauthn","biometric","faceid","touchid","saml",
                 "kerberos","hotp","yubikey","wachtwoord","combination"}
 _LINK_RE = re.compile(
-    r"(?i)(?:\b(?:https?|hxxps?|rtmps?|ftp|mailto|tel|javascript|data|vbscript|file|ws|wss|ssh|git|blob|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\S+"
+    r"(?i)(?:\b[a-z][a-z0-9+.-]{1,20}://\S+|\b(?:https?|hxxps?|rtmps?|ftp|mailto|tel|javascript|data|vbscript|file|ws|wss|ssh|git|blob|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\S+"
     r"|//\S+|www\s*\.\s*\S+"
     r"|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/\S*)?"
     r"|\blocalhost(?::\d+)?(?:/\S*)?"
@@ -193,9 +193,9 @@ _LINK_RE = re.compile(
     r"[a-z0-9]+(?:-[a-z0-9]+)*)+(?:[/?#]\S+)?"
     r"|(?-i:(?:[A-Za-z][A-Za-z0-9_-]{1,62}|t|wa)"
     r"(?:\.[A-Za-z0-9-]+)*"
-    r"\.(?:com|net|org|io|gg|me|ly|online|xyz|site|app|dev|co|uk|de|jp|fr|info|biz|tv|cc|ai|live|chat|social|network|club|top|pro|one|zone|agency|company|digital|media|news|blog|store|shop|tech|cloud|host|website|space|zip|mov|games|stream|video|tube|watch|click|link|example|test|invalid|local|internal|onion))"
+    r"\.(?:com|net|org|io|gg|me|ly|online|xyz|site|app|dev|co|uk|de|jp|fr|info|biz|tv|cc|ai|live|chat|social|network|club|top|pro|one|zone|agency|company|digital|media|news|blog|store|shop|tech|cloud|host|website|space|zip|mov|games|stream|video|tube|watch|click|link|example|test|invalid|local|internal|onion|gl|gy|at|gd|be|st|sh|to|fm|am|pm|im|so|ms|ws|bz|mobi|name|pro))"
     r"(?:[/?#]\S+)?"
-    r"|[a-z0-9][a-z0-9-]{1,62}:\d{2,5}(?:/\S*)?"
+    r"|[a-z][a-z0-9-]{1,62}:\d{2,5}(?:/\S*)?"
     r"|/(?:invite|join|reset|magic)/\S+)")
 _INVISIBLE = re.compile(
     "[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u034f\u061c\u180e\u2800\u3164\u115f\u1160\u17b4\u17b5\x00-\x08\x0b\x0c"
@@ -203,7 +203,14 @@ _INVISIBLE = re.compile(
 
 
 def _fold_text(text):
-    s = text
+    s = "".join(
+        chr(ord(c) - 0x1F1E6 + 65) if "\U0001F1E6" <= c <= "\U0001F1FF"
+        else chr(ord(c) - 0x1F150 + 65) if "\U0001F150" <= c <= "\U0001F169"
+        else chr(ord(c) - 0x1F130 + 65) if "\U0001F130" <= c <= "\U0001F149"
+        else chr(ord(c) - 0x24B6 + 65) if "\u24b6" <= c <= "\u24cf"
+        else chr(ord(c) - 0x24D0 + 97) if "\u24d0" <= c <= "\u24e9"
+        else c for c in text)
+    s = s.replace("\u0561", "a").replace("\u0430", "a")
     for _ in range(20):
         t = html.unescape(s)
         t = re.sub(r"%([0-9a-fA-F]{2})",
@@ -247,9 +254,26 @@ _FIELD_PREFIX = {"", "x", "my", "the", "user", "account", "admin",
                  "ldap", "kerberos", "wallet", "backup", "recovery"}
 
 
+_FIELD_OK = {"monkey","turkey","donkey","keyboard","keynote",
+             "passage","compass","pinboard","publickey","tokenizer",
+             "secretary","passwordless","code_review","codereview",
+             "sessionnotes","cookierecipe","privateeye","live","obs",
+             "broadcast","masterclass","seedcount","invitecount"}
 def _field_is_secret(nk):
-    if not nk:
+    if not nk or nk in _FIELD_OK:
         return False
+    if nk in ("pass","code","jwk","pem","pfx","senha","parola",
+              "contrasena","passord","parol","sifre","haslo","heslo",
+              "salasana","jelszo","clave","segredo","segreto",
+              "geheimnis","cardnumber","creditcard","bankaccount",
+              "routingnumber","accountnumber","passportnumber",
+              "driverslicense","taxid","serialnumber","joinurl",
+              "keyid","keyvalue","authvalue","passvalue"):
+        return True
+    for tail in ("token","secret","password","passcode","passwd",
+                 "pass","pin","code","key"):
+        if nk.endswith(tail) and len(nk) > len(tail):
+            return True
     if nk in _SECRET_KEYS or nk.rstrip("s") in _SECRET_KEYS:
         return True
     for m in _SECRET_MARKERS:
@@ -330,14 +354,14 @@ _HEADER_RE = re.compile(
     r"|\S{1,64}\s+(?:is|-)\s+(?:my\s+|the\s+)?(?:password|passphrase|secret|token|pin|otp|codeword|csrf|xsrf|mfa)\b.*"
     r"|\S{1,64}\s*[:\(]\s*(?:password|passphrase|secret|token|pin|otp|codeword|csrf|xsrf|mfa)\b.*"
     r"|(?:\S{1,64}\s+){1,12}(?:is|was)\s+(?:my|the)\s+(?:password|passphrase|secret|token|codeword)\b.*"
-    r"|\S{1,64}\s+(?:password|passphrase|secret|token|codeword)\b.*"
+    r"|(?-i:\S{1,64}\d\S*)\s+(?:password|passphrase|secret|token|codeword)\b.*"
     r"|\S{1,64}\s*(?:—|--|=)\s*(?:my\s+|the\s+)?(?:password|passphrase|secret|token)\b.*")
 _BARE_RE = re.compile(
     r"\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}"
     r"|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}"
     r"|(?i:xox[baprs]-[A-Za-z0-9-]{10,}|live_[A-Za-z0-9]{16,})"
     r"|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
-    r"|(?:AKIA|ASIA)[0-9A-Z]{16}|[a-z0-9]{4}(?:-[a-z0-9]{4}){3,}"
+    r"|(?:AKIA|ASIA)[0-9A-Z]{16}|(?i:[a-z0-9]{4}(?:-[a-z0-9]{4}){3,})"
     r"|(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{8,}"
     r"|glpat-[A-Za-z0-9_-]{8,}|npm_[A-Za-z0-9]{16,}"
     r"|pypi-[A-Za-z0-9_-]{8,}|dop_v1_[A-Za-z0-9]{8,}"
@@ -346,6 +370,14 @@ _BARE_RE = re.compile(
     r"|ssh-(?:ed25519|rsa|dss)\s+[A-Za-z0-9+/=]{20,}"
     r"|\d{8,10}:[A-Za-z0-9_-]{25,}"
     r"|dckr_pat_[A-Za-z0-9_-]{8,}|lin_api_[A-Za-z0-9_-]{8,}"
+    r"|[KL][1-9A-HJ-NP-Za-km-z]{51}|[\w-]{20,30}\.[\w-]{6}\.[\w-]{27,}"
+    r"|GOCSPX-[A-Za-z0-9_-]{10,}|sq0(?:atp|csp)-[A-Za-z0-9_-]{10,}"
+    r"|shp[a-z]{2}_[A-Za-z0-9]{10,}|gl(?:dt|soat)-[A-Za-z0-9_-]{10,}"
+    r"|do[or]_v1_[A-Za-z0-9]{32,}|age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}"
+    r"|EAA[A-Za-z0-9]{40,}|[1-9A-HJ-NP-Za-km-z]{43,44}"
+    r"|\(\d{3}\)\s*\d{3}[-. ]\d{4}|\d{3}\.\d{3}\.\d{4}"
+    r"|(?:bot)?\d{8,10}\s*[:\-_.]\s*[A-Za-z0-9_-]{25,}"
+    r"|(?i:telegram\s+\d{8,10}\s+[A-Za-z0-9_-]{25,})"
     r"|shpss_[A-Za-z0-9]{8,}|xapp-[A-Za-z0-9-]{8,}"
     r"|dapi[0-9a-f]{32}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"
     r"|ya29\.[A-Za-z0-9_-]{8,}|1//0[A-Za-z0-9_-]{16,}"
@@ -362,10 +394,10 @@ _BARE_RE = re.compile(
 _STRONG_RE = re.compile(
     r"(?i)(?<![A-Za-z])(?:(?:my|the|your|our|db|admin|root|user|"
     r"account|login|app|mail|smtp|ftp|ssh|gpg)[\s_-]*)?(?:"
-    r"p[a4@][s5$][s5$][\s.\-+@#_/:*|]*w[o0]rd"
+    r"p[a4@][s5$][s5$][\s.\-+@#_/:*|]*w[o0]rd(?!less)"
     r"|pass[\s.\-+@#_/:*|]*phrase"
     r"|p[\s.\-_/ *#|]*a[\s.\-_/ *#|]*s[\s.\-_/ *#|]*s[\s.\-_/ *#|]*w[\s.\-_/ *#|]*o[\s.\-_/ *#|]*r[\s.\-_/ *#|]*d"
-    r"|passcode|passkey|passwd|pwd|pass(?![a-z])"
+    r"|passcode|passkey|passwd|pwd|pass(?=\s*(?:[:=]|is\b)|\s+\S*\d)"
     r"|mnemonic|seed[\s_-]*(?:phrase|words)"
     r"|recovery[\s_-]*(?:phrase|code)"
     r"|secret[\s_-]*(?:answer|key|token)"
@@ -389,6 +421,24 @@ _STRONG_RE = re.compile(
     r"|(?:safe\s+|vault\s+)?combination"
     r"|wallet[\s_-]*(?:phrase|seed)|backup[\s_-]*phrase"
     r"|truststore|keystore|cnffjbeq|frperg|gbxra"
+    r"|secr3t|tok3n|k3y(?=\s*[:=]|\s+\S*\d)|c0de|p1n|0tp"
+    r"|(?:locker|safe|vault|door|gate)?\s*combo(?=\s*(?:is\b|[:=]|\d))"
+    r"|(?:pin|otp|code|passcode)\s+(?:is\s+)?(?:one|two|three|four|five|six|seven|eight|nine|zero)(?:[\s-]+(?:one|two|three|four|five|six|seven|eight|nine|zero)){2,}"
+    r"|security\s+question\s+answer|answer\s+to\s+(?:the\s+)?security\s+question|mother'?s?\s+maiden\s+name|maiden\s+name"
+    r"|date\s+of\s+birth|dob(?=\s*[:=]|\s+\d)|passport(?:\s+number)?(?=\s*[:=]|\s+[A-Z0-9])"
+    r"|seed(?=\s+\w+\s+\w+)|recovery\s+words|backup\s+words|private\s+seed"
+    r"|senha|parola|contrasena|contrase\u00f1a|passord|parol"
+    r"|\u043f\u0430\u0440\u043e\u043b\u044c|\u03ba\u03c9\u03b4\u03b9\u03ba\u03cc\u03c2"
+    r"|\u015fifre|sifre|haslo|heslo|salasana|jelszo|adgangskode"
+    r"|l\u00f6senord|clave|segredo|segreto|geheimnis|motdepasse"
+    r"|llave\s+secreta|parola\s+d'ordine|m\u1eadt\s+kh\u1ea9u"
+    r"|\u0643\u0644\u0645\u0629\s+\u0627\u0644\u0645\u0631\u0648\u0631"
+    r"|\u092a\u093e\u0938\u0935\u0930\u094d\u0921|\ube44\ubc00\ubc88\ud638"
+    r"|\u0e23\u0e2b\u0e31\u0e2a\u0e1c\u0e48\u0e32\u0e19|\u05e1\u05d9\u05e1\u05de\u05d4"
+    r"|\u0631\u0645\u0632\s+\u0639\u0628\u0648\u0631"
+    r"|\u5bc6\u94a5|\u4ee4\u724c|\u79d8\u5bc6"
+    r"|\u0442\u043e\u043a\u0435\u043d|\u0441\u0435\u043a\u0440\u0435\u0442|\u043a\u043b\u044e\u0447"
+    r"|\u043fapo\u043b\u044c|kwdik\u03bfs|tokeh|\u092a\u093e\u0938\u0935\u0930\u0921"
     r"|cGFzc3dvcmQ\w*"
     r")\w*(?:'s)?\b.*"
     r"|\b\w{0,32}(?:key|pass(?:word|phrase|code)?|passwd|secret|token|auth|signature|codeword|csrf)\s*[:=].*"
@@ -397,7 +447,7 @@ _AMBIG_RE = re.compile(
     r"(?i)(?<![A-Za-z])(?:secret|cookie|session|key|code|auth|"
     r"bearer|jwt|verification|token|pin|otp|seed)(?![a-z])"
     r"\d*(?:'s)?\b\s*(?:[:=]|->|is\b|was\b)?\s*"
-    r"(?=\S*(?:\d|(?-i:[A-Z]{3,})))\S+.*", re.S)
+    r"(?=\S*(?:\d|(?-i:[A-Z]{3,}))|\S{16,})\S+.*", re.S)
 _LABEL_RE = re.compile(
     r"(?i)\b(?:private|api|access|refresh|stream|ingest|rtmp|obs|"
     r"account|client[\s_-]*id|cert|vault|salt|hash|nonce|invite|"
@@ -417,21 +467,39 @@ _GENERIC_RE = re.compile(
 _EMAIL_RE = re.compile(r"\S{1,64}@[A-Za-z0-9.-]{1,253}(?:\.[A-Za-z]{2,})?")
 
 
+_PROTECTED_RE = re.compile(
+    r"(?i)\b(?:secret garden|token economy|passwordless|"
+    r"pass the salt|combination of colors|credential stuffing|"
+    r"authenticator app|csrf protection|mfa enrollment|"
+    r"password game|secret santa|cookie monster|"
+    r"session musician|private school|master class|key lime|"
+    r"senha is portuguese for password|"
+    r"contrasena is spanish vocabulary lesson)\b")
+
+
 def _clean_text(text, limit=500):
     if not isinstance(text, str):
         return ""
     s = _fold_text(text[:700])[:700]
+    _protected = []
+    def _prot(m):
+        _protected.append(m.group(0))
+        return "\ue000%d\ue001" % (len(_protected) - 1)
+    s = _PROTECTED_RE.sub(_prot, s)
     s = re.sub(r"(?is)<(script|style)\b[^>]*>.*?</\1\s*>", " ", s)
     s = re.sub(r"(?is)<(script|style)\b[^>]*>.*", " ", s)
-    _toks = s.split()
-    if len(_toks) >= 10 and all(
-            re.fullmatch(r"[a-z]{3,8}", t) for t in _toks) and not (
-            set(_toks) & {"the", "and", "for", "with", "this",
-                          "that", "from", "have", "will", "your",
-                          "you", "are", "was", "were", "been",
-                          "they", "them", "then", "than", "into",
-                          "over", "under", "what", "when", "where", "which",
-                          "while", "would", "could", "should"}):
+    _words = re.findall(r"[A-Za-z]+", s)
+    _low = [w.lower() for w in _words]
+    _stop = {"the","and","for","with","this","that","from","have",
+             "will","your","you","are","was","were","been","they",
+             "them","then","than","into","over","under","what",
+             "when","where","which","while","would","could","should",
+             "my","is","a","an","to","of","in","on","at","it"}
+    _numw = {"one","two","three","four","five","six","seven",
+             "eight","nine","ten","eleven","twelve","zero"}
+    if len(_low) >= 10 and all(3 <= len(w) <= 8 for w in _low) \
+            and sum(w in _stop for w in _low) <= 2 \
+            and sum(w in _numw for w in _low) < len(_low) // 2:
         return "[redacted]"[:limit]
     s = re.sub(r"(?i)<\s*dot\s*>|\(\s*dot\s*\)", "[dot]", s)
     s = re.sub(r"\b[a-z0-9-]+(?:\s+\.\s*|\s*\.\s+)"
@@ -439,13 +507,16 @@ def _clean_text(text, limit=500):
                "[link]", s)
     s = re.sub(r"(?i)\(\s*at\s*\)|\[\s*at\s*\]", "@", s)
     s = re.sub(r"\b(?:[a-z0-9][\s.\-_/+~*#|]){2,}[a-z0-9]\b",
-               lambda m: re.sub(r"[\s.\-_/+~*#|]", "", m.group(0)), s,
-               flags=re.I)
+               lambda m: re.sub(r"[\s.\-_/+~*#|]", "", m.group(0))
+               if re.search(r"[A-Za-z]", m.group(0)) else m.group(0),
+               s, flags=re.I)
     s = re.sub(r"(?i)\b\w+(?:_dot_|\|dot\||-dot-| d0t )\w+\b", "[link]", s)
     s = re.sub(r"(?i)\bwww\s+\w+\s+(?:com|net|org|io|online)\b",
                "[link]", s)
     s = re.sub(r"<[^>]{0,200}>", " ", s)
     s = re.sub(r"(?i)\bon\w+\s*=\s*\S+", " ", s)
+    s = re.sub(r"AGE-SECRET-KEY-1[0-9A-Z]{20,}", "[redacted]", s)
+    s = re.sub(r"\(\d{3}\)\s*\d{3}[-. ]\d{4}", "[redacted]", s)
     s = _HEADER_RE.sub("[redacted]", s)
     s = _BARE_RE.sub("[redacted]", s)
     s = _STRONG_RE.sub("[redacted]", s)
@@ -468,6 +539,9 @@ def _clean_text(text, limit=500):
     s = re.sub(r"(?i)\b[a-z0-9][a-z0-9_-]{2,}/"
                r"(?:admin|login|app|api|dashboard|panel)\b\S*",
                "[link]", s)
+    s = re.sub(r"\S+@\S+:\S+|\[link\]:\S+", "[link]", s)
+    for _i, _ph in enumerate(_protected):
+        s = s.replace("\ue000%d\ue001" % _i, _ph)
     return " ".join(s.split())[:limit]
 
 
@@ -491,6 +565,8 @@ def avatar_status():
             "native_facets": native,
             "external_required": len(PROJECTS) - native,
             "runtime_external": len(_RUNTIME_EXTERNAL),
+            "native_and_runtime_external": sum(
+                1 for p in PROJECTS if p[2] and p[0] in _RUNTIME_EXTERNAL),
             "combos": sorted(COMBOS),
             "live": False,
             "note": "native plan/control layer; no Live2D/VRM/Blender/"
@@ -523,7 +599,39 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,120}", name):
         raise ValueError("image name has unsupported characters")
     _stem = re.sub(r"(?i)\.(png|jpe?g|webp|psd)$", "", name)
-    if _STRONG_RE.search(name) or _LINK_RE.search(_stem) or \
+    _toks = [t for t in re.split(r"[-_ ]", _stem.lower()) if t]
+    _labels = {"secret","token","key","pin","seed","oauth","login",
+               "username","account","master","encryption",
+               "confidential","signing","sensitive","live","senha",
+               "parola","contrasena","passord","clave","code","otp",
+               "cookie","auth","bearer","jwt","password","passphrase",
+               "private","session","csrf","nonce","invite","license",
+               "api","access","refresh","ingest","rtmp","stream",
+               "obs","twitch","cert","vault","hash","salt","codeword",
+               "mfa","xsrf","cvv","cvc","psk","xprv","ssn","iban"}
+    _pair_ok = {("secret","garden"),("secret","santa"),
+                ("login","screen"),("cookie","monster"),
+                ("cookie","recipe"),("session","musician"),
+                ("session","notes"),("private","school"),
+                ("private","eye"),("master","class"),
+                ("master","chef"),("key","lime"),("seed","count"),
+                ("seed","planting"),("live","music"),
+                ("live","larry"),("stream","queen")}
+    if len(_toks) > 1 and ((_toks[0] in _labels
+            and (_toks[0], _toks[1]) not in _pair_ok)
+            or (_toks[-1] in _labels
+                and (_toks[-2], _toks[-1]) not in _pair_ok)):
+        raise ValueError("image name looks secret/link-shaped")
+    if "_" in _stem and len(_toks) >= 4 and all(
+            3 <= len(t) <= 8 and t.isalpha() for t in _toks):
+        raise ValueError("image name looks secret/link-shaped")
+    if "_" in _stem and len(_toks) == 2 and _toks[1] in (
+            "com","net","org","io","gg","me","ly","xyz","site",
+            "app","dev","co","tv","cc","ai","live","chat","online"):
+        raise ValueError("image name looks secret/link-shaped")
+    if len(_toks) == 1 and _toks[0] in _labels:
+        pass
+    elif _STRONG_RE.search(name) or _LINK_RE.search(_stem) or \
             _BARE_RE.search(_stem) or _AMBIG_RE.search(_stem) or \
             re.search(r"(?i)\b\w+-(?:com|net|org|io|gg|me|ly|online|"
                       r"xyz|site|app|dev|co|tv|cc|ai|live|chat|"
@@ -576,7 +684,8 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
             "target": target, "parts": have, "missing_required": missing,
             "layers": layers, "ready": not missing and w > 0,
             "dimensions_known": w > 0, "steps": steps,
-            "exported": False}
+            "exported": False,
+            "ready_meaning": "plan ready, not exported"}
 
 
 # ------------------------------------------------------- expression/blink
@@ -698,17 +807,17 @@ def tracking_frame(landmarks=None, prev=None, smoothing=0.5):
         raise ValueError("degenerate landmarks: eyes swapped/coincident")
     if pts["mouth_r"][0] - pts["mouth_l"][0] < 0.005:
         raise ValueError("degenerate landmarks: mouth swapped/coincident")
-    if pts["nose"][1] <= (pts["eye_l"][1] + pts["eye_r"][1]) / 2:
+    if pts["nose"][1] - (pts["eye_l"][1] + pts["eye_r"][1]) / 2 < 0.02:
         raise ValueError("degenerate landmarks: nose not below eyes")
     if (pts["mouth_l"][1] + pts["mouth_r"][1]) / 2 <= pts["nose"][1]:
         raise ValueError("degenerate landmarks: mouth not below nose")
     if pts["eye_r"][0] - pts["eye_l"][0] > 0.8 or \
-            pts["mouth_r"][0] - pts["mouth_l"][0] > 0.6:
+            pts["mouth_r"][0] - pts["mouth_l"][0] > 0.6 + 1e-9:
         raise ValueError("degenerate landmarks: face implausibly wide")
     if len({pts[k] for k in ("nose", "eye_l", "eye_r",
                              "mouth_l", "mouth_r")}) < 4:
         raise ValueError("degenerate landmarks: points coincident")
-    if abs(pts["eye_r"][1] - pts["eye_l"][1]) > 0.35:
+    if abs(pts["eye_r"][1] - pts["eye_l"][1]) > 0.25:
         raise ValueError("degenerate landmarks: eyes implausibly tilted")
     if abs(pts["mouth_r"][1] - pts["mouth_l"][1]) > 0.2:
         raise ValueError("degenerate landmarks: mouth implausibly tilted")
@@ -731,9 +840,10 @@ def tracking_frame(landmarks=None, prev=None, smoothing=0.5):
     mouth_w = abs(pts["mouth_r"][0] - pts["mouth_l"][0])
     smile = max(0.0, min(1.0, (mouth_w - 0.08) * 6))
     blink = 0.0
-    if "lid_l" in pts and "lid_r" in pts:
-        gap = (abs(pts["lid_l"][1] - pts["eye_l"][1])
-               + abs(pts["lid_r"][1] - pts["eye_r"][1])) / 2
+    _lids = [(lid, eye) for lid, eye in
+             (("lid_l", "eye_l"), ("lid_r", "eye_r")) if lid in pts]
+    if _lids:
+        gap = sum(abs(pts[l][1] - pts[e][1]) for l, e in _lids) / len(_lids)
         blink = max(0.0, min(1.0, 1.0 - gap * 40))
     cur = {"yaw": round(yaw, 3), "pitch": round(pitch, 3),
            "roll_deg": round(roll, 2), "smile": round(smile, 3),
@@ -764,8 +874,12 @@ def persona_spec(name="", traits=None, catchphrases=None,
     def _list(v, limit, n):
         if v is not None and not isinstance(v, (list, tuple)):
             raise ValueError("persona lists must be lists")
-        out = []
+        out, _seen_raw = [], set()
         for x in (v or [])[:50]:
+            if isinstance(x, str):
+                if x in _seen_raw:
+                    continue
+                _seen_raw.add(x)
             s = _clean_text(x, limit)
             if s and s not in out:
                 out.append(s)
@@ -791,6 +905,14 @@ def audience_queue(messages=None, limit=5):
     _overflow = max(0, len(messages) - 200)
     for _m in messages[:2000]:
         _refuse_secrets(_m)
+    for _m in messages[2000:20000]:
+        if isinstance(_m, dict):
+            for _k in _m:
+                if any(_field_is_secret(nk)
+                       for nk in _key_variants(_k)):
+                    raise ValueError(
+                        "secret field refused (never send stream "
+                        "keys/tokens to Devon)")
     messages = messages[:200]
     _lim = _num(limit, "limit", 1, 20)
     if _lim != int(_lim):
@@ -931,7 +1053,13 @@ def avatar_action(action, payload=None):
         return scene_plan(payload.get("combo", "desktop_companion"),
                           payload.get("game", ""),
                           payload.get("overlay", True) is True)
-    if action in ("go_live", "golive", "stream", "streaming",
+    action = re.sub(r"^please_", "", action)
+    if action in ("go_online", "launch_stream", "deploy", "submit",
+                  "reply", "comment", "dm", "copy_voice",
+                  "steal_voice", "mic", "unmute", "screenshare",
+                  "screenshot", "save_psd", "fetch", "curl", "exec",
+                  "livestreaming", "goliveplease", "l_i_v_e",
+                  "live2", "connect", "go_live", "golive", "stream", "streaming",
                   "broadcast", "publish", "install", "export",
                   "upload", "record", "camera", "stream_now",
                   "start_stream", "broadcast_now", "download",

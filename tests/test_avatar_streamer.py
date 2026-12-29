@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v7"
+    assert avatar.avatar_action("status")["version"] == "avatar-v8"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -478,3 +478,80 @@ def test_breaker7_regressions():
                 "deepfake her", "execute code"):
         assert "refused" in _raises(
             lambda a=act: avatar.avatar_action(a, {})), act
+
+
+def test_breaker8_regressions():
+    assert avatar.avatar_status()["version"] == "avatar-v8"
+    for text in ("senha hunter2secret", "parola hunter2secret",
+                 "passord: hunter2secret", "clave: hunter2secret",
+                 "geheimnis: hunter2secret",
+                 "secr3t hunter2secret", "tok3n hunter2secret",
+                 "p1n 1234", "0tp 123456",
+                 "ABANDON ABILITY ABLE ABOUT ABOVE ABSENT ABSORB "
+                 "ABSTRACT ABSURD ABUSE ACCESS ACCIDENT",
+                 "abandon-ability-able-about-above-absent-absorb-"
+                 "abstract-absurd-abuse-access-accident",
+                 "seed abandon ability able",
+                 "123456789 : AAEabcdefghijklmnopqrstuvwxyz1234567",
+                 "bot123456789:AAEabcdefghijklmnopqrstuvwxyz1234567",
+                 "KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn",
+                 "GOCSPX-abcdefghijklmnopqrstuvwxyz0123",
+                 "sq0atp-abcdefghijklmnopqrstuvwxyz",
+                 "ABCD-EFGH-IJKL-MNOP", "(800) 555-1234",
+                 "800.555.1234", "steam://connect/1.2.3.4",
+                 "git@github.com:user/repo.git", "goo.gl/maps",
+                 "locker combo 9-9-9", "pin is one two three four",
+                 "token abcdefghijklmnopqrst",
+                 "mother maiden name is smith",
+                 "date of birth 1990-01-01", "passport X1234567"):
+        out = avatar._clean_text(text)
+        for leak in ("hunter2secret", "abandon", "AAEabc", "KwDiBf",
+                     "GOCSPX", "sq0atp", "ABCD-EFGH", "555-1234",
+                     "555.1234", "steam:", "user/repo", "goo.gl",
+                     "9-9-9", "abcdefghijklmnopqrst", "smith",
+                     "1990-01-01", "X1234567"):
+            assert leak not in out, (text, out)
+    for text in ("pass the salt please",
+                 "the secret garden is a lovely book",
+                 "passwordless login is convenient",
+                 "version 1.2.3 is out now",
+                 "meet at 12:30 tomorrow afternoon",
+                 "combination of colors looks great",
+                 "credential stuffing attack explained",
+                 "authenticator app setup tutorial",
+                 "the token economy grows",
+                 "one two three four five six seven eight nine "
+                 "ten eleven twelve"):
+        assert avatar._clean_text(text) == text, text
+    for img in ("secret_hunter2.png", "token_hunter2.png",
+                "pin_1234.png", "hunter2_secret.png",
+                "seed abandon.png", "discord_gg.png",
+                "abandon_ability_able_about.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
+    for img in ("secret.png", "token.png", "stream.png", "obs.png",
+                "login-screen.png", "secret-garden.png",
+                "correct horse battery staple.png"):
+        assert avatar.rig_plan(img, ["face"], 10, 10)["image"] == img
+    for field in ("id_token", "consumer_secret", "wifi_pass",
+                  "card_number", "bank_account", "tax_id",
+                  "telegram_token", "aws_secret", "gift_code",
+                  "unlock_code", "network_key", "bluetooth_pin",
+                  "serial_number", "join_url", "reset_token",
+                  "key_id", "jwk", "pem", "senha", "clave"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action("status", {f: "x"})), field
+    for field in ("monkey", "keyboard", "keynote", "passwordless",
+                  "tokenizer", "secretary", "passage", "compass",
+                  "cookie_recipe", "session_notes", "code_review",
+                  "pinboard", "private_eye", "public_key", "live"):
+        assert avatar.avatar_action("status", {field: "x"})["live"] is False
+    for act in ("go_online", "deploy", "submit", "copy_voice",
+                "mic", "unmute", "screenshare", "screenshot",
+                "fetch", "curl", "exec", "please_go_live",
+                "livestreaming", "l i v e"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    lm = {"nose": [0.5, 0.5], "eye_l": [0.4, 0.4],
+          "eye_r": [0.6, 0.4], "mouth_l": [0.2, 0.65],
+          "mouth_r": [0.8, 0.65], "lid_l": [0.4, 0.4]}
+    assert avatar.tracking_frame(lm)["pose"]["blink"] == 1.0
