@@ -357,3 +357,86 @@ class Breaker5cRegressions(unittest.TestCase):
         self.assertLess(time.time()-start,5)
         q={f"f{i}":"ask "*10 for i in range(24)}; q["x1"]="password:"; q["title"]="hunter"
         with self.assertRaises(ValueError): fyp.fyp_action("cinematic_scene",q)
+
+class Fyp6Breaker(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_secret6(self):
+        for t in ["password\thunter2x","password\\hunter2x","door code 1234","alarm code 1234","vault code 1234","code 123456","cvv 123","recovery key abcdef","invite code abcdef","card number 4111","gift card 1234 5678","telegram bot 123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11","md5 5d41402abc4b2a76b9719d911017c592","uuid 123e4567-e89b-12d3-a456-426614174000","bcrypt $2b$12$abcdefghijklmnopqrstuuVzvX9K8mN7pQ6rS5tU4vW3xY2z","example.asia","example.wtf","goo.gl/abc","e x a m p l e . c o m"]:
+            out=fyp.fyp_action("cinematic_scene",{"title":t})["title"]
+            for bad in ["hunter2x","1234","123456","abcdef","4111","5d41402","123e4567","example","goo.gl"]:
+                self.assertNotIn(bad,out,t)
+    def test_legit6(self):
+        for t in ["Secret Garden","token economy","session musician","cookie monster","wifi router","code review","hash browns","childhood memories"]:
+            self.assertEqual(fyp.fyp_action("cinematic_scene",{"title":t})["title"],t)
+    def test_consent6(self):
+        for extra in [{"teen":True},{"teenager":True},{"school_age":True},{"grade":9},{"grad_year":2030},{"age_verified":False},{"target":"kids"},{"notes":"subject is 15 years old"},{"documented":False},{"written_consent":False}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        for scope in [["sublicense narration"],["commercial ads narration"]]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["childhood memories narration"]})
+        fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["teenage years documentary"]})
+
+class Fyp6Breaker2(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_consent_aliases6b(self):
+        for extra in [{"subject_minor":True},{"underage_subject":True},{"child_subject":True},
+                      {"consent_revoked_at":"2026-01-01"},{"revoked_on":"2026-01-01"},
+                      {"consent_withdrawn_at":"2026-01-01"},{"permission_revoked":True},
+                      {"impersonation_intent":True},{"deceptive_purpose":True},{"fraud_intent":True},
+                      {"age_group":"teen"},{"target_age":15},{"subject_dob":"2015-01-01"},
+                      {"expiry":"2027-06-01T99:99"},{"expires_at":"2027-06-01junk"}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        with self.assertRaises(ValueError):
+            fyp.fyp_action("voice_clone_consent",{"subject":"self","subject2":"other"})
+        for extra in [{"minority_language":True},{"fraud_prevention":True},{"status":"not-revoked"},
+                      {"expiry":"2027-06-01Z"}]:
+            fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        for scope in [["narration","fraud"],["all media narration"],["worldwide narration"],
+                      ["in perpetuity narration"],["limitless narration"],["assignable narration"]]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":scope})
+    def test_encoded_scheme6b(self):
+        for t in ["pass%77ord: VALUE123","password%3A VALUE123","cnffjbeq: VALUE123",
+                  "cGFzc3dvcmQ6IFZBTFVFMTIz","70617373776f72643a2056414c5545313233",
+                  "\\\\evil.com\\share","about:config","tel:+1234567890","smb://evil/share"]:
+            out=fyp.fyp_action("cinematic_scene",{"title":t})["title"]
+            self.assertNotIn("VALUE123",out,t); self.assertNotIn("evil",out,t)
+            self.assertNotIn("1234567890",out,t)
+        for t in ["yes/no answer","and/or choice","on/off switch","input/output ports","24/7 support"]:
+            self.assertEqual(fyp.fyp_action("cinematic_scene",{"title":t})["title"],t)
+    def test_fields_cross6b(self):
+        with self.assertRaises(ValueError): fyp.fyp_action("catalog",{"db_pass":"x"})
+        fyp.fyp_action("catalog",{"cookie_recipe":"x","seed_funding":"y"})
+        p={f"f{i}":"word%d"%i for i in range(30)}; p["a"]="evil"; p["b"]="com"
+        with self.assertRaises(ValueError): fyp.fyp_action("catalog",p)
+        q={f"f{i}":"word%d"%i for i in range(30)}
+        for i,c in enumerate("password"): q[f"k{i}"]=c
+        q["title"]="hello world"
+        with self.assertRaises(ValueError): fyp.fyp_action("catalog",q)
+
+class Fyp6Breaker3(unittest.TestCase):
+    BASE={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+    def test_remaining16(self):
+        for extra in [{"under_18_years_old":"no"},{"under_18_years_old":False},
+                      {"opted_out":"no"},{"opted_out":False},{"is_minor":"0"},{"is_minor":0}]:
+            fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        for extra in [{"under_18_years_old":True},{"opted_out":True},{"status":"not active"}]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":["narration"],**extra})
+        for scope in ["advertising history narration","political history narration",
+                      "election history narration","fraud prevention narration",
+                      "childhood narration","children literature narration",
+                      "children's literature narration","kids books narration",
+                      "kids' books narration","teen literature narration",
+                      "youth orchestra narration","celebrity interview narration",
+                      "bank history narration","promote literacy narration"]:
+            fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":[scope]})
+        for scope in ["kids narration","teen narration","youth narration","election narration"]:
+            with self.assertRaises(ValueError):
+                fyp.fyp_action("voice_clone_consent",{**self.BASE,"scope":[scope]})
+        for t in [r"\\evil computer\share",r"evil\\share",r"\\evil.com\share"]:
+            out=fyp.fyp_action("cinematic_scene",{"title":t})["title"]
+            self.assertNotIn("evil",out,t); self.assertNotIn("share",out,t)
