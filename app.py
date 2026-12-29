@@ -4975,7 +4975,8 @@ def _sunset_paths(home_key=None, for_read=False):
     out=_sunset_paths_uncached(home_key, for_read)
     if len(_SUNSET_PATHS_CACHE)>=64: _SUNSET_PATHS_CACHE.clear()
     _SUNSET_PATHS_CACHE[key]=(now,tuple(out)); return list(out)
-def _sunset_sidecar(home_key=None):
+_SUNSET_SEEN=set()
+def _sunset_sidecar_uncached(home_key=None):
     import stat as _stat
     _tmp_bases = tuple(os.path.realpath(b) + os.sep for b in
                        (tempfile.gettempdir(), "/tmp", "/private/tmp"))
@@ -4997,11 +4998,24 @@ def _sunset_sidecar(home_key=None):
             return True
         except OSError: pass
     return False
-def _record_sunset(home_key=None):
+def _sunset_sidecar(home_key=None):
+    # Sunset is a monotonic fact: once a valid marker is observed
+    # in this process, later deletion of the sidecar must not
+    # re-arm legacy sigs, so positives are cached (bounded).
+    # Negatives are never cached: a peer-recorded marker is seen
+    # on the very next load.
+    key=(os.path.realpath(HOME_FILE),
+         home_key if isinstance(home_key,str) else repr(home_key))
+    if key in _SUNSET_SEEN: return True
+    if _sunset_sidecar_uncached(home_key):
+        if len(_SUNSET_SEEN)>=64: _SUNSET_SEEN.clear()
+        _SUNSET_SEEN.add(key); return True
+    return False
+def _record_sunset_uncached(home_key=None):
     # Returns how many sidecars were durably recorded. Never truncates
     # a FIFO/hardlink/symlink: O_NONBLOCK + regular-file + nlink==1.
     import stat as _stat
-    ok = 0; keyed_ok = 0; outside_ok = 0; anchor_ok = 0; explicit_ok = 0; twin_ok = 0; real_twin_ok = 0; real_twin_dirs = []
+    ok = 0; ok_paths = []; keyed_ok = 0; outside_ok = 0; anchor_ok = 0; explicit_ok = 0; twin_ok = 0; real_twin_ok = 0; real_twin_dirs = []
     seen_real = set()
     home_dir = os.path.dirname(os.path.realpath(HOME_FILE)) or "."
     anchor_dirs = set(_sunset_anchor_dirs())
@@ -5090,7 +5104,7 @@ def _record_sunset(home_key=None):
             except OSError: continue
             real = os.path.realpath(path)
             if real in seen_real: continue  # symlink alias: count once
-            seen_real.add(real); ok += 1
+            seen_real.add(real); ok += 1; ok_paths.append(real)
             if ".devon-legacy-sunset-" in os.path.basename(path):
                 keyed_ok += 1
             if os.path.dirname(real) != home_dir:
@@ -5114,21 +5128,28 @@ def _record_sunset(home_key=None):
                          or "").strip():
                 explicit_ok += 1
         except OSError: continue
+    check=[]
+    if ok_paths: check.append(ok_paths[0])
+    for _p in ok_paths:
+        if ".devon-legacy-sunset-" in os.path.basename(_p) \
+                and os.path.dirname(_p) != home_dir:
+            if _p not in check: check.append(_p)
+            break
     # Prune gate: with a known home_key, basename markers alone do
     # not count — a later keyed check must find a marker, or the
     # pruned tombstones re-arm. Leaf-only markers (inside the home
     # dir) never prune: restoring the home elsewhere loses them all.
     if _sunset_key(home_key):
-        if not keyed_ok or not outside_ok: return 0
+        if not keyed_ok or not outside_ok: return (0, tuple(check), len(ok_paths))
         # Anchors enabled (explicit or non-tmp home): prune requires
         # a marker in an anchor dir specifically, or a move that
         # loses every ancestor marker re-arms. Unwritable anchors
         # defer prune (safe direction), never fake it.
         _off = (os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
                 or "").strip().lower() == "off"
-        if not _off and not anchor_ok: return 0  # no anchor, no prune
+        if not _off and not anchor_ok: return (0, tuple(check), len(ok_paths))  # no anchor, no prune
         if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip() \
-                and not _off and not explicit_ok: return 0
+                and not _off and not explicit_ok: return (0, tuple(check), len(ok_paths))
         # Explicit-real anchor + tmp home: env removal later must
         # still find a twin marker, so twin failure defers prune.
         _home = os.path.realpath(HOME_FILE)
@@ -5141,9 +5162,43 @@ def _record_sunset(home_key=None):
             # env removal re-arms); explicit-tmp: tmp twin suffices.
             if _sunset_explicit_real() and len(
                     _sunset_independent_twins(real_twin_dirs)) < 2:
-                return 0  # one failure domain is not a quorum
-            if not _sunset_explicit_real() and not twin_ok: return 0
-    return ok
+                return (0, tuple(check), len(ok_paths))  # one failure domain is not a quorum
+            if not _sunset_explicit_real() and not twin_ok: return (0, tuple(check), len(ok_paths))
+    return (ok, tuple(check), len(ok_paths))
+_SUNSET_RECORD_CACHE={}
+def _record_sunset(home_key=None):
+    # Rewriting+fsyncing every sidecar on every save_home was the
+    # dominant save cost once sunset is set. A recorded quorum is
+    # cached for 300s, but only while its check markers (home
+    # marker + a keyed outside marker) still exist as regular
+    # files; deletion or TTL expiry forces a full re-record, so
+    # repair and the prune quorum gate are unchanged.
+    import stat as _stat
+    key=(os.path.realpath(HOME_FILE),
+         home_key if isinstance(home_key,str) else repr(home_key),
+         os.environ.get("DEVON_SUNSET_ANCHOR_DIR",""),
+         os.environ.get("XDG_STATE_HOME",""),
+         os.environ.get("XDG_CACHE_HOME",""),
+         os.path.expanduser("~"), os.getuid())
+    now=time.monotonic(); hit=_SUNSET_RECORD_CACHE.get(key)
+    if hit and now-hit[0]<300 and hit[2]:
+        try:
+            for _p in hit[2]:
+                _st=os.lstat(_p)
+                if not _stat.S_ISREG(_st.st_mode): raise OSError
+                if _p.startswith(("/tmp/","/private/tmp/")):
+                    if _st.st_uid!=os.getuid(): raise OSError
+                    with open(_p,encoding="ascii") as _f:
+                        if _f.read(8)!="1\n": raise OSError
+            return hit[1]
+        except OSError: pass
+    count,check,written=_record_sunset_uncached(home_key)
+    if written>=2 and check:
+        if len(_SUNSET_RECORD_CACHE)>=64: _SUNSET_RECORD_CACHE.clear()
+        _SUNSET_RECORD_CACHE[key]=(now,count,check)  # count may be 0: prune gate, markers still written
+    else:
+        _SUNSET_RECORD_CACHE.pop(key,None)
+    return count
 _HOME_PARSE_CACHE = [None, None]  # [stat key, pristine parsed dict]
 def load_home():
     # .bak lives beside the real target (save_home writes through
@@ -5162,7 +5217,8 @@ def load_home():
     except OSError:
         _key = None
     if _key is not None and _HOME_PARSE_CACHE[0] == _key:
-        d = _plain_copy(_HOME_PARSE_CACHE[1])
+        _c=_HOME_PARSE_CACHE[1]
+        d = json.loads(_c) if isinstance(_c,str) else _plain_copy(_c)
         if _sunset_sidecar(d.get("home_key")):
             d["legacy_sig_sunset"] = 1
         return d
@@ -5197,11 +5253,30 @@ def _ensure_sunset_key(d):
                 d["home_key"] = k; return False
         except Exception: pass
     d["home_key"] = secrets.token_hex(32); return True
+def _load_home_shallow():
+    # save_home only reads disk home_key/sunset/tombstones and
+    # pops one top-level key; a shallow copy of the pristine
+    # parse-cache dict avoids a full plain-copy per save while
+    # keeping the cache itself unmutated.
+    try:
+        _st=os.stat(HOME_FILE)
+        _key=(os.path.realpath(HOME_FILE),_st.st_ino,_st.st_mtime_ns,
+              _st.st_ctime_ns,_st.st_size)
+    except OSError:
+        _key=None
+    if _key is not None and _HOME_PARSE_CACHE[0]==_key:
+        _c=_HOME_PARSE_CACHE[1]
+        d=dict(json.loads(_c) if isinstance(_c,str) else _c)
+        if _sunset_sidecar(d.get("home_key")):
+            d["legacy_sig_sunset"]=1
+        return d
+    return load_home()
+_HOME_LAST_WRITE=[None,None,None]  # target, payload, stat key
 def save_home(d):
     # Stale whole-home snapshot from a peer process must not erase the
     # identity key or legacy-sig tombstones minted since it loaded.
     try:
-        disk = load_home()
+        disk = _load_home_shallow()
         if disk.get("home_key") and not (isinstance(d.get("home_key"), str)
                 and re.fullmatch(r"[0-9a-f]{64}", d["home_key"])):
             d["home_key"] = disk["home_key"]
@@ -5274,6 +5349,14 @@ def save_home(d):
     # target left stale). Exclusive random tmp: a pre-planted tmp
     # symlink must not redirect the write.
     target = os.path.realpath(HOME_FILE)
+    payload = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+    if _HOME_LAST_WRITE[0]==target and _HOME_LAST_WRITE[1]==payload:
+        try:
+            _st=os.stat(target)
+            if (_st.st_ino,_st.st_mtime_ns,_st.st_ctime_ns,
+                    _st.st_size)==_HOME_LAST_WRITE[2]:
+                return  # identical durable write already on disk
+        except OSError: pass
     if os.path.isdir(target):
         raise IsADirectoryError("home target is a directory: " + target)
     parent_dir = os.path.dirname(target)
@@ -5285,7 +5368,7 @@ def save_home(d):
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL
                      | getattr(os, "O_NOFOLLOW", 0), 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
+            f.write(payload)
             f.flush(); os.fsync(f.fileno())
         try:
             if os.path.exists(target):
@@ -5300,6 +5383,19 @@ def save_home(d):
         dfd = os.open(os.path.dirname(target) or ".", os.O_RDONLY)
         os.fsync(dfd); os.close(dfd)
     except OSError: pass
+    try:
+        _st=os.stat(target)
+        _HOME_LAST_WRITE[0]=target; _HOME_LAST_WRITE[1]=payload
+        _HOME_LAST_WRITE[2]=(_st.st_ino,_st.st_mtime_ns,
+                             _st.st_ctime_ns,_st.st_size)
+        # Payload-backed parse cache: next load parses the exact
+        # durable payload (fresh dict, no plain-copy); stat key
+        # still invalidates on any peer write.
+        _HOME_PARSE_CACHE[0]=(target,_st.st_ino,_st.st_mtime_ns,
+                              _st.st_ctime_ns,_st.st_size)
+        _HOME_PARSE_CACHE[1]=payload
+    except OSError:
+        _HOME_LAST_WRITE[0]=None
 _HOME_KEY_CACHE = None
 _LEGACY_SIG_GRACE = 600  # seconds from first legacy migration
 _LEGACY_SIG_CUTOFF = 1798588800  # 2026-12-30 UTC deploy sunset, dormant or not
