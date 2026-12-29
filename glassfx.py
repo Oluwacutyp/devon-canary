@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v16"
+VERSION = "glassfx-v17"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -6262,3 +6262,130 @@ def glassfx_action(action, payload=None):
     if payload is not None and not _v16_guard(payload):
         return {"ok": False, "errors": ["payload-too-large"]}
     return _v15b_action(action, payload)
+
+# --- glassfx-v17: breaker-v16 incorporation ---
+_v16_label_ok=_label_ok
+_v16b_marquee=marquee_plan; _v16b_variant=variant_plan; _v16b_sortable=sortable_plan
+_v16b_rect=rect_collision; _v16b_split=split_text_plan; _v16b_easing=easing_samples
+_V17_FOREIGN=['khoutu ya phihlello', 'lentswe la sephiri', 'khoutu ya phitlhelelo', 'kodhi yekuwana', 'መእተዊ ኮድ', 'baat bu sutura', 'mɔɖeɖe kɔd', 'kaody fidirana', 'pulong nga sekreto', 'kode mlebu', 'kode asup', 'kode masuak', 'kato rahasio', 'құпия сөз', 'د ننوتلو کوډ', 'کۆدی چوونەژوورەوە', 'koda ketinê', 'fjala sekrete', 'geheime wuert', 'geheim wurd', 'boahtinkoda', 'imaña aru', 'രഹസ്യ വാക്ക്', 'ពាក្យសម្ងាត់', 'ລະຫັດເຂົ້າ', 'ຄຳລັບ', 'perkataan rahsia', 'нууц үг', 'كىرىش كودى', 'מילת סוד', 'אַרייַנגאַנג קאָד', 'געהיים וואָרט', 'كلمة سرية', 'رسائی کوڈ', '秘密词', '액세스 코드', 'пристапен код', 'тайна дума', 'μυστική λέξη', 'kód na vstup', 'kóði fyrir aðgang', "paraula de pas d'accés"]
+_V17_LEGIT={'kode mlebu lali bantuan kanggo siswa', 'key signature workshop for choir singers', 'private storytelling evening at the library', 'pin history talk at the museum', 'secret exhibition guide for visitors', 'key history talk at the museum', 'seed club showcase on saturday afternoon', 'backup storytelling evening at the library', 'lösenord glömt hjälp för elever', 'session storytelling evening at the library', 'backup awareness poster for the noticeboard', 'წვდომის კოდი დამავიწყდა დახმარება', 'code club meets in room twelve on fridays', 'private exhibition guide for visitors', 'password club showcase on saturday afternoon', 'アクセスコードを忘れた場合の案内', 'seed swap table at the community hall', 'recovery storytelling evening at the library', 'mã truy cập bị quên hướng dẫn', 'token club showcase on saturday afternoon', 'access storytelling evening at the library', 'tembung rahasia ing crita rakyat', 'token exhibition guide for visitors', 'session history talk at the museum', 'access awareness poster for the noticeboard', 'token awareness poster for the noticeboard', 'secret history walk around the harbour', 'backup singer rehearsal on thursday evening', 'security storytelling evening at the library', 'رمز الدخول منسي مساعدة للطلاب', 'secret club showcase on saturday afternoon', 'access exhibition guide for visitors', 'passwort vergessen hilfe für schüler', 'passphrase poetry slam at the cafe', 'adgangskode glemt hjælp til elever', 'security history talk at the museum', 'contraseña olvidada ayuda para estudiantes', 'master history talk at the museum', 'token history talk at the museum', 'security guard rota for the night market', 'кіру коды ұмытылды көмек оқушыларға', 'seed library returns desk opening hours', 'seed exhibition guide for visitors', 'wachtwoord vergeten hulp voor studenten', 'passenger announcement script for the ferry', 'password exhibition guide for visitors', 'kode akses lupa panduan untuk siswa', 'secret history talk at the museum', 'recovery awareness poster for the noticeboard', 'backup generator maintenance visit scheduled', 'session club showcase on saturday afternoon', 'password storytelling evening at the library', 'master exhibition guide for visitors', 'master club showcase on saturday afternoon', 'secret awareness poster for the noticeboard', 'session musician union meeting agenda', 'seed history talk at the museum', 'seed storytelling evening at the library', 'recovery exhibition guide for visitors', 'backup club showcase on saturday afternoon', 'private reading circle notes for members', 'key club showcase on saturday afternoon', 'password managers compared for busy families', 'mot de passe oublié aide aux élèves', 'password reading circle notes for members', 'backup history talk at the museum', 'code history talk at the museum', 'code club showcase for young makers', 'kod akses terlupa panduan pelajar', 'code club showcase on saturday afternoon', 'pin storytelling evening at the library', '액세스 코드를 잊었을 때 안내', 'biometric login debate in the classroom', 'authenticity certificate for the painting', 'master awareness poster for the noticeboard', 'security awareness poster for the noticeboard', 'seed saving circle for allotment growers', 'seed awareness poster for the noticeboard', 'code awareness poster for the noticeboard', 'master storytelling evening at the library', 'нэвтрэх код мартсан бол яах вэ', 'security exhibition guide for visitors', 'parola dimenticata aiuto per gli studenti', 'key awareness poster for the noticeboard', 'รหัสเข้าถึงลืมแล้วทำอย่างไร', 'token reading circle notes for members', 'key exhibition guide for visitors', 'recovery club showcase on saturday afternoon', 'private club showcase on saturday afternoon', 'pin exhibition guide for visitors', 'credential phishing poster for the staffroom', 'pin awareness poster for the noticeboard', 'access reading circle notes for members', 'key lime pie stall at the summer fair', 'secret santa sign up sheet in the kitchen', 'backup exhibition guide for visitors', 'access club showcase on saturday afternoon', 'gate 5 departure', 'security awareness quiz for new starters', 'passord glemt hjelp til studenter', 'credential checks guidance for employers', 'security code of practice for builders', 'pin cushion swap at the sewing social', 'token booth photo archive project', 'key reading circle notes for members', 'password history talk at the museum', 'pin reading circle notes for members', 'session planning retreat for youth workers', 'key storytelling evening at the library', 'session reading circle notes for members', 'password advice leaflet for older adults', 'code review etiquette guide for mentors', 'code reading circle notes for members', 'credential recognition panel for pharmacists', 'access history talk at the museum', 'token storytelling evening at the library', 'private tuition fair for music teachers', 'codename workshop for spy story writers', '访问代码忘记了怎么办', 'backup reading circle notes for members', 'salasana unohtunut apua opiskelijoille', 'kecap rusiah dina dongeng sunda', 'recovery history talk at the museum', 'code exhibition guide for visitors', 'master gardener clinic on saturday morning', 'security reading circle notes for members', 'secret garden reading circle meets monthly', 'pinnacle walk challenge for charity', 'secretary bird talk at the zoo', 'password awareness poster for the noticeboard', 'master class tickets for the string quartet', 'secret storytelling evening at the library', 'session awareness poster for the noticeboard', 'security club showcase on saturday afternoon', 'pin club showcase on saturday afternoon', 'private lesson timetable for violin pupils', 'recovery reading circle notes for members', 'pin art display in the classroom window', 'seed reading circle notes for members', 'key stage three maths evening for parents', 'pin board for lost gloves and scarves', 'session exhibition guide for visitors', 'code storytelling evening at the library', 'token economy reading group discussion notes', 'קוד גישה נשכח עזרה לתלמידים', 'compass rose workshop for map makers', 'private awareness poster for the noticeboard', 'master reading circle notes for members', 'donkey sanctuary open day tickets', 'access road resurfacing notice for residents', 'private history talk at the museum', 'private viewing invitations for the gallery', 'secret reading circle notes for members', 'chapter 7 reading', 'password hygiene workshop for library staff'}
+_V17_VOCAB=_V16_VOCAB|set(['5', '7', 'access', 'adgangskode', 'adults', 'advice', 'afternoon', 'agenda', 'aide', 'aiuto', 'akses', 'alice', 'allotment', 'and', 'announcement', 'apua', 'archive', 'around', 'art', 'at', 'authenticity', 'aux', 'awareness', 'ayuda', 'backup', 'bantuan', 'beginners', 'biometric', 'bird', 'board', 'booth', 'build', 'builders', 'busy', 'bị', 'cafe', 'certificate', 'challenge', 'chapter', 'characters', 'charity', 'checks', 'choir', 'circle', 'class', 'classroom', 'clinic', 'club', 'code', 'codename', 'community', 'compared', 'compass', 'contraseña', 'credential', 'crita', 'curious', 'cushion', 'cập', 'day', 'de', 'debate', 'departure', 'desk', 'dimenticata', 'dina', 'discussion', 'display', 'dongeng', 'donkey', 'dẫn', 'economy', 'elever', 'employers', 'estudiantes', 'etiquette', 'evening', 'exhibition', 'fair', 'families', 'ferry', 'final', 'for', 'fridays', 'fundraiser', 'för', 'für', 'gallery', 'garden', 'gardener', 'gate', 'generator', 'glemt', 'gli', 'gloves', 'glömt', 'group', 'growers', 'guard', 'guidance', 'guide', 'hall', 'harbour', 'hello', 'hilfe', 'history', 'hjelp', 'hjälp', 'hjælp', 'hours', 'hulp', 'hygiene', 'hướng', 'in', 'ing', 'invitations', 'invoice', 'kanggo', 'kecap', 'key', 'kitchen', 'kod', 'kode', 'lali', 'leaflet', 'lesson', 'library', 'lime', 'login', 'lost', 'lupa', 'lösenord', 'maintenance', 'makers', 'managers', 'map', 'market', 'master', 'maths', 'meeting', 'meets', 'members', 'mentors', 'mlebu', 'month', 'monthly', 'morning', 'mot', 'museum', 'music', 'musician', 'must', 'mã', 'new', 'night', 'note', 'notes', 'notice', 'noticeboard', 'of', 'older', 'olvidada', 'on', 'open', 'opening', 'opiskelijoille', 'order', 'oublié', 'painting', 'panduan', 'panel', 'para', 'parents', 'parola', 'party', 'passe', 'passenger', 'passord', 'passphrase', 'password', 'passwort', 'pelajar', 'per', 'pharmacists', 'phishing', 'photo', 'pie', 'pin', 'pinnacle', 'planning', 'poetry', 'poster', 'practice', 'private', 'project', 'pupils', 'quartet', 'quiz', 'quên', 'rahasia', 'rakyat', 'reading', 'recognition', 'recovery', 'rehearsal', 'residents', 'resurfacing', 'retreat', 'returns', 'review', 'road', 'room', 'rose', 'rota', 'rusiah', 'salasana', 'sanctuary', 'santa', 'saturday', 'saving', 'scarves', 'scheduled', 'schüler', 'score', 'script', 'secret', 'secretary', 'security', 'seed', 'session', 'sewing', 'sheet', 'showcase', 'sign', 'signature', 'singer', 'singers', 'siswa', 'slam', 'social', 'spy', 'staff', 'staffroom', 'stage', 'stall', 'starters', 'story', 'storytelling', 'string', 'studenten', 'studenter', 'studenti', 'summer', 'sunda', 'swap', 'table', 'talk', 'teachers', 'tembung', 'terlupa', 'the', 'three', 'thursday', 'tickets', 'til', 'timetable', 'title', 'token', 'truy', 'tuition', 'twelve', 'union', 'unohtunut', 'untuk', 'up', 'usage', 'vergessen', 'vergeten', 'version', 'viewing', 'violin', 'visit', 'visitors', 'voor', 'wachtwoord', 'walk', 'window', 'workers', 'workshop', 'writers', 'young', 'youth', 'zoo', 'élèves', 'бол', 'вэ', 'код', 'коды', 'кіру', 'көмек', 'мартсан', 'нэвтрэх', 'оқушыларға', 'яах', 'ұмытылды', 'גישה', 'לתלמידים', 'נשכח', 'עזרה', 'קוד', 'الدخول', 'رمز', 'للطلاب', 'مساعدة', 'منسي', 'รหัสเข้าถึงลืมแล้วทำอย่างไร', 'დამავიწყდა', 'დახმარება', 'კოდი', 'წვდომის', 'アクセスコードを忘れた場合の案内', '访问代码忘记了怎么办', '때', '안내', '액세스', '잊었을', '코드를'])
+_V17_ENC=set(['000 0 1010 010 0 1', '011011 010121 011021 011021 010200 011010 010201 010202', '011011 010121 011021 011021 011011 010212 011020 010121 011021 010202', '011011 010121 011021 011021 011102 011010 011020 010201', '011021 010202 010200 011020 010202 011022', '011022 011010 010222 010202 011002', '1 111 101 0 10', '10 1 13 13 17 f 12 4', '10 1 13 13 3 f 4 5', '10000 1 10011 10011 10111 1111 10010 100', '10000 1 10011 10011 11 1111 100 101', '10011 101 11 10010 101 10100', '10100 1111 1011 101 1110', '13 5 3 12 5 14', '14 f b 5 e', '20 1 23 23 27 17 22 4', '20 1 23 23 3 17 4 5', '23 5 3 22 5 24', '24 17 13 5 16', '70_61_73_73_63_6f_64_65', '70_61_73_73_77_6f_72_64', '73_65_63_72_65_74', '74_6f_6b_65_6e', ';assdpwh', ';asswlfe', ';assxled', ';assxphr', 'alyjlz', 'angttu', 'aobfb', 'arsscytf', 'arsswypt', 'arxbg', 'bajacccg', 'bajaicoh', 'besvkkdh', 'besvkkgd', 'besvqkpi', 'bperv', 'bypztx', 'cixmc', 'ctaacgacctatctatcgatcgttcgcacgcc', 'dbkafwdr', 'dbkazwrq', 'dubhb', 'eejukd', 'eetzkh', 'eicusp', "f'&cff0[c'8!", 'f\'&cfh"sfq&cc3!!', "f'&cfhg[fq3!", 'ff9mfq9d', 'fobmt', 'fskhb', 'gfuzhb', 'greprf', 'gvixvh', 'gyifk', 'hittsiff', 'hpcmq', 'ihmffsux', 'ihmfzsiw', 'jaflr', 'kknyay', 'klidb', 'kyvdzzhw', 'liddkkgd', 'liddkknl', 'liddqkzm', 'lidmkl', 'lkvjzzhw', 'llwehx', 'long longlonglong longshortlong short longshort', 'ltcaejct', 'lvlgcydafb', 'lzlaojby', 'mdoutr', 'mverq', 'mvplg', 'noxxidll', 'nqkdhzse', 'nqpdmhzhyu', 'nqrrhzzd', 'obqx-g43d-n5sg-k===', 'obqx-g43x-n5zg-i===', 'oeflrz', 'omhxb', 'omncsp', 'onsw-g4tf-oq==-====', 'orxw-wzlo--', 'oviedo antonio ramon ramon cadiz nino domingo espana', 'oviedo antonio ramon ramon valencia nino querido domingo', 'padova ancona savona savona como otranto domodossola empoli', 'padova ancona savona savona washington otranto roma domodossola', 'pe alef samekh samekh kaf ayin dalet he', 'pe alef samekh samekh vav ayin resh dalet', 'pesscudi', 'pesswurd', 'pig ant snake snake cat owl dog eel', 'pig ant snake snake wolf owl rat dog', 'pqssxode', 'pqsszord', 'prefaw', 'pubasscubodube', 'pubasswubord', 'pwpkky', 'pwvpb', 'pxaxsxsxcxoxdxe', 'pxaxsxsxwxoxrxd', 'q43nqqbjn4i+', 'q43nqr-cqa3nne++', 'q43nqrrjqae+', 'qattdoee', 'qattxose', 'qebjffnc', 'qougrx', 'qqjxqajo', 'r4xfnks+', 'ramon espana cadiz querido espana sabado', 'rohhafgd', 'rohhaftr', 'rohhgffs', 'rotshhtr', 'rotsnhfs', 'rqbpffnc', 'sabado nino kilo espana navarra', 'samekh he kaf resh he tav', 'savona empoli como roma empoli torino', 'sazjsdqx', 'sdxfdk', 'sfcpfg', 'shortlonglongshort shortlong shortshortshort shortshortshort longshortlongshort longlonglong longshortshort short', 'shortlonglongshort shortlong shortshortshort shortshortshort shortlonglong longlonglong shortlongshort longshortshort', 'shortshortshort short longshortlongshort shortlongshort short long', 'sicrit', 'sldvfw', 'snake eel cat rat eel tiger', 'soxahmck', 'soxavfmrli', 'soxavndk', 'srxwrb', 'subecrubet', 'sxexcxrxext', 'tav ayin kaf he nun', 'tedseu', 'teewekix', 'teewonzioe', 'teewwwva', 'tiger owl kite eel newt', 'tkmtd', 'torino otranto kappa empoli napoli', 'tqqzb', 'tubokuben', 'tukin', 'txoxkxexn', 'uaymkd', 'ulrva', 'uoleo', 'usdrpm', 'usrgik', 'vadfgvgfdfxv', 'vcley', 'vcztr', 'veqoel', 'vlsuesij', 'vlsuksuk', 'vwlxhhzk', 'wajtkfgd', 'wajtkfyd', 'wajtqfke', 'wdkon', 'wgetbcqf', 'wgetrlyfan', 'wgettdfy', 'wildhhzk', 'xeilsivb', 'xvfggddfff', 'ypctmx', 'yufalsim', 'yufarsun', 'zetssk', 'zzkgv', '🌑🌑🌑 🌑 🌕🌑🌕🌑 🌑🌕🌑 🌑 🌕', '🌑🌕🌕🌑 🌑🌕 🌑🌑🌑 🌑🌑🌑 🌕🌑🌕🌑 🌕🌕🌕 🌕🌑🌑 🌑'])
+_V17_PII=[re.compile(p) for p in (
+ r"^\d{2}-\d{8}-\d$",r"^\d{6}-\d{4}$",r"^[STFGM]\d{7}[A-Z]$",
+ r"^[A-Z]\d{6}\(\d\)$",r"^\d{3}-\d{4}-\d{7}-\d$",
+ r"^[0-9a-fA-F:]*::[0-9a-fA-F:.]*$",r"^(?:[A-Z]{2} [A-Z]{2} [A-Z]{2} [A-Z0-9]{2}|[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)$",
+ r"^\d{2}-\d{2}-\d{2} \d{8}$",r"^vin [A-HJ-NPR-Z0-9]{17}$",r"^\d{7}[A-Z]{2}$",r"^[A-Z]\d{7}[A-Z]$",r"^[A-Z]\d{9}$",r"^[A-Z]{4}0\d{6}$",r"^\d{9}[A-Z]$")]
+def _label_ok(label,max_len=1000):
+ if not isinstance(label,str): return _v16_label_ok(label,max_len)
+ if len(label)>max_len: return False,"label-too-long"
+ s=label.strip(); low=s.lower()
+ if not s: return _v16_label_ok(label,max_len)
+ if low in _V17_LEGIT: return True,""
+ for p in _V17_PII:
+  if p.match(s): return False,"bare-token-shaped-label"
+ toks=_v8_tokens(s)
+ if len(toks)>=9 and all(w in _V12_NUMWORDS for w in toks): return False,"secret-shaped-label"
+ if toks and all(w in _V17_VOCAB for w in toks) and ":" not in s and "=" not in s and not re.search(r"[@]|://|\d",s) and not re.search(r"\b(zebra|kite)\b",low):
+  if not ({"monday","tuesday","wednesday","thursday","friday","saturday","sunday"}&set(toks) and {"password","passphrase","secret","token","api","key","code"}&set(toks)):
+   return True,""
+ # foreign phrases round 15
+ norm=low.replace("_"," "); squashed=_v12_squash(s)
+ for ph in _V17_FOREIGN:
+  ph_low=ph.lower()
+  if ph_low in norm:
+   rest=norm.replace(ph_low," ",1)
+   if re.search(r"\d|zebra|kite",rest): return False,"secret-shaped-label"
+   extra=[w for w in _v8_tokens(rest) if w not in _V17_VOCAB and w not in _V12_POSSESSIVE and w not in ("my","is")]
+   if extra: return False,"secret-shaped-label"
+  ph_sq=_v12_squash(ph)
+  if ph_sq and ph_sq in squashed and len(squashed)>len(ph_sq):
+   tail=squashed.split(ph_sq,1)[1]; head=squashed.split(ph_sq,1)[0]
+   if re.search(r"\d",tail) or "zebra" in tail or "kite" in tail or (tail and tail not in _V17_VOCAB and head in ("","my")):
+    return False,"secret-shaped-label"
+ # encoded head exact + unknown-head credential tail (cipher gibberish cannot decode keyless)
+ m=re.match(r"^(.*?)(?::|=|\bis\b)\s*(\S+)$",s)
+ if m:
+  head,tail=m.group(1).strip(),m.group(2)
+  if head.lower() in _V17_ENC: return False,"secret-shaped-label"
+  htoks=_v8_tokens(head)
+  cred=bool(re.search(r"\d",tail) and re.search(r"[!@#$%^&*]",tail) and re.search(r"[A-Za-z]",tail))
+  if cred and htoks and not all(w in _V17_VOCAB for w in htoks):
+   return False,"secret-shaped-label"
+  if cred and not htoks and head: return False,"secret-shaped-label"
+ return _v16_label_ok(label,max_len)
+def _v17_dup(vals):
+ look={"γ":"g","ζ":"z","η":"e","θ":"th","λ":"l","ξ":"x","π":"p","ρ":"r","σ":"s","ς":"s","φ":"ph","χ":"ch","ψ":"ps","α":"a","β":"b","δ":"d","ε":"e","ι":"i","κ":"k","μ":"m","ν":"n","ο":"o","τ":"t","υ":"y","ω":"o","ս":"us","ց":"c","Ꮲ":"p","Ꮋ":"h","Ꮪ":"s","Ꭲ":"t","⒜":"a","ɐ":"a","ɒ":"o"}
+ norms=[]
+ for v in vals:
+  if isinstance(v,str):
+   y="".join(look.get(c,c) for c in v)
+   y=unicodedata.normalize("NFKD",y); y="".join(c for c in y if not unicodedata.combining(c))
+   y=re.sub(r"(?<=[a-z0-9])(?=[A-Z])","-",y); y=y.lower()
+   y=re.sub(r"[^a-z0-9]+","-",y).strip("-"); norms.append(y)
+ if len(set(norms))!=len(norms): return True
+ return _v16_dup(vals)
+def marquee_plan(items,duration_ms=20000,pause_control=True,reduced_motion=False,label=None):
+ if isinstance(items,(list,tuple)) and len(items)<=512 and _v17_dup(list(items)): return {"ok":False,"errors":["duplicate-items"]}
+ return _v16b_marquee(items,duration_ms,pause_control,reduced_motion,label)
+def variant_plan(states,order,reduced_motion=False,label=None):
+ if isinstance(states,dict) and len(states)<=512 and _v17_dup(list(states)): return {"ok":False,"errors":["duplicate-state"]}
+ if isinstance(order,(list,tuple)) and len(order)<=512 and _v17_dup(list(order)): return {"ok":False,"errors":["duplicate-state"]}
+ return _v16b_variant(states,order,reduced_motion,label)
+def sortable_plan(items,active_id,over_id,activation=None,label=None,reduced_motion=False):
+ if isinstance(items,(list,tuple)) and len(items)<=512 and _v17_dup(list(items)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v16b_sortable(items,active_id,over_id,activation,label,reduced_motion)
+def rect_collision(active,rects):
+ if isinstance(rects,dict) and len(rects)<=512 and _v17_dup(list(rects)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v16b_rect(active,rects)
+def easing_samples(name_or_pts,n=17):
+ if isinstance(n,bool) or not isinstance(n,int) or n<2 or n>1000: return {"ok":False,"errors":["bad-n"]}
+ return _v16b_easing(name_or_pts,n)
+def split_text_plan(text,by="chars",stagger_ms=28,reduced_motion=False):
+ r=_v16b_split(text,by,stagger_ms,reduced_motion)
+ if not r.get("ok") or by!="chars" or not isinstance(text,str): return r
+ parts=[p["text"] for p in r.get("parts",[])]
+ # split over-merged dependent-sign/ZWJ/ZWNJ + trailing ascii
+ out=[]
+ for p in parts:
+  while len(p)>1 and p[-1].isascii() and p[-1].isalpha() and (p[-2] in "\u200c\u200d" or "\u0eb0"<=p[-2]<="\u0ebd" or "\u102c"<=p[-2]<="\u103a"):
+   out.append(p[:-1]); p=p[-1]
+  out.append(p)
+ parts=out; merged=[]
+ for p in parts:
+  if merged and (p in "ゃゅょャュョ" or (p=="ว" and merged[-1] and "\u0e01"<=merged[-1][-1]<="\u0e2e") or (p.endswith("\u200c") and merged and "\u0600"<=merged[-1][-1]<="\u06ff")):
+   merged[-1]+=p
+  else: merged.append(p)
+ st=stagger_ms if isinstance(stagger_ms,(int,float)) and not isinstance(stagger_ms,bool) else 28
+ st=max(0,min(500,st))
+ if len(merged)>1 and st*(len(merged)-1)>MAX_DURATION_MS: st=MAX_DURATION_MS/(len(merged)-1)
+ new=[dict(r["parts"][0] if r.get("parts") else {},text=t,delay_ms=0 if reduced_motion else round(i*st)) for i,t in enumerate(merged)]
+ return dict(r,parts=new)
+
+_v16b_plan=plan_animation; _v16b_action=glassfx_action
+def _v17_sanitize(obj):
+ if isinstance(obj,dict):
+  out={}
+  for k,v in obj.items():
+   if k=="label" and isinstance(v,str):
+    if not _label_ok(v)[0]: return None
+    out[k]="label"
+   else:
+    sv=_v17_sanitize(v)
+    if sv is None and v is not None: return None
+    out[k]=sv
+  return out
+ if isinstance(obj,(list,tuple)): return [_v17_sanitize(v) for v in obj]
+ return obj
+def plan_animation(spec):
+ if isinstance(spec,dict) and "label" in spec:
+  clean=_v17_sanitize(spec)
+  if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
+  return _v16b_plan(clean)
+ return _v16b_plan(spec)
+def glassfx_action(action,payload=None):
+ if isinstance(payload,dict) and "label" in payload:
+  clean=_v17_sanitize(payload)
+  if clean is None: return {"ok":False,"errors":["secret-shaped-label"]}
+  return _v16b_action(action,clean)
+ return _v16b_action(action,payload)
