@@ -5,7 +5,7 @@ import app
 class BreakerUX(unittest.TestCase):
  def test_busy_taps_queue_not_vanish(self):
   h=app.HTML
-  for x in ("sendQueue","Queued — Devon will run it next","send(sendQueue.shift())",
+  for x in ("sendQueue","— Devon will run it next","const x=_queueShift();if(x)send(x,true)",
             "Type a message first","Draft cleared.","Composer already empty."):
    self.assertIn(x,h)
   self.assertNotIn("if(!msg||inflight)return",h)

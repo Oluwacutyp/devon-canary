@@ -46,7 +46,13 @@ REPORT = ("# The Killers — Touring Status\n\n"
           "hiatus since 2016 and joins select shows only [S1]; no new "
           "arena run is confirmed [S2][S3].\n\n"
           "## Findings\n- Stoermer remains selective [S1].\n"
-          "- Festival slots are the visible activity [S2].\n\n"
+          "- Festival slots are the visible activity [S2].\n"
+          "- Shorter bursts and residencies shape veteran touring [S3].\n"
+          "- Selective appearances, not a full arena run, are the "
+          "pattern the cited sources support [S1][S2].\n"
+          "- The absence of a new announcement in the checked "
+          "sources is a gap to name, not proof that nothing is "
+          "planned [S2][S3].\n\n"
           "## Evidence\nReference and news sources align [S1][S2], "
           "in a market favouring shorter bursts [S3].\n\n"
           "## Disagreements\nNone material; absence of announcement "
@@ -59,7 +65,14 @@ REPORT = ("# The Killers — Touring Status\n\n"
           "https://en.wikipedia.org/wiki/Mark_Stoermer\n"
           "- [S2] Killers tour news — https://example.com/killers\n"
           "- [S3] Live music briefing — https://example.org/live\n"
-          + "Judgement sentence weighing the evidence carefully. " * 25)
+          )
+REPORT = REPORT.replace(
+    "## Implications\nWatch official channels [S2].\n",
+    "## Implications\nWatch official channels [S2]. "
+    + "Weighing the cited evidence carefully, the selective "
+      "pattern matters more than any single announcement gap, "
+      "because the sources agree on selectivity while differing "
+      "only on what silence means [S1][S2][S3]. " * 6 + "\n")
 
 class ArtifactBody(unittest.TestCase):
     def _me(self):

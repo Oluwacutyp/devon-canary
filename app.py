@@ -6096,7 +6096,16 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
                         and len(v) > 1200)
         _total_ev = sum(len(str(x or ""))
                         for x in (evidence or {}).values())
-        if not _full_report and not _legit_draft(name, v) and (
+        # Short labelled evidence lines (Topic:/Wikipedia (live):/…)
+        # are a tool's output summary, not a raw excerpt: show them.
+        # Long/single-paragraph raw prose stays held below.
+        _ev_lines = [x.strip() for x in v.splitlines() if x.strip()]
+        _short_labelled = (len(v) < 350 and len(_ev_lines) >= 2
+                           and all(len(x) < 180 and ":" in x
+                                   for x in _ev_lines)
+                           and not re.search(r"\[S\d+\]", v))
+        if not _short_labelled and not _full_report \
+                and not _legit_draft(name, v) and (
                 (door == "research" and len(v) > 120)
                 or (_raw_name and len(v) > 60)
                 or len(v) >= 350
@@ -9430,6 +9439,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 "segment object subject topic theme matter concern detail "
                 "example instance situation circumstance condition status position "
                 "role purpose aim objective target consequence significance "
+                "reference references join joins joining joined status "
+                "selective selectivity weigh weighing weighed differ differing "
                 "importance advantage disadvantage drawback limitation constraint "
                 "barrier obstacle difficulty solution answer response reaction "
                 "tactic scheme initiative effort attempt experiment survey "
@@ -9476,6 +9487,12 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 for _ph in re.finditer(
                         r"\b([A-Z][a-z]+(?: [A-Z][a-z]+)+)\b", msent):
                     if not all(_w.lower() in _PLAIN or _w.lower() in _allow
+                               or _w.lower() in ("whether", "when",
+                                                 "while", "if", "as",
+                                                 "the", "a", "an")
+                               or re.search(r"\b" + re.escape(_w.lower())
+                                            + r"\b",
+                                            cited_text.lower())
                                for _w in _ph.group(1).split()) \
                             and _ph.group(1).lower() not in cited_text.lower() \
                             and _ph.group(1).lower() not in (
@@ -9635,7 +9652,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
             "workers","students","patients","doctors","nurses",
             "it","this","that","they","he","she","we","there",
             "one","two","three","first","second","third","new",
-            "early","late","local","national","global","major",
+            "early","late","local","national","global","major","join",
+            "joins","joined","joining","reference","references",
             "key","main","top","big","large","small","strong",
             "weak","high","low","higher","lower","extra","added",
             "recent","current","latest","previous","next","last",
@@ -10245,7 +10263,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     "explained", "mechanism", "causes", "history",
                     "future", "market", "markets", "price", "prices",
                     "best", "new", "current", "latest", "study",
-                    "studies", "health", "money", "life", "work") and \
+                    "studies", "health", "money", "life", "work", "status",
+                    "reference", "references", "touring") and \
                 not re.search(r"\b" + re.escape(_tok2.lower())
                               + r"\b", _all_src):
             reasons.append(f"unsupported entity {_tok2} in title")
@@ -10302,7 +10321,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 or (re.match(r"[A-Z][a-z]+$", _tok2)
                     and _tok2.lower() not in (
                         "which", "how", "what", "when", "where",
-                        "who", "why", "did", "does", "do", "is",
+                        "who", "why", "did", "does", "do", "is", "any",
                         "are", "the", "a", "an", "in", "on", "for",
                         "and", "or", "to", "of", "with", "from"))) \
                 and not re.search(r"\b" + re.escape(_tok2.lower())
@@ -10321,7 +10340,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 "this","were","was","are","will","would","could","got",
                 "cycle","previous","compare","compared","against",
                 "between","among","within","across","through",
-                "overall","really","actually","exactly","likely") \
+                "overall","really","actually","exactly","likely","date",
+                "dates","status","reference","references","any") \
                 and not re.search(r"\b" + re.escape(_tok) + r"\b",
                                   _all_src):
             reasons.append("follow-up questions assert uncited facts")
@@ -12503,7 +12523,9 @@ def messy_job(me,msg,is_owner):
                 + ", and by when? Name the amount and deadline "
                   "and I'll show the exact per-day number.")
     _inline=deliverable.strip()
-    if _inline and _inline[:120] not in reply:
+    _reply_head=reply.strip().split("\n")[0][:80]
+    if _inline and _inline[:120] not in reply \
+            and not (_reply_head and _reply_head in _inline):
         _excerpt=_inline[:1400]
         reply+="\n\n"+_excerpt
         if len(_inline)>len(_excerpt):

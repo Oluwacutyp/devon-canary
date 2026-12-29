@@ -247,7 +247,7 @@ class BrainLadder(unittest.TestCase):
         state = {"n": 0}
         def post(gw, payload):
             state["n"] += 1
-            if state["n"] <= 4:  # every rung TPM in same minute
+            if state["n"] <= 6:  # 3 rungs x shrink retry TPM (fix5 shrink) in same minute
                 raise _http429(
                     "Rate limit reached on tokens per minute (TPM). "
                     "Please try again in 30s")

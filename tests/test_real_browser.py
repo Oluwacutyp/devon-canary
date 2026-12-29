@@ -117,8 +117,11 @@ class Guards(unittest.TestCase):
             self.assertEqual(out["engine"], "fetch-fallback")
             self.assertIn("fetch hello", out["page"]["text"])
             self.assertIn("no JavaScript", out["honest_limits"])
-            with self.assertRaises(ValueError):
-                app.browser_action("screenshot", sess)
+            shot = app.browser_action("screenshot", sess)
+            # Honest structure snapshot supersedes raise: never a
+            # fake pixel screenshot without Chrome.
+            self.assertIn("structure snapshot", str(shot))
+            self.assertIn("not a pixel", str(shot))
         finally:
             app._browser_fetch, app._browser_guard = orig_fetch, orig_guard
             if old_engine is None:

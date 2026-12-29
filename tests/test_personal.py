@@ -19,7 +19,7 @@ class Personal(unittest.TestCase):
         other = app.chat("who am i", "judge123")  # guessable: fresh home
         self.assertNotIn("Adaeze", other["reply"])  # contradictory users, no leak
         greet = app.chat("hi", sid)
-        self.assertIn("Hey Adaeze", greet["reply"])
+        self.assertRegex(greet["reply"], r"^(Hey|Good (morning|afternoon|evening)) Adaeze")  # time-aware greeting17 supersedes Hey-only pin
     def test_learned_timezone_not_hardcoded(self):
         sid = app.chat("my timezone is America/Denver")["state"]["session"]
         t = app.chat("what time is it", sid)
