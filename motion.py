@@ -155,7 +155,40 @@ _CIRCLES = ("\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac"
             "\u2295-\u229d\u29b5-\u29c3\U0001f534\U0001f535\U0001f7e0-\U0001f7e4"
             "\u25ce\u25c9\u2b55\U0001f518\u23fa\u274d\u2686-\u2689\u25cc")
 _KW_TOKENS = {"password", "passwd", "pwd", "secret", "token", "access",
-              "api", "key", "keys", "sk", "ghp", "gho", "hf", "npm", "xai"}
+              "api", "key", "keys", "sk", "ghp", "gho", "hf", "npm", "xai",
+              "apikey", "secretkey", "accesstoken"}
+_PROSE = {"out","safe","simple","that","this","there","here","not","now",
+ "how","when","what","why","who","all","one","two","first","just","very",
+ "hidden","kept","shared","known","unknown","true","false","real","fake",
+ "good","bad","best","worst","long","short","strong","weak","new","old",
+ "same","different","important","ready","free","open","closed","alive",
+ "dead","back","away","home","inside","outside","above","below","under",
+ "over","again","always","never","often","sometimes","usually","finally",
+ "actually","really","probably","maybe","almost","nearly","quite","rather",
+ "pretty","well","only","even","still","already","yet","once","twice",
+ "more","most","less","so","too","incorrect","wrong","forgotten","invalid",
+ "correct","valid","magic","empty","sauce","economy","manager","value",
+ "locked","expired","required","keeping","being","doing","going","coming",
+ "looking","getting","making","taking","using","working","the","a","an",
+ "symbolic","small","tiny","large","big","public","private","physical",
+ "digital","virtual","visible","invisible","present","absent","available",
+ "unavailable","active","inactive","secure","unsafe","full","missing",
+ "revoked","used","needed","accepted","rejected","denied","granted",
+ "issued","created","deleted","updated","changed","reset","unlocked",
+ "enabled","disabled","verified","confirmed","approved","blocked","allowed",
+ "stored","saved","shown","on","in","at","for","to","from","with",
+ "without","behind","near","by","of","secret","symbol","gesture","coin",
+ "sign","word","reminder","placeholder","example","sample","demo",
+ "representation","souvenir","gift","keepsake","memento","recipe","menu",
+ "ingredient","ingredients","weapon","garden","society","service","agent",
+ "mission","level","place","room","door","life","love","history","world",
+ "success","happiness","beauty","power","strength","wisdom","knowledge",
+ "gratitude","friendship","patience","consistency","earned","hard","easy",
+ "mine","yours","ours","theirs","rotated","forever","love","trust","hope",
+ "joy","peace","kindness","courage","honesty","loyalty","freedom","justice",
+ "truth","faith","grace","mercy","today","tonight","night","wins","tips",
+ "note","keynote","us","me","you","we","they","it","all"}
+_RI = "[\U0001F1E6-\U0001F1FF]"
 def _is_enclosed(c):
     if not c: return False
     cp = ord(c)
@@ -201,6 +234,8 @@ def _circle_repl(m):
                      and any(c.isalpha() for c in l)
                      and any(c.isdigit() for c in r)
                      and any(c.isalpha() for c in r)))
+    if r in _PROSE and l in _KW_TOKENS:
+        return m.group(0)  # prose compound: secret\u25cfsauce stays intact
     if secretish and left and right:
         return f"{left} - {right}"
     return m.group(0)  # legit caption glyph: score 3\u25cf2 stays 3\u25cf2
@@ -209,16 +244,23 @@ def _fold_circles(t):
     dash-separate only in credential context (password\u25cfx redacts),
     elsewhere the glyph is preserved (score 3\u25cf2, red \u25cf blue)."""
     t = "".join(_ENCLOSED.get(ord(c), c) for c in t)
-    t = "".join(chr(65+ord(c)-0x1F1E6) if 0x1F1E6 <= ord(c) <= 0x1F1FF
-                else c for c in t)  # regional indicators fold to letters
+    # regional-indicator flags are preserved (\U0001F1FA\U0001F1F8 stays a
+    # flag, not US); only credential-context RI use collapses below
     for _ in range(3):
         t = re.sub(r"\(([A-Za-z0-9])\)(?=\([A-Za-z0-9]\)|[A-Za-z0-9])",
                    r"\1", t)
         t = re.sub(r"(?<=[A-Za-z0-9])\(([A-Za-z0-9])\)", r"\1", t)
-    for kw in ("password", "passwd", "secret", "token", "access", "api", "key"):
-        pat = ("[" + _CIRCLES + r"]*").join(kw)
-        t = re.sub(pat, lambda m: kw if re.search("[" + _CIRCLES + "]",
-                                                  m.group(0))
+    for kw in ("password", "passwd", "secret", "token", "access", "api",
+               "key", "apikey", "secretkey", "accesstoken"):
+        sep = "(?:[" + _CIRCLES + "]|" + _RI + ")*"
+        pat = sep.join(kw)
+        t = re.sub(pat + r"(?![A-Za-z0-9])", lambda m, kw=kw: kw if re.search(
+            "[" + _CIRCLES + "]|" + _RI, m.group(0)) else m.group(0),
+            t, flags=re.I)
+        # RI-spelled keyword letters (flag-letter PASS + word) collapse too
+        pat2 = "".join("(?:" + c + "|" + chr(0x1F1E6 + ord(c) - 97) + ")"
+                       for c in kw)
+        t = re.sub(pat2 + r"(?![A-Za-z0-9])", lambda m, kw=kw: kw if re.search(_RI, m.group(0))
                    else m.group(0), t, flags=re.I)
     return re.sub(r"([A-Za-z0-9]+)?(\s*)([" + _CIRCLES + r"]+)(\s*)"
                   r"([A-Za-z0-9]+)?", _circle_repl, t)
@@ -264,41 +306,90 @@ def _clean(text):
           rf"s{_e}cr{_e}t(?:[\s_\-]*k{_e}ys?)?|"
           rf"{_a}p{_i}[\s_\.\-/+:]*k{_e}ys?|"
           rf"{_a}cc{_e}ss[\s_\-]*t{_o}k{_e}n|t{_o}k{_e}ns?)")
-    prose = {"out", "safe", "simple", "that", "this", "there", "here",
-             "not", "now", "how", "when", "what", "why", "who", "all",
-             "one", "two", "first", "just", "very", "hidden", "kept",
-             "shared", "known", "unknown", "true", "false", "real",
-             "fake", "good", "bad", "best", "worst", "long", "short",
-             "strong", "weak", "new", "old", "same", "different",
-             "important", "ready", "free", "open", "closed", "alive",
-             "dead", "back", "away", "home", "inside", "outside",
-             "above", "below", "under", "over", "again", "always",
-             "never", "often", "sometimes", "usually", "finally",
-             "actually", "really", "probably", "maybe", "almost",
-             "nearly", "quite", "rather", "pretty", "well", "only",
-             "even", "still", "already", "yet", "once", "twice", "more",
-             "most", "less", "so", "too", "incorrect", "wrong", "forgotten", "invalid", "correct", "valid", "magic", "empty", "sauce", "economy", "manager", "value", "locked", "expired", "required", "keeping", "being", "doing", "going", "coming", "looking", "getting", "making", "taking", "using", "working", "the", "a", "an"}
     def _kw_repl(m):
-        sep, val = m.group(1), m.group(3)
+        kwd, sep, val = m.group(1).lower(), m.group(2), m.group(4)
         core = val.strip(".,;:!?\"')]").lower()
-        # prose, not a credential: "the secret is out / keeping ..."
-        nxt = m.group(4) or ""
+        nxt = m.group(5) or ""
         tail = (" " + nxt) if nxt else ""
-        if re.fullmatch(r"[a-z]+", core) and core in prose:
-            # "password is the hunter2secret": article + secret-like
-            # next token still redacts; prose next word keeps sentence
+        copula = sep.strip().lower() in ("is", "was")
+        if re.fullmatch(r"[a-z]+", core) and core in _PROSE:
+            # noun-prose only for token/secret; password is symbol assigns
+            noun = {"symbol","gesture","coin","sign","word","reminder",
+                    "placeholder","example","sample","demo","representation",
+                    "souvenir","gift","keepsake","memento","recipe","menu",
+                    "ingredient","ingredients","weapon","garden","society",
+                    "service","agent","mission","level","place","room","door",
+                    "life","love","history","world","success","happiness",
+                    "beauty","power","strength","wisdom","knowledge","sauce",
+                    "economy","manager"}
+            abstract = {"gratitude","friendship","patience",
+                "consistency","love","trust","hope","joy","peace","kindness",
+                "courage","honesty","loyalty","freedom","justice","truth",
+                "faith","grace","mercy","forever"}
+            cred = kwd.startswith(("password","passwd","pwd","api",
+                                   "access")) or "key" in kwd
+            if core in abstract and (cred or sep.strip() in
+                                     (":","=","-","equals","->")):
+                return "[redacted]" + tail
+            if core in noun and cred and not re.fullmatch(
+                    "(?:[" + _CIRCLES + "]|" + _RI + ")+", sep.strip()):
+                # circle compound password\u25cfmanager preserved; assignment redacts
+                return "[redacted]" + tail
             if any(c.isdigit() for c in nxt):
                 return "[redacted]"
             return m.group(0)
+        if re.search("[" + _CIRCLES + "]|" + _RI, val):
+            segs = [x.lower() for x in re.split(
+                "(?:[" + _CIRCLES + "]|" + _RI + ")+", val) if x]
+            if segs and segs[0] in _PROSE and all(
+                    x.isalpha() for x in segs):
+                return m.group(0)  # chained compound secret\u25cfsauce\u25cfnight
         return "[redacted]" + tail
-    t = re.sub(r"(?i)(?<![A-Za-z0-9_])" + kw +
+    _noun_alt = "|".join(sorted(
+        {"sauce","love","economy","manager","symbol","gesture","coin","sign",
+         "word","reminder","placeholder","example","sample","demo","recipe",
+         "menu","weapon","garden","society","service","agent","mission",
+         "level","place","room","door","life","history","world","success",
+         "happiness","beauty","power","strength","wisdom","knowledge",
+         "gratitude","friendship","patience","consistency","trust","hope",
+         "joy","peace","kindness","courage","honesty","loyalty","freedom",
+         "justice","truth","faith","grace","mercy","note","keynote"}))
+    def _compound_copula(m):
+        val = m.group(5); core = val.strip(".,;:!?\"')]").lower()
+        if core in _PROSE and not any(c.isdigit() for c in val):
+            return m.group(0)
+        return m.group(1) + m.group(2) + m.group(3) + m.group(4) + "[redacted]"
+    t = re.sub(r"(?i)(?<![A-Za-z0-9_])(password|passwd|pwd|secret|token|"
+               r"access[\s_-]*token|api[\s_.-]*key|secret[\s_-]*key)"
+               r"((?:[" + _CIRCLES + r"]|" + _RI + r"|\s)+)(" + _noun_alt + r")"
+               r"(\s+(?:is|was)\s+)(\S+)", _compound_copula, t)
+    def _modifier_bypass(m):
+        kwd, val = m.group(1).lower(), m.group(4)
+        core = val.strip(".,;:!?\"')]").lower()
+        cred = kwd.startswith(("password","passwd","pwd","api","access")) \
+            or "key" in kwd
+        abstract = {"symbol","sauce","love","gratitude","friendship",
+                    "patience","consistency","trust","hope","joy","peace",
+                    "kindness","courage","honesty","loyalty","freedom",
+                    "justice","truth","faith","grace","mercy","economy",
+                    "manager","gesture","coin","sign","word","reminder",
+                    "placeholder","example","sample","demo","recipe","menu"}
+        if core in _PROSE and not (cred and core in abstract) and \
+                not any(c.isdigit() for c in val):
+            return m.group(0)
+        return m.group(1) + m.group(2) + m.group(3) + "[redacted]"
+    t = re.sub(r"(?i)(?<![A-Za-z0-9_])(" + kw + r")(\s+(?:is|was)\s+)"
+               r"((?:(?:not|really|just|now|the|a|an|very|so|quite|actually|"
+               r"probably|maybe|almost|nearly|pretty|only|even|still|already)"
+               r"\s+)+)(\S+)", _modifier_bypass, t)
+    t = re.sub(r"(?i)(?<![A-Za-z0-9_])(" + kw + r")" +
                r"((?:\s*(?:is|was|equals|[:=]+|->|-|&[A-Za-z]+;?|[^A-Za-z0-9\s]{1,3}))+)(\s*)(\S+)(?:\s+(\S+))?", _kw_repl, t)
     t = re.sub(r"(?i)(?<![A-Za-z0-9_])keys?\s*(?:[:=]+|->|-)\s*"
                r"(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}", "[redacted]", t)
     t = re.sub(r"(?i)(?<![A-Za-z0-9_])" + kw + r"[\s_0]+"
                r"(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}", "[redacted]", t)
     t = re.sub(r"(?i)(?:sk|ghp|gho|hf|npm|xai|glpat|whsec|shpat|gsk)"
-               r"(?:\s*-\s*|&[A-Za-z]+;?\s*)[A-Za-z0-9_\-]{6,}",
+               r"(?:\s*-\s*|&[A-Za-z]+;?\s*|[\U0001F1E6-\U0001F1FF]+)[A-Za-z0-9_\-]{6,}",
                "[redacted]", t)
     t = re.sub(r"(?i)(?:s[k\u1e31]|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}",
                "[redacted]", t)
@@ -567,7 +658,7 @@ def home_pose(state="idle", t=0.0, reduced=False):
     }
 
 def motion_status():
-    return ("motion-v6: spring/easing/stagger + reduced-motion toggle, "
+    return ("motion-v7: spring/easing/stagger + reduced-motion toggle, "
             "page transitions + micro-interactions, Devon Home pose "
             "animation, video studio timeline/kinetic captions/Tone-style "
             "audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, "
@@ -576,7 +667,8 @@ def motion_status():
             "+ caption-fit verdicts, RTL caption direction, "
             "fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), "
             "enclosed glyphs spaced, circles dash only in credential "
-            "context, secret-is prose kept, canvas shrink verdicts")
+            "context, flags preserved, secret/token prose kept, "
+            "canvas shrink verdicts")
 
 def motion_command(msg):
     """NL entry: 'make a video timeline: A | B | C' (shot list reply)."""
@@ -805,16 +897,22 @@ const studio={t:0,playing:false,raf:0,ctx:null,
    else if(cp>=0x3248&&cp<=0x324f)out+=String((cp-0x3248+1)*10);
    else out+=c;}
   const circ="[\\u25cb-\\u25ef\\u25f4-\\u25f7\\u29be\\u29bf\\u2b24\\u26aa-\\u26ac\\u2295-\\u229d\\u29b5-\\u29c3\\u{1f534}\\u{1f535}\\u{1f7e0}-\\u{1f7e4}\\u25ce\\u25c9\\u2b55\\u{1f518}\\u23fa\\u274d\\u2686-\\u2689\\u25cc]";
-  out=[...out].map(c=>{const cp=c.codePointAt(0);
-   return cp>=0x1f1e6&&cp<=0x1f1ff?String.fromCharCode(65+cp-0x1f1e6):c;}).join("");
+  /* regional-indicator flags preserved; credential RI use collapses */
   for(let i=0;i<3;i++)out=out
    .replace(/\(([A-Za-z0-9])\)(?=\([A-Za-z0-9]\)|[A-Za-z0-9])/g,"$1")
    .replace(/(?<=[A-Za-z0-9])\(([A-Za-z0-9])\)/g,"$1");
-  for(const kw of ["password","passwd","secret","token","access","api","key"])
-   out=out.replace(new RegExp(kw.split("").join(circ+"*"),"giu"),
-    m=>new RegExp(circ,"u").test(m)?kw:m);
+  const ri="[\\u{1f1e6}-\\u{1f1ff}]";
+  for(const kw of ["password","passwd","secret","token","access","api","key",
+   "apikey","secretkey","accesstoken"]){
+   out=out.replace(new RegExp(kw.split("").join("(?:"+circ+"|"+ri+")*")+"(?![A-Za-z0-9])","giu"),
+    m=>new RegExp(circ+"|"+ri,"u").test(m)?kw:m);
+   const spelled=kw.split("").map(c=>"(?:"+c+"|"+
+    String.fromCodePoint(0x1f1e6+c.charCodeAt(0)-97)+")").join("");
+   out=out.replace(new RegExp(spelled+"(?![A-Za-z0-9])","giu"),
+    m=>new RegExp(ri,"u").test(m)?kw:m);}
   const kwTok=new Set(["password","passwd","pwd","secret","token","access",
-   "api","key","keys","sk","ghp","gho","hf","npm","xai"]);
+   "api","key","keys","sk","ghp","gho","hf","npm","xai",
+   "apikey","secretkey","accesstoken"]);
   return out.replace(new RegExp("([A-Za-z0-9]+)?(\\s*)"+circ+"+(\\s*)([A-Za-z0-9]+)?","gu"),
    (m,left,pre,post,right)=>{const l=(left||"").toLowerCase(),
      r=(right||"").toLowerCase();
@@ -823,6 +921,8 @@ const studio={t:0,playing:false,raf:0,ctx:null,
      ["apikey","accesstoken","secretkey"].includes(l+r)||
      (l.length>=4&&r.length>=4&&/\d/.test(l)&&/[a-z]/.test(l)&&
       /\d/.test(r)&&/[a-z]/.test(r));
+    const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
+    if(prose.has(r)&&kwTok.has(l))return m;
     return secretish&&left&&right?left+" - "+right:m;});},
  clean(t){let u=this.foldCircles(this.spaceEnclosed(this.decodeEntities(t)).normalize("NFKC"))
    .replace(/\t/g," ");
@@ -839,15 +939,36 @@ const studio={t:0,playing:false,raf:0,ctx:null,
   u=u.replace(/[\u2010-\u2015\u2212\uff0d\ufe63\u2043\u2e3a\u2e3b\uff70\u2017]/g,"-").replace(/<[^>]*>/g,"")
    .replace(/[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\u20d0-\u20f0\ufffd\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\x00-\x1f\x7f]/gu,"")
    .replace(/([A-Za-z])\u0301(?=[A-Za-z-])/g,"$1")
-   .replace(/(?<![A-Za-z0-9_])(?:p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|p[a\u00e0-\u00e5]sswd|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t(?:[\s_-]*k[e\u00e8-\u00eb]ys?)?|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|[a\u00e0-\u00e5]cc[e\u00e8-\u00eb]ss[\s_-]*t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]n|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)((?:\s*(?:is|was|equals|[:=]+|->|-|&[A-Za-z]+;?|[^A-Za-z0-9\s]{1,3}))+)\s*(\S+)(?:\s+(\S+))?/gi,
-    (m,sep,val,nxt)=>{const core=val.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase();
-     const prose=new Set(("out safe simple that this there here not now how when what why who all one two first just very hidden kept shared known unknown true false real fake good bad best worst long short strong weak new old same different important ready free open closed alive dead back away home inside outside above below under over again always never often sometimes usually finally actually really probably maybe almost nearly quite rather pretty well only even still already yet once twice more most less so too incorrect wrong forgotten invalid correct valid magic empty sauce economy manager value locked expired required keeping being doing going coming looking getting making taking using working the a an").split(" "));
-     if(/^[a-z]+$/.test(core)&&prose.has(core))
-      return nxt&&/\d/.test(nxt)?"[redacted]":m;
+   .replace(/(?<![A-Za-z0-9_])(password|passwd|pwd|secret|token|access[\s_-]*token|api[\s_.-]*key|secret[\s_-]*key)((?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc]|[\u{1f1e6}-\u{1f1ff}]|\s)+)(sauce|love|economy|manager|symbol|gesture|coin|sign|word|reminder|placeholder|example|sample|demo|recipe|menu|weapon|garden|society|service|agent|mission|level|place|room|door|life|history|world|success|happiness|beauty|power|strength|wisdom|knowledge|gratitude|friendship|patience|consistency|trust|hope|joy|peace|kindness|courage|honesty|loyalty|freedom|justice|truth|faith|grace|mercy|note|keynote)(\s+(?:is|was)\s+)(\S+)/giu,
+    (m,a,b,c,d,val)=>{const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
+     const core=val.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase();
+     return prose.has(core)&&!/\d/.test(val)?m:a+b+c+d+"[redacted]";})
+   .replace(/(?<![A-Za-z0-9_])(p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|p[a\u00e0-\u00e5]sswd|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t(?:[\s_-]*k[e\u00e8-\u00eb]ys?)?|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|[a\u00e0-\u00e5]cc[e\u00e8-\u00eb]ss[\s_-]*t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]n|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)(\s+(?:is|was)\s+)((?:(?:not|really|just|now|the|a|an|very|so|quite|actually|probably|maybe|almost|nearly|pretty|only|even|still|already)\s+)+)(\S+)/giu,
+    (m,kwd,cop,mods,val)=>{const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
+     const abstract=new Set(("symbol sauce love gratitude friendship patience consistency trust hope joy peace kindness courage honesty loyalty freedom justice truth faith grace mercy economy manager gesture coin sign word reminder placeholder example sample demo recipe menu").split(" "));
+     const core=val.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase();
+     const cred=/^(password|passwd|pwd|api|access)/.test(kwd.toLowerCase())||kwd.toLowerCase().includes("key");
+     return prose.has(core)&&!(cred&&abstract.has(core))&&!/\d/.test(val)?m:kwd+cop+mods+"[redacted]";})
+   .replace(/(?<![A-Za-z0-9_])(p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|p[a\u00e0-\u00e5]sswd|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t(?:[\s_-]*k[e\u00e8-\u00eb]ys?)?|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|[a\u00e0-\u00e5]cc[e\u00e8-\u00eb]ss[\s_-]*t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]n|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)((?:\s*(?:is|was|equals|[:=]+|->|-|&[A-Za-z]+;?|[^A-Za-z0-9\s]{1,3}))+)\s*(\S+)(?:\s+(\S+))?/giu,
+    (m,kwd,sep,val,nxt)=>{const core=val.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase();
+     const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
+     const noun=new Set(("symbol gesture coin sign word reminder placeholder example sample demo representation souvenir gift keepsake memento recipe menu ingredient ingredients weapon garden society service agent mission level place room door life love history world success happiness beauty power strength wisdom knowledge sauce economy manager").split(" "));
+     const abstract=new Set(("gratitude friendship patience consistency love trust hope joy peace kindness courage honesty loyalty freedom justice truth faith grace mercy forever").split(" "));
+     const cred=/^(password|passwd|pwd|api|access)/.test(kwd.toLowerCase())||kwd.toLowerCase().includes("key");
+     const copula=["is","was"].includes(sep.trim().toLowerCase());
+     if(/^[a-z]+$/.test(core)&&prose.has(core)){
+      if(abstract.has(core)&&(cred||[":","=","-","equals","->"].includes(sep.trim())))
+       return "[redacted]"+(nxt?" "+nxt:"");
+      if(noun.has(core)&&cred&&!/^(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc]|[\u{1f1e6}-\u{1f1ff}])+$/u.test(sep.trim()))
+       return "[redacted]"+(nxt?" "+nxt:"");
+      return nxt&&/\d/.test(nxt)?"[redacted]":m;}
+     if(/[\u25cb-\u25ef\u{1f1e6}-\u{1f1ff}]/u.test(val)){
+      const segs=val.split(/(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc]|[\u{1f1e6}-\u{1f1ff}])+/u).filter(Boolean).map(x=>x.toLowerCase());
+      if(segs.length&&prose.has(segs[0])&&segs.every(x=>/^[a-z]+$/.test(x)))return m;}
      return "[redacted]"+(nxt?" "+nxt:"");})
    .replace(/(?<![A-Za-z0-9_])keys?\s*(?:[:=]+|->|-)\s*(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}/gi,"[redacted]")
-   .replace(/(?<![A-Za-z0-9_])(?:p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)[\s_0]+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}/gi,"[redacted]")
-   .replace(/(?:sk|ghp|gho|hf|npm|xai|glpat|whsec|shpat|gsk)(?:\s*-\s*|&[A-Za-z]+;?\s*)[A-Za-z0-9_\-]{6,}/gi,"[redacted]")
+   .replace(/(?<![A-Za-z0-9_])(p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)[\s_0]+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}/gi,"[redacted]")
+   .replace(/(?:sk|ghp|gho|hf|npm|xai|glpat|whsec|shpat|gsk)(?:\s*-\s*|&[A-Za-z]+;?\s*|[\u{1f1e6}-\u{1f1ff}]+)[A-Za-z0-9_\-]{6,}/giu,"[redacted]")
    .replace(/(?:s[k\u1e31]|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}/gi,"[redacted]")
    .replace(/\bsk-\s+[A-Za-z0-9_\-]{8,}\b/g,"[redacted]")
    .replace(/(?:ASIA[0-9A-Z]{16}|SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}|ya29\.[A-Za-z0-9_\-]{10,})/g,"[redacted]")

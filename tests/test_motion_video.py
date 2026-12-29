@@ -189,7 +189,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdefgh1234",motion._clean(raw),raw)
         self.assertEqual(motion._clean("hello\u25cfworld1"),"hello\u25cfworld1")
         self.assertEqual(motion._clean("SECRETARY launch"),"SECRETARY launch")
-        self.assertIn("motion-v6",motion.motion_status())
+        self.assertIn("motion-v7",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -296,7 +296,7 @@ class Surface(unittest.TestCase):
                        "lastCaption","caption shrunk","decorative circles",
                        "g.clip()","planFont"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v6",motion.motion_status())
+        self.assertIn("motion-v7",motion.motion_status())
 
     def test_promptz5_fallback_and_false_positives(self):
         # legit captions preserved
@@ -317,8 +317,52 @@ class Surface(unittest.TestCase):
         self.assertEqual(motion._clean("&notit; done"),"\u00acit; done")
         for marker in ["ENT_RAW","ENT_LEGACY","spaceEnclosed","parseInt(e[0],36)"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v6",motion.motion_status())
+        self.assertIn("motion-v7",motion.motion_status())
 
+    def test_promptz6_sauce_flags_token_prose(self):
+        # prose compounds / flags / token prose preserved
+        for raw in ["secret\u25cfsauce","secret\u25cfsauce recipe",
+                    "token\u25cfeconomy","password\u25cfincorrect",
+                    "\U0001f1fa\U0001f1f8 launch",
+                    "launch \U0001f1fa\U0001f1f8\U0001f1ec\U0001f1e7",
+                    "hello\U0001f1fa\U0001f1f8world",
+                    "secret\U0001f1fa\U0001f1f8sauce",
+                    "token is symbolic","token is small",
+                    "token is missing","token is revoked",
+                    "the token is on the table","token is used for login",
+                    "secret is private","token is symbol"]:
+            self.assertEqual(motion._clean(raw),raw,raw)
+        # credential context still redacts, flag glue included
+        for raw in ["secret\u25cfhunter2secret","password\u25cfhunter2secret",
+                    "password\U0001f1fa\U0001f1f8hunter2secret",
+                    "\U0001f1fa\U0001f1f8password: hunter2secret",
+                    "api\U0001f1fa\U0001f1f8key hunter2secret",
+                    "pass\U0001f1fa\U0001f1f8word hunter2secret",
+                    "sk\U0001f1fa\U0001f1f8abcdefgh1234",
+                    "\U0001f1f5\U0001f1e6\U0001f1f8\U0001f1f8word hunter2secret",
+                    "token is hunter2secret","token is butterfly",
+                    "password is symbol"]:
+            out=motion._clean(raw)
+            self.assertNotIn("hunter2",out,raw)
+            self.assertNotIn("abcdefgh",out,raw)
+            self.assertNotIn("butterfly",out,raw)
+            self.assertNotIn("symbol",out,raw)
+        for raw in ["secret\u25cfsauce is ready","token\u25cflove is forever",
+                    "secret\u25cfsauce\u25cfnight","api\u25cfkeynote speaker",
+                    "token is gratitude","secret is patience",
+                    "api key is rotated today"]:
+            self.assertEqual(motion._clean(raw),raw,raw)
+        for raw in ["secret\u25cfsauce is hunter2secret",
+                    "password is the sunshine","password is not the hunter2",
+                    "api key is love","password is hunting",
+                    "token: gratitude"]:
+            out=motion._clean(raw)
+            self.assertNotIn("hunter2",out,raw)
+            self.assertNotIn("sunshine",out,raw)
+            self.assertNotIn("gratitude",out,raw)
+        for marker in ["regional-indicator flags preserved","apikey"]:
+            self.assertIn(marker,motion.MOTION_JS)
+        self.assertIn("motion-v7",motion.motion_status())
 
 if __name__ == "__main__":
     unittest.main()
