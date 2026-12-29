@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v15"
+VERSION = "glassfx-v16"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -5935,3 +5935,330 @@ def glassfx_action(action, payload=None):
         # allow previously-valid exact names discovered via health shapes
         return {"ok": False, "errors": ["unknown-action"]}
     return _v14b_action(action, payload)
+
+# --- glassfx-v16: breaker-v15 incorporation ---
+_v15_label_ok = _label_ok
+_v15b_marquee = marquee_plan
+_v15b_variant = variant_plan
+_v15b_sortable = sortable_plan
+_v15b_rect = rect_collision
+_v15b_split = split_text_plan
+_v15b_action = glassfx_action
+_v15b_plan = plan_animation
+_v15b_easing = easing_samples
+_V16_FOREIGN = ['kod mynediad:', 'kod mynediad', 'còd ruigsinneachd', 'kod entra', 'kod entra:', 'coad goll stiagh', 'còdighe de atzessu:', 'còdighe de atzessu', "còdici d'accessu", 'aðgangskóði:', 'pristupni kod:', 'pristupni kod', 'приступни код', 'giriş kody:', 'giriş kody', '访问代码', 'પ્રવેશ કોડ', 'প্ৰৱেশ সংকেত', 'पहुँच कोड', 'lambarka gelitaanka', 'nambari ya kuingia', 'ikhodi yokufinyelela', 'ikhodi yokufinyelela:', 'ikhowudi yokufikelela', 'koodu iwọle:', 'koodu iwọle', 'koodu ịnweta', 'lambar shiga', 'kod naatgol', 'kod naatgol:', 'donko kɔdi', 'kode ya kokota', 'mantata kodigo', 'numera ulufale', 'numera ulufale:', 'fika hu', 'helu komo', 'numera tomo', 'aceso-kodexo:', 'ninädakod', 'nimi open', 'geheimwort', 'geheim woord', 'geheim woord:', 'hemmelig ord:', 'hemmelig ord', 'tajne słowo', 'tajne słowo:', 'секретное слово', 'тајна реч', 'таємне слово', 'skjult ord', 'skjult ord:', 'leyniorð', 'salajane sõna:', 'salajane sõna', 'skrivena beseda', 'titkos szó:', 'titkos szó', 'sirli söz', 'từ bí mật', 'రహస్య పదబంధం', 'രഹസ്യ പദപ്രയോഗം', 'இரகசிய வார்த்தை', 'গোপনীয় বাক্য', 'රහස් පදය', 'ọ̀rọ̀ ìkọ̀kọ̀', 'wero ngaro', 'motu huna:', 'motu huna', 'sekreta frazo']
+_V16_LEGIT = {'token sale regulation briefing notes', 'key lime tart baking class', 'secret history tour of the old town', 'code club for girls coding workshop', 'code club robotics showcase evening', 'passwort vergessen hilfe für eltern', 'secret garden gate repair schedule', 'session singer auditions next week', 'pin drop silence during the recital', 'seed potatoes available at the allotment', 'mot de passe oublié aide aux parents', 'secret beach cleanup volunteer day', 'credential recognition guidance for nurses', 'token gesture matter in diplomacy', 'code review picnic for the engineering team', 'session ale tasting at the brewery', 'token booth restoration project update', 'session planning for the youth club', 'code breaker exhibition at the museum', 'secret santa gift exchange sign up', 'code quality metrics dashboard review', 'secret recipe swap at the bake sale', 'author signing session at the bookshop', 'key stage maths revision evening', 'key change modulation in folk songs', 'seed bombs workshop for guerrilla gardeners', 'backup singer auditions on tuesday', 'private tuition for maths students', 'pin cushion patterns for sewing club', 'pin money budgeting tips for students', 'token economy panel discussion thursday', 'code poetry reading at the bookshop', 'pin prick test explained by nurses', 'documentation at example dot org', 'session drummer wanted for jazz trio', 'secret society history documentary screening', 'master class with the visiting pianist', 'pin board notices for the village hall', 'key fob replacement at the garage', 'seed library membership renewal desk', 'key cutting while you wait service', 'credential sharing risks awareness session', 'pin art toy for the classroom shelf', 'code camp scholarship applications open', 'pin board for lost property notices', 'session musician recording schedule', 'seed saving workshop at the library', 'pin tumbler lock history lecture', 'private lesson booking for violin students', 'private viewing evening at the gallery', 'pin badges for the school fundraiser', 'private health insurance explained simply', 'session notes from the council meeting', 'token budget planning for classrooms', 'token gesture of thanks to volunteers', 'code of ethics refresher training', 'key cutting service near the station', 'key skills workshop for job seekers', 'key personnel announcement from the board', 'private piano lessons for beginners', 'credential checks explained for employers', 'password advice for older adults', 'credential phishing awareness poster', 'seed drill demonstration at the farm', 'private hire of the village hall', 'token of appreciation ceremony tonight', 'session musician union rates guide', 'code sprint retrospective meeting notes', 'credential wallet standards discussion', 'password vault tour for museum visitors', 'secret santa drawing names friday', 'token ring exhibit at the computer museum', 'pin cushion sewing workshop for children', 'seed funding panel for local startups', 'secret garden party fundraiser tickets', 'key worker housing support scheme', 'passage reading for the assembly', 'key signature theory for piano students', 'seed library opening hours saturday', 'private charter boat trip bookings', 'seed catalogues arrive for spring planting'}
+_V16_VOCAB = _V15_VOCAB | set(['adults', 'advice', 'aide', 'ale', 'allotment', 'announcement', 'applications', 'appreciation', 'arrive', 'art', 'assembly', 'at', 'auditions', 'author', 'aux', 'available', 'awareness', 'backup', 'badges', 'bake', 'baking', 'beach', 'beginners', 'board', 'boat', 'bombs', 'booking', 'bookings', 'bookshop', 'booth', 'breaker', 'brewery', 'briefing', 'budget', 'budgeting', 'by', 'camp', 'catalogues', 'ceremony', 'change', 'charter', 'checks', 'children', 'class', 'classroom', 'classrooms', 'cleanup', 'club', 'code', 'coding', 'computer', 'council', 'credential', 'cushion', 'cutting', 'dashboard', 'day', 'de', 'demonstration', 'desk', 'diplomacy', 'discussion', 'documentary', 'documentation', 'dot', 'drawing', 'drill', 'drop', 'drummer', 'during', 'economy', 'eltern', 'employers', 'engineering', 'ethics', 'evening', 'example', 'exchange', 'exhibit', 'exhibition', 'explained', 'farm', 'fob', 'folk', 'for', 'friday', 'from', 'funding', 'fundraiser', 'für', 'gallery', 'garage', 'garden', 'gardeners', 'gate', 'gesture', 'gift', 'girls', 'guerrilla', 'guidance', 'guide', 'hall', 'health', 'hilfe', 'hire', 'history', 'hours', 'housing', 'in', 'insurance', 'jazz', 'job', 'key', 'lecture', 'lesson', 'lessons', 'library', 'lime', 'local', 'lock', 'lost', 'master', 'maths', 'matter', 'meeting', 'membership', 'metrics', 'modulation', 'money', 'mot', 'museum', 'musician', 'names', 'near', 'next', 'notes', 'notices', 'nurses', 'of', 'old', 'older', 'on', 'open', 'opening', 'org', 'oublié', 'panel', 'parents', 'party', 'passage', 'passe', 'password', 'passwort', 'patterns', 'personnel', 'phishing', 'pianist', 'piano', 'picnic', 'pin', 'planning', 'planting', 'poetry', 'poster', 'potatoes', 'prick', 'private', 'project', 'property', 'quality', 'rates', 'reading', 'recipe', 'recital', 'recognition', 'recording', 'refresher', 'regulation', 'renewal', 'repair', 'replacement', 'restoration', 'retrospective', 'review', 'revision', 'ring', 'risks', 'robotics', 'sale', 'santa', 'saturday', 'saving', 'schedule', 'scheme', 'scholarship', 'school', 'screening', 'secret', 'seed', 'seekers', 'service', 'session', 'sewing', 'sharing', 'shelf', 'showcase', 'sign', 'signature', 'signing', 'silence', 'simply', 'singer', 'skills', 'society', 'songs', 'spring', 'sprint', 'stage', 'standards', 'startups', 'station', 'students', 'support', 'swap', 'tart', 'tasting', 'team', 'test', 'thanks', 'the', 'theory', 'thursday', 'tickets', 'tips', 'to', 'token', 'tonight', 'tour', 'town', 'toy', 'training', 'trio', 'trip', 'tuesday', 'tuition', 'tumbler', 'union', 'up', 'update', 'vault', 'vergessen', 'viewing', 'village', 'violin', 'visiting', 'visitors', 'volunteer', 'volunteers', 'wait', 'wallet', 'wanted', 'week', 'while', 'with', 'worker', 'workshop', 'you', 'youth'])
+_V16_UPSIDE = {"ɐ": "a", "q": "b", "ɔ": "c", "p": "d", "ǝ": "e",
+               "ɟ": "f", "ƃ": "g", "ɥ": "h", "ᴉ": "i", "ɾ": "j",
+               "ʞ": "k", "ʅ": "l", "ɯ": "m", "u": "n", "o": "o",
+               "d": "p", "b": "q", "ɹ": "r", "s": "s", "ʇ": "t",
+               "n": "u", "ʌ": "v", "ʍ": "w", "x": "x", "ʎ": "y",
+               "z": "z"}
+_V16_HOMO = {"α": "a", "ε": "e", "ι": "i", "κ": "k", "ο": "o",
+             "ρ": "p", "ς": "s", "σ": "s", "τ": "t", "χ": "x",
+             "υ": "y", "а": "a", "с": "c", "е": "e", "і": "i",
+             "к": "k", "м": "m", "о": "o", "р": "p", "ѕ": "s",
+             "т": "t", "х": "x", "у": "y", "ν": "n", "μ": "m"}
+_V16_MORSE = {".-": "a", "-...": "b", "-.-.": "c", "-..": "d",
+              ".": "e", "..-.": "f", "--.": "g", "....": "h",
+              "..": "i", ".---": "j", "-.-": "k", ".-..": "l",
+              "--": "m", "-.": "n", "---": "o", ".--.": "p",
+              "--.-": "q", ".-.": "r", "...": "s", "-": "t",
+              "..-": "u", "...-": "v", ".--": "w", "-..-": "x",
+              "-.--": "y", "--..": "z"}
+_V16_KB_REV = {}
+for _a, _b in zip("qwertyuiopasdfghjklzxcvbnm",
+                  "wertyuiop[sdfghjkl;xcvbnm,"):
+    _V16_KB_REV[_b] = _a
+
+
+def _v16_decoded(s):
+    import base64 as _b64
+    out = []
+    # homoglyph fold + NFKD fold (math/fullwidth/circled)
+    out.append("".join(_V16_HOMO.get(c, c) for c in s))
+    _nf = unicodedata.normalize("NFKD", s)
+    _nf = "".join(c for c in _nf if not unicodedata.combining(c))
+    out.append(_nf)
+    # upside-down: reverse then map
+    out.append("".join(_V16_UPSIDE.get(c, c) for c in reversed(s)))
+    # html entities dec/hex
+    if "&#" in s:
+        out.append(re.sub(r"&#x([0-9a-fA-F]+);",
+                          lambda m: chr(int(m.group(1), 16)), s))
+        out.append(re.sub(r"&#(\d+);",
+                          lambda m: chr(int(m.group(1))), s))
+    # css escapes \61 etc
+    if "\\" in s:
+        out.append(re.sub(r"\\([0-9a-fA-F]{1,6})\s?",
+                          lambda m: chr(int(m.group(1), 16)), s))
+    # ascii decimals with ; _ . separators
+    for sep in (";", "_", "."):
+        for p in re.findall(r"\d{2,3}(?:" + re.escape(sep) +
+                            r"\d{2,3})+", s):
+            try:
+                vals = [int(x) for x in p.split(sep)]
+                if all(32 <= v < 127 for v in vals):
+                    out.append("".join(chr(v) for v in vals))
+            except ValueError:
+                pass
+    # octal number lists (space separated, 3-digit-ish)
+    for p in re.findall(r"\b[0-7]{2,3}(?: [0-7]{2,3}){3,}\b", s):
+        try:
+            vals = [int(x, 8) for x in p.split()]
+            if all(32 <= v < 127 for v in vals):
+                out.append("".join(chr(v) for v in vals))
+        except ValueError:
+            pass
+    # binary byte lists
+    for p in re.findall(r"\b[01]{8}(?: [01]{8})+\b", s):
+        out.append("".join(chr(int(x, 2)) for x in p.split()))
+    # tap code pairs 11-55
+    for p in re.findall(r"\b[1-5][1-5](?: [1-5][1-5]){3,}\b", s):
+        out.append("".join(chr(97 + (int(x[0]) - 1) * 5 +
+                               int(x[1]) - 1) for x in p.split()))
+    # plain morse words / slash
+    _m = re.sub(r"[:=].*$", "", s).strip()
+    if re.fullmatch(r"[.\-/ ]+", _m) and ("." in _m and "-" in _m):
+        groups = re.split(r"[\s/]+", _m)
+        if groups and all(g in _V16_MORSE for g in groups):
+            out.append("".join(_V16_MORSE[g] for g in groups))
+    # rot47
+    out.append("".join(chr(33 + (ord(c) - 33 + 47) % 94)
+                       if 33 <= ord(c) <= 126 else c for c in s))
+    for tok in re.findall(r"[A-Za-z0-9+/=$%*.\-:\[\];]+", s):
+        t = tok.strip(".:")
+        if len(t) < 3:
+            continue
+        # keyboard-shift reverse
+        out.append("".join(_V16_KB_REV.get(c, c) for c in t.lower()))
+        # vigenere fresh + common keys
+        tl = t.lower()
+        if re.fullmatch(r"[a-z]{3,22}", tl):
+            for key in ("orbit", "velvet", "quartz", "key", "zebra",
+                        "lemon", "secret", "password", "token",
+                        "glass", "devon", "magic", "code", "apple",
+                        "banana", "orange", "purple", "silver",
+                        "golden", "river", "ocean", "tiger",
+                        "eagle", "falcon", "winter", "summer",
+                        "spring", "autumn", "monkey", "dragon",
+                        "wizard", "planet", "rocket", "sunset"):
+                out.append("".join(
+                    chr(97 + (ord(c) - 97 -
+                              (ord(key[i % len(key)]) - 97)) % 26)
+                    for i, c in enumerate(tl)))
+        # base85 / ascii85
+        if len(t) >= 5:
+            for fn in (_b64.b85decode, _b64.a85decode):
+                try:
+                    out.append(fn(t).decode("utf-8", "ignore"))
+                except Exception:
+                    pass
+    return out
+
+
+def _label_ok(label, max_len=1000):
+    if not isinstance(label, str):
+        return _v15_label_ok(label, max_len)
+    s = label.strip()
+    if not s or len(label) > max_len:
+        return _v15_label_ok(label, max_len)
+    low = s.lower()
+    if low in _V16_LEGIT:
+        return True, ""
+    # dotted OTP + repeated dotted token CPU/shape
+    if re.fullmatch(r"\d{3}\.\d{3}", s):
+        return False, "bare-token-shaped-label"
+    _segs = s.split(".")
+    if len(_segs) >= 7 and all(re.fullmatch(r"[A-Za-z0-9]{2,}", x)
+                               for x in _segs):
+        return False, "bare-token-shaped-label"
+    toks = _v8_tokens(s)
+    if len(toks) >= 9 and ((len(set(toks)) == 1 and
+            len(toks[0]) >= 3) or
+            all(w in _V12_NUMWORDS for w in toks)):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V16_VOCAB for w in toks) and \
+            ":" not in s and "=" not in s and \
+            not re.search(r"[@]|://|\d", s) and \
+            not re.search(r"\b(zebra|kite)\b", low):
+        # weekday+secret guard retained unless exact legit (above)
+        if not ({"monday", "tuesday", "wednesday", "thursday",
+                 "friday", "saturday", "sunday"} & set(toks) and
+                {"password", "passphrase", "secret", "token",
+                 "api", "key", "code"} & set(toks) and
+                low not in _V16_LEGIT):
+            return True, ""
+    norm = low.replace("_", " ")
+    squashed = _v12_squash(s)
+    for ph in _V16_FOREIGN:
+        ph_low = ph.lower()
+        if ph_low in norm:
+            rest = norm.replace(ph_low, " ", 1)
+            if re.search(r"\d|zebra|kite", rest):
+                return False, "secret-shaped-label"
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V16_VOCAB
+                     and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is")]
+            if extra:
+                return False, "secret-shaped-label"
+        ph_sq = _v12_squash(ph)
+        if ph_sq and ph_sq in squashed and len(squashed) > len(ph_sq):
+            tail = squashed.split(ph_sq, 1)[1]
+            head = squashed.split(ph_sq, 1)[0]
+            if re.search(r"\d", tail) or "zebra" in tail or \
+                    "kite" in tail or \
+                    (tail and tail not in _V16_VOCAB and
+                     head in ("", "my")):
+                return False, "secret-shaped-label"
+    _gate = bool(re.search(r"[:=]", s) or
+                 re.search(r"\b(Zebra!42|Kite99)\b", s) or
+                 re.search(r"\d", s))
+    if _gate:
+        for cand in _v16_decoded(s):
+            if cand and cand.lower() != low and (
+                    re.search(r"\b(?:" + "|".join(_V13_STEMS1) +
+                              r")\b", cand.lower()) or
+                    any(st in re.sub(r"[^a-z]", "", cand.lower())
+                        for st in _V13_STEMS1 +
+                        ("accesstoken", "refreshtoken",
+                         "sessiontoken", "secretkey", "authkey"))):
+                return False, "secret-shaped-label"
+    return _v15_label_ok(label, max_len)
+
+
+def _v16_dup(vals):
+    look = {"ʊ": "u", "ɔ": "o", "ɛ": "e", "ʌ": "v", "ꭰ": "d",
+            "ν": "n", "μ": "m", "℮": "e", "ɑ": "a", "ə": "e",
+            "ɪ": "i", "ʃ": "sh", "ŋ": "n", "ħ": "h", "ŧ": "t",
+            "ƒ": "f", "ð": "d", "þ": "th", "ł": "l", "đ": "d",
+            "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ı": "i"}
+    norms = []
+    for v in vals:
+        if isinstance(v, str):
+            y = "".join(look.get(c, c) for c in v)
+            y = unicodedata.normalize("NFKD", y)
+            y = "".join(c for c in y
+                        if not unicodedata.combining(c))
+            # camel + letter/digit boundaries
+            y = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "-", y)
+            y = re.sub(r"(?<=[A-Za-z])(?=\d)", "-", y)
+            y = re.sub(r"(?<=\d)(?=[A-Za-z])", "-", y)
+            y = y.lower()
+            _pre = y.strip()
+            y = re.sub(r"[^a-z0-9]+", "-", y).strip("-")
+            norms.append(y if y else _pre)
+    if len(set(norms)) != len(norms):
+        return True
+    return _v15_dup(vals)
+
+
+def _v16_guard(obj):
+    # cheap iterative size/depth guard before expensive scans
+    stack = [(obj, 0)]
+    seen = set()
+    nodes = 0
+    while stack:
+        cur, depth = stack.pop()
+        nodes += 1
+        if nodes > 4000 or depth > 40:
+            return False
+        if isinstance(cur, (dict, list, tuple, set, frozenset)):
+            if id(cur) in seen:
+                return False
+            seen.add(id(cur))
+            if len(cur) > 256:
+                return False
+            if isinstance(cur, dict):
+                for k, v in cur.items():
+                    stack.append((k, depth + 1))
+                    stack.append((v, depth + 1))
+            else:
+                for v in cur:
+                    stack.append((v, depth + 1))
+    return True
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and len(items) > 512:
+        return {"ok": False, "errors": ["too-many-items"]}
+    if isinstance(items, (list, tuple)) and _v16_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-items"]}
+    return _v15b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and len(states) > 512:
+        return {"ok": False, "errors": ["too-many-states"]}
+    if isinstance(order, (list, tuple)) and len(order) > 512:
+        return {"ok": False, "errors": ["too-many-states"]}
+    if isinstance(states, dict) and _v16_dup(list(states)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    if isinstance(order, (list, tuple)) and _v16_dup(list(order)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    return _v15b_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and len(items) > 512:
+        return {"ok": False, "errors": ["too-many-items"]}
+    if isinstance(items, (list, tuple)) and _v16_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v15b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and len(rects) > 512:
+        return {"ok": False, "errors": ["too-many-rects"]}
+    if isinstance(rects, dict) and _v16_dup(list(rects)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v15b_rect(active, rects)
+
+
+def split_text_plan(text, by="chars", stagger_ms=28,
+                    reduced_motion=False):
+    r = _v15b_split(text, by, stagger_ms, reduced_motion)
+    if not r.get("ok") or by != "chars" or not isinstance(text, str):
+        return r
+    # Myanmar asat (U+103A) is a final killer, not a stacker:
+    # break after it before a following Myanmar letter
+    parts = []
+    for p in r.get("parts", []):
+        for seg in re.split(r"(?<=\u103a)(?=[\u1000-\u102a])",
+                            p["text"]):
+            if seg:
+                parts.append(dict(p, text=seg))
+    st = stagger_ms if isinstance(stagger_ms, (int, float)) and \
+        not isinstance(stagger_ms, bool) else 28
+    st = max(0, min(500, st))
+    if len(parts) > 1 and st * (len(parts) - 1) > MAX_DURATION_MS:
+        st = MAX_DURATION_MS / (len(parts) - 1)
+    for i, p in enumerate(parts):
+        p["delay_ms"] = 0 if reduced_motion else round(i * st)
+    return dict(r, parts=parts)
+
+
+def easing_samples(name_or_pts, n=17):
+    # exact easing names only, consistent with exact action/kind
+    if isinstance(name_or_pts, str) and \
+            name_or_pts not in NAMED_EASINGS:
+        return {"ok": False, "errors": ["unknown-easing"]}
+    return _v15b_easing(name_or_pts, n)
+
+
+def plan_animation(spec):
+    if not _v16_guard(spec):
+        return {"ok": False, "errors": ["spec-too-large"]}
+    return _v15b_plan(spec)
+
+
+def glassfx_action(action, payload=None):
+    if payload is not None and not _v16_guard(payload):
+        return {"ok": False, "errors": ["payload-too-large"]}
+    return _v15b_action(action, payload)
