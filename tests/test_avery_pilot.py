@@ -71,5 +71,24 @@ class Avery(unittest.TestCase):
         self.assertFalse(avery.cut_plan(10**400)["ok"])
         self.assertFalse(avery.pilot_packet(dict(GOOD, password_tips="hunter2secret99"))["ok"])
 
+    def test_breaker3_families(self):
+        for title in ("password history huntertwo", "pin code huntertwo",
+                      "kennwort huntertwo", "contraseña huntertwo",
+                      "rk_live_" + "A1" * 12, "jane(at)example(dot)com",
+                      "PO Box 1234 Springfield"):
+            self.assertFalse(avery.pilot_packet(dict(GOOD, title=title))["ok"], title)
+        self.assertFalse(avery.pilot_packet(dict(GOOD, password_tips="huntertwo"))["ok"])
+        self.assertFalse(avery.pilot_packet(dict(GOOD, **{"publish now": "x"}))["ok"])
+        for ask in ("publish now, history", "go public now", "make it live",
+                    "reuse his script", "clone a voice", "viral song",
+                    "publ1sh now"):
+            self.assertFalse(avery.pilot_packet(dict(GOOD, ask=ask))["ok"], ask)
+        for title in ("Adobe tools for beginners", "private school tour",
+                      "secret garden tour", "film premiere tonight",
+                      "cloning plants at home", "cookie recipe: oatmeal"):
+            self.assertTrue(avery.pilot_packet(dict(GOOD, title=title))["ok"], title)
+        self.assertFalse(avery.pilot_packet(dict(GOOD, title=[]))["ok"])
+        self.assertFalse(avery.pilot_packet(dict(GOOD, extra=["a" * 2000] * 200))["ok"])
+
 if __name__ == "__main__":
     unittest.main()

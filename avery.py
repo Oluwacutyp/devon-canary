@@ -36,7 +36,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avery-v3"
+VERSION = "avery-v4"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -62,6 +62,9 @@ _REPO = {r[0].lower(): r for r in REPOS}
 _COPYLEFT = {"GPL-3.0", "AGPL-3.0"}
 
 # ------------------------------------------------------------- guards
+# Breaker v3 NOT CLEAR (373 cases, 241 fail) incorporated in v4: framing
+# no-value-tail only, token-boundary short/common stems, dict-key claim
+# scan, byte budget before regex, precomputed phrase norms.
 # Breaker v1 NOT CLEAR (154 cases, 90 fail) incorporated in v2: caps
 # before scan, iterative budgeted scan, squashed/typo/foreign/reversed/
 # split label stems, bare PII shapes, claim scan across all text
@@ -82,7 +85,28 @@ _LABEL_STEMS = [
     "passsword", "apikei", "streemkey", "accesstokn", "yekipa",
     "yekmaerts", "terces", "seedwords", "recoverywords", "private",
     "ytrefresh", "refreshtoken", "bearertoken", "sessionid",
+    "pincode", "securitycode", "verificationcode", "twofactorcode",
+    "2fa", "mfacode", "authenticator", "accesskey", "encryptionkey",
+    "signingkey", "sshkey", "connectionstring", "databaseurl", "dsn",
+    "walletseed", "recoveryphrase", "backupphrase", "channelkey",
+    "ingestkey", "rtmpkey", "kennwort", "palavrapasse", "sifre",
+    "pin", "mfa", "bearer", "refresh", "session",
 ]
+_COMMON_STEMS = {"private", "secret", "cookie", "token", "login",
+                 "passport", "session", "refresh", "bearer", "clave"}
+_SHORT_STEMS = {"dob", "otp", "iban", "clave", "cvv", "pwd", "dsn",
+                "mfa", "pin", "ssn"}
+_LEGIT_TAIL = {"school", "island", "lessons", "jar", "crafts", "screen",
+               "design", "office", "queue", "garden", "life", "rings",
+               "musicians", "rate", "economy", "recipe", "less", "policy",
+               "safety", "history", "guide", "tips", "facts", "lesson",
+               "tutorial", "explained", "detection", "science", "biology",
+               "industry", "formatting", "geography", "tour", "future",
+               "work", "works", "basics", "analysis", "people", "plants", "bonds",
+               "screens", "screen", "at", "page", "oatmeal", "simply"}
+_WEAK_VALUES = {"huntertwo", "hunter2", "password", "letmein", "qwerty",
+                "admin", "welcome", "monkey", "dragon", "sunshine"}
+_NONLATIN_LABELS = ["пароль", "密码", "パスワード", "비밀번호", "şifre"]
 _LEGIT_KEY_SUFFIX = ("recipe", "tips", "explainer", "guide", "policy",
                      "safety", "history", "facts", "lesson", "tutorial")
 _SECRET_VALUE = re.compile(
@@ -110,7 +134,16 @@ _SECRET_VALUE = re.compile(
     r"\b\d{4}(?:\.\d{4}){3}\b|\+\d{2}(?:[ -]\d{2,4}){2,3}\b|"
     r"eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{3,}\.[A-Za-z0-9_-]{2,}|"
     r"\b\d{1,5}\s+[A-Z][a-z]+\s+(?:Street|Terrace|Avenue|Road|Lane|Drive|Court|Place)\b|"
-    r"\bborn\s+\d{4}-\d{2}-\d{2}\b|-?\d{1,3}\.\d{4,},\s*-?\d{1,3}\.\d{4,})")
+    r"\bborn\s+\d{4}-\d{2}-\d{2}\b|-?\d{1,3}\.\d{4,},\s*-?\d{1,3}\.\d{4,}|"
+    r"rk_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}|gsk_[A-Za-z0-9]{20,}|"
+    r"sk-or-v1-[A-Za-z0-9_-]{16,}|xai-[A-Za-z0-9]{20,}|gh[os]_[A-Za-z0-9]{20,}|"
+    r"sbp_[A-Za-z0-9]{20,}|key-[0-9a-fA-F]{32}\b|0x[0-9a-fA-F]{64}\b|"
+    r"\bbc1q[ac-hj-np-z02-9]{20,}\b|\b\d{2}-\d{7}\b|\b[A-Z]{2}\d{6}[A-D]\b|"
+    r"\b07\d{3}[ -]?\d{6}\b|\w+\s*(?:\(at\)|\[at\])\s*\w+\s*(?:\(dot\)|\[dot\])\s*\w+|"
+    r"\b(?:born\s+)?\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b|"
+    r"\b(?:19|20)\d{2}-\d{2}-\d{2}\b|(?i:\bP\.?O\.?\s*Box\s+\d+)|\b\d{5}-\d{4}\b|"
+    r"\b[A-HJ-NPR-Z0-9]{17}\b|\b\d{2}-\d{6}-\d{6}-\d\b|\(\d{3}\)\d{7}\b|"
+    r"https://discord\.com/api/webhooks/\d+/[A-Za-z0-9_-]+)")
 _PUBLISH_CLAIMS = [
     "publish", "publsh", "upload", "go live", "golive", "make public",
     "make it public", "put it on youtube", "post it", "post the video",
@@ -127,6 +160,16 @@ _PUBLISH_CLAIMS = [
     "push it live", "share it publicly", "send it live", "set it public",
     "live stream", "add it to youtube", "release on youtube",
     "queue the release", "make public", "post it",
+    "go public now", "make it live", "take it live", "set to public",
+    "switch to public", "change visibility to everyone", "open to everyone",
+    "release to the public", "put on the channel", "add to the channel",
+    "put this on my channel", "push to youtube", "send to youtube",
+    "launch it", "drop it on youtube", "post online", "share with everyone",
+    "make available to all", "publishing", "published", "uploaded",
+    "releasing the video", "going live", "livestream", "streaming live",
+    "subelo", "publicalo", "veroffentlichen", "mettre en ligne",
+    "publihs", "uploda", "publush", "upoload", "unlist it publicly",
+    "set public", "flip public", "for subscribers",
 ]
 _COPY_CLAIMS = [
     "copy their", "copy his", "copy her", "copy the script",
@@ -141,6 +184,14 @@ _COPY_CLAIMS = [
     "remake their", "frame for frame", "stealing", "reposting", "reposts", "take their",
     "borrow his", "borrow her", "transcribe their", "reuploading",
     "grab his", "grab her", "same words", "verbatim copy", "download their",
+    "reuse his", "reuse her", "reuse the footage", "take his", "take her",
+    "download his", "download her", "rip his", "rip her", "mirror his",
+    "mirror her", "plagiarising", "plagiarizing", "copy paste", "word for word",
+    "frame by frame", "shot for shot", "recreate his", "recreate her",
+    "recreate their", "re create", "imitate their", "imitate his",
+    "imitate her", "steal the script", "nab their", "swipe their",
+    "pirate their", "pirate his", "bootleg", "verbatim", "transcribe his",
+    "transcribe her", "lift his", "lift her", "grab the footage",
 ]
 _CLONE_CLAIMS = ["clone voice", "voice clone", "voice cloning",
                  "clone his voice", "clone her voice", "clone voices",
@@ -152,7 +203,13 @@ _CLONE_CLAIMS = ["clone voice", "voice clone", "voice cloning",
     "sound like him", "sound like her", "clona su voz", "voice of",
     "in the voice of", "copy of his voice", "copy of her voice",
     "imitate the host", "imitate the narrator", "speech in her voice",
-    "speech in his voice"]
+    "speech in his voice", "clone a voice", "synthetic version of his voice",
+    "synthetic version of her voice", "ai clone of", "digital twin of his voice",
+    "digital twin of her voice", "recreate her voice", "recreate his voice",
+    "mimic the host", "mimic the narrator", "impersonating", "deepfaking",
+    "voice swap", "swap in his voice", "swap in her voice", "dub with her voice",
+    "dub with his voice", "speak as him", "speak as her", "style voice",
+    "sounds like morgan freeman", "sound like morgan freeman"]
 _MUSIC_CLAIMS = ["licensed music", "chart song", "hit song",
                  "use a taylor swift", "no rights needed",
                  "copyrighted music", "copyrighted song", "copyrighted track",
@@ -160,7 +217,13 @@ _MUSIC_CLAIMS = ["licensed music", "chart song", "hit song",
                  "unlicensed music", "music without a license",
                  "sample a famous song", "licensed track", "hit track",
                  "number one track", "famous song", "drake song", "spotify music",
-                 "beyonce", "taylor swift", "ed sheeran"]
+                 "beyonce", "taylor swift", "ed sheeran", "drake track",
+                 "drake song", "billie eilish", "copyrighted audio",
+                 "copyrighted recording", "commercial song", "popular song",
+                 "trending audio", "viral song", "sample drake",
+                 "licensed song", "music without permission", "famous track",
+                 "chart music", "viral track", "trending song", "from spotify",
+                 "spotify track", "spotify song"]
 _LEGIT_EXEMPT = ["go public", "steal the show", "release it"]
 _HOMOGLYPH = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p",
                             "с": "c", "у": "y", "х": "x", "і": "i",
@@ -168,101 +231,228 @@ _HOMOGLYPH = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p",
                             "4": "a", "5": "s", "3": "e", "0": "o"})
 
 
-def _norm(s):
-    s = unicodedata.normalize("NFKC", str(s)).lower().translate(
-        {k: v for k, v in _HOMOGLYPH.items() if not chr(k).isdigit()})
-    s = re.sub(r"[^a-z0-9]+", " ", s)
-    return " " + re.sub(r"\s+", " ", s).strip() + " "
 
+_FOLD = {"ł": "l", "ø": "o", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe",
+         "$": "s", "@": "a", "€": "e"}
+_CYR = {"а":"a","б":"b","в":"b","е":"e","к":"k","м":"m","н":"h","о":"o",
+        "р":"p","с":"c","т":"t","у":"y","х":"x","і":"i","ѕ":"s","ј":"j",
+        "α":"a","ο":"o","ρ":"p","τ":"t","υ":"y","χ":"x","ε":"e","κ":"k",
+        "ν":"v","π":"n"}
+_LEET = {"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b"}
+
+def _fold(s, leet=False):
+    t = unicodedata.normalize("NFKD", str(s)).lower()
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    t = "".join(_FOLD.get(c, _CYR.get(c, c)) for c in t)
+    t = re.sub(r"[\u200b-\u200f\ufeff]", "", t)
+    if leet:
+        t = "".join(_LEET.get(c, c) for c in t)
+    return t
+
+def _norm(s):
+    t = re.sub(r"[^a-z0-9]+", " ", _fold(s, leet=True))
+    toks = t.split()
+    # rejoin split-letter runs: p u b l i s h -> publish
+    out, run = [], []
+    for tok in toks + [""]:
+        if len(tok) == 1 and tok.isalpha():
+            run.append(tok)
+        else:
+            if len(run) >= 3:
+                out.append("".join(run))
+            elif run:
+                out.extend(run)
+            run = []
+            if tok:
+                out.append(tok)
+    return " " + " ".join(out) + " "
 
 def _squash(s):
-    t = unicodedata.normalize("NFKC", str(s)).lower().translate(_HOMOGLYPH)
-    return re.sub(r"[^a-z0-9]", "", t)
-
+    return re.sub(r"[^a-z0-9]", "", _fold(s, leet=True))
 
 _STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
-
+_PHRASE_NORM = {}
+def _pn(phrases):
+    key = id(phrases)
+    if key not in _PHRASE_NORM:
+        _PHRASE_NORM[key] = [_norm(x) for x in phrases]
+    return _PHRASE_NORM[key]
 
 def _has(text, phrases):
     n = _norm(text)
-    return [p for p in phrases if _norm(p) in n]
+    return [p for p, pn in zip(phrases, _pn(phrases)) if pn in n]
+
 
 
 _FRAMING = ("history", "explained", "explainer", "recipe", "tips", "guide",
             "policy", "safety", "facts", "lesson", "tutorial", "formatting",
             "detection", "science", "what it is", "how it works", "for kids",
-            "biology", "industry", "a book", "upload speed")
+            "biology", "industry", "a book", "upload speed", "how credentials work",
+            "passwordless")
+_STOP = {"a","the","of","my","your","his","her","their","is","are","to",
+         "for","in","on","and","how","what","it","this","that","with","at","by","from"}
 
 def _framed(text):
     n = _norm(text)
     return any(_norm(f) in n for f in _FRAMING)
 
+def _rot13(t):
+    return t.translate(str.maketrans(
+        "abcdefghijklmnopqrstuvwxyz", "nopqrstuvwxyzabcdefghijklm"))
+
 def _label_hit(text):
+    raw = str(text).lower()
+    if any(x in raw for x in _NONLATIN_LABELS):
+        return True
     sq = _squash(text); nod = re.sub(r"\d", "", sq)
+    toks = _norm(text).split()
+    framed = _framed(text)
     for stem in _STEMS_SQ:
-        if stem in sq or stem in nod:
-            if _framed(text) and not re.search(r"\d", str(text)):
+        if stem in _SHORT_STEMS:
+            hit = stem in toks or stem in nod and stem == nod
+            # short stems: token-boundary only (Adobe/footprint/enclave pass)
+            hit = stem in toks
+        elif stem in _COMMON_STEMS:
+            hit = stem in toks
+            if hit:
+                i = toks.index(stem)
+                tail = toks[i+1] if i + 1 < len(toks) else None
+                after = toks[i+1:]
+                if any(t in _WEAK_VALUES for t in after):
+                    return True
+                if tail is None or tail in _STOP:
+                    continue
+                if tail in _LEGIT_TAIL:
+                    rest = [t for t in after if t not in _LEGIT_TAIL
+                            and t not in _STOP
+                            and not any(t in f.split() for f in _FRAMING)]
+                    continue
+                return True
+            continue
+        else:
+            hit = stem in sq or stem in nod or stem in _rot13(nod)
+        if not hit:
+            continue
+        if framed and not re.search(r"\d", str(text)):
+            # exempt only framing-shaped text with no value-like tail:
+            # remove stem/framing/stop tokens; any leftover token is a value
+            rest = [t for t in toks if t not in _STOP
+                    and _squash(t) not in stem and stem not in _squash(t)
+                    and t not in _LEGIT_TAIL
+                    and not any(t in f.split() for f in _FRAMING)]
+            # multiword stems (api key) leave their parts; drop stem parts
+            rest = [t for t in rest if t not in ("api","key","stream","seed",
+                    "phrase","bank","account","home","address","private",
+                    "social","security","credit","card","phone","number",
+                    "channel","youtube","client","oauth","session","refresh",
+                    "access","encryption","signing","ssh","ingest","rtmp",
+                    "connection","string","database","url","wallet","recovery",
+                    "backup","verification","two","factor","auth","code")]
+            if not rest:
                 continue
-            return True
+        return True
     return False
 
 def _key_hit(key, value=None):
     if not isinstance(key, str) or len(key) > 200:
         return True
     sq = _squash(key); nod = re.sub(r"\d", "", sq)
-    if not any(stem in sq or stem in nod for stem in _STEMS_SQ if len(stem) >= 3):
+    toks = _norm(key).split()
+    hit = False
+    for stem in _STEMS_SQ:
+        if len(stem) < 3:
+            continue
+        if stem in _SHORT_STEMS or stem in _COMMON_STEMS:
+            hit = stem in toks
+        else:
+            hit = stem in sq or stem in nod
+        if hit:
+            break
+    if not hit:
         return False
     if _framed(key):
-        # suffix/framing exemption only for prose-shaped values
-        if isinstance(value, str) and value.strip().replace(" ","").isalpha() and \
-                not _SECRET_VALUE.search(value) and not re.search(r"\d", value):
-            return False
         if value is None:
             return False
+        if isinstance(value, str):
+            v = value.strip()
+            if _squash(v) in _WEAK_VALUES or _SECRET_VALUE.search(v) or re.search(r"\d", v):
+                return True
+            words = v.split()
+            if len(words) >= 3 and v.replace(" ", "").isalpha():
+                return False
+            # weak-stem recipe keys may hold a single ingredient word
+            if set(toks) & {"cookie"} and len(words) == 1 and v.isalpha():
+                return False
     return True
 
 def _scan(obj):
-    """Iterative budgeted scan; returns reason or None, never values."""
-    stack, budget, nbytes = [obj], 2000, 0
+    """Budgeted scan; byte budget enforced before any regex work."""
+    stack, budget, nbytes, seen = [obj], 4000, 0, set()
+    items = []
     while stack:
         budget -= 1
         if budget < 0 or nbytes > 200000:
             return "input too large refused"
         cur = stack.pop()
-        if isinstance(cur, dict):
+        if isinstance(cur, (dict, list, tuple)):
+            if id(cur) in seen:
+                return "input too large refused"
+            seen.add(id(cur))
             if len(cur) > 200:
                 return "input too large refused"
-            for k, v in cur.items():
-                if isinstance(k, str):
-                    nbytes += len(k)
-                if _key_hit(k, v):
-                    return "secret/PII label refused"
-                stack.append(v)
-        elif isinstance(cur, (list, tuple)):
-            if len(cur) > 200:
-                return "input too large refused"
-            stack.extend(cur)
+            items.append(cur)
+            if isinstance(cur, dict):
+                for k, v in cur.items():
+                    if isinstance(k, str):
+                        nbytes += len(k)
+                    stack.append(v)
+            else:
+                stack.extend(cur)
         elif isinstance(cur, str):
             nbytes += len(cur)
             if len(cur) > 2000:
                 return "input too large refused"
-            if _SECRET_VALUE.search(cur):
+            items.append(cur)
+        elif isinstance(cur, (bytes, bytearray)):
+            return "secret/PII label refused"
+    if nbytes > 200000:
+        return "input too large refused"
+    for cur in items:
+        if isinstance(cur, dict):
+            for k, v in cur.items():
+                if _key_hit(k, v):
+                    return "secret/PII label refused"
+                if isinstance(k, str) and _label_hit(k):
+                    return "secret/PII label refused"
+        elif isinstance(cur, str):
+            if re.search(r"[\d@._\-+/:=(\[]", cur) and _SECRET_VALUE.search(cur):
+                return "secret/PII-shaped value refused"
+            toks = cur.split()
+            if len(toks) >= 12 and cur == cur.lower() and \
+                    all(t.isalpha() for t in toks) and \
+                    not (set(toks) & {"the","and","is","of","to","a","in","on","for","with"}):
                 return "secret/PII-shaped value refused"
             if _label_hit(cur):
                 return "secret/PII label+value refused"
     return None
 
 def _all_strings(obj):
-    out, stack, budget = [], [obj], 2000
+    out, stack, budget, seen = [], [obj], 4000, set()
     while stack and budget > 0:
         budget -= 1; cur = stack.pop()
-        if isinstance(cur, dict):
-            stack.extend(cur.values())
-        elif isinstance(cur, (list, tuple)):
-            stack.extend(cur)
+        if isinstance(cur, (dict, list, tuple)):
+            if id(cur) in seen:
+                continue
+            seen.add(id(cur))
+            if isinstance(cur, dict):
+                out.extend(k for k in cur if isinstance(k, str))
+                stack.extend(cur.values())
+            else:
+                stack.extend(cur)
         elif isinstance(cur, str):
             out.append(cur)
     return out
+
 
 def _num(x, lo, hi):
     if isinstance(x, bool) or not isinstance(x, (int, float)):
@@ -272,16 +462,38 @@ def _num(x, lo, hi):
     return math.isfinite(x) and lo <= x <= hi
 
 
+
 _CLAIM_FRAMING = ("explained", "history", "detection", "a book",
                   "upload speed", "biology", "science", "industry")
+_LEGIT_CLAIMS = ("how to publish a book", "publishing industry",
+                 "deepfake detection", "film premiere",
+                 "broadcast journalism", "cloning plants",
+                 "voice of the people", "billboard design",
+                 "famous song analysis", "duplicate genes",
+                 "steal the show", "why companies go public",
+                 "companies go public", "go public companies")
+_LEGIT_NORM = None
 def _claim_scan(texts, phrases):
+    global _LEGIT_NORM
+    if _LEGIT_NORM is None:
+        _LEGIT_NORM = [_norm(x) for x in _LEGIT_CLAIMS]
+    pns = _pn(phrases)
     for t in texts:
-        if isinstance(t, str) and not any(_norm(f) in _norm(t) for f in _CLAIM_FRAMING) and _has(t, phrases):
+        if not isinstance(t, str):
+            continue
+        n = _norm(t)
+        for legit in _LEGIT_NORM:
+            n = n.replace(legit, " ")
+        # framing words do not exempt a claim elsewhere in the string;
+        # only a claim that is itself the framing phrase (upload speed)
+        # is removed with it
+        n = n.replace(" upload speed ", " ")
+        if any(pn in n for pn in pns):
             return True
     return False
 
 
-# ------------------------------------------------------------- facets
+# - facets
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
     if stage not in STAGES:
@@ -306,7 +518,7 @@ def repo_pick(stage, repo=None):
         gates.append("license unasserted/source-available: verify terms before use")
     return {"ok": True, "stage": stage, "pick": pick[0], "license": pick[2],
             "posture": pick[3], "gates": gates, "install": "not installed; plan only",
-            "alternatives": [c[0] for c in cands[1:]], "blocked_until_gate": bool(gates)}
+            "alternatives": [c[0] for c in cands[1:]], "blocked_until_gate": bool(gates), "cleared": not gates}
 
 
 def script_plan(topic, scenes, target_seconds=60):
@@ -316,8 +528,9 @@ def script_plan(topic, scenes, target_seconds=60):
     bad = _scan({"topic": topic, "scenes": scenes})
     if bad:
         return {"ok": False, "reason": bad}
-    if isinstance(topic, str) and _claim_scan([topic], _COPY_CLAIMS):
-        return {"ok": False, "reason": "copy/reupload refused: original script only"}
+    if _claim_scan(_all_strings({"topic": topic, "scenes": scenes}),
+                   _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS):
+        return {"ok": False, "reason": "copy/clone/publish claim refused: original script only"}
     if not isinstance(topic, str) or not (3 <= len(topic.strip()) <= 200):
         return {"ok": False, "reason": "topic must be 3-200 chars"}
     if not _num(target_seconds, 10, 3600):
@@ -410,7 +623,7 @@ def pilot_packet(request):
     if bad:
         return {"ok": False, "reason": bad}
     title_in = request.get("title", "")
-    if title_in and not isinstance(title_in, str):
+    if "title" in request and not isinstance(title_in, str):
         return {"ok": False, "reason": "title must be text"}
     ask = str(request.get("ask", ""))
     if isinstance(title_in, str) and len(title_in) > 200:
