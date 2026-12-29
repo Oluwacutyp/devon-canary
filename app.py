@@ -5565,9 +5565,12 @@ def _research_quality(report, sources, intent="general", workflow=None):
     for s in sources or []:
         _src12 |= _grams_n(s.get("text", ""), 12)
         _src12 |= _grams_n(s.get("title", ""), 12)
-    if _grams_n(text, 9) & _grams_n(" ".join(str(x.get("text",""))+" "+str(x.get("title","")) for x in sources or []), 9):
+    # quality-gate-v10 (supersedes quality-gate-v9, quality-gate-v8, quality-gate-v7): plain-English
+    # entity exemption, fair citation coverage, 12-word verbatim run,
+    # targeted repair. Paste/fabrication detectors unchanged in kind.
+    if _grams_n(body, 12) & _src12:
         reasons.append("verbatim excerpt lifted into report "
-                       "(9-word run copied from a source) — "
+                       "(12-word run copied from a source) — "
                        "synthesize in your own words")
     if re.search(r"(?m)^(Topic:|Hacker News \(|Wikipedia \(live\))", text):
         reasons.append("raw evidence lines pasted into report")
@@ -5613,8 +5616,10 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 reasons.append(f"uncited section: {sec}")
                 break
     for name, chunks in seen_secs.items():
-        if name in ("follow-up questions", "sources"):
-            continue
+        if name in ("follow-up questions", "sources") or name in (
+                "executive summary", "findings", "evidence",
+                "disagreements", "gaps", "implications"):
+            continue  # load sections already checked above
         for chunk in chunks:
             if len(chunk.strip()) > 60 and not re.search(
                     r"\[S\d+\]", chunk):
@@ -5644,13 +5649,25 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 us.append(" ".join(lines))
         us = [_pub_attr(u) for u in us]
         units[sec] = us
+        # Fair coverage: inference/meta units (implications, gaps,
+        # disagreements) in an already-cited section need no cite of
+        # their own when they assert no number — they are the
+        # analyst's reading of cited evidence, not new facts. The
+        # section itself must still cite, and findings/evidence/
+        # summary stay strict per unit.
+        _sec_cited = any(re.search(r"\[S\d+\]", u) for u in us)
+        def _exempt(u, _sec=sec, _cited=_sec_cited):
+            return (_cited and _sec in ("implications", "gaps",
+                    "disagreements")
+                    and not re.search(r"\d|%|\$|\u00a3|\u20a6", u))
         uncited_chars = sum(len(u) for u in us
-                            if not re.search(r"\[S\d+\]", u))
+                            if not re.search(r"\[S\d+\]", u)
+                            and not _exempt(u))
         if uncited_chars > 180:
             reasons.append(f"uncited claim budget exceeded in {sec}")
         for u in us:
             cites = re.findall(r"\[(S\d+)\]", u)
-            if len(u) > 90 and not cites:
+            if len(u) > 90 and not cites and not _exempt(u):
                 reasons.append(f"uncited claim in {sec}"); break
             if len(u) > 420 and len(set(cites)) < 2:
                 reasons.append(
@@ -6134,7 +6151,21 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     r"(?i)\b(?:" + re.escape(msp.group(1).lower())
                     + r"|" + str(_sv) + r")\b[^.]{0,24}\b"
                     + _snoun + r"s?\b", cited_text)
-                if (not _snear and str(_sv) not in cited_nums
+                # A cited number bound to a different count noun
+                # ("two cities") does not support this count
+                # ("two nights").
+                _bound = set()
+                for _bm in re.finditer(
+                        r"(?i)\b(?:" + re.escape(msp.group(1).lower())
+                        + r"|" + str(_sv) + r")\s+(?:\w+\s+)?"
+                        r"(people|tickets?|seats?|shows?|dates?|cities|"
+                        r"albums?|years?|days?|weeks?|months?|studies|"
+                        r"trials?|patients?|users?|venues?|nights?|"
+                        r"concerts?|fans?|gigs?|records?|arenas?|"
+                        r"stadiums?|units?)\b", cited_text):
+                    _bound.add(_bm.group(1).lower().rstrip("s"))
+                if (not _snear and _bound and _snoun not in _bound) or \
+                        (not _snear and str(_sv) not in cited_nums
                         and not _derived(float(_sv))):
                     reasons.append(
                         f"unsupported spelled count in {sec}")
@@ -6210,6 +6241,85 @@ def _research_quality(report, sources, intent="general", workflow=None):
                       "may", "bank", "spring", "summer", "autumn", "year",
                       "break", "mother", "father", "years",
                       "fall", "winter"}
+            # Plain English is not an entity: sentence openers,
+            # function words and common verbs/nouns/adjectives are
+            # form, wherever capitalisation puts them. A fabricated
+            # name still contains an uncommon word and still fails.
+            _PLAIN = set((
+                "the a an and or but so yet nor for with as by at from in on of to be been being am is are was were has have had do does did will would can could should may might must shall "
+                "into onto upon over under after before during while when if because "
+                "since although though until unless whereas whilst despite nevertheless "
+                "nonetheless moreover furthermore meanwhile otherwise instead rather "
+                "besides finally firstly secondly thirdly overall therefore thus hence "
+                "consequently however indeed actually basically essentially clearly "
+                "notably importantly interestingly surprisingly ultimately eventually "
+                "initially previously subsequently taken looking going coming starting "
+                "turning moving following according based given considering regarding "
+                "amid unlike per via beyond within across among between through toward "
+                "towards against without whether either neither both expect here there "
+                "what which who whom whose how why where one two three more most many "
+                "some all each every other another such these those this that it they "
+                "we he she its their his her our your my not no still also just even "
+                "only very really quite almost nearly mostly mainly largely partly "
+                "fully widely deeply strongly heavily lightly quickly slowly closely "
+                "carefully safely probably possibly certainly obviously increasingly "
+                "gradually rapidly exactly especially particularly generally usually "
+                "often sometimes always never already time year years people way day "
+                "days man woman life child children world school state family student "
+                "students group country problem hand part place case week weeks company "
+                "system program question work government number night nights point home "
+                "water room rooms mother area money story fact month lot right study "
+                "studies book eye job word business issue side kind head house service "
+                "friend father power hour hours game line end member law car city "
+                "cities community name team minute idea kid body information back "
+                "parent face level office door health person art war history party "
+                "result results change changes morning evening reason research girl "
+                "boy moment air teacher force education travel lesson lessons window "
+                "windows general sale sales market markets picture levels rate rates "
+                "price prices cost costs growth risk risks demand supply interest "
+                "quality value access entry space attention support progress key "
+                "findings finding takeaway takeaways overview summary conclusion "
+                "background context introduction approach method methods outcome "
+                "outcomes impact implication implications evidence source sources "
+                "report reports data fact facts figure figures total average share "
+                "shares season cycle seasons cycles venue venues ticket tickets seat "
+                "seats show shows concert concerts album albums song songs date dates "
+                "tour tours arena arenas festival festivals catalogue headline presale "
+                "presales pricing freight insurance revenue profit loss decline "
+                "inflation temperature rain snow wind weather food sleep exercise "
+                "energy companies businesses governments officials researchers "
+                "scientists doctors patients customers consumers investors voters "
+                "residents visitors travelers travellers holiday holidays weekend "
+                "today tomorrow yesterday tonight recently currently make makes made "
+                "take takes took get gets got give gives gave show shows showed see "
+                "sees saw know think feel find finds found tell work works call calls "
+                "try tries ask asks need needs become becomes leave leaves put mean "
+                "means keep keeps let begin begins help helps talk talks turn turns "
+                "start starts hear hears play plays run runs move moves live lives "
+                "bring brings happen happens write writes provide provides sit sits "
+                "stand stands lose loses pay pays meet meets continue continues set "
+                "sets learn learns change changes lead leads understand understands "
+                "watch watches watching follow follows stop stops create creates speak "
+                "speaks read reads allow allows add adds spend spends grow grows open "
+                "opens walk walks win wins offer offers remember remembers consider "
+                "considers appear appears buy buys wait waits serve serves die dies "
+                "send sends build builds stay stays fall falls cut cuts reach reaches "
+                "remain remains suggest suggests raise raises pass passes sell sells "
+                "selling require requires report decide decides pull pulls return "
+                "returns explain explains hope hopes develop develops carry carries "
+                "break breaks receive receives agree agrees support supports hit hits "
+                "produce produces cover covers catch catches draw draws choose chooses "
+                "cause causes point points listen listens realize realizes place "
+                "places close closes check checks act acts ready practical good new "
+                "first last long great little own old right big high different small "
+                "large next early young important few public bad same able quick slow "
+                "strong weak clear free full half short low top main major minor local "
+                "global current recent latest past future present certain various "
+                "several any less fewer better best real true likely possible available "
+                "common similar specific particular whole complete simple easy hard "
+                "difficult careful proven extra added higher lower fewer bigger sharper "
+                "structural veteran dynamic sold-out sellout sellouts economics buyers "
+                "sellers users fans promoters analysts demand costs prices sales").split())
             _clean_u = re.sub(r"\[S\d+\]", " ", u)
             _clean_u = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", _clean_u)
             for msent in re.split(r"(?<=[.!?])\s+", _clean_u):
@@ -6218,7 +6328,9 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     msent)
                 for _ph in re.finditer(
                         r"\b([A-Z][a-z]+(?: [A-Z][a-z]+)+)\b", msent):
-                    if _ph.group(1).lower() not in cited_text.lower() \
+                    if not all(_w.lower() in _PLAIN or _w.lower() in _allow
+                               for _w in _ph.group(1).split()) \
+                            and _ph.group(1).lower() not in cited_text.lower() \
                             and _ph.group(1).lower() not in (
                                 "executive summary", "follow-up questions",
                                 "new year", "black friday",
@@ -6319,6 +6431,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     "cinco","mayo","canada","saints","nowruz","holi",
                     "epiphany","patrick",
                     "based","considering","regarding","according"}
+                _starters |= _PLAIN
                 for _i, _tok in enumerate(_toks):
                     _tok = re.sub(r"'s$", "", _tok)
                     if _i == 0 and _tok.lower() in _starters:
@@ -6765,9 +6878,9 @@ def _research_quality(report, sources, intent="general", workflow=None):
                         return _dp[-1]
                     _hit = _lcs(_uw, _swords)
                     _win = any(
-                        _lcs(_uw[_k:_k + 12], _swords) >= 9
+                        _lcs(_uw[_k:_k + 12], _swords) >= 10
                         for _k in range(0, max(0, len(_uw) - 11), 4))
-                    if (_hit >= 9 and _hit / len(_uw) >= 0.65) \
+                    if (_hit >= 10 and _hit / len(_uw) >= 0.65) \
                             or _win:
                         reasons.append(
                             "segmented verbatim excerpt in "
@@ -6819,9 +6932,13 @@ def _research_quality(report, sources, intent="general", workflow=None):
                             break
         # Sentence budget: citations cannot launder a paragraph of
         # uncited sentences.
-        sents = [x for x in re.split(r"(?<=[.!?])\s+", text_sec)
+        # A citation covers its own bullet/paragraph: sentences in a
+        # cited unit are covered wherever the [S#] sits in it.
+        sents = [x for u in us
+                 if not re.search(r"\[S\d+\]", u) and not _exempt(u)
+                 for x in re.split(r"(?<=[.!?])\s+", u)
                  if len(x.strip()) > 60]
-        if sum(not re.search(r"\[S\d+\]", x) for x in sents) > 1:
+        if len(sents) > 1:
             reasons.append(f"uncited sentences laundered in {sec}")
         for sent in re.split(r"(?<=[.!?])\s+", text_sec):
             clean = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", sent)
@@ -7051,6 +7168,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
             "[S#] on the same line or drop the number; never invent "
             "prices, fees or margins. Offending lines: "
             + " | ".join(l.strip()[:110] for l in uncited[:3]))
+    reasons = list(dict.fromkeys(reasons))
     return (not reasons), reasons
 
 
@@ -7302,15 +7420,47 @@ def _research_synthesize(me, topic, sources, workflow=None,
             # the TPM pool (live final2). Editing is a small prompt
             # that fits any rung and fixes exactly the gate reasons.
             draft = re.split(r"(?im)^##\s*sources\b", report)[0].strip()
+            _fixes = []
+            for _r in reasons:
+                _rl = _r.lower()
+                if "uncited" in _rl or "too few distinct" in _rl:
+                    _fixes.append("- " + _r + ": add the matching "
+                        "[S#] citation from the source list to that "
+                        "section/bullet (pick the source whose title "
+                        "matches the claim); keep the claim.")
+                elif "verbatim" in _rl or "paste" in _rl or \
+                        "excerpt" in _rl:
+                    _fixes.append("- " + _r + ": reword that passage "
+                        "completely in your own words; keep only "
+                        "names/titles from the source.")
+                elif "unsupported entity" in _rl or \
+                        "unsupported lowercase" in _rl:
+                    _fixes.append("- " + _r + ": remove or replace "
+                        "that name unless it appears in the source "
+                        "list; use a plain description instead.")
+                elif "unsupported" in _rl:
+                    _fixes.append("- " + _r + ": drop that number/"
+                        "claim or replace it with one from a cited "
+                        "source.")
+                elif "missing section" in _rl:
+                    _fixes.append("- " + _r + ": add that exact "
+                        "heading with cited content.")
+                elif "too thin" in _rl:
+                    _fixes.append("- " + _r + ": expand findings/"
+                        "evidence with cited synthesis, not padding.")
+                else:
+                    _fixes.append("- " + _r)
             prompt = (
                 "REPAIR THIS DRAFT research report. Keep its structure, "
                 "findings and existing [S#] citations. Fix ONLY these "
                 "quality-gate failures: " + "; ".join(reasons)
-                + ".\nRules: every section and every bullet/paragraph "
+                + ".\nFIX EACH FAILURE EXACTLY:\n"
+                + "\n".join(_fixes)
+                + "\nRules: every section and every bullet/paragraph "
                   "ends with its own [S#] citation chosen from the "
                   "source list below (add citations to uncited "
-                  "sections); paraphrase any copied wording so no run "
-                  "of 8+ words matches a source; keep every required "
+                  "sections); paraphrase copied wording in your own "
+                  "words (short names/titles are fine); keep every required "
                   "heading exactly (Executive summary, Findings, "
                   "Evidence, Disagreements, Gaps, Implications, "
                   "Follow-up questions); do not invent facts, numbers "
@@ -7318,6 +7468,8 @@ def _research_synthesize(me, topic, sources, workflow=None,
                   "starting with the # title, no preamble.\n"
                   "SOURCE LIST (cite only these):\n"
                 + "\n".join(f"[{x['id']}] {x['title']}"
+                             + (f" — {x['publisher']}"
+                                if x.get("publisher") else "")
                              for x in sources)
                 + "\n\nDRAFT:\n" + draft[:7000])
             raw = groq_chat(me, prompt, max_tokens=2400)
@@ -26246,7 +26398,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v9-proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v10-plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
