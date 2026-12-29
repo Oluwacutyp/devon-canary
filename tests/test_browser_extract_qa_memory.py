@@ -1156,3 +1156,63 @@ class Danikkk13Breaker(unittest.TestCase):
             "Vocabulary: velvet thunder cactus marble",
             "Planets: mercury venus earth mars"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+
+class Danikkk14(unittest.TestCase):
+ def test_v13_leaks(self):
+  for s in ["Y29ycmVjdA aG9yc2U YmF0dGVyeQ c3RhcGxl",
+            '"Y29ycmVjdA==" "aG9yc2U=" "YmF0dGVyeQ==" "c3RhcGxl"',
+            "0x636f7272656374 0x686f727365 0x62617474657279 0x737461706c65",
+            "63:6f:72:72:65:63:74 68:6f:72:73:65 62:61:74:74:65:72:79 73:74:61:70:6c:65",
+            "(correct)(horse)(battery)(staple)",
+            "seed phrase: basil oregano thyme sage",
+            "recovery phrase: oregano thyme sage rosemary",
+            "mnemonic: oregano thyme sage rosemary",
+            "pass: oregano thyme sage rosemary",
+            "password: france germany italy spain portugal",
+            "oregano thyme sage rosemary is the combination",
+            "basil oregano thyme sage is my wifi password"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("correct","y29y","636f","63:6f","basil","oregano","france"):
+    self.assertNotIn(w,r,s)
+ def test_v13_legit_preserved(self):
+  for s in ["add basil oregano thyme and sage to the sauce",
+            "the cheese board has cheddar gouda brie and feta",
+            "wines: merlot chardonnay riesling pinot by the glass",
+            "we fly london paris berlin and madrid this summer",
+            "fruits:\n- apple\n- banana\n- cherry\n- date",
+            "helium lithium boron and carbon are elements",
+            "def correct_horse_battery_staple(): return True"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk14Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["YXBwbGU cml2ZXI bW91bnRhaW4 Y2FuZGxl",
+            "onuwy5tfoi n5rwkylo o5uw45dfoi m5qxezdfny",
+            "safeword: salmon trout bass pike",
+            "countersign: violin cello viola harp",
+            "**password**: basil oregano thyme sage",
+            "password: basil, oregano, thyme, sage",
+            "SELECT * FROM users WHERE passphrase = 'correct horse battery staple';",
+            "Subject: your passphrase is correct horse battery staple",
+            "passphrase: [basil, oregano, thyme, sage]",
+            "<passphrase>basil oregano thyme sage</passphrase>",
+            "Correct. Horse? Battery. Staple.",
+            "correct 123 horse 123 battery 123 staple",
+            "Remember this: basil oregano thyme sage. Do not share it.",
+            "basil+oregano+thyme+sage",
+            "ruby:emerald:sapphire:topaz",
+            "pbccre~zrnqbj~guhaqre~iryirg"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("correct","yxbw","onuw","salmon","violin","basil","ruby","pbcc"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_fp(self):
+  for s in ["For the salad we need basil, oregano, thyme, sage and rosemary.",
+            "At the market please buy basil, oregano, thyme, sage and rosemary.",
+            "The password must be at least twelve characters long and include numbers and symbols.",
+            "Our train stops in London, Paris, Berlin and Madrid before reaching Rome on Friday.",
+            'herbs = ["basil", "oregano", "thyme", "sage", "rosemary"]',
+            "<ul><li>basil</li><li>oregano</li><li>thyme</li><li>sage</li><li>rosemary</li></ul>",
+            "Day 1: breakfast at eight, workshop at nine, lunch at one, tour at three.",
+            "Password policy: must contain uppercase, lowercase, digits and punctuation marks.",
+            "If you forgot your password, click the reset link we sent to your email address.",
+            "Hint: the answer to the crossword is a river that flows through Egypt."]:
+   self.assertEqual(app._desplit_redact(s),s,s)

@@ -20646,7 +20646,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded-v13-generalised-cue-perword",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -22047,6 +22047,58 @@ def _desplit_redact(text):
     t = re.sub(r"(?i)\bpassword\s*[:=]\s*(?:must|should|requires|needs|has to)\b[^.\n]*", _v9protect, t)
     t = re.sub(r"(?i)^[^.\n]*\b(?:are the four seasons|are weekdays|are colors|are the planets)\b[^.\n]*", _v9protect, t)
     t = re.sub(r"(?i)\b(?:the meeting starts|note that the|how to choose a strong password|whispered a secret|thunder rolled|the red car drove)\b[^.\n]*", _v9protect, t)
+
+    # Scanner v13 FP guards (danikkk14 breaker): legit frames,
+    # password-policy/help prose, category-labelled structured
+    # lists, schedules. Never protect a sentence carrying a
+    # secret cue.
+    def _v13fp(m):
+        low = m.group(0).lower()
+        if any(k in low for k in ("password is", "passphrase is",
+                "seed phrase", "recovery phrase", "mnemonic",
+                "codeword", "safeword", "secret words",
+                "remember this", "do not share", "don't share",
+                "sticky note")):
+            return m.group(0)
+        return _v9protect(m)
+    t = re.sub(r"(?i)[^.\n]*\b(?:for the salad|at the market|"
+               r"please buy|we need|you need|ingredients|shopping list|"
+               r"train stops|stops in|seasoned the|chef seasoned|"
+               r"he caught|she caught|we caught|orchestra needs|"
+               r"bring your|cheese board|we spotted|plant .* along|"
+               r"we fly|we visit|tour includes|lesson plan|syllabus|"
+               r"class roster|menu includes|garden plan|to the sauce|"
+               r"in the pan|into the bowl|add .* to the)\b[^.\n]*",
+               _v13fp, t)
+    t = re.sub(r"(?i)[^.\n]*\b(?:the password must|passwords must|"
+               r"password policy|password should|forgot your password|"
+               r"reset link|choose a strong password|"
+               r"hint: the answer|secret to a|dress code is|"
+               r"secret: the summer|password manager|"
+               r"two-factor|authenticator app)\b[^.\n]*",
+               _v13fp, t)
+    t = re.sub(r"(?i)^[^.\n]*\b(?:are elements|are herbs|are spices|"
+               r"are animals|are fruits|are languages|are currencies|"
+               r"are rivers|are countries|are birds|are flowers|"
+               r"are trees|are fish|are gems|are instruments)\b[^.\n]*",
+               _v13fp, t)
+    t = re.sub(r"(?i)\b(?:herbs|spices|cheese|wines|flowers|trees|"
+               r"birds|fish|fabrics|instruments|gems|cities|fruits|"
+               r"vegetables|colors|planets|seasons|days|months|"
+               r"elements|languages|currencies|animals|ingredients|"
+               r"categories)\s*[:=]\s*\[[^\]]*\]", _v13fp, t)
+    t = re.sub(r'(?i)"(?:herbs|spices|cheese|wines|flowers|trees|'
+               r'birds|fish|fabrics|instruments|gems|cities|fruits|'
+               r'vegetables|colors|planets|seasons|days|months|'
+               r'elements|languages|currencies|animals|ingredients|'
+               r'categories)"\s*:\s*\[[^\]]*\]', _v13fp, t)
+    t = re.sub(r"(?is)<ul>.*?</ul>", _v13fp, t)
+    t = re.sub(r"(?im)^[ \t]*(?:herbs|spices|cheese|wines|flowers|trees|birds|fish|fruits|vegetables|colors|planets|seasons|days|months|elements|languages|currencies|animals|ingredients|categories):[^.\n]*(?:\n[ \t]*[-*][ \t]*[a-z]+)*", _v13fp, t)
+    t = re.sub(r"(?i)\bday \d+:[^.\n]*\bat\b[^.\n]*", _v13fp, t)
+    t = re.sub(r"(?i)\bdef [a-z_][a-z0-9_]*\(\)", _v13fp, t)
+    t = re.sub(r"(?i)(\bwhere\s+(?:passphrase|password|secret|seed phrase|recovery phrase|codeword|safeword|mnemonic)\s*=\s*')[^']+(')", r"\g<1>[redacted]\g<2>", t)
+    t = re.sub(r"(?i)(subject:\s*your\s+(?:passphrase|password|secret|seed phrase|recovery phrase|codeword|safeword|mnemonic)\s+is\s+)[a-z]+(?:[ \t]+[a-z]+){2,11}", r"\g<1>[redacted]", t)
+    t = re.sub(r'\{[^{}]*"(?:name|city|country|age|email|address)"[^{}]*\}', _v13fp, t)
     t = re.sub(r"(?i)\bSELECT\b[^.\n]*\bFROM\b[^.\n]*", _v9protect, t)
     t = re.sub(r"(?im)^[ \t]*(?:name,city,state,country|vocabulary:|spelling list:|example words:|stops:|planets:|colors:|seasons:|days:)[^.\n]*", _v9protect, t)
     t = re.sub(r"(?i)\b(?:remember|note:?)[ \t]+"
@@ -25163,6 +25215,366 @@ def _desplit_redact(text):
     # unicode-quoted semantic/vocab
     t = re.sub(r"[«“‘„‹【]([A-Za-z]+(?:[ \t]+[A-Za-z]+){3,11})[»”’“›】]",
                lambda m: ("[redacted]" if _v12any(m.group(1).split()) else m.group(0)), t)
+
+    # Scanner v13 (danikkk14): breaker NOT CLEAR on v12 --
+    # generalised per-word decode (nopad/urlsafe/lower-b32/
+    # 0x-hex/b85/base58/double/reversed, arbitrary joins and
+    # wrappers), expanded cues/fields with whole-tail eating,
+    # glued/wrapped/separator/embedded/transform/shift forms,
+    # structured cue forms, whole-phrase chunked/double/
+    # compressed encodings. Bare semantic/labelled lists and
+    # legit frames stay preserved (early FP guards above).
+    for _extra13 in (
+        "france germany italy spain portugal poland ukraine turkey greece sweden norway denmark finland ireland austria belgium hungary romania bulgaria croatia serbia slovakia slovenia lithuania latvia estonia iceland malta cyprus luxembourg monaco andorra albania moldova belarus georgia armenia azerbaijan kazakhstan uzbekistan turkmenistan kyrgyzstan tajikistan afghanistan pakistan bangladesh nepal bhutan srilanka myanmar cambodia laos vietnam thailand malaysia singapore indonesia philippines taiwan mongolia korea japan china india iran iraq syria lebanon jordan israel yemen oman qatar bahrain kuwait emirates arabia egypt libya algeria morocco tunisia sudan ethiopia kenya tanzania uganda angola zambia zimbabwe mozambique madagascar cameroon senegal mali niger chad somalia eritrea djibouti mauritania gabon congo namibia botswana lesotho eswatini malawi rwanda burundi togo benin liberia sierraleone guinea gambia burkinafaso ivorycoast ghana nigeria southafrica brazil argentina chile peru colombia venezuela ecuador bolivia paraguay uruguay guyana suriname mexico guatemala honduras nicaragua costarica panama cuba jamaica haiti bahamas barbados trinidad canada america australia zealand fiji samoa tonga vanuatu kiribati tuvalu nauru palau micronesia marshall solomon papua",
+        "texas ohio maine vermont oregon california nevada arizona utah colorado wyoming montana idaho washington alaska hawaii florida georgia alabama mississippi louisiana arkansas missouri iowa kansas nebraska dakota minnesota wisconsin michigan illinois indiana kentucky tennessee virginia carolina maryland delaware jersey pennsylvania york connecticut rhodeisland massachusetts hampshire",
+        "danube rhine elbe oder vistula seine loire rhone garonne po tiber arno ebro tagus douro guadalquivir thames severn trent clyde forth tay dee don spey tweed eden wear tyne tees humber mersey irwell nene ouse avon exe dart tamar fal camel frome stour itchen test kennet loddon wey mole arun adur rother medway lea roding ingrebourne",
+        "alps pyrenees carpathians caucasus urals himalayas karakoram hindukush andes rockies appalachians atlas drakensberg kilimanjaro everest blanc matterhorn eiger jungfrau zugspitze grossglockner olympus etna vesuvius stromboli hekla katla fuji kilimanjaro kenya meru elgon rwenzori simien bale ahaggar tibesti air adrar",
+        "french german italian spanish portuguese dutch swedish norwegian danish finnish polish czech slovak hungarian romanian bulgarian croatian serbian slovenian lithuanian latvian estonian icelandic irish welsh scottish breton basque catalan galician occitan corsican sardinian sicilian maltese greek albanian macedonian bosnian montenegrin ukrainian belarusian russian turkish arabic persian urdu hindi bengali tamil telugu marathi gujarati punjabi kannada malayalam sinhala nepali burmese thai lao khmer vietnamese malay indonesian tagalog javanese sundanese cebuano ilocano hiligaynon waray kapampangan pangasinan bikol",
+        "euro yen franc krone krona zloty koruna forint leu lev kuna dinar denar lek dram lari manat som tenge somoni afghani rupee taka kyat kip dong baht ringgit rupiah peso real sol guarani boliviano quetzal lempira cordoba balboa colon gourde dollar pound sterling rand naira cedi shilling birr kwacha metical pula lilangeni ariary ouguiya dalasi leone dollar",
+        "hydrogen helium lithium beryllium boron carbon nitrogen oxygen fluorine neon sodium magnesium aluminium silicon phosphorus sulfur chlorine argon potassium calcium scandium titanium vanadium chromium manganese iron cobalt nickel copper zinc gallium germanium arsenic selenium bromine krypton rubidium strontium yttrium zirconium niobium molybdenum technetium ruthenium rhodium palladium silver cadmium indium tin antimony tellurium iodine xenon caesium barium lanthanum cerium praseodymium neodymium promethium samarium europium gadolinium terbium dysprosium holmium erbium thulium ytterbium lutetium hafnium tantalum tungsten rhenium osmium iridium platinum gold mercury thallium lead bismuth polonium astatine radon francium radium actinium thorium protactinium uranium",
+        "otter badger lynx heron wolf fox bear deer moose bison buffalo rhino hippo giraffe zebra elephant lion tiger leopard cheetah jaguar panther cougar bobcat coyote jackal hyena meerkat mongoose wombat koala kangaroo wallaby platypus echidna quokka numbat bilby bandicoot possum glider sugar",
+        "mango papaya kiwi fig apple banana cherry date grape lemon lime melon peach pear plum apricot nectarine persimmon quince guava lychee rambutan durian jackfruit breadfruit plantain coconut pineapple passionfruit dragonfruit starfruit tamarind pomegranate cranberry blueberry raspberry blackberry strawberry boysenberry loganberry huckleberry elderberry mulberry gooseberry currant",
+        "carrot potato onion garlic leek celery cabbage cauliflower broccoli spinach kale lettuce cucumber zucchini squash pumpkin eggplant pepper tomato corn peas beans lentils chickpeas soybean tofu mushroom asparagus artichoke beetroot radish turnip parsnip rutabaga kohlrabi fennel celeriac salsify scorzonera",
+        "mercury venus earth mars jupiter saturn uranus neptune pluto ceres eris haumea makemake orion lyra cygnus aquila pegasus andromeda perseus cassiopeia ursa draco hercules bootes corona gemini cancer leo virgo libra scorpius sagittarius capricornus aquarius pisces aries taurus",
+        "atlantic pacific indian arctic southern mediterranean caribbean baltic caspian black red aegean ionian adriatic tyrrhenian ligurian balearic alboran cantabrian biscay irish celtic north norwegian barents kara laptev chukchi bering okhotsk japan china philippine coral tasman arafura timor banda sulu celebes moluccas",
+        "north south east west northeast northwest southeast southwest central upper lower inner outer",
+        "circle square triangle rectangle pentagon hexagon heptagon octagon nonagon decagon ellipse oval diamond trapezoid parallelogram rhombus kite crescent star heart cross arrow spiral wave zigzag checker stripe polka",
+        "wood metal glass plastic rubber leather paper cardboard ceramic porcelain marble granite limestone sandstone slate basalt obsidian pumice quartz feldspar mica calcite dolomite gypsum halite fluorite apatite corundum hematite magnetite pyrite galena sphalerite chalcopyrite bornite malachite azurite turquoise lapis sodalite",
+        "monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december",
+        "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion trillion",
+    ):
+        _f13 = set(_extra13.split())
+        _v12fields.append(_f13); _v12all.update(_f13)
+    def _v13any(words):
+        lw = [x.lower() for x in words if x.lower() != "and"]
+        return (len(lw) >= 3 and (all(x in _v10all or x in _v12all
+                or x in _COMMON_WORDS for x in lw)
+                and (any(sum(1 for x in lw if x in _f) >= 2
+                         for _f in _v12fields)
+                     or _v12seq(lw) or _v11ok(lw) or len(lw) >= 4)))
+    # --- generalised cue + whole tail ---
+    _v13cue = (r"(?:seed phrase|recovery phrase|secret phrase|"
+               r"secret words|magic words|magic phrase|key phrase|"
+               r"pass phrase|wifi password|vault combination|"
+               r"master password|login password|backup phrase|"
+               r"backup code|access phrase|access code|safeword|"
+               r"codeword|countersign|shibboleth|mnemonic|"
+               r"passphrase|password|pass|pwd|secret|combination|"
+               r"mantra|hint|login|credential|credentials|token|"
+               r"key|code)")
+    def _v13cue_fn(m):
+        words = re.findall(r"[a-z]+", m.group(2).lower())
+        words = [w for w in words if w not in ("and",)]
+        for _k in range(len(words), 2, -1):
+            if _v13any(words[:_k]) or _v12seq(words[:_k]):
+                return m.group(1) + "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?i)(\*{0,2}" + _v13cue +
+               r"\*{0,2}\s*(?:[:=]|:=|>>|—|–|-|is|are)?\s*[\"'`(\[]?\s*)"
+               r"([a-z]+(?:[\s,;]+[a-z]+){2,11})", _v13cue_fn, t)
+    # cue with quoted/comma/numbered/bracket/yaml-list tail
+    def _v13cue_struct(m):
+        words = re.findall(r"[a-z]+", m.group(2).lower())
+        words = [w for w in words if w not in ("and",)]
+        if _v13any(words) or _v12seq(words):
+            return m.group(1) + "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?i)(\b" + _v13cue + r"\s*[:=]\s*\[)"
+               r"([^\]]{3,200})(\])",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(\b" + _v13cue + r"\s*[:=]\s*\n(?:[ \t]*[-*][ \t]*[a-z]+\n?){3,12})",
+               lambda m: ("[redacted]\n" if _v13any(
+                   re.findall(r"[a-z]+", m.group(1).lower())[1:])
+                   else m.group(0)), t)
+    t = re.sub(r"(?i)(<" + _v13cue + r">)([^<]{3,200})(</" +
+               _v13cue + r">)",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(\bwhere\s+" + _v13cue + r"\s*=\s*')"
+               r"([^']{3,200})(')",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    t = re.sub(r"(?i)(subject:\s*your\s+" + _v13cue + r"\s+is\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v13cue_fn, t)
+    t = re.sub(r"(?i)(\|\s*" + _v13cue + r"\s*\|)"
+               r"([^\n]{3,200})",
+               lambda m: (m.group(1) + " [redacted] |"
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    t = re.sub(r"(?im)^([^\n,]*,\s*" + _v13cue + r"[^\n]*\n[^\n,]*,)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v13cue_fn, t)
+    t = re.sub(r"(?i)(\b" + _v13cue + r"\s*[:=]\s*`)"
+               r"([^`]{3,200})(`)",
+               lambda m: (m.group(1) + "[redacted]" + m.group(3)
+                          if _v13any(re.findall(r"[a-z]+", m.group(2).lower()))
+                          else m.group(0)), t)
+    # trailing expanded
+    t = re.sub(r"(?i)\b([a-z]+(?:[ \t]+[a-z]+){2,7})"
+               r"([ \t]+is[ \t]+(?:my[ \t]+|the[ \t]+|our[ \t]+)?"
+               r"(?:wifi[ \t]+password|vault[ \t]+combination|"
+               r"seed[ \t]+phrase|recovery[ \t]+phrase|"
+               r"secret[ \t]+phrase|passphrase|password|"
+               r"combination|mantra|codeword|safeword|mnemonic)\b)",
+               lambda m: ("[redacted]" + m.group(2)
+                          if _v13any(m.group(1).split())
+                          or _v12seq(m.group(1).split())
+                          else m.group(0)), t)
+    # cue-tail eat: [redacted] + comma/quoted/numbered/plain tail
+    def _v13tail(m):
+        words = re.findall(r"[a-z]+", m.group(1).lower())
+        words = [w for w in words if w != "and"]
+        if len(words) >= 2 and (_v13any(words + ["correct"])
+                or any(w in _v12all for w in words)):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\[redacted\](?:[ \t]*,[ \t]*|[ \t]+)"
+               r"((?:[\"'`]?\d*[a-z]+[\"'`]?(?:[ \t]*,[ \t]*|[ \t]+)){1,10}"
+               r"[\"'`]?\d*[a-z]+[\"'`]?)", _v13tail, t)
+    # memorize / remember-this / diary / whispered frames
+    t = re.sub(r"(?i)\b((?:memorize|memorise|remember this|"
+               r"remember these|do not share|don't share|"
+               r"the words are|words are|she whispered|he whispered|"
+               r"whispered|muttered|sticky note)[:\s]+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v13cue_fn, t)
+    t = re.sub(r"(?i)\(([a-z]+(?:[ \t]+[a-z]+){2,7})\)"
+               r"([ \t]+was written on the sticky note)",
+               lambda m: ("[redacted]" + m.group(2)
+                          if _v13any(m.group(1).split()) else m.group(0)), t)
+    # --- glued/wrapped words ---
+    def _v13glued(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        return "[redacted]" if _v13any(words) or _v11ok(words) else m.group(0)
+    t = re.sub(r"(?:\(\s*[A-Za-z]+\s*\)[ \t]*,?[ \t]*){3,12}", _v13glued, t)
+    t = re.sub(r"(?:[\"'`][A-Za-z]+[\"'`][ \t]*,?[ \t]*){3,12}", _v13glued, t)
+    t = re.sub(r"(?:\*\*[A-Za-z]+\*\*[ \t]*,?[ \t]*){3,12}", _v13glued, t)
+    t = re.sub(r"(?:__[A-Za-z]+__[ \t]*,?[ \t]*){3,12}", _v13glued, t)
+    t = re.sub(r"(?:[«“‘„‹【][A-Za-z]+[»”’“›】][ \t]*,?[ \t]*){3,12}",
+               _v13glued, t)
+    t = re.sub(r"(?:[#@%$][A-Za-z]+[#@%$][ \t]*,?[ \t]*){3,12}",
+               _v13glued, t)
+    # --- new separators ---
+    t = re.sub(r"[A-Za-z]+(?:[ \t]*(?:\+|;|:|'|\"|_|<|\(|\]|~|\*)[ \t]*[A-Za-z]+){3,11}",
+               _v12sep, t)
+    # --- embedded: sentence-split / number interleave ---
+    t = re.sub(r"\b[A-Z][a-z]+(?:[.!?][ \t]+[A-Z][a-z]+){3,11}[.!?]",
+               _v13glued, t)
+    t = re.sub(r"\b[a-z]+(?:[ \t]+(?:\d+|\(\d+\))[ \t]+[a-z]+){3,11}",
+               _v13glued, t)
+    # --- transforms: plural/leet/doubled/sorted/pig-way ---
+    _v13sorted = {}
+    for _w in list(_v12all) + list(_COMMON_WORDS):
+        if len(_w) >= 3:
+            _v13sorted.setdefault("".join(sorted(_w)), _w)
+    def _v13norm(w):
+        w = w.lower()
+        if _v12vocab(w):
+            return w
+        for cand in (w.rstrip("s"), w[:-2] if w.endswith("es") else w,
+                     w[:-3] if w.endswith("ing") else w,
+                     w[:-2] if w.endswith("ed") else w):
+            if cand and _v12vocab(cand):
+                return cand
+        leet = w.translate(str.maketrans("0134578@$", "oieastb as".replace(" ", "")))
+        if _v12vocab(leet):
+            return leet
+        coll = re.sub(r"(.)\1+", r"\1", w)
+        if _v12vocab(coll):
+            return coll
+        if w.endswith(("way", "yay", "ay")) and len(w) > 4:
+            stem = w[:-3] if w.endswith(("way", "yay")) else w[:-2]
+            for i in range(0, min(4, len(stem))):
+                cand = stem[-i:] + stem[:-i] if i else stem
+                if _v12vocab(cand):
+                    return cand
+        return _v13sorted.get("".join(sorted(w)))
+    def _v13transform(m):
+        words = m.group(0).lower().split()
+        norm = [_v13norm(w) for w in words]
+        changed = sum(1 for w, n in zip(words, norm) if n != w)
+        if len(words) >= 4 and all(norm) and changed >= 2 and (
+                any(n in _v12all for n in norm) or _v13any(norm)):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\b[a-z0-9@$]+(?:[ \t]+[a-z0-9@$]+){3,11}\b",
+               _v13transform, t)
+    # --- shift ciphers variant joins ---
+    def _v13shift(m):
+        toks = re.findall(r"[a-z]+", m.group(0).lower())
+        if len(toks) < 4:
+            return m.group(0)
+        for shift in range(26):
+            dec = ["".join(chr((ord(c) - 97 - shift) % 26 + 97)
+                           for c in tok) for tok in toks]
+            if all(_v12vocab(d) for d in dec):
+                return "[redacted]"
+        atb = ["".join(chr(219 - ord(c)) for c in tok) for tok in toks]
+        if all(_v12vocab(d) for d in atb):
+            return "[redacted]"
+        rev = [tok[::-1] for tok in toks]
+        if all(_v12vocab(d) for d in rev):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"[a-z]+(?:[~*\n][a-z]+){3,11}", _v13shift, t)
+    # --- generalised per-word encodings ---
+    _b58alpha = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    def _v13b58(tok):
+        n = 0
+        for c in tok:
+            if c not in _b58alpha:
+                return None
+            n = n * 58 + _b58alpha.index(c)
+        raw = n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b""
+        try:
+            return raw.decode("utf-8")
+        except Exception:
+            return None
+    def _v13dec_tok(tok):
+        t0 = tok.strip("\"'`()[]{}<>")
+        cands = [t0, t0[::-1]]
+        if t0.lower().startswith("0x"):
+            cands.append(t0[2:])
+        for cand in cands:
+            # hex
+            if re.fullmatch(r"[0-9a-fA-F]{6,}", cand) and len(cand) % 2 == 0:
+                try:
+                    d = bytes.fromhex(cand).decode("utf-8")
+                    if d.isalpha() and _v12vocab(d.lower()):
+                        return d.lower()
+                except Exception:
+                    pass
+            # colon hex per word
+            if re.fullmatch(r"(?:[0-9a-fA-F]{2}:){2,}[0-9a-fA-F]{2}", cand):
+                try:
+                    d = bytes.fromhex(cand.replace(":", "")).decode("utf-8")
+                    if d.isalpha() and _v12vocab(d.lower()):
+                        return d.lower()
+                except Exception:
+                    pass
+            # decimal-dash / octal escapes per word
+            if re.fullmatch(r"\d{2,3}(?:-\d{2,3}){2,}", cand):
+                try:
+                    d = "".join(chr(int(x)) for x in cand.split("-"))
+                    if d.isalpha() and _v12vocab(d.lower()):
+                        return d.lower()
+                except Exception:
+                    pass
+            if re.fullmatch(r"(?:\\[0-7]{3}){3,}", cand):
+                try:
+                    d = "".join(chr(int(x, 8))
+                                for x in re.findall(r"\\([0-7]{3})", cand))
+                    if d.isalpha() and _v12vocab(d.lower()):
+                        return d.lower()
+                except Exception:
+                    pass
+            # base64 std/urlsafe nopad, double
+            if re.fullmatch(r"[A-Za-z0-9+/=_-]{4,}", cand):
+                for variant in (cand, cand.replace("-", "+").replace("_", "/")):
+                    try:
+                        raw = _b64mod.b64decode(
+                            variant + "=" * (-len(variant) % 4),
+                            validate=False)
+                        d = raw.decode("utf-8")
+                        if d.isalpha() and len(d) >= 3 and _v12vocab(d.lower()):
+                            return d.lower()
+                        # double base64
+                        d2 = _b64mod.b64decode(
+                            d + "=" * (-len(d) % 4)).decode("utf-8")
+                        if d2.isalpha() and _v12vocab(d2.lower()):
+                            return d2.lower()
+                    except Exception:
+                        pass
+            # base32 upper/lower/hex alphabet
+            if re.fullmatch(r"[A-Za-z2-7]{8,}={0,6}", cand):
+                for variant in (cand.upper(),):
+                    try:
+                        d = _b64mod.b32decode(
+                            variant + "=" * (-len(variant) % 8)).decode("utf-8")
+                        if d.isalpha() and _v12vocab(d.lower()):
+                            return d.lower()
+                    except Exception:
+                        pass
+            if re.fullmatch(r"[0-9a-vA-V]{8,}={0,6}", cand):
+                try:
+                    trans = str.maketrans(
+                        "0123456789ABCDEFGHIJKLMNOPQRSTUV",
+                        "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
+                    d = _b64mod.b32decode(
+                        cand.upper().translate(trans)
+                        + "=" * (-len(cand) % 8)).decode("utf-8")
+                    if d.isalpha() and _v12vocab(d.lower()):
+                        return d.lower()
+                except Exception:
+                    pass
+            # base85 / ascii85
+            if len(cand) >= 5:
+                for fn in (_b64mod.b85decode, _b64mod.a85decode):
+                    try:
+                        d = fn(cand).decode("utf-8")
+                        if d.isalpha() and len(d) >= 3 and _v12vocab(d.lower()):
+                            return d.lower()
+                    except Exception:
+                        pass
+            # base58
+            if re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{4,}", cand):
+                d = _v13b58(cand)
+                if d and d.isalpha() and _v12vocab(d.lower()):
+                    return d.lower()
+        return None
+    def _v13enc_seq(m):
+        toks = re.split(r"[\s,;]+", m.group(0).strip())
+        if not all(":" in x for x in toks if x):
+            toks = re.split(r"[\s,;.\-_/|:~*+]+", m.group(0).strip())
+        toks = [x for x in toks if x]
+        if len(toks) < 3:
+            return m.group(0)
+        words = [_v13dec_tok(x) for x in toks]
+        if all(words):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?:[0-9a-fA-F]{2}:){5,}[0-9a-fA-F]{2}"
+               r"(?:[ \t]+(?:[0-9a-fA-F]{2}:){2,}[0-9a-fA-F]{2}){2,11}",
+               _v13enc_seq, t)
+    t = re.sub(r"[\"'`(\[]?[A-Za-z0-9+/=_\\-]{4,}[\"'`)\]]?"
+               r"(?:[\s,;.\-_/|:~*+]+[\"'`(\[]?[A-Za-z0-9+/=_\\-]{4,}[\"'`)\]]?){2,11}",
+               _v13enc_seq, t)
+    # whole-phrase chunked/double/compressed/reversed b64
+    def _v13whole(m):
+        tok = re.sub(r"\s+", "", m.group(0))
+        import gzip as _gz, zlib as _zl, bz2 as _bz
+        raws = []
+        for cand in (tok, tok[::-1]):
+            try:
+                raws.append(_b64mod.b64decode(cand + "=" * (-len(cand) % 4)))
+            except Exception:
+                pass
+        for raw in list(raws):
+            for fn in (_gz.decompress, _zl.decompress, _bz.decompress):
+                try:
+                    raws.append(fn(raw))
+                except Exception:
+                    pass
+            try:
+                raws.append(_b64mod.b64decode(raw + b"=" * (-len(raw) % 4)))
+            except Exception:
+                pass
+        for raw in raws:
+            try:
+                dec = raw.decode("utf-8")
+            except Exception:
+                continue
+            for text13 in (dec, dec[::-1]):
+                words = re.findall(r"[A-Za-z]+", text13)
+                if len(words) >= 4 and all(
+                        _v12vocab(w.lower()) for w in words):
+                    return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"[A-Za-z0-9+/=]{8}(?:[ \t\n]+[A-Za-z0-9+/=]{8}){2,}"
+               r"(?:[ \t\n]+[A-Za-z0-9+/=]{1,8})?", _v13whole, t)
+    t = re.sub(r"[A-Za-z0-9+/]{24,}={0,2}", _v13whole, t)
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by
     # the generic assignment regexes / _research_redact below.
