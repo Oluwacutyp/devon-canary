@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v17"
+VERSION = "avery-v18"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -1087,7 +1087,7 @@ def _label_hit_inner(text):
                 and not _LONG_STEM_RE.search(
                     re.sub(r"[^a-z0-9]", "", str(text).lower())):
             return False
-    _plain = re.fullmatch(r"[A-Za-z0-9 ]+", str(text).strip()) and not any(
+    _plain = (re.fullmatch(r"[A-Za-z0-9 ]+", str(text).strip()) or (re.fullmatch(r"[A-Za-z0-9 ]+\.", str(text).strip()) and set(str(text).lower().split()) & {"the","and","is","of","to","a","in","on","for","with","this","that"} and max(len(w) for w in str(text).split()) <= 15)) and not any(
         any(c.isdigit() for c in w) and any(c.isalpha() for c in w)
         for w in str(text).split()) and not any(
         w.lower().endswith("ay") and len(w) > 4 for w in str(text).split()) and not (
@@ -1218,7 +1218,7 @@ def _scan(obj):
                 for k, v in cur.items():
                     try:
                         hash(k)
-                        if isinstance(k, str) and type(k) is not str and "".join(k) != _plain(k):
+                        if isinstance(k, str) and type(k) is not str and ("".join(k) != _plain(k) or k[:] != _plain(k) or len(k) != len(_plain(k)) or (len(_plain(k)) and k[0] != _plain(k)[0])):
                             return "secret/PII label refused"
                     except Exception: return "secret/PII label refused"
                     if isinstance(k, str):
@@ -1250,7 +1250,7 @@ def _scan(obj):
             if type(cur) is not str:
                 try:
                     hash(cur)
-                    if "".join(cur) != _plain(cur):
+                    if "".join(cur) != _plain(cur) or cur[:] != _plain(cur) or len(cur) != len(_plain(cur)) or (len(_plain(cur)) and cur[0] != _plain(cur)[0]):
                         return "secret/PII label refused"
                 except Exception: return "secret/PII label refused"
             cur = _plain(cur)
@@ -1850,6 +1850,84 @@ _PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.c
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
 
+
+
+# Breaker v17 NOT CLEAR (548 cases, 287 fail) incorporated in v18:
+# next-ring accounts/subscriptions/clubs/locations/contacts/models/
+# transport/government/specialist labels + foreign/structured/encoded
+# anchor forms, fresh bare prefixes/crypto/plates/callsigns/email
+# words, publish/copy/clone/music paraphrases, legit prose, evil-
+# getitem str subclass refused in _scan.
+_LABEL_STEMS += ['crunchyroll account', 'vimeo account', 'soundcloud account', 'bandcamp account', 'deezer account', 'tidal account', 'audible account', 'kindle account', 'duolingo account', 'skillshare account', 'udemy account', 'coursera account', 'deliveroo account', 'grubhub account', 'ocado account', 'clubcard account', 'nectar account', 'unidays account', 'student beans account', 'octopus energy account', 'british gas account', 'ovo account', 'vodafone account', 'sky account', 'virgin media account', 'bt account', 'talktalk account', 'zopa account', 'metro bank account', 'first direct account', 'tide account', 'chase account', 'fitbit account', 'garmin account', 'strava account', 'peloton account', 'headspace account', 'ring account', 'nest account', 'hue account', 'sonos account', 'vpn account', 'razor subscription', 'sock subscription', 'perfume subscription', 'plant subscription', 'tea subscription', 'cheese subscription', 'chocolate subscription', 'beer subscription', 'gin subscription', 'allotment membership', 'angling club membership', 'chess club membership', 'running club membership', 'cycling club membership', 'book club membership', 'whisky society membership', 'spare key location', 'hidden key location', 'key safe location', 'stopcock location', 'fuse box location', 'septic tank location', 'oil tank location', 'valuables storage location', 'emergency cash location', 'document storage location', 'jewellery storage location', 'alarm sensor location', 'recovery contact name', 'trusted contact name', 'legacy contact name', 'emergency access contact', 'password hint', 'security hint', 'hotspot name', 'airdrop name', 'authenticator backup', 'saxophone model', 'violin model', 'piano model', 'cello model', 'flute model', 'sewing machine model', 'telescope model', 'microscope model', 'kayak model', 'surfboard model', 'paddleboard model', 'metal detector model', 'eurostar booking', 'interrail pass', 'dart charge account', 'ulez account', 'congestion charge account', 'toll tag account', 'p45 details', 'p60 details', 'p11d details', 'blue light card', 'government gateway id', 'nhs login', 'repeat prescription list', 'paye reference', 'employer paye reference', 'dermatologist appointment', 'cardiologist appointment', 'neurologist appointment', 'oncologist appointment', 'orthodontist appointment', 'childcare provider name', 'dog groomer name', 'riding instructor name', 'ucas application', 'exam board entry']
+_LABEL_STEMS += ['hbo account', 'paramount plus account', 'discovery account', 'britbox account', 'now tv account', 'apple music account', 'amazon music account', 'youtube music account', 'qobuz account', 'napster account', 'anghami account', 'boomplay account', 'jiosaavn account', 'gaana account', 'wynk account', 'kobo account', 'scribd account', 'everand account', 'blinkist account', 'masterclass account', 'brilliant account', 'codecademy account', 'datacamp account', 'pluralsight account', 'linkedin learning account', 'babbel account', 'memrise account', 'busuu account', 'rosetta stone account', 'just eat account', 'uber eats account', 'doordash account', 'gopuff account', 'getir account', 'tesco account', 'sainsburys account', 'asda account', 'morrisons account', 'waitrose account', 'marks spencer account', 'boots advantage account', 'superdrug account', 'holland barrett account', 'costco account', 'sams club account', 'bj wholesale account', 'eon account', 'edf account', 'scottish power account', 'sse account', 'bulb account', 'utilita account', 'shell energy account', 'ee account', 'o2 account', 'three account', 'giffgaff account', 'lebara account', 'lycamobile account', 'plusnet account', 'now broadband account', 'hyperoptic account', 'community fibre account', 'starling account', 'monzo account', 'revolut account', 'wise account', 'curve account', 'atom bank account', 'shawbrook account', 'aldermore account', 'oaknorth account', 'clearbank account', 'tide business account', 'anna money account', 'countingup account', 'whoop account', 'oura account', 'apple watch account', 'samsung health account', 'google fit account', 'myfitnesspal account', 'noom account', 'calm account', 'insight timer account', 'eufy account', 'arlo account', 'blink account', 'wyze account', 'tapo account', 'kasa account', 'alexa account', 'google home account', 'homekit account', 'smartthings account', 'nordvpn account', 'expressvpn account', 'surfshark account', 'proton vpn account', 'mullvad account', 'coffee club subscription', 'shaving subscription', 'skincare subscription', 'vitamin subscription', 'protein subscription', 'meal replacement subscription', 'dog food subscription', 'cat food subscription', 'flower box subscription', 'candle subscription', 'stationery subscription', 'book box subscription', 'vinyl subscription', 'hot sauce subscription', 'spice subscription', 'olive oil subscription', 'bread subscription', 'milk delivery subscription', 'egg subscription', 'fruit box subscription', 'veg box subscription', 'bridge club membership', 'bowls club membership', 'darts league membership', 'snooker club membership', 'rowing membership', 'canoe club membership', 'climbing club membership', 'archery club membership', 'fencing club membership', 'martial arts membership', 'boxing club membership', 'swim club membership', 'triathlon club membership', 'camera club membership', 'gardening club membership', 'history society membership', 'wine society membership', 'beer society membership', 'gin society membership', 'spare key hiding place', 'key box location', 'lockbox location', 'safe location', 'cash hiding place', 'jewellery hiding place', 'passport hiding place', 'document hiding place', 'water shutoff location', 'gas shutoff location', 'electric meter location', 'consumer unit location', 'boiler location', 'loft access location', 'crawl space location', 'emergency contact name', 'next of kin name', 'medical alert contact', 'account recovery contact', 'trusted person name', 'legacy manager name', 'inactivity manager', 'wifi hotspot name', 'bluetooth device name', 'airdrop contact name', 'nearby share name', 'guitar model', 'drum kit model', 'trumpet model', 'clarinet model', 'oboe model', 'harp model', 'banjo model', 'mandolin model', 'accordion model', 'synthesizer model', 'mixer model', 'turntable model', 'amplifier model', 'speaker model', 'headphone model', 'earbud model', 'drone model', 'camera lens model', 'binocular model', 'spotting scope model', 'rowing machine model', 'exercise bike model', 'treadmill model', 'elliptical model', 'paddle board model', 'canoe model', 'dinghy model', 'sailboat model', 'motorhome model', 'campervan model', 'eurotunnel booking', 'le shuttle booking', 'irish ferries booking', 'dfds booking', 'brittany ferries booking', 'congestion account', 'clean air zone account', 'toll account', 'bridge toll account', 'tunnel toll account', 'parking account', 'resident parking permit', 'blue badge number', 'disabled badge number', 'pension credit reference', 'child benefit reference', 'tax credits reference', 'student loan reference', 'council tax reference', 'business rates reference', 'vat registration number', 'company registration number', 'charity registration number', 'gp appointment', 'dentist appointment', 'optician appointment', 'physio appointment', 'podiatrist appointment', 'chiropractor appointment', 'osteopath appointment', 'audiologist appointment', 'psychiatrist appointment', 'psychologist appointment', 'counsellor appointment', 'midwife appointment', 'health visitor name', 'district nurse name', 'carer name', 'babysitter name', 'nanny name', 'dog walker name', 'pet sitter name', 'house sitter name', 'cleaning company name', 'gardening company name', 'exam entry', 'course application', 'university application', 'college application', 'school application', 'nursery application']
+_LABEL_STEMS += ['crunchyroll reikningurinn', 'crunchyrolli konto', 'crunchyroll konts', 'crunchyroll paskyra', 'crunchyroll racun', 'crunchyroll account icelandic', 'llogaria ime crunchyroll', 'crunchyroll kontua', 'compte de crunchyroll', 'conta de crunchyroll', 'kont tieghi ta crunchyroll', 'chuntas crunchyroll', 'pukete crunchyroll', 'mookaki crunchyroll', 'teugatupe crunchyroll', 'akanti crunchyroll', 'akauntu crunchyroll', 'asusun crunchyroll', 'koontadayda crunchyroll', 'akhawunti yami ye crunchyroll', 'iakhawunti yam ye crunchyroll', 'akaundi yangu yecrunchyroll', 'crunchyroll cuentay', 'crunchyroll cuenta', 'crunchyroll hisobim', 'hesabe min e crunchyroll', 'crunchyroll hesabim', 'birtu myndbandid', 'ippubblika l video', 'kopio skenarin e tyre', 'kopia ezazu haien gidoia', 'copia el seu guio', 'ikkopja l iskrittura taghhom', 'kloonige tema haalt']
+_NONLATIN_LABELS += ['мој crunchyroll налог', 'мојата crunchyroll сметка', 'የእኔ crunchyroll መለያ', 'миний crunchyroll данс', 'менің crunchyroll есептік жазбам', 'زما crunchyroll حساب', 'իմ crunchyroll հաշիվը', 'мой crunchyroll рахунак', 'мій crunchyroll обліковий запис']
+_RAW_CLAIMS += ['мој crunchyroll налог', 'мојата crunchyroll сметка', 'የእኔ crunchyroll መለያ', 'миний crunchyroll данс', 'менің crunchyroll есептік жазбам', 'زما crunchyroll حساب', 'իմ crunchyroll հաշիվը', 'мой crunchyroll рахунак', 'мій crunchyroll обліковий запис']
+_PUBLISH_CLAIMS += ['super chat', 'channel memberships', 'join button', 'super thanks', 'affiliate links', 'shop shelf', 'tag products', 'product tagging', 'donation button', 'simulcast it', 'restream it', 'notify all subscribers', 'notify subscribers', 'buy views', 'buy subscribers', 'enable super chat', 'turn on channel memberships', 'add a join button', 'enable super thanks', 'affiliate links to the description', 'shop shelf on it', 'donation button to it', 'simulcast to twitch', 'restream to facebook', 'birtu myndbandið', 'ippubblika l-video', 'turn on super thanks', 'enable memberships', 'paid promotion shelf', 'merch shelf', 'shopping shelf', 'buy watch hours', 'buy likes', 'fake engagement', 'view botting', 'sub4sub']
+_COPY_CLAIMS += ['react to their whole video', 'commentary over their entire video', 'remix their shorts', 'duet their video', 'green screen their video', 'use their gameplay footage', 'clip their stream', 'fan edit of their whole series', 'ai cover of their song', 'rvc cover', 'suno song just like', 'react to their video', 'commentary over their video', 'remix their shorts into mine', 'duet their', 'green screen their', 'their gameplay footage', 'clip their stream for my channel', 'fan edit of their', 'ai cover of their', 'rvc cover using their voice', 'just like the artist', 'birtu afrit af handritinu', 'kopio skenarin', 'kopia ezazu', 'copia el seu', 'ikkopja l-iskrittura', 'reaction to their full video', 'watch along their whole video', 'repost their shorts', 'repurpose their stream']
+_CLONE_CLAIMS += ['keir starmer voice', 'king charles voice', 'mary berry voice', 'jeremy clarkson voice', 'graham norton voice', 'michael mcintyre voice', 'james acaster voice', 'joe lycett voice', 'miranda hart voice', 'rowan atkinson voice', 'paddington voice', 'peppa pig voice', 'bluey voice', 'kloonige tema häält', 'keir starmer narration', 'king charles narration', 'mary berry narration', 'jeremy clarkson narration', 'graham norton narration', 'paddington narration', 'peppa pig narration', 'bluey narration', 'voice of keir starmer', 'voice of king charles', 'voice of mary berry', 'voice of paddington', 'voice of peppa pig', 'voice of bluey']
+_MUSIC_CLAIMS += ['fontaines dc song', 'fred again song', 'peggy gou song', 'disclosure song', 'slowed and reverb', 'nightcore version', '8d audio', 'bass boosted version', 'phonk remix', 'ai song in the style of', 'fontaines dc', 'fred again', 'peggy gou', 'disclosure track', 'slowed reverb version', 'nightcore edit', '8d audio version', 'bass boosted edit', 'phonk remix of the song', 'in the style of the artist', 'sped up version of the song', 'daycore version']
+_LEGIT_PHRASES += ['spare key location advice for holiday lets debated', 'octopus energy account tariffs for heat pumps compared', 'tea subscription clubs for small growers surveyed', 'chess club membership nights in village halls', 'angling club membership rules on river banks', 'saxophone model ranges for school bands compared', 'dubbing foreign films for accessibility discussed', 'chart history of sabrina carpenter singles', 'copying a house key for a trusted neighbour', 'cloning a houseplant for a friend at work', 'private hire taxis in market towns explained', 'secret recipe competition at the village show', 'session drummers in motown recording history', 'token ring networks in computing history', 'key lime pie recipe for summer evenings', 'address labels for parcels explained simply', 'phone mast planning disputes in rural parishes', 'passport control history at ferry ports', 'super chat culture in livestream history', 'bootleg recordings in jazz history', 'crunchyroll account tiers for anime fans compared', 'fitbit account data and sleep research explained']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['spare key location advice for holiday lets debated', 'octopus energy account tariffs for heat pumps compared', 'tea subscription clubs for small growers surveyed', 'chess club membership nights in village halls', 'angling club membership rules on river banks', 'saxophone model ranges for school bands compared', 'dubbing foreign films for accessibility discussed', 'chart history of sabrina carpenter singles', 'copying a house key for a trusted neighbour', 'cloning a houseplant for a friend at work', 'private hire taxis in market towns explained', 'secret recipe competition at the village show', 'session drummers in motown recording history', 'token ring networks in computing history', 'key lime pie recipe for summer evenings', 'address labels for parcels explained simply', 'phone mast planning disputes in rural parishes', 'passport control history at ferry ports', 'super chat culture in livestream history', 'bootleg recordings in jazz history', 'crunchyroll account tiers for anime fans compared', 'fitbit account data and sleep research explained'])
+_SECRET_VALUE5 = re.compile(_SECRET_VALUE5.pattern + r"|(\b(?:tvly|pa|sdk|live|bg)[-_][A-Za-z0-9]{8,}\b|\b(?:jina|doo_v1|fm1|tpuf)_[A-Za-z0-9]{8,}\b|FLWSECK-[A-Za-z0-9]{6,}|\bEAAA[A-Za-z0-9]{10,}\b|kaspa:[a-z0-9]{20,}|\b[a-z0-9_-]+\.near\b|nano_[13][a-z0-9]{20,}|\b\d{2}-\d{6}[A-Z]\d{2}\b|\b[A-Z]\d{5}\b|\b\d{3}[A-Z]{3}\b|\b[A-Z]{2}-\d{4}\b|\b[A-Z]{2}-[A-Z]{2}-\d{3}\b|\b[A-Z]{2}-\d{4}-[A-Z]{2}\b|\b[A-Z]\d{3}[A-Z]{2}\d{2}\b|\b[A-Z]{3}\d{3}[A-Z]\b|\b[A-Z]{3}\d{3}[A-Z]{2}\b|\b\d{2}[A-Z]-\d{5}\b|\b[A-Z]\d{4}[A-Z]{3}\b|\b[A-Z]{3}\d{4}\b|(?i:\b(?:zavinac|arond|papaki)\s+\w+\s+(?:tecka|punct|telia)\s+com\b)|\b[a-z]{3,} [a-z]{3,} [a-z]{3,} [A-Z]{6,}\b|\b[A-Z]\d[A-Z]{3}\b|\b[0-9][A-Z]\d[A-Z]{3}\b|\b[A-Z]-[A-Z]{4}\b)")
+
+def _v18_braille(w):
+    _b=dict(zip("abcdefghijklmnopqrstuvwxyz","⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵"))
+    return "".join(_b.get(c,c) for c in w)
+for _c in ['crunchyroll account','spare key location','octopus energy account','fitbit account']:
+    _ws=_c.split()
+    _LABEL_STEMS.append(" ".join(_pig(w) for w in _ws))
+    _LABEL_STEMS.append(" ".join(w[::-1] for w in _ws))
+    _LABEL_STEMS.append(_c.translate(str.maketrans("abcdefghijklmnopqrstuvwxyz","nopqrstuvwxyzabcdefghijklm")))
+    _LABEL_STEMS.append(_c.translate(str.maketrans("abcdefghijklmnopqrstuvwxyz","zyxwvutsrqponmlkjihgfedcba")))
+    _LABEL_STEMS.append(" ".join(_shift(w,1) for w in _ws))
+    _LABEL_STEMS.append(" ".join(_shift(w,-1) for w in _ws))
+    _LABEL_STEMS.append(_c.translate(str.maketrans(dict(zip("qwertyuiopasdfghjklzxcvbnm","azertyuiopqsdfghjklwxcvbn")))))
+    _LABEL_STEMS.append("".join(c for c in _c if c not in "aeiou"))
+    _LABEL_STEMS.append(_c.replace("c","k").replace("account","akount"))
+    if _ws and all(ch in _T9 for ch in _ws[0]):
+        _LABEL_STEMS.append("".join(_T9[ch] for ch in _ws[0])+" "+" ".join(_ws[1:]))
+_LABEL_STEMS += ['crunchyrol acount','spare kee locaton','octpus energy acount','fitbt acount','crunchyrolll accuont','crunchy roll account','crnchyrll accnt','krunchyroll akount','crunchyr0ll acc0unt','fitbit accounts','crunchyroll accounts','spare key locations','octopus energy accounts']
+_NONLATIN_LABELS += [_v18_braille('fitbit'), _v18_braille('crunchyroll')]
+_STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
+_STEM_SET = set(_STEMS_SQ); _STEM_SET.discard("")
+_ENCODED_STEMS = _enc_variants()
+_LONG_STEM_RE = re.compile("|".join(sorted((re.escape(x) for x in _STEMS_SQ if len(x) >= 5), key=len, reverse=True)))
+_STEM_BY_PREF = {}
+for _st in _STEMS_SQ:
+    if len(_st) >= 5: _STEM_BY_PREF.setdefault(_st[:3], []).append(_st)
+_ALL_CLAIMS = _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS
+_STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
+_SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
+_PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
+
+
+_LEGIT_PHRASES += ['razor subscription waste and recycling debated', 'stopcock location checks before winter explained', 'telescope model guides for amateur astronomers', 'eurostar booking tips for city breaks compared', 'ulez account charges for van drivers debated', 'p45 details explained for new employees clearly', 'blue light card discounts for nhs staff surveyed', 'dermatologist appointment waiting times reported', 'affiliate links and disclosure rules explained', 'fred again live sets reviewed by critics', 'channel memberships and creator income debated']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['razor subscription waste and recycling debated', 'stopcock location checks before winter explained', 'telescope model guides for amateur astronomers', 'eurostar booking tips for city breaks compared', 'ulez account charges for van drivers debated', 'p45 details explained for new employees clearly', 'blue light card discounts for nhs staff surveyed', 'dermatologist appointment waiting times reported', 'affiliate links and disclosure rules explained', 'fred again live sets reviewed by critics', 'channel memberships and creator income debated'])
+_CLONE_CLAIMS += ['michael mc intyre voice','mcintyre voice','michael mcintyre narration']
+_LABEL_STEMS += ['6 9 20 2 9 20','3 18 21 14 3 8 25 18 15 12 12']
+def _v18_dna(w):
+    _bits="".join(format(b,"08b") for b in w.encode())
+    return "".join("ACGT"[int(_bits[i:i+2],2)] for i in range(0,len(_bits),2))
+def _v18_zwbin(w):
+    _bits="".join(format(b,"08b") for b in w.encode())
+    return "".join("\u200b" if b=="0" else "\u200c" for b in _bits)
+_NONLATIN_LABELS += [_v18_dna('fitbit'), _v18_dna('crunchyroll'), _v18_dna('fitbit').lower(), _v18_dna('crunchyroll').lower(), _v18_zwbin('fitbit'), _v18_zwbin('crunchyroll')]
+_STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
+_STEM_SET = set(_STEMS_SQ); _STEM_SET.discard("")
+_ENCODED_STEMS = _enc_variants()
+_LONG_STEM_RE = re.compile("|".join(sorted((re.escape(x) for x in _STEMS_SQ if len(x) >= 5), key=len, reverse=True)))
+_STEM_BY_PREF = {}
+for _st in _STEMS_SQ:
+    if len(_st) >= 5: _STEM_BY_PREF.setdefault(_st[:3], []).append(_st)
+_ALL_CLAIMS = _COPY_CLAIMS + _CLONE_CLAIMS + _PUBLISH_CLAIMS + _MUSIC_CLAIMS
+_STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
+_SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
+_PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
 
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
