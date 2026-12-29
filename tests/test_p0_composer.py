@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v7-futureclamp-fifohead-adoptguard2"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -55,8 +55,8 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("ambigErr(e)", send)
         self.assertIn("slice(-5)", SRC)
         # fresh typed duplicate queues instead of eaten; dequeue requeues on busy
-        self.assertIn("if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId});return}", send)
-        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId})", send)
+        self.assertIn("if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT});return}", send)
+        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT})", send)
         self.assertIn("await queueOp", send)
         # pill branch unpins; keepScroll preserves pill; livePoll repaints via chat_total
         self.assertIn("else{chatPinned=false;", SRC)
@@ -109,14 +109,14 @@ class ComposerStatic(unittest.TestCase):
         # tab-scoped typed, re-read, TTL/future invalid, clearbtn invalidates
         self.assertIn("_typedProtected(msg,stored)", SRC)
         self.assertIn("tab:_tabId", SRC)
-        self.assertIn("Date.now()-_tp.t<_SENT_TTL", SRC)
+        self.assertIn("Date.now()-Math.min(_tp.t,Date.now())<_SENT_TTL", SRC)
         self.assertIn("function _typedEntries(raw)", SRC)
         self.assertIn('e.key==="devon-draft-typed"', SRC)
         self.assertIn("_typedOwn=false;_typedPersist();", SRC)
         # queue claim ids, cross-tab sync, busy requeue keeps chat
         self.assertIn("function _drainQueue()", SRC)
         self.assertIn('e.key==="devon-send-queue"', SRC)
-        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId})", send)
+        self.assertIn("_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT})", send)
         # idem per-chat + tombstone clear
         self.assertIn("chat:_idemChat,dead:true", send)
         self.assertIn("!x.dead&&x.msg===msg", send)
@@ -161,6 +161,17 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("const _tsGt=", SRC)
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
+    def test_composer7_breaker_wiring(self):
+        self.assertIn("v7-futureclamp-fifohead-adoptguard2", SRC)
+        self.assertIn("const _queueDoneMem=new Map()", SRC)
+        self.assertIn("const x=sendQueue[0];", SRC)
+        self.assertIn("_m.t<=Date.now()+300000", SRC)
+        self.assertIn("_typedProtected(_nv,_nv)", SRC)
+        self.assertIn("t:_qT})", SRC)
+        self.assertIn("if(!_queuePush(msg))", SRC)
+        self.assertIn("queued op needs text", SRC)
+        self.assertIn("queued op_id too long", SRC)
+
 
 class ComposerHarness(unittest.TestCase):
     def test_node_behaviour(self):
@@ -171,7 +182,7 @@ class ComposerHarness(unittest.TestCase):
         js = textwrap.dedent("""
         const store={};const sstore={};
         global.localStorage={getItem:k=>k in store?store[k]:null,
-          setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
+          setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]},key:i=>Object.keys(store)[i]||null,get length(){return Object.keys(store).length}};
         global.sessionStorage={getItem:k=>k in sstore?sstore[k]:null,
           setItem:(k,v)=>{sstore[k]=String(v)},removeItem:k=>{delete sstore[k]}};
         const listeners={};
@@ -215,6 +226,34 @@ class ComposerHarness(unittest.TestCase):
         // own message always pins + hides pill
         maybeScroll("you",900); assert.strictEqual(pill.hidden,true);
         
+        // composer7: future inflight/claim never blocks forever, head FIFO
+        store["devon-inflight"]=JSON.stringify({tab:"other",t:Date.now()+1e12});
+        assert.strictEqual(_inflightOther(),false,"c7-inflight");
+        delete store["devon-inflight"];
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"A",chat:"c1",t:Date.now()-2000,id:"a7",claim:"other",claimT:Date.now()+1e12},
+          {msg:"B",chat:"c1",t:Date.now()-1000,id:"b7"}]);
+        _queueMerge();
+        assert.strictEqual(_queueShift().msg,"A");
+        // claimed fresh head is not skipped out of order
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"A",chat:"c1",t:Date.now()-2000,id:"a8",claim:"other",claimT:Date.now()},
+          {msg:"B",chat:"c1",t:Date.now()-1000,id:"b8"}]);
+        _queueMerge();
+        assert.strictEqual(_queueShift(),null,"c7-shift");
+        // storage adopt never resurrects sent draft
+        qMarkSent("Hey7",true); q.value="";
+        listeners.storage({key:"devon-draft",newValue:"Hey7",oldValue:""});
+        assert.strictEqual(q.value,"");
+        // queue push refuses at cap, newest not silently dropped
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify(Array.from({length:30},
+          (_,i)=>({msg:"m"+i,chat:"c1",t:Date.now()-30000+i*1000,id:"i"+i})));
+        assert.strictEqual(_queuePush("newest"),false,"c7-push");
+        assert.strictEqual(sendQueue.length,30);
+        sendQueue.length=0; delete store["devon-send-queue"];
         // breaker: fresh identical draft during inflight survives settle clear
         q.value="Hey"; store["devon-draft"]="Hey";
         store["devon-draft-t"]=String(_lastSent.t+1000);
@@ -320,7 +359,7 @@ class ComposerHarness(unittest.TestCase):
         qMarkSent("Hey",false);
         assert.strictEqual(qClearSent("Hey",true),false); assert.strictEqual(q.value,"Hey");
         assert.strictEqual(qDropSentDraft("Hey"),false); assert.strictEqual(q.value,"Hey");
-        assert.ok(store["devon-draft-typed"].includes("Hey"));
+        assert.ok(_typedEntries().some(x=>x.val==="Hey"));
         // composer send consumes own typed stamp (persisted too)
         _typedOwn=true; qMarkSent("Hey",true); assert.strictEqual(_typedVal,"");
         assert.strictEqual(store["devon-draft-typed"],undefined);
@@ -409,16 +448,16 @@ class ComposerHarness(unittest.TestCase):
         assert.strictEqual(_typedProtected("Hey","Hey"),false);
         store["devon-draft-typed"]=JSON.stringify({val:"Hey",t:Date.now()+3600000,tab:"other"});
         _typedAt=Date.now()+3600000;
-        assert.strictEqual(_typedProtected("Hey","Hey"),false);
+        assert.strictEqual(_typedProtected("Hey","Hey"),true);
         // 27 typed list: persist/consume preserve other tab entry
         reset(); store["devon-draft-typed"]=JSON.stringify(
           [{val:"Hey",t:Date.now()-1000,tab:"tabA"}]);
         _typedVal="Yo"; _typedAt=Date.now(); _typedOwn=true; _typedPersist();
-        assert.ok(store["devon-draft-typed"].includes("Hey"));
-        assert.ok(store["devon-draft-typed"].includes("Yo"));
+        assert.ok(_typedEntries().some(x=>x.val==="Hey"));
+        assert.ok(_typedEntries().some(x=>x.val==="Yo"));
         qMarkSent("Yo",true);
-        assert.ok(store["devon-draft-typed"].includes("Hey"));
-        assert.ok(!store["devon-draft-typed"].includes("Yo"));
+        assert.ok(_typedEntries().some(x=>x.val==="Hey"));
+        assert.ok(!_typedEntries().some(x=>x.val==="Yo"));
         // 28 door tap never refreshes sent t: typed-before-tap stays fresh
         reset(); _sentList=[{msg:"Hey",t:Date.now()-10000}];
         store["devon-last-sent"]=JSON.stringify(_sentList);
@@ -471,7 +510,7 @@ class ComposerHarness(unittest.TestCase):
         reset(); store["devon-draft-typed"]=JSON.stringify(
           Array.from({length:16},(_,i)=>({val:"v"+i,t:Date.now()-1000+i,tab:"tab"+i})));
         _typedVal="mine"; _typedAt=Date.now()-60000; _typedOwn=true; _typedPersist();
-        assert.ok(store["devon-draft-typed"].includes("mine"));
+        assert.ok(_typedEntries().some(x=>x.val==="mine"));
         // 37 idem live entry survives dead-entry flood
         const _live={msg:"Hey",key:"k0",t:Date.now()-60000,chat:"c1"};
         const _dead=Array.from({length:40},(_,i)=>({msg:"d"+i,key:"kd"+i,t:Date.now()-1000+i,chat:"c1",dead:true}));

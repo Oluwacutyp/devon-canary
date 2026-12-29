@@ -20317,7 +20317,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         rec[idem] = {"reply": reply, "tool": tool, "job": job,
                      "thinking": thinking, "t": _stamp(),
                      "browser_card": _bdeck.persisted_card(browser_card)}
-        while len(rec) > 20: rec.pop(next(iter(rec)))
+        while len(rec) > 40: rec.pop(next(iter(rec)))
     disp,opts=extract_suggestions(reply)
     opts=_clean_suggestions(opts, tool)
     if job and len(opts)<2:
@@ -20751,15 +20751,28 @@ def offline_sync(session="", owner_key="", ops=None):
         if not isinstance(op, dict):
             results.append({"op_id": "", "status": "failed",
                             "error": "queued op is not an object"}); continue
-        op_id = str(op.get("op_id") or "")[:64]
-        kind = str(op.get("kind") or "chat")
+        op_id = str(op.get("op_id") or "")
+        kind = str(op.get("kind") or "")
         if not op_id:
             results.append({"op_id": "", "status": "failed",
                             "error": "queued op needs op_id"}); continue
+        if len(op_id) > 64:
+            results.append({"op_id": op_id[:64], "status": "failed",
+                            "error": "queued op_id too long"}); continue
         if kind not in ("chat", "task", "note", "memory", "support"):
             results.append({"op_id": op_id, "status": "failed",
                             "error": "unknown queued op kind"}); continue
+        if len(str(op.get("text") or "")) > 2000:
+            results.append({"op_id": op_id, "status": "failed",
+                            "error": "queued op text too long"}); continue
         text = str(op.get("text") or "")[:2000]
+        if kind != "support" and not text.strip():
+            results.append({"op_id": op_id, "status": "failed",
+                            "error": "queued op needs text"}); continue
+        if kind == "support" and not str(op.get("title") or text).strip() \
+                and not str(op.get("body") or text).strip():
+            results.append({"op_id": op_id, "status": "failed",
+                            "error": "queued support op needs title or body"}); continue
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
             seen = me.setdefault("offline_op_ids", [])
@@ -20785,9 +20798,11 @@ def offline_sync(session="", owner_key="", ops=None):
                                     "category": op.get("category") or "",
                                     "context": op.get("context") or {}})
                 results.append({"op_id": op_id, "status": "done", "kind": kind,
-                                "ticket": r["ticket"]["id"]})
+                                "ticket": (r.get("ticket") or {}).get("id", "")
+                            if isinstance(r, dict) else ""})
             else:  # chat / AI job queued offline
-                out = chat(text, session, owner_key, op_id or "",
+                out = chat(text, session, owner_key,
+                           "op-" + hashlib.sha256(op_id.encode()).hexdigest()[:32],
                            str(op.get("chat_id") or "")[:64])
                 if isinstance(out, dict) and out.get("busy"):
                     results.append({"op_id": op_id, "status": "busy",
@@ -32489,7 +32504,7 @@ function maybeScroll(who,gapBefore){const hasGap=typeof gapBefore==="number"&&is
  const gap=hasGap?gapBefore:chatGap();
  if(who==="you"||gap<=80||(!hasGap&&chatPinned))pinChat();
  else{chatPinned=false;const n=document.getElementById("newmsg");if(n)n.hidden=false}}
-/* P0 composer v6: queue FIFO cap keeps earliest (busy-requeue never slice-dropped), in-memory done tombstones survive quota write failure so a shifted entry never resurrects, legacy no-id queue duplicates keyed by timestamp, storage adopt never overwrites own typed draft, typed/idem caps prioritize own/live entries, livePoll devon-only edit at same ts is not new and numeric ts compared numerically. v5: a sent message must never come back, and a fresh
+/* P0 composer v7: future inflight/claim/done timestamps clamped or rejected so clock skew never blocks drain forever, queue shift is head-only FIFO (claimed head never skipped out of order), storage adopt never resurrects a sent draft, busy-requeue preserves original queue timestamp, queue push merges first and refuses truthfully at cap instead of silently dropping the newest explicit duplicate, done tombstones keep their timestamps so persisted entries are not evicted by in-memory ones, offline_sync absent kind/empty text/oversize op_id fail truthfully. v6: queue FIFO cap keeps earliest (busy-requeue never slice-dropped), in-memory done tombstones survive quota write failure so a shifted entry never resurrects, legacy no-id queue duplicates keyed by timestamp, storage adopt never overwrites own typed draft, typed/idem caps prioritize own/live entries, livePoll devon-only edit at same ts is not new and numeric ts compared numerically. v5: a sent message must never come back, and a fresh
    draft must never be eaten. Mark-sent list (local, 50 slots, 24h,
    Map-merged across tabs so "__proto__"/"constructor" sends record,
    future/corrupt timestamps clamped or dropped) drops reload/
@@ -32519,12 +32534,15 @@ let _sentList=[];
 let _lastSent={msg:"",t:0};
 let _composing=false,_compAtSend=false,_compSeq=0,_typedAt=0,_typedVal="",_typedOwn=false;
 function _typedOk(_tp){return !!(_tp&&typeof _tp.val==="string"&&_tp.val.trim()
- &&isFinite(_tp.t)&&_tp.t>0&&_tp.t<=Date.now()+300000&&Date.now()-_tp.t<_SENT_TTL)}
+ &&isFinite(_tp.t)&&_tp.t>0&&_tp.t<=Date.now()+86400000&&Date.now()-Math.min(_tp.t,Date.now())<_SENT_TTL)}
 function _typedEntries(raw){let _l=[];try{const _v=raw===undefined
   ?JSON.parse(localStorage.getItem("devon-draft-typed")||"null"):JSON.parse(raw||"null");
-  _l=Array.isArray(_v)?_v:(_v?[_v]:[])}catch(e){}
- return _l.filter(_typedOk).map(_tp=>({val:_tp.val.trim().normalize("NFC"),
-  t:_tp.t,tab:String(_tp.tab||"")})).sort((a,b)=>a.t-b.t).slice(-16)}
+  _l=Array.isArray(_v)?_v:(_v?[_v]:[]);
+  if(raw===undefined&&typeof localStorage.key==="function"){
+   for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);
+    if(_k&&_k.indexOf("devon-draft-typed-")===0){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
+     if(_e)_l.push(_e)}catch(e){}}}}}catch(e){}
+ _l=_l.filter(_typedOk).map(_tp=>({val:_tp.val.trim().normalize("NFC"),t:Math.min(_tp.t,Date.now()),tab:String(_tp.tab||"")})).sort((a,b)=>a.t-b.t);const _ownE=_l.filter(_tp=>_tp.tab===_tabId);const _rest=_l.filter(_tp=>_tp.tab!==_tabId).slice(_ownE.length?-15:-16);return _rest.concat(_ownE.slice(-1)).sort((a,b)=>a.t-b.t)}
 try{const _te=_typedEntries();if(_te.length){_typedVal=_te[_te.length-1].val;
  _typedAt=_te[_te.length-1].t;_typedOwn=_te[_te.length-1].tab===_tabId}}catch(e){}
 function _typedProtected(msg,stored){if(stored!==msg)return false;
@@ -32532,20 +32550,18 @@ function _typedProtected(msg,stored){if(stored!==msg)return false;
  return _typedEntries().some(_tp=>_tp.val===msg)}
 function _typedProtectedOther(msg,stored){if(stored!==msg)return false;
  return _typedEntries().some(_tp=>_tp.val===msg&&_tp.tab!==_tabId)}
-function _typedPersist(){try{let _l=_typedEntries().filter(_tp=>_tp.tab!==_tabId);
- const _own=(_typedVal&&_typedOwn&&_typedOk({val:_typedVal,t:_typedAt}))
+function _typedPersist(){try{const _own=(_typedVal&&_typedOwn&&_typedOk({val:_typedVal,t:_typedAt}))
   ?{val:_typedVal,t:_typedAt,tab:_tabId}:null;
- _l=_l.sort((a,b)=>a.t-b.t).slice(_own?-15:-16);
- if(_own)_l.push(_own);
- _typedEntries().forEach(_tp=>{if(_tp.tab!==_tabId
-  &&!_l.some(x=>x.tab===_tp.tab&&x.val===_tp.val))_l.push(_tp)});
- _l=_l.sort((a,b)=>a.t-b.t).slice(-16);
- if(_own&&!_l.some(x=>x.tab===_tabId))_l.push(_own);
- if(_l.length)localStorage.setItem("devon-draft-typed",JSON.stringify(_l));
- else localStorage.removeItem("devon-draft-typed")}catch(e){}}
+ if(_own)localStorage.setItem("devon-draft-typed-"+_tabId,JSON.stringify(_own));
+ else localStorage.removeItem("devon-draft-typed-"+_tabId)}catch(e){}}
 function _typedDropVal(msg){try{const _l=_typedEntries().filter(_tp=>_tp.val!==msg);
  if(_l.length)localStorage.setItem("devon-draft-typed",JSON.stringify(_l));
- else localStorage.removeItem("devon-draft-typed")}catch(e){}}
+ else localStorage.removeItem("devon-draft-typed");
+ if(typeof localStorage.key==="function"){const _ks=[];
+  for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);
+   if(_k&&_k.indexOf("devon-draft-typed-")===0){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
+    if(_e&&String(_e.val||"").trim().normalize("NFC")===msg)_ks.push(_k)}catch(e){}}}
+  _ks.forEach(_k=>localStorage.removeItem(_k))}}catch(e){}}
 function _refillComposer(msg){try{const _st=(localStorage.getItem("devon-draft")||"").trim().normalize("NFC");
  if((!q.value.trim()||q.value.trim().normalize("NFC")===msg)&&(!_st||_st===msg)){
   q.value=msg;_typedVal=msg;_typedAt=Date.now();_typedOwn=true;_typedPersist();
@@ -32582,7 +32598,7 @@ function _freshIdentical(msg,ent,stored,dt){
 function qClearSent(msg,guardFresh,fromStorage){try{
  const raw=localStorage.getItem("devon-draft"),stored=(raw||"").trim().normalize("NFC");
  const dtRaw=localStorage.getItem("devon-draft-t");
- let dt=Number(dtRaw||0);if(!isFinite(dt)||dt>Date.now()+300000)dt=0;
+ let dt=Number(dtRaw||0);if(!isFinite(dt)||dt>Date.now()+86400000)dt=0;else dt=dt;
  const ent=_sentEntry(msg);
  if(guardFresh&&_freshIdentical(msg,ent,stored,dt))return false;
  if(fromStorage&&(_typedProtected(msg,stored)||(_typedVal===msg&&_typedOk({val:msg,t:_typedAt})))&&!_compBlocksFresh(ent)&&q.value.trim().normalize("NFC")===msg)return false;
@@ -32603,7 +32619,7 @@ function qDropSentDraft(lastYou){try{lastYou=String(lastYou||"").trim().normaliz
  const now=Date.now();
  const raw=localStorage.getItem("devon-draft"),d=(raw||"").trim().normalize("NFC");
  let dt=Number(localStorage.getItem("devon-draft-t")||0);
- if(!isFinite(dt)||dt>now+300000)dt=0;
+ if(!isFinite(dt)||dt>now+86400000)dt=0;else dt=dt;
  const ent=d?_sentEntry(d):null;
  if(d&&ent&&now-ent.t<_SENT_TTL&&!_freshIdentical(d,ent,d,dt)){
   localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");
@@ -32619,11 +32635,13 @@ function qDropSentDraft(lastYou){try{lastYou=String(lastYou||"").trim().normaliz
  }catch(e){}return false}
 window.addEventListener("storage",e=>{
  if(e.key===null){_sentList.forEach(x=>qClearSent(x.msg,true,true));return}
- if(e.key==="devon-draft-typed"){try{if(!_typedOwn){const _te2=_typedEntries(e.newValue);
+ if(e.key==="devon-draft-typed"||(e.key&&e.key.indexOf("devon-draft-typed-")===0)){try{if(!_typedOwn){const _te2=_typedEntries();
    if(_te2.length){_typedVal=_te2[_te2.length-1].val;_typedAt=_te2[_te2.length-1].t}
    else{_typedVal="";_typedAt=0}}}catch(err){}return}
  if(e.key==="devon-draft"){if(e.newValue){const _qv2=q.value.trim().normalize("NFC");
     const _ov=(e.oldValue||"").trim().normalize("NFC");
+    const _nv=e.newValue.trim().normalize("NFC");
+    if(_nv&&_sentEntry(_nv)&&!_typedProtected(_nv,_nv)){return}
     if(!_qv2||(_qv2===_ov&&!(_typedOwn&&_typedVal===_qv2
      &&_typedOk({val:_qv2,t:_typedAt})))){q.value=e.newValue;
      if(typeof qPaint==="function")qPaint()}return}
@@ -33221,7 +33239,7 @@ async function doorSend(msg){
     (typeof sendQueue!=="undefined"&&sendQueue.length)){send(msg);return}
  await chatsGo("new","","");send(msg)}
 let inflight=false;const sendQueue=[];
-let _queuePersisted=true,_queueTimer=0;const _queueDoneMem=new Set();
+let _queuePersisted=true,_queueTimer=0;const _queueDoneMem=new Map();
 const QUEUE_CAP=3;let _queueEditing="",_inflightAbort=null,_stopRequested=false;
 function _queuePaint(){const bar=document.getElementById("queuebar");
  const stop=document.getElementById("stopbtn");if(stop)stop.hidden=!inflight;
@@ -33275,10 +33293,13 @@ function stopCurrent(){if(!inflight)return;_stopRequested=true;
 function _queueDone(raw){let _l=[];try{const _v=raw===undefined
   ?JSON.parse(localStorage.getItem("devon-send-queue-done")||"[]"):JSON.parse(raw||"[]");
   if(Array.isArray(_v))_l=_v}catch(e){}
- _l=_l.filter(x=>x&&x.id&&isFinite(x.t)&&Date.now()-x.t<86400000);
- _queueDoneMem.forEach(id=>{if(!_l.some(x=>String(x.id)===id))
-  _l.push({id:id,t:Date.now()})});
- return _l.slice(-100)}
+ const _now=Date.now();
+ _l=_l.filter(x=>x&&x.id&&isFinite(x.t)&&x.t<=_now+300000)
+  .map(x=>({id:String(x.id),t:Math.min(x.t,_now)}))
+  .filter(x=>_now-x.t<86400000);
+ _queueDoneMem.forEach((t,id)=>{if(_now-t<86400000
+   &&!_l.some(x=>x.id===id))_l.push({id:id,t:t})});
+ return _l.sort((a,b)=>a.t-b.t).slice(-100)}
 function _queueMerge(raw){const _done=new Set(_queueDone().map(x=>String(x.id)));
  const _by=new Map();const _add=x=>{if(!x||typeof x.msg!=="string"||!x.msg||!isFinite(x.t))return;
   const _t=Math.min(x.t,Date.now());if(Date.now()-_t>=86400000)return;
@@ -33286,7 +33307,7 @@ function _queueMerge(raw){const _done=new Set(_queueDone().map(x=>String(x.id)))
   if(_done.has(_id))return;
   const _e={msg:x.msg,chat:String(x.chat||""),t:_t,id:_id,ord:(typeof x.ord==="number"&&isFinite(x.ord)?x.ord:_t)};
   if(x.claim)_e.claim=String(x.claim);
-  if(isFinite(x.claimT))_e.claimT=x.claimT;
+  if(isFinite(x.claimT)&&x.claimT<=Date.now()+300000)_e.claimT=Math.min(x.claimT,Date.now());
   const _old=_by.get(_id);
   if(_old){if((_e.claimT||0)>(_old.claimT||0))_by.set(_id,_e);return}
   _by.set(_id,_e)};
@@ -33300,8 +33321,8 @@ function _queueSave(){_queueMerge();
  catch(e){_queuePersisted=false}
  if(typeof _queuePaint==="function")_queuePaint()}
 function _queueId(){return _tabId+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)}
-function _queuePush(msg){const _n=Date.now();sendQueue.push({msg:msg,chat:(typeof activeChat!=="undefined"?activeChat:"")||"",t:_n,ord:_n,id:_queueId()});_queueSave()}
-function _queueDoneId(id){if(!id)return;_queueDoneMem.add(String(id));
+function _queuePush(msg){_queueMerge();if(sendQueue.length>=30)return false;const _n=Date.now();const _qe={msg:msg,chat:(typeof activeChat!=="undefined"?activeChat:"")||"",t:_n,ord:_n,id:_queueId()};sendQueue.push(_qe);_queueSave();if(!_queuePersisted){const _i=sendQueue.indexOf(_qe);if(_i>=0)sendQueue.splice(_i,1);return false}return true}
+function _queueDoneId(id){if(!id)return;_queueDoneMem.set(String(id),Date.now());
  try{const _d=_queueDone().filter(y=>String(y.id)!==String(id));
   _d.push({id:String(id),t:Date.now()});
   localStorage.setItem("devon-send-queue-done",JSON.stringify(_d.slice(-100)))}catch(e){}
@@ -33309,15 +33330,17 @@ function _queueDoneId(id){if(!id)return;_queueDoneMem.add(String(id));
   if(String(sendQueue[i].id)===String(id))sendQueue.splice(i,1);
  _queueSave()}
 function _queueShift(){_queueMerge();
- const x=sendQueue.find(y=>!y.claim||y.claim===_tabId
-  ||Date.now()-(y.claimT||0)>100000);
- if(!x)return null;
+ const x=sendQueue[0];
+ if(!x||(x.claim&&x.claim!==_tabId
+  &&Date.now()-(x.claimT||0)<=100000))return null;
  x.claim=_tabId;x.claimT=Date.now();_queueSave();return x}
 function _inflightOther(){try{const _m=JSON.parse(
   localStorage.getItem("devon-inflight")||"null");
  return !!(_m&&_m.tab&&_m.tab!==_tabId&&isFinite(_m.t)
-  &&Date.now()-_m.t<100000)}catch(e){return false}}
-function _inflightMark(on){try{if(on)localStorage.setItem("devon-inflight",
+  &&_m.t<=Date.now()+300000
+  &&Date.now()-Math.min(_m.t,Date.now())<600000)}catch(e){return false}}
+let _inflightTimer=0;
+function _inflightMark(on){try{if(on){const _beat=()=>{try{localStorage.setItem("devon-inflight",JSON.stringify({tab:_tabId,t:Date.now()}))}catch(e){}};_beat();clearInterval(_inflightTimer);_inflightTimer=setInterval(_beat,30000);return}clearInterval(_inflightTimer);_inflightTimer=0;if(false)localStorage.setItem("devon-inflight",
    JSON.stringify({tab:_tabId,t:Date.now()}));
   else{const _m=JSON.parse(localStorage.getItem("devon-inflight")||"null");
    if(_m&&_m.tab===_tabId)localStorage.removeItem("devon-inflight")}}
@@ -33435,13 +33458,15 @@ try{window.addEventListener("focus",_swResync);
 let _inflightMsg="";
 function _idemMerge(list){const now=Date.now(),by=new Map();
  for(const x of (list||[])){if(!x||typeof x.msg!=="string"||!x.msg||typeof x.key!=="string"||!x.key||!isFinite(x.t))continue;
-  if(x.t>now+300000)continue;
+  if(x.t>now+60000)continue;
   const t=Math.min(x.t,now);if(now-t>=600000)continue;
   const _m=x.msg.normalize("NFC"),_c=String(x.chat||""),_k=_m+"\n"+_c;
   const _e={msg:_m,key:x.key,t:t,chat:_c,dead:!!x.dead||undefined,
    afterDead:x.afterDead||undefined};
   const old=by.get(_k);
-  const _win=!old||t>old.t||(t===old.t&&(
+  const _win=!old||(!x.dead&&x.afterDead&&old.dead)
+   ||(t>old.t&&!(x.dead&&!old.dead&&old.afterDead))
+   ||(t===old.t&&(
    (x.key===old.key&&x.dead&&!old.dead)
    ||(x.key!==old.key&&!x.dead&&old.dead&&x.afterDead)
    ||(x.key!==old.key&&x.dead&&!old.dead&&!old.afterDead)));
@@ -33455,23 +33480,25 @@ function _idemSave(){try{let _st=[];try{_st=JSON.parse(localStorage.getItem("dev
  _timeoutIdem=_idemMerge((Array.isArray(_st)?_st:[]).concat(_timeoutIdem));
  localStorage.setItem("devon-timeout-idem",JSON.stringify(_timeoutIdem))}catch(e){}}
 let _timeoutIdem=[];try{_timeoutIdem=_idemMerge(JSON.parse(localStorage.getItem("devon-timeout-idem")||"[]"))}catch(e){}
-async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==="object"){_qChat=text.chat||"";_qId=text.id||"";text=text.msg}if(authBusy||chatsBusy){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId});_queueRetry();return}if(text&&_refillComposer(text)){
+async function send(text,fromQueue){let _qChat="",_qId="",_qT=0;if(text&&typeof text==="object"){_qChat=text.chat||"";_qId=text.id||"";_qT=text.t||0;text=text.msg}if(authBusy||chatsBusy){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT});_queueRetry();return}if(text&&_refillComposer(text)){
    toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.")}
   else toast((authBusy?"Account":"Chat")+" action running — that tap was not queued; your draft is kept.");return}
  const msg=(text||q.value).trim().normalize("NFC");
  if(!msg){toast("Type a message first — or tap a door.");q.focus();return}
  if(inflight&&(msg===_inflightMsg||sendQueue.some(x=>x.msg===msg))){
   const _ent0=_sentEntry(msg);
-  if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId});return}
+  if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT});return}
   if(!text){
    if(sendQueue.length>=QUEUE_CAP){toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+") — your fresh draft is kept, send it when Devon finishes.");return}
-   _queuePush(msg);_typedVal="";_typedOwn=false;_typedPersist();qClearSent(msg);toast("Queued "+sendQueue.length+"/"+QUEUE_CAP+" — Devon will run it next; edit or cancel it above the composer.");return}
+   if(!_queuePush(msg)){toast("Queue could not be saved — your fresh draft is kept, send it when Devon finishes.");return}
+   _typedDropVal(msg);_typedVal="";_typedOwn=false;_typedPersist();qClearSent(msg);toast("Queued "+sendQueue.length+"/"+QUEUE_CAP+" — Devon will run it next; edit or cancel it above the composer.");return}
   qMarkSent(msg,!text);qClearSent(msg,!!text);toast("Already sending that — Devon is on it.");scrollToChat();return}
- if(inflight){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId});return}
+ if(inflight){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT});return}
   if(sendQueue.length>=QUEUE_CAP){if(text&&_refillComposer(text)){
     toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+") — kept in your composer, send it when Devon finishes.")}
    else toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+") — that tap was not queued; your draft is kept.");return}
-  _queuePush(msg);qMarkSent(msg,!text);if(!text)_typedDropVal(msg);
+  if(!_queuePush(msg)){if(text&&_refillComposer(text))toast("Queue could not be saved — kept in your composer, send it when Devon finishes.");else toast("Queue could not be saved — that tap was not queued; your draft is kept.");return}
+  qMarkSent(msg,!text);if(!text)_typedDropVal(msg);
   qClearSent(msg,!!text);
   toast("Queued "+sendQueue.length+"/"+QUEUE_CAP+" — Devon will run it next; edit or cancel it above the composer.");return}
  qMarkSent(msg,!text);if(!text)_typedDropVal(msg);
@@ -33495,8 +33522,11 @@ async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==
    btns.forEach(b=>{b.style.opacity=""});_queuePaint();
    if(sendQueue.length)_drainQueue()}return}
  const _idemChat=_qChat||activeChat||"";
+ const _exactDead=_timeoutIdem.some(x=>x.dead&&x.msg===msg
+  &&String(x.chat||"")===String(_idemChat)&&_idemChat);
  const _ti=_timeoutIdem.filter(x=>!x.dead&&x.msg===msg
-  &&(String(x.chat||"")===String(_idemChat)||!x.chat||!_idemChat)
+  &&(String(x.chat||"")===String(_idemChat)
+   ||(!x.chat&&_idemChat&&!_exactDead))
   &&Date.now()-x.t<600000)
   .sort((a,b)=>((String(b.chat||"")===String(_idemChat)?1:0)
    -(String(a.chat||"")===String(_idemChat)?1:0))||b.t-a.t)[0];
@@ -33506,11 +33536,12 @@ async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==
  const _prevTotal=lastState&&typeof lastState.chat_total==="number"?lastState.chat_total:null;
  const _prevLast=lastState&&Array.isArray(lastState.chat)&&lastState.chat.length
   ?lastState.chat[lastState.chat.length-1]:null;
- let _settleExtra=null;
+ let _settleExtra=null,_busyRequeue=false;
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   _inflightAbort=new AbortController();
   const d=await fetchJsonTimeout("/api/chat",{method:"POST",headers,signal:_inflightAbort.signal,
    body:JSON.stringify({message:msg,session:sid,chat_id:_qChat||activeChat,idempotency_key:idem,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||""),browser_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""})},90000);
+  if(d.busy){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:_timeoutIdem.some(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||undefined}]));_idemSave();_busyRequeue=true;wait.fail("Still working on that exact job — it stays queued and will not send twice.");return d}
   if(d.error)throw new Error(d.error);
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   _timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,dead:true}]));_idemSave();
@@ -33528,7 +33559,11 @@ async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==
     &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").trim().normalize("NFC")===msg
     &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").trim().normalize("NFC")!==msg
     &&_prevTotal!==null&&typeof d.state.chat_total==="number"
-    &&d.state.chat_total>=_prevTotal)))_settleExtra=d.state;
+    &&d.state.chat_total>=_prevTotal)
+   ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").trim().normalize("NFC")===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").trim().normalize("NFC")===msg
+    &&(!_prevLast||String(_prevLast.you||"").trim().normalize("NFC")!==msg))))_settleExtra=d.state;
   if(curPage==="chat")scrollToChat();else replyPing(d.reply);return d;
  }catch(e){if(_stopRequested){qClearSent(msg,true);
    wait.fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending."
@@ -33548,7 +33583,8 @@ async function send(text,fromQueue){let _qChat="",_qId="";if(text&&typeof text==
    wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
   else wait.fail("I hit a wall: "+e.message+" — your newer draft is kept; the failed message is in the chat above if you need it.")}
  finally{inflight=false;_inflightMsg="";_inflightMark(false);_inflightAbort=null;_stopRequested=false;
-  if(fromQueue&&_qId)_queueDoneId(_qId);
+  if(fromQueue&&_qId&&_busyRequeue)_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT});
+  else if(fromQueue&&_qId)_queueDoneId(_qId);
   btns.forEach(b=>{b.style.opacity=""});_queuePaint();
   if(_settleExtra)showStateChat(_settleExtra,true,true);
   if(sendQueue.length)_drainQueue()}}
@@ -34352,9 +34388,9 @@ document.getElementById("clearbtn").onclick=()=>{const _st=(localStorage.getItem
  if(!q.value&&!_st){toast("Composer already empty.");return}
  const _qv=q.value.trim().normalize("NFC"),_sv=_st.trim().normalize("NFC");
  q.value="";_typedVal="";_typedAt=0;_typedOwn=false;_typedPersist();
- if(!_qv&&_sv&&typeof _typedDropVal==="function")_typedDropVal(_sv);
- if(!_sv||_sv===_qv){localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");qPaint()}
- else qPaint(false,true);
+ if(_sv&&typeof _typedDropVal==="function")_typedDropVal(_sv);
+ if(_qv&&_qv!==_sv&&typeof _typedDropVal==="function")_typedDropVal(_qv);
+ localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");qPaint();
  q.focus();toast("Draft cleared.")};
 // --- Offline agent: deterministic local brain + queued sync ---
 function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
@@ -36510,8 +36546,9 @@ async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy||cha
    return String((a&&(a.ts||a.t))||"")>=String((b&&(b.ts||b.t))||"")};
   const _newChat=(typeof st.chat_total==="number"&&typeof lastState.chat_total==="number")
    ?(st.chat_total>lastState.chat_total
-    ||(st.chat_total>=lastState.chat_total&&!!_lastA&&!!_lastB
-     &&(((_lastA.you||"")!==(_lastB.you||"")&&_tsGe(_lastA,_lastB))
+    ||(!!_lastA&&!!_lastB
+     &&(((st.chat_total>=lastState.chat_total
+       &&(_lastA.you||"")!==(_lastB.you||"")))
       ||_tsGt(_lastA,_lastB))))
    :(Array.isArray(st.chat)&&Array.isArray(lastState.chat)&&(st.chat.length>lastState.chat.length
     ||(!!_lastA&&!!_lastB&&_tsGt(_lastA,_lastB)
@@ -36789,7 +36826,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v16-canada", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v16-canada", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v7-futureclamp-fifohead-adoptguard2", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "glassfx": _glassfx.glassfx_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
