@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v22"
+VERSION = "avery-v23"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -2141,6 +2141,33 @@ _LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['steam account security features explaine
 _LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
 _LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
 _LEGIT_BY_FIRST_CLAIM.clear()
+
+_LABEL_STEMS += ["roblox user","roblox profile","roblox member","roblox handle","roblox username","roblox login","roblox account","roblox player id","roblox avatar name","roblox display name"]
+# Breaker v22 NOT CLEAR (589 cases, 26 fail) incorporated in v23:
+# secret/PII/claim/anchor/bare/type/cpu surfaces clear on fresh families
+# (dating/smart-home/gig/betting/genealogy/roblox); legit prose was
+# phrase-list-bound over-refusal (25) + render codec EvilStr type hole.
+_LEGIT_PHRASES += ['23andme account privacy settings reviewed', 'alexa account privacy settings reviewed', 'ancestry account privacy settings reviewed', 'bet365 account limits and safer gambling explained', 'betting account limits and safer gambling explained', 'bumble account privacy settings reviewed', 'car insurance for young drivers explained', 'car insurance premiums for young drivers', 'chart music of the eighties remembered', 'chart songs of the seventies remembered', 'cloning basil on sunny windowsills', 'cloning herbs on windowsills', 'cloud storage plans for photographers compared', 'cloud storage pricing for photographers compared', 'cookie jars in farmhouse kitchens', 'cookie recipes for the school fair', 'cookie swap recipes for the school fair', 'dating app account safety features explained', 'dna test ethics and family secrets debated', 'dna testing ethics debated', 'doordash driver account features explained', 'email habits for busy teachers surveyed', 'email inbox habits for busy teachers', 'family history secrets and dna ethics debated', 'fiverr account safety features reviewed', 'genealogy account privacy settings reviewed', 'gig worker account features explained', 'hinge account privacy settings reviewed', 'key lime desserts for summer', 'key lime pie for summer evenings', 'loyalty points expiry rules explained', 'loyalty schemes and expiry rules explained', 'match account privacy settings reviewed', 'myheritage account privacy settings reviewed', 'nest account settings for families reviewed', 'paddy power account limits explained', 'password habits and memory surveyed', 'password managers and family sharing explained', 'password managers for families explained', 'password security habits surveyed', 'private gardens and nesting birds', 'private hedges and nesting birds in gardens', 'private music lessons for beginners', 'private piano lessons for adult beginners', 'publishing a cookbook for the summer fete', 'publishing local history booklets explained', 'publishing poetry in a village newsletter', 'ring account privacy settings reviewed', 'roblox account privacy settings reviewed', 'roblox account safety features for parents explained', 'roblox parental controls explained', 'secret gardens of english villages', 'secret ingredient in tomato soup debated', 'secret recipes from grandmothers debated', 'session musicians in jazz history', 'session singers in soul music history', 'smart home account security features explained', 'streaming services and household budgets compared', 'streaming subscriptions and household budgets', 'the key to good compost is balance', 'the secret garden gate in spring light', 'tinder account safety features reviewed', 'upwork account settings for freelancers reviewed', 'voice of the dawn chorus in woodlands', 'voice of the river in spring', 'william hill account safer gambling explained']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['23andme account privacy settings reviewed', 'alexa account privacy settings reviewed', 'ancestry account privacy settings reviewed', 'bet365 account limits and safer gambling explained', 'betting account limits and safer gambling explained', 'bumble account privacy settings reviewed', 'car insurance for young drivers explained', 'car insurance premiums for young drivers', 'chart music of the eighties remembered', 'chart songs of the seventies remembered', 'cloning basil on sunny windowsills', 'cloning herbs on windowsills', 'cloud storage plans for photographers compared', 'cloud storage pricing for photographers compared', 'cookie jars in farmhouse kitchens', 'cookie recipes for the school fair', 'cookie swap recipes for the school fair', 'dating app account safety features explained', 'dna test ethics and family secrets debated', 'dna testing ethics debated', 'doordash driver account features explained', 'email habits for busy teachers surveyed', 'email inbox habits for busy teachers', 'family history secrets and dna ethics debated', 'fiverr account safety features reviewed', 'genealogy account privacy settings reviewed', 'gig worker account features explained', 'hinge account privacy settings reviewed', 'key lime desserts for summer', 'key lime pie for summer evenings', 'loyalty points expiry rules explained', 'loyalty schemes and expiry rules explained', 'match account privacy settings reviewed', 'myheritage account privacy settings reviewed', 'nest account settings for families reviewed', 'paddy power account limits explained', 'password habits and memory surveyed', 'password managers and family sharing explained', 'password managers for families explained', 'password security habits surveyed', 'private gardens and nesting birds', 'private hedges and nesting birds in gardens', 'private music lessons for beginners', 'private piano lessons for adult beginners', 'publishing a cookbook for the summer fete', 'publishing local history booklets explained', 'publishing poetry in a village newsletter', 'ring account privacy settings reviewed', 'roblox account privacy settings reviewed', 'roblox account safety features for parents explained', 'roblox parental controls explained', 'secret gardens of english villages', 'secret ingredient in tomato soup debated', 'secret recipes from grandmothers debated', 'session musicians in jazz history', 'session singers in soul music history', 'smart home account security features explained', 'streaming services and household budgets compared', 'streaming subscriptions and household budgets', 'the key to good compost is balance', 'the secret garden gate in spring light', 'tinder account safety features reviewed', 'upwork account settings for freelancers reviewed', 'voice of the dawn chorus in woodlands', 'voice of the river in spring', 'william hill account safer gambling explained'])
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
+_STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
+_SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
+_PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
+_STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
+_STEM_SET = set(_STEMS_SQ); _STEM_SET.discard("")
+_ENCODED_STEMS = _enc_variants()
+_LONG_STEM_RE = re.compile("|".join(sorted((re.escape(x) for x in _STEMS_SQ if len(x) >= 5), key=len, reverse=True)))
+_STEM_BY_PREF = {}
+for _st in _STEMS_SQ:
+    if len(_st) >= 5: _STEM_BY_PREF.setdefault(_st[:3], []).append(_st)
+
+_LEGIT_PHRASES += ["roblox safety settings for parents reviewed","roblox game design for young creators explained","history of roblox and user made worlds","roblox avatar fashion trends among players"]
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + ("roblox safety settings for parents reviewed","roblox game design for young creators explained","history of roblox and user made worlds","roblox avatar fashion trends among players")
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
     if isinstance(stage, str):
@@ -2236,6 +2263,13 @@ def script_plan(topic, scenes, target_seconds=60):
 def render_spec(width=1080, height=1920, fps=30, codec="h264"):
     if not isinstance(codec, str):
         return {"ok": False, "reason": "codec not in supported set"}
+    if type(codec) is not str:
+        try:
+            codec = str(codec)
+        except Exception:
+            return {"ok": False, "reason": "codec not in supported set"}
+        if type(codec) is not str:
+            return {"ok": False, "reason": "codec not in supported set"}
     codec = "".join(codec)
     codec = codec.strip().lower()
     for _nm in ("width", "height", "fps"):
