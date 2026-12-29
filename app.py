@@ -5417,6 +5417,47 @@ def export_data(session="", owner_key=""):
 def _activity(me, kind, text):
     me["activity"] = (me.get("activity") or [])[-199:] + \
         [{"t": _stamp(), "kind": kind, "text": str(text)[:200]}]
+def _job_activity_text(job):
+    door = str(job.get("door") or "job")
+    status = str(job.get("status") or "done")
+    receipt = str(job.get("receipt") or "")
+    what = str(job.get("summary") or job.get("job") or "").strip()
+    return (f"{door} {status}"
+            + (f" · receipt {receipt}" if receipt else "")
+            + (f": {what}" if what else ""))[:200]
+def _record_job(me, job):
+    """Append a job exactly once and land it in Activity, so a
+    finished door/receipt is visible there, not just in Artifacts."""
+    jobs = me.setdefault("jobs", [])
+    receipt = str(job.get("receipt") or "")
+    if receipt and any(isinstance(j, dict)
+                       and str(j.get("receipt") or "") == receipt
+                       for j in jobs):
+        return job
+    jobs.append(job); me["jobs"] = jobs[-20:]
+    _activity(me, "job", _job_activity_text(job))
+    return job
+def _activity_feed(me):
+    """Stored activity + job receipts merged, deduped by receipt.
+    Backfills homes whose jobs predate job->activity recording, so
+    Activity never says 'Nothing yet' over real receipts."""
+    feed, seen = [], set()
+    for a in me.get("activity") or []:
+        if isinstance(a, dict):
+            feed.append(a)
+            m = re.search(r"receipt ([0-9a-f]{16})",
+                          str(a.get("text") or ""))
+            if m: seen.add(m.group(1))
+    for j in me.get("jobs") or []:
+        if not isinstance(j, dict): continue
+        receipt = str(j.get("receipt") or "")
+        if receipt and receipt in seen: continue
+        if receipt: seen.add(receipt)
+        feed.append({"t": str(j.get("t") or j.get("finished_at")
+                              or j.get("started_at") or ""),
+                     "kind": "job", "text": _job_activity_text(j)})
+    feed.sort(key=lambda a: str(a.get("t") or ""))
+    return feed[-200:]
 _CADENCES = ("daily", "weekdays", "weekly")
 def _next_due(cadence, at, loc):
     hh, mm = int(at[:2]), int(at[3:5])
@@ -5783,6 +5824,14 @@ def tool_news():
     lines = [f"• {h['title']} ({h.get('points',0)} pts)" for h in d["hits"]]
     return "Top of Hacker News right now:\n" + "\n".join(lines)
 def tool_github(kind, owner):
+    if not owner:
+        # Guest/user isolation: the GitHub connector token is the
+        # owner's. A fresh guest must never see the owner's repos,
+        # issues or PRs (public ones included) through it.
+        return ("GitHub is owner-scoped on this Devon — your guest "
+                "home doesn't see the owner's repos or issues. "
+                "Create an account and connect your own GitHub, "
+                "or name a public repo you want planned around.")
     if kind == "prs":
         prs = gh(f"/repos/{SHIP_REPO}/pulls?state=open&per_page=5")
         if not prs: return "No open PRs on devon-canary."
@@ -5790,14 +5839,12 @@ def tool_github(kind, owner):
             f"• #{x['number']} {x['title']} — {x['html_url']}" for x in prs)
     if kind == "issues":
         repos = gh("/user/repos?sort=updated&per_page=5")
-        if not owner: repos = [r for r in repos if not r.get("private")]
         out=[]
         for r in repos[:3]:
             iss = gh(f"/repos/{r['full_name']}/issues?state=open&per_page=3")
             out += [f"• {r['full_name']} #{i['number']} {i['title']}" for i in iss]
         return "Open issues:\n" + ("\n".join(out) if out else "none on your recent repos 🎉")
     user = gh("/user"); repos = gh("/user/repos?sort=updated&per_page=6")
-    if not owner: repos = [r for r in repos if not r.get("private")]
     return (f"GitHub @{user.get('login')} — {user.get('public_repos')} public repos. "
             "Most recent:\n" + "\n".join(
             f"• {r['full_name']} (updated {str(r.get('updated_at'))[:10]})"
@@ -9652,8 +9699,7 @@ def research_job(me, msg, is_owner):
         job["receipt"] = hashlib.sha256(json.dumps(
             job, sort_keys=True, default=str).encode()
             ).hexdigest()[:16]
-        me.setdefault("jobs", []).append(job)
-        me["jobs"] = me["jobs"][-20:]
+        _record_job(me, job)
         return reply, "devon.door.research+intake", job
     me["research_pending"] = None
     loc, tzn = _local_now(me)
@@ -9836,8 +9882,7 @@ def research_job(me, msg, is_owner):
         artifact_rec, sort_keys=True, default=str).encode()
         ).hexdigest()[:16]
     artifact_rec["receipt"] = receipt
-    me.setdefault("jobs", []).append(artifact_rec)
-    me["jobs"] = me["jobs"][-20:]
+    _record_job(me, artifact_rec)
     opts = ["- Research desk: "
             + (q.rstrip("?")[:76].rsplit(" ", 1)[0]
                if len(q) > 76 else q.rstrip("?"))
@@ -10145,6 +10190,14 @@ def tool_money(me,msg):
     w=me["wallet"]; amounts=[int(a.replace(",","")) for a in re.findall(r"(?:₦|NGN\s*)?([\d,]{4,})",msg)]
     lines=[f"Devon wallet (in-app coins): 🪙{w['balance']:,}; daily quests earned by playing (say 'daily quests')",
            "Recent wallet history: "+(", ".join(w.get("history",[])[-5:]) or "none")]
+    if not amounts:
+        _cur=(me.get("identity") or {}).get("currency") or ""
+        lines.append("No goal amount named yet — ask how much, by "
+                     "when, and in which currency"
+                     + (f" (theirs is {_cur})" if _cur else
+                        " (never assume Naira or any locale)")
+                     + "; a plan without the amount is partial, "
+                       "not finished.")
     if amounts:
         goal=max(amounts); gap=max(0,goal-w["balance"])
         lines.append(f"Arithmetic (calc tool): goal {goal:,} coins − wallet {w['balance']:,} = gap {gap:,}; "
@@ -10823,7 +10876,7 @@ def general_job(me, msg, is_owner):
     receipt = hashlib.sha256(json.dumps(
         artifact, sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"] = receipt
-    me.setdefault("jobs", []).append(artifact); me["jobs"] = me["jobs"][-20:]
+    _record_job(me, artifact)
     return summary, "devon.general+" + brain, artifact
 
 def _door_fallback_plan(door, msg, evidence, me, loc, steps):
@@ -10922,9 +10975,12 @@ def _door_fallback_plan(door, msg, evidence, me, loc, steps):
                      f"- Per week: {per_day:,.0f} × 7 = "
                      f"{per_week:,.0f}\n")
         else:
-            summary = ("Your money plan is set up — name the goal "
-                       "amount and deadline and the per-day number "
-                       "falls straight out.")
+            _cur = (me.get("identity") or {}).get("currency") or ""
+            summary = ("I need the goal amount"
+                       + (f" in {_cur}" if _cur else
+                          " and which currency")
+                       + " plus your deadline — name those and "
+                         "the per-day number falls straight out.")
             arith = ("- Per day = goal ÷ days left (for example "
                      "90,000 ÷ 30 = 3,000 a day)\n")
         body = ("# Money plan\n\n## The arithmetic\n" + arith
@@ -11109,8 +11165,15 @@ def messy_job(me,msg,is_owner):
     if door=="create":
         step("notes+journal",lambda:"notes: "+("; ".join(n['text'] for n in me['notes'][-5:]) or "none")+" | journal: "+("; ".join(j['text'] for j in me['journal'][-5:]) or "none"))
     if door=="repo" or re.search(r"\brepos?\b|github|open issues|pull requests?",msg,re.I):
-        step("github.repos",lambda:tool_github("repos",is_owner))
-        step("github.issues",lambda:tool_github("issues",is_owner))
+        if is_owner:
+            step("github.repos",lambda:tool_github("repos",is_owner))
+            step("github.issues",lambda:tool_github("issues",is_owner))
+        else:
+            def _guest_github():
+                raise PermissionError(
+                    "guest isolation: owner GitHub repos/issues "
+                    "are not shown to guest homes")
+            step("github.repos",_guest_github)
     prompt=(f"DOOR: {spec['label']}. MESSY JOB from user: {msg}\n"
       f"Now is {loc.strftime('%A %d %B %Y %H:%M')} {tzn}. "
       f"REAL EVIDENCE gathered by tools:\n{json.dumps(evidence)[:4200]}\n"
@@ -11159,6 +11222,11 @@ def messy_job(me,msg,is_owner):
                    ("research.sources","github.repos","wallet+calc")]
     status=("blocked" if _core_blocked and len(blocked)>=len(evidence)
             else "partial" if blocked else "complete")
+    _money_no_amount = door=="money" and not re.search(
+        r"(?:₦|NGN|\$|£|€)?\s*[\d,]{3,}(?:\.\d+)?\s*(?:k|m|million)?\b",
+        msg, re.I)
+    if _money_no_amount and status=="complete":
+        status="partial"  # no amount = not finished, ask for it
     _lm=getattr(_trace_local,"last_model",{}) or {}
     decisions=[f"Door classified as {spec['label']} from your wording",
                f"Evidence gathered first ({len(evidence)} source(s)), "
@@ -11212,7 +11280,7 @@ def messy_job(me,msg,is_owner):
     artifact["artifact_id"]=saved.get("id","")
     receipt=hashlib.sha256(json.dumps(artifact,sort_keys=True).encode()).hexdigest()[:16]
     artifact["receipt"]=receipt
-    me.setdefault("jobs",[]).append(artifact); me["jobs"]=me["jobs"][-20:]
+    _record_job(me, artifact)
     _added=_add_job_tasks(me,plan_obj,receipt)
     reply=plan_summary(plan_obj)
     _nxt=len(plan_obj.get("next_actions") or [])
@@ -11223,6 +11291,19 @@ def messy_job(me,msg,is_owner):
     if blocked:
         reply=(f"Partial — {', '.join(blocked)} did not run, so this "
                "is not complete. " + reply)
+    if _money_no_amount:
+        _cur=(me.get("identity") or {}).get("currency") or ""
+        reply+=(f" How much are you saving toward"
+                + (f" in {_cur}" if _cur else
+                   ", in which currency")
+                + ", and by when? Name the amount and deadline "
+                  "and I'll show the exact per-day number.")
+    _inline=deliverable.strip()
+    if _inline and _inline[:120] not in reply:
+        _excerpt=_inline[:1400]
+        reply+="\n\n"+_excerpt
+        if len(_inline)>len(_excerpt):
+            reply+="\n…full deliverable saved in Artifacts."
     return reply,f"devon.door.{door}+"+brain,artifact
 
 def _clean_suggestions(opts, tool=""):
@@ -19621,9 +19702,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         job["receipt"] = hashlib.sha256(json.dumps(
             {k: v for k, v in job.items() if k != "receipt"},
             sort_keys=True, default=str).encode()).hexdigest()[:16]
-        if job not in (me.get("jobs") or []):
-            me.setdefault("jobs", []).append(job)
-            me["jobs"] = me["jobs"][-20:]
+        _record_job(me, job)
     thinking = (job or {}).get("thinking", "") if job else ""
     if tool in ("greet", "help", "identity", "briefing", "time") or (
             tool == "fallback" and not _trace_events()):
@@ -19875,7 +19954,7 @@ def _state_rev(me):
         "research": [(r.get("id"), r.get("updated"), (r.get("watch") or {}).get("active")) for r in me.get("research_library") or []],
         "jobs": [j.get("receipt") for j in (me.get("jobs") or [])[-5:]
                  if isinstance(j, dict)],
-        "activity": (me.get("activity") or [])[-3:],
+        "activity": _activity_feed(me)[-3:],
         "notifications": len([n for n in me.get("notifications") or []
                               if not n.get("read")]),
         "game": {k: (me.get("game") or {}).get(k)
@@ -19907,6 +19986,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
     _nend = _page_end(len(me["notes"]), notes_before)
     _nstart = max(0, _nend - 20)
     thread = _active_chat(me, str(chat_id or ""))
+    _feed = _activity_feed(me)
     return {"scope":"owner" if is_owner else "user" if username else "guest",
             "scope_id":hmac.new(_home_key(),("scope-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
             "home_id":hmac.new(_home_key(),("home-id:"+scope).encode(),hashlib.sha256).hexdigest()[:32],
@@ -19917,7 +19997,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "memory":_memory_surface(me),"notes":me["notes"][_nstart:_nend],"notes_offset":_nstart,"notes_before":_nend,
             "tasks":me["tasks"][_tstart:_tend],"tasks_offset":_tstart,"tasks_before":_tend,"reminders":me["reminders"][_rstart:_rend],"reminders_offset":_rstart,"reminders_before":_rend,
             "journal":me["journal"][-20:],
-            "counts":{"tasks":len(me.get("tasks",[])),"open_tasks":sum(1 for t in me.get("tasks",[]) if isinstance(t,dict) and not t.get("done")),"facts":len(_fact_list(me)),"activity":len(me.get("activity",[])),"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"reminders":len(me.get("reminders",[])),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
+            "counts":{"tasks":len(me.get("tasks",[])),"open_tasks":sum(1 for t in me.get("tasks",[]) if isinstance(t,dict) and not t.get("done")),"facts":len(_fact_list(me)),"activity":len(_feed),"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"reminders":len(me.get("reminders",[])),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
             "jobs":[_public_job(j) for j in me.get("jobs",[])[-5:]],
             "judge_run":_judge_run(me, is_owner, "user" if username else "guest"),"seed":_seed_surface(me),
             "artifacts":_artifact_rows(me)[:30],
@@ -19927,7 +20007,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
+            "files":[_file_meta(f) for f in (me.get("files") or [])[-30:]],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":(me.get("schedules") or [])[-50:],"goals":[_goal_row(g) for g in (me.get("goals") or [])[-50:]],"events":(me.get("events") or [])[-50:],"activity":_feed[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"home":devon_home_state(me,username=username),"toolkit":toolkit_surface(me),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=None, reminders_before=None, notes_before=None):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -30394,24 +30474,24 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button type="button" data-page="memory"><b id="proof-facts">–</b><span>things remembered</span></button>
 </div>
 <div class="doors">
-<button class="door d-day" onclick="send('Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me')"><b>🌅 Do my day</b><span>Timed sequence for today &amp; tomorrow</span><em>memory · tasks · weather · news</em></button>
-<button class="door d-life" onclick="send('Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan')"><b>🧩 Life ops</b><span>Errands, brief, weather — nothing dangling</span><em>weather · news · reminders</em></button>
-<button class="door d-research" onclick="send('Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named')"><b>🔎 Research desk</b><span>Synthesized report, cited, unknowns named</span><em>Web · News · Wikipedia · HN · live</em></button>
-<button class="door d-money" onclick="send('Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves')"><b>💰 Money desk</b><span>Goal → gap → per-day plan, math shown</span><em>wallet · calc · daily quests</em></button>
-<button class="door d-health" onclick="send('Health & study: build me a study day with breaks, movement that fits the weather, and a wind-down')"><b>🌿 Health &amp; study</b><span>Study blocks, movement, sleep — realistic</span><em>weather · journal · tasks</em></button>
-<button class="door d-create" onclick="send('Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft')"><b>🎨 Create studio</b><span>Hooks, outline, caption, checklist</span><em>notes · journal · news</em></button>
-<button class="door d-repo" onclick="send('Repo rescue: check my repos and open issues, plan my next ship, and save the plan')"><b>🛠 Repo rescue</b><span>GitHub evidence → sequenced ship plan</span><em>GitHub connector · issues</em></button>
-<button class="door d-memory" onclick="send('Memory vault: audit what you know about me, what changed, and what I should teach you next')"><b>🧠 Memory vault</b><span>What she knows, changed, and lacks</span><em>provenance memory · on disk</em></button>
+<button class="door d-day" onclick="doorSend('Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me')"><b>🌅 Do my day</b><span>Timed sequence for today &amp; tomorrow</span><em>memory · tasks · weather · news</em></button>
+<button class="door d-life" onclick="doorSend('Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan')"><b>🧩 Life ops</b><span>Errands, brief, weather — nothing dangling</span><em>weather · news · reminders</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named')"><b>🔎 Research desk</b><span>Synthesized report, cited, unknowns named</span><em>Web · News · Wikipedia · HN · live</em></button>
+<button class="door d-money" onclick="doorSend('Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves')"><b>💰 Money desk</b><span>Goal → gap → per-day plan, math shown</span><em>wallet · calc · daily quests</em></button>
+<button class="door d-health" onclick="doorSend('Health & study: build me a study day with breaks, movement that fits the weather, and a wind-down')"><b>🌿 Health &amp; study</b><span>Study blocks, movement, sleep — realistic</span><em>weather · journal · tasks</em></button>
+<button class="door d-create" onclick="doorSend('Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft')"><b>🎨 Create studio</b><span>Hooks, outline, caption, checklist</span><em>notes · journal · news</em></button>
+<button class="door d-repo" onclick="doorSend('Repo rescue: check my repos and open issues, plan my next ship, and save the plan')"><b>🛠 Repo rescue</b><span>GitHub evidence → sequenced ship plan</span><em>GitHub connector · issues</em></button>
+<button class="door d-memory" onclick="doorSend('Memory vault: audit what you know about me, what changed, and what I should teach you next')"><b>🧠 Memory vault</b><span>What she knows, changed, and lacks</span><em>provenance memory · on disk</em></button>
 </div>
-<h2 style="margin:26px 0 4px">🔎 Research desk — real use cases</h2><p class="muted">Tap a workflow: clarifying intake, multi-source search, full pages, synthesis with citations, evidence table, confidence, saved library, rerun/watch.</p><div class="doors" id="research-templates"><button class="door d-research" onclick="send('Research desk: market size, competitors and pricing gaps for POS agents in Nigeria in 2026')"><b>📈 Market &amp; competitors</b><span>Market size, competitors, pricing, gaps — with caveats</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: should I buy a Tecno Camon 30 or Samsung A55 under ₦300,000 in Nigeria')"><b>🛒 Product buying</b><span>Compare real options on total cost, not sticker price</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: academic literature review on spaced repetition and long-term retention, effect sizes and methods')"><b>🎓 Academic</b><span>Literature, methods, effect sizes — primary papers first</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: latest news on fuel prices in Nigeria today, what changed and who confirms it')"><b>📰 News</b><span>What happened, timeline, who confirms it</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: due diligence on a company from public sources — registration, leadership, track record, red flags')"><b>🔍 Company/person due diligence</b><span>Public record only: verified vs alleged</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: travel research Lagos to Abuja — flights, hotels, costs and entry requirements')"><b>✈️ Travel</b><span>Routes, stays, entry rules — checked against officials</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: is creatine safe — health evidence, benefits, side effects and who should avoid it')"><b>🌿 Health information</b><span>Evidence and risks, safely — never a diagnosis</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: evaluate FastAPI vs Django for a production API — benchmarks, maintenance, license and fit')"><b>💻 Code/tech evaluation</b><span>Versions, benchmarks, maintenance, license, fit</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="send('Research desk: starting a POS business in Ekiti — CAC registration, startup costs, margins and risks')"><b>🇳🇬 Local Nigeria business</b><span>CAC, tax, real local costs, power &amp; logistics</span><em>intake · evidence · confidence</em></button></div>
+<h2 style="margin:26px 0 4px">🔎 Research desk — real use cases</h2><p class="muted">Tap a workflow: clarifying intake, multi-source search, full pages, synthesis with citations, evidence table, confidence, saved library, rerun/watch.</p><div class="doors" id="research-templates"><button class="door d-research" onclick="doorSend('Research desk: market size, competitors and pricing gaps for POS agents in Nigeria in 2026')"><b>📈 Market &amp; competitors</b><span>Market size, competitors, pricing, gaps — with caveats</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: should I buy a Tecno Camon 30 or Samsung A55 under ₦300,000 in Nigeria')"><b>🛒 Product buying</b><span>Compare real options on total cost, not sticker price</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: academic literature review on spaced repetition and long-term retention, effect sizes and methods')"><b>🎓 Academic</b><span>Literature, methods, effect sizes — primary papers first</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: latest news on fuel prices in Nigeria today, what changed and who confirms it')"><b>📰 News</b><span>What happened, timeline, who confirms it</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: due diligence on a company from public sources — registration, leadership, track record, red flags')"><b>🔍 Company/person due diligence</b><span>Public record only: verified vs alleged</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: travel research Lagos to Abuja — flights, hotels, costs and entry requirements')"><b>✈️ Travel</b><span>Routes, stays, entry rules — checked against officials</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: is creatine safe — health evidence, benefits, side effects and who should avoid it')"><b>🌿 Health information</b><span>Evidence and risks, safely — never a diagnosis</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: evaluate FastAPI vs Django for a production API — benchmarks, maintenance, license and fit')"><b>💻 Code/tech evaluation</b><span>Versions, benchmarks, maintenance, license, fit</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: starting a POS business in Ekiti — CAC registration, startup costs, margins and risks')"><b>🇳🇬 Local Nigeria business</b><span>CAC, tax, real local costs, power &amp; logistics</span><em>intake · evidence · confidence</em></button></div>
 <p class="muted" style="margin-top:18px">Every door runs live and saves its plan.
 <a href="https://github.com/Oluwacutyp/devon-canary" target="_blank" rel="noopener" style="display:inline-block;padding:12px 4px">Code on GitHub</a></p>
 </header>
@@ -31273,6 +31353,13 @@ document.getElementById("chatsbtn").onclick=()=>{
  else{const ts=document.getElementById("threadsearch");if(ts)ts.focus()}};
 document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
+async function doorSend(msg){
+ // A door starts a fresh chat: its job/receipt never appends to
+ // whatever thread was open. Mid-reply, queue in place instead of
+ // switching chats under a running job.
+ if((typeof inflight!=="undefined"&&inflight)||
+    (typeof sendQueue!=="undefined"&&sendQueue.length)){send(msg);return}
+ await chatsGo("new","","");send(msg)}
 let inflight=false;const sendQueue=[];
 let _queuePersisted=true,_queueTimer=0;const _queueDoneMem=new Set();
 const QUEUE_CAP=3;let _queueEditing="",_inflightAbort=null,_stopRequested=false;
@@ -33004,7 +33091,7 @@ document.getElementById("nav-new").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 document.getElementById("nav-search").onclick=()=>showPage("search");
 document.getElementById("nav-call").onclick=startCall;
-document.querySelectorAll("[data-door]").forEach(b=>b.onclick=()=>send(b.dataset.door));
+document.querySelectorAll("[data-door]").forEach(b=>b.onclick=()=>doorSend(b.dataset.door));
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 
 // --- Phone permissions, background, Devon's browser ---
@@ -34797,7 +34884,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v14-qualified", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v6-queuefifo-donemem-adoptguard-liveedit", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89", "forms": "forms-gradients-v1",
-                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _gamefx.gamefx_status(), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar.avatar_status(), "fyp": _fyp.fyp_status(), "callauth": _callauth.callauth_status(), "silenttech": _silenttech.silenttech_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
