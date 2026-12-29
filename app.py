@@ -228,6 +228,53 @@ def _facet_canonical(t):
     return bool(re.fullmatch(
         r"(?:" + "|".join(sorted(_FACET_BONES)) +
         r")(?: circumference)? [\d.]+\s*cm", u))
+
+# Variant forms of facet kinds/values (hermeneutic, teleologies,
+# sample, cite, momenta, pelvic, humeri...) are not canonical forms:
+# earlier families' compound guards missed them, so generic research/
+# memory/notes/fallback doors hijacked them instead of the owning
+# family refusing. One stem guard, exact canonical forms stand down.
+_FACET_KIND_NS = {'myrmecology': 'doors74', 'prance': 'doors74', 'malleolus': 'doors74', 'pteridology': 'doors73', 'cavort': 'doors73', 'trapezium': 'doors73', 'phycology': 'doors72', 'caper': 'doors72', 'triquetrum': 'doors72', 'bryology': 'doors71', 'gambol': 'doors71', 'pisiform': 'doors71', 'lichenology': 'doors70', 'traipse': 'doors70', 'hamate': 'doors70', 'malacology': 'doors69', 'gallivant': 'doors69', 'capitate': 'doors69', 'entomology': 'doors68', 'meander': 'doors68', 'lunate': 'doors68', 'ornithology': 'doors67', 'saunter': 'doors67', 'scaphoid': 'doors67', 'herpetology': 'doors66', 'ramble': 'doors66', 'talus': 'doors66', 'ichthyology': 'doors65', 'outing': 'doors65', 'calcaneus': 'doors65', 'prosopography': 'doors64', 'getaway': 'doors64', 'navicular': 'doors64', 'onomastics': 'doors63', 'jaunt': 'doors63', 'phalanx': 'doors63', 'codicology': 'doors62', 'excursion': 'doors62', 'metatarsal': 'doors62', 'epigraphy': 'doors61', 'hiatus': 'doors61', 'metacarpal': 'doors61', 'palaeography': 'doors60', 'interlude': 'doors60', 'coccyx': 'doors60', 'genealogy': 'doors59', 'respite': 'doors59', 'patella': 'doors59', 'vexillology': 'doors58', 'furlough': 'doors58', 'femur': 'doors58', 'sigillography': 'doors57', 'retreat': 'doors57', 'tibia': 'doors57', 'numismatics': 'doors56', 'sabbatical': 'doors56', 'fibula': 'doors56', 'heraldry': 'doors55', 'sojourn': 'doors55', 'ulna': 'doors55', 'cartography': 'doors54', 'odyssey': 'doors54', 'humerus': 'doors54', 'lexicography': 'doors53', 'pilgrimage': 'doors53', 'scapula': 'doors53', 'philology': 'doors52', 'crossroads': 'doors52', 'clavicle': 'doors52', 'pragmatics': 'doors51', 'threshold': 'doors51', 'sternum': 'doors51', 'ethnography': 'doors50', 'waypoint': 'doors50', 'pelvis': 'doors50', 'taxonomy': 'doors49', 'compass': 'doors49', 'ribcage': 'doors49', 'citation': 'doors48', 'stance': 'doors48', 'chest': 'doors48', 'sampling': 'doors47', 'orientation': 'doors47', 'hip': 'doors47', 'heuristics': 'doors46', 'trajectory': 'doors46', 'waist': 'doors46', 'rhetoric': 'doors45', 'velocity': 'doors45', 'elbow': 'doors45', 'semiotics': 'doors44', 'pace': 'doors44', 'shoulder': 'doors44', 'linguistics': 'doors43', 'momentum': 'doors43', 'neck': 'doors43', 'cosmology': 'doors42', 'stride': 'doors42', 'tricep': 'doors42', 'teleology': 'doors41', 'interval': 'doors41', 'bicep': 'doors41', 'axiology': 'doors40', 'chapter': 'doors40', 'forearm': 'doors40', 'hermeneutics': 'doors39', 'season': 'doors39', 'wrist': 'doors39', 'ontology': 'doors38', 'horizon': 'doors38', 'thigh': 'doors38', 'epistemology': 'doors37', 'rhythm': 'doors37', 'calf': 'doors37', 'paradigm': 'doors36', 'cadence': 'doors36', 'ankle': 'doors36', 'methodology': 'doors35', 'tempo': 'doors35', 'instep': 'doors35', 'lineage': 'doors34', 'posture': 'doors34', 'heel': 'doors34'}
+_FACET_VALUES = frozenset(v for vs in _FACET_CANONICAL.values() for v in vs)
+def _facet_variant_ns(t):
+    """doorsN namespace if t is a variant facet form, else None."""
+    if _facet_canonical(t):
+        return None
+    toks = re.findall(r"[a-z]+", t)
+    if not toks or len(toks) > 6:
+        return None
+    secret = any(w in toks for w in
+                 ("password", "token", "secret", "credential"))
+    def variant(tok):
+        if tok in _FACET_KIND_NS or tok in _FACET_VALUES:
+            return None
+        for kind, ns in _FACET_KIND_NS.items():
+            root = kind[:-1] if kind.endswith("s") else kind
+            stem = root[:max(5, len(root) - 2)]
+            if len(tok) >= 5 and (tok.startswith(stem)
+                                  or root.startswith(tok[:6])):
+                return ns
+        for val in _FACET_VALUES:
+            stem = val[:max(6, min(len(val) - 2, 8))]
+            if len(tok) >= 6 and tok.startswith(stem):
+                return "doors51"
+        return None
+    # clear/forget + variant, bare variant + value/cm/secret,
+    # research/remember/note + variant + value/secret.
+    if toks[0] in ("clear", "forget") and len(toks) == 2:
+        return variant(toks[1])
+    body = toks[1:] if toks[0] in ("research", "task") else toks
+    if toks[0] == "remember":
+        body = toks[2:] if len(toks) > 2 and toks[1] == "the" else toks[1:]
+    if toks[0] == "note":
+        body = toks[1:]
+    if body:
+        ns = variant(body[0])
+        if ns and (secret or len(body) == 1
+                   or (len(body) >= 2 and body[1] in _FACET_VALUES)
+                   or re.search(r"[\d.]+\s*cm\b", t)):
+            return ns
+    return None
 def _guard(prefix, wordset, t, suffix=""):
     """prefix + word-in-set + suffix, anchored at t start (match)."""
     if _facet_canonical(t): return False
@@ -2291,7 +2338,15 @@ _FACET_STEMS = (
     "allotment", "onomastic", "jaunt", "phalanx", "subvention",
     "prosopograph", "getaway", "navicular", "tithe", "ichthyolog",
     "outing", "calcaneus", "prebend", "herpetolog", "ramble", "talus",
-    "horizon", "pace", "hip")
+    "horizon", "pace", "hip", "velocit", "trajector", "moment",
+    "humer", "femor", "pelvi", "sample", "cite", "citing",
+    "crossroad", "pilgrim", "odysse", "pragmat", "presupposition",
+    "teleolog", "cosmolog", "linguistic", "semiotic", "taxonom",
+    "axiolog", "rhetor", "heuristic", "stanc", "ribcag", "ontolog",
+    "epistemolog", "methodolog", "paradigm", "lineage", "stern",
+    "clavicl", "presuppos", "scapul", "patell", "coccy", "metacarp",
+    "metatars", "phalan", "navicul", "calcane", "scapho", "capitat",
+    "triquetr", "trapezi", "malleol")
 _FACET_PLAIN = {"bursaries": "grants", "bursary": "grant",
                 "honoraria": "payments", "honorarium": "payment",
                 "epistemology": "way of knowing",
@@ -2311,7 +2366,7 @@ def _facet_plausible(low):
     # gate's stem list unioned with every facet family on main.
     if not any(stem in t for stem in _FACET_STEMS) and not any(
             stem in t for stem in (
-                "benefice", "ornitholog", "passerine", "raptorial",
+                "holdin", "crossi", "benefice", "ornitholog", "passerine", "raptorial",
                 "galliform", "scaphoid", "saunter", "cheerful",
                 "sprightly", "winsome", "corrody", "corrodi", "entomolog",
                 "lepidopteran", "hymenopteran", "coleopteran",
@@ -3926,7 +3981,7 @@ def _valid_tz(tz):
         import unicodedata as _u
         _k="".join(c for c in _u.normalize("NFKD",tz.strip().lower()) if not _u.combining(c)).replace("ø","o").replace("ł","l").replace("'"," ")
         _k=re.sub(r"\s+"," ",_k).strip().strip(",")
-        if _k in _AMBIG17 or _k in ("new south wales","oregon","nevada","saskatchewan","northwest territories"): return ""
+        if _k in _AMBIG17 or _k in ("new south wales","oregon","nevada","saskatchewan","northwest territories","newcastle"): return ""
         for _tail,_cont in ((" africa","Africa/"),(" asia","Asia/"),(" europe","Europe/"),(" oceania",("Australia/","Pacific/"))):
             if _k.endswith(_tail):
                 _pre=" ".join(_k[:-len(_tail)].replace(","," ").split())
@@ -5152,7 +5207,7 @@ _valid_tz18b=_valid_tz
 def _valid_tz(tz):
     if isinstance(tz,str):
         _k=norm18(tz) if False else re.sub(r"\s+"," ",tz.strip().lower().replace(","," ")).strip()
-        if _k in _REFUSE18 or _k in _AMBIG18: return ""
+        if _k in _REFUSE18 or _k in _AMBIG18 or _k == "newcastle": return ""
     return _valid_tz18b(tz)
 
 
@@ -14557,7 +14612,7 @@ def _facets(me):
            "pteridology": None, "trapezium": [], "cavort": None, "danegelds": [],
            "myrmecology": None, "malleolus": [], "prance": None, "scutages": [],
            "apiology": None, "sesamoid": [], "frisk": None, "rules": []}
-    for _kind in ("bursaries", "honoraria", "retainers", "dividends", "pensions", "annuities", "endowments", "bequests", "inheritances", "gratuities", "subsidies", "allowances", "commissions", "wages", "severances", "refunds", "cashbacks", "perquisites", "remittances", "escrows", "bounties", "deposits", "tariffs", "levies", "surcharges", "emoluments", "disbursements", "allotments", "subventions", "tithes", "prebends", "benefices", "corrodies", "heriots", "pannages", "socages", "quitrents", "tallages", "danegelds", "scutages"):
+    for _kind in ("bursaries", "honoraria", "retainers", "dividends", "pensions", "annuities", "endowments", "bequests", "inheritances", "gratuities", "subsidies", "allowances", "commissions", "wages", "severances", "refunds", "cashbacks", "perquisites", "remittances", "escrows", "bounties", "deposits", "tariffs", "levies", "surcharges", "premiums", "emoluments", "payouts", "disbursements", "allotments", "subventions", "tithes", "prebends", "benefices", "corrodies", "heriots", "pannages", "socages", "quitrents", "tallages", "danegelds", "scutages"):
      for row in (f.get(_kind) if isinstance(f.get(_kind), list) else []):
         if not isinstance(row, dict): continue
         if not isinstance(row.get("label"), str): continue
@@ -14577,7 +14632,7 @@ def _facets(me):
             continue
         got = min(got, amt)  # concurrent receipts clamp, row never vanishes
         if any(r["label"] == label for r in out[_kind]): continue
-        out[_kind].append({"id": {"bursaries":"bursary-","honoraria":"honorarium-","retainers":"retainer-","dividends":"dividend-","pensions":"pension-","annuities":"annuity-","endowments":"endowment-","bequests":"bequest-","inheritances":"inheritance-","gratuities":"gratuity-","subsidies":"subsidy-","allowances":"allowance-","commissions":"commission-","wages":"wage-","severances":"severance-","refunds":"refund-","cashbacks":"cashback-","perquisites":"perquisite-","remittances":"remittance-","escrows":"escrow-","bounties":"bounty-","deposits":"deposit-","tariffs":"tariff-","levies":"levy-","surcharges":"surcharge-","emoluments":"emolument-","disbursements":"disbursement-","allotments":"allotment-","subventions":"subvention-","tithes":"tithe-","prebends":"prebend-","benefices":"benefice-","corrodies":"corrody-","heriots":"heriot-","pannages":"pannage-","socages":"socage-","quitrents":"quitrent-","tallages":"tallage-","danegelds":"danegeld-","scutages":"scutage-"}[_kind] + label.replace(" ", "-"),
+        out[_kind].append({"id": {"bursaries":"bursary-","honoraria":"honorarium-","retainers":"retainer-","dividends":"dividend-","pensions":"pension-","annuities":"annuity-","endowments":"endowment-","bequests":"bequest-","inheritances":"inheritance-","gratuities":"gratuity-","subsidies":"subsidy-","allowances":"allowance-","commissions":"commission-","wages":"wage-","severances":"severance-","refunds":"refund-","cashbacks":"cashback-","perquisites":"perquisite-","remittances":"remittance-","escrows":"escrow-","bounties":"bounty-","deposits":"deposit-","tariffs":"tariff-","levies":"levy-","surcharges":"surcharge-","premiums":"premium-","emoluments":"emolument-","payouts":"payout-","disbursements":"disbursement-","allotments":"allotment-","subventions":"subvention-","tithes":"tithe-","prebends":"prebend-","benefices":"benefice-","corrodies":"corrody-","heriots":"heriot-","pannages":"pannage-","socages":"socage-","quitrents":"quitrent-","tallages":"tallage-","danegelds":"danegeld-","scutages":"scutage-"}[_kind] + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": got,
             "status": "received" if got == amt else
                       "partial" if got else "expected",
@@ -15478,15 +15533,20 @@ def _facet_chat(me, msg, low):
     # facet refusal).
     if re.match(r"(research desk|money desk|life ops|repo rescue|"
                 r"create studio|memory vault|health & study|do my day|"
-                r"research(?!\s+(?:apiolog\w*|myrmecolog\w*|pteridolog\w*|phycolog\w*|bryolog\w*|lichenolog\w*|malacolog\w*|entomolog\w*|ornitholog\w*|herpetolog\w*|ichthyolog\w*|prosopograph\w*|onomastic\w*|codicolog\w*|epigraph\w*|genealog\w*|vexillolog\w*|sigillograph\w*|numismat\w*|herald\w*|cartograph\w*|lexicograph\w*|philolog\w*|pragmatic\w*|ethnograph\w*|taxonom\w*|"
+                r"research(?!\s+(?:\w*?(?:apiolog|palaeograph|hermeneutic|teleolog|cosmolog|linguistic|semiotic|sample|cit|axiolog|rhetor|heuristic|ontolog|epistemolog|methodolog|paradigm|lineage|pragmat|presupposition|myrmecolog|pteridolog|phycolog|bryolog|lichenolog|malacolog|entomolog|ornitholog|herpetolog|ichthyolog|prosopograph|onomastic|codicolog|epigraph|genealog|vexillolog|sigillograph|numismat|herald|cartograph\w*|lexicograph\w*|philolog\w*|pragmatic\w*|ethnograph\w*|taxonom)\w*|"
                 r"citation|sampling|heuristics|rhetoric|semiotics|linguistics|"
                 r"cosmology|teleology|axiology|hermeneutics|ontology|"
                 r"epistemology|paradigm|methodology|lineage)\b)|"
-                r"task(?!\s+(?:frisk|prance|cavort|caper|gambol|traipse|gallivant|meander|saunter|ramble|outing|getaway|jaunt|excursion|hiatus|respite|furlough|retreat|sabbatical|sojourn|sojourner|odyssey|odysseus|pilgrimage|pilgrim|crossroads|threshold|waypoint|compass|stance|"
+                r"task(?!\s+(?:interlude|frisk|prance|cavort|caper|gambol|traipse|gallivant|meander|saunter|ramble|outing|getaway|jaunt|excursion|hiatus|respite|furlough|retreat|sabbatical|sojourn|sojourner|odyssey|odysseus|pilgrimage|pilgrim|crossroads|threshold|waypoint|compass|stance|"
                 r"orientation|trajectory|velocity|pace|momentum|stride|interval|"
                 r"chapter|season|horizon|rhythm|cadence|tempo|posture)\b)|"
                 r"general task|job|goal)[:\s]", t):
         return None
+    _vns = _facet_variant_ns(t)
+    if _vns:
+        return ("Refused: that is a variant/compound form — use the "
+                "exact declared form for that kind."), \
+               _vns + ".refused-compound"
     f = _facets(me)
     def find(label):
         return next((r for r in f["bursaries"] if r["label"] == label), None)
@@ -15577,7 +15637,7 @@ def _facet_chat(me, msg, low):
             return f"No {kind} stored — nothing to forget.", f"{_ns}.forget-miss"
         if kind in ("heel", "instep", "ankle", "calf", "thigh", "wrist", "forearm", "bicep", "tricep", "neck", "shoulder", "elbow", "waist", "hip", "chest", "ribcage", "pelvis", "sternum", "clavicle", "scapula", "humerus", "ulna", "fibula", "tibia", "femur", "patella", "metacarpal", "metatarsal", "phalanx", "navicular", "calcaneus", "talus", "scaphoid", "lunate", "capitate", "hamate", "pisiform", "triquetrum", "trapezium", "malleolus", "sesamoid"): f[kind] = []
         else: f[kind] = None
-        _hit = (lambda txt: bool(re.search(r"\b" + kind + r"\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest", "compass", "taxonomy", "ribcage", "waypoint", "ethnography", "pelvis", "threshold", "pragmatics", "sternum", "crossroads", "philology", "clavicle", "pilgrimage", "lexicography", "scapula", "odyssey", "cartography", "humerus", "sojourn", "heraldry", "ulna", "sabbatical", "numismatics", "fibula", "retreat", "sigillography", "tibia", "furlough", "vexillology", "femur", "respite", "genealogy", "patella", "hiatus", "epigraphy", "metacarpal", "excursion", "codicology", "metatarsal", "jaunt", "onomastics", "phalanx", "getaway", "prosopography", "navicular", "outing", "ichthyology", "calcaneus", "ramble", "herpetology", "talus", "saunter", "ornithology", "scaphoid", "meander", "entomology", "lunate", "gallivant", "malacology", "capitate", "traipse", "lichenology", "hamate", "gambol", "bryology", "pisiform", "caper", "phycology", "triquetrum", "cavort", "pteridology", "trapezium", "prance", "myrmecology", "malleolus", "frisk", "apiology", "sesamoid") else (lambda txt: kind in txt)
+        _hit = (lambda txt: bool(re.search(r"\b" + kind + r"\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest", "compass", "taxonomy", "ribcage", "waypoint", "ethnography", "pelvis", "threshold", "pragmatics", "sternum", "crossroads", "philology", "clavicle", "pilgrimage", "lexicography", "scapula", "odyssey", "cartography", "humerus", "sojourn", "heraldry", "ulna", "sabbatical", "numismatics", "fibula", "retreat", "sigillography", "tibia", "furlough", "vexillology", "femur", "respite", "genealogy", "patella", "palaeography", "interlude", "coccyx", "hiatus", "epigraphy", "metacarpal", "excursion", "codicology", "metatarsal", "jaunt", "onomastics", "phalanx", "getaway", "prosopography", "navicular", "outing", "ichthyology", "calcaneus", "ramble", "herpetology", "talus", "saunter", "ornithology", "scaphoid", "meander", "entomology", "lunate", "gallivant", "malacology", "capitate", "traipse", "lichenology", "hamate", "gambol", "bryology", "pisiform", "caper", "phycology", "triquetrum", "cavort", "pteridology", "trapezium", "prance", "myrmecology", "malleolus", "frisk", "apiology", "sesamoid") else (lambda txt: kind in txt)
         me["chat"] = [c for c in me.get("chat", [])
                       if not _hit(str(c).lower())]
         for th in _ensure_chats(me):
@@ -15601,7 +15661,7 @@ def _facet_chat(me, msg, low):
                     f"'confirm clear {kind}'."), "doors34.refused-rule"
         was = f[kind]; f[kind] = None
         if was and kind in ("epistemology", "rhythm", "ontology", "horizon", "hermeneutics", "season", "axiology", "chapter", "teleology", "interval", "cosmology", "stride", "linguistics", "momentum", "semiotics", "pace", "rhetoric", "velocity", "heuristics", "trajectory", "sampling", "orientation", "citation", "stance", "taxonomy", "compass", "ethnography", "waypoint", "pragmatics", "threshold", "philology", "crossroads", "lexicography", "pilgrimage", "cartography", "odyssey", "heraldry", "sojourn", "numismatics", "sabbatical", "sigillography", "retreat", "vexillology", "furlough", "genealogy", "respite", "epigraphy", "hiatus", "codicology", "excursion", "onomastics", "jaunt", "prosopography", "getaway", "ichthyology", "outing", "herpetology", "ramble", "ornithology", "saunter", "entomology", "meander", "malacology", "gallivant", "lichenology", "traipse", "bryology", "gambol", "phycology", "caper", "pteridology", "cavort", "myrmecology", "prance"):
-            _hit = (lambda txt: bool(re.search(r"\b(?:" + kind + "|" + was + r")\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest", "compass", "taxonomy", "ribcage", "waypoint", "ethnography", "pelvis", "threshold", "pragmatics", "sternum", "crossroads", "philology", "clavicle", "pilgrimage", "lexicography", "scapula", "odyssey", "cartography", "humerus", "sojourn", "heraldry", "ulna", "sabbatical", "numismatics", "fibula", "retreat", "sigillography", "tibia", "furlough", "vexillology", "femur", "respite", "genealogy", "patella", "hiatus", "epigraphy", "metacarpal", "excursion", "codicology", "metatarsal", "jaunt", "onomastics", "phalanx", "getaway", "prosopography", "navicular", "outing", "ichthyology", "calcaneus", "ramble", "herpetology", "talus", "saunter", "ornithology", "scaphoid", "meander", "entomology", "lunate", "gallivant", "malacology", "capitate", "traipse", "lichenology", "hamate", "gambol", "bryology", "pisiform", "caper", "phycology", "triquetrum", "cavort", "pteridology", "trapezium", "prance", "myrmecology", "malleolus", "frisk", "apiology", "sesamoid") else (lambda txt: kind in txt or was in txt)
+            _hit = (lambda txt: bool(re.search(r"\b(?:" + kind + "|" + was + r")\b", txt))) if kind in ("pace", "velocity", "rhetoric", "elbow", "trajectory", "heuristics", "waist", "orientation", "sampling", "hip", "stance", "citation", "chest", "compass", "taxonomy", "ribcage", "waypoint", "ethnography", "pelvis", "threshold", "pragmatics", "sternum", "crossroads", "philology", "clavicle", "pilgrimage", "lexicography", "scapula", "odyssey", "cartography", "humerus", "sojourn", "heraldry", "ulna", "sabbatical", "numismatics", "fibula", "retreat", "sigillography", "tibia", "furlough", "vexillology", "femur", "respite", "genealogy", "patella", "palaeography", "interlude", "coccyx", "hiatus", "epigraphy", "metacarpal", "excursion", "codicology", "metatarsal", "jaunt", "onomastics", "phalanx", "getaway", "prosopography", "navicular", "outing", "ichthyology", "calcaneus", "ramble", "herpetology", "talus", "saunter", "ornithology", "scaphoid", "meander", "entomology", "lunate", "gallivant", "malacology", "capitate", "traipse", "lichenology", "hamate", "gambol", "bryology", "pisiform", "caper", "phycology", "triquetrum", "cavort", "pteridology", "trapezium", "prance", "myrmecology", "malleolus", "frisk", "apiology", "sesamoid") else (lambda txt: kind in txt or was in txt)
             me["chat"] = [c for c in me.get("chat", [])
                           if not _hit(str(c).lower())]
             for th in _ensure_chats(me):
@@ -21228,7 +21288,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         m=None
     elif not re.search(r"research desk|money desk|life ops|"
                        r"repo rescue|create studio|memory vault|"
-                       r"health & study|do my day|research (?!(?:apiolog\w*|myrmecolog\w*|pteridolog\w*|phycolog\w*|bryolog\w*|lichenolog\w*|malacolog\w*|entomolog\w*|ornitholog\w*|herpetolog\w*|ichthyolog\w*|prosopograph\w*|onomastic\w*|codicolog\w*|epigraph\w*|genealog\w*|vexillolog\w*|sigillograph\w*|numismat\w*|herald\w*|cartograph\w*|lexicograph\w*|philolog\w*|pragmatic\w*|ethnograph\w*|taxonom\w*|"
+                       r"health & study|do my day|research (?!(?:\w*?(?:apiolog|palaeograph|hermeneutic|teleolog|cosmolog|linguistic|semiotic|sample|cit|axiolog|rhetor|heuristic|ontolog|epistemolog|methodolog|paradigm|lineage|pragmat|presupposition|myrmecolog|pteridolog|phycolog|bryolog|lichenolog|malacolog|entomolog|ornitholog|herpetolog|ichthyolog|prosopograph|onomastic|codicolog|epigraph|genealog|vexillolog|sigillograph|numismat|herald|cartograph\w*|lexicograph\w*|philolog\w*|pragmatic\w*|ethnograph\w*|taxonom)\w*|"
                        r"citation|sampling|heuristics|rhetoric|"
                        r"semiotics|linguistics|cosmology|teleology|axiology|"
                        r"hermeneutics|ontology|epistemology|paradigm|methodology|"
@@ -26842,7 +26902,7 @@ def _chunk_kind(w):
     # vowel-rich random chunks (mavoki teluna) must not stop the run
     return "ambig"
 _DESPLIT_CACHE = {}
-def _desplit_redact(text):
+def _desplit_redact_uncached(text):
     # Pure function; bounded exact cache. Repeated tiny fields
     # (form method/action, hrefs) otherwise rerun thousands of
     # regexes per tag -- 3000 <form> took ~57s.
@@ -31395,6 +31455,23 @@ def _desplit_redact_uncached(text):
     for _pi, _pv in enumerate(_v9keep):
         t = t.replace("\ue100%d\ue101" % _pi, _pv)
     return t
+_DESPLIT_CACHE = {}
+def _desplit_redact(text):
+    # Short field values (form method/name/type/label) repeat per
+    # element; the full scanner per element made _parse_page
+    # quadratic-feeling on form/link-heavy pages.
+    t = str(text or "")
+    if len(t) > 160:
+        return _desplit_redact_uncached(t)
+    try:
+        return _DESPLIT_CACHE[t]
+    except KeyError:
+        pass
+    out = _desplit_redact_uncached(t)
+    if len(_DESPLIT_CACHE) >= 512:
+        _DESPLIT_CACHE.clear()
+    _DESPLIT_CACHE[t] = out
+    return out
 def _path_desplit(path):
     t = str(path)
     for _ in range(5):
@@ -31685,8 +31762,10 @@ def _page_extract(url, raw, cap=8000):
     blocks = []
     for b in chosen:  # consecutive dedupe only; legit repeats survive
         if not blocks or blocks[-1] != b: blocks.append(b)
-    joined = "\n\n".join(blocks).replace("\u00ad", "")
-    joined = _desplit_redact(joined)
+    # Redact per block: joining first let ordinary words across
+    # paragraph breaks form a fake mnemonic run and eat bare text.
+    joined = "\n\n".join(_desplit_redact(b) for b in blocks)
+    joined = joined.replace("\u00ad", "")
     full = _research_redact(joined)
     md, used = [], 0
     for b in full.split("\n\n"):
@@ -36431,7 +36510,8 @@ function optimisticChat(action,chatId,title){return st=>{
  else if(t&&action==="pin")t.pinned=!t.pinned;
  else if(t&&action==="archive")t.archived=!t.archived;
  if(st.counts)st.counts.chats=(st.chats||[]).length}}
-let chatsBusy=false;async function chatsGo(action,chatId,title){if((action==="new"||action==="delete")&&((typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length))){toast("Wait for Devon to finish this reply before "+(action==="new"?"starting a new chat":"deleting a chat")+".");return null}
+function _chatSwitchBlocked(){return (typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)}
+let chatsBusy=false;async function chatsGo(action,chatId,title){
  if(chatsBusy)return null;chatsBusy=true;
  const gen0=_acctGen,sid0=sid;
  const mut=["delete","rename","pin","archive"].includes(action)
@@ -36444,7 +36524,7 @@ let chatsBusy=false;async function chatsGo(action,chatId,title){if((action==="ne
   if(gen0!==_acctGen)return null;
   if(action==="delete")toast("Chat deleted ✓");
   render(st);showStateChat(st,["pin","rename","archive"].includes(action));return st;
- }catch(e){return null}finally{chatsBusy=false;if(typeof sendQueue!=="undefined"&&sendQueue.length&&!inflight)_drainQueue()}}
+ }catch(e){return null}finally{chatsBusy=false;if(typeof sendQueue!=="undefined"&&sendQueue.length)_drainQueue()}}
 async function selectChat(id){if((typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)){toast("Wait for Devon to finish this reply before switching chats.");return}if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
  const st=await chatsGo("select",id,"");if(st)scrollToChat();
@@ -36453,7 +36533,7 @@ document.getElementById("chatsbtn").onclick=()=>{
  if(window.innerWidth<=900)openDrawer();
  else{const ts=document.getElementById("threadsearch");if(ts)ts.focus()}};
 document.getElementById("newchat").onclick=async()=>{
- await chatsGo("new","","");scrollToChat();q.focus()};
+ if(_chatSwitchBlocked()){toast("Wait for Devon to finish this reply before starting a new chat.");return}await chatsGo("new","","");scrollToChat();q.focus()};
 async function doorSend(msg){
  // A door starts a fresh chat: its job/receipt never appends to
  // whatever thread was open. Mid-reply, queue in place instead of
@@ -38383,7 +38463,7 @@ const addJournal=async()=>{const el=document.getElementById("newjournal"),v=el.v
 document.getElementById("addjournal").onclick=addJournal;
 document.getElementById("newjournal").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addJournal()});
 document.getElementById("nav-new").onclick=async()=>{
- await chatsGo("new","","");scrollToChat();q.focus()};
+ if(_chatSwitchBlocked()){toast("Wait for Devon to finish this reply before starting a new chat.");return}await chatsGo("new","","");scrollToChat();q.focus()};
 document.getElementById("nav-search").onclick=()=>showPage("search");
 document.getElementById("nav-call").onclick=startCall;
 document.querySelectorAll("[data-door]").forEach(b=>b.onclick=()=>doorSend(b.dataset.door));
