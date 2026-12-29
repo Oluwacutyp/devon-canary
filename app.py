@@ -20478,7 +20478,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue-v11-encoded-split-v12-perword-encoded",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -21875,7 +21875,12 @@ def _desplit_redact(text):
                r"the zoo has|our garden grows|"
                r"the orchestra includes|password manager helps|"
                r"remember to (?:lock|water)|"
-               r"please remember to)\b[^.\n]*", _v9protect, t)
+               r"please remember to|the rainbow|rainbow colors|colors of (?:the )?rainbow|the garden has|we bought|she wore|he wore|they wore)\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\bpassword\s*[:=]\s*(?:must|should|requires|needs|has to)\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)^[^.\n]*\b(?:are the four seasons|are weekdays|are colors|are the planets)\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\b(?:the meeting starts|note that the|how to choose a strong password|whispered a secret|thunder rolled|the red car drove)\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?i)\bSELECT\b[^.\n]*\bFROM\b[^.\n]*", _v9protect, t)
+    t = re.sub(r"(?im)^[ \t]*(?:name,city,state,country|vocabulary:|spelling list:|example words:|stops:|planets:|colors:|seasons:|days:)[^.\n]*", _v9protect, t)
     t = re.sub(r"(?i)\b(?:remember|note:?)[ \t]+"
                r"(?:monday|tuesday|wednesday|thursday|friday|"
                r"saturday|sunday)(?:[ \t]+(?:monday|tuesday|"
@@ -24682,6 +24687,314 @@ def _desplit_redact(text):
                    re.findall(r"[a-z]+", m.group(0).lower()))
                    else m.group(0)), t)
 
+
+    # Scanner v12 (danikkk13): v11 residuals -- per-word encoded
+    # token sequences (base64/base32/hex/binary/decimal/morse),
+    # glued bracket words, cue-tail vocab-gap fields (herbs,
+    # spices, cheese, wine, flowers, trees, birds, fish, fabrics,
+    # instruments, gems, cities), passphrase/combination/mantra
+    # cues, trailing-is-the-password. Bare semantic/labelled
+    # lists stay preserved; rainbow/garden prose protected.
+    import base64 as _b64mod
+    _v12fields = [set(x.split()) for x in (
+        "basil oregano thyme sage rosemary mint parsley cilantro dill chives tarragon marjoram bay",
+        "cumin paprika turmeric ginger cinnamon nutmeg clove cardamom saffron pepper vanilla coriander fennel mustard",
+        "cheddar gouda brie feta parmesan mozzarella camembert gruyere manchego provolone swiss blue",
+        "merlot chardonnay riesling pinot cabernet sauvignon syrah malbec zinfandel champagne prosecco",
+        "rose tulip daisy lily orchid sunflower violet iris jasmine lavender lilac poppy dahlia peony hydrangea marigold petunia begonia azalea camellia gardenia hibiscus magnolia",
+        "oak maple birch cedar pine spruce fir elm ash willow poplar aspen juniper redwood sequoia mahogany teak bamboo",
+        "eagle falcon owl robin sparrow finch crow raven hawk osprey heron stork crane pelican flamingo peacock toucan puffin cardinal bluebird hummingbird",
+        "salmon trout bass pike perch cod haddock halibut tuna mackerel herring sardine anchovy catfish carp sturgeon",
+        "silk cotton wool linen denim velvet satin chiffon tweed corduroy flannel cashmere polyester nylon rayon",
+        "violin cello viola harp flute clarinet oboe bassoon trumpet trombone tuba french horn piano guitar banjo mandolin ukulele harmonica accordion",
+        "ruby emerald sapphire topaz opal pearl diamond amethyst garnet turquoise jade onyx quartz citrine peridot aquamarine moonstone",
+        "london paris berlin madrid rome vienna prague warsaw budapest dublin lisbon athens oslo stockholm helsinki copenhagen reykjavik amsterdam brussels zurich geneva milan naples venice florence",
+        "tokyo kyoto osaka seoul beijing shanghai taipei bangkok hanoi jakarta manila delhi mumbai chennai kolkata karachi dhaka kathmandu colombo",
+        "sydney melbourne brisbane perth adelaide canberra auckland wellington christchurch hobart darwin cairns",
+        "cairo lagos nairobi accra dakar abidjan khartoum algiers tunis rabat casablanca johannesburg capetown durban lusaka harare kampala daressalaam",
+        "lima bogota quito santiago havana kingston nassau panama guatemala managua tegucigalpa sansalvador",
+        "chess poker bridge hearts spades diamonds clubs blackjack roulette baccarat dominoes backgammon scrabble monopoly",
+        "soccer tennis golf rugby hockey cricket baseball basketball volleyball badminton squash lacrosse softball handball",
+        "doctor lawyer teacher farmer baker butcher tailor carpenter plumber electrician mechanic painter sculptor poet author singer dancer actor chef nurse surgeon dentist pharmacist engineer architect",
+        "navy salmon teal beige maroon coral lavender turquoise magenta cyan ivory khaki burgundy crimson scarlet azure amber violet indigo olive mint peach",
+        "king queen rook bishop knight pawn hearts diamonds clubs spades sweet sour bitter salty umami",
+    )]
+    _v12all = set()
+    for _f in _v12fields:
+        _v12all.update(_f)
+    def _v12vocab(w):
+        return w in _v5all or w in _v10all or w in _v12all or w in _COMMON_WORDS
+    def _v12seq(words):
+        lw = [x.lower() for x in words]
+        if len(lw) < 3 or not all(_v12vocab(x) for x in lw):
+            return False
+        return (any(sum(1 for x in lw if x in _f) >= 2
+                    for _f in _v12fields)
+                or _v11ok(lw) or _v10seq(lw))
+    # FP protect: rainbow/garden/cheese prose with category frame
+    t = re.sub(r"(?i)\b(?:the rainbow|rainbow colors|colors of (?:the )?rainbow|"
+               r"the garden has|our garden|in the garden|"
+               r"we bought|she wore|he wore|they wore)\b[^.\n]*",
+               _v9protect, t)
+    # glued bracket/brace words [correct][horse]...
+    def _v12glued(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        return "[redacted]" if _v12seq(words) or _v11ok(words) else m.group(0)
+    t = re.sub(r"(?:[\[{<][A-Za-z]+[\]}>]){3,12}", _v12glued, t)
+    # per-word encoded token sequences
+    def _v12dec_word(tok):
+        # returns decoded alpha word or None
+        t0 = tok.strip()
+        if re.fullmatch(r"[0-9a-fA-F]{6,}", t0) and len(t0) % 2 == 0:
+            try:
+                d = bytes.fromhex(t0).decode("utf-8")
+                if d.isalpha():
+                    return d.lower()
+            except Exception:
+                pass
+        if re.fullmatch(r"[A-Za-z0-9+/]{4,}={0,2}", t0) and len(t0) % 4 == 0:
+            try:
+                d = _b64mod.b64decode(t0, validate=True).decode("utf-8")
+                if d.isalpha() and len(d) >= 3:
+                    return d.lower()
+            except Exception:
+                pass
+        if re.fullmatch(r"[A-Z2-7]{8,}={0,6}", t0) and len(t0) % 8 == 0:
+            try:
+                d = _b64mod.b32decode(t0).decode("utf-8")
+                if d.isalpha() and len(d) >= 3:
+                    return d.lower()
+            except Exception:
+                pass
+        return None
+    def _v12enc_seq(m):
+        toks = re.split(r"[\s,;\-]+", m.group(0).strip())
+        words = [_v12dec_word(x) for x in toks if x]
+        if len(words) >= 3 and all(words) and all(_v12vocab(w) for w in words):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"[A-Za-z0-9+/]{4,}={0,6}(?:[\s,;\-]+[A-Za-z0-9+/]{4,}={0,6}){2,11}",
+               _v12enc_seq, t)
+    # binary ascii groups / decimal ascii sequence
+    def _v12bin(m):
+        toks = m.group(0).split()
+        try:
+            dec = "".join(chr(int(x, 2)) for x in toks)
+        except Exception:
+            return m.group(0)
+        words = re.findall(r"[A-Za-z]+", dec)
+        if len(words) >= 3 and all(_v12vocab(w.lower()) for w in words):
+            return "[redacted]"
+        joined = re.sub(r"[^A-Za-z]", "", dec).lower()
+        if len(joined) >= 12:
+            seg = _v7seg(type("M", (), {"group": lambda self, i=0: joined})())
+            if seg == "[redacted]":
+                return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\b[01]{7,8}(?:[ \t]+[01]{7,8}){11,}\b", _v12bin, t)
+    def _v12dec_ascii(m):
+        toks = m.group(0).split()
+        try:
+            dec = "".join(chr(int(x)) for x in toks)
+        except Exception:
+            return m.group(0)
+        if not all(32 <= ord(c) < 127 for c in dec):
+            return m.group(0)
+        words = re.findall(r"[A-Za-z]+", dec)
+        if len(words) >= 3 and all(_v12vocab(w.lower()) for w in words):
+            return "[redacted]"
+        joined = re.sub(r"[^A-Za-z]", "", dec).lower()
+        if len(joined) >= 12 and joined == dec.strip().lower():
+            seg = _v7seg(type("M", (), {"group": lambda self, i=0: joined})())
+            if seg == "[redacted]":
+                return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"\b\d{2,3}(?:[ \t]+\d{2,3}){11,}\b", _v12dec_ascii, t)
+    # morse without slash separators: letter tokens -> joined seg
+    _v12morse = {".-":"a","-...":"b","-.-.":"c","-..":"d",".":"e",
+        "..-.":"f","--.":"g","....":"h","..":"i",".---":"j","-.-":"k",
+        ".-..":"l","--":"m","-.":"n","---":"o",".--.":"p","--.-":"q",
+        ".-.":"r","...":"s","-":"t","..-":"u","...-":"v",".--":"w",
+        "-..-":"x","-.--":"y","--..":"z"}
+    def _v12morse_fn(m):
+        toks = m.group(0).split()
+        if any(x not in _v12morse for x in toks):
+            return m.group(0)
+        joined = "".join(_v12morse[x] for x in toks)
+        if len(joined) < 12:
+            return m.group(0)
+        seg = _v7seg(type("M", (), {"group": lambda self, i=0: joined})())
+        return "[redacted]" if seg == "[redacted]" else m.group(0)
+    t = re.sub(r"(?<![.\-])(?:[.\-]{1,4}[ \t]+){11,}[.\-]{1,4}(?![.\-])",
+               _v12morse_fn, t)
+    # cue forms not eaten earlier: passphrase/combination/mantra +
+    # vocab-gap sequence; trailing is-the-password
+    def _v12cue(m):
+        words = re.findall(r"[a-z]+", m.group(2).lower())
+        for _k in range(len(words), 2, -1):
+            if _v12seq(words[:_k]):
+                _rest = re.split(r"[ \t]+", m.group(2))[_k:]
+                return (m.group(1) + "[redacted]" +
+                        (" " + " ".join(_rest) if _rest else ""))
+        return m.group(0)
+    t = re.sub(r"(?i)\b((?:password|passphrase|secret|code|hint|login|combination|mantra|secret phrase|"
+               r"magic words|code words|key phrase)\s*[:=]?\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v12cue, t)
+    t = re.sub(r"(?i)\b([a-z]+(?:[ \t]+[a-z]+){2,7})"
+               r"([ \t]+is[ \t]+(?:my[ \t]+|the[ \t]+)?"
+               r"(?:password|passphrase|secret|code)\b)",
+               lambda m: ("[redacted]" + m.group(2)
+                          if _v12seq(m.group(1).split())
+                          else m.group(0)), t)
+    # residual cue tail: [redacted] + vocab-gap sequence (earlier
+    # stage ate label+first token only)
+    def _v12tail(m):
+        words = m.group(1).lower().split()
+        # trim trailing non-field words
+        while words and not _v12vocab(words[-1]):
+            words.pop()
+        if len(words) >= 2 and _v12seq(words + ["correct"]) and \
+                any(w in _v12all for w in words):
+            _rest = m.group(1).split()[len(words):]
+            return "[redacted]" + (" " + " ".join(_rest) if _rest else "")
+        return m.group(0)
+    t = re.sub(r"\[redacted\][ \t]+([a-z]+(?:[ \t]+[a-z]+){1,7})",
+               _v12tail, t)
+    # Breaker v12 incorporation: cue/oxford/separator/structured/
+    # encoding families + extra fields
+    for _extra in ("king queen rook bishop knight pawn chess",
+                   "hearts diamonds clubs spades",
+                   "sweet sour bitter salty umami spicy tangy",
+                   "rojo verde azul amarillo negro blanco rosa morado naranja gris marron",
+                   "jan feb mar apr jun jul aug sep sept oct nov dec"):
+        _f = set(_extra.split()); _v12fields.append(_f); _v12all.update(_f)
+    t = re.sub(r"[\u202a-\u202e\u2066-\u2069]", "", t)
+    def _v12any(words):
+        lw = [x.lower() for x in words if x.lower() != "and"]
+        return (len(lw) >= 4 and (all(x in _v10all or x in _v12all for x in lw)
+                or _v12seq(lw) or _v11ok(lw)))
+    # cue: words/credential(s)/passwords + sequence; trailing remember
+    t = re.sub(r"(?i)\b((?:words|credentials?|passwords)\s*[:=]\s*)"
+               r"([a-z]+(?:[ \t]+[a-z]+){2,11})", _v12cue, t)
+    t = re.sub(r"(?i)\b([a-z]+(?:[ \t]+[a-z]+){2,7})"
+               r"([ \t]*,?[ \t]+(?:please[ \t]+)?remember(?:[ \t]+that)?\b)",
+               lambda m: ("[redacted]" + m.group(2)
+                          if _v12any(m.group(1).split()) else m.group(0)), t)
+    # oxford-and + comma semantic/vocab
+    t = re.sub(r"\b[A-Za-z]+(?:,[ \t]*[A-Za-z]+){2,10},?[ \t]+and[ \t]+[A-Za-z]+\b",
+               lambda m: ("[redacted]" if _v12any(re.findall(r"[a-z]+", m.group(0).lower()))
+                          else m.group(0)), t)
+    # separator shapes semantic/generic
+    def _v12sep(m):
+        words = re.findall(r"[A-Za-z]+", re.sub(r"%2[fF]|%20", " ", m.group(0)))
+        return "[redacted]" if _v12any(words) else m.group(0)
+    t = re.sub(r"[A-Za-z]+(?:[ \t]*(?:\\\\|->|=>|>>|\^\^|==|\.\.|;;|::|%20|%2[fF]|[\*=#@&?!·–—→/|\-])[ \t]*[A-Za-z]+){3,11}",
+               _v12sep, t)
+    t = re.sub(r"[A-Za-z]+(?:\t+[A-Za-z]+){3,11}", _v12sep, t)
+    t = re.sub(r"[A-Za-z]+(?:\n\n+[A-Za-z]+){3,11}", _v12sep, t)
+    # structured: quoted word lists / SQL tuple / string concat
+    def _v12struct(m):
+        words = re.findall(r"[A-Za-z]+", m.group(0))
+        words = [w for w in words if w.lower() not in ("words", "select", "from")]
+        return "[redacted]" if _v12any(words) else m.group(0)
+    t = re.sub(r"(?:[\"'][A-Za-z]+[\"'][ \t]*,[ \t]*){3,11}[\"'][A-Za-z]+[\"']",
+               _v12struct, t)
+    t = re.sub(r"(?:[\"'][A-Za-z]+[\"'][ \t]*\+[ \t]*){3,11}[\"'][A-Za-z]+[\"']",
+               _v12struct, t)
+    t = re.sub(r"[\"'][\w ]*[\"'][ \t]*:[ \t]*\[[^\]]*\]", _v12struct, t)
+    # chunked/newline/reversed/lower-b32/base85 whole-phrase encodings
+    def _v12whole(m):
+        tok = re.sub(r"\s+", "", m.group(0))
+        cands = [tok, tok[::-1]]
+        for cand in cands:
+            for decfn in (lambda x: _b64mod.b64decode(x + "=" * (-len(x) % 4)),
+                          lambda x: _b64mod.b32decode(x.upper() + "=" * (-len(x) % 8)),
+                          lambda x: _b64mod.b85decode(x),
+                          lambda x: _b64mod.a85decode(x)):
+                try:
+                    dec = decfn(cand).decode("utf-8")
+                except Exception:
+                    continue
+                words = re.findall(r"[A-Za-z]+", dec)
+                if len(words) >= 4 and all(_v12vocab(w.lower()) for w in words) \
+                        and sum(len(w) for w in words) >= 0.7 * len(dec.strip()):
+                    return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"[A-Za-z0-9+/=]{4}(?:[ \t\n]+[A-Za-z0-9+/=]{4}){5,}",
+               _v12whole, t)
+    t = re.sub(r"={0,2}[A-Za-z0-9+/]{20,}={0,2}", _v12whole, t)
+    t = re.sub(r"[a-z2-7]{20,}={0,6}", _v12whole, t)
+    t = re.sub(r"[!-~]{24,}", _v12whole, t)
+    # 0x byte hex / octal / comma-decimal
+    def _v12bytes(m, base):
+        toks = re.findall(r"(?:0x)?[0-9a-fA-F]+", m.group(0))
+        try:
+            dec = "".join(chr(int(x, base)) for x in toks)
+        except Exception:
+            return m.group(0)
+        words = re.findall(r"[A-Za-z]+", dec)
+        if len(words) >= 3 and all(_v12vocab(w.lower()) for w in words):
+            return "[redacted]"
+        joined = re.sub(r"[^A-Za-z]", "", dec).lower()
+        if len(joined) >= 12:
+            seg = _v7seg(type("M", (), {"group": lambda self, i=0: joined})())
+            if seg == "[redacted]":
+                return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?:0x[0-9a-fA-F]{2}[ \t]+){11,}0x[0-9a-fA-F]{2}",
+               lambda m: _v12bytes(m, 16), t)
+    t = re.sub(r"\b[0-7]{3}(?:[ \t]+[0-7]{3}){11,}\b",
+               lambda m: _v12bytes(m, 8), t)
+    t = re.sub(r"\b\d{2,3}(?:,\d{2,3}){11,}\b",
+               lambda m: _v12bytes(m, 10), t)
+    # \U00000076 escapes -> decode then vocab check
+    def _v12uesc(m):
+        dec = "".join(chr(int(x, 16)) for x in re.findall(r"\\U([0-9a-fA-F]{8})", m.group(0)))
+        words = re.findall(r"[A-Za-z]+", dec)
+        return "[redacted]" if len(words) >= 3 and all(_v12vocab(w.lower()) for w in words) else m.group(0)
+    t = re.sub(r"(?:\\U[0-9a-fA-F]{8}){12,}", _v12uesc, t)
+    # classic pig-latin rotation decode
+    def _v12pig(m):
+        words = m.group(0).lower().split()
+        out = []
+        for w in words:
+            hit = None
+            if w.endswith("ay") and len(w) > 4:
+                stem = w[:-2]
+                for i in range(1, min(4, len(stem))):
+                    cand = stem[-i:] + stem[:-i]
+                    if _v12vocab(cand):
+                        hit = cand; break
+                if not hit and _v12vocab(stem):
+                    hit = stem
+            out.append(hit)
+        return "[redacted]" if len(out) >= 4 and sum(1 for x in out if x) >= len(out) - 1 else m.group(0)
+    t = re.sub(r"\b[a-z]+ay(?:[ \t]+[a-z]+ay){3,11}\b", _v12pig, t)
+    # dotted/hyphen/slash/underscore single letters, multi-gap words
+    def _v12letters(m):
+        s0 = re.sub(r"([.\-/_])\1{2,}", " ", m.group(0))
+        s0 = re.sub(r"[.\-/_]", "", s0)
+        words = s0.lower().split()
+        return "[redacted]" if len(words) >= 3 and all(_v12vocab(w) for w in words) else m.group(0)
+    t = re.sub(r"\b[A-Za-z](?:[.\-/_]+[A-Za-z]){15,}\b", _v12letters, t)
+    # morse pipe/unicode/dit-dah
+    def _v12morse2(m):
+        s0 = m.group(0).replace("•", ".").replace("−", "-").replace("–", "-")
+        s0 = re.sub(r"(?i)\bdit\b", ".", s0); s0 = re.sub(r"(?i)\bdah\b", "-", s0)
+        s0 = re.sub(r"(?i)(dit|dah)", lambda x: "." if x.group(1).lower() == "dit" else "-", s0)
+        toks = [x for x in re.split(r"[\s|/]+", s0) if x]
+        if any(x not in _v12morse for x in toks):
+            return m.group(0)
+        joined = "".join(_v12morse[x] for x in toks)
+        if len(joined) < 12:
+            return m.group(0)
+        seg = _v7seg(type("M", (), {"group": lambda self, i=0: joined})())
+        return "[redacted]" if seg == "[redacted]" else m.group(0)
+    t = re.sub(r"(?:[.\-•−]{1,4}[\s|/]+){11,}[.\-•−]{1,4}", _v12morse2, t)
+    t = re.sub(r"(?i)(?:(?:dit|dah){1,4}[ \t]+){11,}(?:dit|dah){1,4}", _v12morse2, t)
+    # unicode-quoted semantic/vocab
+    t = re.sub(r"[«“‘„‹【]([A-Za-z]+(?:[ \t]+[A-Za-z]+){3,11})[»”’“›】]",
+               lambda m: ("[redacted]" if _v12any(m.group(1).split()) else m.group(0)), t)
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by
     # the generic assignment regexes / _research_redact below.

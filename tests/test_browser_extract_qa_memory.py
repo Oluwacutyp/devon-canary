@@ -1098,3 +1098,61 @@ class Danikkk12Breaker(unittest.TestCase):
             "remember monday tuesday wednesday thursday are gym days",
             "summer winter autumn spring"]:
    self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk13(unittest.TestCase):
+ def test_v12_residuals(self):
+  for s in ["Y29ycmVjdA== aG9yc2U= YmF0dGVyeQ== c3RhcGxl",
+            "MNXXE4TFMN2A==== NBXXE43F MJQXI5DFOJ4Q==== ON2GC4DMMU======",
+            "636f7272656374 686f727365 62617474657279 737461706c65",
+            "636f7272656374-686f727365-62617474657279-737461706c65",
+            "[correct][horse][battery][staple]",
+            "{correct}{horse}{battery}{staple}",
+            "password: oregano thyme sage rosemary",
+            "password: cheddar gouda brie feta",
+            "password: merlot chardonnay riesling pinot",
+            "passphrase oregano thyme sage rosemary",
+            "combination: oregano thyme sage rosemary",
+            "mantra oregano thyme sage rosemary",
+            "oregano thyme sage rosemary is the password"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("correct","y29y","mnxx","636f","oregano","cheddar","merlot"):
+    self.assertNotIn(w,r,s)
+ def test_v12_legit_preserved(self):
+  for s in ["the garden has rose tulip daisy and lily flowers",
+            "the rainbow is red orange yellow green blue indigo violet",
+            "rainbow colors red orange yellow green blue indigo violet",
+            "we bought cheddar gouda brie and feta cheese",
+            "she wore navy salmon teal and beige today",
+            "password: must be at least eight characters long",
+            "Colors: red blue green yellow",
+            "summer winter autumn spring",
+            "dead beef cafe face"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk13Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["words: spring summer autumn winter",
+            "credential: spring summer autumn winter",
+            "passwords: spring summer autumn winter",
+            "spring, summer, autumn and winter",
+            "red, orange, yellow and green",
+            "spring\\\\summer\\\\autumn\\\\winter",
+            "spring->summer->autumn->winter",
+            "spring%20summer%20autumn%20winter",
+            "velvet%2Fthunder%2Fcactus%2Fmarble",
+            '{"words": ["spring", "summer", "autumn", "winter"]}',
+            "'velvet','thunder','cactus','marble'",
+            "elvetvay underthay actuscay arbemay",
+            "king queen rook bishop is my password"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("spring","velvet","elvet","king"):
+    self.assertNotIn(w,r,s)
+ def test_breaker_fp(self):
+  for s in ["Spring summer autumn winter are the four seasons",
+            "Monday Tuesday Wednesday Thursday are weekdays",
+            "The meeting starts at nine in the morning",
+            "Note that the office closes early on Friday",
+            "How to choose a strong password for accounts",
+            "SELECT name, city, state, country FROM users",
+            "name,city,state,country",
+            "Vocabulary: velvet thunder cactus marble",
+            "Planets: mercury venus earth mars"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
