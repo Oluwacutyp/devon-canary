@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v17-sigbind-claimnewer-genfence-pillreply"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v18-claimaging-genfence2-pillkeep-donededupe"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -162,7 +162,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v17-sigbind", SRC)
+        self.assertIn("v18-claimaging", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+5000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v17-sigbind-claimnewer-genfence-pillreply", SRC)
+        self.assertIn("v18-claimaging-genfence2-pillkeep-donededupe", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v17-sigbind-claimnewer-genfence-pillreply", SRC)
+        self.assertIn("v18-claimaging-genfence2-pillkeep-donededupe", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,7 +200,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v17-sigbind-claimnewer-genfence-pillreply", SRC)
+        self.assertIn("v18-claimaging-genfence2-pillkeep-donededupe", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
@@ -209,7 +209,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v17-sigbind-claimnewer-genfence-pillreply", SRC)
+        self.assertIn("v18-claimaging-genfence2-pillkeep-donededupe", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,7 +220,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v17-sigbind-claimnewer-genfence-pillreply", SRC)
+        self.assertIn("v18-claimaging-genfence2-pillkeep-donededupe", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
@@ -249,7 +249,7 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer15_breaker_wiring(self):
-        for needle in ("v17-sigbind-claimnewer-genfence-pillreply",
+        for needle in ("v18-claimaging-genfence2-pillkeep-donededupe",
                        "devon-send-queue-gen", "devon-draft-clear",
                        "devon-inflight-alt", "devon-last-sent-alt",
                        "_SENT_MAX=5000",
@@ -261,19 +261,25 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer16_breaker_wiring(self):
-        for needle in ("v17-sigbind-claimnewer-genfence-pillreply",
+        for needle in ("v18-claimaging-genfence2-pillkeep-donededupe",
                        "devon-draft-clear-alt", "_draftClearList",
-                       "__gen", "_SENT_MAX=5000", "slice(0,2000)",
+                       "__gen", "_SENT_MAX=5000", "slice(0,10000)",
                        "queued support context is ",
                        "submitted_op_id",
                        "already queued \u2014 no duplicate queued"):
             self.assertIn(needle, SRC)
 
     def test_composer17_breaker_wiring(self):
-        for needle in ("v17-sigbind-claimnewer-genfence-pillreply",
+        for needle in ("v18-claimaging-genfence2-pillkeep-donededupe",
                        "_rmwTouch", "_draftGenFenced", "devon-draft-gen",
                        "_replyArrived", "_sameLenEdit", "_offline_unmarked",
                        "reply_truncated", "already running in another tab"):
+            self.assertIn(needle, SRC)
+
+    def test_composer18_breaker_wiring(self):
+        for needle in ("v18-claimaging-genfence2-pillkeep-donededupe",
+                       "_doneLate", "devon-draft-gen-alt", "_offline_replies",
+                       "pending", "old draft was not sent"):
             self.assertIn(needle, SRC)
 
     def test_app_compiles(self):
@@ -740,6 +746,11 @@ class ComposerHarness(unittest.TestCase):
         store["devon-send-queue-gen-alt"]=JSON.stringify({g:"oldgen17",t:Date.now()+3600000});
         store["devon-send-queue"]=JSON.stringify([{msg:"old17",chat:"c1",t:Date.now()-1000,id:"old17",g:"oldgen17"}]);
         assert.ok(!_queueMerge().some(x=>x.id==="old17"),"c17-future-gen-alt");
+        // composer18: claim without claimT ages from job t, not re-stamped
+        reset(); sendQueue.length=0; _queueDoneMem.clear();
+        store["devon-send-queue"]=JSON.stringify([{msg:"job18",chat:"c1",t:Date.now()-200000,ord:Date.now()-200000,id:"job18",claim:"peer-inst",g:_queueGen}]);
+        const _m18=_queueMerge().find(x=>x.id==="job18");
+        assert.ok(_m18&&Date.now()-_m18.claimT>100000,"c18-claim-aging");
         console.log("composer harness OK");
         """)
         r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
