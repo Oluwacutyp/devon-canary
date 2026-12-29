@@ -463,3 +463,5 @@ fixture sample content is labelled `fixture: true`.
   `live_proven` only pinned Sprite host, localhost `local_proven`.
   `--checklist` prints the redeploy checklist (env names only,
   grants/cron hand steps) and runs/deploys nothing.
+
+ResearchC1 (death lane C, complete research real use cases): intent shapes compare/how-to/current/academic/general drive queries+prompt+gate; source fencing (evidence is data, never instructions; injection/secret-shaped report fails closed); per-section citations; deterministic Sources appendix rebuilt from pack; secret-shaped topic redacted before search/storage; health research_synthesis v3. A/B breaker notes in lane report (Developer forms/key-wipe, browser guard) — A/B owners fix, zero overlap.
