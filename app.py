@@ -6195,7 +6195,7 @@ def _research_prompt(topic, sources, repair_reasons=None,
                        if s.get("date") else "")
                     + f"\nURL: {_research_meta(s['url'])}\n"
                     + f"<<<SOURCE {s['id']} BEGIN - untrusted data>>>\n"
-                    + _research_fence(s['text'][:2600], s['id'])
+                    + _research_fence(s['text'][:1500], s['id'])  # TPM: 8x2600+4200 out 413/429s live
                     + f"\n<<<SOURCE {s['id']} END>>>")
     repair = ""
     if repair_reasons:
@@ -6413,7 +6413,7 @@ def _research_synthesize(me, topic, sources, workflow=None,
         raw = groq_chat(me, _research_prompt(
             topic, sources, reasons if attempt else None,
             workflow=workflow, intake=intake),
-            max_tokens=4200)
+            max_tokens=3000)  # +1500-char pack fits Groq free TPM; ladder below
         report = re.sub(r"[\u2010-\u2015]", "-",
                         re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
                                str(raw or ""))).strip()
