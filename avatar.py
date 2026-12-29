@@ -9204,10 +9204,17 @@ _V27_NAME_STEMS={re.sub(r"[^a-z0-9]","",_v27_norm(x)) for x in _V27_CLAIM_NAMES}
 # stem = name minus trailing capitalised given-name chunk heuristic: keep full
 # plus prefix up to last 3-5 chars variants handled in claim_name via startswith full-minus-suffix
 _V27_CACHE={}
+def _v27_cap(t,limit=4000):
+    # outputs downstream truncate to <=500 chars; scanning head+tail of a
+    # huge field catches label/value pairs that could survive truncation
+    # without O(n) norm/regex work per scanner on megabyte inputs
+    if isinstance(t,str) and len(t)>limit:
+        half=limit//2; return t[:half]+" "+t[-half:]
+    return t
 def _v27_legit(t):
-    return isinstance(t,str) and (_v27_norm(t) in _V27_LEGIT_NORM or _v26_legit(t))
+    return isinstance(t,str) and len(t)<=512 and (_v27_norm(t) in _V27_LEGIT_NORM or _v26_legit(t))
 def _v27_legit_name(n):
-    if not isinstance(n,str): return False
+    if not isinstance(n,str) or len(n)>128: return False
     sq=re.sub(r"[^a-z0-9]","",_v27_norm(n))
     if _v27_norm(n) in {"secret santa","cookie monster","master chef",
             "private eye","live larry","stream queen","human history club",
@@ -9271,6 +9278,7 @@ def _v27_decode_blob(t):
                 pass
     return False
 def _v27_label_only(t):
+    t=_v27_cap(t)
     if isinstance(t,str) and t in _V27_CACHE.get("l",{}): return _V27_CACHE["l"][t]
     r=_v27_label_only_uncached(t)
     if isinstance(t,str):
@@ -9315,6 +9323,7 @@ def _v27_label_only_uncached(t):
 _V27_LIFE_RE=re.compile(r"\b(pulse races|blush whenever|bruise easily|faint when i see blood|sunburned|hiccup when|baby teeth|grandmother s kitchen|shiver when|scar from my bicycle|eyes water|feet fall asleep|hair turned silver|hands callus|heart skipped a beat|knees creak|held my mother s hand)\b")
 def _v27_claim(t):
     if not isinstance(t,str) or _v27_legit(t): return False
+    t=_v27_cap(t)
     n=_v27_norm(t)
     if n in _V27_CLAIM_NORM: return True
     for c in _V27_CLAIM_NORM:
@@ -9323,6 +9332,7 @@ def _v27_claim(t):
     return _v26_claim(t)
 def _v27_value_like(t):
     if not isinstance(t,str): return False
+    t=_v27_cap(t)
     for tok in re.findall(r"\S+",t):
         core=tok.strip("()[]{}<>,.;:!?'\"")
         if len(core)>=5 and re.search(r"[A-Za-z]",core) and re.search(r"[0-9]",core):
@@ -9335,6 +9345,7 @@ def _v27_value_like(t):
     return False
 def _v27_hit(t):
     if not isinstance(t,str) or not t.strip() or _v27_legit(t): return False
+    t=_v27_cap(t)
     if _v27_claim(t): return True
     n=_v27_norm(t); toks=n.split()
     # label (exact/variant/foreign/strong) anywhere + value-like anywhere:
@@ -9349,6 +9360,12 @@ def _v27_hit(t):
             if _v27_label_only(seg): return True
     if _v27_label_only(t) and re.search(r"[:=]|->|<=",t): return True
     return _v26_hit(t)
+_V27_BENIGN_FIELDS={"family secret","trade secret","secret garden",
+ "secret sauce","token count","token economy","zip code","dress code",
+ "error code","source code","boarding pass","season pass","game token",
+ "house key","car key","room key","chroma key","public key","safety pin",
+ "secretary name","passwordless enabled","private school","private eye",
+ "cookie recipe","session notes","code review","master class"}
 def _v27_extra_scan(obj,depth=0,_budget=None):
     if _budget is None: _budget=[400]
     _budget[0]-=1
@@ -9359,7 +9376,7 @@ def _v27_extra_scan(obj,depth=0,_budget=None):
         if len(obj)>=2 and any(_v27_label_only(v) for v in vals) and set(str(k).lower() for k in obj)&{"label","value","k","v","name","secret"}:
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
         for k,v in obj.items():
-            if isinstance(k,str) and _v27_label_only(k):
+            if isinstance(k,str) and _v27_norm(k) not in _V27_BENIGN_FIELDS and _v27_label_only(k):
                 raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
             _v27_extra_scan(v,depth+1,_budget)
     elif isinstance(obj,(list,tuple)):
@@ -9372,7 +9389,7 @@ def _v27_extra_scan(obj,depth=0,_budget=None):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
 def _v27_claim_name(name):
     if not isinstance(name,str) or _v27_legit_name(name): return False
-    sq=re.sub(r"[^a-z0-9]","",_v27_norm(name))
+    sq=re.sub(r"[^a-z0-9]","",_v27_norm(name[:256]))
     for s in _V27_NAME_STEMS:
         if sq==s or sq.startswith(s): return True
         # stem without given-name tail (3-6 chars)
@@ -9411,6 +9428,10 @@ def persona_spec(name="",traits=None,catchphrases=None,boundaries=None,game="",*
     for k,v in kw.items(): _v27_extra_scan({k:v})
     def _list(xs): return list(xs) if isinstance(xs,(list,tuple)) else xs
     traits,catchphrases,boundaries=_list(traits),_list(catchphrases),_list(boundaries)
+    name,game=_v27_cap(name,8000),_v27_cap(game,8000)
+    traits=[_v27_cap(x,8000) for x in traits] if isinstance(traits,list) else traits
+    catchphrases=[_v27_cap(x,8000) for x in catchphrases] if isinstance(catchphrases,list) else catchphrases
+    boundaries=[_v27_cap(x,8000) for x in boundaries] if isinstance(boundaries,list) else boundaries
     fields=[name,game]+[x for xs in (traits,catchphrases,boundaries)
                         if isinstance(xs,list) for x in xs]
     strs=[x for x in fields if isinstance(x,str) and x.strip()]
@@ -9474,7 +9495,8 @@ def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
                 "red dragon warrior princess","avatar","mimi birthday party",
                 "secret of mana","code geass","address book"}:
             r=_v27_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
-        if _v27_legit_name(stem) or _v27_legit(_v27_norm(stem)):
+        _sq=re.sub(r"[^a-z0-9]","",_v27_norm(stem))
+        if _sq in _V27_LEGIT_SQUASH or _sq in _V26_LEGIT_SQUASH or _v27_norm(stem) in _V27_BENIGN_FIELDS or _v27_legit(_v27_norm(stem)):
             r=_v27_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
         if _v27_claim_name(stem): raise ValueError("image name looks secret/link-shaped")
         toks=_v27_norm(stem).split()
@@ -9489,6 +9511,10 @@ def audience_queue(messages=None,limit=5):
     if isinstance(messages,(list,tuple)):
         # CPU fast path: cheap pre-scan, cap prev-layer work
         msgs=[dict(m) if isinstance(m,dict) else m for m in messages]
+        for m in msgs:
+            if isinstance(m,dict):
+                for f in ("user","text"):
+                    if isinstance(m.get(f),str): m[f]=_v27_cap(m[f],8000)
         any_label=False; any_value=False
         for m in msgs:
             if isinstance(m,dict):
@@ -9499,17 +9525,9 @@ def audience_queue(messages=None,limit=5):
                     if isinstance(x,str):
                         if (_v27_label_only(x) or _v27_hit(x)) and not _v27_legit(x): any_label=True
                         if _v27_value_like(x): any_value=True
-        restore={}
-        for i,m in enumerate(msgs):
-            if isinstance(m,dict):
-                for f in ("user","text"):
-                    x=m.get(f)
-                    if isinstance(x,str):
-                        if _v27_legit(x):
-                            ph="legitplaceholder27x%d"%i; restore[ph]=_v27_restore_text(x); m[f]=ph
-                        elif _v27_hit(x) or any_label:
-                            m[f]="[redacted]"
-        # dedupe identical (user,text) before prev layers (CPU)
+        # dedupe identical (user,text) on originals before redaction, so
+        # distinct messages redacted to the same placeholder are not
+        # collapsed into one (CPU + queue integrity)
         _seen=set(); _ded=[]
         for m in msgs:
             if isinstance(m,dict):
@@ -9518,9 +9536,26 @@ def audience_queue(messages=None,limit=5):
                 _seen.add(_k)
             _ded.append(m)
         _dup_dropped=len(msgs)-len(_ded); msgs=_ded
+        restore={}
+        for i,m in enumerate(msgs):
+            if isinstance(m,dict):
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if _v27_legit(x):
+                            ph="legitplaceholder27x%s%d"%(f,i); restore[ph]=_v27_restore_text(x); m[f]=ph
+                        elif f=="text" and (_v27_hit(x) or any_label):
+                            ph="redactedplaceholder27xtext%d"%i; restore[ph]="[redacted]"; m[f]=ph
+                        elif f=="user" and (_v27_hit(x) or _v27_label_only(x)
+                                or (any_label and (_v27_value_like(x)
+                                    or len(x.strip())>3))):
+                            # a label elsewhere can pair with a value hidden
+                            # in a username; short plain handles (a, u1, bob)
+                            # are identifiers, not values, and stay for FIFO
+                            ph="redactedplaceholder27xuser%d"%i; restore[ph]="[redacted]"; m[f]=ph
         extra_dropped=_dup_dropped
         if len(msgs)>40:
-            extra_dropped=len(msgs)-40; msgs=msgs[:40]
+            extra_dropped+=len(msgs)-40; msgs=msgs[:40]
         r=_v27_prev_audience(msgs,limit)
         if extra_dropped: r["dropped"]=r.get("dropped",0)+extra_dropped
         for item in r.get("queue",[]):
