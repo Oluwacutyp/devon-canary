@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v6"
+    assert avatar.avatar_action("status")["version"] == "avatar-v7"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -408,3 +408,73 @@ def test_breaker6_regressions():
     avatar._clean_text("x" * 5000)
     avatar._clean_text("z-" * 2000)
     assert time.time() - start < 2.0
+
+
+def test_breaker7_regressions():
+    for text in ("ρassword: LEAKME123", "p*a*s*s*w*o*r*d: LEAKME123",
+                 "wachtwoord: LEAKME123", "密码: LEAKME123",
+                 "パスワード: LEAKME123", "drowssap LEAKME123",
+                 "cvv: 123", "combination: 12-34-56",
+                 "BASIC dXNlcjpwYXNzLEAK", "LIVE_LEAKME1234567890",
+                 "one two three four five six seven is my passphrase",
+                 "use LEAKME123 to log in", "cnffjbeq: LEAKME123",
+                 "123456789:AAHLEAKME1234567890abcdefghij",
+                 "abandon ability able about above absent absorb "
+                 "abstract absurd abuse access accident",
+                 "5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ",
+                 "dckr_pat_LEAKME1234567890",
+                 "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                 "378282246310005", "evil.com / LEAKME123",
+                 "evil.com/ LEAKME123", "evilhost/LEAKME123",
+                 "evil-dot-com", "user @ evil . com",
+                 "vault combination is 12-34-56", "psk: sunflower9",
+                 "backup phrase sunflower9"):
+        out = avatar.lipsync_timeline(text)["text"]
+        assert "LEAKME" not in out and "sunflower9" not in out, (text, out)
+        assert "abandon" not in out and "378282" not in out, (text, out)
+    for img in ("4111-1111-1111-1111.png", "cvv-123.png",
+                "d41d8cd98f00b204e9800998ecf8427e.png",
+                "evil-com.png", "discord-gg-LEAKME123.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i, ["face"], 10, 10)), img
+    for img in ("monkey.png", "author.png", "passion.png",
+                "keyboard.png", "compass.png", "login-screen.png"):
+        assert avatar.rig_plan(img, ["face"], 10, 10)["image"] == img
+    for field in ("pw", "pswd", "passwort", "motdepasse", "cvv",
+                  "ssn", "iban", "recovery", "backup", "psk"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action("status", {f: "x"})), field
+    for field in ("monkey", "secretary", "tokenizer", "cookie_recipe",
+                  "seed_count", "master_class", "invite_count"):
+        assert avatar.avatar_action("status", {field: "x"})["live"] is False
+    assert "secret field refused" in _raises(
+        lambda: avatar.avatar_action("status", {"x": [["password", "y"]]}))
+    assert "too long" in _raises(
+        lambda: avatar.avatar_action("status", {"x" * 2001 + "password": 1}))
+    q = avatar.audience_queue([{"user": "u", "text": "hi"}] * 501)
+    assert q["dropped"] == 500
+    assert avatar.audience_queue(({"user": "u", "text": "hi"},))["queue"]
+    lm = {"nose": [0.5, 0.5], "eye_l": [0.4, 0.4], "eye_r": [0.6, 0.4],
+          "mouth_l": [0.45, 0.6], "mouth_r": [0.55, 0.6]}
+    assert "degenerate" in _raises(
+        lambda: avatar.tracking_frame(dict(lm, eye_l=[0.4, -0.5],
+                                           eye_r=[0.6, 1.5])))
+    assert "degenerate" in _raises(
+        lambda: avatar.tracking_frame(dict(lm, nose=[0.45, 0.6],
+                                           mouth_r=[0.55, 0.65])))
+    # false positives fixed: sentence boundaries + keyword substrings
+    for text in ("hello. World is great", "Mr. Smith said hi",
+                 "price is 19.99 dollars", "e.g. this one",
+                 "I passed the exam and went home",
+                 "authentic Italian food", "monkey see monkey do",
+                 "secret Santa gift exchange", "cookie recipe",
+                 "session starts at nine", "code review at noon",
+                 "the key to happiness is kindness"):
+        assert avatar._clean_text(text) == text, text
+    assert avatar.persona_spec("Passion")["name"] == "Passion"
+    assert avatar.avatar_status()["runtime_external"] == 9
+    assert avatar.voice_plan("hi", voice="google-tts")["service_run"] is False
+    for act in ("push to youtube", "tweet this", "share screen",
+                "record screen", "turn on mic", "mimic voice",
+                "deepfake her", "execute code"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
