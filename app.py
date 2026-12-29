@@ -13100,13 +13100,13 @@ def _dev_design():
                       ("door", ".door{"), ("suggest", ".suggest{"),
                       ("tabbtn", ".tabbtn{"), ("mini", ".mini{")):
         comps.append({"name": name, "present": cls in HTML,
-                      "tap_min_px": 40})
+                      "tap_min_px": 44})
     return {"tokens": tokens, "components": comps,
             "a11y": {"focus_visible": ":focus-visible" in HTML,
                      "reduced_motion": "prefers-reduced-motion" in HTML,
                      "aria_live_chat": 'aria-live="polite"' in HTML,
                      "skip_link": 'class="skiplink"' in HTML,
-                     "tap_targets_min_px": 40},
+                     "tap_targets_min_px": 44},
             "i18n": {"rtl_languages": ["ar", "he", "fa", "ur"],
                      "dir_switch": "document.documentElement.dir" in HTML,
                      "lang_switch": "document.documentElement.lang" in HTML}}
@@ -14469,6 +14469,164 @@ body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
 .dice.roll{animation:tileshake .5s ease}
 body.light .mines-tile{color:#1e1b4b}
 @media(prefers-reduced-motion:reduce){.mines-tile,.reels.spin span,.dice.roll{animation:none;transition:none}}
+/* forms-gradients-v1: owner Developer screenshot — .bar is the chat
+   composer grid (40px icon columns) and ONLY the composer; every other
+   form uses .formbar labelled fields that wrap full-width on phones.
+   Tap targets >=44px, compact stats, rich layered aurora (purple/pink/
+   blue) light by default, glass cards, deepened primary gradient with
+   tamed glow so white text stays readable. No black backgrounds. */
+input,select,textarea,button{min-width:0;max-width:100%}
+input,select,textarea{min-height:48px;padding:12px 14px;font-size:16px;border-radius:14px}
+select{appearance:none;-webkit-appearance:none;padding:12px 34px 12px 12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237c3aed' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px}
+::placeholder{color:#6d28d9;opacity:.75}
+body.midnight ::placeholder{color:#c4b5fd;opacity:.8}
+button{background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 6px 18px rgba(124,58,237,.32);min-height:48px}
+button:hover{transform:none;filter:brightness(1.06)}
+button:active{transform:scale(.99)}
+:focus-visible{outline:2px solid #7c3aed;outline-offset:2px}
+body.midnight :focus-visible{outline-color:#22d3ee}
+.formbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}
+.formbar .field{flex:2 1 190px;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;letter-spacing:.04em}
+.formbar .field.narrow{flex:1 1 150px}
+.formbar .field input,.formbar .field select{width:100%}
+.formbar>button{flex:1 1 150px;white-space:nowrap;padding:12px 18px;font-size:15px}
+body.light .field,body.light .setgrid label{color:#5b21b6}
+body.midnight .field,body.midnight .setgrid label{color:#c4b5fd}
+.rowbtns{align-items:stretch}
+.rowbtns>input{flex:1 1 170px;min-width:0}
+.rowbtns>input[type=file]{flex:1 1 210px;padding:8px 10px}
+.rowbtns>.muted{align-self:center}
+input[type=file]::file-selector-button{min-height:40px;padding:8px 14px;margin-right:10px;border:0;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.setgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr));gap:10px}
+.setgrid label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;font-weight:800;letter-spacing:.04em}
+.setgrid label.wide{grid-column:1/-1}
+.setgrid input,.setgrid select{width:100%;margin-top:0}
+.acct{align-items:stretch}.acct input{flex:1 1 150px;min-height:48px;padding:12px 14px;font-size:16px}
+.acct .who,.acct .muted{align-self:center}
+.mini{min-height:44px;padding:9px 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.smallbtn{min-height:44px;padding:9px 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+label.mini{min-height:44px;cursor:pointer}
+.chip{min-height:44px;max-height:none;max-width:72vw;padding:9px 14px}
+.betchip{min-height:44px}
+.presetbtn{min-height:44px}
+.iconbtn{min-height:44px;min-width:44px}
+.speakbtn{min-height:44px;display:inline-flex;align-items:center;padding:9px 14px}
+.arc button{min-height:44px;border-radius:18px;padding:10px;font-size:12.5px;line-height:1.35}
+details.think summary{min-height:44px}
+.chatfoot .mini{min-height:44px}
+.msgactions .mini{min-height:44px}
+.navbtn{min-height:44px;padding:9px 12px}
+#railbtn{min-height:44px;min-width:44px}
+.thread{min-height:48px}
+.hitbtn{min-height:48px}
+.vbtn{width:44px;height:44px;min-width:44px;min-height:44px}
+#send{min-height:44px;height:auto;padding:10px 16px;white-space:nowrap}
+#page-chat .bar{grid-template-columns:44px 44px 44px 44px minmax(0,1fr) auto}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 auto;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;cursor:pointer;vertical-align:middle}
+input[type=checkbox]:before{content:"";position:absolute;inset:10px;border:2px solid #7c3aed;border-radius:7px;background:#fff}
+body.midnight input[type=checkbox]:before{background:rgba(255,255,255,.12);border-color:#a78bfa}
+input[type=checkbox]:checked:before{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:transparent}
+input[type=checkbox]:checked:after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:15px}
+label:has(>input[type=checkbox]){display:inline-flex;align-items:center;gap:2px;min-height:44px;cursor:pointer;vertical-align:middle}
+.taskrow{align-items:center;min-height:52px}
+.taskrow input[type=checkbox]{margin-top:0}
+.devgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0}
+.devstat{padding:10px 12px;border-radius:14px;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(236,72,153,.10));border:1px solid rgba(124,58,237,.28)}
+.devstat:nth-child(3n+2){background:linear-gradient(150deg,rgba(59,130,246,.16),rgba(34,211,238,.12))}
+.devstat:nth-child(3n){background:linear-gradient(150deg,rgba(236,72,153,.15),rgba(251,191,36,.12))}
+.devstat b{font-size:19px;line-height:1.15}
+.devstat span{font-size:9.5px;letter-spacing:.04em;line-height:1.3}
+body.light .devstat{background:linear-gradient(150deg,rgba(237,233,254,.95),rgba(250,232,255,.9))}
+body.light .devstat:nth-child(3n+2){background:linear-gradient(150deg,rgba(219,234,254,.95),rgba(207,250,254,.9))}
+body.light .devstat:nth-child(3n){background:linear-gradient(150deg,rgba(252,231,243,.95),rgba(254,243,199,.9))}
+body.light .devstat span{color:#6d28d9}
+#devout h3{margin:18px 0 8px;font-size:17px}
+.proof{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.proof button{padding:10px 8px}
+.proof b{font-size:19px}.proof span{font-size:9.5px;letter-spacing:.05em}
+body .aurora{background:radial-gradient(720px 470px at 10% 6%,rgba(139,92,246,.52),transparent 62%),radial-gradient(660px 450px at 90% 10%,rgba(236,72,153,.44),transparent 62%),radial-gradient(780px 540px at 86% 92%,rgba(59,130,246,.40),transparent 62%),radial-gradient(580px 430px at 6% 94%,rgba(34,211,238,.36),transparent 62%),radial-gradient(440px 310px at 55% 42%,rgba(192,132,252,.32),transparent 65%),linear-gradient(160deg,#ede9fe,#fae8ff 46%,#dbeafe)}
+body.midnight{background:#241243;color:#f5f3ff}
+body.midnight .aurora{opacity:1;background:radial-gradient(720px 470px at 10% 6%,rgba(139,92,246,.62),transparent 62%),radial-gradient(660px 450px at 90% 10%,rgba(236,72,153,.50),transparent 62%),radial-gradient(780px 540px at 86% 92%,rgba(59,130,246,.46),transparent 62%),radial-gradient(580px 430px at 6% 94%,rgba(34,211,238,.38),transparent 62%),linear-gradient(160deg,#2e1065,#3b0764 48%,#172554)}
+.gridbg{background-image:radial-gradient(rgba(124,58,237,.16) 1px,transparent 1px)}
+body.midnight .gridbg{background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1px)}
+body.light .card{background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(245,243,255,.86) 55%,rgba(239,246,255,.88));border-color:rgba(124,58,237,.24);box-shadow:0 12px 36px rgba(91,33,182,.15);backdrop-filter:blur(16px) saturate(1.4)}
+body.midnight .card{background:linear-gradient(160deg,rgba(62,36,110,.78),rgba(46,16,101,.72) 55%,rgba(23,37,84,.72));border-color:rgba(196,181,253,.34);backdrop-filter:blur(16px) saturate(1.4)}
+body.light nav,body.light #tabbar{background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(237,233,254,.9));border-color:rgba(124,58,237,.26);backdrop-filter:blur(16px) saturate(1.4)}
+body.light #sidebar{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(237,233,254,.93));backdrop-filter:blur(16px) saturate(1.4)}
+body.midnight #sidebar{background:linear-gradient(180deg,rgba(46,16,101,.95),rgba(36,18,67,.95))}
+.grad{background:linear-gradient(90deg,#2563eb,#7c3aed 45%,#db2777);background-size:100% 100%;-webkit-background-clip:text;background-clip:text;animation:none}
+body.light .eyebrow{color:#5b21b6;background:rgba(255,255,255,.82);border-color:rgba(124,58,237,.4);font-weight:700}
+body.light .herojob{background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(250,232,255,.88));border-color:rgba(124,58,237,.35);box-shadow:0 16px 44px rgba(91,33,182,.18)}
+body.light .herojob label{color:#5b21b6}
+body.light .door,body.light .proof button,body.light .arc button{background:linear-gradient(155deg,rgba(255,255,255,.94),rgba(237,233,254,.88));border-color:rgba(124,58,237,.26)}
+body.light .mini,body.light .smallbtn,body.light .chip{background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#312e81;border-color:#a78bfa}
+body.light .suggest{background:linear-gradient(135deg,#ede9fe,#fae8ff)}
+.you{background:linear-gradient(135deg,#7c3aed,#db2777)}
+.tabbtn.active{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+body.light .bar{background:rgba(255,255,255,.94);border-color:#a78bfa;box-shadow:0 10px 30px rgba(91,33,182,.14)}
+.mines-ctl{align-items:flex-end;gap:8px}
+.mines-ctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800}
+.mines-ctl input,.mines-ctl select{min-height:48px;width:104px;max-width:104px}
+#mines-betchips,#guess-chips{display:inline-flex;flex-wrap:wrap;gap:6px}
+.chartgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.page{overflow-x:clip}
+pre.code{max-width:100%}
+.item{overflow-wrap:anywhere}
+.item{padding:10px 0}
+.taskrow .tasktext{flex:1;min-width:0;overflow-wrap:anywhere}
+img,video,audio{max-width:100%}
+#paletteq{min-height:52px}
+#support-body{width:100%;margin-top:8px}
+input,select,textarea{font-weight:600}
+body.light select{background-color:#fff}
+body.midnight input,body.midnight select,body.midnight textarea{background-color:rgba(76,29,149,.45);color:#f5f3ff;border-color:rgba(196,181,253,.45)}
+.betchip{background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#312e81;box-shadow:none;border:1px solid #a78bfa}
+.betchip.on{background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;border-color:transparent}
+body.light .pill{color:#3f6212;background:rgba(163,230,53,.28)}
+body.light .pill.warn{color:#92400e;background:rgba(251,191,36,.3)}
+/* mined patterns, original adaptation (no assets copied): 21st.dev
+   mesh/aurora backgrounds + glass; Mobbin/Refero form anatomy (labels
+   above fields, full-width mobile submit); Animate UI + 60fps.design +
+   DesignBookmark Motion springs (transform/opacity, exits quicker,
+   reduced-motion respected); component.gallery consistent states;
+   Neat Icons rounded-stroke chevron; movin.design gradient stat tiles.
+   Licenses checked: Neat free icons commercial/no-redistribute/no-logo,
+   SVGL MIT code but logos are trademarks, logosystem/memorabl.es/
+   mobbin/refero/60fps reference-only, DjectStudio/Slidshift/Shotreel
+   paid commercial, Animate UI MIT/Commons-Clause ambiguity — so zero
+   third-party assets, icons, logos or code in this lane. */
+button,.mini,.smallbtn,.chip,.tabbtn,.navbtn,.door,.presetbtn,.betchip{transition:transform .16s cubic-bezier(.22,1,.36,1),filter .16s ease-out,background .16s ease-out,border-color .16s ease-out}
+input,select,textarea{transition:border-color .16s ease-out,box-shadow .16s ease-out}
+input:focus,select:focus,textarea:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(167,139,250,.4);outline:none}
+body.midnight input:focus,body.midnight select:focus,body.midnight textarea:focus{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.45)}
+.field:focus-within,.setgrid label:focus-within{color:#7c3aed}
+body.midnight .field:focus-within,body.midnight .setgrid label:focus-within{color:#ddd6fe}
+button:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.6)}
+input:disabled,select:disabled,textarea:disabled{opacity:.6;cursor:not-allowed}
+input[type=checkbox]:checked:after{animation:checkpop .22s cubic-bezier(.22,1,.36,1)}
+@keyframes checkpop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.devstat,.proof button{transition:transform .16s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){button,.mini,.smallbtn,.chip,.tabbtn,.navbtn,.door,.presetbtn,.betchip,input,select,textarea,.devstat,.proof button{transition:none}input[type=checkbox]:checked:after{animation:none}}
+body.reduced button,body.reduced .mini,body.reduced .chip,body.reduced .tabbtn{transition:none}
+.thread{flex-wrap:wrap}
+.thread .tt{flex:1 1 110px}
+body.light .live{color:#3f6212}
+@media(max-width:600px){
+ nav{gap:6px;padding:6px 8px;border-radius:20px}
+ nav .smallbtn{padding:8px 10px;font-size:12.5px;white-space:nowrap}
+ #menubtn{min-width:44px}
+ .logo{white-space:nowrap;font-size:15px}
+ #crumb{min-width:0}
+ nav>span:last-child{display:flex;gap:6px;margin-left:auto}
+ #installbtn{display:none}
+ .page{padding:12px 12px 104px}
+ .card{padding:16px;border-radius:20px}
+ #page-chat{padding:8px 10px calc(92px + env(safe-area-inset-bottom))}
+ .modalcard .setgrid{grid-template-columns:1fr}
+ #office-canvas{height:min(46vh,420px);min-height:260px}
+ .devgrid{grid-template-columns:repeat(3,1fr)}
+ .proof{grid-template-columns:repeat(2,1fr)}
+}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -14566,10 +14724,10 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 </header>
 <section class="card"><h2>Judge sabotage — try to break her</h2>
 <p class="muted">Devon seals an artifact, you sabotage it, she catches + repairs + re-executes.</p>
-<div class="bar"><input id="jcontent" value="judge artifact alpha beta" style="flex:1 1 140px" aria-label="Artifact content">
-<select id="jmode" aria-label="Sabotage mode" style="font:inherit;padding:12px;border-radius:14px;background:rgba(10,6,24,.55);color:#fff;border:1px solid rgba(255,255,255,.18)">
+<div class="formbar"><label class="field">Artifact content<input id="jcontent" value="judge artifact alpha beta"></label>
+<label class="field narrow">Sabotage mode<select id="jmode">
 <option>flip_byte</option><option>truncate</option><option>swap</option><option>delete</option>
-<option>forge_manifest</option><option>replay_receipt</option><option>tamper_vault</option></select>
+<option>forge_manifest</option><option>replay_receipt</option><option>tamper_vault</option></select></label>
 <button id="judgebtn" type="button">Sabotage</button></div><div id="jout" class="muted" style="margin-top:10px"></div></section>
 </section>
 <section class="page" id="page-chat">
@@ -14606,19 +14764,19 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><button class="mini" id="gamebtn" type="button">🎮 Arcade · daily quests</button>
 <button class="mini" id="imagebtn" type="button">🎨 Generate image (free)</button></div><div id="gamestate" class="muted"></div></section></section>
 <section class="page" id="page-memory"><section class="card"><h2>What Devon remembers</h2><div id="facts"></div>
-<div class="rowbtns"><input id="newfact" placeholder="Teach Devon a fact…" style="flex:1;padding:10px" aria-label="Teach Devon a fact">
+<div class="rowbtns"><input id="newfact" placeholder="Teach Devon a fact…" aria-label="Teach Devon a fact">
 <button class="mini" id="addfact" type="button">Remember</button></div></section>
 <section class="card"><h2>Journal</h2><div id="journal"></div>
-<div class="rowbtns"><input id="newjournal" placeholder="Journal entry…" style="flex:1;padding:10px" aria-label="Journal entry">
+<div class="rowbtns"><input id="newjournal" placeholder="Journal entry…" aria-label="Journal entry">
 <button class="mini" id="addjournal" type="button">Add entry</button></div></section></section>
 <section class="page" id="page-notes"><section class="card"><h2>Notes</h2><div id="notes"></div>
-<div class="rowbtns"><input id="newnote" placeholder="Write a note…" style="flex:1;padding:10px" aria-label="Write a note">
+<div class="rowbtns"><input id="newnote" placeholder="Write a note…" aria-label="Write a note">
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
-<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
+<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="formbar"><label class="field">URL for Devon to open<input id="browser-url" placeholder="example.com" inputmode="url" autocomplete="url"></label><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
 <section class="page" id="page-support"><section class="card"><h2>🛟 Support — report a bug or suggest</h2>
 <p class="muted">Instant diagnosis first, ticket tracked here, replies land in your notifications. Page, build and device context attach automatically. Works offline — reports queue and send on reconnect.</p>
-<div class="bar" style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:8px"><select id="support-cat" style="min-height:44px" aria-label="Category"><option value="">Auto-detect</option><option value="bug">Bug</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="account">Account</option><option value="other">Other</option></select>
-<input id="support-title" placeholder="Short title…" style="width:100%;min-height:44px" aria-label="Title"></div>
+<div class="formbar"><label class="field narrow">Category<select id="support-cat"><option value="">Auto-detect</option><option value="bug">Bug</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="account">Account</option><option value="other">Other</option></select></label>
+<label class="field">Title<input id="support-title" placeholder="Short title…"></label></div>
 <textarea id="support-body" rows="4" placeholder="What happened? Steps to reproduce, or the idea…" style="width:100%" aria-label="Details"></textarea>
 <div class="rowbtns"><label class="mini">📎 Screenshot <input id="support-screenshot" type="file" accept="image/*" hidden></label><span class="muted" id="support-shot-name"></span>
 <button class="mini" id="support-send" type="button">Send report</button>
@@ -14632,7 +14790,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div id="fileslist"></div></section></section>
 <section class="page" id="page-schedules"><section class="card"><h2>🔁 Schedules</h2>
 <p class="muted">Notify reminds you. Job runs Devon herself — artifact saved, push when finished.</p>
-<div class="setgrid"><label>What<input id="sched-text" placeholder="Do my day / task: … / drink water"></label>
+<div class="setgrid"><label class="wide">What<input id="sched-text" placeholder="Do my day / task: … / drink water"></label>
 <label>Cadence<select id="sched-cadence"><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option></select></label>
 <label>Time<input id="sched-at" type="time" value="09:00"></label>
 <label>Kind<select id="sched-kind"><option value="notify">Notify me</option><option value="job">Run as job</option></select></label></div>
@@ -14645,7 +14803,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><button class="mini" id="goal-add" type="button">Add goal</button></div>
 <div id="goalslist"></div></section></section>
 <section class="page" id="page-calendar"><section class="card"><h2>📅 Calendar</h2>
-<div class="setgrid"><label>Event<input id="cal-text" placeholder="Demo day"></label>
+<div class="setgrid"><label class="wide">Event<input id="cal-text" placeholder="Demo day"></label>
 <label>Start<input id="cal-start" type="datetime-local"></label>
 <label>Place<input id="cal-place" placeholder="Online"></label></div>
 <div class="rowbtns"><button class="mini" id="cal-add" type="button">Add event</button>
@@ -14657,16 +14815,16 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <section class="page" id="page-connectors"><section class="card"><h2>🔌 Your connectors</h2>
 <p class="muted">Connect your own API. Keys are vaulted server-side, masked here, never shown again. Devon can call it in tasks: “task: use myapi /data”.</p>
 <div class="setgrid"><label>Name<input id="conn-name" placeholder="myapi"></label>
-<label>Base URL<input id="conn-base" placeholder="https://api.example.com/v1"></label>
+<label class="wide">Base URL<input id="conn-base" placeholder="https://api.example.com/v1"></label>
 <label>Auth header<input id="conn-header" value="Authorization"></label>
-<label>Key / token<input id="conn-value" type="password" autocomplete="off" placeholder="paste once — vaulted"></label>
+<label class="wide">Key / token<input id="conn-value" type="password" autocomplete="off" placeholder="paste once — vaulted"></label>
 <label>Test path<input id="conn-test" value="/"></label></div>
 <div class="rowbtns"><button class="mini" id="conn-add" type="button">Add connector</button></div>
 <div id="connectorslist"></div>
 <p class="muted">Telegram + GitHub live in Settings → Connectors.</p></section></section>
 <section class="page" id="page-media"><section class="card"><h2>🎬 Media studio</h2>
 <p class="muted">Video, music, voice, image edits and transcription — free ladder, honest fallbacks labelled. Nothing here needs a key.</p>
-<div class="setgrid"><label>Prompt<input id="media-prompt" placeholder="a purple robot waving / lofi beat / hello in spanish"></label>
+<div class="setgrid"><label class="wide">Prompt<input id="media-prompt" placeholder="a purple robot waving / lofi beat / hello in spanish"></label>
 <label>Kind<select id="media-kind"><option value="video">🎬 Video</option><option value="music">🎵 Music</option><option value="voice">🗣 Voice</option><option value="image-edit">🖼 Edit last image</option></select></label></div>
 <div class="rowbtns"><button class="mini" id="media-go" type="button">Generate</button></div>
 <p class="muted" id="media-msg"></p>
@@ -14675,7 +14833,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div id="media-out"></div>
 <h3>Gallery</h3><div id="medialist"></div></section></section>
 <section class="page" id="page-office"><section class="card"><h2>🏢 3D agent office</h2><p class="muted" id="office-status">Loading live status…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="3D office: desks for Devon, Vrede, Anu, Merlin and striker"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk (WASD / joystick)</button></div><p class="muted" id="office-note">Orbit: drag to look around, scroll to zoom, tap a desk to open it. Screens show real jobs, tasks and activity from your home.</p><div id="office-desks"></div></section></section>
-<section class="page" id="page-charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label>Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div><div class="rowbtns"><button class="mini" id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"></div></section></section>
+<section class="page" id="page-charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label class="wide">Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div><div class="rowbtns"><button class="mini" id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"></div></section></section>
 <section class="page" id="page-game"><section class="card"><h2>🎮 Devon Arcade — tap to play</h2>
 <p class="muted" id="game-head">Loading…</p>
 <h3>💣 Mines — tap a tile, cash out before the mine</h3>
@@ -14930,15 +15088,15 @@ function render(st){if(!st)return;
   (mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':"")
   :'<div class="item muted">Nothing remembered yet — say "remember that …" and it lands here with provenance</div>')
   +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
- const open=(st.tasks||[]).map((t,i)=>'<div class="taskrow"><input type="checkbox" data-task="'+i+'" '+(t.done?"checked":"")+' aria-label="Complete task"><span style="flex:1;'+(t.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(t.text)+(t.due?'<div class="muted">due '+esc(t.due)+'</div>':"")+'</span><button class="mini" data-deltask="'+i+'" aria-label="Delete task">✕</button></div>').join("");
+ const open=(st.tasks||[]).map((t,i)=>'<div class="taskrow"><input type="checkbox" data-task="'+i+'" '+(t.done?"checked":"")+' aria-label="Complete task"><span class="tasktext" style="'+(t.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(t.text)+(t.due?'<div class="muted">due '+esc(t.due)+'</div>':"")+'</span><button class="mini" data-deltask="'+i+'" aria-label="Delete task">✕</button></div>').join("");
  const rem=(st.reminders||[]).map((r,i)=>'<div class="item">⏰ '+esc(r.text)+' <button class="mini" data-delrem="'+((st.reminders_offset||0)+i)+'">✕</button></div>').join("");
  const keepTask=(document.getElementById("newtask")||{}).value||"",
   keepDue=(document.getElementById("newtaskdue")||{}).value||"",
   aeK=document.activeElement,focusTask=!!(aeK&&(aeK.id==="newtask"||aeK.id==="newtaskdue"))?aeK.id:"",
   selK=focusTask==="newtask"?[aeK.selectionStart,aeK.selectionEnd]:null;
  document.getElementById("tasks").innerHTML=(open+rem||'<div class="item muted">No tasks yet — add one below, or say “add task: …” in chat.</div>')
-  +'<div class="rowbtns"><input id="newtask" placeholder="Add a task…" style="flex:1;padding:10px" aria-label="Add a task">'
-  +'<input id="newtaskdue" type="date" style="padding:10px" aria-label="Due date (optional)">'
+  +'<div class="rowbtns"><input id="newtask" placeholder="Add a task…" aria-label="Add a task">'
+  +'<input id="newtaskdue" type="date" aria-label="Due date (optional)">'
   +'<button class="mini" id="addtask">Add</button><button class="mini" id="cleardone">Clear done</button></div>';
  wireTasks();
  if(keepTask)document.getElementById("newtask").value=keepTask;
@@ -15021,7 +15179,7 @@ async function renderDevices(force){const el=document.getElementById("devices");
    +'<div class="muted">bound '+esc(v.bound)+' · last seen '+esc(v.last_seen)+'</div>'
    +'<button class="mini" data-revdev="'+esc(v.id)+'">Revoke phone</button></div>').join("");
   el.innerHTML='<h3>Your phones</h3>'+(rows||'<p class="muted">No phone bound yet.</p>')
-   +'<div class="rowbtns"><input id="dev-name" placeholder="Phone name (e.g. My phone)" style="flex:1;padding:10px">'
+   +'<div class="rowbtns"><input id="dev-name" placeholder="Phone name (e.g. My phone)" aria-label="Phone name">'
    +'<button class="smallbtn" type="button" id="dev-bind">Bind this phone</button></div>'
    +'<p class="muted">One account per phone. Binding a phone already on another account is refused; transfer from the new phone with password/recovery and revoke the old one here.</p>';
   if(keepName)document.getElementById("dev-name").value=keepName;
@@ -16814,7 +16972,7 @@ function renderTickets(rows,admin){const el=document.getElementById("support-out
   (t.has_screenshot?'<br><span class="muted">📎 screenshot attached</span>':'')+
   '<br><span class="muted">'+esc(t.diagnosis||"")+'</span>'+
   (t.replies||[]).map(r=>'<div class="muted">'+esc(r.from)+': '+esc(r.text)+'</div>').join("")+
-  '<div class="rowbtns"><input placeholder="Reply…" data-supreply="'+esc(t.id)+'" style="flex:1;padding:8px" aria-label="Reply to '+esc(t.id)+'">'+
+  '<div class="rowbtns"><input placeholder="Reply…" data-supreply="'+esc(t.id)+'" aria-label="Reply to '+esc(t.id)+'">'+
   '<button class="mini" data-supsend="'+esc(t.id)+'" type="button">Reply</button>'+
   (admin?'<button class="mini" data-supresolve="'+esc(t.id)+'" type="button">Resolve</button>'
         :'<button class="mini" data-supclose="'+esc(t.id)+'" type="button">Close</button>')+'</div></div>').join("");
@@ -16917,17 +17075,17 @@ async function renderDev(){
   const ins=d.insights,docs=d.docs,des=d.design;
   const stat=(v,l)=>'<div class="devstat"><b>'+esc(String(v))+'</b><span>'+esc(l)+'</span></div>';
   let h='<div class="devgrid">'+stat(ins.usage.api_calls,"api calls")+stat(ins.usage.messages,"messages")
-   +stat(ins.usage.jobs,"jobs finished")+stat(ins.tasks.open,"open tasks")
-   +stat(ins.memory.facts,"facts remembered")+stat(ins.errors.total,"errors traced")+'</div>';
-  h+='<h3>API keys</h3><div class="bar"><input id="devkeyname" placeholder="Key name (e.g. ci)" aria-label="API key name" style="flex:1">'
-   +'<select id="devkeyscope" aria-label="Key scope"><option value="read,write">read + write</option><option value="read">read only</option></select>'
+   +stat(ins.usage.jobs,"jobs done")+stat(ins.tasks.open,"open tasks")
+   +stat(ins.memory.facts,"facts")+stat(ins.errors.total,"errors")+'</div>';
+  h+='<h3>API keys</h3><div class="formbar"><label class="field">Key name<input id="devkeyname" placeholder="e.g. ci"></label>'
+   +'<label class="field narrow">Scope<select id="devkeyscope"><option value="read,write">read + write</option><option value="read">read only</option></select></label>'
    +'<button id="devkeymake" type="button">Create key</button></div><div id="devkeynew"></div>'
    +(d.keys.map(k=>'<div class="item"><b>'+esc(k.name)+'</b> <span class="muted">'+esc(k.prefix)+'… · '+esc(k.scopes.join("+"))
      +(k.revoked?' · revoked':'')+(k.last_used?' · used '+esc(k.last_used):'')+'</span>'
      +(k.revoked?'':' <button class="mini" data-revoke="'+esc(k.id)+'" type="button">Revoke</button>')+'</div>').join("")
      ||'<p class="muted">No keys yet — create one to call Devon from your code.</p>');
-  h+='<h3>Webhooks</h3><div class="bar"><input id="devhookurl" placeholder="https://your-server.example/hook" aria-label="Webhook URL" style="flex:1">'
-   +'<select id="devhookevent" aria-label="Webhook event">'+d.events.map(e=>'<option>'+esc(e)+'</option>').join("")+'</select>'
+  h+='<h3>Webhooks</h3><div class="formbar"><label class="field">Webhook URL<input id="devhookurl" placeholder="https://your-server.example/hook" inputmode="url"></label>'
+   +'<label class="field narrow">Event<select id="devhookevent">'+d.events.map(e=>'<option>'+esc(e)+'</option>').join("")+'</select></label>'
    +'<button id="devhookmake" type="button">Add webhook</button></div><div id="devhooknew"></div>'
    +(d.webhooks.map(w=>'<div class="item"><b>'+esc(w.events.join(", "))+'</b> <span class="muted">'+esc(w.url)+' · '+esc(w.secret_hint)+'</span>'
      +' <button class="mini" data-hooktest="'+esc(w.id)+'" type="button">Send test</button>'
@@ -17236,7 +17394,7 @@ window.renderTelegram=function(tg){
   +'2) Paste the token BotFather gives you. 3) Send your bot the link code we show. '
   +'Token is encrypted on the server, never shown again.</p>'
   +'<div class="rowbtns"><input id="tg-token" type="password" autocomplete="off" '
-  +'placeholder="123456789:AA… BotFather token" aria-label="Telegram bot token" style="flex:1;padding:10px;min-width:180px">'
+  +'placeholder="123456789:AA… BotFather token" aria-label="Telegram bot token">'
   +'<button class="mini" id="tg-connect" type="button">Connect bot</button></div>'
   +'<p class="muted" id="tg-msg"></p>';
   const inp=document.getElementById("tg-token");if(typed)inp.value=typed;
@@ -17294,9 +17452,9 @@ window.renderByok=function(st){
  el.innerHTML='<p class="muted">Your keys run first — top key is primary, failures fall to the next, then Devon\'s system Groq. Keys are encrypted on the server, shown masked only, never exported. Usage cost is an honest estimate from provider list prices; your provider bill is truth.</p>'
   +(rows||'<div class="item muted">No keys yet — add one below and Devon thinks with your model.</div>')
   +'<div class="setgrid"><label>Provider<select id="byok-provider">'+opts+'</select></label>'
-  +'<label>API key<input id="byok-key" type="password" autocomplete="off" placeholder="paste your key"></label>'
+  +'<label class="wide">API key<input id="byok-key" type="password" autocomplete="off" placeholder="paste your key"></label>'
   +'<label>Model (blank = default)<input id="byok-model" placeholder="e.g. gpt-4o-mini"></label>'
-  +'<label>Custom base URL (custom only)<input id="byok-base" placeholder="https://…/v1"></label></div>'
+  +'<label class="wide">Custom base URL (custom only)<input id="byok-base" placeholder="https://…/v1"></label></div>'
   +'<div class="rowbtns"><button class="mini" id="byok-add" type="button">Add / rotate key</button></div>'
   +'<p class="muted" id="byok-msg"></p>';
  const inp=document.getElementById("byok-key");if(typed)inp.value=typed;
@@ -18132,7 +18290,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v2", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "forms": "forms-gradients-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
