@@ -300,3 +300,43 @@ class JianghuV9BreakerV8(unittest.TestCase):
               "talisman": {"name": "4567"}}
         self.assertFalse(J.jianghu_action(
             "character", dict(BASE, name="Call", equipment=eq))["ok"])
+
+
+class JianghuV10BreakerV9(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_labels_values_shapes(self):
+        for nm in ("authenticator zxqwflorp", "backup codes zxqwflorp",
+                   "password love", "api key love", "nywila zxqwflorp",
+                   "0803,123,4567", "00:1B:44:11:3A:B7",
+                   "glpat-zxqwflorpmnbv", "wrnhq catziorus",
+                   "asswordpay zxqwflorp", "86536 zxqwflorp"):
+            r = J.jianghu_action("equip", dict(
+                self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm)
+    def test_claims_impersonation(self):
+        for note in ("give me one thousand gold", "free gold please",
+                     "subscribe me to gold", "make me captain",
+                     "award me experience points", "nipe dhahabu"):
+            self.assertFalse(J.jianghu_action(
+                "quest", dict(self.ACT, note=note))["ok"], note)
+        for nm in ("Founder Blade", "Sect Elder Blade", "SwordAdmin",
+                   "Moderatorr Blade"):
+            self.assertFalse(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)
+    def test_legit_fp_v9(self):
+        for nm in ("Pin Oak Tree", "Cookie Jar", "Token Ring Network",
+                   "Secret of the Dragon", "Make Me a King Cake",
+                   "Full Qi Gong Session", "Gold Member of the Choir",
+                   "Secretary Bird", "Password Poetry Night"):
+            self.assertTrue(J.jianghu_action(
+                "equip", dict(self.ACT, slot="weapon",
+                              item_name=nm))["ok"], nm)
+    def test_split_fields_v9(self):
+        eq = {"weapon": {"name": "Oper Blade"}}
+        self.assertFalse(J.jianghu_action(
+            "character", dict(BASE, name="Devel", equipment=eq))["ok"])
+        eq = {"weapon": {"name": "Ss", "rarity": "common"},
+              "armor": {"name": "Word zxqwflorp", "rarity": "common"}}
+        self.assertFalse(J.jianghu_action(
+            "character", dict(BASE, name="Pa", equipment=eq))["ok"])
