@@ -3224,7 +3224,15 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
             r"(?i)\b(?:presale|arena|support acts|promoters|analysts|"
             r"officials|spokesperson|freight|insurance costs|tour dates|"
             r"headline slots|sellouts?|box office|grosses|setlist)\b", v)))
-        if _news >= 3:
+        _ops = len(set(re.findall(
+            r"(?i)\b(?:staffing|roster|shifts?|overtime|ushers?|"
+            r"approval|budget|schedule|department|changeovers?|"
+            r"refunds?|queues?|intermission|entrances?|cleaning|"
+            r"transport|meals|briefing|committee|pitch|ingredients|"
+            r"rota|aprons?|stall|menu|bake|baked|loaves)\b", v)))
+        _own_doc = _ops >= 3 and bool(re.search(
+            r"(?im)^#{1,3}\s*(?:recommendation|next steps|timeline|budget)\b", v))
+        if _news >= 3 and not _own_doc:
             return False  # news-prose lexicon, any draft clothing
         if len(re.findall(r"(?i)\b(?:said|reported|announced|confirmed|revealed|stated|warned|according to)\b", v)) >= 3 \
                 and len(re.findall(r"(?m)^#{1,3} ", v)) < 2:
@@ -3238,19 +3246,32 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
         if len(_sents) >= 2:
             _imp = 0
             for _x in _sents:
-                _xl = _x.lower()
-                _ed = len(re.findall(r"\b[a-z]{3,}ed\b", _xl))
+                _xl = re.sub(r"\bfor you\b", "", _x.lower())
+                _ed = len(re.findall(r"\b[a-z]{3,}ed\b", _xl)) + len(re.findall(r"\b(?:rose|fell|kept|grew|stood|took|gave|made|held|brought|sold|drew|ran|met|led|won|lost|began|became|came|went|saw|spoke|wrote|chose|drove|paid|sent|built|left|felt|found|told)\b", _xl))
                 _nw = len(re.findall(r"[a-z']+", _xl))
                 if not re.search(r"\b(?:you|your|we|our|us|i|my)\b", _xl) \
                         and _ed >= 1:
                     _imp += 1
                     if _nw >= 28 and _ed >= 2:
                         return False  # one long impersonal news sentence
-            if _imp >= 3 and _imp / len(_sents) >= 0.65 and _news >= 1:
+            _recap = bool(re.search(r"(?i)\b(?:recap|roundup|round-up|update|digest|briefing)\b", str(name)))
+            if not _own_doc and _imp >= 3 and _imp / len(_sents) >= (0.5 if (_recap or _news >= 2) else 0.65) and _news >= 1:
                 return False
+            if _recap and _imp >= 2 and _imp / len(_sents) >= 0.5 and _news >= 2:
+                return False
+            # present-tense impersonal news wrapper (proposal clothing)
+            if not _own_doc and _news >= 2:
+                _pres = 0
+                for _x in _sents:
+                    _xl = re.sub(r"\bfor you\b", "", _x.lower())
+                    if not re.search(r"\b(?:you|your|we|our|us|i|my)\b", _xl) \
+                            and re.search(r"\b(?:arena|presale|demand|pricing|costs|rooms|cities|nights|dates|markets|cycle|freight|shipping|support acts|box office)\b", _xl):
+                        _pres += 1
+                if _pres >= 3 and _pres / len(_sents) >= 0.5:
+                    return False
         if _doc_name and _draft_signals(v) < 3:
             return False
-        if not re.search(r"(?i)\b(?:you|your|join|book|visit|reply|sign up|register|reserve|order|come)\b", v):
+        if not _own_doc and not re.search(r"(?i)\b(?:you|your|join|book|visit|reply|sign up|register|reserve|order|come|confirm|approve|publish|brief)\b", v):
             return False
         words = re.findall(r"[a-z']+", v.lower())
         if len(words) > 40 and len(set(words)) / len(words) < 0.18:
@@ -6735,7 +6756,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     "solutions","benefits","risks","concerns",
                     "issues","topics","subjects","themes","ideas",
                     "plans","goals","targets","priorities",
-                    "friends","family","colleagues","teammates","partners","neighbors","neighbours","guests","hosts","visitors","readers","listeners","viewers","followers","subscribers","members","everyone","everybody","someone","somebody","anyone","anybody","nobody","acoustics","hospitality","musicianship",
+                    "friends","family","colleagues","teammates","partners","neighbors","neighbours","guests","hosts","visitors","readers","listeners","viewers","followers","subscribers","members","everyone","everybody","someone","somebody","anyone","anybody","nobody","acoustics","hospitality","musicianship","volunteers","teamwork","atmosphere","crew","logistics","staff","kindness","generosity","dedication","commitment","passion","talent","craft","artistry","sound","lighting","organisation","organization","management","leadership","planning","preparation","warmth","enthusiasm","spirit","morale","collaboration","friendship","community","locals","sponsors","vendors","suppliers","drivers","ushers","stewards","technicians","engineers","designers",
                     "intimacy","spontaneity","authenticity",
                     "transparency","flexibility","patience",
                     "competition","methodology","grassroots",
@@ -6802,6 +6823,89 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     f"unsupported lowercase entity {_w3} "
                     f"in {sec} (not in cited source)")
                 break
+        for _u4 in us:
+            _cites4 = set(re.findall(r"\[(S\d+)\]", _u4))
+            _ct4 = re.sub(r"zzpublisherzz.*?zzendpublisherzz", " ",
+                " ".join(str(src.get(k, "")) for src in sources or []
+                         if src.get("id") in _cites4
+                         for k in ("text", "title"))).lower()
+            _u4c = re.sub(r"\[S\d+\]", " ", _u4)
+            _obj_matches = list(re.finditer(
+                    r"\b(?:prais(?:e|es|ed|ing)|thank(?:s|ed|ing)?|"
+                    r"credit(?:s|ed|ing)?|blam(?:e|es|ed|ing)|"
+                    r"applaud(?:s|ed|ing)?|hail(?:s|ed|ing)?|"
+                    r"welcom(?:e|es|ed|ing)|criticis(?:e|es|ed|ing)|"
+                    r"criticiz(?:e|es|ed|ing)|back(?:s|ed|ing)?|"
+                    r"endors(?:e|es|ed|ing)|celebrat(?:e|es|ed|ing)|"
+                    r"honour(?:s|ed|ing)?|honor(?:s|ed|ing)?|"
+                    r"nam(?:e|es|ed|ing)|call(?:s|ed|ing)?|"
+                    r"chos(?:e|en|ing)|pick(?:s|ed|ing)?|"
+                    r"hir(?:e|es|ed|ing)|sign(?:s|ed|ing)?|"
+                    r"book(?:s|ed|ing)?|promot(?:e|es|ed|ing)|"
+                    r"featur(?:e|es|ed|ing)|spotlight(?:s|ed|ing)?)"
+                    r"(?:\s*,\s*[a-z]+\s*,|\s+[a-z]+ly)?\s+"
+                    r"(?:the\s+|a\s+|an\s+)?([a-z][a-z']{3,})\b",
+                    _u4c))
+            _obj_matches += list(re.finditer(
+                    r"(?:^[-*]\s*|;\s*|,\s*)([a-z][a-z']{3,})\s+"
+                    r"(?:was|were|is|are)\s+(?:thanked|praised|"
+                    r"credited|blamed|applauded|hailed|welcomed|"
+                    r"criticised|criticized|backed|endorsed)\b", _u4c))
+            _obj_matches += list(re.finditer(
+                    r"(?:^[-*]\s*|;\s*|,\s*)([a-z][a-z']{3,})\s+"
+                    r"(?:received|earned|won|got|deserves?|merits?)\s+"
+                    r"(?:the\s+)?(?:praise|credit|thanks|applause|"
+                    r"recognition|acclaim)\b", _u4c))
+            _obj_matches += list(re.finditer(
+                    r"\b(?:act|band|team|group|company|venue|label|"
+                    r"artist|tour|show)\s+([a-z][a-z']{3,})\s+"
+                    r"(?:manages|runs|leads|owns|founded|fronts)\b",
+                    _u4c))
+            for _om in _obj_matches:
+                _ow = re.sub(r"'s$", "", _om.group(1))
+                if _ow in ("demand","sales","pricing","prices","costs",
+                           "growth","expansion","pricing","touring",
+                           "fans","promoters","analysts","venues",
+                           "rooms","cities","nights","dates","music",
+                           "live","early","extra","strong","record",
+                           "success","effort","work","team","band",
+                           "show","shows","tour","album","release",
+                           "performance","energy","crowd","audience",
+                           "support","opening","headline","festival",
+                           "market","markets","season","cycle","spring",
+                           "this","that","them","those","these","it",
+                           "hospitality","volunteers","teamwork",
+                           "atmosphere","crew","logistics","staff",
+                           "service","quality","welcome","kindness",
+                           "generosity","patience","efforts","help",
+                           "dedication","commitment","passion","talent",
+                           "skill","skills","craft","artistry","sound",
+                           "lighting","production","organisation",
+                           "organization","management","leadership",
+                           "planning","preparation","detail","details",
+                           "care","attention","professionalism",
+                           "reliability","punctuality","warmth","energy",
+                           "enthusiasm","spirit","morale","unity",
+                           "collaboration","partnership","friendship",
+                           "community","neighbours","neighbors","locals",
+                           "residents","customers","guests","visitors",
+                           "members","partners","sponsors","vendors",
+                           "suppliers","drivers","ushers","stewards",
+                           "technicians","engineers","designers",
+                           "everyone","everybody","anyone","someone",
+                           "people","folks","friends","family","home",
+                           "town","city","region","area","place",
+                           "moment","night","evening","weekend","season",
+                           "work","effort","result","results","outcome",
+                           "progress","change","difference","impact",
+                           "value","benefit","benefits","advantage"):
+                    continue
+                if re.search(r"\b" + re.escape(_ow) + r"\b", _ct4):
+                    continue
+                reasons.append(
+                    f"unsupported lowercase object entity {_ow} "
+                    f"in {sec} (not in cited source)")
+                break
         _stop = {"the","a","an","and","or","of","to","in","on",
                  "for","with","by","at","from","as","is","are",
                  "was","were","be","been","it","its","this",
@@ -6837,7 +6941,42 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     "stronger": "exceeded", "early": "first",
                     "region": "markets", "sales": "demand",
                     "leaders": "promoters", "joined": "added",
-                    "span": "across", "tours": "nights"}
+                    "span": "across", "tours": "nights",
+                    "supplementary": "extra", "tacked": "added",
+                    "appended": "added", "scheduled": "added",
+                    "duo": "two", "municipalities": "cities",
+                    "localities": "cities", "coordinators": "promoters",
+                    "enthusiasm": "demand", "outstripped": "exceeded",
+                    "outpaced": "exceeded", "eclipsed": "exceeded",
+                    "preceding": "previous", "former": "previous",
+                    "round": "cycle", "noted": "said",
+                    "dates": "nights", "stops": "nights",
+                    "engagements": "nights", "bookings": "demand",
+                    "turnout": "demand", "attendance": "demand",
+                    "crowds": "fans", "supporters": "fans",
+                    "attendees": "fans", "ticketing": "prices",
+                    "fares": "prices", "rates": "prices",
+                    "charges": "prices", "overheads": "costs",
+                    "outlays": "costs", "halls": "rooms",
+                    "auditoriums": "rooms", "stadiums": "rooms",
+                    "announced": "announced", "declared": "announced",
+                    "confirmed": "announced", "disclosed": "announced",
+                    "rose": "rising", "climbed": "rising",
+                    "soared": "rising", "surged": "rising",
+                    "fell": "falling", "dropped": "falling",
+                    "declined": "falling", "shrinking": "fewer",
+                    "dwindling": "fewer", "scarcer": "fewer",
+                    "bigger": "larger", "grand": "larger",
+                    "initial": "first", "opening": "first",
+                    "territories": "markets", "districts": "markets",
+                    "presales": "presale", "pre-sales": "presale",
+                    "sellouts": "sellouts", "sold-out": "sellouts",
+                    "remarked": "said", "hunger": "demand",
+                    "outran": "exceeded", "iteration": "cycle",
+                    "bonus": "extra", "inserted": "added",
+                    "metropolises": "cities", "metropolis": "cities",
+                    "gained": "added", "last": "previous",
+                    "added": "added"}
             def _canon(w):
                 w = _SYN.get(w, w)
                 for _suf in ("ing", "ed", "es", "s"):
@@ -6924,8 +7063,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
                                    if _pr in _src_bi)
                                / max(1, len(_bu) - 1))
                         if (_bag >= 10 and _bag / len(_bu) >= 0.70
-                                and _lcs(_bu, _swords) / len(_bu) < 0.5
-                                and _bi < 0.35):
+                                and _lcs(_bu, _swords) / len(_bu) < 0.62
+                                and _bi < 0.55):
                             reasons.append(
                                 "reordered verbatim excerpt in "
                                 f"{sec} — synthesize in your own words")
@@ -26398,7 +26537,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v10-plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
