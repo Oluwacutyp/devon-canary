@@ -180,7 +180,7 @@ class Surface(unittest.TestCase):
         self.assertIn("applyVariant",motion.MOTION_JS)
         self.assertIn("caption overflow",motion.MOTION_JS)
         self.assertIn("devon-motion-\"",motion.MOTION_JS.replace("'","\"")) or self.assertIn("variantId()",motion.MOTION_JS)
-        self.assertIn("motion-v4",motion.motion_status())
+        self.assertIn("motion-v5",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -218,7 +218,7 @@ class Surface(unittest.TestCase):
         self.assertNotIn("4111",motion._clean("4111.1111.1111.1111"))
         self.assertNotIn("abcdefgh",motion._clean("sk-\ufe00abcdefgh1234"))
         with self.assertRaises(TypeError): motion.compile_timeline({"text":"hi"})
-        for marker in ["recGenActive","&colon;","0x10ffff","fe00"]:
+        for marker in ["recGenActive","colon:","0x10ffff","fe00"]:
             self.assertIn(marker,motion.MOTION_JS)
 
 
@@ -227,7 +227,7 @@ class Surface(unittest.TestCase):
         self.assertNotIn("hunter2",motion._clean("password is is hunter2secret"))
         self.assertNotIn("ASIA",motion._clean("ASIAIOSFODNN7EXAMPLEX"))
         self.assertIn("recGenActive!==gen",motion.MOTION_JS)
-        self.assertIn("&equals;",motion.MOTION_JS)
+        self.assertIn("equals:",motion.MOTION_JS)
 
 
     def test_breaker5_password_chain_unicode_hyphen(self):
@@ -267,8 +267,28 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdef",out,raw);self.assertNotIn("hunter2",out,raw)
         self.assertEqual(motion._direction("hello \u0645\u0631\u062d\u0628\u0627"),"mixed")
         self.assertFalse(motion.export_variants(["\u0429"*16])[0]["scenes"][0]["fits"])
-        for marker in ["&ndash;","&mdash;","g.direction","NFKC"]:
+        for marker in ["ndash:","mdash:","g.direction","NFKC"]:
             self.assertIn(marker,motion.MOTION_JS)
+
+    def test_promptz4_entities_circles_shrink(self):
+        for raw in ["password\u25cfhunter2secret","api\u25cfkey: abcdef123",
+                    "\U0001f17fassword: hunter2secret",
+                    "token\u25cbabcdef123456",
+                    "password\U0001f534hunter2secret",
+                    "api\U0001f7e2key: abcdef123",
+                    "password&colon;hunter2secret",
+                    "API&Tab;KEY: abcdef123456"]:
+            out=motion._clean(raw)
+            self.assertNotIn("hunter2",out,raw);self.assertNotIn("abcdef",out,raw)
+        self.assertEqual(motion._clean("\u24eb\u24ec launch"),"1112 launch")
+        self.assertEqual(motion._clean("launch 123456"),"launch 123456")
+        self.assertIn("fj",motion._clean("launch &fjlig; done"))
+        for marker in ["decodeEntities","createElement(\"textarea\")","foldCircles",
+                       "lastCaption","caption shrunk","decorative circles",
+                       "g.clip()","planFont"]:
+            self.assertIn(marker,motion.MOTION_JS)
+        self.assertIn("motion-v5",motion.motion_status())
+
 
 if __name__ == "__main__":
     unittest.main()

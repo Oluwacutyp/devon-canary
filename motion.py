@@ -136,22 +136,57 @@ def audio_pattern(bpm=90, duration=8.0):
     return [e for e in events if e["t"] < duration]
 
 # ---------------------------------------------------------------- timeline
+
+_ENCLOSED = {}
+for _i in range(10):  # NFKC misses these enclosed digit families
+    _ENCLOSED[0x24F5+_i] = str(_i+1)      # double circled 1-10
+    _ENCLOSED[0x2776+_i] = str(_i+1)      # dingbat negative circled
+    _ENCLOSED[0x2780+_i] = str(_i+1)      # dingbat circled sans
+    _ENCLOSED[0x278A+_i] = str(_i+1)      # dingbat negative sans
+for _i in range(10):
+    _ENCLOSED[0x24EB+_i] = str(11+_i)     # negative circled 11-20
+_ENCLOSED[0x24FF] = "0"; _ENCLOSED[0x1F10B] = "0"; _ENCLOSED[0x1F10C] = "0"
+for _i in range(26):  # negative circled/squared letters NFKC misses
+    _ENCLOSED[0x1F150+_i] = chr(65+_i)
+    _ENCLOSED[0x1F170+_i] = chr(65+_i)
+for _i, _v in enumerate((10,20,30,40,50,60,70,80)):
+    _ENCLOSED[0x3248+_i] = str(_v)        # circled on black square
+_CIRCLES = ("\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac"
+            "\u2295-\u229d\u29b5-\u29c3\U0001f534\U0001f535\U0001f7e0-\U0001f7e4"
+            "\u25ce\u25c9\u2b55\U0001f518\u23fa\u274d\u2686-\u2689\u25cc")
+def _fold_circles(t):
+    """Enclosed alphanumerics fold to plain text; decorative circles
+    between word chars act as a dash separator (password●x redacts),
+    elsewhere they are spacing, never silent width."""
+    t = "".join(_ENCLOSED.get(ord(c), c) for c in t)
+    t = "".join(chr(65+ord(c)-0x1F1E6) if 0x1F1E6 <= ord(c) <= 0x1F1FF
+                else c for c in t)  # regional indicators fold to letters
+    t = re.sub(r"\(([A-Za-z0-9])\)(?=[A-Za-z0-9])", r"\1", t)
+    t = re.sub(r"(?<=[A-Za-z0-9])\(([A-Za-z0-9])\)", r"\1", t)
+    for kw in ("password", "passwd", "secret", "token", "access", "api", "key"):
+        pat = ("[" + _CIRCLES + r"]*").join(kw)
+        t = re.sub(pat, kw, t, flags=re.I)  # circle inside keyword rejoins
+    t = re.sub(r"(?<=[A-Za-z0-9])\s*[" + _CIRCLES + r"]+\s*(?=[A-Za-z0-9])",
+               " - ", t)
+    return re.sub(r"[" + _CIRCLES + r"]+", " ", t)
+
 def _clean(text):
     t = str(text or "")
-    for _ in range(2):  # double-encoded entities decode too
+    for _ in range(4):  # multi-encoded entities decode too
         t = _html.unescape(t)
     t = unicodedata.normalize("NFKC", t)  # fullwidth/math/circled/small forms
+    t = _fold_circles(t)
     t = t.replace("\u017f", "s").replace("\u212a", "K").replace("\u2800", " ")
     t = re.sub(r"[\u2010-\u2015\u2212\uff0d\ufe63\u2043\u2e3a\u2e3b\uff70\u2017]", "-", t)
     t = re.sub(r"<[^>]*>", "", t)
     t = t.replace("\t", " ")
-    t = re.sub(r"[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\U000e0000-\U000e007f\U000e0100-\U000e01ef\x00-\x1f\x7f]", "", t)
+    t = re.sub(r"[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\u20d0-\u20f0\ufffd\U000e0000-\U000e007f\U000e0100-\U000e01ef\x00-\x1f\x7f]", "", t)
     t = re.sub(r"(?<=[A-Za-z])\u0301(?=[A-Za-z\-])", "", t)
     kw = (r"(?:p[a\u0430]ssw[o\u043e]rds?|passwd|pwd|secret(?:[\s_\-]*key)?|"
           r"api[\s_\.\-/+:]*keys?|access[\s_\-]*token|tokens?)")
     t = re.sub(r"(?i)(?<![A-Za-z0-9_])" + kw +
                r"(?:\s*(?:is|[:=]+|->|-)) +\s*\S+".replace(" +", "+"), "[redacted]", t)
-    t = re.sub(r"(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}",
+    t = re.sub(r"(?i)(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}",
                "[redacted]", t)
     t = re.sub(r"(?:ASIA[0-9A-Z]{16}|SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}|ya29\.[A-Za-z0-9_\-]{10,})",
                "[redacted]", t)
@@ -418,14 +453,15 @@ def home_pose(state="idle", t=0.0, reduced=False):
     }
 
 def motion_status():
-    return ("motion-v4: spring/easing/stagger + reduced-motion toggle, "
+    return ("motion-v5: spring/easing/stagger + reduced-motion toggle, "
             "page transitions + micro-interactions, Devon Home pose "
             "animation, video studio timeline/kinetic captions/Tone-style "
             "audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, "
             "4 platform variants 9:16/4:5/1:1/16:9 rendered on the "
             "browser canvas at full variant size with safe-zone guides "
             "+ caption-fit verdicts, RTL caption direction, "
-            "fullwidth/API-KEY/entity-hardened cleaners")
+            "fullwidth/API-KEY/entity-parity cleaners, enclosed/decorative-"
+            "circle folding, canvas shrink verdicts")
 
 def motion_command(msg):
     """NL entry: 'make a video timeline: A | B | C' (shot list reply)."""
@@ -588,26 +624,89 @@ const SHOTS=["wide","closeup","orbit","tracking","hero","top"];
 const CAM={wide:"slow push-in",closeup:"gentle handheld drift",orbit:"180 orbit",
  tracking:"lateral track",hero:"low-angle rise",top:"overhead slide"};
 const $=id=>document.getElementById(id);
+const ENT={amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",ensp:" ",emsp:" ",
+thinsp:" ",hairsp:" ",ThickSpace:"\u205f\u200a",ThinSpace:" ",VeryThinSpace:" ",
+MediumSpace:" ",ZeroWidthSpace:"\u200b",Tab:"\t",NewLine:"\n",colon:":",semi:";",
+comma:",",period:".",sol:"/",bsol:"\\",vert:"|",verbar:"|",VerticalLine:"|",
+Vert:"\u2016",num:"#",ast:"*",midast:"*",plus:"+",equals:"=",
+lowbar:"_",UnderBar:"_",hyphen:"-",dash:"-",ndash:"\u2013",mdash:"\u2014",
+minus:"\u2212",horbar:"\u2015",HorizontalLine:"\u2500",lpar:"(",rpar:")",
+lsqb:"[",rsqb:"]",lcub:"{",rcub:"}",Hat:"^",grave:"`",DiacriticalGrave:"`",
+tilde:"\u02dc",DiacriticalTilde:"\u02dc",macr:"\u00af",oline:"\u203e",OverBar:"\u203e",
+quest:"?",excl:"!",commat:"@",percnt:"%",dollar:"$",lsquo:"\u2018",rsquo:"\u2019",
+ldquo:"\u201c",rdquo:"\u201d",sbquo:"\u201a",bdquo:"\u201e",lsaquo:"\u2039",
+rsaquo:"\u203a",laquo:"\u00ab",raquo:"\u00bb",prime:"\u2032",Prime:"\u2033",
+hellip:"\u2026",bull:"\u2022",middot:"\u00b7",centerdot:"\u00b7",shy:"\u00ad",
+zwnj:"\u200c",zwj:"\u200d",lrm:"\u200e",rlm:"\u200f",fjlig:"fj",circledS:"\u24c8",
+alpha:"\u03b1",beta:"\u03b2",gamma:"\u03b3",delta:"\u03b4",epsilon:"\u03b5",
+lambda:"\u03bb",mu:"\u03bc",pi:"\u03c0",sigma:"\u03c3",tau:"\u03c4",omega:"\u03c9",
+Alpha:"\u0391",Beta:"\u0392",Gamma:"\u0393",Delta:"\u0394",Omega:"\u03a9",
+infin:"\u221e",ne:"\u2260",le:"\u2264",ge:"\u2265",times:"\u00d7",divide:"\u00f7",
+plusmn:"\u00b1",deg:"\u00b0",micro:"\u00b5",para:"\u00b6",sect:"\u00a7",
+copy:"\u00a9",reg:"\u00ae",trade:"\u2122",euro:"\u20ac",pound:"\u00a3",yen:"\u00a5",
+cent:"\u00a2",curren:"\u00a4",brvbar:"\u00a6",uml:"\u00a8",ordf:"\u00aa",ordm:"\u00ba",
+iexcl:"\u00a1",iquest:"\u00bf",szlig:"\u00df",agrave:"\u00e0",aacute:"\u00e1",
+eacute:"\u00e9",ccedil:"\u00e7",ntilde:"\u00f1",ouml:"\u00f6",uuml:"\u00fc",
+AElig:"\u00c6",OElig:"\u0152",aelig:"\u00e6",oelig:"\u0153",aring:"\u00e5",
+oslash:"\u00f8",eth:"\u00f0",thorn:"\u00fe",yuml:"\u00ff",rarr:"\u2192",larr:"\u2190",
+uarr:"\u2191",darr:"\u2193",harr:"\u2194",spades:"\u2660",clubs:"\u2663",
+hearts:"\u2665",diams:"\u2666",check:"\u2713",cross:"\u2717",star:"\u2606",
+starf:"\u2605",phone:"\u260e",female:"\u2640",male:"\u2642",
+NoBreak:"\u2060",numsp:"\u2007",puncsp:"\u2008",emsp13:"\u2004",emsp14:"\u2005",
+NegativeThinSpace:"\u200b",NegativeMediumSpace:"\u200b",
+NegativeThickSpace:"\u200b",NegativeVeryThinSpace:"\u200b",
+ApplyFunction:"\u2061",InvisibleTimes:"\u2062",InvisibleComma:"\u2063",
+notin:"\u2209",not:"\u00ac"};
+for(const ch of "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+ for(const suf of ["opf","scr","fr"])ENT[ch+suf]=ch;
 const studio={t:0,playing:false,raf:0,ctx:null,
- clean(t){let u=String(t||"").normalize("NFKC").replace(/\t/g," ")
-   .replace(/&#x([0-9a-f]+);?/gi,(m,h)=>{const n=parseInt(h,16);
-     return n<=0x10ffff?String.fromCodePoint(n):"\ufffd";})
-   .replace(/&#(\d+);?/g,(m,d)=>{let n=+d;
-     if(n===150)n=0x2013;if(n===151)n=0x2014;
-     return n<=0x10ffff?String.fromCodePoint(n):"\ufffd";})
-   .replace(/&colon;/g,":").replace(/&equals;/g,"=").replace(/&lowbar;/g,"_").replace(/&period;/g,".").replace(/&sol;/g,"/").replace(/&hyphen;|&dash;|&ndash;|&mdash;|&minus;|&horbar;|&HorizontalLine;/g,"-").replace(/&semi;/g,";").replace(/&comma;/g,",").replace(/&bsol;/g,"\\").replace(/&vert;/g,"|").replace(/&num;/g,"#").replace(/&ast;/g,"*").replace(/&plus;/g,"+").replace(/&Tab;/g," ").replace(/&NewLine;/g," ").replace(/&nbsp;|&ensp;|&emsp;|&thinsp;|&ThickSpace;|&hairsp;|&ThinSpace;|&VeryThinSpace;|&MediumSpace;/g," ").replace(/&UnderBar;/g,"_").replace(/&shy;|&zwnj;|&zwj;/g,"")
-   .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')
-   .replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&")
-   .replace(/&#x([0-9a-f]+);?/gi,(m,h)=>String.fromCodePoint(Math.min(0x10ffff,parseInt(h,16))))
-   .replace(/&#(\d+);?/g,(m,d)=>{let n=+d;if(n===150)n=0x2013;if(n===151)n=0x2014;
-     return String.fromCodePoint(Math.min(0x10ffff,n));})
-   .replace(/&colon;/g,":").replace(/&equals;/g,"=").replace(/&hyphen;|&dash;|&ndash;|&mdash;/g,"-").replace(/&lowbar;|&UnderBar;/g,"_").replace(/&nbsp;|&ensp;|&emsp;|&thinsp;|&ThickSpace;|&hairsp;|&ThinSpace;|&VeryThinSpace;|&MediumSpace;/g," ").replace(/\t/g," ").normalize("NFKC");
+ decodeEntities(t){let u=String(t||"");
+  for(let i=0;i<4;i++){ /* multi-encoded too; textarea RCDATA decodes
+     every HTML5 named entity exactly like Python html.unescape */
+   try{const ta=document.createElement("textarea");
+    ta.innerHTML=u.replace(/</g,"&lt;");u=ta.value;continue;}
+   catch(e){/* node/stub fallback: numeric + separator/symbol map */}
+   const c1={128:0x20ac,130:0x201a,131:0x0192,132:0x201e,133:0x2026,
+    134:0x2020,135:0x2021,136:0x02c6,137:0x2030,138:0x0160,139:0x2039,
+    140:0x0152,142:0x017d,145:0x2018,146:0x2019,147:0x201c,148:0x201d,
+    149:0x2022,150:0x2013,151:0x2014,152:0x02dc,153:0x2122,154:0x0161,
+    155:0x203a,156:0x0153,158:0x017e,159:0x0178};
+   const chr=n=>(!n||n>0x10ffff||(n>=0xd800&&n<=0xdfff))?"\ufffd":
+     String.fromCodePoint(c1[n]||n);
+   u=u.replace(/&#x([0-9a-f]+);?/gi,(m,h)=>chr(parseInt(h,16)))
+    .replace(/&#(\d+);?/g,(m,d)=>chr(+d))
+    .replace(/&([A-Za-z][A-Za-z0-9]+);/g,(m,n)=>ENT[n]!==undefined?ENT[n]:m)
+    .replace(/&(nbsp|amp|lt|gt|quot|copy|reg|not)(?!;)/g,(m,n)=>ENT[n]);}
+  return u;},
+ foldCircles(t){let out="";
+  for(const c of t){const cp=c.codePointAt(0);
+   if(cp>=0x24f5&&cp<=0x24fe)out+=String(cp-0x24f5+1);
+   else if(cp>=0x2776&&cp<=0x277f)out+=String(cp-0x2776+1);
+   else if(cp>=0x2780&&cp<=0x2789)out+=String(cp-0x2780+1);
+   else if(cp>=0x278a&&cp<=0x2793)out+=String(cp-0x278a+1);
+   else if(cp>=0x24eb&&cp<=0x24f4)out+=String(cp-0x24eb+11);
+   else if(cp===0x24ff||cp===0x1f10b||cp===0x1f10c)out+="0";
+   else if(cp>=0x1f150&&cp<=0x1f169)out+=String.fromCharCode(65+cp-0x1f150);
+   else if(cp>=0x1f170&&cp<=0x1f189)out+=String.fromCharCode(65+cp-0x1f170);
+   else if(cp>=0x3248&&cp<=0x324f)out+=String((cp-0x3248+1)*10);
+   else out+=c;}
+  const circ="[\\u25cb-\\u25ef\\u25f4-\\u25f7\\u29be\\u29bf\\u2b24\\u26aa-\\u26ac\\u2295-\\u229d\\u29b5-\\u29c3\\u{1f534}\\u{1f535}\\u{1f7e0}-\\u{1f7e4}\\u25ce\\u25c9\\u2b55\\u{1f518}\\u23fa\\u274d\\u2686-\\u2689\\u25cc]";
+  out=[...out].map(c=>{const cp=c.codePointAt(0);
+   return cp>=0x1f1e6&&cp<=0x1f1ff?String.fromCharCode(65+cp-0x1f1e6):c;}).join("");
+  out=out.replace(/\(([A-Za-z0-9])\)(?=[A-Za-z0-9])/g,"$1")
+         .replace(/(?<=[A-Za-z0-9])\(([A-Za-z0-9])\)/g,"$1");
+  for(const kw of ["password","passwd","secret","token","access","api","key"])
+   out=out.replace(new RegExp(kw.split("").join(circ+"*"),"giu"),kw);
+  return out.replace(new RegExp("([A-Za-z0-9])\\s*"+circ+"+\\s*(?=[A-Za-z0-9])","gu"),"$1 - ")
+            .replace(new RegExp(circ+"+","gu")," ");},
+ clean(t){let u=this.foldCircles(this.decodeEntities(t).normalize("NFKC"))
+   .replace(/\t/g," ");
   u=u.replace(/\u017f/g,"s").replace(/\u212a/g,"K").replace(/\u2800/g," ");
   return u.replace(/[\u2010-\u2015\u2212\uff0d\ufe63\u2043\u2e3a\u2e3b\uff70\u2017]/g,"-").replace(/<[^>]*>/g,"")
-   .replace(/[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\x00-\x1f\x7f]/gu,"")
+   .replace(/[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\u20d0-\u20f0\ufffd\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\x00-\x1f\x7f]/gu,"")
    .replace(/([A-Za-z])\u0301(?=[A-Za-z-])/g,"$1")
    .replace(/(?<![A-Za-z0-9_])(?:p[a\u0430]ssw[o\u043e]rds?|passwd|pwd|secret(?:[\s_-]*key)?|api[\s_.\-/+:]*keys?|access[\s_-]*token|tokens?)(?:\s*(?:is|[:=]+|->|-))+\s*\S+/gi,"[redacted]")
-   .replace(/(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}/g,"[redacted]")
+   .replace(/(?:sk|ghp|gho|github_pat|xox[baprs]|hf|glpat|npm|whsec|shpat|xai|gsk|dckr_pat)[-_][A-Za-z0-9_\-]{6,}/gi,"[redacted]")
    .replace(/\bsk-\s+[A-Za-z0-9_\-]{8,}\b/g,"[redacted]")
    .replace(/(?:ASIA[0-9A-Z]{16}|SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}|ya29\.[A-Za-z0-9_\-]{10,})/g,"[redacted]")
    .replace(/\b(?:\d[ \-\.]?){12,18}\d\b/g,m=>m.replace(/\D/g,"").length>=13?"[redacted]":m)
@@ -661,7 +760,8 @@ const studio={t:0,playing:false,raf:0,ctx:null,
   return {style:st.id,variant:this.variantId(),
    canvas:{w:this.variant().w,h:this.variant().h},
    fps:30,bpm:+$("motion-bpm").value||96,
-   duration:this.duration(),scenes:sc,dropped_scenes:this.dropped||0,truncated_scenes:this.truncated||0,
+   duration:this.duration(),scenes:sc,caption:this.lastCaption||null,
+   dropped_scenes:this.dropped||0,truncated_scenes:this.truncated||0,
    shot_list:sc.map((s,i)=>({scene:i+1,shot:s.shot,camera:CAM[s.shot],at:s.start})),
    export:{browser:"webm-canvas-captureStream-MediaRecorder",
     honest:"no server MP4 renderer"}};},
@@ -680,15 +780,22 @@ const studio={t:0,playing:false,raf:0,ctx:null,
   grad.addColorStop(0,st.palette[0]);grad.addColorStop(1,st.palette[1]);
   g.fillStyle=grad;g.fillRect(0,0,W,H);
   const dark=st.palette[0].startsWith("#0")||st.palette[0].startsWith("#1");
+  const sx=Math.round(vr.safe.side*W),sy=Math.round(vr.safe.top*H),sw=W-2*sx,
+   sh=H-sy-Math.round(vr.safe.bottom*H);
+  /* decorative circles: clipped inside the safe rect, radius bounded,
+     centres clamped so no circle paints over platform chrome */
+  g.save();g.beginPath();g.rect(sx,sy,sw,sh);g.clip();
   for(let i=0;i<7;i++){const ph=reduced()?0:Math.sin(t*1.3+i*1.7);
+   const rad=Math.max(12,Math.min(64,44+26*Math.sin(i*2.1+t*(reduced()?0:.7)),
+     sw/8,sh/8));
+   const ccx=Math.max(sx+rad,Math.min(sx+sw-rad,W*(.12+i*.13)+ph*18));
+   const ccy=Math.max(sy+rad,Math.min(sy+sh-rad,H*(.24+(i%3)*.2)+Math.cos(t+i)*12));
    g.beginPath();g.fillStyle=st.palette[i%3]+"55";
-   g.arc(W*(.12+i*.13)+ph*18,H*(.24+(i%3)*.2)+Math.cos(t+i)*12,
-     44+26*Math.sin(i*2.1+t*(reduced()?0:.7)),0,7);g.fill();}
+   g.arc(ccx,ccy,rad,0,7);g.fill();}
+  g.restore();
   /* Devon orb: spring entrance + breathing, camera push-in scale */
   const enter=reduced()?1:springVal(local*1.4);
   const zoom=cur.shot==="wide"?1+local*.14:cur.shot==="closeup"?1.22:1.05;
-  const sx=Math.round(vr.safe.side*W),sy=Math.round(vr.safe.top*H),sw=W-2*sx,
-   sh=H-sy-Math.round(vr.safe.bottom*H);
   const cx=W/2,cy=sy+sh*.38,r=Math.min(W,H)*.16*enter*zoom;
   const og=g.createRadialGradient(cx-r*.3,cy-r*.3,r*.1,cx,cy,r);
   og.addColorStop(0,"#ffffff");og.addColorStop(.45,st.palette[2]);
@@ -703,20 +810,28 @@ const studio={t:0,playing:false,raf:0,ctx:null,
   g.strokeRect(sx,sy,sw,sh);g.restore();
   /* kinetic caption: wrapped lines inside the safe zone, active word
      highlighted; overflow is flagged, never silently truncated */
+  g.save();g.beginPath();g.rect(sx,sy,sw,sh);g.clip();
   const words=cur.text.split(/\s+/).filter(Boolean),
    step=cur.dur/Math.max(1,words.length);
   const active=Math.min(words.length-1,Math.floor((t-cur.start)/step));
   const capLines=this.wrapCaption(cur.text,vr.chars);
-  let capFont=Math.max(18,Math.floor(sw/(vr.chars*.68)));
+  const planFont=Math.max(18,Math.floor(sw/(vr.chars*.68)));
+  let capFont=planFont;
   const shown=capLines.slice(0,vr.lines);
   const lineText=l=>l.map(t=>t.text).join(" ");
   g.font="800 "+capFont+"px system-ui";
   const widest=Math.max(1,...shown.map(l=>g.measureText(lineText(l)).width));
-  let widthOverflow=false;
-  if(widest>sw){capFont=Math.floor(capFont*sw/widest);
+  let widthOverflow=false,shrunk=false;
+  if(widest>sw){capFont=Math.floor(capFont*sw/widest);shrunk=capFont<planFont;
    if(capFont<26){widthOverflow=true;capFont=26;}
-   g.font="800 "+capFont+"px system-ui";}
-  const lineH=Math.round(capFont*1.28),boxY=sy+sh-lineH*vr.lines;
+   g.font="800 "+capFont+"px system-ui";
+   while(capFont>26&&Math.max(...shown.map(l=>g.measureText(lineText(l)).width))>sw){
+    capFont--;shrunk=true;g.font="800 "+capFont+"px system-ui";}
+   if(Math.max(...shown.map(l=>g.measureText(lineText(l)).width))>sw)
+    widthOverflow=true;}
+  this.lastCaption={planFont,capFont,shrunk,widthOverflow,
+   widest:Math.round(widest),safeWidth:sw};
+  const lineH=Math.round(planFont*1.28),boxY=sy+sh-lineH*vr.lines;
   const rtlText=/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10d00}-\u{10d8f}\u{1e900}-\u{1e95f}]/u;
   shown.forEach((line0,li)=>{
    const joined=line0.map(t=>t.text).join(" ");
@@ -735,13 +850,14 @@ const studio={t:0,playing:false,raf:0,ctx:null,
   const over=capLines.length-vr.lines;
   const warns=[];
   if(over>0)warns.push("caption overflow +"+over+" line(s)");
-  if(widthOverflow)warns.push("caption too wide for safe zone");
+  if(widthOverflow)warns.push("caption too wide for safe zone at 26px floor");
+  else if(shrunk)warns.push("caption shrunk "+planFont+"px\u2192"+capFont+"px to fit safe zone");
   if(this.dropped)warns.push(this.dropped+" scene(s) dropped (24 max)");
   if(this.truncated)warns.push(this.truncated+" scene(s) truncated at 240 chars");
   if(warns.length){
    const warn="⚠ "+warns.join(" · ");
    let wf=Math.round(capFont*.5);g.font="700 "+wf+"px system-ui";
-   while(g.measureText(warn).width>sw&&wf>14){wf-=2;g.font="700 "+wf+"px system-ui";}
+   while(g.measureText(warn).width>sw&&wf>10){wf-=2;g.font="700 "+wf+"px system-ui";}
    g.fillStyle="#dc2626";g.fillText(warn,cx,sy+Math.round(Math.min(W,H)*.028)+wf+16);}
   {let ff=Math.round(Math.min(W,H)*.028);
    const foot=cur.shot+" · "+CAM[cur.shot]+" · "+st.label+" · "+
@@ -749,6 +865,7 @@ const studio={t:0,playing:false,raf:0,ctx:null,
    g.font="600 "+ff+"px system-ui";
    while(g.measureText(foot).width>sw&&ff>14){ff-=2;g.font="600 "+ff+"px system-ui";}
    g.fillStyle=dark?"#e2e8f0":"#5b21b6";g.fillText(foot,cx,sy+ff+4);}
+  g.restore();
   $("motion-scrub").value=Math.round(1000*t/this.duration());
   $("motion-shots").innerHTML=this.timeline().shot_list.map(s=>
    "<span>"+s.scene+". "+s.shot+" · "+s.camera+"</span>").join("");},
