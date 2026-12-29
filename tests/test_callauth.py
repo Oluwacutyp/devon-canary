@@ -248,7 +248,7 @@ class Breaker2(unittest.TestCase):
 
 
 class Feixmd3Breaker(unittest.TestCase):
-    H = "a" * 64
+    H = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 
     def test_secret_label_echo_refused(self):
         for s in ("passcode 1234", "pass-code 1234",
@@ -360,7 +360,7 @@ class Feixmd4Breaker(unittest.TestCase):
                   "genuine creator", "validated", "tamperproof",
                   "not synthetic", "sïgned by devon", "100% real"):
             with self.assertRaises(ValueError, msg=s):
-                ca.provenance_manifest(s, "tool", True, "a" * 64)
+                ca.provenance_manifest(s, "tool", True, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
         for n in ("12345678", "aaaaaaaa", "verification-code-1",
                   "passkey-123456", "auth-12345678"):
             with self.assertRaises(ValueError, msg=n):
@@ -417,10 +417,10 @@ class Feixmd5Breaker(unittest.TestCase):
                   "guarantee", "watermarked", "deifirev",
                   "chain of custody", "fully real"):
             with self.assertRaises(ValueError, msg=s):
-                ca.provenance_manifest(s, "tool", True, "a" * 64)
-        ca.provenance_manifest("Real Madrid", "tool", True, "a" * 64)
+                ca.provenance_manifest(s, "tool", True, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
+        ca.provenance_manifest("Real Madrid", "tool", True, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
         ca.provenance_manifest("Official Charts", "tool", True,
-                               "a" * 64)
+                               "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
         real = {"callback_verified": 1, "provenance_signed": 1,
                 "known_device": 1, "liveness_passed": 1,
                 "in_person_history": 1}
@@ -484,12 +484,12 @@ class Feixmd6Breaker(unittest.TestCase):
             with self.assertRaises(ValueError, msg=s):
                 ca.consent_record(s, "record", True)
             with self.assertRaises(ValueError, msg=s):
-                ca.provenance_manifest(s, "tool", True, "a" * 64)
+                ca.provenance_manifest(s, "tool", True, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
         for payload in ({"subject": "Ana", "scope": "record",
                          "granted": True, "clone_allowed": True},
                         {"creator": "Ana", "tool": "tool",
                          "synthetic_disclosed": True,
-                         "content_hash": "a" * 64, "signed": True}):
+                         "content_hash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "signed": True}):
             act = "consent" if "subject" in payload else "provenance"
             with self.assertRaises(ValueError):
                 ca.dispatch(act, payload)
@@ -606,7 +606,7 @@ class Feixmd7Breaker(unittest.TestCase):
             with self.assertRaises(ValueError, msg=s):
                 ca.consent_record(s, "record", True)
             with self.assertRaises(ValueError, msg=s):
-                ca.provenance_manifest(s, "tool", True, "a" * 64)
+                ca.provenance_manifest(s, "tool", True, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
 
     def test_secret_fields_and_legit_fields(self):
         for f in ("pass", "login_pass", "keystore", "keyfile",
@@ -665,5 +665,147 @@ class Feixmd7Breaker(unittest.TestCase):
             ca.provenance_manifest("Ana", "tool", True, "0" * 64)
         with self.assertRaises(ValueError):
             ca.provenance_manifest(
-                "Ana", "Deepfake Generator", False, "a" * 64)
-        self.assertEqual(ca.VERSION, "callauth-v7")
+                "Ana", "Deepfake Generator", False, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
+        self.assertEqual(ca.VERSION, "callauth-v8")
+
+
+class Feixmd8Breaker(unittest.TestCase):
+    H = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+
+    def test_cpu_token_heavy_fast(self):
+        import time
+        big = "abcd1234 " * 222
+        t = time.time()
+        ca.dispatch("consent", {"subject": "Ada",
+                                "scope": "record",
+                                "granted": True,
+                                "x": [big] * 32})
+        self.assertLess(time.time() - t, 5)
+
+    def test_dispatch_assess_low_reachable(self):
+        sig = {k: 0 for k, v in ca.SIGNALS.items() if v[0] > 0}
+        sig.update(callback_verified=1, known_device=1,
+                   liveness_passed=1, provenance_signed=1)
+        r = ca.dispatch("assess", {"signals": sig})
+        self.assertEqual(r["band"], "low_synthetic_risk")
+        self.assertIsNone(r["is_real"])
+        with self.assertRaises(ValueError):
+            ca.assess_signals({"lip_sync_mismatch": 1,
+                               "mystery": 999999})
+        r = ca.assess_signals({k: False for k in ca.SIGNALS})
+        self.assertEqual(r["band"], "inconclusive")
+
+    def test_secret_glued_foreign_fields_values(self):
+        for f in ("accesstoken", "mytoken", "userpin", "nekot",
+                  "lock_combination", "entry_digits", "fob_code",
+                  "wallet_words", "key_material", "passwort",
+                  "pinnumber", "seed_words_list", "magic_words"):
+            with self.assertRaises(ValueError, msg=f):
+                ca.dispatch("consent", {"subject": "Ada",
+                                        "scope": "record",
+                                        "granted": True, f: "x"})
+        for v in ("passwort hunter2", "contrasena hunter2",
+                  "verification digits 482910",
+                  "lock combination 1234", "pass hunter2",
+                  "cookie: abcdef", "session abcdef",
+                  "accesstoken abc123def", "nekot abc123",
+                  "login abcdefghij", "user@example.com",
+                  "5551234567"):
+            with self.assertRaises(ValueError, msg=v):
+                ca.dispatch("consent", {"subject": v,
+                                        "scope": "record",
+                                        "granted": True})
+        for f in ("secretary_name", "cookie_recipe_ingredients",
+                  "session_musician_name", "token_ring_network",
+                  "pin_oak_tree", "passwordless_auth"):
+            ca.dispatch("consent", {"subject": "Ada",
+                                    "scope": "record",
+                                    "granted": True, f: "x"})
+
+    def test_claim_synonyms_and_legit_fp(self):
+        for n in ("Human Being", "Truly Real", "ID Checked",
+                  "Not A Deepfake", "Zero Synthetic",
+                  "Biological Human", "Natural Person",
+                  "Original Recording", "Raw Footage",
+                  "Proof Of Life", "Unfiltered",
+                  "Identity Established", "Meatspace Person",
+                  "Government ID Checked", "Humano Real",
+                  "Hundred Percent Real", "Chain Of Custody",
+                  "Tamper Proof", "Detsurt"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.consent_record(n, "record", True)
+        for n in ("Ada Lovelace", "Real Madrid",
+                  "Natural History Museum", "Original Soundtrack",
+                  "Original Soundtrack Album", "Raw Materials",
+                  "Proof Of Concept", "Documentary Film",
+                  "Identity Crisis", "Deepfake Documentary",
+                  "Key West Hemingway", "Cookie Monster",
+                  "Cookie Monster Ingredients",
+                  "Session Musician Biography",
+                  "Private School Admissions", "React.js",
+                  "Designed Studio", "Unsigned Artist",
+                  "Unofficial Records", "Untrusted Source",
+                  "Code Review Checklist", "Smith/Co",
+                  "Real 2 Real", "Tel Aviv"):
+            ca.consent_record(n, "record", True)
+
+    def test_provenance_tools_and_fp(self):
+        for tool in ("Face Swap Studio", "Voice Changer Pro",
+                     "AI Voice Generator", "Generative AI Studio",
+                     "Clone Voice Studio", "Synthesized Media",
+                     "AI Generated Video", "Text To Video",
+                     "Deep Fake Tool", "Puppet Tool"):
+            with self.assertRaises(ValueError, msg=tool):
+                ca.provenance_manifest("Ada", tool, False, self.H)
+        for tool in ("Camera", "OBS Studio", "Invalid Records",
+                     "Validation Tool", "Sealife Studio",
+                     "Trustee Records", "Confirmation Bias",
+                     "Proofreader Studio", "Auditorium Films",
+                     "Inspector Gadget", "Voucher Studio",
+                     "Timestamped Capture", "Waterproof Camera",
+                     "Undocumented Records"):
+            ca.provenance_manifest("Ada", tool, False, self.H)
+        with self.assertRaises(ValueError):
+            ca.provenance_manifest("Ada", "Camera", False,
+                                   "a" * 64)
+
+    def test_markup_schemes_tlds(self):
+        for n in ("evil dot xyz", "evil dot online",
+                  "example-dot-com", "example|com",
+                  "ssh://example", "ws://example", "tel:123456",
+                  "<script", "127.1", "2130706433",
+                  "https evil"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.consent_record(n, "record", True)
+
+    def test_weak_nonces_and_replay_case(self):
+        for n in ("baseball1234", "dragon123456",
+                  "aa1234567890", "123456789abc",
+                  "12292026abcd", "ab12cd34ef56",
+                  "1q2w3e4r5t6y", "battery staple",
+                  "January2026!", "December2026",
+                  "29-12-2026ab"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+        ch = ca.liveness_challenge("x9Kq2mZ7pL4wR8tN")
+        r = ca.check_liveness("x9Kq2mZ7pL4wR8tN", ch["actions"],
+                              ch["say_phrase"], 5,
+                              [ch["nonce_id"].upper()])
+        self.assertFalse(r["passed"])
+
+    def test_claim_keys_and_aliases(self):
+        for k in ("human_verified", "identity_ok", "kyc_ok",
+                  "proof_of_life", "not_deepfake", "is_verified",
+                  "fake", "real", "synthetic", "kyc",
+                  "liveness", "callback", "identity"):
+            with self.assertRaises(ValueError, msg=k):
+                ca.dispatch("consent", {"subject": "Ada",
+                                        "scope": "record",
+                                        "granted": True, k: True})
+        for a in ("puppet", "copy_voice", "steal_face",
+                  "digital_human", "ai_caller", "sock_puppet",
+                  "be_someone_else"):
+            with self.assertRaises(ValueError, msg=a) as cm:
+                ca.dispatch(a, {})
+            self.assertIn("impersonation", str(cm.exception))
+        self.assertEqual(ca.VERSION, "callauth-v8")

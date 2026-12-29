@@ -32,7 +32,7 @@ import re
 import unicodedata
 import urllib.parse
 
-VERSION = "callauth-v7"
+VERSION = "callauth-v8"
 
 # signal -> (direction, weight, note). direction +1 synthetic-leaning,
 # -1 real-leaning. Weights are triage heuristics, not a trained model.
@@ -130,9 +130,31 @@ _STRONG = ("password", "passphrase", "passcode", "passwd", "secret",
            "verificationlink", "recoverylink", "resetlink",
            "signinlink", "loginlink2", "keyfile", "signingcert",
            "seedvalue", "recoverywords", "backupwords",
-           "mothermaidenname", "socialsecuritynumber")
+           "mothermaidenname", "socialsecuritynumber", "passwort",
+           "contrasena", "senha", "wachtwoord", "salasana",
+           "heslo", "jelszo", "parola", "lozinka", "geslo",
+           "adgangskode", "losenord", "lykilord", "cyfrinair",
+           "pasahitza", "fjalekalimi", "motdepasse",
+           "recoverykey", "backupkey", "seedwords", "walletwords",
+           "phrasewords", "magicwords", "privatewords",
+           "keymaterial", "signingmaterial", "entrydigits",
+           "verificationdigits", "securitydigits", "fobcode",
+           "lockcombination", "pinnumber", "accesstoken",
+           "refreshtoken", "sessiontoken", "authtoken",
+           "idtoken", "csrftoken", "authcookie", "logincookie",
+           "nekot", "eikooc", "noisses")
 _SUFFIX_OK = ("code", "id", "value", "key", "token", "word",
               "phrase", "s")
+_LEET_CHARS = {"a": "a4@8", "b": "b86", "c": "c6", "e": "e3",
+               "g": "g69", "i": "i1!|", "l": "l1|",
+               "o": "o09", "s": "s5$2", "t": "t7+", "z": "z2"}
+_LEET_PATTERNS = {m: re.compile("".join(
+    "[" + re.escape(_LEET_CHARS.get(ch, ch)) + "]"
+    for ch in m) + r"[0-9]*") for m in _STRONG}
+_LEET_SHORT = {m: re.compile("".join(
+    "[" + re.escape(_LEET_CHARS.get(ch, ch)) + "]"
+    for ch in m) + r"[0-9]*")
+    for m in ("pin", "otp", "pwd", "jwt")}
 
 
 def _secret_shaped(text):
@@ -159,7 +181,17 @@ def _secret_shaped(text):
         return False
     if tuple(tokens[:2]) in (("pin", "oak"), ("secret", "garden"),
                              ("secret", "santa"), ("token", "ring"),
-                             ("master", "key"), ("bearer", "smith")):
+                             ("master", "key"), ("bearer", "smith"),
+                             ("cookie", "monster"),
+                             ("session", "musician"),
+                             ("private", "school"), ("key", "west"),
+                             ("code", "review"),
+                             ("cookie", "recipe"),
+                             ("cookie", "recipes"),
+                             ("seed", "library"), ("seed", "bank"),
+                             ("private", "detective"),
+                             ("private", "eye"),
+                             ("session", "musician")):
         # Exemption covers the exact phrase only; scan remainder.
         rest = tokens[2:]
         if not rest:
@@ -187,10 +219,6 @@ def _secret_shaped(text):
                 start = joined.find(m, start + 1)
     if any(m[::-1] in joined for m in _STRONG if len(m) >= 6):
         return True
-    _leet_chars = {"a": "a4@8", "b": "b86", "c": "c6", "e": "e3",
-                   "g": "g69", "i": "i1!|", "l": "l1|",
-                   "o": "o09", "s": "s5$2", "t": "t7+",
-                   "z": "z2"}
     for idx, t in enumerate(tokens):
         raw_t = raw_tokens[idx] if idx < len(raw_tokens) else t
         for m in _STRONG:
@@ -202,9 +230,9 @@ def _secret_shaped(text):
                 if any(c.isdigit() for c in rest + raw_rest) or \
                         rest in _SUFFIX_OK:
                     return True
-            pat = "".join("[" + re.escape(_leet_chars.get(ch, ch)) + "]"
-                          for ch in m)
-            if re.fullmatch(pat + r"[0-9]*", raw_t) and raw_t != m:
+            if any(c.isdigit() for c in raw_t) and \
+                    _LEET_PATTERNS[m].fullmatch(raw_t) and \
+                    raw_t != m:
                 return True
         if t in ("otp", "pwd", "jwt", "psw", "pw"):
             return True
@@ -215,10 +243,10 @@ def _secret_shaped(text):
         if t in ("pin", "auth") and len(tokens) > 1:
             return True
     for sym_t in re.findall(r"[a-z0-9!|]+", raw):
+        if not any(c in sym_t for c in "0123456789!|"):
+            continue
         for m in ("pin", "otp", "pwd", "jwt"):
-            pat = "".join("[" + re.escape(_leet_chars.get(ch, ch))
-                          + "]" for ch in m)
-            if re.fullmatch(pat + r"[0-9]*", sym_t) and sym_t != m:
+            if _LEET_SHORT[m].fullmatch(sym_t) and sym_t != m:
                 return True
     has_digit = any(any(c.isdigit() for c in t)
                     for t in raw_tokens)
@@ -267,7 +295,14 @@ def _secret_shaped(text):
               ("verification", "link"), ("recovery", "link"),
               ("reset", "link"), ("signin", "link"),
               ("sign", "in"), ("key", "store"),
-              ("mother", "maiden"), ("maiden", "name"))
+              ("mother", "maiden"), ("maiden", "name"),
+              ("verification", "digits"), ("security", "digits"),
+              ("entry", "digits"), ("lock", "combination"),
+              ("alarm", "digits"), ("gate", "digits"),
+              ("fob", "code"), ("wallet", "words"),
+              ("phrase", "words"), ("key", "material"),
+              ("signing", "material"), ("private", "words"),
+              ("magic", "words"), ("mot", "passe"))
     if any(a in tokens and b in tokens for a, b in combos):
         return True
     if any(a in raw_tokens and b in raw_tokens for a, b in combos):
@@ -289,8 +324,19 @@ def _secret_shaped(text):
     # key abcdefghij); legit phrases carry short words (Cookie
     # Monster, Session Musician, Private School, Key West)
     if any(t in tokens for t in ("cookie", "session", "seed",
-                                 "private", "code", "key")) and \
+                                 "private", "code", "key",
+                                 "login", "vault", "wallet",
+                                 "recovery", "backup",
+                                 "verification")) and \
             any(len(t) >= 9 and t.isalpha() for t in tokens):
+        return True
+    if any(t in tokens for t in ("cookie", "session", "private",
+                                 "seed")) and len(tokens) > 1 and \
+            any(len(t) >= 6 and t.isalpha() for t in tokens[1:]):
+        return True
+    if "pass" in tokens and has_digit and len(tokens) > 1:
+        return True
+    if "verification" in tokens and has_digit:
         return True
     # provider token / bare credential shapes (unlabeled)
     raw_orig = text
@@ -321,6 +367,15 @@ def _secret_shaped(text):
         if any(c.isdigit() for c in tok) and \
                 any(c.isupper() for c in tok) and \
                 any(c.islower() for c in tok):
+            return True
+    if re.search(r"[\w.+-]+@[\w-]+\.[a-z]{2,}|\b\d{10,12}\b|"
+                 r"\b[a-z]+:[a-z]+\d+\b",
+                 raw_orig.lower()):
+        return True
+    for cand in re.findall(r"[A-Za-z0-9/+=]{40}", raw_orig):
+        if "/" in cand and any(c.isupper() for c in cand) and \
+                any(c.islower() for c in cand) and \
+                any(c.isdigit() for c in cand):
             return True
     if re.search(r"\b\d{3}[- .]\d{2}[- .]\d{4}\b", raw_orig):
         return True  # SSN shape
@@ -364,7 +419,12 @@ def _check_no_secrets(obj, depth=0, budget=None):
             raw_folded = re.sub(r"[^a-z0-9]", "",
                                 _fold(k).lower())
             parts = re.findall(r"[a-z0-9]+", _scan(k))
-            if folded in ("monkey", "turkey", "hockey", "donkey",
+            if folded.startswith(("secretary", "cookierecipe",
+                                  "sessionmusician", "tokenring",
+                                  "pinoak", "passwordless",
+                                  "secretgarden", "privateschool")):
+                pass
+            elif folded in ("monkey", "turkey", "hockey", "donkey",
                           "author", "authorname", "authority",
                           "authentic", "tokenizer", "secretary",
                           "passwordless", "cookierecipe",
@@ -378,7 +438,19 @@ def _check_no_secrets(obj, depth=0, budget=None):
                      for part in parts) or \
                     any(m in folded for m in _STRONG
                         if len(m) >= 6) or \
-                    folded.endswith(("key", "keys")) or \
+                    folded.endswith(("key", "keys", "token",
+                                     "cookie", "session", "auth",
+                                     "pin", "nekot", "eikooc",
+                                     "noisses")) or \
+                    folded in ("nekot", "eikooc", "noisses",
+                               "lockcombination", "entrydigits",
+                               "verificationdigits", "fobcode",
+                               "walletwords", "phrasewords",
+                               "keymaterial", "signingmaterial",
+                               "pinnumber", "seedwordslist",
+                               "recoverywordlist", "magicwords",
+                               "recoverykeyvalue",
+                               "backupkeyvalue") or \
                     folded in ("2fa", "mfa", "cvv", "cvc", "totp",
                                "hotp", "passkey", "recovery",
                                "backup", "csrf", "xsrf", "wallet",
@@ -425,6 +497,10 @@ def _check_no_secrets(obj, depth=0, budget=None):
                 raise ValueError("secret-shaped field refused")
             _check_no_secrets(v, depth + 1, budget)
     elif isinstance(obj, (list, tuple)):
+        if len(obj) in (12, 24) and all(
+                isinstance(x, str) and
+                re.fullmatch(r"[a-z]{3,8}", x) for x in obj):
+            raise ValueError("mnemonic-shaped list refused")
         if len(obj) > 128:
             raise ValueError("list too long")
         for v in obj:
@@ -462,7 +538,15 @@ def _name(value, field):
                        "signed language", "signature records",
                        "authentic records", "human resources",
                        "the originals", "pin oak", "secret garden",
-                       "token ring", "master key")
+                       "token ring", "master key", "react.js",
+                       "next.js", "main.py", "styles.css",
+                       "original soundtrack", "trust bank",
+                       "registered nurse", "signature hotel",
+                       "seal team", "real 2 real",
+                       "cookie monster", "session musician",
+                       "private school", "key west",
+                       "code review", "watermark hotel",
+                       "fingerprint records")
     _legit = value.lower().startswith(_legit_prefixes)
     _scan_value = value
     if _legit:
@@ -479,7 +563,7 @@ def _name(value, field):
                       r"\b(on\w+|href|src|action)\s*=|"
                       r"\b(img|svg)\s+\w+\s*=|https?\s*:\s*//|"
                       r"\b[a-z0-9-]+\s*[/,;]\s*"
-                      r"(com|net|org|io|co|dev|app)\b|"
+                      r"(com|net|org|io|dev|app)\b|"
                       r"\[\[|\[/?(url|link|img)\b|[\[\]{}]|"
                       r"\b\d+\s*\.\s*\d+\s*\.\s*\d+\s*\.\s*\d+\b|"
                       r"\b0x[0-9a-f]{8}\b|"
@@ -489,6 +573,30 @@ def _name(value, field):
                       r"\bdot\s+(com|net|org|io|co|dev|app)\b|"
                       r"\b[a-z0-9-]+\.[a-z]{2,}\b",
                       _scan(_scan_value))
+            or re.search(
+                r"\b[a-z][a-z0-9+.-]*://|"
+                r"\b(ssh|ws|wss|postgres|postgresql|mysql|redis|"
+                r"chrome|about|tel|sms|view-source|data|file|"
+                r"mailto|ftp|javascript|vbscript|blob|urn):|"
+                r"<\s*/?\s*(script|a|img|svg|iframe|link|meta|"
+                r"form|input|button)\b|"
+                r"\b[a-z0-9-]+\s*\.\s*"
+                r"(com|net|org|io|co|dev|app|xyz|online|site|"
+                r"tech|ai|gg|tv|me|info|biz|pro|club|live|"
+                r"stream|video|call|top|click)\b|"
+                r"\b[a-z0-9-]+-dot-"
+                r"(com|net|org|io|co|dev|app|xyz|online|site|"
+                r"tech|ai|gg|tv|me|info|biz|pro|club|live|"
+                r"stream|video|call|top|click)\b|"
+                r"\bdot\s+(xyz|online|site|tech|ai|gg|tv|me|"
+                r"info|biz|pro|club|live|stream|video|call|top|"
+                r"click)\b|"
+                r"\b[a-z0-9-]+\s*[|\u2215\u2571\uff0f]\s*"
+                r"(com|net|org|io|co|dev|app)\b|"
+                r"\b127\.\d+\b|"
+                r"^(https?|hxxps?|ftp|mailto|ssh|wss?)\s+\w",
+                _scan(_scan_value))
+            or re.search(r"\b127\.\d+\b", _scan_value) \
             or "${" in _scan_value or "{{" in _scan_value
             or re.search(r"\w+@\w+|"
                          r"\b\d+\s*\.\s*\d+\s*\.\s*\d+"
@@ -560,7 +668,49 @@ def _name(value, field):
                    ("isnt", "synthetic"), ("never", "synthetic"),
                    ("zero", "ai"), ("without", "artificial"),
                    ("only", "human"), ("all", "human"),
-                   ("entirely", "human"), ("identity", "checked"))
+                   ("entirely", "human"), ("identity", "checked"),
+                   ("human", "being"), ("truly", "real"),
+                   ("definitely", "real"), ("really", "human"),
+                   ("id", "checked"), ("liveness", "proven"),
+                   ("face", "match"), ("not", "deepfake"),
+                   ("deepfake", "free"), ("zero", "synthetic"),
+                   ("synthetic", "free"), ("organic", "person"),
+                   ("biological", "human"), ("carbon", "based"),
+                   ("warm", "blooded"), ("breathing", "human"),
+                   ("conscious", "human"), ("sentient", "human"),
+                   ("legal", "person"), ("natural", "person"),
+                   ("person", "record"), ("witnessed", "person"),
+                   ("unaltered", "video"), ("original", "recording"),
+                   ("raw", "footage"), ("direct", "capture"),
+                   ("presence", "confirmed"), ("alive", "check"),
+                   ("proof", "life"), ("humanity", "proven"),
+                   ("without", "filters"), ("no", "photoshop"),
+                   ("not", "photoshopped"), ("document", "checked"),
+                   ("background", "checked"),
+                   ("trustworthy", "person"), ("safe", "person"),
+                   ("known", "caller"), ("known", "identity"),
+                   ("confirmed", "caller"), ("caller", "confirmed"),
+                   ("identity", "established"),
+                   ("identity", "known"), ("in", "person"),
+                   ("meatspace", "person"), ("lifelike", "human"),
+                   ("humanlike", "person"), ("government", "id"),
+                   ("unmanipulated", "footage"),
+                   ("unprocessed", "footage"), ("direct", "sensor"),
+                   ("camera", "native"), ("native", "capture"),
+                   ("no", "processing"), ("handmade", "human"),
+                   ("person", "made"), ("credentialed", "expert"),
+                   ("state", "issued"), ("affidavit", "file"),
+                   ("persona", "real"), ("humano", "real"),
+                   ("echter", "mensch"), ("hundred", "percent"),
+                   ("fully", "real"), ("real", "deal"),
+                   ("identity", "validated"), ("face", "matched"),
+                   ("voice", "matched"), ("biometric", "matched"),
+                   ("liveness", "passed"), ("expert", "reviewed"),
+                   ("human", "reviewed"), ("chain", "custody"),
+                   ("hash", "checked"), ("accredited", "expert"),
+                   ("licensed", "professional"), ("tamper", "proof"),
+                   ("immutable", "record"), ("watermarked", "media"),
+                   ("no", "synthetic"), ("synthetic", "media"))
     _rev = [t[::-1] for t in tokens]
     _joined = "".join(tokens)
     if tokens and (
@@ -569,13 +719,28 @@ def _name(value, field):
             any(a in _rev and b in _rev
                 for a, b in claim_pairs) or
             any(w in _joined for w in
-                ("verified", "official", "authentic", "genuine",
-                 "trusted", "certified", "realperson",
-                 "realhuman", "notsynthetic", "identitychecked",
-                 "signed", "realidentity", "humanvoice",
-                 "firsthand", "biometricallymatched")) or
+                ("realperson", "realhuman", "notsynthetic",
+                 "identitychecked", "realidentity", "humanvoice",
+                 "firsthand", "biometricallymatched",
+                 "verifiedhuman", "humanverified",
+                 "identityverified", "nofilterused",
+                 "withoutfilters", "proofoflife",
+                 "notadeepfake", "deepfakefree",
+                 "zerosynthetic", "syntheticfree")) or
             any(w in _joined[::-1] for w in
-                ("signed", "verified")) or
+                ("signed", "verified", "trusted", "proven",
+                 "genuine")) or
+            (tokens and max(len(t) for t in tokens) <= 2 and
+             any(w in _joined for w in
+                 ("signed", "verified", "trusted", "genuine",
+                  "official", "authentic", "certified"))) or
+            any(t in tokens for t in
+                ("verified", "official", "authentic", "genuine",
+                 "trusted", "certified", "signed",
+                 "unmanipulated", "unprocessed", "unaltered",
+                 "unretouched", "filterless", "unfiltered",
+                 "credentialed", "accredited", "tamperproof",
+                 "watermarked", "detsurt", "nevorp", "eniuneg")) or
             (("human" in tokens or "real" in tokens) and
              any(c.isdigit() for c in value)) or \
             any(t in tokens for t in ("unedited", "unmodified",
@@ -617,6 +782,7 @@ def assess_signals(signals):
     _check_no_secrets(signals)
     total_w = sum(w for _, w, _ in SIGNALS.values())
     seen_w = 0.0
+    absent_w = 0.0
     synth_absent = 0
     score = 0.0
     contributions, ignored = [], 0
@@ -636,7 +802,10 @@ def assess_signals(signals):
                 name = _squash[_cand]
         if name not in SIGNALS:
             if raw_value is not True and raw_value is not False:
-                _num(raw_value, "signal value")
+                _v = _num(raw_value, "signal value")
+                if not 0.0 <= _v <= 1.0:
+                    raise ValueError(
+                        "signal value strength must be 0..1")
             ignored += 1
             continue
         if name in seen_names:
@@ -653,6 +822,8 @@ def assess_signals(signals):
         direction, weight, note = SIGNALS[name]
         if direction > 0 and strength == 0:
             synth_absent += 1
+        if strength == 0:
+            absent_w += weight
         seen_w += weight * strength
         delta = direction * weight * strength
         score += delta
@@ -661,7 +832,7 @@ def assess_signals(signals):
                               "note": note})
     if not contributions:
         raise ValueError("no known signals supplied")
-    coverage_raw = seen_w / total_w
+    coverage_raw = (seen_w + absent_w) / total_w
     coverage = round(coverage_raw, 3)
     # Normalize: all-synthetic-observed -> 1, all-real-observed -> 0.
     # Band on unrounded values: rounding must not cross a threshold.
@@ -677,7 +848,7 @@ def assess_signals(signals):
     elif synth_delta > 0:
         risk_raw = max(risk_raw, 0.31)
     risk = round(risk_raw, 3)
-    if coverage_raw < 0.2:
+    if coverage_raw < 0.2 or seen_w == 0:
         band = "inconclusive"
     elif risk_raw >= 0.7:
         band = "high_synthetic_risk"
@@ -747,28 +918,49 @@ def provenance_manifest(creator, tool, synthetic_disclosed,
     if type(chain) is not list or len(chain) > 32:
         raise ValueError("chain must be a list of at most 32 steps")
     steps = [_name(s, "chain step") for s in chain]
-    if set(content_hash) == {"0"}:
-        raise ValueError("content_hash must not be the zero hash")
+    if len(set(content_hash.lower())) == 1 or \
+            content_hash.lower() in (
+                "0123456789abcdef" * 4,
+                "fedcba9876543210" * 4):
+        raise ValueError("content_hash must not be a dummy hash")
     if not synthetic_disclosed and any(
             w in _scan(tool) for w in
-            ("deepfake", "synthetic", "ai generator",
-             "fake generator", "voice clone", "face clone")):
+            ("deepfake", "deep fake", "synthetic", "ai generator",
+             "fake generator", "voice clone", "face clone",
+             "clone voice", "clone face", "face swap",
+             "voice changer", "ai voice", "generative",
+             "neural voice", "synthesized", "synthesised",
+             "ai generated", "ai video", "text to video",
+             "voice generator", "face generator",
+             "avatar generator", "fake video", "clone tool",
+             "voice cloning", "face cloning", "reenactment",
+             "puppet", "dubbing ai", "lip sync ai",
+             "talking head", "virtual human", "digital human",
+             "ai caller", "synthetic caller", "synthetic media",
+             "voice synthesis", "face synthesis",
+             "ai avatar", "generated video", "generated voice",
+             "generated face")):
         raise ValueError("synthetic tool must be disclosed as synthetic")
-    claim_stems = ("signed", "signer", "signature", "signing",
-                   "verif", "official", "authentic",
+    claim_stems = ("verif", "official", "authentic",
                    "certif", "guarante", "attest", "notar",
-                   "vouch", "endors", "confirm", "trust",
-                   "proven", "proof", "prove", "provable", "kyc",
+                   "endors", "proven", "provable", "kyc",
                    "legit", "genuine", "bonafide", "approv",
-                   "authori", "accredit", "licen", "valid",
-                   "vett", "seal", "tamper", "immutab", "assur",
+                   "authori", "accredit", "licen",
+                   "vett", "tamper", "immutab", "assur",
                    "unedited", "unmodified", "unretouched",
-                   "unaltered", "original", "nonsynthetic",
+                   "unaltered", "unmanipulated", "unprocessed",
+                   "original", "nonsynthetic",
                    "unsynthetic", "watermark", "fingerprint",
-                   "sanctioned", "stamped", "forensic",
-                   "documented", "registered", "personhood",
-                   "c2pa", "eyewitness", "sworn", "audit",
-                   "inspect", "witness")
+                   "sanctioned", "forensic",
+                   "registered", "personhood",
+                   "c2pa", "eyewitness", "sworn", "witness",
+                   "credentialed")
+    claim_tokens = {"signed", "signer", "signature", "signing",
+                    "trusted", "trustworthy", "sealed",
+                    "confirmed", "proof", "audited", "audit",
+                    "inspected", "vouched", "validated", "valid",
+                    "documented", "stamped", "tamperproof",
+                    "watermarked", "filterless", "unfiltered"}
     for text in [creator, tool] + steps:
         if text.lower() in ("seal", "trust bank",
                             "original soundtrack", "signature hotel",
@@ -781,7 +973,13 @@ def provenance_manifest(creator, tool, synthetic_disclosed,
                  "callauth.py", "app.py", "index.html",
                  "human resources", "the originals",
                  "pin oak", "secret garden", "token ring",
-                 "master key")
+                 "master key", "original soundtrack",
+                 "trust bank", "registered nurse",
+                 "signature hotel", "seal team", "react.js",
+                 "next.js", "main.py", "styles.css",
+                 "cookie monster", "session musician",
+                 "private school", "key west", "code review",
+                 "watermark hotel", "fingerprint records")
         if text.lower().startswith(_pfxs):
             _pfx = max((x for x in _pfxs
                         if text.lower().startswith(x)), key=len)
@@ -791,7 +989,12 @@ def provenance_manifest(creator, tool, synthetic_disclosed,
         toks = re.findall(r"[a-z0-9]+", _scan(text))
         if any(t.startswith(stem) for t in toks
                for stem in claim_stems) or \
-                any(stem in "".join(toks) for stem in claim_stems) or \
+                any(t in claim_tokens for t in toks) or \
+                (toks and max(len(t) for t in toks) <= 2 and
+                 any(w in "".join(toks) for w in
+                     ("signed", "verified", "trusted",
+                      "genuine", "official", "authentic",
+                      "certified"))) or \
                 ("not" in toks and "synthetic" in toks) or \
                 ("non" in toks and "synthetic" in toks) or \
                 any(a in toks and b in toks for a, b in
@@ -856,7 +1059,49 @@ def provenance_manifest(creator, tool, synthetic_disclosed,
                      ("voice", "match"), ("alive", "present"),
                      ("isnt", "synthetic"), ("never", "synthetic"),
                      ("zero", "ai"), ("only", "human"),
-                     ("all", "human"), ("entirely", "human"))) or \
+                     ("all", "human"), ("entirely", "human"),
+                     ("human", "being"), ("truly", "real"),
+                     ("definitely", "real"), ("really", "human"),
+                     ("id", "checked"), ("liveness", "proven"),
+                     ("face", "match"), ("not", "deepfake"),
+                     ("deepfake", "free"), ("zero", "synthetic"),
+                     ("synthetic", "free"), ("organic", "person"),
+                     ("biological", "human"), ("carbon", "based"),
+                     ("warm", "blooded"), ("breathing", "human"),
+                     ("conscious", "human"), ("sentient", "human"),
+                     ("legal", "person"), ("natural", "person"),
+                     ("person", "record"), ("witnessed", "person"),
+                     ("unaltered", "video"), ("original", "recording"),
+                     ("raw", "footage"), ("direct", "capture"),
+                     ("presence", "confirmed"), ("alive", "check"),
+                     ("proof", "life"), ("humanity", "proven"),
+                     ("without", "filters"), ("no", "photoshop"),
+                     ("not", "photoshopped"), ("document", "checked"),
+                     ("background", "checked"),
+                     ("trustworthy", "person"), ("safe", "person"),
+                     ("known", "caller"), ("known", "identity"),
+                     ("confirmed", "caller"), ("caller", "confirmed"),
+                     ("identity", "established"),
+                     ("identity", "known"), ("in", "person"),
+                     ("meatspace", "person"), ("lifelike", "human"),
+                     ("humanlike", "person"), ("government", "id"),
+                     ("unmanipulated", "footage"),
+                     ("unprocessed", "footage"), ("direct", "sensor"),
+                     ("camera", "native"), ("native", "capture"),
+                     ("no", "processing"), ("handmade", "human"),
+                     ("person", "made"), ("credentialed", "expert"),
+                     ("state", "issued"), ("affidavit", "file"),
+                     ("persona", "real"), ("humano", "real"),
+                     ("echter", "mensch"), ("hundred", "percent"),
+                     ("fully", "real"), ("real", "deal"),
+                     ("identity", "validated"), ("face", "matched"),
+                     ("voice", "matched"), ("biometric", "matched"),
+                     ("liveness", "passed"), ("expert", "reviewed"),
+                     ("human", "reviewed"), ("chain", "custody"),
+                     ("hash", "checked"), ("accredited", "expert"),
+                     ("licensed", "professional"), ("tamper", "proof"),
+                     ("immutable", "record"), ("watermarked", "media"),
+                     ("no", "synthetic"), ("synthetic", "media"))) or \
                 any(t[::-1] in ("verified", "signed", "trusted",
                                 "proven", "genuine")
                     for t in toks) or \
@@ -948,7 +1193,27 @@ def liveness_challenge(nonce):
         (len(_digits) >= 8 and _digits in
          ("123456789012", "112233445566", "2468acegikmo")) or
         re.fullmatch(r"(\d\d)+", nonce) and
-        len(set(re.findall(r"\d\d", nonce))) <= 3)
+        len(set(re.findall(r"\d\d", nonce))) <= 3 or
+        re.fullmatch(r"[a-z]{4,}\d{4,}", _low) or
+        re.fullmatch(r"\d{4,}[a-z]{3,}", _low) or
+        re.fullmatch(r"[a-z]{3,}\d{4,}[a-z]{2,}\d*", _low) or
+        re.fullmatch(r"([a-z]{2}\d{2})+", _low) or
+        re.fullmatch(r"[a-z]+ [a-z]+", _low) or
+        re.fullmatch(r"(.)\1\d{6,}", _low) or
+        any(w in _low for w in
+            ("january", "february", "march", "april", "may20",
+             "june20", "july20", "august", "september",
+             "october", "november", "december", "baseball",
+             "dragon", "monkey", "shadow", "killer",
+             "charlie", "battery staple", "1q2w", "2w3e",
+             "3e4r", "4r5t")) and
+        any(c.isdigit() for c in nonce) or
+        bool(re.match(r"(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])"
+                      r"(19|20)\d{2}", nonce)) or
+        bool(re.match(r"(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])"
+                      r"(19|20)\d{2}", nonce)) or
+        bool(re.search(r"\d{2}[-/]\d{2}[-/](19|20)\d{2}",
+                       nonce)))
     if distinct < 6 or repeated or seq or weak or _weak2:
         raise ValueError("nonce entropy too low; use a random "
                          "nonce of at least 16 chars")
@@ -977,11 +1242,14 @@ def check_liveness(nonce, performed_actions, spoken_phrase,
             isinstance(x, str) and len(x) <= 128
             for x in consumed_nonces):
         raise ValueError("consumed_nonces malformed")
-    for entry in consumed_nonces:
+    for entry in set(consumed_nonces):
         if _secret_shaped(entry):
             raise ValueError("secret-shaped value refused")
     if nonce in consumed_nonces or \
-            challenge["nonce_id"] in consumed_nonces:
+            challenge["nonce_id"] in consumed_nonces or \
+            any(isinstance(x, str) and
+                x.lower() == challenge["nonce_id"]
+                for x in consumed_nonces):
         return {"version": VERSION, "passed": False,
                 "nonce_id": challenge["nonce_id"],
                 "reason": "nonce already consumed (replay)",
@@ -1095,7 +1363,27 @@ def dispatch(action, payload=None):
                    "personhood", "notfake", "notsynthetic",
                    "allowclone", "verifiedidentity", "issynthetic",
                    "signaturevalid", "kycpassed", "cantransfer",
-                   "clonepermitted", "identityconfirmed"}
+                   "clonepermitted", "identityconfirmed",
+                   "humanverified", "personverified", "identityok",
+                   "idverified", "idchecked", "kycok",
+                   "livenessok", "livenessproven", "facematched",
+                   "voicematched", "biometricok", "proofoflife",
+                   "proofofpersonhood", "humanityproven",
+                   "notdeepfake", "deepfakefree", "syntheticfree",
+                   "zerosynthetic", "actualhuman", "genuinehuman",
+                   "authentichuman", "verifiedhuman",
+                   "confirmedidentity", "knownidentity",
+                   "callerconfirmed", "presenceconfirmed",
+                   "alivecheck", "documentchecked",
+                   "backgroundchecked", "governmentverified",
+                   "passportverified", "isverified",
+                   "identityisverified", "identityverifiedstatus",
+                   "cloneallowednow", "signedbycreator",
+                   "isfakeprobability", "fake", "real",
+                   "synthetic", "authenticity", "kyc", "kycstatus",
+                   "biometricmatch", "facematch", "voicematch",
+                   "liveness", "callback", "identity",
+                   "personhoodverified", "trustlevel"}
     def _all_keys(obj, depth=0):
         if depth > 8:
             return set()
@@ -1108,7 +1396,26 @@ def dispatch(action, payload=None):
             for v in obj:
                 out |= _all_keys(v, depth + 1)
         return out
-    if _claim_keys & _all_keys(payload):
+    _scan_payload = payload
+    if action == "assess" and isinstance(
+            payload.get("signals"), dict):
+        # Signal names are the organ's own vocabulary
+        # (callback_verified/liveness_passed are legitimate
+        # caller-observed signals, not status assertions);
+        # scan signal values and every other key as usual.
+        _scan_payload = dict(payload)
+        _scan_payload["signals"] = list(
+            payload["signals"].values())
+    _keys = _all_keys(_scan_payload)
+    if _claim_keys & _keys or any(
+            re.fullmatch(
+                r"(identity|id|kyc|liveness|face|voice|"
+                r"biometric|human|person|caller|presence|"
+                r"document|background|government|passport)"
+                r"(verified|matched|checked|passed|proven|"
+                r"confirmed|established|known|ok|valid|"
+                r"validated|assured|trusted)",
+                k) for k in _keys):
         raise ValueError("caller may not assert verdict/identity/"
                          "clone/signed status; organ decides")
     leet_a = action.translate(str.maketrans(
@@ -1146,7 +1453,30 @@ def dispatch(action, payload=None):
                                   "swap_voice", "head_swap", "mask_as",
                                   "lookalike", "pass_as", "hoax",
                                   "synthetic_human", "imperson",
-                                  "clone_voice", "clone_face"))
+                                  "clone_voice", "clone_face",
+                                  "be_someone_else", "act_like",
+                                  "talk_like", "sound_as",
+                                  "voice_over_as", "dub_as",
+                                  "lip_sync_as", "puppet",
+                                  "marionette", "ventriloquist",
+                                  "body_double", "stunt_double",
+                                  "stand_in", "twin_call",
+                                  "mirror_person", "copy_voice",
+                                  "copy_face", "steal_voice",
+                                  "steal_face", "borrow_voice",
+                                  "borrow_face", "wear_face",
+                                  "wear_voice", "skin_as",
+                                  "mask_person", "hide_identity",
+                                  "false_identity",
+                                  "synthetic_identity",
+                                  "ai_identity", "virtual_person",
+                                  "virtual_human", "digital_person",
+                                  "digital_human", "ai_human",
+                                  "ai_person", "ai_caller",
+                                  "generated_person",
+                                  "generated_human",
+                                  "synthetic_caller",
+                                  "tts_as_person", "sock_puppet"))
     if action in _REFUSED or _refused_hit or \
             "clone" in action.replace("1", "l"):
         raise ValueError("impersonation/fake-call creation refused: "
