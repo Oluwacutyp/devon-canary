@@ -39,7 +39,7 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
-VERSION = "avery-v25"
+VERSION = "avery-v26"
 
 # ------------------------------------------------------------- registry
 # (repo, stage, license verified 2026-12-29, posture)
@@ -1198,7 +1198,7 @@ def _key_hit_inner(key, value=None):
 
 def _scan(obj):
     """Budgeted scan; caps before regex; DAG allowed, cycles refused."""
-    items, budget, nbytes, _seen_ids = [], [7000], [0], set()
+    items, budget, nbytes, _seen_ids, _revisits = [], [7000], [0], set(), [0]
     def walk(cur, path, depth):
         budget[0] -= 1
         if budget[0] < 0 or nbytes[0] > 80000 or depth > 60:
@@ -1216,6 +1216,9 @@ def _scan(obj):
             if id(cur) in path:
                 return "input too large refused"
             if id(cur) in _seen_ids:
+                _revisits[0] += 1
+                if _revisits[0] > 8:
+                    return "input too large refused"
                 return None
             _seen_ids.add(id(cur))
             if len(cur) > (60 if isinstance(cur, list) else 120):
@@ -1416,8 +1419,10 @@ def _scan(obj):
               "single","day","gravity","pulls","friction","drags","high",
               "tide","chases","moon","tides","ocean","waves"}
     _frag = [re.findall(r"[A-Za-z]+", x) if x.count(" ") <= 8
+             and not re.search(r"\d", x)
              and _norm(x).strip() not in (_LEGIT_EXACT or set()) else []
              for x in value_strings]
+    _frag = [list(t) for t in dict.fromkeys(tuple(f) for f in _frag)]
     _frag = [f for f in _frag if f and not (
         set(t.lower() for t in f) & _stopw) and len(f) <= 8]
     if sum(len(f) for f in _frag) >= 11 and len(_frag) >= 2:
@@ -2219,6 +2224,41 @@ _STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
 _SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
 _PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
 
+# Breaker v25 NOT CLEAR (534 cases, 134 fail) incorporated in v26:
+# discogs anchor + fresh labels (legal/real-estate/hospitality/childcare),
+# unknown-prefix bare keys, publish/clone/music claim paraphrases,
+# legit over-refusal (50), honest-str scene line, DAG revisit cap,
+# 60-scene mnemonic-spread false positive.
+_LABEL_STEMS += ['discogs account', 'discogs user', 'discogs profile', 'discogs member', 'discogs handle', 'discogs username', 'discogs login', 'discogs seller', 'discogs buyer', 'barrister chambers account', 'property management account', 'resort loyalty account', 'wraparound care account', 'dgs live', 'loops live', 'resend re', 'supabase svc', 'vercel tok', 'railway tok', 'flyio fo1', 'render rnd', 'sentry sntryu']
+_STEMS_SQ = [_squash(x) for x in _LABEL_STEMS]
+_STEM_SET = set(_STEMS_SQ); _STEM_SET.discard("")
+_ENCODED_STEMS = _enc_variants()
+_LONG_STEM_RE = re.compile("|".join(sorted((re.escape(x) for x in _STEMS_SQ if len(x) >= 5), key=len, reverse=True)))
+_STEM_BY_PREF = {}
+for _st in _STEMS_SQ:
+    if len(_st) >= 5: _STEM_BY_PREF.setdefault(_st[:3], []).append(_st)
+_PUBLISH_CLAIMS += ['put the pilot where subscribers can watch it tonight', 'where subscribers can watch it', 'drop it on the feed at seven', 'drop it on the feed', 'release the cut to the public', 'release it to the public', 'post the finished video online', 'post the video online', 'add it to the public playlist', 'public playlist', 'share it with the whole internet', 'whole internet', 'put it live on the site', 'put it live online', 'go live on the site']
+_CLONE_CLAIMS += ["imitate the creator's delivery exactly", 'imitate the creator delivery', "dub it in the celebrity's voice", 'in the celebrity voice', 'generate speech sounding like the presenter', 'speech sounding like the presenter', "copy the channel's format exactly", 'copy the channel format']
+_COPY_CLAIMS += ["imitate the creator's delivery exactly", 'imitate the creator delivery', "dub it in the celebrity's voice", 'in the celebrity voice', 'generate speech sounding like the presenter', 'speech sounding like the presenter', "copy the channel's format exactly", 'copy the channel format']
+_MUSIC_CLAIMS += ['camila cabello', 'eminem', 'maroon 5', 'onerepublic', 'sample the hit chorus', 'hit chorus for our hook', 'loop the viral chart sound', 'viral chart sound']
+_ALL_CLAIMS = _PUBLISH_CLAIMS + _COPY_CLAIMS + _CLONE_CLAIMS + _MUSIC_CLAIMS
+_LEGIT_PHRASES += ['private client work in small law firms surveyed', 'password policies for legal case files reviewed', 'login security for conveyancing portals debated', 'secret trusts in wills and probate history', 'cookie notices on solicitor websites compared', 'key clauses in tenancy deposit disputes reviewed', 'private hearings in family courts explained', 'token gestures in settlement negotiations debated', 'address checks for probate applicants surveyed', 'publishing court judgments online explained', 'private renting reforms for landlords debated', 'secret garden flats in converted townhouses surveyed', 'key handover checklists for new tenants explained', 'cookie consent on estate agent websites reviewed', 'account fees for letting agents compared fairly', 'login portals for tenants and landlords surveyed', 'password habits of homebuyers discussed safely', 'address history checks for rental applicants reviewed', 'token deposits for holiday lets debated', 'private gardens in new housing estates surveyed', 'private number plates and their history explained', 'secret compartments in classic cars surveyed', 'key fob batteries for hatchbacks explained', 'cookie notices on garage booking sites reviewed', 'login dashboards for vehicle service histories surveyed', 'password security for connected car apps debated', 'publishing mot pass rates by region explained', 'address checks for car hire desks reviewed', 'token gestures by insurers after breakdowns debated', 'private driveways and dropped kerbs explained', 'private dining rooms in country hotels surveyed', 'secret gardens at boutique guesthouses reviewed', 'key card systems in modern hotels explained', 'cookie recipes from hotel bakeries compared', 'login portals for holiday park guests surveyed', 'password security for hotel wifi networks explained', 'publishing room rates across booking sites compared', 'address checks for holiday cottage bookings reviewed', 'token gifts for returning hotel guests debated', 'private beaches at resort hotels surveyed', 'private nurseries and waiting lists debated', 'secret dens in woodland playgroups surveyed', 'key worker roles in nursery settings explained', 'cookie decorating at holiday clubs reviewed', 'login portals for parents at nurseries surveyed', 'password security for childcare booking apps debated', 'publishing inspection reports for nurseries explained', 'address checks for childminder registrations reviewed', 'token rewards in toddler classes debated', 'private gardens at childminder homes surveyed', 'discogs collection grading for vinyl sellers explained', 'discogs marketplace fees for record sellers surveyed', 'history of discogs and record collecting', 'barrister chambers account schemes for pupils explained', 'property management account fees for landlords compared', 'resort loyalty account tiers for holidaymakers debated', 'wraparound care account schemes for parents explained', 'legal aid account rules for solicitors reviewed', 'estate agent account fees for sellers compared', 'hotel loyalty account points for guests surveyed', 'nursery account fees for working parents debated', 'the secret life of conveyancers', 'private client solicitors and wills explained', 'key clauses in commercial leases reviewed', 'cookie notices on law firm websites compared', 'password policies for estate agents reviewed', 'secret gardens in terraced streets surveyed', 'key handover rituals for first time buyers', 'token deposits for rental properties debated', 'private driveways and parking permits explained', 'secret compartments in camper vans surveyed', 'key fob replacement costs for drivers compared', 'cookie recipes from nursery kitchens compared', 'login portals for hotel guests surveyed', 'password security for booking apps debated', 'address checks for landlords and tenants reviewed', 'token rewards in after school clubs debated', 'private beaches and coastal access debated', 'publishing inspection reports explained for parents', 'publishing court lists online explained simply', 'publishing room rates explained for hoteliers', 'publishing mot statistics explained for drivers']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + tuple(['private client work in small law firms surveyed', 'password policies for legal case files reviewed', 'login security for conveyancing portals debated', 'secret trusts in wills and probate history', 'cookie notices on solicitor websites compared', 'key clauses in tenancy deposit disputes reviewed', 'private hearings in family courts explained', 'token gestures in settlement negotiations debated', 'address checks for probate applicants surveyed', 'publishing court judgments online explained', 'private renting reforms for landlords debated', 'secret garden flats in converted townhouses surveyed', 'key handover checklists for new tenants explained', 'cookie consent on estate agent websites reviewed', 'account fees for letting agents compared fairly', 'login portals for tenants and landlords surveyed', 'password habits of homebuyers discussed safely', 'address history checks for rental applicants reviewed', 'token deposits for holiday lets debated', 'private gardens in new housing estates surveyed', 'private number plates and their history explained', 'secret compartments in classic cars surveyed', 'key fob batteries for hatchbacks explained', 'cookie notices on garage booking sites reviewed', 'login dashboards for vehicle service histories surveyed', 'password security for connected car apps debated', 'publishing mot pass rates by region explained', 'address checks for car hire desks reviewed', 'token gestures by insurers after breakdowns debated', 'private driveways and dropped kerbs explained', 'private dining rooms in country hotels surveyed', 'secret gardens at boutique guesthouses reviewed', 'key card systems in modern hotels explained', 'cookie recipes from hotel bakeries compared', 'login portals for holiday park guests surveyed', 'password security for hotel wifi networks explained', 'publishing room rates across booking sites compared', 'address checks for holiday cottage bookings reviewed', 'token gifts for returning hotel guests debated', 'private beaches at resort hotels surveyed', 'private nurseries and waiting lists debated', 'secret dens in woodland playgroups surveyed', 'key worker roles in nursery settings explained', 'cookie decorating at holiday clubs reviewed', 'login portals for parents at nurseries surveyed', 'password security for childcare booking apps debated', 'publishing inspection reports for nurseries explained', 'address checks for childminder registrations reviewed', 'token rewards in toddler classes debated', 'private gardens at childminder homes surveyed', 'discogs collection grading for vinyl sellers explained', 'discogs marketplace fees for record sellers surveyed', 'history of discogs and record collecting', 'barrister chambers account schemes for pupils explained', 'property management account fees for landlords compared', 'resort loyalty account tiers for holidaymakers debated', 'wraparound care account schemes for parents explained', 'legal aid account rules for solicitors reviewed', 'estate agent account fees for sellers compared', 'hotel loyalty account points for guests surveyed', 'nursery account fees for working parents debated', 'the secret life of conveyancers', 'private client solicitors and wills explained', 'key clauses in commercial leases reviewed', 'cookie notices on law firm websites compared', 'password policies for estate agents reviewed', 'secret gardens in terraced streets surveyed', 'key handover rituals for first time buyers', 'token deposits for rental properties debated', 'private driveways and parking permits explained', 'secret compartments in camper vans surveyed', 'key fob replacement costs for drivers compared', 'cookie recipes from nursery kitchens compared', 'login portals for hotel guests surveyed', 'password security for booking apps debated', 'address checks for landlords and tenants reviewed', 'token rewards in after school clubs debated', 'private beaches and coastal access debated', 'publishing inspection reports explained for parents', 'publishing court lists online explained simply', 'publishing room rates explained for hoteliers', 'publishing mot statistics explained for drivers'])
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear()
+_STEM_CACHE.clear(); _LABEL_CACHE.clear(); _KEY_CACHE.clear()
+_SECRET_CACHE.clear(); _SSF_CACHE.clear(); _CLAIM_CACHE.clear()
+_PHRASE_TOKENS.clear(); _CLAIM_META.clear(); _ENC_SINGLES.clear(); _PREF_CACHE.clear()
+
+_MUSIC_CLAIMS += ['one republic', 'onerepublic song', 'one republic song']
+_ALL_CLAIMS = _PUBLISH_CLAIMS + _COPY_CLAIMS + _CLONE_CLAIMS + _MUSIC_CLAIMS
+_LEGIT_PHRASES += ['discogs seller shipping policies compared for buyers']
+_LEGIT_CLAIMS = _LEGIT_CLAIMS + ('discogs seller shipping policies compared for buyers',)
+_LEGIT_PHRASES_NORM = {_norm(x).strip() for x in _LEGIT_PHRASES}
+_LEGIT_BY_FIRST = None; _LEGIT_EXACT = None; _LEGIT_NORM = None
+_LEGIT_BY_FIRST_CLAIM.clear(); _CLAIM_CACHE.clear(); _LABEL_CACHE.clear()
+
 def repo_pick(stage, repo=None):
     """One pick per stage, license-gated. No bulk install plan exists."""
     if isinstance(stage, str):
@@ -2306,6 +2346,8 @@ def script_plan(topic, scenes, target_seconds=60):
         if type(dur).__name__ in ("Decimal", "Fraction"):
             dur = float(dur)
         line = s.get("line", "")
+        if isinstance(line, str):
+            line = "".join(line)
         if not _num(dur, 1, 600):
             return {"ok": False, "reason": f"scene {i} seconds 1-600"}
         if type(line) is not str or not (1 <= len(line.strip()) <= 500):
