@@ -3191,11 +3191,13 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
     def _draft_signals(t):
         t = str(t or "")
         sig = 0
-        if re.search(r"(?im)^\s*(?:dear|hello|hi|hey|greetings)\b", t): sig += 1
-        if re.search(r"(?im)^\s*(?:subject|headline|title)\s*:", t): sig += 1
-        if re.search(r"(?i)\b(?:join us|book now|book early|sign up|buy now|visit us|reply|register|reserve|order now|get started|try it|come by)\b", t): sig += 1
+        if re.search(r"(?im)^\s*(?:dear|hello|hi|hey|greetings|team|all)\b", t): sig += 1
+        if re.search(r"(?im)^\s*(?:subject|headline|title|to|from|date|prepared for|prepared by|attention|cc)\s*:", t): sig += 1
+        if re.search(r"(?i)\b(?:join us|book now|book early|sign up|buy now|visit us|reply|register|reserve|order now|get started|try it|come by|please confirm|next steps|we propose|our proposal|recommendation)\b", t): sig += 1
         if re.search(r"(?im)^\s*(?:see you|best regards|kind regards|warm regards|thanks|thank you|sincerely|cheers|with love|yours)\b", t): sig += 1
         if re.search(r"(?m)^#{1,3} ", t) and re.search(r"(?i)\b(?:you|your|we|our)\b", t): sig += 1
+        if re.search(r"(?im)^#{1,3}\s*(?:executive summary|introduction|timeline|budget|scope|deliverables|next steps|recommendation|conclusion|background|objectives?)\b", t): sig += 1
+        if len(re.findall(r"(?m)^#{1,3} ", t)) >= 2: sig += 1
         return sig
     def _legit_draft(name, v):
         # A generated draft (newsletter/email/copy) is the deliverable,
@@ -3203,7 +3205,7 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
         # citation/source markers, not copied from other evidence.
         if door == "research":
             return False
-        if not re.search(r"(?i)\b(?:draft|copy|newsletter|email)\b", str(name)):
+        if not re.search(r"(?i)\b(?:draft|copy|newsletter|email|proposal|memo|memorandum|final version|final draft|cover letter|pitch)\b", str(name)):
             return False
         if re.search(r"(?i)\b(?:research|sources?|web|search|evidence|findings?|excerpt|article|wiki)\b", str(name)):
             return False
@@ -3212,8 +3214,41 @@ def _deliverable_from_evidence(door, msg, evidence, summary=""):
         if _draft_signals(v) < 3:
             return False
         # Raw reporting prose wrapped in greeting/CTA is still raw:
-        # third-person attribution/reporting density disqualifies.
+        # third-person attribution/reporting density disqualifies,
+        # with or without reporting verbs: impersonal past-tense
+        # factual sentences (no you/we voice) dominating the body
+        # are news prose in draft clothing, not a generated draft.
         if len(re.findall(r"(?i)\b(?:said|reported|announced|according to|promoters|analysts|officials) (?:that|demand|the|a|in|on)\b", v)) >= 2:
+            return False
+        _news = len(set(re.findall(
+            r"(?i)\b(?:presale|arena|support acts|promoters|analysts|"
+            r"officials|spokesperson|freight|insurance costs|tour dates|"
+            r"headline slots|sellouts?|box office|grosses|setlist)\b", v)))
+        if _news >= 3:
+            return False  # news-prose lexicon, any draft clothing
+        if len(re.findall(r"(?i)\b(?:said|reported|announced|confirmed|revealed|stated|warned|according to)\b", v)) >= 3 \
+                and len(re.findall(r"(?m)^#{1,3} ", v)) < 2:
+            return False
+        _doc_name = bool(re.search(
+            r"(?i)\b(?:proposal|memo|memorandum|final version|final draft)\b",
+            str(name)))
+        _sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", v)
+                  if len(re.findall(r"[a-z']+", x.lower())) >= 7
+                  and not x.strip().startswith("#")]
+        if len(_sents) >= 2:
+            _imp = 0
+            for _x in _sents:
+                _xl = _x.lower()
+                _ed = len(re.findall(r"\b[a-z]{3,}ed\b", _xl))
+                _nw = len(re.findall(r"[a-z']+", _xl))
+                if not re.search(r"\b(?:you|your|we|our|us|i|my)\b", _xl) \
+                        and _ed >= 1:
+                    _imp += 1
+                    if _nw >= 28 and _ed >= 2:
+                        return False  # one long impersonal news sentence
+            if _imp >= 3 and _imp / len(_sents) >= 0.65 and _news >= 1:
+                return False
+        if _doc_name and _draft_signals(v) < 3:
             return False
         if not re.search(r"(?i)\b(?:you|your|join|book|visit|reply|sign up|register|reserve|order|come)\b", v):
             return False
@@ -5352,12 +5387,14 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 if re.search(r"(?i)hundred|thousand|million|billion",
                              m.group(0))]
     def _pub_attr(unit):
-        # Cited publisher supports attribution only, single-cite unit:
+        # Cited publisher supports attribution only (multi-cite ok
+        # when the publisher's own source is among the cites; a
+        # fabricated co-attributed name stays unsupported):
         # according-to / via / reporting-by / subject-reporting-verb /
         # possessive-report at clause start. Object position and
         # multi-cite co-attribution stay unsupported.
         cites = set(re.findall(r"\[(S\d+)\]", unit))
-        if len(cites) != 1:
+        if not cites:
             return unit
         out = unit
         for src in sources or []:
@@ -5385,22 +5422,106 @@ def _research_quality(report, sources, intent="general", workflow=None):
             out = re.sub(r"(?i)(\b(?:according to|per|courtesy of|via)\s+(?:the\s+)?"
                          + pat + r")\s+([a-z][a-z']+)([,\s])",
                          _trail, out)
-            out = re.sub(r"(?i)\b(according to|per|courtesy of|via)\s+(?:the\s+)?"
+            _cited_pubs = [re.sub(r"\d+", " ",
+                            _fold(x.get("publisher", ""))).strip()
+                           for x in sources or []
+                           if x.get("id") in cites]
+            def _coattr(m):
+                w = m.group(2)
+                if w.lower() in ("the", "its", "their", "a", "an") or \
+                        any(cp.lower().startswith(w.lower())
+                            for cp in _cited_pubs):
+                    return m.group(0)
+                return m.group(1) + " " + w.capitalize() + m.group(3)
+            for _cp in _cited_pubs:
+                _cw = [w for w in re.findall(r"[A-Za-z][A-Za-z'&.-]*", _cp)]
+                if not _cw or _cp.lower() == pub.lower():
+                    continue
+                _opat = r"\s+".join(re.escape(w) for w in _cw)
+                out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
+                             r"(?:both\s+|the\s+)?" + pat + r"\s+and\s+(?:the\s+)?" + _opat +
+                             r"\s+(" + _verbs + r")\b",
+                             r"\1the source \2", out)
+                out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
+                             r"(?:both\s+|the\s+)?" + _opat + r"\s+and\s+(?:the\s+)?" + pat +
+                             r"\s+(" + _verbs + r")\b",
+                             r"\1the source \2", out)
+            out = re.sub(r"(?i)(" + pat + r"\s+and\s+)([a-z][a-z']+)"
+                         r"(\s+(?:" + _verbs + r")\b)", _coattr, out)
+            def _coattr2(m):
+                w = m.group(2)
+                if w.lower() in ("demand", "sales", "the", "a", "an",
+                                 "in", "on", "after", "before", "that",
+                                 "it", "this", "there", "fans",
+                                 "promoters", "analysts", "prices",
+                                 "costs", "growth", "extra", "early") or \
+                        any(cp.lower().startswith(w.lower())
+                            for cp in _cited_pubs):
+                    return m.group(0)
+                return m.group(1) + " " + w.capitalize() + m.group(3)
+            out = re.sub(r"(?i)(\b(?:according to|per|courtesy of|via)\s+"
+                         r"(?:both\s+)?(?:the\s+)?" + pat +
+                         r"\s*(?:and|,|&)\s+)([a-z][a-z']+)([,\s])",
+                         _coattr2, out)
+            out = re.sub(r"(?i)\b(according to|per|courtesy of|via)\s+(?:both\s+)?(?:the\s+)?"
                          + pat + r"\b", r"\1 the source", out)
+            out = re.sub(r"(?i)\b(?:as|in)\s+(?:the\s+)?" + pat +
+                         r"\s+(" + _verbs + r")\b", r"the source \1", out)
+            out = re.sub(r"(?i)(^[-*]\s*)in\s+(?:the\s+)?" + pat +
+                         r"\s*,", r"\1the source,", out)
+            out = re.sub(r"(?i)(^[-*]\s*)(?:the\s+|both\s+)?" + pat +
+                         r"\s*:", r"\1the source:", out)
+            out = re.sub(r"(?i)\breporting from\s+(?:the\s+)?" + pat +
+                         r"\b", "the source", out)
             out = re.sub(r"(?i)\breporting by\s+(?:the\s+)?" + pat +
                          r"\b", "the source", out)
             out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
-                         + pat + r"(?:'s|\u2019s)\s+(?:report|coverage|story|analysis|survey|poll|reporting)\b",
-                         r"\1the report", out)
+                         + pat + r"(?:'s|\u2019s)\s+(?:report|coverage|story|analysis|survey|poll|reporting)\s+("
+                         + _verbs + r")\b",
+                         r"\1the report \2", out)
             out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
-                         + pat + r"\s+(?:journalists|reporters|editors)\s+("
+                         r"(?:the\s+|both\s+)?" + pat +
+                         r"\s+(?:journalists|reporters|editors)\s+("
                          + _verbs + r")\b", r"\1the source \2", out)
             out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
                          + pat + r",\s+reporting\b[^,]*,\s+(" + _verbs + r")\b",
                          r"\1the source \2", out)
             out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
-                         + pat + r"\s+(" + _verbs + r")\b",
+                         r"(?:the\s+|both\s+)?" + pat +
+                         r"\s+(" + _verbs + r")\b",
                          r"\1the source \2", out)
+        if len(cites) > 1 and out != unit:
+            for src in sources or []:
+                if src.get("id") not in cites:
+                    continue
+                _pub = re.sub(r"\d+", " ",
+                              _fold(src.get("publisher", ""))).strip()
+                if not _pub or not re.search(
+                        r"(?i)\b" + r"\s+".join(
+                            re.escape(w) for w in
+                            re.findall(r"[A-Za-z][A-Za-z'&.-]*", _pub)) +
+                        r"\b", unit):
+                    continue
+                _own = (str(src.get("text", "")) + " " +
+                        str(src.get("title", ""))).lower()
+                _nums = re.findall(r"\d[\d,]*", re.sub(r"\[S\d+\]", " ", unit))
+                _caps = [w for w in re.findall(
+                    r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b", unit)
+                    if w.lower() not in _pub.lower()
+                    and not any(w.lower() in cp.lower() or
+                                cp.lower().startswith(w.lower())
+                                for cp in
+                                [re.sub(r"\d+", " ",
+                                 _fold(x.get("publisher", ""))).strip()
+                                 for x in sources or []
+                                 if x.get("id") in cites])
+                    and w.split()[0].lower() not in
+                    ("according", "both", "reporting", "the", "demand",
+                     "fans", "extra", "sales", "via", "per", "as", "in")]
+                if any(n.replace(",", "") not in
+                       _own.replace(",", "") for n in _nums) or \
+                        any(c.lower() not in _own for c in _caps):
+                    return unit  # cross-cite laundering: unsupported
         return out
     reasons = []
     low = text.lower()
@@ -6584,13 +6705,39 @@ def _research_quality(report, sources, intent="general", workflow=None):
                                text.split("##", 1)[0] if sec == "findings" else "",
                                " ".join(seen_secs.get("sources", []))
                                if sec == "findings" else ""]:
-            _uw = [w for w in re.findall(
+            _SYN = {"evenings": "nights", "evening": "nights",
+                    "shows": "nights", "show": "nights",
+                    "towns": "cities", "town": "cities",
+                    "pair": "two", "additional": "extra",
+                    "included": "added", "prior": "previous",
+                    "earlier": "previous", "season": "cycle",
+                    "surpassed": "exceeded", "beat": "exceeded",
+                    "topped": "exceeded", "interest": "demand",
+                    "appetite": "demand", "organisers": "promoters",
+                    "organizers": "promoters", "regions": "markets",
+                    "revealed": "announced", "unveiled": "announced",
+                    "expenses": "costs", "bigger": "larger",
+                    "audience": "fans", "pricing": "prices",
+                    "venues": "rooms", "gigs": "nights",
+                    "concerts": "nights", "performances": "nights",
+                    "city": "cities", "past": "previous",
+                    "stronger": "exceeded", "early": "first",
+                    "region": "markets", "sales": "demand",
+                    "leaders": "promoters", "joined": "added",
+                    "span": "across", "tours": "nights"}
+            def _canon(w):
+                w = _SYN.get(w, w)
+                for _suf in ("ing", "ed", "es", "s"):
+                    if len(w) > 5 and w.endswith(_suf):
+                        return w[:-len(_suf)]
+                return w
+            _uw = [_canon(w) for w in re.findall(
                        r"[a-z0-9']+",
                        re.sub(r"\[s\d+\]", " ", _u3.lower()))
                    if w not in _stop]
             if len(_uw) >= 8:
                 for _src in sources or []:
-                    _swords = [w for w in re.findall(
+                    _swords = [_canon(w) for w in re.findall(
                         r"[a-z0-9']+",
                         str(_src.get("text", "")).lower())
                         if w not in _stop]
@@ -6633,7 +6780,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                     if _u3 in us:
                         _idx = us.index(_u3)
                         if _idx + 1 < len(us):
-                            _bag_units.append(_uw + [w for w in
+                            _bag_units.append(_uw + [_canon(w) for w in
                                 re.findall(r"[a-z0-9']+",
                                     re.sub(r"\[s\d+\]", " ",
                                            us[_idx + 1].lower()))
@@ -6659,8 +6806,13 @@ def _research_quality(report, sources, intent="general", workflow=None):
                                 min(_wc[_w], _uc[_w]) for _w in _wc))
                             if _bag >= len(_bu):
                                 break
-                        if (_bag >= 10 and _bag / len(_bu) >= 0.78
-                                and _lcs(_bu, _swords) / len(_bu) < 0.5):
+                        _src_bi = set(zip(_swords, _swords[1:]))
+                        _bi = (sum(1 for _pr in zip(_bu, _bu[1:])
+                                   if _pr in _src_bi)
+                               / max(1, len(_bu) - 1))
+                        if (_bag >= 10 and _bag / len(_bu) >= 0.70
+                                and _lcs(_bu, _swords) / len(_bu) < 0.5
+                                and _bi < 0.35):
                             reasons.append(
                                 "reordered verbatim excerpt in "
                                 f"{sec} — synthesize in your own words")
@@ -26094,7 +26246,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v8-legitdraft-pubattr-reorder-spelledscale+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70", "forms": "forms-gradients-v1",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v9-proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70", "forms": "forms-gradients-v1",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _motion.motion_status(), "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
