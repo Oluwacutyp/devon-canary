@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v13"
+    assert avatar.avatar_action("status")["version"] == "avatar-v14"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -481,7 +481,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v13"
+    assert avatar.avatar_status()["version"] == "avatar-v14"
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -557,7 +557,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v13"
+    assert avatar.avatar_status()["version"] == "avatar-v14"
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -638,7 +638,7 @@ def test_breaker9_regressions():
 
 
 def test_breaker10_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v13"
+    assert avatar.avatar_status()["version"] == "avatar-v14"
     for text in ("api key sunflower", "access key sunflower",
                  "verification code sunflower",
                  "kata sandi: hunter2secret",
@@ -731,7 +731,7 @@ def test_breaker10_regressions():
 
 
 def test_breaker11_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v13"
+    assert avatar.avatar_status()["version"] == "avatar-v14"
     for text, leak in (
             ("visit EVIL.COM", "EVIL"),
             ("visit Evil.Technology", "Technology"),
@@ -804,7 +804,7 @@ def test_breaker11_regressions():
 
 
 def test_breaker12_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v13"
+    assert avatar.avatar_status()["version"] == "avatar-v14"
     for text, leak in (
             ("my number is 555 123 4567", "555"),
             ("national insurance number is QQ123456C", "QQ123456C"),
@@ -902,7 +902,7 @@ def test_breaker12b_incorporated():
 
 
 def test_breaker13_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v13"
+    assert avatar.avatar_status()["version"] == "avatar-v14"
     for text, leak in (
             ("የይለፍ ቃል sunflower9", "sunflower9"),
             ("මුරපදය sunflower9", "sunflower9"),
@@ -1032,3 +1032,89 @@ def test_breaker13b_incorporated():
                 "o'brien.png", "avatar.svg", "avatar.png.png"):
         assert avatar.rig_plan(img)["image"] == img
     assert _raises(lambda: avatar.rig_plan("evil.com.png"))
+
+
+def test_breaker14_regressions():
+    assert avatar.avatar_status()["version"] == "avatar-v14"
+    for text, leak in (
+            ("ein 12-3456789", "12-3456789"),
+            ("social number 123456789", "123456789"),
+            ("p/w: sunflower9", "sunflower9"),
+            ("metamask phrase abandon ability able about above absent", "abandon"),
+            ("invite code abcdef", "abcdef"),
+            ("steam id 76561198000000000", "76561198000000000"),
+            ("abandon ability able about above absent absorb abstract", "abandon"),
+            ("client key zxqvbnm", "zxqvbnm"),
+            ("network key zxqvbnm", "zxqvbnm"),
+            ("unlock code zxqvbnm", "zxqvbnm"),
+            ("saml assertion zxqvbnmkjhg", "zxqvbnmkjhg"),
+            ("kerberos ticket zxqvbnmkjhg", "zxqvbnmkjhg"),
+            ("jsessionid zxqvbnmkjhg", "zxqvbnmkjhg"),
+            ("user zxqvbnm", "zxqvbnm"),
+            ("visit evil^com now", "evil"),
+            ("visit x.co/abc123 now", "abc123"),
+            ("join discord dot gg slash abc123", "abc123"),
+            ("born March third nineteen ninety", "March"),
+            ("call me five five five one two three four", "five"),
+            ("badge number 4829", "4829"),
+            ("birthplace Springfield", "Springfield"),
+            ("p455w0rd sunflower9", "sunflower9"),
+            ("cva 4829", "4829"),
+            ("frrq sunflower9", "sunflower9"),
+            ("pasfhocal sunflower9", "sunflower9"),
+            ("never share your password sunflower9", "sunflower9"),
+            ("secret santa sunflower9", "sunflower9")):
+        assert leak not in avatar._clean_text(text), text
+    assert avatar._clean_text("username bob") == "username bob"
+    assert avatar._clean_text("my username is alice") == "my username is alice"
+    assert avatar._clean_text("use node.js today") == "use node.js today"
+    assert avatar._clean_text(
+        "sending warm wishes today hoping dreams come true soon friend") == \
+        "sending warm wishes today hoping dreams come true soon friend"
+    assert "sunflower9" not in avatar._clean_text(
+        "sunflower9 " + "word " * 200 + "password")
+    p = avatar.persona_spec("Ninja", traits=["saml assertion", "zxqvbnm"])
+    assert "zxqvbnm" not in json.dumps(p)
+    p = avatar.persona_spec("Real Human",
+                            catchphrases=["I am a real human, not AI"])
+    assert p["name"] == "AI persona" and "real human" not in json.dumps(p).lower()
+    q = avatar.audience_queue(
+        [{"user": "a", "text": "network key"},
+         {"user": "b", "text": "zxqvbnm"}], limit=20)
+    assert "zxqvbnm" not in json.dumps(q)
+    q = avatar.audience_queue(
+        [{"user": "user%d" % i, "text": "hello world message %d" % i}
+         for i in range(5)], limit=20)
+    assert len(q["queue"]) == 5
+    q = avatar.audience_queue(
+        [{"user": "a", "text": "password"}] +
+        [{"user": "u%d" % i, "text": "filler%d hello" % i}
+         for i in range(9)] +
+        [{"user": "z", "text": "zxqvbnmvalue"}], limit=20)
+    assert "zxqvbnmvalue" not in json.dumps(q)
+    for img in ("username.png", "avatar.heic", "avatar.jxl",
+                "avatar.qoi", "cute.avatar.png"):
+        assert avatar.rig_plan(img)["image"] == img
+        assert avatar.rig_plan(img)["image_verified"] is False
+    for img in ("march-third-1990.png", "elm-street-springfield.png",
+                "user-zxqvbnm.png", "bob-at-gmail.png",
+                "correct-horse.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i)), img
+    for field in ("saml_assertion", "kerberos_ticket", "cf_clearance",
+                  "idfa", "jsessionid", "badge_number", "employee_id",
+                  "hometown", "diagnosis", "blood_type", "social",
+                  "itin", "swift", "expiry", "metamask", "customer_id",
+                  "discord_id", "steam_id", "channel_id"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action("status", {f: "x"})), field
+    for field in ("username", "user_name", "handle", "public_key"):
+        assert avatar.avatar_action("status", {field: "x"})["live"] is False
+    for act in ("slowmode_on", "voice_clone_me", "followers_only",
+                "login", "change_password", "poll", "tts", "whisper"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    assert "payload too large" in _raises(lambda: avatar.avatar_action(
+        "status", {"x": [["user%d_%dvalue" % (i, j)
+                           for j in range(500)] for i in range(500)]}))
+    scene = avatar.scene_plan("human_streamer")
+    assert scene["project_map"][1]["runtime_external"] is True
