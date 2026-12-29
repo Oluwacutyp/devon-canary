@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v12"
+    assert avatar.avatar_action("status")["version"] == "avatar-v13"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -481,7 +481,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v12"
+    assert avatar.avatar_status()["version"] == "avatar-v13"
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -557,7 +557,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v12"
+    assert avatar.avatar_status()["version"] == "avatar-v13"
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -638,7 +638,7 @@ def test_breaker9_regressions():
 
 
 def test_breaker10_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v12"
+    assert avatar.avatar_status()["version"] == "avatar-v13"
     for text in ("api key sunflower", "access key sunflower",
                  "verification code sunflower",
                  "kata sandi: hunter2secret",
@@ -731,7 +731,7 @@ def test_breaker10_regressions():
 
 
 def test_breaker11_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v12"
+    assert avatar.avatar_status()["version"] == "avatar-v13"
     for text, leak in (
             ("visit EVIL.COM", "EVIL"),
             ("visit Evil.Technology", "Technology"),
@@ -804,7 +804,7 @@ def test_breaker11_regressions():
 
 
 def test_breaker12_regressions():
-    assert avatar.avatar_status()["version"] == "avatar-v12"
+    assert avatar.avatar_status()["version"] == "avatar-v13"
     for text, leak in (
             ("my number is 555 123 4567", "555"),
             ("national insurance number is QQ123456C", "QQ123456C"),
@@ -899,3 +899,136 @@ def test_breaker12b_incorporated():
     for act in ("transmit stream", "beam live", "cast to twitch"):
         assert "refused" in _raises(
             lambda a=act: avatar.avatar_action(a, {})), act
+
+
+def test_breaker13_regressions():
+    assert avatar.avatar_status()["version"] == "avatar-v13"
+    for text, leak in (
+            ("የይለፍ ቃል sunflower9", "sunflower9"),
+            ("මුරපදය sunflower9", "sunflower9"),
+            ("şifrə sunflower9", "sunflower9"),
+            ("parol sunflower9", "sunflower9"),
+            ("pᎪssword sunflower9", "sunflower9"),
+            ("Ꮪecret sunflower9", "sunflower9"),
+            (".--. .- ... ... .-- --- .-. -.. sunflower9",
+             "sunflower9"),
+            ("aadhaar number 123456789012", "123456789012"),
+            ("pan card ABCDE1234F", "ABCDE1234F"),
+            ("voter id ABC1234567", "ABC1234567"),
+            ("policy number AB123456", "AB123456"),
+            ("device id abc123def456", "abc123def456"),
+            ("my pet name is fluffy", "fluffy"),
+            ("childhood street elm", "elm"),
+            ("first school lincoln", "lincoln"),
+            ("credit score 750", "750"),
+            ("salary 50000", "50000")):
+        assert leak not in avatar._clean_text(text), text
+    assert "😀" in avatar._clean_text(
+        "hello brave new world this is a long sentence "
+        "with emoji 😀 today friend")
+    assert avatar._clean_text("cute pet photo today") == \
+        "cute pet photo today"
+    p = avatar.persona_spec("Nova", traits=[
+        "abandon the ability and able about above absent "
+        "absorb abstract absurd abuse access accident account"])
+    assert "abandon" not in json.dumps(p)
+    p = avatar.persona_spec("Nova", traits=[
+        "abandon", "ability", "able", "about", "above",
+        "absent", "absorb", "abstract"])
+    assert "abandon" not in json.dumps(p)
+    q = avatar.audience_queue(
+        [{"user": "a", "text": "password"}] +
+        [{"user": "u%d" % i, "text": "filler%d hello" % i}
+         for i in range(5)] +
+        [{"user": "z", "text": "sunflower9value"}], limit=20)
+    assert "sunflower9value" not in json.dumps(q)
+    for img in ("avatar.gif", "avatar.bmp", "avatar.tiff",
+                "avatar.avif", "cute-cat.png"):
+        assert avatar.rig_plan(img)["image"] == img
+    for img in ("id-card.png", "bank-statement.png",
+                "aadhaar.png", "pan-card.png", "voter-id.png",
+                "insurance-card.png", "salary-slip.png",
+                "tax-return.png", "medical-record.png",
+                "fingerprint.png", "birth-certificate.png"):
+        assert _raises(lambda i=img: avatar.rig_plan(i)), img
+    for field in ("aadhaar_number", "pan_number", "voter_id",
+                  "nhs_number", "insurance_number",
+                  "policy_number", "imei", "mac_address",
+                  "device_id", "recovery_email", "credit_score",
+                  "salary", "income", "pet_name", "first_school",
+                  "date_of_birth", "passport_photo",
+                  "signature_image"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "status", {f: "x"})), field
+    for field in ("username_field", "profile_image",
+                  "avatar_image", "chroma_key"):
+        assert avatar.avatar_action(
+            "status", {field: "x"})["live"] is False
+    for act in ("gift_bits", "cheer_bits", "create_poll",
+                "redeem_points", "trigger_hotkey", "play_sound",
+                "tts_speak", "auto_reply", "chat_bot",
+                "viewbot", "vtube_hotkey", "nightbot_command",
+                "hype_train", "unban_user", "emote_only",
+                "clear_queue"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+
+
+def test_breaker13b_incorporated():
+    for text, leak in (
+            ("ᏢᎪᏚᏚᏔᎾᏒᎠ sunflower9", "sunflower9"),
+            ("ፓስወርድ sunflower9", "sunflower9"),
+            ("پټنوم sunflower9", "sunflower9"),
+            ("contraseña sunflower9", "sunflower9"),
+            ("lösenord sunflower9", "sunflower9"),
+            ("գաղտնաբառ sunflower9", "sunflower9"),
+            ("code word sunflower9", "sunflower9"),
+            ("magic word sunflower9", "sunflower9"),
+            ("the word is sunflower9", "sunflower9"),
+            ("user sunflower9", "sunflower9"),
+            ("account sunflower9", "sunflower9"),
+            ("qbttxpse sunflower9", "sunflower9"),
+            ("37.7749, -122.4194", "122.4194")):
+        assert leak not in avatar._clean_text(text), text
+    assert avatar._clean_text("user guide for beginners") == \
+        "user guide for beginners"
+    assert avatar._clean_text("Private Eye") == "Private Eye"
+    assert "abandon" not in avatar.voice_plan(
+        "the abandon and ability for able with about this "
+        "above that absent from absorb have abstract will "
+        "absurd your abuse you access are accident")["text"]
+    p = avatar.persona_spec("የይለፍ ቃል", traits=["sunflower9"])
+    assert "sunflower9" not in json.dumps(p)
+    for field in ("user_id", "email", "phone", "address",
+                  "passport", "callback", "gps", "location",
+                  "bic", "keytab", "safe_word",
+                  "bitcoin_address", "eth_address", "terces",
+                  "nekot", "azure_connection_string",
+                  "contraseña", "ፓስወርድ", ".--. .- ... ..."):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "status", {f: "x"})), field
+    assert avatar.avatar_action(
+        "status", {"public_key": "x"})["live"] is False
+    for act in ("go1ive", "get_stream_key", "reveal_password",
+                "login_twitch", "create_vod", "capture_stream",
+                "disable_mic", "api_request", "read_file",
+                "render_avatar", "copy_avatar",
+                "dump_credentials", "steal_avatar", "sub_only"):
+        assert "refused" in _raises(
+            lambda a=act: avatar.avatar_action(a, {})), act
+    assert "unknown" in _raises(
+        lambda: avatar.avatar_action("stream_deck", {}))
+    q = avatar.audience_queue(
+        [{"user": "bob", "text": "hello world"},
+         {"user": "b0b", "text": "h3110 w0r1d"},
+         {"user": "8ob", "text": "HELLO WORLD!"}], limit=20)
+    assert len(q["queue"]) == 1
+    for img in ("cute.avatar.png", "my.cute.avatar.png",
+                "avatar123456.png", "img_20240101.png",
+                "live.png", "avatar (2).png", "avatar@3x.png",
+                "avatar#2.png", "avatar+smile.png",
+                "o'brien.png", "avatar.svg", "avatar.png.png"):
+        assert avatar.rig_plan(img)["image"] == img
+    assert _raises(lambda: avatar.rig_plan("evil.com.png"))

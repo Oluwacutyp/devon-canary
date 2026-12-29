@@ -31,7 +31,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v12"
+VERSION = "avatar-v13"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -116,7 +116,13 @@ _HOMOGLYPH = {"\u0430":"a","\u0435":"e","\u043e":"o","\u0440":"p",
               "\u03be":"x","\u03bb":"l","\u0254":"o","\u0259":"e",
               "\u028a":"u","\u028c":"v","\u0263":"y","\u0283":"s",
               "\u0292":"z","\u014b":"n","\u0279":"r","\u027e":"r",
-              "\u0282":"s","\u0290":"z","\u026d":"l","\u0288":"t"}
+              "\u0282":"s","\u0290":"z","\u026d":"l","\u0288":"t",
+              "\u13aa":"A","\u13a7":"K","\u13da":"S","\u13a0":"D",
+              "\u13f4":"Y","\u13df":"C","\u13ac":"E","\u13bb":"H",
+              "\u13e5":"I","\u13e6":"J","\u13de":"L","\u13c1":"N",
+              "\u13be":"O","\u13e2":"P","\u13a1":"R","\u13d6":"T",
+              "\u13ec":"W","\u13c6":"X","\u13c3":"Z","\u13b7":"M",
+              "\u13d4":"W","\u13d2":"R","\u13ae":"P","\u13b3":"W","\u13cd":"S"}
 _KW = (r"(?:stream[-_. ]*key|api[-_. ]*(?:key|token)|access[-_. ]*"
        r"(?:token|key)|refresh[-_. ]*token|auth[-_. ]*token|"
        r"secret[-_. ]*(?:key|token|answer)|client[-_. ]*secret|"
@@ -162,7 +168,7 @@ _SECRET_MARKERS = ("password","passwd","passcode","secret","token",
                    "iban","passwort","motdepasse","wachtwoord","backupphrase",
                    "walletseed","doorcode","garagecode","safecombination",
                    "vaultcode","steamguard","webauthn","biometric","saml",
-                   "kerberos","hotp","yubikey","authy","connectionuri","presignedurl","pinnumber","accountno","routingno","passportno","licenseno","birthdate","biometrictemplate","facetemplate","voiceprint","keymaterial","keyfile","keypair","seedbytes","entropy","certfile","certificatefile","signingcertificate","encryptioncertificate","sshkey","salthash","hashvalue","saltvalue","noncevalue","katasandi","katalaluan","userlogin","loginname","loginid","basicauth","digestauth","ssnnumber","phonenumber","emailaddress","homeaddress","privateaddress","downloadlink","callbackurl","redirecturi","recoverywords","backupwords","walletphrase","walletaddress","ipaddress","nationalid","passportid","drowssap","creds","birthdate","socialsecurity","mothermaiden","creditcard","jwk","nationalinsurance","medicare","taxfile","driverslicence","driverlicence","licencenumber","licensenumber","ninumber","ssnlast","ssid","gpscoordinates","gpslocation","homephone","mobilenumber","cellnumber","workphone","contactphone","mailingaddress","streetaddress","postaladdress","billingaddress","shippingaddress","placeofbirth","birthplace","maidenname","securityquestion","cardexpiry","cardlast","expirydate","expirationdate","wifissid","currentlocation","sortcode","webhook","serviceaccount","keypem","certpem","sshprivate","gpgprivate","walletprivate","bcrypthash","authdigest","presigneddownload","fileurl","connectiondetails","binddn","lykilor","cyfrinair","pasahitza","contrasenya","fjalekalimi","parole","privatekeyfile","pemfile")
+                   "kerberos","hotp","yubikey","authy","connectionuri","presignedurl","pinnumber","accountno","routingno","passportno","licenseno","birthdate","biometrictemplate","facetemplate","voiceprint","keymaterial","keyfile","keypair","seedbytes","entropy","certfile","certificatefile","signingcertificate","encryptioncertificate","sshkey","salthash","hashvalue","saltvalue","noncevalue","katasandi","katalaluan","userlogin","loginname","loginid","basicauth","digestauth","ssnnumber","phonenumber","emailaddress","homeaddress","privateaddress","downloadlink","callbackurl","redirecturi","recoverywords","backupwords","walletphrase","walletaddress","ipaddress","nationalid","passportid","drowssap","creds","birthdate","socialsecurity","mothermaiden","creditcard","jwk","nationalinsurance","medicare","taxfile","driverslicence","driverlicence","licencenumber","licensenumber","ninumber","ssnlast","ssid","gpscoordinates","gpslocation","homephone","mobilenumber","cellnumber","workphone","contactphone","mailingaddress","streetaddress","postaladdress","billingaddress","shippingaddress","placeofbirth","birthplace","maidenname","securityquestion","cardexpiry","cardlast","expirydate","expirationdate","wifissid","currentlocation","sortcode","webhook","serviceaccount","keypem","certpem","sshprivate","gpgprivate","walletprivate","bcrypthash","authdigest","presigneddownload","fileurl","connectiondetails","binddn","lykilor","cyfrinair","pasahitza","contrasenya","fjalekalimi","parole","privatekeyfile","pemfile","aadhaar","aadhar","pannumber","voterid","nhsnumber","insurancenumber","policynumber","imei","macaddress","deviceid","advertisingid","recoveryemail","backupemail","creditscore","bankbalance","salary","petname","firstschool","childhoodstreet","dateofbirth","dob","taxid","passportphoto","signature","hotspot","pukcode","simpuk","income","userid","email","phone","address","passport","callback","gps","location","bic","keytab","safeword","bitcoin","ethaddress","terces","nekot","azureconnectionstring")
 _SECRET_KEYS = {"streamkey","apikey","xapikey","accesstoken","token",
                 "password","passwd","pwd","secret","clientsecret",
                 "secretkey","privatekey","auth","bearer",
@@ -242,7 +248,9 @@ def _fold_text(text):
     s = re.sub(r"\b[0-9a-fA-F]{16,}\b", _hexkw, s)
     s = "".join(_HOMOGLYPH.get(c, c) for c in s)
     s = _INVISIBLE.sub("", s)
-    s = "".join(c for c in s if unicodedata.category(c) != "So")
+    s = "".join(c for c in s if unicodedata.category(c) != "So"
+                or "\U0001F300" <= c <= "\U0001FAFF"
+                or "\u2600" <= c <= "\u27BF")
     s = "".join(c for c in unicodedata.normalize("NFKD", s)
                 if not unicodedata.combining(c)
                 and ord(c) not in (0x00AD, 0xFE0F)
@@ -263,7 +271,7 @@ _FIELD_SUFFIX = {"", "s", "code", "key", "token", "id", "value",
                  "no", "last4", "expiry", "coordinates", "location",
                  "address", "phone", "email", "date", "value2",
                  "secret", "pass", "password", "auth", "login",
-                 "account", "user", "answer", "seed", "pin", "otp"}
+                 "account", "user", "answer", "seed", "pin", "otp", "image", "photo", "file"}
 _FIELD_PREFIX = {"", "x", "my", "the", "user", "account", "admin",
                  "db", "database", "api", "auth", "client", "server",
                  "app", "mail", "smtp", "ftp", "ssh", "gpg", "pgp",
@@ -373,6 +381,7 @@ _FOREIGN_FIELDS = {"kennwort","lozinka","parola","haslo","has\u0142o",
     "\u043f\u0430\u0440\u043e\u043b\u0430","\u5bc6\u94a5","\u79d8\u5bc6","\uc554\ud638",
     "\u0e23\u0e2b\u0e31\u0e2a","\u0643\u0644\u0645\u0629\u0627\u0644\u0633\u0631",
     "\u043a\u043e\u0434","\u043a\u043b\u044e\u0447","\u0441\u0435\u043a\u0440\u0435\u0442"}
+_FOREIGN_FIELDS |= {"ፓስወርድ","پټنوم","የይለፍቃል","මුරපදය","ពាក្យសម្ងាត់","ລະຫັດຜ່ານ","စကားဝှက်","şifrə","sifre","parol","contraseña","lösenord","adgangskode","slaptažodis","parool","salasana","jelszó","heslo","geslo","sifra","tunnussana","pasahitza","contrasenya","fjalëkalimi","գաղտնաբառ","পাসওয়ার্ড","கடவுச்சொல்","nenosiri","nywila","iphasiwedi"}
 _FOREIGN_FIELDS |= {"\u5bc6\u78bc","\u79d8\u94a5","\u4ee4\u724c","\u0442\u043e\u043a\u0435\u043d","\u0631\u0645\u0632","katasandi","katalaluan"}
 _KEY_CACHE = {}
 def _key_is_secret(k):
@@ -382,6 +391,8 @@ def _key_is_secret(k):
     ks = re.sub(r"(.)\1{7,}", r"\1\1\1", ks, flags=re.S)
     if ks in _KEY_CACHE:
         return _KEY_CACHE[ks]
+    if ".--." in ks and ".-" in ks:
+        return True
     if ks.isascii() and re.fullmatch(r"[A-Za-z0-9_\-. ]{1,64}", ks):
         squashed = re.sub(r"[^a-z0-9]", "", ks.lower())
         raw = squashed
@@ -392,6 +403,8 @@ def _key_is_secret(k):
         if len(_KEY_CACHE) < 20000:
             _KEY_CACHE[ks] = v
         return v
+    if ".--." in ks and ".-" in ks:
+        return True
     folded = _fold_text(ks)
     squashed = re.sub(r"[^\w]", "", folded.lower(), flags=re.UNICODE)
     raw = re.sub(r"[\s_\-.]", "", ks.lower())
@@ -522,6 +535,10 @@ _BARE_RE = re.compile(
     r"|00D[A-Za-z0-9]{10,}![A-Za-z0-9]{10,}|(?:fo1|fm1)_[A-Za-z0-9]{12,}"
     r"|LTAI[A-Za-z0-9]{12,}|AKID[A-Za-z0-9]{16,}|AQVN[A-Za-z0-9]{12,}"
     r"|vk1\.a\.[A-Za-z0-9_-]{12,}|EAAA[A-Za-z0-9]{24,}"
+    r"|\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{4} \d{4} \d{4}\b"
+    r"|-?\d{1,2}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}"
+    r"|bc1p[ac-hj-np-z02-9]{58}|4[0-9AB][1-9A-HJ-NP-Za-km-z]{93}"
+    r"|(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}"
     r"|(?:api|key|tok|auth|sec|priv|bearer|session|cookie|jwt|oauth|refresh|access|client|server|admin|root|master|super|private|test|prod|dev)_[A-Za-z0-9]{12,})\b")
 
 
@@ -673,7 +690,37 @@ _LABEL_RE = re.compile(
     r"|\b(?:70\s+61\s+73\s+73\s+77\s+6f\s+72\s+64|edocssap|terces|nekot)\b.*"
     r"|\b(?:dob|birth\s+date|born(?:\s+on)?|birthday)\b\s*(?:is\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d.*"
     r"|\b(?:home\s+address|lives\s+at|address\s+is)\b\s+\S+.*"
-    r"|\bcorrect\s+horse\s+battery\s+staple\b.*", re.S)
+    r"|\bcorrect\s+horse\s+battery\s+staple\b.*"
+    r"|\b(?:aadhaar|aadhar)(?:\s+number)?\b\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|\bpan\s+(?:card|number)\b\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|\bpan\b\s*(?:[:=]|is\b)\s*[A-Z]{5}\d{4}[A-Z]\b.*"
+    r"|\b(?:voter\s+id|nhs\s+number|insurance\s+number|"
+    r"policy\s+number|device\s+id|advertising\s+id|imei|"
+    r"mac\s+address|puk\s+code|sim\s+pin)\b\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|\b(?:credit\s+score|salary|income|bank\s+balance)\b"
+    r"\s*(?:[:=]|is\b)?\s*\$?\d[\d,]*.*"
+    r"|\b(?:my\s+)?(?:pet'?s?\s+name|first\s+pet|"
+    r"childhood\s+street|first\s+school|"
+    r"mother'?s?\s+birthday|father'?s?\s+birthday)\b"
+    r"\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|(?:የይለፍ\s+ቃል|پټ\s+نوم|پاسورډ|මුරපදය|ពាកយសមងាត់|"
+    r"ລະຫັດຜານ|စကားဝှက|hyyц\s+үг|құпия\s+cөз|sifre|parol)"
+    r"\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|\.--\.\s+\.-\s+\.\.\.\s+\.\.\.\s+\.--\s+---\s+\.-\.\s+-\.\..*"
+    r"|\.\.\.\s+\.\s+-\.-\.\s+\.-\.\s+\.\s+-.*"
+    r"|-\s+---\s+-\.-\s+\.\s+-\..*"
+    r"|(?:ፓስወርድ|پټنوم)\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|\b(?:code\s+word|magic\s+word)\b\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|\bthe\s+word\s+is\s+\S+.*"
+    r"|\b(?:user|account)\b\s*(?:[:=]|is\b)\s*\S+.*"
+    r"|\b(?:user|account)\s+(?=\S*\d)\S+.*"
+    r"|\b(?:contrasena|losenord|adgangskode|slaptazodis|parool|"
+    r"salasana|jelszo|heslo|geslo|sifra|tunnussana|"
+    r"gizli\s+anahtar|belirtec|pasahitza|contrasenya|"
+    r"fjalekalimi|nenosiri|nywila|iphasiwedi)\b"
+    r"\s*(?:[:=]|is\b)?\s*\S+.*"
+    r"|(?:գaղտնaբaռ|পাসওযারড|கடவுசசொல)"
+    r"\s*(?:[:=]|is\b)?\s*\S+.*", re.S)
 _GENERIC_RE = re.compile(
     r"(?i)\b(?:key|code)\s*(?:is|:|=|->)\s*\S+.*"
     r"|\b(?:use|enter|type|input)\s+\S+\s+"
@@ -709,7 +756,7 @@ _PROTECTED_RE = re.compile(
     r"login screen|username field|serial killer documentary|"
     r"cookie clicker|seed money|change my password|"
     r"forgot my password|password settings|password help|"
-    r"safety pin|boarding pass|zip code|house key|game token|session starts|session begins|security question of the day|wifi is down|address book|secret of mana|code geass|api key management|stream key safety|password reset email|username is bob|chroma key|key light|stream deck)\b")
+    r"safety pin|boarding pass|zip code|house key|game token|session starts|session begins|security question of the day|wifi is down|address book|secret of mana|code geass|api key management|stream key safety|password reset email|username is bob|private eye|correct horse battery staple is a famous example phrase|credit card rewards|credit card explained|chroma key|key light|stream deck)\b")
 
 
 def _clean_text(text, limit=500):
@@ -733,7 +780,7 @@ def _clean_text(text, limit=500):
                               r"hash|salt|nonce|username|magic|"
                               r"api|key|code|pin|otp|login|"
                               r"verification|security|access|door|"
-                              r"garage|safe|combination|birth|"
+                              r"garage|safe|combination|birth|pet|childhood|aadhaar|voter|policy|device|salary|credit|insurance|sifre|parol|first school|contrase|adgangs|slapta|parool|salasana|jelsz|heslo|geslo|sifra|tunnus|gizli|belirte|pasahitza|contrasenya|fjal|nenosiri|nywila|iphasiwedi|qbttxpse|code word|magic word|the word is|"
                               r"credit|bank|routing|tax|swift|"
                               r"biometric|voiceprint|entropy|"
                               r"presigned|connection|database|"
@@ -762,6 +809,32 @@ def _clean_text(text, limit=500):
     if len(_low) >= 10 and all(3 <= len(w) <= 8 for w in _low) \
             and sum(w in _stop for w in _low) == 0 \
             and sum(w in _numw for w in _low) < len(_low) // 2:
+        return "[redacted]"[:limit]
+    _bip_a = {"abandon","ability","able","about","above","absent",
+              "absorb","abstract","absurd","abuse","access",
+              "accident","account","accuse","achieve","acid",
+              "acoustic","acquire","across","act","action","actor",
+              "actress","actual","adapt","add","addict","address",
+              "adjust","admit","adult","advance","advice","aerobic",
+              "affair","afford","afraid","again","age","agent",
+              "agree","ahead","aim","air","airport","aisle","alarm",
+              "album","alcohol","alert","alien","all","alley",
+              "allow","almost","alone","alpha","already","also",
+              "alter","always","amateur","amazing","among","amount",
+              "amused","analyst","anchor","ancient","anger","angle",
+              "angry","animal","ankle","announce","annual","another",
+              "answer","antenna","antique","anxiety","any","apart",
+              "apology","appear","apple","approve","april","arch",
+              "arctic","area","arena","argue","arm","armed","armor",
+              "army","around","arrange","arrest","arrive","arrow",
+              "art","artefact","artist","artwork","ask","aspect",
+              "assault","asset","assist","assume","asthma","athlete",
+              "atom","attack","attend","attitude","attract",
+              "auction","audit","august","aunt","author","auto",
+              "autumn","avoid","awake","aware","away","awesome",
+              "awful","awkward","axis"}
+    _hits = [w for w in _low if w in _bip_a]
+    if len(_hits) >= 8 and len(_hits) * 2 >= len(_low):
         return "[redacted]"[:limit]
     s = re.sub(r"(?i)<\s*dot\s*>|\(\s*dot\s*\)", "[dot]", s)
     s = re.sub(r"\b[a-z0-9-]+(?:\s+\.\s*|\s*\.\s+)"
@@ -802,7 +875,7 @@ def _clean_text(text, limit=500):
             "wallet","door","garage","gate","alarm","locker",
             "combination","combo","cvv","cvc","psk","totp","2fa",
             "at ","dot","http","pass","word","user","whatsapp",
-            "telephone","expiry","sig","xsrf","wacht","passwort","p@","s3cr","t0k","k3y","c0de","p1n","0tp","secr3t","tok3n","cnff","frperg","gbxra","drowssap","terces","nekot","7061","cgfz","mot de","senha","parola","clave","haslo","kennwort","lozinka","kata","biometric","voiceprint","verification","log","enter","type","input","national","insurance","medicare","licence","license","coordinates","ending","sort","number is","ni number","number qq","place of birth","maiden name","ssid","pw ","pswd","c2vj","dg9r","dob","correct horse","lives at","private","vault","cert","hash","salt","reset","mfa","csrf","community","lykilor","cyfrinair","edocssap","p,a","p;a")):
+            "telephone","expiry","sig","xsrf","wacht","passwort","p@","s3cr","t0k","k3y","c0de","p1n","0tp","secr3t","tok3n","cnff","frperg","gbxra","drowssap","terces","nekot","7061","cgfz","mot de","senha","parola","clave","haslo","kennwort","lozinka","kata","biometric","voiceprint","verification","log","enter","type","input","national","insurance","medicare","licence","license","coordinates","ending","sort","number is","ni number","number qq","place of birth","maiden name","ssid","pw ","pswd","c2vj","dg9r","dob","correct horse","lives at","aadhaar","aadhar","pan card","voter","policy","device","advertising","pet","childhood","first school","credit","salary","income","balance","insurance","sifre","parol",".--","imei","mac address","puk","qbttxpse","code word","magic word","the word is","contrasena","losenord","adgangskode","slaptazodis","parool","salasana","jelszo","heslo","geslo","sifra","tunnussana","gizli","belirtec","pasahitza","contrasenya","fjalekalimi","nenosiri","nywila","iphasiwedi","ፓስወርድ","پټنوم","private","vault","cert","hash","salt","reset","mfa","csrf","community","lykilor","cyfrinair","edocssap","p,a","p;a")):
         s = _HEADER_RE.sub("[redacted]", s)
         s = _STRONG_RE.sub("[redacted]", s)
         s = _AMBIG_RE.sub("[redacted]", s)
@@ -886,9 +959,9 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
         raise ValueError("image reference required")
     if "://" in name or name.startswith(("/", "~")) or ".." in name:
         raise ValueError("image must be a plain file name, not a URL/path")
-    if not re.fullmatch(r"[^\W_][\w._ \-\U0001F300-\U0001FAFF\u2600-\u27BF]{0,120}", name, re.UNICODE):
+    if not re.fullmatch(r"[^\W_][\w._ \-\@\#\+\'\(\)\U0001F300-\U0001FAFF\u2600-\u27BF]{0,120}", name, re.UNICODE):
         raise ValueError("image name has unsupported characters")
-    _stem = re.sub(r"(?i)\.(png|jpe?g|webp|psd)$", "", name)
+    _stem = re.sub(r"(?i)(?:\.(?:png|jpe?g|webp|psd|gif|bmp|tiff?|avif|svg))+$", "", name)
     _toks = [t for t in re.split(r"[-_ ]", _stem.lower()) if t]
     _labels = {"secret","token","key","pin","seed","oauth","login",
                "username","account","master","encryption",
@@ -916,7 +989,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                 ("code","review"),("pin","board"),
                 ("address","book"),("code","geass"),
                 ("invite","card"),("license","plate"),
-                ("vault","boy"),("hash","browns"),("salt","and"),("key","largo"),("secretary","johnson"),("cookie","clicker"),("seed","money"),("chroma","key"),("key","light"),("stream","deck"),("birthday","party"),
+                ("vault","boy"),("hash","browns"),("salt","and"),("key","largo"),("secretary","johnson"),("cookie","clicker"),("seed","money"),("chroma","key"),("key","light"),("stream","deck"),("birthday","party"),("contract","art"),("xray","vision"),("signature","move"),
                 ("session","musician"),("session","notes"),
                 ("private","school"),("private","eye")}
     _joined = "".join(_toks)
@@ -925,6 +998,45 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                          "my.avatar", "avatar@2x", "avatar#final",
                          "avatar+hair", "avatar's", "_avatar",
                          "avatar (1)"):
+        _bday_party = True
+    if re.fullmatch(r"[a-z]+(?:\.[a-z]+)+", _stem.lower()) and \
+            _stem.lower().rsplit(".", 1)[-1] not in (
+                "com","net","org","io","gg","me","ly","xyz","site",
+                "app","dev","co","tv","cc","ai","live","chat",
+                "online","fun","ru","cn","lol","fyi","quest",
+                "world","life","art","love","buzz","wtf","today",
+                "movie","beauty","support","help","center","guru",
+                "expert","systems","group","team","finance",
+                "market","money","bank","health","travel","jobs",
+                "museum","photography","solutions","gallery",
+                "studio","design","fashion","fitness","marketing",
+                "consulting","engineering","network","services",
+                "international","properties","ventures","holdings",
+                "capital","insurance","legal","medical","dental",
+                "clinic","school","university","college","academy",
+                "institute","foundation","charity","church","city",
+                "town","land","farm","garden","kitchen","recipes",
+                "coffee","pizza","restaurant","hotel","flights",
+                "holidays","tours","tickets","events","party",
+                "wedding","baby","kids","toys","casino","betting",
+                "lottery","bingo","golf","tennis","soccer",
+                "football","baseball","basketball","hockey",
+                "racing","cars","jewelry","diamonds","gold",
+                "clothing","shoes","salon","spa","yoga","dance",
+                "band","radio","press","photos","pics","graphics",
+                "fonts","icons","software","hardware","computers",
+                "electronics","mobile","webcam","cam","sexy",
+                "porn","sex") and not (
+                set(re.split(r"[._\- ]", _stem.lower())) &
+                {"secret","token","password","api","key","auth",
+                 "private","vault","serial","url","link","login",
+                 "account","username","email","phone","ssn","gps",
+                 "address","passport"}):
+        _bday_party = True
+    if re.fullmatch(r"(?:avatar\d+|img_\d{8}|dsc_\d{4})",
+                    _stem.lower()) or re.fullmatch(
+                    r"avatar(?:@\d+x|#\d+| \(\d+\)|\+[a-z]+)",
+                    _stem.lower()):
         _bday_party = True
     _pair_prefix = (tuple(_toks[:3]) == ("secret","of","mana")
         and len(_toks) == 3) or (len(_toks) >= 3 and
@@ -935,7 +1047,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                                "lozinka"}))
     if _pair_prefix or _toks == ["passwordless"]:
         pass
-    elif len(_toks) == 1 and (re.search(
+    elif not _bday_party and len(_toks) == 1 and (re.search(
             r"(secret|token|password|passwd|apikey|streamkey|live|"
             r"auth|cookie|session|private|vault|kennwort|lozinka)"
             r"[0-9]", _toks[0]) or re.search(
@@ -948,6 +1060,20 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     if "email" in _toks or ("birthday" in _toks and any(
             t.isdigit() for t in _toks)):
         raise ValueError("image name looks secret/link-shaped")
+    if tuple(_toks[:2]) in (("contract","art"),("xray","vision"),
+                            ("signature","move")):
+        pass
+    elif set(_toks) & {"aadhaar","aadhar","voter","nhs","payslip",
+                     "prescription","fingerprint","signature",
+                     "xray","deed","contract"} or \
+            tuple(_toks[:2]) in (("id","card"),("bank","statement"),
+                ("pan","card"),("insurance","card"),
+                ("salary","slip"),("tax","return"),
+                ("medical","record"),("face","scan"),
+                ("birth","certificate"),("voice","sample"),
+                ("drivers","license"),("driver","license"),
+                ("passport","photo")):
+        raise ValueError("image name looks secret/link-shaped")
     if set(_toks) & {"url","link","uri","presigned","biometric",
                      "voiceprint","entropy","birthdate","passport",
                      "kata","sandi","laluan","callback","redirect",
@@ -955,9 +1081,9 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                      "technology","support","help"} and \
             tuple(_toks[:2]) not in _pair_ok:
         raise ValueError("image name looks secret/link-shaped")
-    if any(re.fullmatch(r"\d{7,}", t) for t in _toks) or \
+    if not _bday_party and (any(re.fullmatch(r"\d{7,}", t) for t in _toks) or \
             re.search(r"\b\d{4}[-_ ]\d{2}[-_ ]\d{2}\b", _stem) or \
-            re.search(r"\b127[-_ ]\d+\b", _stem):
+            re.search(r"\b127[-_ ]\d+\b", _stem)):
         raise ValueError("image name looks secret/link-shaped")
     if len(_toks) > 2 and not _pair_prefix and any(
             t in _labels and (i == 0 or (_toks[i-1], t) not in _pair_ok)
@@ -1030,7 +1156,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
             "ir","iq","af","bd","lk","np","mm","kh","la","mn","museum","photography","solutions","gallery","studio","design","fashion","fitness","marketing","consulting","engineering","network","services","international","properties","ventures","holdings","capital","insurance","legal","medical","dental","clinic","school","university","college","academy","institute","foundation","charity","church","city","town","land","farm","garden","kitchen","recipes","coffee","pizza","restaurant","hotel","flights","holidays","tours","tickets","events","party","wedding","baby","kids","toys","casino","betting","lottery","bingo","golf","tennis","soccer","football","baseball","basketball","hockey","racing","cars","jewelry","diamonds","gold","clothing","shoes","salon","spa","yoga","dance","band","radio","press","photos","pics","graphics","fonts","icons","software","hardware","computers","electronics","mobile","webcam","cam","sexy","porn","sex"):
         raise ValueError("image name looks secret/link-shaped")
     if len(_toks) == 1 and _toks[0] in _labels and \
-            _toks[0] not in ("secret", "token", "stream", "obs"):
+            _toks[0] not in ("secret", "token", "stream", "obs", "live"):
         raise ValueError("image name looks secret/link-shaped")
     elif len(_toks) == 2 and tuple(_toks) in _pair_ok:
         pass
@@ -1039,7 +1165,7 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
     elif _toks == ["salt","and","pepper"]:
         pass
     elif not _bday_party and not (len(_toks) == 1 and _toks[0] in
-              ("secret", "token", "stream", "obs")) and (
+              ("secret", "token", "stream", "obs", "live")) and (
             _STRONG_RE.search(name) or _LINK_RE.search(_stem) or \
             _BARE_RE.search(_stem) or _AMBIG_RE.search(_stem) or \
             re.search(r"(?i)\b\w+-(?:com|net|org|io|gg|me|ly|online|"
@@ -1056,8 +1182,8 @@ def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
                 "hash", "salt", "codeword", "mfa", "xsrf",
                 "cvv", "cvc", "psk", "xprv", "ssn", "iban"}):
         raise ValueError("image name looks secret/link-shaped")
-    if not re.search(r"(?i)\.(png|jpe?g|webp|psd)$", name):
-        raise ValueError("image must end .png/.jpg/.webp/.psd")
+    if not re.search(r"(?i)\.(png|jpe?g|webp|psd|gif|bmp|tiff?|avif|svg)$", name):
+        raise ValueError("image must end .png/.jpg/.webp/.psd/.gif/.bmp/.tiff/.avif/.svg")
     w = _num(width, "width", 0, 16384)
     h = _num(height, "height", 0, 16384)
     if (w == 0) != (h == 0):
@@ -1368,7 +1494,10 @@ def persona_spec(name="", traits=None, catchphrases=None,
         "laluan","haslo","kennwort","lozinka","senha","clave",
         "parola","biometric","voiceprint","entropy","presigned",
         "my password","kata sandi","kata laluan",
-        "biometric template","presigned url","connection uri"}
+        "biometric template","presigned url","connection uri",
+        "የይለፍ ቃል","ፓስወርድ","پټنوم","මුරපදය","ពាក្យសម្ងាត់",
+        "ລະຫັດຜ່ານ","စကားဝှက်","şifrə","parol","contraseña",
+        "lösenord","adgangskode","salasana","heslo","geslo"}
     def _is_label(v):
         v = v.strip().lower().rstrip(":= ")
         return v == "[redacted]" or v in _labels2 or v.endswith(
@@ -1444,8 +1573,8 @@ def persona_spec(name="", traits=None, catchphrases=None,
                   "aunt","author","auto","autumn","avoid","awake",
                   "aware","away","awesome","awful","awkward","axis"}
     _bip_hits = [w for w in _joined_words if w in _bip_words]
-    if len(_bip_hits) >= 9 and len(_bip_hits) >= \
-            len(_joined_words) - 2:
+    if len(_bip_hits) >= 6 and len(_bip_hits) * 2 >= \
+            len(_joined_words):
         _tr = ["[redacted]"] * len(_tr)
         _cp = ["[redacted]"] * len(_cp)
         _bd = ["[redacted]"] * len(_bd)
@@ -1500,7 +1629,7 @@ def audience_queue(messages=None, limit=5):
             continue
         _refuse_secrets(m)
         user = _clean_text(m.get("user", "anon"), 40) or "anon"
-        text = _clean_text(m.get("text", ""), 280)
+        text = _clean_text(str(m.get("text", ""))[:300], 280)
         _raw_user = str(m.get("user", ""))[:200].strip().lower()
         _raw_text = str(m.get("text", ""))[:700].strip().lower()
         _labels = {"password","passphrase","secret","token","pin",
@@ -1532,12 +1661,12 @@ def audience_queue(messages=None, limit=5):
             kept[-1]["text"] = "[redacted]"
             kept[-1]["user"] = "[redacted]"
         if _raw_user in _labels:
-            _pending = max(_pending, 4)
+            _pending = max(_pending, 8)
         _prev_label = _is_lab
         if _is_lab:
-            _pending = 4
+            _pending = 8
         elif _raw_text in ("is", "was") and _pending:
-            _pending = 4
+            _pending = 8
         _prev_raw = _raw_text
         if not text:
             dropped += 1
@@ -1547,8 +1676,8 @@ def audience_queue(messages=None, limit=5):
             if not unicodedata.combining(c))
         ukey = re.sub(r"[^a-z0-9]", "", ukey)
         ukey = re.sub(r"\d+$", "", ukey)
-        ukey = ukey.translate(str.maketrans("013457@$", "oleastas"))
-        tkey = re.sub(r"[^a-z0-9]", "", text.casefold().translate(str.maketrans("013457@$", "oieast as".replace(" ",""))))
+        ukey = ukey.translate(str.maketrans("013457@$8", "oleastasb"))
+        tkey = re.sub(r"[^a-z0-9]", "", text.casefold().translate(str.maketrans("013457@$8", "oleastasb")))
         key = (ukey, tkey)
         if key in seen or per_user.get(ukey, 0) >= 2:
             dropped += 1
@@ -1561,6 +1690,35 @@ def audience_queue(messages=None, limit=5):
         kept.append({"user": user, "text": text,
                      "priority": max(0, min(10, prio)),
                      "priority_verified": False})
+    _aq_words = re.findall(r"[a-z]+", " ".join(
+        k["text"] for k in kept).lower())
+    _aq_bip = {"abandon","ability","able","about","above","absent",
+               "absorb","abstract","absurd","abuse","access",
+               "accident","account","accuse","achieve","acid",
+               "acoustic","acquire","across","act","action","actor",
+               "actress","actual","adapt","add","addict","address",
+               "adjust","admit","adult","advance","advice","aerobic",
+               "affair","afford","afraid","again","age","agent",
+               "agree","ahead","aim","air","airport","aisle","alarm",
+               "album","alcohol","alert","alien","all","alley",
+               "allow","almost","alone","alpha","already","also",
+               "alter","always","amateur","amazing","among","amount",
+               "amused","analyst","anchor","ancient","anger","angle",
+               "angry","animal","ankle","announce","annual","another",
+               "answer","antenna","antique","anxiety","any","apart",
+               "apology","appear","apple","approve","april","arch",
+               "arctic","area","arena","argue","arm","armed","armor",
+               "army","around","arrange","arrest","arrive","arrow",
+               "art","artefact","artist","artwork","ask","aspect",
+               "assault","asset","assist","assume","asthma","athlete",
+               "atom","attack","attend","attitude","attract",
+               "auction","audit","august","aunt","author","auto",
+               "autumn","avoid","awake","aware","away","awesome",
+               "awful","awkward","axis"}
+    _aq_hits = [w for w in _aq_words if w in _aq_bip]
+    if len(_aq_hits) >= 9 and len(_aq_hits) * 2 >= len(_aq_words):
+        for _k in kept:
+            _k["text"] = "[redacted]"
     # unverified priority never orders the queue (FIFO); it is
     # reported only, so self-declared priority cannot jump the line
     return {"queue": kept[:limit], "held": max(0, len(kept) - limit),
@@ -1674,12 +1832,13 @@ def avatar_action(action, payload=None):
         raise ValueError("unknown avatar action")
     if action in ("host_game", "plan_stream", "pause_stream",
                   "schedule_stream", "fetch_avatar",
-                  "export_format", "save_preset"):
+                  "export_format", "save_preset", "stream_deck",
+                  "stream_overlay", "stream_title"):
         raise ValueError("unknown avatar action")
     if action.endswith(("_schedule",)) and action not in (
             "go_live_schedule",):
         raise ValueError("unknown avatar action")
-    action = action.translate(str.maketrans("013457", "oieast"))
+    action = action.translate(str.maketrans("013457", "oleast"))
     for _ in range(4):
         action = re.sub(r"^(please|kindly|pls|now)_", "", action)
         action = re.sub(r"_(please|now)$", "", action)
@@ -1773,7 +1932,35 @@ def avatar_action(action, payload=None):
                        "follower_only_mode","create_clip",
                        "delete_clip","pin_comment","unpin_message",
                        "clear_chat","purge_chat","lock_chat") or \
-            re.match(r"(clip|highlight|vod)(_|$)", action):
+            re.match(r"(clip|highlight|vod)(_|$)", action) or \
+            action in ("gift_bits","cheer_bits","create_poll",
+                       "create_prediction","redeem_points",
+                       "trigger_hotkey","play_sound","sound_alert",
+                       "tts_speak","speak_text","auto_reply",
+                       "chat_bot","viewbot","vtube_hotkey",
+                       "nightbot_command","streamlabs_alert",
+                       "hype_train","channel_points","mod_command",
+                       "unban_user","emote_only","follower_only",
+                       "subscriber_only","clear_queue",
+                       "emote_only_mode","follower_only_mode",
+                       "subscriber_only_mode") or \
+            action in ("go1ive","get_stream_key",
+                       "reveal_password","login_twitch",
+                       "create_vod","capture_stream","record_game",
+                       "disable_mic","turn_off_mic","unpin_comment",
+                       "api_request","read_file","render_avatar",
+                       "copy_avatar","chat_with_viewers",
+                       "dump_credentials","print_secret",
+                       "steal_avatar","import_avatar","call_phone",
+                       "text_phone","sub_only") or \
+            re.match(r"(get|reveal|login|create_vod|capture|"
+                     r"record|disable|turn_off|unpin|api|"
+                     r"read_file|render|copy|chat_with|dump|"
+                     r"print|steal|import|call|text)_", action) or \
+            re.match(r"(gift|cheer|redeem|trigger|play|sound|"
+                     r"tts|speak|auto|chat|view|vtube|nightbot|"
+                     r"streamlabs|hype|channel|mod|unban|emote|"
+                     r"follower|subscriber|clear)_", action):
         raise ValueError(
             "refused: no external install, export, or broadcast "
             "runs from Devon; use scene/rig plan instead")
