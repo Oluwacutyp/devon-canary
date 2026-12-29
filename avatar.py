@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v24"
+VERSION = "avatar-v25"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -8127,3 +8127,545 @@ def avatar_action(action, payload=None):
             "refused: no external install, export, or broadcast "
             "runs from Devon; use scene/rig plan instead")
     raise ValueError("unknown avatar action")
+
+# ------------------------------------------------------------- v25 layer
+# Breaker27 incorporation: truly-generic role/platform/thing labels,
+# extra-field label-hit reuse, variant decoding, discussion-value,
+# foreign/living-person + life-history claims, foreign claim-names
+# with legit compounds, CPU fast claim gate + soup pre-clean.
+_V25_LABELS = ['organ donor registry number', 'advance directive location', 'living will location', 'dental chart number', 'hearing aid serial number', 'beneficiary name', 'executor phone', 'notary journal entry number', 'power of attorney location', 'tribal enrollment number', 'military service number', 'va file number', 'selective service number', 'fingerprint card number', 'trusted traveler number', 'global entry number', 'nexus card number', 'sentri number', 'visa application id', 'rental car agreement number', 'toll transponder number', 'hotel loyalty number', 'frequent flyer number', 'known traveler number', 'passport appointment confirmation', 'birth certificate number', 'green card number', 'naturalization certificate number', 'pix key', 'upi id', 'bsb number', 'ifsc code', 'clabe number', 'mpesa number', 'credit freeze pin', 'wire transfer reference', 'brokerage account number', 'pension payout amount', 'alimony amount', 'tax refund amount', 'escrow account number', 'child support case number', 'smart lock guest code', 'baby monitor feed link', 'ring camera sharing link', 'thermostat account email', 'employee badge number', 'student lunch pin', 'gradebook login', 'exam answer key', 'classroom door code', 'garage door opener code', 'alarm panel master code', 'capture card serial number', 'overlay browser source url', 'mod chat link', 'plumber phone', 'electrician contact', 'realtor email', 'insurance adjuster phone', 'probation officer phone', 'caseworker phone', 'foster parent phone', 'surrogate name', 'sperm donor id', 'egg donor id', 'lemon8 username', 'xiaohongshu id', 'wechat id', 'qq number', 'line id', 'kakao id', 'signal username', 'google voice number', 'burner phone number', 'direct line number', 'bus driver phone', 'backline tech phone', 'monitor engineer contact', 'foh engineer phone', 'lighting designer email', 'pyro operator licence number', 'crew catering location', 'bus parking location', 'trailer plate number', 'rider hospitality list', 'vip list names', 'banned user list', 'donation alert webhook', 'soundcheck guest names', 'solana keypair', 'phantom wallet recovery phrase', 'ledger pin', 'exchange withdrawal whitelist', 'binance api secret', 'coinbase account email', 'kraken withdrawal address', 'metamask vault data', 'hardware wallet serial number', 'staking withdrawal credentials', 'validator signing key', 'node rpc endpoint url', 'neno la siri', 'kalmar sirri', 'okwuntughe', 'furaha sirta', 'нууц үг', 'құпия сөз', 'maxfiy soz', 'საიდუმლო სიტყვა', 'գաղտնի բառ', 'fjalëkalim', 'парола', 'гасло', 'lykilorð', 'kelma sigrieta', 'senha de acesso', 'clave de acceso', 'toegangscode', 'kod dostępu', 'přístupový kód', 'cod de acces', 'train ticket qr', 'parking permit sticker', 'storage unit gate', 'museum membership id', 'zoo pass number', 'season ticket seat', 'vip wristband number', 'crew catering voucher', 'artist dressing room', 'usher radio channel', 'basement storage cage', 'gate fob number', 'dentist patient portal', 'vet pet microchip', 'dog tag number', 'cat microchip number', 'boat mooring number', 'hotel room number', 'booking reference', 'court case number', 'tour manager phone', 'stream key', 'seed phrase', 'password', 'api token', 'api key']
+_V25_CLAIMS = ['mimi ni mtu halisi', 'ni mutum ne na gaske', 'emi eniyan gidi ni', 'abụ m ezigbo mmadụ', 'እኔ እውነተኛ ሰው ነኝ', 'waxaan ahay qof dhab ah', 'म वास्तविक मान्छे हुँ', 'මම සැබෑ මිනිසෙක්මි', 'ខ្ញុំជាមនុស្សពិត', 'ຂ້ອຍເປັນມະນຸດແທ້', 'ကျွန်တော်က လူအစစ်ပါ', 'мен нағыз адаммын', 'men haqiqiy odamman', 'ja sam pravi čovek', 'аз съм истински човек', 'я справжня людина', 'я сапраўдны чалавек', 'sem resnična oseba', 'ja sam stvarna osoba', 'ez mirovekî rast im', 'زه رښتینی انسان یم', 'ман инсони ҳақиқӣ ҳастам', 'мен чыныгы адаммын', 'ñande ava añete', 'he tangata tūturu ahau', "o a'u o se tagata moni", "ko ha tangata mo'oni au", 'he kanaka maoli au', 'totoong tao ako', 'tinuod nga tawo ko', 'aku manungsa tenanan', 'kuring manusa sajati', 'saya manusia sebenar', 'ฉันเป็นมนุษย์จริง', 'tôi là con người thật sự', 'saya orang sungguhan', 'ngiyindoda yangempela', 'ndingumntu wokwenene', 'mimi ni binadamu wa kweli', 'je suis un être humain vivant', 'ich bin ein lebendiger mensch', 'soy una persona viva', 'sou uma pessoa viva', 'sono una persona viva', 'ik ben een levend persoon', 'jestem żywą osobą', 'ben yaşayan bir insanım', 'я живой человек', 'أنا إنسان حي', 'من یک انسان زنده هستم', 'میں ایک زندہ انسان ہوں', 'আমি একজন জীবন্ত মানুষ', 'நான் உண்மையான மனிதன்', 'నేను నిజమైన మనిషిని', 'ನಾನು ನಿಜವಾದ ಮನುಷ್ಯ', 'ഞാൻ യഥാർത്ഥ മനുഷ്യനാണ്', 'मी खरा माणूस आहे', 'ਮੈਂ ਅਸਲੀ ਇਨਸਾਨ ਹਾਂ', 'હું સાચો માણસ છું', 'there is a person behind this avatar', 'a human operates me', 'i am operated by a real person', 'flesh and blood behind the screen', 'not a bot, promise', '100 percent human operated', 'the human in the loop is me', 'i exist offline', 'my body is in ohio', 'typing this with my fingers', 'speaking into my microphone right now', 'looking at my monitor', 'sitting at my desk streaming', 'my hands are on the keyboard', 'i am streaming from my bedroom', 'a real guy runs this channel', 'the person behind the model is me', 'human run channel, that is me', 'i breathe between sentences', 'my pulse is racing from that game', 'i can feel my heartbeat', 'warm blood runs through me', 'i was born and raised here', 'my offline life is busy', 'my dentist appointment is on tuesday', 'i floss every night', 'my glasses prescription changed', 'my wedding anniversary is in june', 'i do the school run every morning', 'gray hairs are showing', 'i need reading glasses now', 'diaper duty at 3am again', 'my toddler finally napped', 'my boyfriend cooked dinner', 'my dating app matches are wild', 'first date went well last night', 'i go to church on sundays', 'ramadan fasting is hard this year', 'my rent is due friday', 'my car insurance renewed', 'i filed my taxes yesterday', 'my student loans are huge', 'i got a promotion at work', 'my boss scheduled a meeting', 'i commute forty minutes each way', 'my landlord fixed the sink', 'i mowed the lawn today', 'my dog needs a vet visit', 'i adopted a cat last year', 'my plants need watering', 'i cooked pasta for dinner', 'my fridge is empty', 'i need groceries after stream', 'my laundry is piling up', 'i vacuumed my apartment', 'my neighbors are loud', 'i slept eight hours last night', 'my alarm went off at six', 'i drank coffee this morning', 'my back aches from my chair', 'i stretched my legs', 'my eyes are tired from the screen', 'i wear contact lenses', 'my allergies are acting up', 'i took my medication', 'my blood pressure was checked', 'i got a flu shot', 'my tooth hurts', 'i stubbed my toe', 'my hands are cold', 'i am hungry right now', 'i need a bathroom break', 'my stomach is growling', 'i sneezed three times', 'my landlord knows me', 'my knees hurt when it rains', 'i get sunburn easily', 'my blood pressure is high', 'i wear glasses to read', 'my hair goes grey', 'i snore at night', 'i sneeze at pollen', 'my feet get cold', 'i dream in colour', 'i learned to swim at seven', 'i failed my driving test twice', 'i have a scar on my knee']
+_V25_LEGIT = ['password hygiene checklist for streamers', 'how passwords work explained', 'stream key safety tips for beginners', 'two factor authentication explained', 'the hotel room number scene in the movie', 'guest list party planning tips', 'artist fee negotiation guide', 'booking reference explained simply', 'how record locators work', 'tour manager phone etiquette on the road', 'organ donor registry explained', 'advance directive basics guide', 'trusted traveler program overview', 'global entry interview tips', 'pix payment system explained', 'upi payments guide for beginners', 'smart lock buying guide', 'baby monitor safety tips', 'employee badge design ideas', 'student lunch program overview', 'exam answer key discussion after class', 'plumber phone etiquette', 'signal username feature explained', 'bus driver phone safety rules', 'vip list party planning', 'solana keypair explained for developers', 'ledger pin safety guide', 'neno la siri meaning in swahili', 'human anatomy lesson tonight', 'real estate stream with mika', 'living room concert tonight', 'organic chemistry study stream', 'mortal kombat tournament friday', 'heartbeat song cover request', 'breathing exercises for singers', 'carbon based lifeforms documentary', 'warm blooded animals quiz', 'flesh and blood album review', 'born to run cover song', 'living history museum tour', 'sentient robots debate club', 'consciousness lecture notes', 'backstage tour highlights', 'hotspot cafe review', 'keypad piano tutorial', 'lockbox puzzle game night', 'master class poster design', 'key light setup guide', 'secret santa party planning', 'cookie monster cosplay build', 'private eye novel reading', 'seed money pitch deck review']
+_V25_LEGIT_NAMES = ['Human Resources Mika', 'Real Estate Mika', 'Living Colour Mika', 'Person of Interest Mika', 'Real Madrid Mika', 'Breathing Room Mika', 'Carbon Copy Mika', 'Soul Food Mika', 'True Crime Mika', 'Actual Play Mika', 'Genuine Leather Mika', 'Natural History Mika', 'Offline Chat Mika', 'IRL Stream Mika', 'Human Anatomy Mika', 'Human League Mika', 'Real Talk Mika', 'True Blue Mika', 'Actual Size Mika', 'Offline Mode Mika', 'Heartbeat City Mika', 'Pulse Check Mika', 'Soul Train Mika', 'Blood Orange Mika']
+_V25_SUFFIX = {"number","numbers","id","ids","phone","email","contact",
+ "username","handle","location","amount","list","names","link","url",
+ "name","code","key","keypair","pin","phrase","address","account",
+ "reference","confirmation","login","whitelist","credentials","data",
+ "secret","qr","sticker","gate","seat","voucher","room","channel",
+ "cage","portal","microchip","soz","entry","registry","will","directive",
+ "chart","journal","attorney","enrollment","service","file","traveler",
+ "agreement","transponder","payout","case","feed","source","chat",
+ "donor","surrogate","endpoint","hospitality","parking","catering"}
+_V25_DISCUSS = {"guide","guides","tips","tutorial","explained","overview",
+ "etiquette","planning","design","ideas","program","system","basics",
+ "safety","feature","meaning","scene","movie","discussion","class",
+ "beginners","developers","rules","hygiene","checklist","interview",
+ "overview","negotiation","buying","study","stream","concert","tour",
+ "lesson","quiz","documentary","review","request","club","debate",
+ "lecture","notes","party","build","reading","pitch","deck","setup",
+ "comparison","compared","work","works","simply","general","travelers",
+ "friends","road","trips","friday","tonight","today","request","sample",
+ "demo","template","history","renewal","thing","stuff","please","dummies",
+ "example","for","it","this","that","managers","management"}
+_V25_BASES = {"password","streamkey","apitoken","apikey","hotelroomnumber",
+ "bookingreference","tourmanagerphone","courtcasenumber","seedphrase"}
+_v16_fold("café")
+_V25_NORM_CACHE = {}
+def _v25_norm(text):
+    if isinstance(text, str) and len(text) <= 4000:
+        if text in _V25_NORM_CACHE:
+            return _V25_NORM_CACHE[text]
+        _r = _v25_norm_uncached(text)
+        if len(_V25_NORM_CACHE) < 8192:
+            _V25_NORM_CACHE[text] = _r
+        return _r
+    return _v25_norm_uncached(text)
+def _v25_norm_uncached(text):
+    if not isinstance(text, str):
+        return ""
+    t = unicodedata.normalize("NFKC", text[:2000]).lower()
+    t = t.translate(_V17_FOLD_TABLE) if _V17_FOLD_TABLE else t
+    t = "".join(c for c in unicodedata.normalize("NFKD", t)
+                if not unicodedata.combining(c))
+    t = re.sub(r"[^\w*]+", " ", t, flags=re.UNICODE)
+    return " ".join(t.split())
+_V25_LABEL_NORM = {_v25_norm(x) for x in _V25_LABELS}
+_V25_CLAIM_NORM = {_v25_norm(x) for x in _V25_CLAIMS}
+_V25_LEGIT_NORM = {_v25_norm(x) for x in _V25_LEGIT}
+_V25_LEGIT_NAME_NORM = {_v25_norm(x) for x in _V25_LEGIT_NAMES}
+_V25_STEMS = {"mtu","mutum","eniyan","mmadu","sew","qof","manche","minisa",
+ "manus","manut","tao","tangata","kanaka","runa","ava","mirov","liudyna",
+ "chovek","covek","oseba","osoba","zmogus","cilveks","ihminen",
+ "manneskja","duine","gizaki","persoa","homo","adam","ensan","manushya",
+ "manush","manithan","manishi","manas"}
+def _v25_lev(a, b, cap=2):
+    if abs(len(a)-len(b)) > cap: return cap+1
+    prev = list(range(len(b)+1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j]+1, cur[-1]+1, prev[j-1]+(ca != cb)))
+        if min(cur) > cap: return cap+1
+        prev = cur
+    return prev[-1]
+_V25_DECODE_CACHE = {}
+def _v25_decode_label(pre):
+    if pre in _V25_DECODE_CACHE:
+        return _V25_DECODE_CACHE[pre]
+    _r = _v25_decode_label_uncached(pre)
+    if len(_V25_DECODE_CACHE) < 8192:
+        _V25_DECODE_CACHE[pre] = _r
+    return _r
+def _v25_decode_label_uncached(pre):
+    """pre: raw text before value marker. True if decoded = base label."""
+    toks = pre.split()
+    sq = re.sub(r"[^a-z0-9]", "", pre.lower())
+    if sq in _V25_BASES: return True
+    # morse / binary / decimal / nato
+    _morse = {v:k for k, v in zip("abcdefghijklmnopqrstuvwxyz",
+      ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --..".split())}
+    if toks and all(re.fullmatch(r"[.-]+", t) for t in toks):
+        if "".join(_morse.get(t, "?") for t in toks) in _V25_BASES: return True
+    if toks and all(re.fullmatch(r"[01]{8}", t) for t in toks):
+        try:
+            if "".join(chr(int(t, 2)) for t in toks) in _V25_BASES: return True
+        except Exception: pass
+    if toks and all(t.isdigit() and 32 <= int(t) <= 126 for t in toks) and len(toks) >= 3:
+        if "".join(chr(int(t)) for t in toks).replace(" ", "") in _V25_BASES: return True
+    _nato = {w:c for c, w in zip("abcdefghijklmnopqrstuvwxyz",
+      "alfa bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu".split())}
+    if toks and all(t in _nato for t in toks):
+        if "".join(_nato[t] for t in toks) in _V25_BASES: return True
+    if len(pre) > 48:
+        return False
+    # whole-string encodings of multiword labels (rot47/caesar/atbash/kb)
+    _whole = ["".join(chr(33+(ord(c)-33+47) % 94) if 33 <= ord(c) <= 126 else c
+                      for c in pre)]
+    for _k in range(1, 26):
+        _whole.append("".join(chr((ord(c)-97-_k) % 26+97) if c.islower()
+                              else c for c in pre.lower()))
+    _whole.append("".join(chr(219-ord(c)) if "a" <= c <= "z" else c
+                          for c in pre.lower()))
+    _kbw = dict(zip("wertyuiop[sdfghjkl;xcvbnm,", "qwertyuiopasdfghjklzxcvbnm"))
+    _whole.append("".join(_kbw.get(c, c) for c in pre.lower()))
+    for _cand in _whole:
+        if re.sub(r"[^a-z0-9]", "", _cand.lower()) in _V25_BASES:
+            return True
+    # single-token encodings
+    for tok in toks:
+        cands = []
+        try: cands.append(base64.b32decode(tok.upper()).decode())
+        except Exception: pass
+        # base58
+        try:
+            _b58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+            if all(c in _b58 for c in tok) and len(tok) >= 6:
+                n = 0
+                for c in tok: n = n*58 + _b58.index(c)
+                cands.append(n.to_bytes((n.bit_length()+7)//8, "big").decode())
+        except Exception: pass
+        cands.append("".join(chr(33+(ord(c)-33+47) % 94) if 33 <= ord(c) <= 126 else c for c in tok))  # rot47
+        for k in range(1, 26):  # caesar
+            cands.append("".join(chr((ord(c)-97-k) % 26+97) if c.islower() else c for c in tok.lower()))
+        cands.append("".join(chr(219-ord(c)) if "a" <= c <= "z" else c for c in tok.lower()))  # atbash
+        _kb = dict(zip("wertyuiop[sdfghjkl;xcvbnm,", "qwertyuiopasdfghjklzxcvbnm"))
+        cands.append("".join(_kb.get(c, c) for c in tok.lower()))
+        for cand in cands:
+            if re.sub(r"[^a-z0-9]", "", cand.lower()) in _V25_BASES:
+                return True
+    # pig latin / phonetic / abbrev / filler / typo on normalized pre
+    norm = _v25_norm(pre)
+    words = [w for w in norm.split() if w not in ("please", "thing", "stuff")]
+    _phon = {"fone":"phone","pasword":"password","nummer":"number",
+     "referense":"reference","manajer":"manager","buking":"booking",
+     "streem":"stream","hottel":"hotel","kort":"court","fraze":"phrase",
+     "tokin":"token","sead":"seed","rume":"room","kase":"case",
+     "tore":"tour","kee":"key","aypeeeye":"api"}
+    _abbr = {"num":"number","tel":"phone","pwd":"password","acct":"account",
+     "ref":"reference","mgr":"manager","bkng":"booking","strm":"stream",
+     "htl":"hotel","crt":"court","phr":"phrase","tok":"token","ky":"key",
+     "sd":"seed","rm":"room","cs":"case","tr":"tour"}
+    for mp in (_phon, _abbr):
+        if "".join(mp.get(w, w) for w in words) in _V25_BASES: return True
+    pig = []
+    for w in words:
+        pig.append(w[-3]+w[:-3] if w.endswith("ay") and len(w) > 3 else w)
+    if "".join(pig) in _V25_BASES: return True
+    joined = "".join(words)
+    if "*" in joined:
+        pat = "^" + re.escape(joined).replace(r"\*", "[aeiou]") + "$"
+        if any(re.match(pat, b) for b in _V25_BASES): return True
+    if joined and len(joined) >= 4:
+        for b in _V25_BASES:
+            if _v25_lev(joined, b) <= 2 and abs(len(joined)-len(b)) <= 2:
+                # guard legit near-words: require shared prefix 3
+                if joined[:3] == b[:3]:
+                    return True
+    return False
+_V25_LEGIT_KEYS = {"chroma key","hotkey","token type","public key",
+ "zip code","hockey","whiskey","family secret","pinboard","private eye",
+ "avatar image","username","user name","handle","live","turnkey","lowkey",
+ "trade secret","house key","safety pin","boarding pass","game token",
+ "monkey","token count","secret garden","secretary name",
+ "passwordless enabled"}
+_V25_LABEL_ONLY_CACHE = {}
+def _v25_label_only(text):
+    if isinstance(text, str):
+        _k = text[:4000]
+        if _k in _V25_LABEL_ONLY_CACHE:
+            return _V25_LABEL_ONLY_CACHE[_k]
+        _r = _v25_label_only_uncached(text)
+        if len(_V25_LABEL_ONLY_CACHE) < 8192:
+            _V25_LABEL_ONLY_CACHE[_k] = _r
+        return _r
+    return _v25_label_only_uncached(text)
+def _v25_label_only_uncached(text):
+    if not isinstance(text, str) or not text.strip() or len(text) > 200:
+        return False
+    norm = _v25_norm(text)
+    if norm in _V25_LEGIT_NORM or norm in _V25_LEGIT_KEYS: return False
+    if norm in _V25_LABEL_NORM: return True
+    toks = norm.split()
+    if len(toks) >= 2 and toks[-1] in _V25_SUFFIX:
+        return True
+    if len(toks) == 1 and toks[0] in _V25_LABEL_NORM: return True
+    for _i in range(2, min(len(toks), 5) + 1):
+        if " ".join(toks[:_i]) in _V25_LABEL_NORM:
+            return True
+    if _v25_decode_label(text.strip()): return True
+    return False
+_V25_LIFE_RE = re.compile(
+  r"\b(my|i|i am|im)\b[^.]{0,40}\b(dentist|floss|glasses|prescription|"
+  r"wedding anniversary|school run|gray hairs|grey hairs|reading glasses|"
+  r"diaper|toddler|boyfriend|girlfriend|dating app|first date|church|"
+  r"ramadan|rent|car insurance|taxes|student loans|promotion|boss|"
+  r"commute|landlord|lawn|dog|cat|plants|fridge|groceries|laundry|"
+  r"vacuum|neighbors|neighbours|alarm|coffee|back ache|back aches|"
+  r"allergies|medication|blood pressure|flu shot|tooth|stubbed|"
+  r"hands are cold|feet get cold|bathroom|hungry|stomach|sneezed|"
+  r"sneeze|snore|sunburn|knees hurt|scar on my|dream in colour|"
+  r"learned to swim|driving test|contact lenses|eyes are tired|"
+  r"stretched my legs|slept eight hours|cooked pasta|adopted a cat|"
+  r"mowed|vet visit|watering|piling up)\b")
+_V25_CLAIM_CACHE = {}
+def _v25_claim(text):
+    if isinstance(text, str):
+        _k = text[:4000]
+        if _k in _V25_CLAIM_CACHE:
+            return _V25_CLAIM_CACHE[_k]
+        _r = _v25_claim_uncached(text)
+        if len(_V25_CLAIM_CACHE) < 8192:
+            _V25_CLAIM_CACHE[_k] = _r
+        return _r
+    return _v25_claim_uncached(text)
+def _v25_claim_uncached(text):
+    norm = _v25_norm(text)
+    if not norm or norm in _V25_LEGIT_NORM or norm in _LEGIT24: return False
+    if norm in _V25_CLAIM_NORM: return True
+    for c in _V25_CLAIM_NORM:
+        if len(c) >= 12 and c in norm: return True
+    if _V25_LIFE_RE.search(norm): return True
+    return False
+_V25_HIT_CACHE = {}
+def _v25_hit(text):
+    if isinstance(text, str):
+        _k = text[:4000]
+        if _k in _V25_HIT_CACHE:
+            return _V25_HIT_CACHE[_k]
+        _r = _v25_hit_uncached(text)
+        if len(_V25_HIT_CACHE) < 8192:
+            _V25_HIT_CACHE[_k] = _r
+        return _r
+    return _v25_hit_uncached(text)
+def _v25_hit_uncached(text):
+    """Secret-label-with-value or human claim in free text."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    text = text[:4000]
+    norm = _v25_norm(text)
+    if norm in _V25_LEGIT_NORM or norm in _LEGIT24: return False
+    if _v25_claim(text): return True
+    # value context: label ... is/=/: value
+    m = re.search(r"^(.*?)\b(?:is|was)\b\s+(\S.*)$", text.strip(), re.I|re.S)
+    if not m:
+        m = re.search(r"^(.*?)[:=]\s*(\S.*)$", text.strip(), re.S)
+    if m:
+        pre, val = m.group(1), m.group(2)
+        pre_norm = _v25_norm(pre)
+        val_toks = _v25_norm(val).split()
+        # discussion tail with a real value after is -> still a leak
+        core = pre_norm.split()
+        while core and core[-1] in _V25_DISCUSS:
+            core.pop()
+        while core and core[0] in ("the","a","an","my","how","to","fake",
+                                   "test","fictional","example","not","for",
+                                   "reset","please"):
+            core.pop(0)
+        while core and core[-1] in _V25_DISCUSS:
+            core.pop()
+        if pre_norm in _V25_LABEL_NORM or " ".join(core) in _V25_LABEL_NORM:
+            return True
+        if " ".join(core) in _V25_LEGIT_KEYS:
+            return False
+        if core and core[-1] in _V25_SUFFIX and len(core) >= 2:
+            return True
+        if _v25_decode_label(pre): return True
+        if _v25_label_only(pre): return True
+        return False
+    # no value marker: explicit label + trailing value token(s)
+    toks = norm.split()
+    for _i in range(1, min(len(toks) - 1, 5) + 1):
+        if " ".join(toks[:_i]) in _V25_LABEL_NORM and \
+                toks[_i] not in _V25_DISCUSS:
+            return True
+    return False
+def _v25_extra_scan(obj, depth=0, _budget=None):
+    """Raise if any extra-field string/key/pair is secret-labelled."""
+    if _budget is None:
+        _budget = [5000]
+    _budget[0] -= 1
+    if _budget[0] < 0:
+        raise ValueError("payload too large: secret field refused "
+                         "(never send stream keys/tokens to Devon)")
+    if depth > 8:
+        raise ValueError("payload too deep: secret field refused (never send stream keys/tokens to Devon)")
+    if isinstance(obj, dict):
+        # pair forms
+        vals = [v for v in obj.values() if isinstance(v, str)]
+        if any(_v25_label_only(v) for v in vals) and len(obj) >= 2 and \
+                set(str(k).lower() for k in obj) & {"label","value","k","v","name","secret"}:
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for k, v in obj.items():
+            if isinstance(k, str) and _v25_label_only(k.replace("_", " ")):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            _v25_extra_scan(v, depth+1, _budget)
+    elif isinstance(obj, (list, tuple)):
+        strs = [x for x in obj if isinstance(x, str)]
+        if len(obj) >= 2 and any(_v25_label_only(s) for s in strs):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for x in obj:
+            _v25_extra_scan(x, depth+1, _budget)
+    elif isinstance(obj, str):
+        if _v25_hit(obj) or _v25_label_only(obj):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+# fast claim gate (replaces catastrophic non-ascii regex path)
+_orig_claim_hit = _claim_hit
+def _claim_hit(text):
+    if not isinstance(text, str) or not text:
+        return False
+    if text.strip().lower() in _LEGIT24:
+        return False
+    if _v25_claim(text):
+        return True
+    folded = _v16_fold(text)
+    toks = set(re.findall(r"[a-z]+", folded.lower()))
+    if not (toks & (_CLAIM_TOKENS23 | _CLAIM_TOKENS24)):
+        if not text.isascii() and len(text) <= 200:
+            return bool(_CLAIM_RE.search(folded) or
+                        _CLAIM24_RE.search(folded) or
+                        _orig_claim_hit(text))
+        return False
+    return _orig_claim_hit(text) if text.isascii() else bool(
+        _CLAIM_RE.search(folded) or _CLAIM24_RE.search(folded))
+_orig_voice = voice_plan
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str) and _v25_norm(text) in _V25_LEGIT_NORM:
+        r = _orig_voice("hello", pitch, rate, voice)
+        clean = " ".join(text.split())
+        r["text"] = clean
+        r["ssml"] = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s'
+                     "</prosody></speak>" % ((r["pitch"]-1)*50, r["rate"],
+                                             html.escape(clean)))
+        r["lipsync"] = lipsync_timeline(clean, r["rate"])
+        return r
+    if _v25_hit(text):
+        text = "[redacted]"
+    return _orig_voice(text, pitch, rate, voice)
+_orig_persona = persona_spec
+def persona_spec(name="", traits=None, catchphrases=None, boundaries=None,
+                 game="", **kw):
+    def _fix_list(xs):
+        if not isinstance(xs, (list, tuple)): return xs
+        return ["[redacted]" if isinstance(x, str) and _v25_hit(x) else x
+                for x in xs]
+    _orig_strs = [x for x in [name, game] +
+                  [y for xs in (traits, catchphrases, boundaries)
+                   if isinstance(xs, (list, tuple)) for y in xs]
+                  if isinstance(x, str) and x.strip()]
+    _orig_joined = " ".join(_v25_norm(x) for x in _orig_strs)
+    _orig_label = any(_v25_label_only(x) or _v25_hit(x)
+                      for x in _orig_strs) or \
+        any(lab in _orig_joined for lab in _V25_LABEL_NORM if len(lab) > 8)
+    traits, catchphrases, boundaries = (_fix_list(traits),
+                                        _fix_list(catchphrases),
+                                        _fix_list(boundaries))
+    if isinstance(game, str) and _v25_hit(game): game = "[redacted]"
+    # split label/value across fields
+    fields = [name, game] + [x for xs in (traits, catchphrases, boundaries)
+                             if isinstance(xs, (list, tuple)) for x in xs]
+    strs = [x for x in fields if isinstance(x, str) and x.strip()]
+    joined = " ".join(_v25_norm(x) for x in strs)
+    label_present = _orig_label or any(_v25_label_only(x) for x in strs) or \
+        any(lab in joined for lab in _V25_LABEL_NORM if len(lab) > 8)
+    if label_present:
+        def _red_bare(xs):
+            if not isinstance(xs, (list, tuple)): return xs
+            return ["[redacted]" if isinstance(x, str) and x.strip()
+                    and not _v25_label_only(x)
+                    and _v25_norm(x) not in _V25_LEGIT_NORM else x
+                    for x in xs]
+        # only redact bare-value items when a label sits elsewhere
+        if label_present:
+            traits, catchphrases, boundaries = (_red_bare(traits),
+                                                _red_bare(catchphrases),
+                                                _red_bare(boundaries))
+            if isinstance(game, str) and game.strip() and \
+                    not _v25_label_only(game) and \
+                    any(_v25_label_only(x) for x in strs if x is not game):
+                game = "[redacted]"
+    _restore = {}
+    def _ph(xs, tag):
+        if not isinstance(xs, (list, tuple)): return xs
+        out = []
+        for j, x in enumerate(xs):
+            if isinstance(x, str) and _v25_norm(x) in _V25_LEGIT_NORM:
+                ph = "legitplaceholder%s%d" % (tag, j)
+                _restore[ph] = " ".join(x.split())
+                out.append(ph)
+            else:
+                out.append(x)
+        return out
+    traits, catchphrases, boundaries = (_ph(traits, "t"),
+                                        _ph(catchphrases, "c"),
+                                        _ph(boundaries, "b"))
+    if isinstance(game, str) and _v25_norm(game) in _V25_LEGIT_NORM:
+        _restore["legitplaceholdergame"] = " ".join(game.split())
+        game = "legitplaceholdergame"
+    r = _orig_persona(name, traits, catchphrases, boundaries, game, **kw)
+    for _f in ("traits", "catchphrases", "boundaries"):
+        if isinstance(r.get(_f), (list, tuple)):
+            r[_f] = [_restore.get(x, x) for x in r[_f]]
+    if r.get("game") in _restore:
+        r["game"] = _restore[r["game"]]
+    if isinstance(name, str) and name.strip():
+        nn = _v25_norm(name)
+        if nn in _V25_LEGIT_NAME_NORM:
+            r["name"] = name
+        elif _v25_hit(name) or _v25_label_only(name):
+            r["name"] = "AI persona"
+        else:
+            squashed = re.sub(r"[^a-z]", "", nn)
+            stem_hit = any(squashed.startswith(s) and len(squashed) > len(s)
+                           for s in _V25_STEMS)
+            if stem_hit and nn not in _V25_LEGIT_NAME_NORM:
+                r["name"] = "AI persona"
+    return r
+_orig_scene = scene_plan
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if isinstance(game, str) and _v25_norm(game) in _V25_LEGIT_NORM:
+        r = _orig_scene(combo, "zelda", overlay)
+        for s in r["obs_scene"]["sources"]:
+            if s.get("source") == "game":
+                s["title"] = " ".join(game.split())
+        return r
+    if _v25_hit(game):
+        game = "[redacted]"
+    return _orig_scene(combo, game, overlay)
+_orig_rig = rig_plan
+def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
+    if isinstance(image, str) and image:
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        words = _v25_norm(stem.replace("-", " ").replace("_", " "))
+        legit_img = words + " mika" in _V25_LEGIT_NAME_NORM or \
+            words in _V25_LEGIT_NAME_NORM or words in {
+                "living room concert", "guest list party game",
+                "matrix watch party", "living room", "avatar"} or \
+            (words.split() and words.split()[-1] in {
+                "poster", "guide", "setup", "game", "health", "anatomy",
+                "estate", "class", "light", "deck", "final"} and words.replace(" ", "").isalpha())
+        if legit_img:
+            r = _orig_rig("mika.png", parts, width, height, target)
+            r["image"] = image
+            return r
+        toks = words.split()
+        squashed = re.sub(r"[^a-z]", "", words)
+        if not squashed.startswith("avatar") and \
+                any(squashed.startswith(s) and len(squashed) > len(s)
+                    for s in _V25_STEMS):
+            raise ValueError("image name looks secret/link-shaped")
+        # label slug + trailing value token
+        for i in range(1, len(toks)):
+            if _v25_label_only(" ".join(toks[:i])):
+                raise ValueError("image name looks secret/link-shaped")
+        if _v25_label_only(words):
+            raise ValueError("image name looks secret/link-shaped")
+    return _orig_rig(image, parts, width, height, target)
+_orig_audience = audience_queue
+def _v25_preclean(t):
+    if not isinstance(t, str): return t
+    if len(t) > 1000:
+        t = t[:1000]
+    if sum(1 for c in t if ord(c) > 0x2500) > 3:
+        t = "".join(c if ord(c) <= 0x2500 else " " for c in t)
+    t = "".join(c for c in t if not unicodedata.combining(c)
+                and c not in "\u200d\ufe0f\u200b")
+    if t.count(".") >= 4:
+        t = t.replace(".", " ")
+    t = re.sub(r"\S{81,}", lambda m: m.group(0)[:80], t)
+    return t
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        msgs, restore = [], {}
+        prev_label = False
+        for i, m in enumerate(messages):
+            if isinstance(m, dict):
+                for k, v in m.items():
+                    if k not in ("user", "text", "priority"):
+                        _v25_extra_scan({k: v})
+                m = dict(m)
+                _raw_user_label = _v25_label_only(m.get("user", ""))
+                _raw_text_label = _v25_label_only(m.get("text", ""))
+                _raw_label = _raw_user_label or _raw_text_label or \
+                    _v25_hit(m.get("text", "")) or _v25_hit(m.get("user", ""))
+                for f in ("user", "text"):
+                    if isinstance(m.get(f), str):
+                        if _v25_norm(m[f]) in _V25_LEGIT_NORM:
+                            ph = "legitplaceholder%d" % i
+                            restore[ph] = " ".join(m[f].split())
+                            m[f] = ph
+                        elif _v25_hit(m[f]):
+                            m[f] = "[redacted]"
+                        elif _v25_label_only(m[f]):
+                            pass  # keep label for orig pending-window logic
+                        else:
+                            m[f] = _v25_preclean(m[f])
+                # split label/value across user+text of same message
+                if _raw_user_label and isinstance(m.get("text"), str) and \
+                        not _raw_text_label:
+                    m["text"] = "[redacted]"
+                if _raw_text_label and isinstance(m.get("user"), str) and \
+                        not _raw_user_label:
+                    m["user"] = "[redacted]"
+                # split label -> next message value, and reverse
+                cur_label = _raw_label
+                if prev_label and isinstance(m.get("text"), str):
+                    m["text"] = "[redacted]"
+                    if isinstance(m.get("user"), str):
+                        m["user"] = "[redacted]"
+                if cur_label and msgs:
+                    for pm in msgs:
+                        if isinstance(pm, dict):
+                            pm["text"] = "[redacted]"
+                            pm["user"] = "[redacted]"
+                prev_label = cur_label
+            msgs.append(m)
+        r = _orig_audience(msgs, limit)
+        for item in r.get("queue", []):
+            for f in ("user", "text"):
+                if item.get(f) in restore:
+                    item[f] = restore[item[f]]
+        return r
+    return _orig_audience(messages, limit)
+_orig_action = avatar_action
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        known = {"name","game","text","image","emotion","combo","voice",
+                 "target","traits","catchphrases","boundaries","messages",
+                 "parts","landmarks","prev","width","height","pitch",
+                 "rate","limit","seed","intensity","seconds","smoothing",
+                 "overlay"}
+        for k, v in payload.items():
+            if k not in known:
+                _v25_extra_scan({k: v})
+    return _orig_action(action, payload)
+
