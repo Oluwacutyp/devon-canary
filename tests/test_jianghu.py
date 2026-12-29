@@ -159,3 +159,52 @@ class JianghuV4Breaker(unittest.TestCase):
         import time; s = time.time()
         r = J.jianghu_action("quest", Evil(self.ACT))
         self.assertLess(time.time() - s, 1.0)
+
+
+class JianghuStressConstitution(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_character_stress_fields(self):
+        r = J.jianghu_action("character", dict(self.ACT, stress=10, banked_xp=50))
+        self.assertTrue(r["ok"], r)
+        c = r["character"]
+        self.assertEqual((c["stress"], c["banked_xp"]), (10, 50))
+        self.assertGreaterEqual(c["constitution"], 100)
+        self.assertFalse(c["strained"])
+    def test_bad_stress_types(self):
+        for f, v in (("stress", True), ("stress", -1), ("banked_xp", 1.5),
+                     ("banked_xp", -5), ("stress", 10**9)):
+            self.assertFalse(J.jianghu_action("character", dict(BASE, **{f: v}))["ok"], (f, v))
+    def test_constitution_scales_level_path(self):
+        lo = J.constitution_for("warlock", 1); hi = J.constitution_for("werewolf", 20)
+        self.assertLess(lo, hi)
+        with self.assertRaises(ValueError): J.constitution_for("nope", 1)
+    def test_stressed_gain_banks_not_levels(self):
+        c = J.jianghu_action("character", dict(self.ACT))["character"]
+        r = J.jianghu_action("decide", dict(self.ACT, stress=c["constitution"],
+                                            choice="accept"))
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["xp_gained"], 0); self.assertEqual(r["xp_banked"], 25)
+        self.assertEqual(r["character"]["banked_xp"], 25)
+        self.assertTrue(r["character"]["strained"])
+        self.assertLessEqual(r["character"]["stress"], r["character"]["constitution"])
+    def test_calm_gain_levels_and_stresses(self):
+        r = J.jianghu_action("decide", dict(self.ACT, choice="accept"))
+        self.assertEqual(r["xp_gained"], 25); self.assertEqual(r["xp_banked"], 0)
+        self.assertGreater(r["character"]["stress"], 0)
+    def test_temper_seclusion_converts_and_sheds(self):
+        r = J.jianghu_action("temper", dict(BASE, state="seclusion",
+                                            stress=90, banked_xp=500))
+        self.assertTrue(r["ok"], r)
+        self.assertGreater(r["xp_converted"], 0)
+        self.assertLess(r["xp_converted"], 500)
+        self.assertEqual(r["character"]["banked_xp"], 500 - r["xp_converted"])
+        self.assertLess(r["character"]["stress"], 90)
+        self.assertEqual(r["character"]["xp"], r["xp_converted"])
+    def test_temper_state_gated(self):
+        self.assertFalse(J.jianghu_action("temper", dict(self.ACT, banked_xp=10))["ok"])
+        self.assertTrue(J.jianghu_action("temper", dict(BASE, state="torpor", banked_xp=10))["ok"])
+    def test_quest_stress_cost(self):
+        q = J.jianghu_action("quest", dict(self.ACT, kind="duel", seed=3))
+        self.assertGreater(q["quest"]["stress_cost"], 0)
+        q2 = J.jianghu_action("quest", dict(self.ACT, kind="deliver", seed=3))
+        self.assertLess(q2["quest"]["stress_cost"], q["quest"]["stress_cost"])
