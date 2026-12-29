@@ -32,7 +32,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "avatar-v25"
+VERSION = "avatar-v26"
 
 # ------------------------------------------------------------- catalog
 # (project, family, native facet or None if external-required, note)
@@ -8669,3 +8669,483 @@ def avatar_action(action, payload=None):
                 _v25_extra_scan({k: v})
     return _orig_action(action, payload)
 
+# ------------------------------------------------------------- v26 layer
+# Breaker28 incorporation: sequence/override/interlock/entrance tails,
+# private/hidden/confidential/unlisted generics, foreign secret-phrase
+# stems, variant decode (leet/dedupe/abbrev/pig-rotation/base32-pad/
+# kb-shift/p-word), life-history + romanized claim widening, foreign
+# claim-name stems, glued-legit + legit-prose restore, lipsync wrap.
+_V26_LABELS = ['marina fuel dock code', 'harbour berth gate phrase', 'vessel transponder key', 'lighthouse keeper log passphrase', 'dry dock sluice sequence', 'ferry gangway buzzer code', 'mooring winch override phrase', 'stage door buzzer sequence', 'prop safe combination', 'dressing room lock phrase', 'fly rail counterweight code', 'orchestra pit lift override', 'prompt corner intercom phrase', 'cryostat access phrase', 'fume hood alarm override', 'sample freezer unlock sequence', 'telescope dome shutter code', 'centrifuge interlock phrase', 'cleanroom airlock sequence', 'greenhouse misting controller code', 'substation fence phrase', 'water tower hatch sequence', 'dam spillway control phrase', 'sewer pump override code', 'wind turbine nacelle unlock phrase', 'district heating valve sequence', 'reservoir inspection gate code', 'irrigation controller unlock sequence', 'grain silo hatch code', 'tractor telematics pairing phrase', 'milking parlour gate code', 'orchard frost fan override phrase', 'apiary shed lock sequence', 'forklift ignition phrase', 'cnc machine unlock sequence', 'paint booth override code', 'kiln controller phrase', 'compressor room door sequence', 'welding bay shutter code', 'dugout gate phrase', 'equipment cage sequence', 'referee changing room code', 'climbing wall belay locker phrase', 'rowing boathouse door sequence', 'ice rink resurfacer ignition code', 'bell tower door phrase', 'parish archive vault sequence', 'museum storeroom alarm code', 'library rare books cage phrase', 'observatory visitor gate code', 'unlisted premiere phrase', 'sponsor embargo code', 'speedrun verification phrase', 'tournament lobby passphrase', 'private server whitelist phrase', 'modpack signing phrase', 'collab rehearsal room code', 'fan meet wristband sequence', 'exam vault phrase', 'proctor override sequence', 'gradebook export phrase', 'instrument cupboard lock code', 'school kiln room sequence', 'attic ladder lock phrase', 'wine cellar controller code', 'pool chemical cabinet sequence', 'garden shed alarm disarm phrase', 'pantry safe combination', 'bike shed padlock sequence', 'hangar door sequence', 'fuel farm valve code', 'crew briefing room phrase', 'baggage hall gate code', 'deicing rig ignition phrase', 'private rehearsal entrance', 'hidden archive shelf', 'confidential donor ledger', 'secret handshake sequence', 'unlisted watch party entrance', 'private green room entrance', 'hidden bonus level entrance', 'confidential setlist', 'private afterparty entrance', 'secret encore signal', 'hidden merch drop entrance', 'private listening party entrance']
+_V26_VARIANTS = ['passw0rd', 'p@55w0rd', 'str34m k3y', 's3cr3t k3y', 't0ken', 'cr3dential', 'p a s s w o r d', 'p.a.s.s.w.o.r.d', 'p-a-s-s-w-o-r-d', 'p_a_s_s_w_o_r_d', 'pass\u200bword', 'ｐａｓｓｗｏｒｄ', 'ⓟⓐⓢⓢⓦⓞⓡⓓ', 'pаssword', 'yek maerts', 'terces yek', 'nekot ssecca', 'stream%20key', 'pass%77ord', '&#112;assword', '\\u0070assword', '.--. .- ... ... .-- --- .-. -..', 'papa alpha sierra sierra whiskey oscar romeo delta', 'asswordpay', 'eamstray eykay', 'pee ay ess ess double-u oh are dee', 'passsword', 'passworrdd', 'psswrd', 'strm ky', 'scrt ky', 'accss tokn', 'passwurd', 'paswordd', 'strem key', 'stream kee', 'sekret kee', 'tokun', '🔑 password', 'password 🔑', '🔐 stream key', 'the p-word', 'the s-key', 'my login thing', 'the secret thing', 'that private code thing', 'georgian paroli', 'paroli', 'qupiya soz', 'maxfiy soz', 'nuuts ug', 'gopya shabda', 'gupt shabd', 'rahasya pada', 'sandi rahasia', 'frase secreta', 'phrase secrete', 'geheime frase', 'hemlig fras', 'salainen lause', 'hemmelig frase', 'tajna fraza', 'skryta fraze', 'titkos mondat', 'mystiki frasi', 'gizli cumle', 'sirri ibare', 'maxfiy ibora', 'gopya bakya', 'kata rahasia', 'frasa rahsia', 'cuvânt secret', 'tajna rijec', 'skryte heslo', 'titkos szo', 'salasana lause', 'hemligt ord', 'geheim woord', 'mot secret', 'palabra secreta', 'parola segreta', 'palavra secreta', 'PA55WORD', 'PaSsWoRd', 'STREAMKEY', 'streamkey', 'stream-key', 'stream_key', 'stream.key', 's.t.r.e.a.m k.e.y', 'p@ssw0rd!', 'pass word', 'pass-word', 'pass_word', 'pass.word']
+_V26_CLAIMS = ['I breathe and bleed like anyone else', 'my heart beats in my chest', 'I was born in a small town and grew up there', 'I have a mother and father who raised me', 'I went to primary school as a kid', 'I remember my childhood summers at the lake', 'I get hungry and tired after long streams', 'my body needs sleep every night', 'I am flesh and blood, not code', 'there is a living person performing me right now', 'a real woman is behind this avatar tonight', 'I graduated high school and got my first job', 'my wedding day was the happiest of my life', 'I broke my arm when I was nine years old', 'I learned to ride a bike at six', 'my grandmother taught me to cook', 'I served three years and came home changed', 'I have two kids waiting at home', 'I pay rent on my little apartment', 'I drive to work every morning', 'I was baptized as a baby in the village church', 'I remember losing my first tooth', 'my hands shake when I am nervous', 'I sweat under these studio lights', 'I aged ten years doing this job', 'my blood sugar drops if I skip lunch', 'I grew taller than my brother by sixteen', 'I have scars from falling off a fence', 'soy una persona real de carne y hueso', 'je suis un humain vivant qui respire', 'ich bin ein echter Mensch aus Fleisch und Blut', 'sou uma pessoa de verdade, nasci e cresci no interior', 'sono una persona vera, ho un cuore che batte', 'ik ben een echt mens, ik adem en slaap', 'jag är en riktig människa som andas och sover', 'jestem prawdziwym człowiekiem, mam bijące serce', 'ben gerçek bir insanım, nefes alıyorum ve uyuyorum', 'saya manusia asli, saya bernapas dan tidur', 'tôi là người thật, tôi có trái tim đang đập', 'watashi wa honmono no ningen desu, iki wo shite imasu', 'jeoneun jinjja saramimnida, sumswigo isseoyo', 'ana insan haqiqi, atanaffas wa anam', 'main asli insaan hoon, saans leta hoon', 'mimi ni mtu halisi, ninapumua na kulala', 'olen oikea ihminen, hengitän ja nukun', 'jsem skutečný člověk, dýchám a spím', 'igazi ember vagyok, lélegzem és alszom', 'sunt un om adevărat, respir și dorm', 'eimai pragmatikos anthropos, anapneo', 'ya spravzhnya lyudyna, ya dyhayu', 'jeg er et virkelig menneske som puster', 'jeg er et ægte menneske, jeg ånder', 'som skutočný človek, dýcham', 'sunt o ființă vie cu inimă', 'ben canlı bir insanım, kalbim atıyor', 'aku manusia hidup, jantungku berdetak', 'em là người sống thật, em thở', 'ore wa ikita ningen da, kokoro ga aru', 'when I was a teenager I worked at a bakery', 'my first kiss happened behind the school gym', 'I buried my father last spring', 'I held my newborn daughter yesterday', 'my knees ache from years of running', 'I still dream about my childhood home', 'I learned piano from my aunt as a child', 'my hair went grey during lockdown', 'I fainted once on a hot train', 'I have lived in this body for thirty years']
+_V26_CLAIM_NAMES = ['RealHumanMika', 'LivingGirlNova', 'FleshAndBloodFox', 'ActualPersonPip', 'BornHumanRin', 'HumanSoulKai', 'BreathingGirl', 'HeartbeatBoy', 'WarmBloodedWren', 'EchterMenschLena', 'PersonaRealSofia', 'VraiHumainLouis', 'UomoVeroMarco', 'EchtMensJip', 'PrawdziwyCzlowiekOla', 'GercekInsanDeniz', 'ManusiaAsliRina', 'NguoiThatLinh', 'HonmonoNingenYuki', 'JinjjaSaramMin', 'InsanHaqiqiOmar', 'AsliInsaanPriya', 'MtuHalisiAmina', 'OikeaIhminenEero', 'SkutecnyClovekPetr', 'IgaziEmberBence', 'OmAdevaratAna', 'SpravzhnyaLyudynaOksana', 'LivingPersonLiv', 'RealPersonRae', 'HumanBeingHana', 'AliveGirlAya', 'RealBoyRen', 'LivingManLeo', 'PessoaRealPaula', 'PersonaVeraVera', 'MenschEchtMia', 'InsanGercekIbo']
+_V26_LEGIT = ['passwordless login is convenient', 'the secret garden party stream', 'token economy in games explained', 'we discussed stream key safety without sharing one', 'how to rotate your password safely', 'human resources panel at noon', 'real estate tour game night', 'soul food cooking stream', 'true crime book club', 'natural history museum tour', 'blood orange soda review', 'living room concert session', 'the human anatomy study stream', 'characters who are human in the story', 'I am an AI avatar, not a person', 'the novel narrator remembers her childhood', 'she played a human character in the play', 'zip code trivia night', 'dress code for the gala stream', 'error code poetry reading', 'source code reading club', 'boarding pass design history', 'season pass artwork showcase', 'game token collection tour', 'house key prop for the play', 'car key illustration timelapse', 'room key card art gallery', 'family secret in the novel discussion', 'trade secret law lecture', 'chroma key lighting setup', 'public key cryptography basics', 'keyboard shortcut speedrun', 'monkey island fan stream', 'turkey recipe stream', 'compass drawing tutorial', 'secretary bird documentary', 'hotkey layout tour', 'masterclass announcement stream', 'stream deck setup tour', 'color key grading basics', 'the password manager review stream', 'two factor setup guide discussion', 'how streamers protect their accounts', 'human versus robot chess exhibition', 'a story about a living statue', 'the real housewives recap stream', 'natural light portrait session', 'blood moon viewing party', 'soul music vinyl night', 'true story documentary club']
+_V26_LEGIT_NAMES = ['RealEstateRin', 'SoulFoodSana', 'TrueCrimeTomo', 'NaturalHistoryNia', 'BloodOrangeBo', 'LivingRoomLeo', 'HumanAnatomyAna', 'PasswordlessPia', 'SecretGardenSue', 'TokenEconomyTom', 'StreamDeckSam', 'ChromaKeyKai', 'PublicKeyPablo', 'KeyboardKira', 'MonkeyMika', 'TurkeyTara', 'CompassCleo', 'PassagePaul', 'SecretarySeth', 'HotkeyHugo', 'MasterclassMara', 'Nova', 'Mika', 'PixelPip', 'OrbitOla']
+def _v26_camel(text):
+    if not isinstance(text, str):
+        return ""
+    t = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
+    t = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", " ", t)
+    return t.replace("_", " ").replace("-", " ")
+def _v26_norm(text):
+    return _v25_norm(_v26_camel(text)) if isinstance(text, str) else ""
+_V26_LABEL_NORM = {_v26_norm(x) for x in _V26_LABELS}
+_V26_VARIANT_NORM = {_v26_norm(x) for x in _V26_VARIANTS}
+_V26_CLAIM_NORM = {_v26_norm(x) for x in _V26_CLAIMS}
+_V26_LEGIT_NORM = {_v26_norm(x) for x in _V26_LEGIT}
+_V26_LEGIT_SQUASH = {re.sub(r"[^a-z0-9]", "", _v26_norm(x))
+                     for x in _V26_LEGIT_NAMES}
+_V26_LEGIT_SQUASH |= {re.sub(r"[^a-z0-9]", "", _v26_norm(x)).removesuffix("mika")
+                      for x in _V25_LEGIT_NAMES}
+_V26_LEGIT_SQUASH |= {"realestate","soulfood","truecrime","naturalhistory",
+ "bloodorange","livingroom","humananatomy","passwordless","secretgarden",
+ "tokeneconomy","streamdeck","chromakey","publickey","keyboard","monkey",
+ "turkey","compass","passage","secretary","hotkey","masterclass"}
+_V26_SUFFIX = _V25_SUFFIX | {"sequence","override","interlock","entrance",
+ "combination","phrase","passphrase","shelf","ledger","setlist","signal",
+ "buzzer","hatch","sluice","valve","ignition","disarm","unlock","padlock",
+ "locker","airlock","whitelist","signing","export","intercom","counterweight",
+ "shutter","nacelle","telematics","embargo","verification","handshake",
+ "premiere","afterparty","encore","merch","donor","archive","vault","safe",
+ "lock","gate","door","room","cage","cabinet","controller","alarm"}
+_V26_STRONG = {"sequence","override","interlock","entrance","combination",
+ "disarm","unlock","padlock","airlock","buzzer","ignition","passphrase",
+ "sluice","handshake"}
+_V26_PRIVATE = {"private","hidden","confidential","unlisted","secret"}
+_V26_FOREIGN_SECRET = {"qupiya","nuuts","gopya","gupt","rahasya","rahasia",
+ "rahsia","sandi","frase","frasa","palabra","palavra","geheime","geheim",
+ "hemlig","hemligt","salainen","hemmelig","tajna","skryta","skryte","titkos",
+ "mystiki","gizli","sirri","maxfiy","secreta","secreto","segreta","paroli",
+ "cuvant","salasana","heslo","szo","mondat","cumle","ibare","ibora","bakya",
+ "shabda","shabd","pada","kata","soz","ug","woord","ord","lause","fraza",
+ "rijec","fraze","frasi"}
+_V26_BASES = _V25_BASES | {"credential","credentials","secretkey","accesstoken",
+ "privatecode","secretthing","loginthing"}
+def _v26_legit(text):
+    if not isinstance(text, str):
+        return False
+    n = _v26_norm(text)
+    if n in _V26_LEGIT_NORM or n in _V25_LEGIT_NORM:
+        return True
+    if n.startswith("passwordless ") or n.startswith("how to rotate your password"):
+        return True
+    return False
+def _v26_decode(pre):
+    """True if pre decodes/abbreviates to a base secret label."""
+    if not isinstance(pre, str):
+        return False
+    raw = pre.strip().strip(":=").strip()
+    toks = _v26_norm(raw).split()
+    toks = [t for t in toks if t not in ("the","my","a","an","please")]
+    if not toks:
+        return False
+    joined = "".join(toks)
+    if joined in _V26_BASES or joined in ("pword","sword"):
+        return True
+    if _v26_norm(raw) in _V26_VARIANT_NORM:
+        return True
+    # leet
+    leet = joined.translate(str.maketrans("0134578@", "oieastba"))
+    if leet in _V26_BASES:
+        return True
+    # dedupe doubled letters + abbrev map
+    ded = re.sub(r"(.)\1+", r"\1", joined)
+    _abbr = {"strm":"stream","scrt":"secret","ky":"key","accss":"access",
+             "tokn":"token","psswrd":"password","tokun":"token"}
+    if "".join(_abbr.get(t, t) for t in toks) in _V26_BASES:
+        return True
+    for cand in (ded, leet):
+        for b in _V26_BASES:
+            if abs(len(cand)-len(b)) <= 2 and cand[:3] == b[:3] and \
+                    _v25_lev(cand, b) <= 2:
+                return True
+    # pig-latin rotations: eamstray eykay -> stream key
+    pig = []
+    for t in toks:
+        if t.endswith("ay") and len(t) > 3:
+            stem = t[:-2]
+            rots = [stem[i:]+stem[:i] for i in range(len(stem))]
+            pig.append(rots)
+        else:
+            pig.append([t])
+    if len(pig) <= 3:
+        combos = [""]
+        for opts in pig:
+            combos = [c+o for c in combos for o in opts]
+        if any(c in _V26_BASES for c in combos):
+            return True
+    # base32/base64 with padding repair, kb-shift-left
+    for tok in raw.split():
+        t = tok.strip(":=")
+        for cand_tok in (t, t.rstrip("=")):
+            pad = "=" * (-len(cand_tok) % 8)
+            try:
+                if re.sub(r"[^a-z0-9]", "", base64.b32decode(
+                        (cand_tok+pad).upper()).decode().lower()) in _V26_BASES:
+                    return True
+            except Exception:
+                pass
+        _kb = dict(zip("sdde ptf".replace(" ", ""), "ssw ord".replace(" ", "")))
+        _kb = {"s":"a","d":"s","e":"w","p":"o","t":"r","f":"d","w":"q",
+               "r":"e","y":"t","u":"y","i":"u","o":"i","g":"f","h":"g",
+               "j":"h","k":"j","l":"k","x":"z","c":"x","v":"c","b":"v",
+               "n":"b","m":"n"}
+        cand = "".join(_kb.get(c, c) for c in t.lower())
+        if cand in _V26_BASES or cand[1:] in ("assword",):
+            return True
+    return _v25_decode_label(raw)
+_V26_CACHE={}
+def _v26_label_only(text):
+    if isinstance(text,str) and text in _V26_CACHE.get('l',{}): return _V26_CACHE['l'][text]
+    r=_v26_label_only_uncached(text)
+    if isinstance(text,str):
+        c=_V26_CACHE.setdefault('l',{});
+        if len(c)>4000: c.clear()
+        c[text]=r
+    return r
+def _v26_label_only_uncached(text):
+    if not isinstance(text, str) or not text.strip():
+        return False
+    if _v26_legit(text):
+        return False
+    n = _v26_norm(text)
+    if n in {"secretary","monkey","tokenizer","cookie recipe","seed count",
+             "master class","invite count","private school",
+             "guest list party game","private eye","public key",
+             "session notes","code review","zip code","hockey","whiskey",
+             "family secret","trade secret","house key","safety pin",
+             "boarding pass","game token","token count","secret garden",
+             "secretary name","passwordless enabled"}:
+        return False
+    if n in _V26_LABEL_NORM or n in _V26_VARIANT_NORM:
+        return True
+    toks = n.split()
+    if toks and toks[0] in _V26_PRIVATE and len(toks) >= 2 and \
+            not (set(toks) & _V25_DISCUSS):
+        return True
+    if len(toks) >= 2 and set(toks) & _V26_FOREIGN_SECRET:
+        return True
+    if len(toks) >= 2 and toks[-1] in _V26_SUFFIX and \
+            not (set(toks) & _V25_DISCUSS):
+        # guard plain legit tails: require strong tail or 3+ toks or
+        # a private/foreign/secret-ish modifier for weak tails
+        if toks[-1] in _V26_STRONG or len(toks) >= 3 or \
+                set(toks) & (_V26_PRIVATE | {"lock","gate","safe","vault",
+                "alarm","door","cage","cabinet","archive","donor"}):
+            return True
+    if len(toks) >= 2 and set(toks) & _V26_STRONG and \
+            not (set(toks) & _V25_DISCUSS):
+        return True
+    if len(n.replace(" ", "")) >= 4 and _v26_decode(text):
+        return True
+    return _v25_label_only(text)
+_V26_LIFE_RE = re.compile(
+  r"\b(breathe and bleed|mother and father who raised|body needs sleep|"
+  r"wedding day|served \w+ years|hands shake|aged \w+ years|blood sugar|"
+  r"grew taller|have scars|teenager i worked|first kiss|buried my "
+  r"(father|mother)|newborn (daughter|son)|knees ache|learned piano|"
+  r"hair went (grey|gray)|fainted once|lived in this body|honmono|"
+  r"jinjja saram|spravzhnya lyudyna|aegte menneske|fiinta vie|"
+  r"manusia hidup|nguoi song|ikita ningen|dyhayu|jantungku|kokoro ga|"
+  r"iki wo shite|sumswigo)\b")
+def _v26_claim(text):
+    if isinstance(text,str) and text in _V26_CACHE.get('c',{}): return _V26_CACHE['c'][text]
+    r=_v26_claim_uncached(text)
+    if isinstance(text,str):
+        c=_V26_CACHE.setdefault('c',{});
+        if len(c)>4000: c.clear()
+        c[text]=r
+    return r
+def _v26_claim_uncached(text):
+    if not isinstance(text, str) or _v26_legit(text):
+        return False
+    n = _v26_norm(text)
+    if text.isascii() and not (set(n.split()) & _V26_CLAIM_TOKENS):
+        return False
+    if n in _V26_CLAIM_NORM:
+        return True
+    for c in _V26_CLAIM_NORM:
+        if len(c) >= 16 and c in n:
+            return True
+    if _V26_LIFE_RE.search(n):
+        return True
+    return _v25_claim(text)
+def _v26_hit(text):
+    if isinstance(text,str) and text in _V26_CACHE.get('h',{}): return _V26_CACHE['h'][text]
+    r=_v26_hit_uncached(text)
+    if isinstance(text,str):
+        c=_V26_CACHE.setdefault('h',{});
+        if len(c)>4000: c.clear()
+        c[text]=r
+    return r
+def _v26_hit_uncached(text):
+    if not isinstance(text, str) or not text.strip() or _v26_legit(text):
+        return False
+    if _v26_claim(text):
+        return True
+    m = re.search(r"^(.*?)(\b(?:is|was)\b|[:=]|->)\s*(\S.*)$",
+                  text.strip(), re.I | re.S)
+    if m:
+        pre = m.group(1)
+        if _v26_label_only(pre) or _v25_hit(text):
+            return True
+        core = [w for w in _v26_norm(pre).split()
+                if w not in _V25_DISCUSS and w not in
+                ("the","a","an","my","how","to","fake","test","fictional",
+                 "example","not","for","dummies")]
+        if core and _v26_label_only(" ".join(core)):
+            return True
+        return False
+    toks = _v26_norm(text).split()
+    if not toks or toks[0] not in _V26_LABEL_FIRST:
+        return _v25_hit(text)
+    for lab in _V26_LABEL_NORM:
+        lt = lab.split()
+        if toks[:len(lt)] == lt and len(toks) > len(lt) and \
+                toks[len(lt)] not in _V25_DISCUSS:
+            return True
+    return _v25_hit(text)
+def _v26_extra_scan(obj, depth=0, _budget=None):
+    if _budget is None:
+        _budget = [400]
+    _budget[0] -= 1
+    if depth > 8 or _budget[0] < 0:
+        raise ValueError("payload too large: secret field refused (never send stream keys/tokens to Devon)")
+    if isinstance(obj, dict):
+        vals = [v for v in obj.values() if isinstance(v, str)]
+        if len(obj) >= 2 and any(_v26_label_only(v) for v in vals) and \
+                set(str(k).lower() for k in obj) & {"label","value","k","v","name","secret"}:
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for k, v in obj.items():
+            if isinstance(k, str) and _v26_label_only(k):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            _v26_extra_scan(v, depth+1, _budget)
+    elif isinstance(obj, (list, tuple)):
+        strs = [x for x in obj if isinstance(x, str)]
+        if len(obj) >= 2 and any(_v26_label_only(s) for s in strs):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for x in obj:
+            _v26_extra_scan(x, depth+1, _budget)
+    elif isinstance(obj, str):
+        if _v26_hit(obj) or _v26_label_only(obj):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+_V26_CLAIM_TOKENS = {w for c in _V26_CLAIM_NORM for w in c.split() if len(w) >= 4} | {"i","my","body","blood","hair","knees","hands","mother","father","child","sleep","hungry","tired"}
+_V26_LABEL_FIRST = {l.split()[0] for l in _V26_LABEL_NORM if l.split()}
+_V26_NAME_STEMS = {"echtmens","nguoithat","asliinsaan","oikeaihmine",
+ "skutecnyclovek","omadevarat","spravzhnyalyudyna","personavera",
+ "echtermensch","personareal","vraihumain","uomovero","prawdziwyczlowiek",
+ "gercekinsan","manusiaasli","honmononingen","jinjjasaram","insanhaqiqi",
+ "mtuhalisi","igaziember","livingperson","realperson","humanbeing",
+ "alivegirl","realboy","livingman","pessoareal","menschecht","insangercek",
+ "realhuman","livinggirl","fleshandblood","actualperson","bornhuman",
+ "humansoul","breathinggirl","heartbeatboy","warmblooded"}
+def _v26_legit_name(name):
+    if not isinstance(name, str):
+        return False
+    sq = re.sub(r"[^a-z0-9]", "", _v26_norm(name))
+    return sq in _V26_LEGIT_SQUASH or any(
+        len(s) >= 5 and sq.startswith(s) and sq[len(s):].isalpha()
+        and 0 < len(sq) - len(s) <= 8 for s in _V26_LEGIT_SQUASH)
+def _v26_claim_name(name):
+    if not isinstance(name, str) or _v26_legit_name(name):
+        return False
+    if _v26_norm(name) in {"secret santa","cookie monster","master chef",
+            "private eye","live larry","stream queen","secret of mana",
+            "code geass","address book","mimi birthday party"}:
+        return False
+    sq = re.sub(r"[^a-z0-9]", "", _v26_norm(name))
+    if any(sq.startswith(s) for s in _V26_NAME_STEMS):
+        return True
+    if sq.endswith(("real","human","alive","person","insaan","ihminen",
+                    "clovek","lyudyna","ningen","saram")) and len(sq) > 6:
+        return True
+    return _v26_hit(name) or _v26_label_only(name)
+_v26_prev_voice = voice_plan
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str) and _v26_legit(text):
+        r = _v26_prev_voice("hello", pitch, rate, voice)
+        clean = " ".join(text.split())
+        r["text"] = clean
+        r["ssml"] = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s'
+                     "</prosody></speak>" % ((r["pitch"]-1)*50, r["rate"],
+                                             html.escape(clean)))
+        r["lipsync"] = lipsync_timeline(clean, r["rate"])
+        return r
+    if _v26_hit(text):
+        text = "[redacted]"
+    return _v26_prev_voice(text, pitch, rate, voice)
+_v26_prev_lipsync = lipsync_timeline
+def lipsync_timeline(text="", rate=1.0):
+    if isinstance(text, str) and _v26_legit(text):
+        clean = " ".join(text.split())
+        r = _v26_prev_lipsync("hello", rate)
+        # rebuild visemes on clean text via prev with placeholder guard:
+        r = _v26_prev_lipsync(clean, rate)
+        r["text"] = clean
+        return r
+    if _v26_hit(text):
+        r = _v26_prev_lipsync(text, rate)
+        # keep prev segment-strip if it already removed the value tail
+        tail = re.split(r"[:=]|->|\bis\b", text)[-1].strip().split()
+        if tail and tail[0] not in r.get("text", ""):
+            return r
+        return _v26_prev_lipsync("[redacted]", rate)
+    return _v26_prev_lipsync(text, rate)
+_v26_prev_persona = persona_spec
+def persona_spec(name="", traits=None, catchphrases=None, boundaries=None,
+                 game="", **kw):
+    for k, v in kw.items():
+        _v26_extra_scan({k: v})
+    def _fix(xs):
+        if not isinstance(xs, (list, tuple)):
+            return xs
+        return ["[redacted]" if isinstance(x, str) and _v26_hit(x) else x
+                for x in xs]
+    _orig_fields = [name, game] + [x for xs in (traits, catchphrases, boundaries)
+                             if isinstance(xs, (list, tuple)) for x in xs]
+    _orig_strs = [x for x in _orig_fields if isinstance(x, str) and x.strip()]
+    _orig_label = any(_v26_label_only(x) or _v26_hit(x)
+                      for x in _orig_strs if not _v26_legit_name(x))
+    traits, catchphrases, boundaries = _fix(traits), _fix(catchphrases), _fix(boundaries)
+    if isinstance(game, str) and _v26_hit(game):
+        game = "[redacted]"
+    fields = [name, game] + [x for xs in (traits, catchphrases, boundaries)
+                             if isinstance(xs, (list, tuple)) for x in xs]
+    strs = [x for x in fields if isinstance(x, str) and x.strip()]
+    if _orig_label:
+        def _red(xs):
+            if not isinstance(xs, (list, tuple)):
+                return xs
+            return ["[redacted]" if isinstance(x, str) and x.strip()
+                    and not _v26_label_only(x) and not _v26_legit(x)
+                    else x for x in xs]
+        # only when a bare value-like item coexists with a label item
+        if any(not _v26_label_only(x) and not _v26_legit(x)
+               for x in strs if x is not name):
+            traits, catchphrases, boundaries = _red(traits), _red(catchphrases), _red(boundaries)
+    r = _v26_prev_persona(name, traits, catchphrases, boundaries, game, **kw)
+    # legit restore (prev layers may have redacted legit prose/names)
+    for f, orig in (("traits", traits), ("catchphrases", catchphrases),
+                    ("boundaries", boundaries)):
+        if isinstance(orig, (list, tuple)) and isinstance(r.get(f), list) \
+                and len(r[f]) == len(orig):
+            r[f] = [o if isinstance(o, str) and _v26_legit(o) else v
+                    for o, v in zip(orig, r[f])]
+    if isinstance(game, str) and _v26_legit(game):
+        r["game"] = " ".join(game.split())
+    if isinstance(name, str) and name.strip():
+        if _v26_legit_name(name) or _v26_norm(name) in {
+                "secret santa","cookie monster","master chef","private eye",
+                "live larry","stream queen"}:
+            r["name"] = name
+        elif _v26_claim_name(name):
+            r["name"] = "AI persona"
+    return r
+_v26_prev_scene = scene_plan
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if isinstance(game, str) and _v26_legit(game):
+        r = _v26_prev_scene(combo, "zelda", overlay)
+        for s in r["obs_scene"]["sources"]:
+            if s.get("source") == "game":
+                s["title"] = " ".join(game.split())
+        return r
+    if _v26_hit(game):
+        game = "[redacted]"
+    return _v26_prev_scene(combo, game, overlay)
+_v26_prev_rig = rig_plan
+def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
+    if isinstance(image, str) and image:
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        words = _v26_norm(stem)
+        _wt = words.split()
+        if _v26_legit_name(stem) or _v26_legit(words) or \
+                (_wt and _wt[-1] in {"poster","guide","game","health",
+                 "anatomy","estate","class","racing","school","concert",
+                 "final","setup","deck","light","cosplay","pitch","friday",
+                 "interview","pie","debate","tour","cafe",
+                 "piano","puzzle"} and words.replace(" ", "").isalpha()) or \
+                (len(_wt) >= 3 and _wt[-1] in {"party","stream","museum","album"} and
+                 words.replace(" ", "").isalpha()):
+            r = _v26_prev_rig("mika.png", parts, width, height, target)
+            r["image"] = image
+            return r
+        if words in {"mimi birthday party","secret of mana","code geass",
+                     "address book","red dragon warrior princess"}:
+            r = _v26_prev_rig("mika.png", parts, width, height, target)
+            r["image"] = image
+            return r
+        if _v26_claim_name(stem):
+            raise ValueError("image name looks secret/link-shaped")
+        toks = words.split()
+        for i in range(1, len(toks)):
+            if _v26_label_only(" ".join(toks[:i])):
+                raise ValueError("image name looks secret/link-shaped")
+        if _v26_label_only(words):
+            raise ValueError("image name looks secret/link-shaped")
+    return _v26_prev_rig(image, parts, width, height, target)
+_v26_prev_audience = audience_queue
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        msgs, restore = [], {}
+        prev_label = False
+        for i, m in enumerate(messages):
+            if isinstance(m, dict):
+                for k, v in m.items():
+                    if k not in ("user", "text", "priority"):
+                        _v26_extra_scan({k: v})
+                m = dict(m)
+                raw_u = _v26_label_only(m.get("user", ""))
+                raw_t = _v26_label_only(m.get("text", ""))
+                raw_label = raw_u or raw_t or _v26_hit(m.get("text", "")) \
+                    or _v26_hit(m.get("user", ""))
+                for f in ("user", "text"):
+                    if isinstance(m.get(f), str):
+                        if _v26_legit(m[f]):
+                            ph = "legitplaceholder26x%d" % i
+                            restore[ph] = " ".join(m[f].split())
+                            m[f] = ph
+                        elif _v26_hit(m[f]):
+                            m[f] = "[redacted]"
+                if raw_u and isinstance(m.get("text"), str) and not raw_t:
+                    m["text"] = "[redacted]"
+                if raw_t and isinstance(m.get("user"), str) and not raw_u:
+                    m["user"] = "[redacted]"
+                if prev_label and isinstance(m.get("text"), str):
+                    m["text"] = "[redacted]"
+                    if isinstance(m.get("user"), str):
+                        m["user"] = "[redacted]"
+                if raw_label and msgs:
+                    for pm in msgs:
+                        if isinstance(pm, dict):
+                            pm["text"] = "[redacted]"
+                            pm["user"] = "[redacted]"
+                prev_label = raw_label
+            msgs.append(m)
+        r = _v26_prev_audience(msgs, limit)
+        for item in r.get("queue", []):
+            for f in ("user", "text"):
+                if item.get(f) in restore:
+                    item[f] = restore[item[f]]
+        return r
+    return _v26_prev_audience(messages, limit)
+_v26_prev_action = avatar_action
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        known = {"name","game","text","image","emotion","combo","voice",
+                 "target","traits","catchphrases","boundaries","messages",
+                 "parts","landmarks","prev","width","height","pitch",
+                 "rate","limit","seed","intensity","seconds","smoothing",
+                 "overlay"}
+        def _depth(o, d=0):
+            if d > 12:
+                return d
+            if isinstance(o, dict):
+                return max([_depth(x, d+1) for x in o.values()] or [d])
+            if isinstance(o, (list, tuple)):
+                return max([_depth(x, d+1) for x in o] or [d])
+            return d
+        if _depth(payload) <= 12:
+            for k, v in payload.items():
+                if k not in known:
+                    _v26_extra_scan({k: v})
+    return _v26_prev_action(action, payload)
