@@ -62,8 +62,8 @@ class _LazyAlt:
     def __repr__(self): return repr(self._real())
 class _LazyReserved:
     """Set proxy: builds _FACET_RESERVED on first membership test."""
-    __slots__ = ("_val",)
-    def __init__(self): self._val = None
+    __slots__ = ("_val", "_cache")
+    def __init__(self): self._val = None; self._cache = {}
     def _real(self):
         if self._val is None:
             import lexicon_deck as _deck
@@ -78,6 +78,14 @@ class _LazyReserved:
         "medical family childcare groceries utilities insurance "
         "relocation conference workshop training exam".split())
     def __contains__(self, item):
+        if isinstance(item, str):
+            hit = self._cache.get(item)
+            if hit is not None: return hit
+            out = self._contains_uncached(item)
+            if len(self._cache) >= 8192: self._cache.clear()
+            self._cache[item] = out; return out
+        return self._contains_uncached(item)
+    def _contains_uncached(self, item):
         if item in self._COMMON_PURPOSE:
             return False
         real = self._real()
@@ -3746,6 +3754,18 @@ def _valid_tz(tz):
         _k2=_k.replace(", "," ")
         if _k2 in _TIME_CITIES: return _TIME_CITIES[_k2]
     return _valid_tz17b(tz)
+_valid_tz_uncached=_valid_tz
+_VALID_TZ_CACHE={}
+def _valid_tz(tz):
+    # City/IANA tables are import-time static; resolving the same
+    # tz re-sorted thousands of city names on every chat turn.
+    if not isinstance(tz,(str,type(None),int,float)) or isinstance(tz,bool):
+        return _valid_tz_uncached(tz)
+    try: return _VALID_TZ_CACHE[tz]
+    except KeyError: pass
+    out=_valid_tz_uncached(tz)
+    if len(_VALID_TZ_CACHE)>=512: _VALID_TZ_CACHE.clear()
+    _VALID_TZ_CACHE[tz]=out; return out
 
 # breaker17 fixed-offset stations via _NAMED_FIXED, ambig regions
 for _k,_v in list(_TIME_CITIES.items()):
@@ -4917,6 +4937,20 @@ def _sunset_paths(home_key=None, for_read=False):
                 paths.append(os.path.join(
                     _ta, ".devon-legacy-sunset-" + k))
     return list(dict.fromkeys(paths))
+_sunset_paths_uncached=_sunset_paths
+_SUNSET_PATHS_CACHE={}
+def _sunset_paths(home_key=None, for_read=False):
+    # Path derivation realpaths dozens of anchors; called several
+    # times per load/save. 5s TTL bounds symlink-swap staleness.
+    key=(HOME_FILE, home_key if isinstance(home_key,str) else repr(home_key),
+         bool(for_read), os.environ.get("DEVON_SUNSET_ANCHOR_DIR",""),
+         os.environ.get("XDG_STATE_HOME",""), os.environ.get("XDG_CACHE_HOME",""),
+         os.path.expanduser("~"))
+    now=time.monotonic(); hit=_SUNSET_PATHS_CACHE.get(key)
+    if hit and now-hit[0]<5: return list(hit[1])
+    out=_sunset_paths_uncached(home_key, for_read)
+    if len(_SUNSET_PATHS_CACHE)>=64: _SUNSET_PATHS_CACHE.clear()
+    _SUNSET_PATHS_CACHE[key]=(now,tuple(out)); return list(out)
 def _sunset_sidecar(home_key=None):
     import stat as _stat
     _tmp_bases = tuple(os.path.realpath(b) + os.sep for b in
@@ -5093,7 +5127,7 @@ def load_home():
             (HOME_FILE, os.path.realpath(HOME_FILE) + ".bak",
              HOME_FILE + ".bak")):
         try:
-            with open(path, encoding="utf-8") as f: d = json.load(f)
+            with open(path, encoding="utf-8") as f: d = json.loads(f.read())
             if isinstance(d, dict):
                 if _sunset_sidecar(d.get("home_key")):
                     d["legacy_sig_sunset"] = 1
@@ -5204,7 +5238,7 @@ def save_home(d):
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL
                      | getattr(os, "O_NOFOLLOW", 0), 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False)
+            f.write(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
             f.flush(); os.fsync(f.fileno())
         try:
             if os.path.exists(target):
@@ -13540,7 +13574,16 @@ def media_action(action, session="", owner_key="", prompt="", kind="",
 # re-originated natively: per-scope home state, snapshot-merge safe,
 # sanitized on every read/write, reserved-label + confirm guards.
 _FACET_RESERVED = _LazyReserved()
+_FACET_SECRET_CACHE={}
 def _facet_secret(text):
+    if isinstance(text,str):
+        try: return _FACET_SECRET_CACHE[text]
+        except KeyError: pass
+        out=_facet_secret_uncached(text)
+        if len(_FACET_SECRET_CACHE)>=2048: _FACET_SECRET_CACHE.clear()
+        _FACET_SECRET_CACHE[text]=out; return out
+    return _facet_secret_uncached(text)
+def _facet_secret_uncached(text):
     t = str(text).lower().replace("-", " ")
     return bool(_secret_shaped(text) or _secret_shaped(t) or re.search(
         r"\b(api keys?|private keys?|tokens?|passwords?|secrets?) is\b", t)
@@ -19939,6 +19982,7 @@ def _parse_reminder(raw, me):
             when += datetime.timedelta(days=1)
         due = when.strftime("%Y-%m-%d %H:%M")
     return text or str(raw or "").strip(), due
+
 
 def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz="", browser_tz=""):
     tz = tz or browser_tz
