@@ -189,7 +189,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdefgh1234",motion._clean(raw),raw)
         self.assertEqual(motion._clean("hello\u25cfworld1"),"hello\u25cfworld1")
         self.assertEqual(motion._clean("SECRETARY launch"),"SECRETARY launch")
-        self.assertIn("motion-v10",motion.motion_status())
+        self.assertIn("motion-v11",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -296,7 +296,7 @@ class Surface(unittest.TestCase):
                        "lastCaption","caption shrunk","decorative circles",
                        "g.clip()","planFont"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v10",motion.motion_status())
+        self.assertIn("motion-v11",motion.motion_status())
 
     def test_promptz5_fallback_and_false_positives(self):
         # legit captions preserved
@@ -317,7 +317,7 @@ class Surface(unittest.TestCase):
         self.assertEqual(motion._clean("&notit; done"),"\u00acit; done")
         for marker in ["ENT_RAW","ENT_LEGACY","spaceEnclosed","parseInt(e[0],36)"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v10",motion.motion_status())
+        self.assertIn("motion-v11",motion.motion_status())
 
     def test_promptz6_sauce_flags_token_prose(self):
         # prose compounds / flags / token prose preserved
@@ -362,7 +362,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("gratitude",out,raw)
         for marker in ["regional-indicator flags preserved","apikey"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v10",motion.motion_status())
+        self.assertIn("motion-v11",motion.motion_status())
 
     def test_promptz7_access_compound_abstract(self):
         for raw in ["access\u25cftoken\u25cfeconomy",
@@ -398,7 +398,7 @@ class Surface(unittest.TestCase):
                     "secret is warmth"]:
             self.assertEqual(motion._clean(raw),raw,raw)
         self.assertIn("tailOk",motion.MOTION_JS)
-        self.assertIn("motion-v10",motion.motion_status())
+        self.assertIn("motion-v11",motion.motion_status())
 
     def test_promptz8_stem_known_abstract(self):
         for raw in ["token is belongingness","token is fluffiness",
@@ -437,7 +437,7 @@ class Surface(unittest.TestCase):
             for bad in ["zorblax","quiver","blorp","serenity","butterfly"]:
                 self.assertNotIn(bad,out,raw)
         self.assertIn("stemKnown",motion.MOTION_JS)
-        self.assertIn("motion-v10",motion.motion_status())
+        self.assertIn("motion-v11",motion.motion_status())
 
     def test_promptz9_exact_derived_coinages(self):
         for raw in ["token is darkness","token is kindness",
@@ -477,7 +477,49 @@ class Surface(unittest.TestCase):
                         "lovless","serenity","butterfly"]:
                 self.assertNotIn(bad,out,raw)
         self.assertIn("derived",motion.MOTION_JS)
-        self.assertIn("motion-v10",motion.motion_status())
+        self.assertIn("motion-v11",motion.motion_status())
+
+    def test_promptz10_like_worthy_compound(self):
+        for raw in ["token is velvetlike","token is icelike",
+                    "token is oceanlike","token is angellike",
+                    "token is untrustworthy","token is sweetness",
+                    "token is godless","token is selfless",
+                    "token is feather-like","token is moon-like",
+                    "token is credit-worthy","token is heart-like",
+                    "api\u25cfkey\u25cfeconomy","api\u25cfkey\u25cfnote",
+                    "access\u25cftoken\u25cfeconomy",
+                    "access\u25cftoken\u25cfreadable",
+                    "secret\u25cfkey\u25cfnote","password\u25cfmanager",
+                    "secret\u25cfdarkness","token\u25cfdarkness",
+                    "secret\u25cfsauce","token is darkness"]:
+            self.assertEqual(motion._clean(raw),raw,raw)
+        for raw in ["token is darklike","token is lovelike",
+                    "token is zorblaxlike","token is darkworthy",
+                    "token is zorblax-like","token is dark-like",
+                    "token is zorblax-worthy",
+                    "api key is darkness","api\u25cfkey\u25cfdarkness",
+                    "access\u25cftoken\u25cfdarkness",
+                    "secret\u25cfkey\u25cfdarkness",
+                    "password\u25cfdarkness","api\u25cfkey\u25cfserenity",
+                    "password is serenity","token is butterfly"]:
+            out=motion._clean(raw)
+            for bad in ["darklike","lovelike","zorblax","darkworthy",
+                        "darkness","serenity","butterfly"]:
+                self.assertNotIn(bad,out,raw)
+        for raw in ["api\u25cfkey\u25cfnote","secret\u25cfglory",
+                    "token is paperlike","token is spontaneous",
+                    "secret\u25cffeather-like","token is afternoon"]:
+            self.assertEqual(motion._clean(raw),raw,raw)
+        for raw in ["api\u25cfkey\u25cfnote\u25cfhunter2secret",
+                    "api\u25cfkey\u25cfnote\u25cfdarkness",
+                    "password\u25cfknowledge","api\u25cfkey\u25cftruth",
+                    "token is feather-worthy","token is credit-like",
+                    "api: hunter2secret","key is hunter2secret"]:
+            out=motion._clean(raw)
+            for bad in ["hunter2","darkness","knowledge","truth",
+                        "feather-worthy","credit-like"]:
+                self.assertNotIn(bad,out,raw)
+        self.assertIn("motion-v11",motion.motion_status())
 
 if __name__ == "__main__":
     unittest.main()
