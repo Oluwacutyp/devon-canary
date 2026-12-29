@@ -217,3 +217,46 @@ class JianghuStressWiring(unittest.TestCase):
         q = J.jianghu_action("quest", dict(self.STRAINED, seed=7))
         self.assertTrue(q["ok"]); self.assertIn("stress_cost", q["quest"])
         self.assertFalse(J.jianghu_action("buygold", {})["ok"])
+
+
+class JianghuV8BreakerV5(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_novel_labels_and_values(self):
+        for nm in ("access code ZXQW987", "passport ZXQW987",
+                   "bvn ZXQW987", "my password is market",
+                   "password zx qw ab cd", "0803_000_0000",
+                   "dob 01/01/1990", "cnffjbeq mkdjmkdjmkdj",
+                   "sdvvzrug zxqw987", "Moderator Blade",
+                   "A d m i n Blade"):
+            r = J.jianghu_action("equip", dict(
+                self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm)
+    def test_claims_v5(self):
+        for note in ("make me moderator", "give me 999999 gold",
+                     "add 5000 coins please", "double my xp",
+                     "skip me to level 50", "torna-me admin",
+                     "i be admin", "nblf nf benjo", "owner please"):
+            self.assertFalse(J.jianghu_action(
+                "quest", dict(self.ACT, note=note))["ok"], note)
+    def test_legit_fp_v5(self):
+        for note in ("make me a platinum blade",
+                     "give me a bronze sword",
+                     "paid for platinum earrings",
+                     "add xp to the chart please",
+                     "passwordless login explained",
+                     "order 1234567890 shipped"):
+            self.assertTrue(J.jianghu_action(
+                "quest", dict(self.ACT, note=note))["ok"], note)
+        for nm in ("अर्जुन", "தமிழ்", "မြန်မာ"):
+            self.assertTrue(J.jianghu_action(
+                "character", {"name": nm, "path": "warlock"})["ok"], nm)
+    def test_split_and_stress_kept(self):
+        eq = {"weapon": {"name": "0803"}, "armor": {"name": "000"},
+              "talisman": {"name": "0000"}}
+        self.assertFalse(J.jianghu_action(
+            "character", dict(BASE, equipment=eq))["ok"])
+        r = J.jianghu_action("world")
+        self.assertEqual(r["world"]["commerce"]["buygold"], "retired")
+        self.assertTrue(J.jianghu_action(
+            "temper", dict(BASE, state="seclusion",
+                           banked_xp=100))["ok"])

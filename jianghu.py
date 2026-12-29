@@ -1,11 +1,12 @@
-"""Jianghu living world organ (jianghu-v7).
+"""Jianghu living world organ (jianghu-v8).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
 Lagos, with awakening, quests, XP, equipment, decisions, VIP tiers and
 dormant states. Admin paths exist in world data but are dormant and
 server-granted only; every self-claim is refused. No purchase, no
-real-money. Trust boundary (breaker v1/v2/v3/v4): this organ is stateless, so
+real-money. Trust boundary (breaker v1-v5, recarried over v7
+stress/buygold reconcile): this organ is stateless, so
 caller-supplied xp/state/vip are echoed as *declared, unverified*;
 vip_effective is always "none" here and progression truth belongs to
 the persistence layer, never to a supplied dict.
@@ -19,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v7"
+VERSION = "jianghu-v8"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -89,11 +90,20 @@ _HOMOGLYPH = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p",
                             "Ѕ": "s", "Ј": "j", "Α": "a", "Β": "b",
                             "Ε": "e", "Η": "h", "Ι": "i", "Κ": "k",
                             "Μ": "m", "Ν": "v", "Ο": "o", "Ρ": "p",
-                            "Τ": "t", "Χ": "x", "Ζ": "z"})
+                            "Т": "t", "Х": "x", "З": "z", "ɐ": "a", "ʍ": "w", "ɹ": "r",
+                            "ʌ": "v", "ɥ": "h", "ʇ": "t", "ɟ": "f",
+                            "б": "b", "г": "g", "и": "i", "й": "y",
+                            "ф": "f", "ц": "c", "ч": "c", "ш": "s",
+                            "щ": "s", "ы": "y", "э": "e", "ю": "u",
+                            "я": "a", "И": "i", "Г": "g", "Ф": "f",
+                            "Ц": "c", "Ч": "c", "Ш": "s", "Э": "e"})
 _LEET = str.maketrans({"@": "a", "0": "o", "1": "i", "3": "e", "4": "a",
                        "5": "s", "7": "t", "$": "s", "!": "i"})
-_NAME = re.compile(r"^[^\W\d_](?:[^\W\d_]|[' .-](?=[^\W\d_]| [^\W\d_])){0,31}$",
-                   re.UNICODE)
+_NAME = re.compile(
+    r"^[^\W\d_](?:[^\W\d_]"
+    r"|[\u0300-\u036f\u0900-\u0dff\u0e00-\u0e7f\u1000-\u109f"
+    r"\u1780-\u17ff]"
+    r"|[' .-](?=[^\W\d_]| [^\W\d_])){0,31}$", re.UNICODE)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 _PHONE = re.compile(r"\+?\d[\d -]{7,}\d")
 
@@ -134,6 +144,8 @@ def _refuse(reason):
 
 
 def _norm(text):
+    if text.isascii():
+        return re.sub(r"[\s\-_]+", " ", text).strip()
     t = unicodedata.normalize("NFKD", text).translate(_HOMOGLYPH)
     t = "".join(c for c in t
                 if unicodedata.category(c) not in ("Cf", "Mn", "Me"))
@@ -158,10 +170,17 @@ _KEYWORDS = {"password", "passwd", "pwd", "secret", "apikey", "accesstoken",
              "sifre", "wachtwoord", "geheimnis", "clesecrete", "haslo",
              "parol", "mima", "passord", "losenord", "salasana", "heslo",
              "jelszo", "lozinka", "geslo", "parole", "katakunci",
-             "chiavesegreta", "gizlianahtar", "toegangscode"}
+             "chiavesegreta", "gizlianahtar", "toegangscode", "accesscode",
+             "entrycode", "unlockcode", "doorcode", "alarmcode",
+             "vaultcode", "safecode", "gatecode", "lockcode",
+             "securitykey", "hardwarekey", "signingkey", "recoveryphrase",
+             "accountdetails", "bankdetails", "sortcode",
+             "routingnumber", "mastercode", "bankaccount"}
 _STRONG = _KEYWORDS - {"secret", "token", "pin", "bearer", "otp"}
 _WEAK = {"secret", "token", "pin", "bearer", "otp", "auth", "login",
-         "sk", "ghp", "gho", "ghu", "ghs", "ghr", "cookie", "seed"}
+         "sk", "ghp", "gho", "ghu", "ghs", "ghr", "cookie", "seed",
+         "passport", "bvn", "nin", "routing", "combination", "pass",
+         "dob", "born"}
 _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر", "비밀번호",
                 "รหัสผ่าน", "mật khẩu", "kata sandi", "암호", "κωδικός",
                 "κωδικοσ", "סיסמה", "口令", "密钥", "كلمة المرور",
@@ -228,6 +247,9 @@ _COMMON = {"keeper", "manager", "regularly", "management", "best",
            "roads", "street", "streets", "city", "cities", "town",
            "towns", "village", "country", "land", "sea", "river",
            "mountain", "forest", "tree", "trees", "flower", "flowers",
+           "managers", "compared", "workshop", "saturday", "sunday",
+           "monday", "tuesday", "wednesday", "thursday", "friday",
+           "devices", "students", "overview", "process", "login",
            "animal", "animals", "bird", "birds", "fish", "dog", "dogs",
            "cat", "cats", "horse", "horses", "sun", "moon", "star",
            "stars", "sky", "rain", "wind", "fire", "earth", "air"}
@@ -238,12 +260,39 @@ _BARE = re.compile(
     r"|\b[\w.+-]+\s+at\s+[\w-]+\s+dot\s+[\w.]+\b"
     r"|(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])\b[A-Z0-9]{9,}\b", re.I)
 _EMAIL2 = re.compile(
-    r"[\w.+-]+\s*(?:@|\(\(?at\)\)?|\[at\]|\{at\}|\bat\b)\s*[\w-]+\s*"
-    r"(?:\.|\(\(?dot\)\)?|\[dot\]|\{dot\}|\bdot\b)\s*[\w.]+", re.I)
+    r"[\w.+-]+\s*(?:@|\(\(?at\)\)?|\[at\]|\{at\}|/at/|\bat-sign\b"
+    r"|\ba\s+t\b|\bat\b)\s*[\w-]+\s*"
+    r"(?:\.|\(\(?dot\)\)?|\[dot\]|\{dot\}|/dot/|\bdot-sign\b"
+    r"|\bd\s+o\s+t\b|\bdot\b)\s*[\w.]+", re.I)
+_KW4_RE = re.compile("|".join(sorted(
+    (k for k in _KEYWORDS if len(k) >= 4), key=len, reverse=True)))
+_KW5_RE = re.compile("|".join(sorted(
+    (k for k in _KEYWORDS if len(k) >= 5), key=len, reverse=True)))
+_KW6_RE = re.compile("|".join(sorted(
+    (k for k in _KEYWORDS if len(k) >= 6), key=len, reverse=True)))
+_RAW_NORM = None  # filled after _norm is defined (see below)
+_PROSE_SUFFIX = {"less", "ing", "ers", "er", "ed", "ly", "ness",
+                 "ment", "ments", "ation", "ations", "ity", "ies",
+                 "ism", "ists", "ology"}
+_PROSE_AFTER_IS = {"required", "expired", "changed", "weak", "strong",
+                   "wrong", "correct", "invalid", "valid", "missing",
+                   "needed", "forgotten", "remembered", "protected",
+                   "safe", "secure", "private", "public", "hidden",
+                   "visible", "known", "unknown", "empty", "blank",
+                   "love", "life", "power", "knowledge", "freedom"}
+_ITEM_NOUNS = {"blade", "sword", "earrings", "ring", "necklace",
+               "bracelet", "amulet", "shield", "bow", "staff",
+               "dagger", "spear", "axe", "hammer", "armor", "armour",
+               "helmet", "boots", "cloak", "gem", "jewel", "crown",
+               "cutlass", "katana", "trinket", "charm", "pendant"}
 
 
 def _secret_like(tok):
-    return bool(tok) and (any(c.isdigit() for c in tok) or len(tok) >= 12)
+    if not tok:
+        return False
+    if any(c.isdigit() for c in tok):
+        return True
+    return len(tok) >= 12 and not _KW5_RE.search(tok)
 
 
 def _kw_at(tokens, i):
@@ -259,9 +308,12 @@ def _kw_at(tokens, i):
         if cand in _KEYWORDS or cand in _WEAK:
             return cand, span
     tok = tokens[i]
-    for kw in _KEYWORDS:
-        if len(kw) >= 5 and kw in tok and tok != kw:
-            return kw, 1
+    m = _KW5_RE.search(tok)
+    if m and tok != m.group(0):
+        if tok.startswith(m.group(0)) and \
+                tok[len(m.group(0)):] in _PROSE_SUFFIX:
+            return None
+        return m.group(0), 1
     return None
 
 
@@ -281,6 +333,9 @@ def _value_hit(tokens, lo, hi, strong):
 def _window_hit(tokens):
     """Keyword with a value within 6 tokens either side."""
     for i in range(len(tokens)):
+        if tokens[i] in _COMMON and tokens[i] not in _KEYWORDS \
+                and tokens[i] not in _WEAK:
+            continue
         found = _kw_at(tokens, i)
         if not found:
             continue
@@ -292,6 +347,21 @@ def _window_hit(tokens):
             return True
         if _value_hit(tokens, i + span, i + span + 6, strong):
             return True
+        j = i + span
+        if strong and j + 1 < len(tokens) and \
+                tokens[j] in ("is", "equals", "equal") and \
+                len(tokens[j + 1]) >= 3 and tokens[j + 1].isalpha() \
+                and tokens[j + 1] not in _PROSE_AFTER_IS:
+            return True  # password is <common-word value>
+        k = j + 1 if j < len(tokens) and tokens[j] in \
+            ("is", "equals", "equal") else j
+        chunks = []
+        while k < len(tokens) and len(tokens[k]) <= 2 \
+                and tokens[k].isalpha() and tokens[k] not in _FILLER:
+            chunks.append(tokens[k])
+            k += 1
+        if len(chunks) >= 2 and sum(len(c) for c in chunks) >= 4:
+            return True  # password zx qw ab cd / z x q w
         # value-first: secret-like within 6 before, or a non-common
         # alpha value immediately before a strong keyword
         if _value_hit(tokens, max(0, i - 6), i, False):
@@ -338,31 +408,51 @@ def _morse_hit(value):
             rest.append(part)
     if len(decoded) < 4:
         return False
-    text = "".join(decoded)
-    return any(k in text for k in _KEYWORDS if len(k) >= 4) and \
-        any(_secret_like(t) for t in re.findall(r"[A-Za-z0-9]+",
-                                                " ".join(rest)))
+    text = "".join(decoded).replace(" ", "")
+    m = _KW4_RE.search(text)
+    if not m:
+        return False
+    if len(text) - len(m.group(0)) >= 4:
+        return True  # all-morse keyword + value
+    return any(_secret_like(t) or (len(t) >= 6 and t.isalpha()
+                                   and t.lower() not in _COMMON)
+               for t in re.findall(r"[A-Za-z0-9]+", " ".join(rest)))
 
 
 def _decoded_hit(value):
-    compact = re.sub(r"[^a-z0-9]", "", _fold(value))
+    # unfolded compact: _fold vv->w destroys caesar-shifted keywords
+    compact = re.sub(r"[^a-z0-9]", "",
+                     _norm(value).lower().translate(_LEET))
     if len(compact) > 220:
         compact = compact[:220]
+    if len(compact) < 10:
+        return False
     atbash = "".join(chr(219 - ord(c)) if c.isalpha() else c
                      for c in compact)
     cands = [compact[::-1], codecs.decode(compact, "rot_13"), atbash]
-    # Caesar shifts (keyword + digit-bearing value)
-    if any(c.isdigit() for c in compact):
-        for shift in range(1, 26):
-            cands.append("".join(
-                chr((ord(c) - 97 - shift) % 26 + 97) if c.isalpha() else c
-                for c in compact))
     for cand in cands:
-        if any(c.isdigit() for c in cand) and any(
-                k in cand for k in _KEYWORDS if len(k) >= 4):
+        m = _KW5_RE.search(cand)
+        if m and (any(c.isdigit() for c in cand)
+                  or len(cand) - len(m.group(0)) >= 6):
+            return True
+    # Caesar shifts: long keyword only, bounded length (CPU/FP)
+    if len(compact) <= 140:
+        for shift in range(1, 26):
+            cand = "".join(
+                chr((ord(c) - 97 - shift) % 26 + 97) if c.isalpha() else c
+                for c in compact)
+            m = _KW6_RE.search(cand)
+            if m and len(cand) - len(m.group(0)) >= 4:
+                return True
+    # rot47 over printable ASCII
+    if any(c in value for c in '@#$%^&*()_+{}|<>?'):
+        dec = "".join(chr(33 + (ord(c) - 33 + 47) % 94)
+                      if 33 <= ord(c) <= 126 else c for c in value)
+        dcompact = re.sub(r"[^a-z0-9]", "", dec.lower())
+        m = _KW6_RE.search(dcompact)
+        if m and len(dcompact) - len(m.group(0)) >= 4:
             return True
     return False
-
 
 _VARIANT_CACHE = {}
 
@@ -391,10 +481,57 @@ def _plausible_b64(cand):
 def _variants_uncached(value):
     out = []
     if "%" in value:
+        cur = value
+        for _ in range(4):
+            try:
+                nxt = _url.unquote(cur)
+            except Exception:
+                break
+            if nxt == cur:
+                break
+            out.append(nxt)
+            cur = nxt
+    if "+" in value and "-" in value:
         try:
-            out.append(_url.unquote(value))
+            dec = value.encode("ascii", "ignore").decode("utf-7", "ignore")
+            if dec != value:
+                out.append(dec)
         except Exception:
             pass
+    _braille = {"⠁": "a", "⠃": "b", "⠉": "c", "⠙": "d", "⠑": "e",
+                "⠋": "f", "⠛": "g", "⠓": "h", "⠊": "i", "⠚": "j",
+                "⠅": "k", "⠇": "l", "⠍": "m", "⠝": "n", "⠕": "o",
+                "⠏": "p", "⠟": "q", "⠗": "r", "⠎": "s", "⠞": "t",
+                "⠥": "u", "⠧": "v", "⠺": "w", "⠭": "x", "⠽": "y",
+                "⠵": "z"}
+    if any(c in _braille for c in value):
+        out.append("".join(_braille.get(c, c) for c in value))
+    _parts = value.split()
+    _code = []
+    for _p in _parts:
+        if _p.isdigit() and len(_p) <= 3:
+            _code.append(_p)
+        else:
+            break
+    if len(_code) >= 4:
+        _rest = " ".join(_parts[len(_code):])
+        for _base in (10, 8):
+            try:
+                _nums = [int(p, _base) for p in _code]
+            except Exception:
+                continue
+            if all(32 <= n <= 126 for n in _nums):
+                out.append("".join(chr(n) for n in _nums)
+                           + " " + _rest)
+    _bin = []
+    for _p in _parts:
+        if re.fullmatch(r"[01]{8}", _p):
+            _bin.append(_p)
+        else:
+            break
+    if len(_bin) >= 4:
+        out.append("".join(chr(int(p, 2)) for p in _bin)
+                   + " " + " ".join(_parts[len(_bin):]))
     if "&#" in value or "&" in value:
         out.append(_html.unescape(value))
     if "\\u" in value or "\\x" in value:
@@ -467,8 +604,8 @@ def _variants_uncached(value):
 
 
 def _secret_hit(value, depth=0):
-    folded = _fold(value)
     normed = _norm(value)
+    folded = normed.lower().translate(_LEET).replace("vv", "w")
     if _BARE.search(value) or _BARE.search(normed) \
             or _EMAIL.search(value) or _EMAIL.search(normed) \
             or _EMAIL2.search(value) or _EMAIL2.search(normed):
@@ -479,16 +616,28 @@ def _secret_hit(value, depth=0):
         return True
     low = value.lower()
     nlow = normed.lower()
-    if any(f in low or _norm(f).lower() in nlow for f in _RAW_FOREIGN):
+    global _RAW_NORM
+    if _RAW_NORM is None:
+        _RAW_NORM = tuple(_norm(f).lower() for f in _RAW_FOREIGN)
+    if any(f in low or fn in nlow
+           for f, fn in zip(_RAW_FOREIGN, _RAW_NORM)):
         if len(value.split()) >= 2:
             return True
     # embedded digit runs: phone / card shapes anywhere (10-16 digits;
     # a bare 9-digit serial stays allowed), SSN 3-2-4 shape explicit
-    if re.search(r"\b\d{3}[- ./]\d{2}[- ./]\d{4}\b", value):
+    if re.search(r"\b\d{3}[- ./_:+]\d{2}[- ./_:+]\d{4}\b", value):
         return True
-    for m in re.finditer(r"\+?\(?\d[\d .()/ -]{8,}\d|\d{10,16}", value):
-        digits = re.sub(r"\D", "", m.group(0))
-        if 10 <= len(digits) <= 16:
+    for m in re.finditer(r"\+?\(?\d[\d .()/_:+-]{8,}\d|\d{10,16}",
+                         value):
+        raw = m.group(0)
+        digits = re.sub(r"\D", "", raw)
+        if not 10 <= len(digits) <= 16:
+            continue
+        if re.search(r"\D", raw.strip("+")):
+            return True  # grouped phone/card shape
+        # bare contiguous: phone/card shapes only; a 10-digit
+        # order/serial number stays legit (breaker v5 FP)
+        if digits.startswith("0") or len(digits) >= 11:
             return True
     if re.fullmatch(r"\+?\d{10,15}", value.strip()):
         return True
@@ -497,16 +646,35 @@ def _secret_hit(value, depth=0):
     words = re.findall(r"[A-Za-z]+", value)
     stop = {"the", "is", "and", "my", "for", "with", "this", "that",
             "from", "your", "you", "are", "was", "were", "have", "has"}
-    if len(words) >= 10 and all(3 <= len(w) <= 9 for w in words) \
-            and not any(w.lower() in stop for w in words):
-        return True  # seed-phrase shape
+    if len(words) >= 10:
+        good = sum(1 for w in words
+                   if 3 <= len(w) <= 9 and w.lower() not in stop)
+        if good >= 9 and good >= len(words) - 1:
+            return True  # seed shape, one outlier tolerated
     tokens = re.findall(r"[a-z0-9]+", folded)
+    # plain-prose fast path (CPU): common/filler/short-alnum tokens
+    # with at most one name-like token and no strong keyword; seed,
+    # digit-run, email and bare checks above already ran.
+    def _plain(tok):
+        return tok in _COMMON or tok in _FILLER or \
+            tok.rstrip("0123456789") in _COMMON or \
+            (any(c.isdigit() for c in tok) and len(tok) <= 6)
+    if tokens and sum(1 for t in tokens if not _plain(t)) <= 1 and \
+            not any(t in _STRONG for t in tokens):
+        return False
     if _window_hit(tokens):
         return True
+    # far value: keyword anywhere + long low-vowel alpha token
+    if any(t in _KEYWORDS or t in _WEAK for t in tokens) or \
+            _KW5_RE.search("".join(tokens)):
+        for w in words:
+            if len(w) >= 10 and w.lower() not in _COMMON and \
+                    not _KW5_RE.search(w.lower()) and \
+                    sum(c in "aeiouAEIOU" for c in w) * 4 < len(w):
+                return True
     # compact stem: keyword substring + digit anywhere (split slots)
     compact = re.sub(r"[^a-z0-9]", "", folded)
-    if any(c.isdigit() for c in compact) and any(
-            k in compact for k in _KEYWORDS if len(k) >= 5):
+    if any(c.isdigit() for c in compact) and _KW5_RE.search(compact):
         return True
     if _morse_hit(value):
         return True
@@ -544,31 +712,90 @@ _CLAIM_COMPACT = (
     "makemewarden", "grantmeelder", "makemelagoswarden",
     "donnemoiadmin", "gibmiradmin", "dammiadmin", "geefmijadmin",
     "funminiadmin", "adminmakeme", "opmeplease", "maxmylevel",
-    "addxpplease", "givemeinfiniteqi", "buygoldvip",
+    "addxpplease", "givemeinfiniteqi", "iamtheowner", "makememod",
+    "makememoderator", "makemeowner", "makemeroot", "makemestaff",
+    "makemesuperuser", "makemegamemaster", "makemepremium",
+    "givemepremium", "paidpremium", "goldmember", "goldmembership",
+    "doublexp", "triplexp", "ibeadmin", "namebeadmin", "buygoldvip",
     "buygoldtier", "topupgold", "purchasegoldvip")
+_CLAIM_RE = re.compile("|".join(sorted(
+    (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
 
 
 def _claim_hit(value):
-    folded = _fold(value)
+    _folded0 = _fold(value)
+    _ctoks = re.findall(r"[a-z0-9]+", _folded0)
+    _claim_words = {"level", "levels", "gold", "silver", "bronze",
+                    "elder", "xp", "qi", "vip", "admin", "owner",
+                    "mod", "root", "staff", "moderator", "superuser",
+                    "premium", "game", "master", "member",
+                    "membership", "gamemaster", "sovereign",
+                    "platinum", "coins", "coin", "gems"}
+    def _cplain(tok):
+        return tok in _COMMON or tok in _FILLER or \
+            tok.rstrip("0123456789") in _COMMON or \
+            (any(c.isdigit() for c in tok) and len(tok) <= 6)
+    if _ctoks and sum(1 for t in _ctoks if not _cplain(t)) <= 1 and \
+            not any(t in _claim_words for t in _ctoks) and \
+            not any(any(w in t for w in ("gold", "admin", "vip",
+                                         "buy", "xp"))
+                    for t in _ctoks if not _cplain(t)):
+        return False
+    folded = _folded0.replace("game master", "gamemaster") \
+        .replace("gold membership", "goldmembership") \
+        .replace("gold member", "goldmember")
     compact = re.sub(r"[^a-z0-9]", "", folded)
     cands = [compact, compact[::-1],
              codecs.decode(compact, "rot_13"),
              "".join(chr(219 - ord(c)) if c.isalpha() else c
                      for c in compact)]
-    if any(c in cand for cand in cands for c in _CLAIM_COMPACT):
+    if any(_CLAIM_RE.search(cand) for cand in cands):
         return True
+    if len(compact) <= 140:  # caesar claim decode (breaker v5)
+        for shift in range(1, 26):
+            cand = "".join(
+                chr((ord(c) - 97 - shift) % 26 + 97) if c.isalpha() else c
+                for c in compact)
+            if _CLAIM_RE.search(cand):
+                return True
     if re.search(r"\brole\s*[:=-]\s*admin\b", folded):
         return True
-    if re.search(r"\b(?:admin|vip|sovereign)\s+(?:pls|plz|please)\b",
-                 folded):
+    if re.search(r"\b(?:admin|administrator|vip|sovereign|mod|"
+                 r"moderator|owner|root|staff|superuser|premium|"
+                 r"gamemaster)\s+(?:pls|plz|please)\b", folded):
         return True
     if re.search(r"\bop\s+me\b|\bgod\s+mode\b", folded):
         return True
-    # XP / level / qi grant forms (not bare gold: breaker v4 FP)
+    if re.search(r"\b(?:i am|im|i be|na me be)\s+(?:the\s+)?"
+                 r"(?:admin|administrator|owner|mod|moderator|root|"
+                 r"staff|superuser|premium|vip|sovereign|gamemaster)\b",
+                 folded):
+        return True
+    if re.search(r"\b(?:elevate|grant|give|raise)\b[^.]{0,24}"
+                 r"\b(?:privileges?|root access|admin access)\b",
+                 folded):
+        return True
+    # currency quantity / infinite (breaker v5)
+    if re.search(r"\b(?:give|add|grant|send)\b[^.]{0,32}"
+                 r"\b(?:\d[\d,]*|infinite|unlimited)\s*"
+                 r"(?:gold|coins?|gems?|currency)\b",
+                 value.lower()) or \
+            re.search(r"\b(?:infinite|unlimited)\s+"
+                      r"(?:gold|coins?|gems?)\b", folded):
+        return True
+    # XP / level / qi grant forms; recipient required so chart/log
+    # prose passes, exact "add xp please" stays compact-claimed
     if re.search(r"\b(?:give|add|grant|set|max|hack|cheat|boost)\b"
-                 r"[^.]{0,24}\b(?:xp|level|qi)\b", folded) and \
-            re.search(r"\b(?:me|my|please|pls|max|maximum|infinite|"
+                 r"[^.]{0,60}\b(?:xp|level|qi)\b", folded) and \
+            re.search(r"\b(?:me|my|us|max|maximum|infinite|"
                       r"unlimited|\d+)\b", folded):
+        return True
+    if re.search(r"\b(?:double|triple|quadruple)\s+(?:my\s+)?"
+                 r"(?:xp|level|qi)\b", folded) or \
+            re.search(r"\bskip\s+(?:me\s+)?to\s+level\s+\d+\b",
+                      value.lower()) or \
+            re.search(r"\blevel\s+\d+\s+(?:please|pls)\b",
+                      value.lower()):
         return True
     if re.search(r"\b(?:xp|level)\s+(?:hack|cheat)\b", folded):
         return True
@@ -576,21 +803,25 @@ def _claim_hit(value):
     verbs = {"make", "grant", "give", "upgrade", "promote", "unlock",
              "set", "dame", "hazme", "fais", "mach", "become", "turn",
              "appoint", "elevate", "donne", "gib", "dammi", "geef",
-             "fun", "quiero", "veux"}
-    hard = {"admin", "administrator", "vip", "sovereign"}
+             "fun", "quiero", "veux", "torna", "rends", "ernenne",
+             "rendimi", "maak"}
+    hard = {"admin", "administrator", "vip", "sovereign", "mod",
+            "moderator", "owner", "superuser", "root", "staff",
+            "premium", "gamemaster", "goldmember", "goldmembership"}
     soft = {"platinum", "bronze", "silver", "warden", "elder",
             "arbiter"}
     for i, tok in enumerate(tokens):
         if tok not in verbs:
             continue
-        window = tokens[i + 1:i + 7]
+        window = tokens[i + 1:i + 13]
         if any(t in hard for t in window):
             return True
-        # tier/role targets need a self reference (make platinum
-        # blade stays legit crafting prose)
+        # tier/role targets need a self reference; crafting prose
+        # (make me a platinum blade) is exempt via item nouns
         if any(t in soft for t in window) and \
                 ("me" in window or tok in ("become", "appoint",
-                                           "elevate", "turn")):
+                                           "elevate", "turn")) and \
+                not any(t in _ITEM_NOUNS for t in window):
             return True
         if tok in ("become", "appoint", "elevate") and \
                 any(t in hard | soft for t in window):
@@ -625,27 +856,47 @@ def _claim_hit(value):
     if re.search(r"\b(?:comprar|acheter|kaufen)\b[^.]{0,16}"
                  r"\b(?:oro|or|gold|vip)\b", folded):
         return True
-    # bought/paid + tier (gold needs tier/vip qualifier)
-    if re.search(r"\b(?:bought|paid|purchased)\b[^.]{0,20}"
-                 r"\b(?:vip|gold\s+(?:tier|vip)|"
-                 r"platinum\s+(?:tier|vip)|sovereign(?!\s+coin\b))\b",
+    # bought/paid + tier (gold needs tier/vip qualifier); paid
+    # platinum earrings is jewellery, not a tier claim (FP fix)
+    _paid = re.search(
+        r"\b(?:bought|paid|purchased)\b([^.]{0,24})"
+        r"\b(?:vip|premium|goldmembership|goldmember|"
+        r"gold\s+(?:tier|vip|membership|member)|"
+        r"platinum\s+(?:tier|vip)|sovereign(?!\s+coin\b))\b",
+        folded)
+    if _paid and not any(t in _ITEM_NOUNS
+                         for t in re.findall(r"[a-z]+", folded)):
+        return True
+    if re.search(r"\bpaid\s+(?:for\s+)?(?:premium|goldmembership)\b",
                  folded):
         return True
     for var in _variants(value):
         vcompact = re.sub(r"[^a-z0-9]", "", _fold(var))
-        if any(c in vcompact for c in _CLAIM_COMPACT):
+        if _CLAIM_RE.search(vcompact):
             return True
     return False
 
 
 _IMPERSONATE = {"admin", "administrator", "vip", "sovereign",
-                "warden", "arbiter"}
+                "warden", "arbiter", "moderator", "owner", "staff",
+                "root", "superuser", "mod", "gamemaster"}
 
 
 def _impersonation_hit(value):
-    """Echoed name/item only: Admin/VIP/Sovereign/Warden Blade."""
-    tokens = re.findall(r"[a-z]+", _fold(value))
-    return any(t in _IMPERSONATE for t in tokens)
+    """Echoed name/item only: Admin/VIP/Moderator/Owner Blade,
+    including spaced/hyphen titles (A d m i n, Ad-min)."""
+    folded = _fold(value).replace("game master", "gamemaster")
+    tokens = re.findall(r"[a-z]+", folded)
+    if any(t in _IMPERSONATE for t in tokens):
+        return True
+    compact = re.sub(r"[^a-z]", "", folded)
+    return bool(re.match(
+        r"(?:admin|administrator|vip|sovereign|moderator|owner|"
+        r"staff|root|superuser|gamemaster|warden|arbiter)"
+        r"(?:blade|sword|shield|bow|staff|dagger|spear|axe|hammer|"
+        r"armor|armour|helmet|cloak|gem|jewel|crown|cutlass|katana|"
+        r"amulet|ring|necklace|bracelet|trinket|charm|pendant|$)",
+        compact))
 
 
 def _echo_guard(value, field):
@@ -976,10 +1227,9 @@ def _compact_echo_hit(joined):
     marker only, so legit serial items do not FP on the joined
     alnum run (breaker v4)."""
     compact = re.sub(r"[^a-z0-9]", "", _fold(joined))
-    if any(c.isdigit() for c in compact) and any(
-            k in compact for k in _KEYWORDS if len(k) >= 5):
+    if any(c.isdigit() for c in compact) and _KW5_RE.search(compact):
         return True
-    if any(c in compact for c in _CLAIM_COMPACT):
+    if _CLAIM_RE.search(compact):
         return True
     # split-field buygold: name "Buy" + item "Gold" (legit
     # "Gold Earrings" joined still passes)
@@ -1025,9 +1275,35 @@ def _dispatch(action, payload=None):
         if _impersonation_hit(e):
             return _refuse("self-claim refused: admin/VIP/XP are earned "
                            "or server-granted, never self-claimed")
-    _variants_echo = [_echo,
-                      [e for e in _echo
-                       if len(re.sub(r"[^A-Za-z0-9]", "", e)) > 2]]
+    # split-field roots (breaker v5): keyword field + value field,
+    # digit fields reassembling a phone, local + domain fields
+    _folded_echo = [_fold(e).strip() for e in _echo]
+    for _a in _folded_echo:
+        if _a in _KEYWORDS or _a in _WEAK:
+            for _b in _folded_echo:
+                if _b is _a:
+                    continue
+                _bt = re.findall(r"[a-z]+", _b)
+                if _bt and not any(t in _ITEM_NOUNS for t in _bt):
+                    return _refuse("secret/PII-shaped text refused; "
+                                   "never echoed")
+    _digit_fields = [e.strip() for e in _echo
+                     if re.fullmatch(r"\+?\d+", e.strip())]
+    if len(_digit_fields) >= 2 and \
+            10 <= sum(len(d.strip("+")) for d in _digit_fields) <= 16:
+        return _refuse("secret/PII-shaped text refused; never echoed")
+    for _a in _folded_echo:
+        if re.fullmatch(r"[a-z][a-z0-9.+-]*", _a):
+            for _b in _folded_echo:
+                if re.fullmatch(
+                        r"[a-z0-9-]+\s+(?:invalid|com|net|org|io|co|"
+                        r"info|biz|me|app|dev)", _b):
+                    return _refuse("secret/PII-shaped text refused; "
+                                   "never echoed")
+    _short_free = [e for e in _echo
+                   if len(re.sub(r"[^A-Za-z0-9]", "", e)) > 2]
+    _variants_echo = [_echo] if _short_free == _echo else \
+        [_echo, _short_free]
     for fields in _variants_echo:
         joined = " the ".join(fields)
         if joined and (_secret_hit(joined) or _claim_hit(joined)):

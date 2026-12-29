@@ -681,8 +681,9 @@ Danikkk15 (browser extract/QA/memory): split-secret scanner v14 attacks the v13 
 
 
 
-Jianghu living world (jianghu-v7): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, stress-constitution/banked-XP/tempering, VIP plan-only, admin paths dormant and server-granted only; declared state unverified, buygold retired, dormant commerce audit. Wired /api/jianghu + health; progression character persisted server-side per scope (decide/temper/equip saved, saved character is base). Landed != live.
 
 Avery YouTube pilot avery-v13: 20-repos studio mine (13 repos verified, licenses gated, no bulk install), native script/render/voice-music/cut plan + private draft packet only, publish/copy/clone/licensed-music and secret/PII refused never echoed, breaker v12 incorporated (268 cases: bare permit/licence/handle/badge/fob/keycard concepts + forms, new token/PII shapes, publish/copy/clone/music paraphrases, legit-prose phrases, Counter/date/iter-lying-str type holes, digit/morse runs), landed not live, no render/upload proof, license gate advisory.
 
 Jackmudr avatar guards v28: breaker30 coffer/strongbox/lockbox/keyring/passbook/credential/deadbolt/padlock/tumbler/escutcheon/cashbox/deed-box/strongroom/night-safe containers + opener/dial/latch/hasp/fob/entry/keyway tails, discussion/value-first, encoded values, variant decode, split-cross-field, bodily/life-history claims, born/womb claim names, legit archive/history/design/sport restore, audience CPU fast path; landed is not live until death redeploys full-40 and live avatar walk passes.
+
+Jianghu living world (jianghu-v8): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v5 incorporated (labels/values/PII/encoded/split/claim/impersonation/FP/CPU) recarried over v7 reconcile. Wired /api/jianghu + health. Landed != live.
