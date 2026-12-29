@@ -130,7 +130,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] == "avatar-v1"
+    assert avatar.avatar_action("status")["version"] == "avatar-v2"
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -195,3 +195,69 @@ def test_breaker_tracking_audience_robustness():
                for x in s["obs_scene"]["sources"])
     assert "payload must be" in _raises(
         lambda: avatar.avatar_action("status", []))
+
+
+def test_breaker2_secret_link_tracking_audience():
+    for text in ("passcode: LEAKME123", "pin is LEAKME123",
+                 "otp: LEAKME123", "one-time code: LEAKME123",
+                 "session_id: LEAKME123", "cookie: LEAKME123",
+                 "credentials LEAKME123", "access_key: LEAKME123",
+                 "refresh_token: LEAKME123", "auth_token LEAKME123",
+                 "token LEAKME123", "authorization Bearer LEAKME123",
+                 '"password": "LEAKME123"', "password - LEAKME123",
+                 "password -> LEAKME123", "password is the LEAKME123",
+                 "pass\u200bword: LEAKME123", "pass word: LEAKME123",
+                 "p a s s w o r d: LEAKME123",
+                 "passw\u043erd: LEAKME123", "stream.key: LEAKME123",
+                 "stream  key: LEAKME123"):
+        assert "LEAKME123" not in json.dumps(
+            avatar.lipsync_timeline(text)), text
+    for text in ("evil[.]com", "evil(dot)com", "evil dot com",
+                 "evil . com", "evil\u3002com", "evil%2ecom",
+                 "1.2.3.4/admin", "localhost:8080/admin",
+                 "bit.ly/abc", "evil.zip/x", "sub.evil.com/path",
+                 "evil.co.uk/path", "javascript:alert(1)"):
+        out = avatar._clean_text(text)
+        assert "evil" not in out and "1.2.3.4" not in out, text
+        assert "localhost" not in out and "bit.ly" not in out, text
+    for field in ("passcode", "pin", "otp", "session_id",
+                  "refreshToken", "auth_token", "access_key",
+                  "stream_keys", "my_password", "password_hash",
+                  "set-cookie", "x-auth-token", "jwt", "obs_key",
+                  "live_key", "ingest_key"):
+        assert "secret field refused" in _raises(
+            lambda f=field: avatar.avatar_action(
+                "scene", {"combo": "3d", f: "LEAKME123"})), field
+    assert "text required" in _raises(
+        lambda: avatar.voice_plan({"password": "LEAKME123"}))
+    lm = {"nose": [0.5, 0.5], "eye_l": [0.4, 0.4],
+          "eye_r": [0.6, 0.4], "mouth_l": [0.45, 0.6],
+          "mouth_r": [0.55, 0.6],
+          "password is LEAKME123": [0.5, 0.5]}
+    r = avatar.tracking_frame(lm, prev={"blink": 1, "eye_open": 1},
+                              smoothing=0)
+    assert "leakme123" not in json.dumps(r).lower()
+    assert r["pose"]["eye_open"] == 0.0
+    assert "degenerate" in _raises(lambda: avatar.tracking_frame(
+        dict(lm, mouth_r=[0.45, 0.6])))
+    assert "duplicate" in _raises(lambda: avatar.tracking_frame(
+        dict(lm, Eye_L=[0.1, 0.1])))
+    q = avatar.audience_queue(
+        [{"user": u, "text": "m%d" % i} for i, u in enumerate(
+            ["alice", "alice\u200b", "\uff21lice", "alic\u0435",
+             "\u202ealice", "ALICE"])], limit=20)
+    assert len(q["queue"]) == 2
+    q = avatar.audience_queue([{"user": "a", "text": "hi!"},
+                               {"user": "a", "text": "hi !"}])
+    assert len(q["queue"]) == 1
+    assert "secret field refused" in _raises(
+        lambda: avatar.audience_queue(
+            [{"user": "u%d" % i, "text": "x"} for i in range(200)]
+            + [{"user": "z", "text": "hi", "stream_key": "s"}]))
+    s = avatar.scene_plan("3d", overlay="false")
+    assert all(x["source"] != "audience_chat"
+               for x in s["obs_scene"]["sources"])
+    assert "parts must be" in _raises(
+        lambda: avatar.rig_plan("a.png", parts={"face": 1}))
+    ssml = avatar.voice_plan("hi\ud800there")["ssml"]
+    ssml.encode("utf-8")  # no lone surrogate crash
