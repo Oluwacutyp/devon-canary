@@ -29,6 +29,8 @@ class LegitSmallModelDrafts(unittest.TestCase):
             "- Dynamic Pricing is reshaping how promoters sell arena tickets this cycle [S1][S3].",
             "- Generators provide immediate power with fuel, but cash costs rise for each user [S1].",
             "- Households in rural areas weigh upfront installation costs against monthly fuel spending [S1].",
+            "- Operating a generator through the morning costs more than charging batteries overnight [S1].",
+            "- Non-solar households keep paying for fuel while prices keep rising [S1].",
         ]:
             self.check(GOOD_REPORT.replace(F, claim))
     def test_natural_short_run_is_not_paste(self):

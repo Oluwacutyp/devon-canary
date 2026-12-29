@@ -5689,7 +5689,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
         for u in us:
             cites = re.findall(r"\[(S\d+)\]", u)
             if len(u) > 90 and not cites and not _exempt(u):
-                reasons.append(f"uncited claim in {sec}"); break
+                reasons.append(f"uncited claim in {sec}: "
+                               + u.strip()[:90]); break
             if len(u) > 420 and len(set(cites)) < 2:
                 reasons.append(
                     f"one citation laundering long claim in {sec}")
@@ -6420,7 +6421,17 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 "accurate precise exact approximate estimated reported "
                 "observed measured calculated derived combined separate "
                 "individual collective overall total net gross annual "
-                "quarterly monthly weekly daily hourly").split())
+                "quarterly monthly weekly daily hourly am pm non operating operate "
+                "operates operation operations running using making taking getting "
+                "giving showing working costing paying buying spending saving "
+                "charging providing including leading growing rising falling "
+                "increasing decreasing improving reducing adding building "
+                "installing maintaining replacing repairing covering offering "
+                "allowing requiring depending varying ranging starting ending "
+                "lasting reaching exceeding remaining becoming turning changing "
+                "developing expanding extending supporting helping keeping holding "
+                "carrying bringing overnight morning mornings afternoon afternoons "
+                "evening evenings night nights today tomorrow yesterday").split())
             _clean_u = re.sub(r"\[S\d+\]", " ", u)
             _clean_u = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", _clean_u)
             for msent in re.split(r"(?<=[.!?])\s+", _clean_u):
@@ -7103,7 +7114,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
                             or _win:
                         reasons.append(
                             "segmented verbatim excerpt in "
-                            f"{sec} — synthesize in your own words")
+                            f"{sec} — synthesize in your own words: "
+                            + _u3.strip()[:90])
                         break
                     # Reordered excerpt: same content-word bag from
                     # one source window, shuffled (low LCS). Dense
@@ -7147,7 +7159,8 @@ def _research_quality(report, sources, intent="general", workflow=None):
                                 and _bi < 0.55):
                             reasons.append(
                                 "reordered verbatim excerpt in "
-                                f"{sec} — synthesize in your own words")
+                                f"{sec} — synthesize in your own words: "
+                                + _u3.strip()[:90])
                             break
         # Sentence budget: citations cannot launder a paragraph of
         # uncited sentences.
