@@ -1,0 +1,75 @@
+import os, sys, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import stickman
+
+
+class Stickman(unittest.TestCase):
+    def test_styles_20(self):
+        r = stickman.styles()
+        self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
+        self.assertEqual(r["version"], "stickman-v2")
+
+    def test_board_code(self):
+        r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
+                                "Blue scatters most of all today now.")
+        self.assertTrue(r["ok"]); self.assertEqual(r["engine"], "code")
+        self.assertTrue(r["scenes"]); self.assertIn("approval_gate", r)
+
+    def test_board_model_prompt(self):
+        r = stickman.storyboard("A cat learns to swim", style="A1", aspect="16:9")
+        self.assertTrue(r["ok"]); self.assertEqual(r["engine"], "model")
+        self.assertTrue(r["scenes"][0]["prompt"])
+
+    def test_bad_style_aspect(self):
+        self.assertFalse(stickman.storyboard("x", style="Z9")["ok"])
+        self.assertFalse(stickman.storyboard("x", aspect="4:3")["ok"])
+
+    def test_secret_refused_not_echoed(self):
+        marker = "hunter2marker"
+        r = stickman.director_packet({"topic": f"my password is {marker}"})
+        self.assertFalse(r["ok"]); self.assertNotIn(marker, str(r))
+
+    def test_email_refused(self):
+        r = stickman.director_packet({"topic": "mail me at a.b@example.com please"})
+        self.assertFalse(r["ok"]); self.assertNotIn("example.com", str(r))
+
+    def test_claim_refused(self):
+        for t in ("publish this to youtube", "clone voice of a singer",
+                  "use this song, copyrighted music", "guaranteed views"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+
+    def test_legit_prose(self):
+        r = stickman.director_packet({"topic": "how copyright works, explained simply"})
+        self.assertTrue(r["ok"], r)
+        r = stickman.director_packet({"topic": "the secret garden story retold"})
+        self.assertTrue(r["ok"], r)
+
+    def test_packet(self):
+        r = stickman.director_packet({"topic": "How rain forms. Clouds gather. "
+                                              "Drops fall down to earth below."})
+        self.assertTrue(r["ok"]); self.assertEqual(r["packet"], "private_draft")
+        self.assertTrue(r["captions"])
+
+    def test_caption_wrap(self):
+        r = stickman.caption_plan([{"caption": " ".join(f"w{i}" for i in range(60)), "start_s": 0,
+                                    "duration_s": 6}])
+        self.assertTrue(r["ok"])
+        for cue in r["cues"]:
+            self.assertLessEqual(len(cue["lines"]), 2)
+            for line in cue["lines"]:
+                self.assertLessEqual(len(line), 42 + 5)
+
+    def test_types_and_caps(self):
+        self.assertFalse(stickman.director_packet("nope")["ok"])
+        self.assertFalse(stickman.director_packet({"topic": 5})["ok"])
+        self.assertFalse(stickman.storyboard("x" * 20001)["ok"])
+        r = stickman.storyboard("hello world", target_seconds=float("nan"))
+        self.assertTrue(r["ok"])
+
+    def test_no_render_claim(self):
+        r = stickman.director_packet({"topic": "how bees make honey in hives"})
+        self.assertIn("nothing rendered", r["note"])
+
+
+if __name__ == "__main__":
+    unittest.main()
