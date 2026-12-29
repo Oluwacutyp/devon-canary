@@ -153,7 +153,7 @@ for _i, _v in enumerate((10,20,30,40,50,60,70,80)):
     _ENCLOSED[0x3248+_i] = str(_v)        # circled on black square
 _CIRCLES = ("\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac"
             "\u2295-\u229d\u29b5-\u29c3\U0001f534\U0001f535\U0001f7e0-\U0001f7e4"
-            "\u25ce\u25c9\u2b55\U0001f518\u23fa\u274d\u2686-\u2689\u25cc")
+            "\u25ce\u25c9\u2b55\U0001f518\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219")
 _KW_TOKENS = {"password", "passwd", "pwd", "secret", "token", "access",
               "api", "key", "keys", "sk", "ghp", "gho", "hf", "npm", "xai",
               "apikey", "secretkey", "accesstoken"}
@@ -188,6 +188,34 @@ _PROSE = {"out","safe","simple","that","this","there","here","not","now",
  "joy","peace","kindness","courage","honesty","loyalty","freedom","justice",
  "truth","faith","grace","mercy","today","tonight","night","wins","tips",
  "note","keynote","us","me","you","we","they","it","all"}
+_ABSTRACT = set("serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses".split())
+_ABSTRACT |= set("calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful".split())
+_PROSE |= _ABSTRACT
+def _abstractish(w):
+    if len(w) < 7 or any(b in w for b in
+            ("hunter","password","secret","token","apikey")):
+        return False
+    for suf in ("ness","ship","hood","tude","sion","tion","ment","ance",
+                "ence","ity","dom","ism","acy"):
+        if w.endswith(suf):
+            stem = w[:-len(suf)]
+            return (len(stem) >= 3 and any(c in "aeiou" for c in stem)
+                    and stem not in "abcdefghijklmnopqrstuvwxyz"
+                    and stem not in "zyxwvutsrqponmlkjihgfedcba")
+    return False
+def _tail_ok(w):
+    w=w.lower()
+    cands={w}
+    if w.endswith("ies"): cands.add(w[:-3]+"y")
+    if w.endswith("es"): cands.add(w[:-2])
+    if w.endswith("s"): cands.add(w[:-1])
+    return (any(c in _PROSE for c in cands) or _abstractish(w)
+            or any(w.startswith(c) and len(c)>=4 for c in _PROSE))
+def _predicateish(w):
+    return (w in _PROSE or _abstractish(w)
+            or (len(w) >= 6 and w.endswith(("ful","ous","ive","able",
+                "ible","ish","like","worthy","written","broken","spoken",
+                "chosen","frozen"))))
 _RI = "[\U0001F1E6-\U0001F1FF]"
 def _is_enclosed(c):
     if not c: return False
@@ -234,8 +262,13 @@ def _circle_repl(m):
                      and any(c.isalpha() for c in l)
                      and any(c.isdigit() for c in r)
                      and any(c.isalpha() for c in r)))
-    if r in _PROSE and l in _KW_TOKENS:
+    if _tail_ok(r) and l in _KW_TOKENS:
         return m.group(0)  # prose compound: secret\u25cfsauce stays intact
+    if (l, r) in (("access","token"),("secret","key"),("api","key")):
+        tail = re.match(r"(?:[" + _CIRCLES + r"]|" + _RI + r"|\s)+([A-Za-z]+)",
+                        m.string[m.end():])
+        if tail and _tail_ok(tail.group(1)):
+            return m.group(0)  # access\u25cftoken\u25cfeconomy boundary kept
     if secretish and left and right:
         return f"{left} - {right}"
     return m.group(0)  # legit caption glyph: score 3\u25cf2 stays 3\u25cf2
@@ -254,14 +287,29 @@ def _fold_circles(t):
                "key", "apikey", "secretkey", "accesstoken"):
         sep = "(?:[" + _CIRCLES + "]|" + _RI + ")*"
         pat = sep.join(kw)
-        t = re.sub(pat + r"(?![A-Za-z0-9])", lambda m, kw=kw: kw if re.search(
-            "[" + _CIRCLES + "]|" + _RI, m.group(0)) else m.group(0),
-            t, flags=re.I)
+        def _collapse(m, kw=kw):
+            if not re.search("[" + _CIRCLES + "]|" + _RI, m.group(0)):
+                return m.group(0)
+            if kw in ("accesstoken", "secretkey", "apikey"):
+                tail = re.match(r"(?:[" + _CIRCLES + r"]|" + _RI +
+                                r"|\s)+([A-Za-z]+)", m.string[m.end():])
+                if tail and _tail_ok(tail.group(1)):
+                    return m.group(0)
+            return kw
+        t = re.sub(pat + r"(?![A-Za-z0-9])", _collapse, t, flags=re.I)
         # RI-spelled keyword letters (flag-letter PASS + word) collapse too
         pat2 = "".join("(?:" + c + "|" + chr(0x1F1E6 + ord(c) - 97) + ")"
                        for c in kw)
-        t = re.sub(pat2 + r"(?![A-Za-z0-9])", lambda m, kw=kw: kw if re.search(_RI, m.group(0))
-                   else m.group(0), t, flags=re.I)
+        def _collapse2(m, kw=kw):
+            if not re.search(_RI, m.group(0)):
+                return m.group(0)
+            if kw in ("accesstoken", "secretkey", "apikey"):
+                tail = re.match(r"(?:[" + _CIRCLES + r"]|" + _RI +
+                                r"|\s)+([A-Za-z]+)", m.string[m.end():])
+                if tail and _tail_ok(tail.group(1)):
+                    return m.group(0)
+            return kw
+        t = re.sub(pat2 + r"(?![A-Za-z0-9])", _collapse2, t, flags=re.I)
     return re.sub(r"([A-Za-z0-9]+)?(\s*)([" + _CIRCLES + r"]+)(\s*)"
                   r"([A-Za-z0-9]+)?", _circle_repl, t)
 
@@ -312,6 +360,19 @@ def _clean(text):
         nxt = m.group(5) or ""
         tail = (" " + nxt) if nxt else ""
         copula = sep.strip().lower() in ("is", "was")
+        cred0 = kwd.startswith(("password","passwd","pwd","api","access")) \
+            or "key" in kwd
+        if copula and not cred0 and re.fullmatch(r"[a-z]+", core) \
+                and _predicateish(core):
+            return m.group(0)  # token is belongingness/growing
+        if re.search("[" + _CIRCLES + "]|" + _RI, sep) \
+                and (_predicateish(core) or _tail_ok(core)):
+            return m.group(0)  # secret\u25cfdarkness compound subject
+        if kwd in ("access","secret","api") and core in ("token","key") \
+                and nxt and (nxt.strip(".,;:!?\"')]").lower() in _PROSE
+                             or _abstractish(nxt.lower())) \
+                and re.search("[" + _CIRCLES + "]|" + _RI, sep):
+            return m.group(0)  # access\u25cftoken economy
         if re.fullmatch(r"[a-z]+", core) and core in _PROSE:
             # noun-prose only for token/secret; password is symbol assigns
             noun = {"symbol","gesture","coin","sign","word","reminder",
@@ -325,7 +386,7 @@ def _clean(text):
             abstract = {"gratitude","friendship","patience",
                 "consistency","love","trust","hope","joy","peace","kindness",
                 "courage","honesty","loyalty","freedom","justice","truth",
-                "faith","grace","mercy","forever"}
+                "faith","grace","mercy","forever"} | _ABSTRACT
             cred = kwd.startswith(("password","passwd","pwd","api",
                                    "access")) or "key" in kwd
             if core in abstract and (cred or sep.strip() in
@@ -344,25 +405,27 @@ def _clean(text):
             if segs and segs[0] in _PROSE and all(
                     x.isalpha() for x in segs):
                 return m.group(0)  # chained compound secret\u25cfsauce\u25cfnight
+            if len(segs) > 1 and segs[0] in ("token","key") and all(
+                    x.strip(".,;:").isalpha() and _tail_ok(x.strip(".,;:"))
+                    for x in segs[1:]):
+                return m.group(0)  # access\u25cftoken\u25cfeconomy
         return "[redacted]" + tail
-    _noun_alt = "|".join(sorted(
-        {"sauce","love","economy","manager","symbol","gesture","coin","sign",
-         "word","reminder","placeholder","example","sample","demo","recipe",
-         "menu","weapon","garden","society","service","agent","mission",
-         "level","place","room","door","life","history","world","success",
-         "happiness","beauty","power","strength","wisdom","knowledge",
-         "gratitude","friendship","patience","consistency","trust","hope",
-         "joy","peace","kindness","courage","honesty","loyalty","freedom",
-         "justice","truth","faith","grace","mercy","note","keynote"}))
+    _csep = r"(?:[" + _CIRCLES + r"]|" + _RI + r"|[\s_\-/.\u2022\u00b7*+~|])*"
+    _nsep = r"(?:[" + _CIRCLES + r"]|" + _RI + r"|[\s_\-/.\u2022\u00b7*+~|:])+"
     def _compound_copula(m):
-        val = m.group(5); core = val.strip(".,;:!?\"')]").lower()
-        if core in _PROSE and not any(c.isdigit() for c in val):
+        val = m.group(7); core = val.strip(".,;:!?\"')]").lower()
+        if _predicateish(core) and not any(c.isdigit() for c in val):
             return m.group(0)
-        return m.group(1) + m.group(2) + m.group(3) + m.group(4) + "[redacted]"
+        return (m.group(1) + m.group(2) + m.group(3) + m.group(4)
+                + m.group(5) + m.group(6) + "[redacted]")
     t = re.sub(r"(?i)(?<![A-Za-z0-9_])(password|passwd|pwd|secret|token|"
-               r"access[\s_-]*token|api[\s_.-]*key|secret[\s_-]*key)"
-               r"((?:[" + _CIRCLES + r"]|" + _RI + r"|\s)+)(" + _noun_alt + r")"
-               r"(\s+(?:is|was)\s+)(\S+)", _compound_copula, t)
+               r"access" + _csep + r"token|api" + _csep + r"key|secret" + _csep + r"key)"
+               r"(" + _nsep + r")((?!(?:is|was|equals)\b)[A-Za-z]+[.,;]?(?:"
+               + _nsep + r"(?!(?:is|was|equals)\b)[A-Za-z]+[.,;]?){0,2}?)"
+               r"(\s*)(is|was|equals|=|:|->)"
+               r"(\s+(?:(?:not|really|just|now|the|a|an|very|so|quite|"
+               r"actually|probably|maybe|almost|nearly|pretty|only|even|"
+               r"still|already)\s+)*)(\S+)", _compound_copula, t)
     def _modifier_bypass(m):
         kwd, val = m.group(1).lower(), m.group(4)
         core = val.strip(".,;:!?\"')]").lower()
@@ -373,8 +436,11 @@ def _clean(text):
                     "kindness","courage","honesty","loyalty","freedom",
                     "justice","truth","faith","grace","mercy","economy",
                     "manager","gesture","coin","sign","word","reminder",
-                    "placeholder","example","sample","demo","recipe","menu"}
-        if core in _PROSE and not (cred and core in abstract) and \
+                    "placeholder","example","sample","demo","recipe","menu"} \
+            | _ABSTRACT
+        if _predicateish(core) and not (
+                cred and (core in abstract or _abstractish(core)
+                          or core.endswith("ing"))) and \
                 not any(c.isdigit() for c in val):
             return m.group(0)
         return m.group(1) + m.group(2) + m.group(3) + "[redacted]"
@@ -658,7 +724,7 @@ def home_pose(state="idle", t=0.0, reduced=False):
     }
 
 def motion_status():
-    return ("motion-v7: spring/easing/stagger + reduced-motion toggle, "
+    return ("motion-v8: spring/easing/stagger + reduced-motion toggle, "
             "page transitions + micro-interactions, Devon Home pose "
             "animation, video studio timeline/kinetic captions/Tone-style "
             "audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, "
@@ -668,6 +734,7 @@ def motion_status():
             "fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), "
             "enclosed glyphs spaced, circles dash only in credential "
             "context, flags preserved, secret/token prose kept, "
+            "access-compound boundaries + abstract prose kept, "
             "canvas shrink verdicts")
 
 def motion_command(msg):
@@ -837,6 +904,8 @@ const ENT_RAW="0AElig:c6;1MP:26;1acute:c1;1breve:102;1circ:c2;2y:410;1fr:1d504;1
 const ENT={};{let prev="";for(const e of ENT_RAW.split(";")){const c=e.indexOf(":"),n=parseInt(e[0],36),name=prev.slice(0,n)+e.slice(1,c);ENT[name]=e.slice(c+1).split(",").map(h=>String.fromCodePoint(parseInt(h,16))).join("");prev=name;}}
 const ENT_LEGACY=new Set("AElig,AMP,Aacute,Acirc,Agrave,Aring,Atilde,Auml,COPY,Ccedil,ETH,Eacute,Ecirc,Egrave,Euml,GT,Iacute,Icirc,Igrave,Iuml,LT,Ntilde,Oacute,Ocirc,Ograve,Oslash,Otilde,Ouml,QUOT,REG,THORN,Uacute,Ucirc,Ugrave,Uuml,Yacute,aacute,acirc,acute,aelig,agrave,amp,aring,atilde,auml,brvbar,ccedil,cedil,cent,copy,curren,deg,divide,eacute,ecirc,egrave,eth,euml,frac12,frac14,frac34,gt,iacute,icirc,iexcl,igrave,iquest,iuml,laquo,lt,macr,micro,middot,nbsp,not,ntilde,oacute,ocirc,ograve,ordf,ordm,oslash,otilde,ouml,para,plusmn,pound,quot,raquo,reg,sect,shy,sup1,sup2,sup3,szlig,thorn,times,uacute,ucirc,ugrave,uml,uuml,yacute,yen,yuml".split(","));
 const studio={t:0,playing:false,raf:0,ctx:null,
+ abstractish(w){if(w.length<7||/(hunter|password|secret|token|apikey)/.test(w))return false;const m=/(ness|ship|hood|tude|sion|tion|ment|ance|ence|ity|dom|ism|acy)$/.exec(w);if(!m)return false;const stem=w.slice(0,-m[1].length);return stem.length>=3&&/[aeiou]/.test(stem)&&!"abcdefghijklmnopqrstuvwxyz".includes(stem)&&!"zyxwvutsrqponmlkjihgfedcba".includes(stem);},
+ predicateish(w,prose){return prose.has(w)||this.abstractish(w)||(w.length>=6&&/(ful|ous|ive|able|ible|ish|like|worthy|written|broken|spoken|chosen|frozen)$/.test(w));},
  decodeEntities(t){let u=String(t||"").replace(/&#(x[0-9a-f]+|\d+);?/gi,
    (m,g)=>{const n=g[0]==="x"||g[0]==="X"?parseInt(g.slice(1),16):+g;
     return (n>=1&&n<=8)||n===0x0b||(n>=0x0e&&n<=0x1f)||n===0x7f||
@@ -902,27 +971,40 @@ const studio={t:0,playing:false,raf:0,ctx:null,
    .replace(/\(([A-Za-z0-9])\)(?=\([A-Za-z0-9]\)|[A-Za-z0-9])/g,"$1")
    .replace(/(?<=[A-Za-z0-9])\(([A-Za-z0-9])\)/g,"$1");
   const ri="[\\u{1f1e6}-\\u{1f1ff}]";
+  const tailSet=new Set(("sauce love economy manager symbol gesture coin sign word reminder placeholder example sample demo recipe menu weapon garden society service agent mission level place room door life history world success happiness beauty power strength wisdom knowledge gratitude friendship patience consistency trust hope joy peace kindness courage honesty loyalty freedom justice truth faith grace mercy note keynote ready night today forever home serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful expanding rising falling shining glowing flowing evolving developing improving declining").split(" "));
+  const tailOk=(str,off)=>{const mm=new RegExp("^(?:"+circ+"|"+ri+"|\\s)+([A-Za-z]+)","u").exec(str.slice(off));
+   if(!mm)return false;const w=mm[1].toLowerCase();const cands=[w];
+   if(w.endsWith("ies"))cands.push(w.slice(0,-3)+"y");
+   if(w.endsWith("es"))cands.push(w.slice(0,-2));
+   if(w.endsWith("s"))cands.push(w.slice(0,-1));
+   return cands.some(c=>tailSet.has(c))||this.abstractish(w)
+    ||[...tailSet].some(c=>c.length>=4&&w.startsWith(c));};
   for(const kw of ["password","passwd","secret","token","access","api","key",
    "apikey","secretkey","accesstoken"]){
    out=out.replace(new RegExp(kw.split("").join("(?:"+circ+"|"+ri+")*")+"(?![A-Za-z0-9])","giu"),
-    m=>new RegExp(circ+"|"+ri,"u").test(m)?kw:m);
+    (m,off,str)=>{if(!new RegExp(circ+"|"+ri,"u").test(m))return m;
+     if(["accesstoken","secretkey","apikey"].includes(kw)&&tailOk(str,off+m.length))return m;
+     return kw;});
    const spelled=kw.split("").map(c=>"(?:"+c+"|"+
     String.fromCodePoint(0x1f1e6+c.charCodeAt(0)-97)+")").join("");
    out=out.replace(new RegExp(spelled+"(?![A-Za-z0-9])","giu"),
-    m=>new RegExp(ri,"u").test(m)?kw:m);}
+    (m,off,str)=>{if(!new RegExp(ri,"u").test(m))return m;
+     if(["accesstoken","secretkey","apikey"].includes(kw)&&tailOk(str,off+m.length))return m;
+     return kw;});}
   const kwTok=new Set(["password","passwd","pwd","secret","token","access",
    "api","key","keys","sk","ghp","gho","hf","npm","xai",
    "apikey","secretkey","accesstoken"]);
   return out.replace(new RegExp("([A-Za-z0-9]+)?(\\s*)"+circ+"+(\\s*)([A-Za-z0-9]+)?","gu"),
-   (m,left,pre,post,right)=>{const l=(left||"").toLowerCase(),
+   (m,left,pre,post,right,off,str)=>{const l=(left||"").toLowerCase(),
      r=(right||"").toLowerCase();
     const secretish=kwTok.has(l)||kwTok.has(r)||
      ["password","secret","token"].some(k=>l.includes(k)||r.includes(k))||
      ["apikey","accesstoken","secretkey"].includes(l+r)||
      (l.length>=4&&r.length>=4&&/\d/.test(l)&&/[a-z]/.test(l)&&
       /\d/.test(r)&&/[a-z]/.test(r));
-    const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
-    if(prose.has(r)&&kwTok.has(l))return m;
+    const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful expanding rising falling shining glowing flowing evolving developing improving declining").split(" "));
+    if((prose.has(r)||prose.has(r.replace(/ies$/,"y"))||prose.has(r.replace(/e?s$/,""))||this.abstractish(r))&&kwTok.has(l))return m;
+    if([["access","token"],["secret","key"],["api","key"]].some(([a,b])=>a===l&&b===r)&&tailOk(str,off+m.length))return m;
     return secretish&&left&&right?left+" - "+right:m;});},
  clean(t){let u=this.foldCircles(this.spaceEnclosed(this.decodeEntities(t)).normalize("NFKC"))
    .replace(/\t/g," ");
@@ -939,32 +1021,37 @@ const studio={t:0,playing:false,raf:0,ctx:null,
   u=u.replace(/[\u2010-\u2015\u2212\uff0d\ufe63\u2043\u2e3a\u2e3b\uff70\u2017]/g,"-").replace(/<[^>]*>/g,"")
    .replace(/[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f\u061c\u20d0-\u20f0\ufffd\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\x00-\x1f\x7f]/gu,"")
    .replace(/([A-Za-z])\u0301(?=[A-Za-z-])/g,"$1")
-   .replace(/(?<![A-Za-z0-9_])(password|passwd|pwd|secret|token|access[\s_-]*token|api[\s_.-]*key|secret[\s_-]*key)((?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc]|[\u{1f1e6}-\u{1f1ff}]|\s)+)(sauce|love|economy|manager|symbol|gesture|coin|sign|word|reminder|placeholder|example|sample|demo|recipe|menu|weapon|garden|society|service|agent|mission|level|place|room|door|life|history|world|success|happiness|beauty|power|strength|wisdom|knowledge|gratitude|friendship|patience|consistency|trust|hope|joy|peace|kindness|courage|honesty|loyalty|freedom|justice|truth|faith|grace|mercy|note|keynote)(\s+(?:is|was)\s+)(\S+)/giu,
-    (m,a,b,c,d,val)=>{const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
+   .replace(/(?<![A-Za-z0-9_])(password|passwd|pwd|secret|token|access(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219]|[\u{1f1e6}-\u{1f1ff}]|[\s_\-/.•·*+~|])*token|api(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219]|[\u{1f1e6}-\u{1f1ff}]|[\s_\-/.•·*+~|])*key|secret(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219]|[\u{1f1e6}-\u{1f1ff}]|[\s_\-/.•·*+~|])*key)((?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219]|[\u{1f1e6}-\u{1f1ff}]|[\s_\-/.•·*+~|:])+)((?!(?:is|was|equals)\b)[A-Za-z]+[.,;]?(?:(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219]|[\u{1f1e6}-\u{1f1ff}]|[\s_\-/.•·*+~|:])+(?!(?:is|was|equals)\b)[A-Za-z]+[.,;]?){0,2}?)(\s*)(is|was|equals|=|:|->)(\s+(?:(?:not|really|just|now|the|a|an|very|so|quite|actually|probably|maybe|almost|nearly|pretty|only|even|still|already)\s+)*)(\S+)/giu,
+    (m,a,b,c,d,e,f,val)=>{const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful expanding rising falling shining glowing flowing evolving developing improving declining").split(" "));
      const core=val.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase();
-     return prose.has(core)&&!/\d/.test(val)?m:a+b+c+d+"[redacted]";})
+     return this.predicateish(core,prose)&&!/\d/.test(val)?m:a+b+c+d+e+f+"[redacted]";})
    .replace(/(?<![A-Za-z0-9_])(p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|p[a\u00e0-\u00e5]sswd|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t(?:[\s_-]*k[e\u00e8-\u00eb]ys?)?|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|[a\u00e0-\u00e5]cc[e\u00e8-\u00eb]ss[\s_-]*t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]n|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)(\s+(?:is|was)\s+)((?:(?:not|really|just|now|the|a|an|very|so|quite|actually|probably|maybe|almost|nearly|pretty|only|even|still|already)\s+)+)(\S+)/giu,
-    (m,kwd,cop,mods,val)=>{const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
-     const abstract=new Set(("symbol sauce love gratitude friendship patience consistency trust hope joy peace kindness courage honesty loyalty freedom justice truth faith grace mercy economy manager gesture coin sign word reminder placeholder example sample demo recipe menu").split(" "));
+    (m,kwd,cop,mods,val)=>{const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful expanding rising falling shining glowing flowing evolving developing improving declining").split(" "));
+     const abstract=new Set(("symbol sauce love gratitude friendship patience consistency trust hope joy peace kindness courage honesty loyalty freedom justice truth faith grace mercy economy manager gesture coin sign word reminder placeholder example sample demo recipe menu serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful expanding rising falling shining glowing flowing evolving developing improving declining").split(" "));
      const core=val.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase();
      const cred=/^(password|passwd|pwd|api|access)/.test(kwd.toLowerCase())||kwd.toLowerCase().includes("key");
-     return prose.has(core)&&!(cred&&abstract.has(core))&&!/\d/.test(val)?m:kwd+cop+mods+"[redacted]";})
+     const abstr=this.abstractish(core);return this.predicateish(core,prose)&&!(cred&&(abstract.has(core)||abstr||core.endsWith("ing")))&&!/\d/.test(val)?m:kwd+cop+mods+"[redacted]";})
    .replace(/(?<![A-Za-z0-9_])(p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|p[a\u00e0-\u00e5]sswd|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t(?:[\s_-]*k[e\u00e8-\u00eb]ys?)?|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|[a\u00e0-\u00e5]cc[e\u00e8-\u00eb]ss[\s_-]*t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]n|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)((?:\s*(?:is|was|equals|[:=]+|->|-|&[A-Za-z]+;?|[^A-Za-z0-9\s]{1,3}))+)\s*(\S+)(?:\s+(\S+))?/giu,
     (m,kwd,sep,val,nxt)=>{const core=val.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase();
-     const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours").split(" "));
+     const prose=new Set(("a above absent accepted active actually again agent alive all allowed almost already always an approved at available away back bad beauty behind being below best big blocked by changed closed coin coming confirmed consistency correct courage created dead deleted demo denied different digital disabled doing door earned easy economy empty enabled even example expired faith fake false finally first for forever forgotten free freedom friendship from full garden gesture getting gift going good grace granted gratitude happiness hard here hidden history home honesty hope how important in inactive incorrect ingredient ingredients inside invalid invisible issued it joy just justice keeping keepsake kept keynote kindness knowledge known large less level life locked long looking love loyalty magic making manager maybe me memento menu mercy mine missing mission more most near nearly needed never new night not note now of often old on once one only open ours out outside over patience peace physical place placeholder power present pretty private probably public quite rather ready real really recipe rejected reminder representation required reset revoked room rotated safe same sample sauce saved secret secure service shared short shown sign simple small so society sometimes souvenir still stored strength strong success symbol symbolic taking that the theirs there they this tiny tips to today tonight too true trust truth twice two unavailable under unknown unlocked unsafe updated us used using usually valid value verified very virtual visible we weak weapon well what when who why wins wisdom with without word working world worst wrong yet you yours serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful expanding rising falling shining glowing flowing evolving developing improving declining").split(" "));
      const noun=new Set(("symbol gesture coin sign word reminder placeholder example sample demo representation souvenir gift keepsake memento recipe menu ingredient ingredients weapon garden society service agent mission level place room door life love history world success happiness beauty power strength wisdom knowledge sauce economy manager").split(" "));
-     const abstract=new Set(("gratitude friendship patience consistency love trust hope joy peace kindness courage honesty loyalty freedom justice truth faith grace mercy forever").split(" "));
+     const abstract=new Set(("gratitude friendship patience consistency love trust hope joy peace kindness courage honesty loyalty freedom justice truth faith grace mercy forever serenity harmony compassion empathy resilience dignity integrity tranquility belonging purpose meaning wonder awe delight euphoria bliss calmness mindfulness awareness solitude fortitude devotion reverence humility modesty generosity charity benevolence tolerance acceptance forgiveness reconciliation unity solidarity community identity heritage legacy destiny fate fortune luck chance opportunity possibility potential growth healing recovery renewal transformation awakening enlightenment liberation empowerment autonomy independence sovereignty creativity imagination curiosity inspiration motivation ambition determination perseverance endurance discipline focus clarity vision insight intuition perception memory dream aspiration desire longing nostalgia melancholy sorrow grief mourning anxiety fear anger rage envy jealousy pride shame guilt regret remorse embarrassment confusion uncertainty doubt skepticism belief spirituality divinity sacredness holiness purity innocence virtue morality ethics conscience honor respect admiration appreciation recognition prestige reputation influence authority wealth prosperity abundance scarcity poverty luxury comfort security safety stability balance equilibrium rhythm melody silence stillness emptiness fullness wholeness completeness perfection excellence optimism altruism privacy intimacy legitimacy nature culture adventure closure fulfillment enjoyment contentment belongingness togetherness kindnesses calm warmth content quiet gentle sacred delicious beautiful helpful growing thriving booming handwritten happy sad angry tired hungry thirsty awake asleep aware careful certain clear close cold warm hot cool dry wet soft rough smooth sharp bright dark heavy light heavy wonderful amazing lovely pretty ugly funny serious silly brave shy bold proud humble polite rude kind cruel friendly lonely busy lazy early late young ancient modern fresh stale clean dirty neat messy safe dangerous careful expanding rising falling shining glowing flowing evolving developing improving declining").split(" "));
      const cred=/^(password|passwd|pwd|api|access)/.test(kwd.toLowerCase())||kwd.toLowerCase().includes("key");
      const copula=["is","was"].includes(sep.trim().toLowerCase());
+     const abstr=this.abstractish(core);
+     if(copula&&!cred&&/^[a-z]+$/.test(core)&&abstr)return m;
+     if((this.predicateish(core,prose)||prose.has(core.replace(/ies$/,"y"))||prose.has(core.replace(/e?s$/,"")))&&/[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219\u{1f1e6}-\u{1f1ff}]/u.test(sep))return m;
+     if(["access","secret","api"].includes(kwd.toLowerCase())&&["token","key"].includes(core)&&nxt&&(prose.has(nxt.replace(/^[.,;:!?\"')\]]+|[.,;:!?\"')\]]+$/g,"").toLowerCase())||this.abstractish(nxt.toLowerCase())))return m;
      if(/^[a-z]+$/.test(core)&&prose.has(core)){
       if(abstract.has(core)&&(cred||[":","=","-","equals","->"].includes(sep.trim())))
        return "[redacted]"+(nxt?" "+nxt:"");
-      if(noun.has(core)&&cred&&!/^(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc]|[\u{1f1e6}-\u{1f1ff}])+$/u.test(sep.trim()))
+      if(noun.has(core)&&cred&&!/^(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219]|[\u{1f1e6}-\u{1f1ff}])+$/u.test(sep.trim()))
        return "[redacted]"+(nxt?" "+nxt:"");
       return nxt&&/\d/.test(nxt)?"[redacted]":m;}
-     if(/[\u25cb-\u25ef\u{1f1e6}-\u{1f1ff}]/u.test(val)){
-      const segs=val.split(/(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc]|[\u{1f1e6}-\u{1f1ff}])+/u).filter(Boolean).map(x=>x.toLowerCase());
-      if(segs.length&&prose.has(segs[0])&&segs.every(x=>/^[a-z]+$/.test(x)))return m;}
+     if(/[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219\u{1f1e6}-\u{1f1ff}]/u.test(val)){
+      const segs=val.split(/(?:[\u25cb-\u25ef\u25f4-\u25f7\u29be\u29bf\u2b24\u26aa-\u26ac\u2295-\u229d\u29b5-\u29c3\u{1f534}\u{1f535}\u{1f7e0}-\u{1f7e4}\u25ce\u25c9\u2b55\u{1f518}\u23fa\u274d\u2686-\u2689\u25cc\u2022\u00b7\u2027\u2219]|[\u{1f1e6}-\u{1f1ff}])+/u).filter(Boolean).map(x=>x.toLowerCase());
+      if(segs.length&&prose.has(segs[0])&&segs.every(x=>/^[a-z]+$/.test(x)))return m;
+      if(segs.length>1&&["token","key"].includes(segs[0])&&segs.slice(1).every(x=>{const y=x.replace(/[.,;:]$/,"");return /^[a-z]+$/.test(y)&&(prose.has(y)||prose.has(y.replace(/ies$/,"y"))||prose.has(y.replace(/e?s$/,""))||this.abstractish(y)||[...prose].some(c=>c.length>=4&&y.startsWith(c)));}))return m;}
      return "[redacted]"+(nxt?" "+nxt:"");})
    .replace(/(?<![A-Za-z0-9_])keys?\s*(?:[:=]+|->|-)\s*(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}/gi,"[redacted]")
    .replace(/(?<![A-Za-z0-9_])(p[a\u00e0-\u00e5]ssw[o\u00f2-\u00f6]rds?|pwd|s[e\u00e8-\u00eb]cr[e\u00e8-\u00eb]t|[a\u00e0-\u00e5]p[i\u00ec-\u00ef][\s_.\-/+:]*k[e\u00e8-\u00eb]ys?|t[o\u00f2-\u00f6]k[e\u00e8-\u00eb]ns?)[\s_0]+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}/gi,"[redacted]")

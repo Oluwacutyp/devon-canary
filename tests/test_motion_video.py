@@ -189,7 +189,7 @@ class Surface(unittest.TestCase):
             self.assertNotIn("abcdefgh1234",motion._clean(raw),raw)
         self.assertEqual(motion._clean("hello\u25cfworld1"),"hello\u25cfworld1")
         self.assertEqual(motion._clean("SECRETARY launch"),"SECRETARY launch")
-        self.assertIn("motion-v7",motion.motion_status())
+        self.assertIn("motion-v8",motion.motion_status())
         tl=motion.compile_timeline(["hello"])
         self.assertIn("render",tl["export"]["variants"][0])
 
@@ -296,7 +296,7 @@ class Surface(unittest.TestCase):
                        "lastCaption","caption shrunk","decorative circles",
                        "g.clip()","planFont"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v7",motion.motion_status())
+        self.assertIn("motion-v8",motion.motion_status())
 
     def test_promptz5_fallback_and_false_positives(self):
         # legit captions preserved
@@ -317,7 +317,7 @@ class Surface(unittest.TestCase):
         self.assertEqual(motion._clean("&notit; done"),"\u00acit; done")
         for marker in ["ENT_RAW","ENT_LEGACY","spaceEnclosed","parseInt(e[0],36)"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v7",motion.motion_status())
+        self.assertIn("motion-v8",motion.motion_status())
 
     def test_promptz6_sauce_flags_token_prose(self):
         # prose compounds / flags / token prose preserved
@@ -362,7 +362,43 @@ class Surface(unittest.TestCase):
             self.assertNotIn("gratitude",out,raw)
         for marker in ["regional-indicator flags preserved","apikey"]:
             self.assertIn(marker,motion.MOTION_JS)
-        self.assertIn("motion-v7",motion.motion_status())
+        self.assertIn("motion-v8",motion.motion_status())
+
+    def test_promptz7_access_compound_abstract(self):
+        for raw in ["access\u25cftoken\u25cfeconomy",
+                    "access\u25cftoken\u25cfeconomy is ready",
+                    "secret\u25cfkey\u25cfnote","api\u25cfkey\u25cfnote",
+                    "access\u25cftoken economy","token is serenity",
+                    "secret is compassion","token is harmony",
+                    "token is belongingness","secret\u25cfserenity",
+                    "secret\u25cfserenity is ready",
+                    "token is not belongingness"]:
+            self.assertEqual(motion._clean(raw),raw,raw)
+        for raw in ["access\u25cftoken\u25cfeconomy is hunter2secret",
+                    "access\u25cftoken\u25cfhunter2secret",
+                    "access\u25cftoken is hunter2secret",
+                    "password is serenity","api key is serenity",
+                    "token: serenity","secret\u25cfserenity is hunter2secret",
+                    "password is not belongingness","token is butterfly"]:
+            out=motion._clean(raw)
+            self.assertNotIn("hunter2",out,raw)
+            if "is hunter" not in raw:
+                self.assertNotIn("serenity",out,raw)
+            self.assertNotIn("belongingness",out,raw)
+            self.assertNotIn("butterfly",out,raw)
+        for raw in ["secret\u25cfkey\u25cfnote is not hunter2secret",
+                    "access\u25cftoken\u25cfeconomy = hunter2secret",
+                    "api\u25cfkey\u25cfnote: hunter2secret",
+                    "secret\u25cfkey\u25cfnotes is hunter2secret",
+                    "secret-sauce is hunter2secret",
+                    "token is hunterness","token is zxqvness"]:
+            self.assertNotIn("hunter",motion._clean(raw),raw)
+        for raw in ["access\u25cftoken\u25cfeconomy is growing",
+                    "secret\u25cfsauce is delicious","token is calm",
+                    "secret is warmth"]:
+            self.assertEqual(motion._clean(raw),raw,raw)
+        self.assertIn("tailOk",motion.MOTION_JS)
+        self.assertIn("motion-v8",motion.motion_status())
 
 if __name__ == "__main__":
     unittest.main()
