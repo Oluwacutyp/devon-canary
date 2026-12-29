@@ -92,3 +92,25 @@ class Avery(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class AveryV5Breaker(unittest.TestCase):
+    def packet(self, **kw):
+        import copy
+        r = {"topic": "Why tides lag the moon", "target_seconds": 60,
+             "scenes": [{"seconds": 5, "line": "The sea is late."},
+                        {"seconds": 25, "line": "Gravity pulls."},
+                        {"seconds": 30, "line": "High tide chases."}]}
+        r.update(kw); return avery.pilot_packet(r)
+    def test_v5(self):
+        self.assertEqual(avery.VERSION, "avery-v5")
+        for t in ["secret is zqxbluetiger", "secret garden zqxbluetiger",
+                  "secrets zqxbluetiger", "pin4829", "credential zqxbluetiger",
+                  "password history garden school island",
+                  "sk_"+"live_"+"abcdefghijklmnopqrstuvwx",
+                  "bc1pqwertyuiopasdfghjklzxcvbnm0123456789"]:
+            self.assertFalse(self.packet(title=t)["ok"], t)
+        for t in ["secret garden tour", "token ring network",
+                  "refresh token rotation guide", "do not publish this"]:
+            self.assertTrue(self.packet(title=t)["ok"], t)
+        self.assertFalse(self.packet(ask="make it watchable by anyone")["ok"])
+        self.assertFalse(self.packet(extra={"secretValue": "zqxbluetiger"})["ok"])
