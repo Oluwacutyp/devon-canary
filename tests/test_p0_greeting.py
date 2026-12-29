@@ -821,3 +821,32 @@ class Breaker18(unittest.TestCase):
         self.assertIsNotNone(g["_GREET_RE"].fullmatch("bonsoir"))
         self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("show todos"))
         self.assertEqual(g["_valid_tz"]("nagoya japan"),"Asia/Tokyo")
+
+class Greeting19(unittest.TestCase):
+ def test_greeting19(self):
+  for s,want in (("time in nadi","Pacific/Fiji"),("time in willemstad","America/Curacao"),
+                 ("time in oranjestad","America/Aruba"),("time in guatemala city","America/Guatemala"),
+                 ("time in panama city","America/Panama"),("time in rosario","America/Argentina/Cordoba"),
+                 ("time in curitiba","America/Sao_Paulo"),("time in antofagasta","America/Santiago"),
+                 ("time in fernando de noronha","America/Noronha"),("home time","Africa/Lagos"),
+                 ("time in willemstad aruba","don't recognise")):
+   out=app.chat(s,tz="Africa/Lagos")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  self.assertTrue(app._GREET_RE.fullmatch("hello there friend"))
+  self.assertTrue(app._GREET_RE.fullmatch("marhaba"))
+  self.assertTrue(app._BRIEF_RE.fullmatch("my priorities"))
+  self.assertEqual(app._valid_tz("willemstad curacao"),"America/Curacao")
+  self.assertEqual(app._valid_tz("willemstad aruba"),"")
+  self.assertFalse(app._TIME_RE.fullmatch("time in lagos elections"))
+
+class Breaker19(unittest.TestCase):
+    def test_breaker19(self):
+        for q,z in [("time in antofagasta","America/Santiago"),("time in abz","Europe/London"),
+                    ("time in são luís","America/Fortaleza"),("time in accra and kumasi","Africa/Accra")]:
+            self.assertIn(z,T(q),q)
+        self.assertEqual(T("time in accra and kumasi").count("Africa/Accra"),1)
+        self.assertIn("ambiguous",T("time in carpathians"))
+        self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos visa appointment"))
+        self.assertIsNotNone(g["_GREET_RE"].fullmatch("coucou"))
+        self.assertIsNotNone(g["_BRIEF_RE"].fullmatch("the briefing"))
+        self.assertEqual(g["_valid_tz"]("antofagasta chile"),"America/Santiago")
