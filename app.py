@@ -34,6 +34,7 @@ import base64, copy, gzip, hashlib, hmac, json, os, re, secrets, subprocess, sys
 import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from judge_sabotage import judge_sabotage, judge_sabotage_is_write
+import mined as _mined
 
 MOCK = os.environ.get("DEVON_MOCK") == "1"
 def build_stamp():
@@ -1601,7 +1602,7 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],"schedules":[],"goals":[],"events":[],"activity":[],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
-            "jobs":[],"artifacts":[],"files":[],"connectors":{},"byok":{},"byok_order":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"browser":{"cookies":{},"history":[],"last":None},
+            "jobs":[],"artifacts":[],"files":[],"connectors":{},"byok":{},"byok_order":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"observations":[],"workflows":[],"browser":{"cookies":{},"history":[],"last":None},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"honoraria":[],"methodology":None,
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
@@ -5498,6 +5499,22 @@ def _tool_registry(me, is_owner):
                      _connector_call_user(me, a.get("name"), a.get("path", "/")))),
         "files.read": ("read a file from user's library by name/query, args {query}",
                  lambda a: _files_read_tool(me, a.get("query", ""))),
+        "scrape": ("clean markdown+metadata+links from a page (firecrawl shape), args {url}",
+                 lambda a: tool_scrape(str(a.get("url", "")))),
+        "map": ("discover URLs on a site (firecrawl map), args {url}",
+                 lambda a: tool_map(str(a.get("url", "")))),
+        "docs": ("version-specific library docs (context7 shape), args {topic,library_id}",
+                 lambda a: tool_docs(str(a.get("topic", "")),
+                                     str(a.get("library_id", "")))),
+        "graph": ("knowledge graph over your notes/facts (graphify shape), args {query}",
+                 lambda a: tool_graph(me, str(a.get("query", "")))),
+        "spec_gate": ("spec/QA gate verdict for a plan (spec-kit+superpowers+gstack), args {title,problem,acceptance,plan,tasks,evidence}",
+                 lambda a: json.dumps(_mined.spec_gate(a))),
+        "compress": ("reversibly compress long context, error lines kept (headroom shape), args {text}",
+                 lambda a: _mined.compress_text(str(a.get("text", "")))["text"]),
+        "observe": ("search observations index (claude-mem progressive disclosure), args {query}",
+                 lambda a: json.dumps(_mined.obs_search(
+                     me.get("observations") or [], str(a.get("query", ""))))),
     }
 _TOOL_META = {  # kind drives dedupe/recovery law; arg types validated
     "calc": ("read", {"expr": str}), "weather": ("read", {"place": str}),
@@ -5512,6 +5529,11 @@ _TOOL_META = {  # kind drives dedupe/recovery law; arg types validated
     "born": ("read", {"name": str}),
     "connector.call": ("read", {"name": str, "path": str}),
     "files.read": ("read", {"query": str}),
+    "scrape": ("read", {"url": str}), "map": ("read", {"url": str}),
+    "docs": ("read", {"topic": str, "library_id": str}),
+    "graph": ("read", {"query": str}), "spec_gate": ("read", {}),
+    "compress": ("read", {"text": str}), "observe": ("read", {"query": str}),
+    "browser": ("read", {"url": str}),
 }
 def _validate_step(st, registry):
     if not isinstance(st, dict):
@@ -12073,6 +12095,60 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id=""):
                if (j.get("plan_json") or {}).get("next_actions") else "")
             for j in jobs[-5:]) or "No jobs yet — pick a door or give me a messy one.")
         tool="devon.jobs"
+    elif (m := re.match(r"(scrape|map|crawl|extract)\s+(https?://\S+|\S+\.\S+)", low)):
+        verb, url = m.group(1), m.group(2)
+        if not url.startswith("http"): url = "https://" + url
+        try:
+            cookies = (me.get("browser") or {}).get("cookies")
+            if verb == "crawl":
+                result = _mined.crawl(
+                    url, lambda u: _browser_fetch(u, cookies)[1],
+                    limit=20, max_depth=2)
+                _save_artifact(me, "Crawl: " + url,
+                               "\n\n".join(pg.get("markdown", "")[:2000]
+                                             for pg in result["pages"]),
+                               kind="browser",
+                               summary="%d pages crawled" % result["count"])
+                reply = ("🕸 Crawled %d pages from %s:\n" %
+                         (result["count"], url) + "\n".join(
+                             "• " + (pg.get("title") or pg["url"])
+                             for pg in result["pages"][:15]) +
+                         "\nFull markdown saved as an artifact.")
+            else:
+                final, raw, jar, _status = _browser_fetch(url, cookies)
+                prof = _browser_profile(me); prof["cookies"] = jar
+                if verb == "map":
+                    urls = _mined.map_urls(raw, final)
+                    reply = ("🗺 %d URLs on %s:\n" % (len(urls), final) +
+                             "\n".join("• " + u for u in urls[:25]))
+                elif verb == "extract":
+                    reply = "🧩 Extracted:\n" + json.dumps(
+                        _mined.extract_structured(raw, final),
+                        indent=1)[:2400]
+                else:
+                    sc = _mined.scrape_page(raw, final)
+                    _save_artifact(me, "Scrape: " +
+                                   (sc["metadata"]["title"] or final),
+                                   sc["markdown"][:8000], kind="browser",
+                                   summary=sc["markdown"][:200])
+                    reply = ("🧾 %s (%s)\n\n%s" % (
+                        sc["metadata"]["title"] or final, final,
+                        sc["markdown"][:2400]) +
+                        ("\n\nThat page is a JS shell — my real "
+                         "browser lane is the right tool for it."
+                         if sc["escalate_to_browser"] else ""))
+            tool = "browser." + verb
+            _mined.observe(me.setdefault("observations", []), verb,
+                           "%s %s" % (verb, url), t=_stamp())
+        except ValueError as e:
+            reply, tool = f"My browser refused: {e}", "browser.refused"
+    elif re.match(r"(?:docs|library docs)\b", low) and "use library" in low:
+        try:
+            reply, tool = tool_docs(msg), "docs.context7"
+        except Exception as e:
+            reply, tool = f"Docs lookup failed: {e}", "docs.failed"
+    elif re.match(r"(?:knowledge graph|graph report)\b", low):
+        reply, tool = tool_graph(me), "graph.report"
     elif (m := re.match(r"(?:browse|open|visit)\s+(https?://\S+|\S+\.\S+)", low)):
         url = m.group(1)
         if not url.startswith("http"): url = "https://" + url
@@ -12700,7 +12776,8 @@ def _sanitize_me(me, scope=""):
                 out[k] = copy.deepcopy(v)
     if not isinstance(out.get("identity"), dict): out["identity"] = {}
     for k in ("facts", "fact_history", "notes", "tasks", "reminders",
-              "journal", "jobs", "artifacts", "chats"):
+              "journal", "jobs", "artifacts", "chats", "observations",
+              "workflows"):
         if not isinstance(out.get(k), list): out[k] = _blank()[k]
     if not isinstance(out.get("wallet"), dict):
         out["wallet"] = _blank()["wallet"]
@@ -12884,7 +12961,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id=""):
             "chats":_chat_meta(me),"active_chat":thread["id"],"chat_total":len(list(thread.get("messages") or [])),
             "chat":[{**c, "devon": clean_reply(c.get("devon", ""))}
                     for c in list(thread.get("messages") or [])[-30:]],
-            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
+            "files":[_file_meta(f) for f in me.get("files") or []],"connectors":_connector_public(me),"byok":_byok_public(me),"schedules":me.get("schedules") or [],"goals":[_goal_row(g) for g in me.get("goals") or []],"events":me.get("events") or [],"activity":(me.get("activity") or [])[-30:],"notifications":[n for n in me.get("notifications") or [] if not n.get("read")][-10:],"watches":me.get("watches") or [],"push_subs":len(me.get("push_subs") or []),"browser_history":(me.get("browser") or {}).get("history",[])[-10:],"observations":(me.get("observations") or [])[-10:],"workflows":[w.get("name","workflow") for w in me.get("workflows") or []],"telegram":_tg_status(_tg_rec_for_scope(load_home(),scope)),"model_key":brain_live(),"brain":brain_status(),"mock":MOCK}
 def personal_state(session="", owner_key="", chat_id="", since=""):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
@@ -13631,7 +13708,7 @@ def _browser_profile(me):
     prof.setdefault("cookies", {}); prof.setdefault("history", [])
     return prof
 def browser_action(action, session="", owner_key="", url="", form=0,
-                   fields=None):
+                   fields=None, limit=20, depth=2):
     scope, _o = scope_of(session, owner_key)
     action = str(action or "").lower()
     with _home_lock:
@@ -13646,6 +13723,63 @@ def browser_action(action, session="", owner_key="", url="", form=0,
             me["browser"] = {"cookies": {}, "history": [], "last": None}
             save_home(home)
         return {"ok": True, "cleared": True}
+    if action in ("scrape", "map", "extract", "crawl"):
+        # Firecrawl shapes over Devon's own SSRF-guarded fetch; a JS
+        # shell answer names browser escalation instead of pretending.
+        url = _browser_guard(url if str(url).startswith("http")
+                             else "https://" + str(url))
+        if action == "crawl":
+            def _fetch(u):
+                return _browser_fetch(u, cookies)[1]
+            result = _mined.crawl(url, _fetch, limit=int(limit or 20),
+                                  max_depth=int(depth or 2))
+            with _home_lock:
+                home = load_home(); me = _me_of(home, scope)
+                _save_artifact(me, "Crawl: " + url,
+                               "\n\n".join(pg.get("markdown", "")[:2000]
+                                             for pg in result["pages"]),
+                               kind="browser",
+                               summary="%d pages crawled" % result["count"])
+                _mined.observe(me.setdefault("observations", []),
+                               "crawl", "Crawled %s (%d pages)" %
+                               (url, result["count"]), t=_stamp())
+                save_home(home)
+            return {"ok": True, "crawl": result}
+        final, raw, jar, status = _browser_fetch(url, cookies)
+        if action == "map":
+            urls = _mined.map_urls(raw, final, limit=int(limit or 200))
+            if not urls:  # sitemap fallback, same guard
+                try:
+                    sm = _browser_fetch(
+                        urllib.parse.urljoin(final, "/sitemap.xml"),
+                        cookies)[1]
+                    urls = _mined.map_urls(sm, final)
+                except ValueError:
+                    urls = []
+            return {"ok": True, "url": final, "urls": urls,
+                    "count": len(urls)}
+        scrape = _mined.scrape_page(raw, final)
+        scrape["status"] = status
+        scrape["browser_plan"] = _mined.browser_plan(scrape)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            prof = _browser_profile(me); prof["cookies"] = dict(jar)
+            prof["history"] = (prof["history"] + [
+                {"url": final, "title": scrape["metadata"]["title"],
+                 "t": _stamp()}])[-50:]
+            _save_artifact(me, "Scrape: " +
+                           (scrape["metadata"]["title"] or final),
+                           scrape["markdown"][:8000], kind="browser",
+                           summary=scrape["markdown"][:200])
+            _mined.observe(me.setdefault("observations", []), "scrape",
+                           "Scraped %s — %s" % (final,
+                           scrape["metadata"]["title"]), t=_stamp())
+            save_home(home)
+        if action == "extract":
+            return {"ok": True, "url": final,
+                    "extract": scrape["extract"],
+                    "metadata": scrape["metadata"]}
+        return {"ok": True, "scrape": scrape}
     data = None
     if action == "submit":
         if not last or not last.get("forms"):
@@ -13693,6 +13827,126 @@ def tool_browser(url):
                       for l in page["links"][:8])
     return (f"[{status}] {page['title']} ({final})\n{page['text'][:1800]}"
             + (f"\nLinks: {links}" if links else ""))
+
+def tool_scrape(url):
+    final, raw, _jar, status = _browser_fetch(str(url or ""))
+    sc = _mined.scrape_page(raw, final)
+    plan = _mined.browser_plan(sc)
+    return ("[%d] %s (%s)\n%s" % (status, sc["metadata"]["title"],
+            final, sc["markdown"][:3000]) +
+            ("\n[JS shell — escalate to real browser]" 
+             if plan["mode"] == "browser" else ""))
+def tool_map(url):
+    final, raw, _jar, _st = _browser_fetch(str(url or ""))
+    urls = _mined.map_urls(raw, final)
+    return "\n".join(urls[:50]) or "no same-domain URLs discovered"
+def tool_docs(topic, library_id=""):
+    req = _mined.docs_request(topic)
+    lib = library_id or req["library_id"]
+    if not lib:
+        raise ValueError("name the library id, e.g. use library "
+                         "/vercel/next.js (context7 shape)")
+    def fetch(u, headers):
+        r = urllib.request.Request(u, headers=headers)
+        with urllib.request.urlopen(r, timeout=15) as resp:
+            return resp.read(400_000).decode("utf-8", "replace")
+    out = _mined.fetch_docs(req["topic"] or topic, lib, fetch,
+                            api_key=os.environ.get("CONTEXT7_API_KEY", ""))
+    return out["text"][:4000] or "no doc snippets returned for " + lib
+def tool_graph(me, query=""):
+    docs = [{"id": "fact%d" % i, "text": _fact_text(f)}
+            for i, f in enumerate(_fact_list(me))]
+    docs += [{"id": "note%d" % i, "text": n.get("text", "")}
+             for i, n in enumerate(me.get("notes") or [])
+             if isinstance(n, dict)]
+    docs += [{"id": o.get("id", ""), "text": o.get("text", "")}
+             for o in me.get("observations") or []]
+    g = _mined.knowledge_graph(docs)
+    if query:
+        try:
+            ex = _mined.graph_explain(g, query)
+            return json.dumps(ex)
+        except ValueError:
+            pass
+    return _mined.graph_report(g)
+def mined_action(action, session="", owner_key="", payload=None):
+    """Lane E mined organs API: workflow (n8n), spec/QA gates
+    (spec-kit/superpowers/gstack), skills (anthropics/ECC), graph
+    (graphify), compress (headroom), observations (claude-mem),
+    docs (context7), sources with licence facts."""
+    scope, _o = scope_of(session, owner_key)
+    action = str(action or "").lower(); payload = payload or {}
+    if action == "sources":
+        return {"ok": True, "sources": _mined.MINED_SOURCES,
+                "skills": _mined.SKILL_CATALOG}
+    if action == "spec_gate":
+        return {"ok": True, "result": _mined.spec_gate(payload)}
+    if action == "qa_gate":
+        return {"ok": True, "result": _mined.qa_gate(
+            payload.get("findings") or [], payload.get("evidence"))}
+    if action == "skill_route":
+        return {"ok": True, "result": _mined.route_skill(
+            str(payload.get("ask", "")))}
+    if action == "skill_validate":
+        return {"ok": True, "result": _mined.parse_skill(
+            str(payload.get("text", "")))}
+    if action == "compress":
+        r = _mined.compress_text(str(payload.get("text", "")),
+                                 int(payload.get("budget_chars", 4000)))
+        return {"ok": True, "result": {k: r[k] for k in
+                ("text", "ccr_id", "stats")}}
+    if action == "workflow_validate":
+        return {"ok": True, "result": _mined.validate_workflow(
+            payload.get("workflow") or {})}
+    if action == "workflow_run":
+        def http_fetch(u):
+            return _browser_fetch(_browser_guard(u))[1][:4000]
+        result = _mined.run_workflow(payload.get("workflow") or {},
+                                     payload.get("items") or [{}],
+                                     http_fetch=http_fetch)
+        if payload.get("save"):
+            with _home_lock:
+                home = load_home(); me = _me_of(home, scope)
+                wf = dict(payload["workflow"])
+                wf["saved_t"] = _stamp()
+                me.setdefault("workflows", []).append(wf)
+                me["workflows"] = me["workflows"][-30:]
+                _mined.observe(me.setdefault("observations", []),
+                               "workflow", "Ran workflow %s (%s)" %
+                               (wf.get("name", "unnamed"),
+                                "ok" if result["ok"] else "failed"),
+                               t=_stamp())
+                save_home(home)
+        return {"ok": True, "result": result}
+    if action in ("observe", "obs_search", "obs_timeline", "obs_get",
+                  "graph", "docs"):
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            obs = me.setdefault("observations", [])
+            if action == "observe":
+                row = _mined.observe(obs, str(payload.get("kind", "note")),
+                                     str(payload.get("text", "")),
+                                     t=_stamp(), source="api")
+                me["observations"] = obs[-500:]
+                save_home(home)
+                return {"ok": True, "result": row}
+            if action == "obs_search":
+                return {"ok": True, "result": _mined.obs_search(
+                    obs, str(payload.get("query", "")))}
+            if action == "obs_timeline":
+                return {"ok": True, "result": _mined.obs_timeline(
+                    obs, str(payload.get("id", "")))}
+            if action == "obs_get":
+                return {"ok": True, "result": _mined.obs_get(
+                    obs, payload.get("ids") or [])}
+            if action == "graph":
+                return {"ok": True, "result": tool_graph(
+                    me, str(payload.get("query", "")))}
+    if action == "docs":
+        return {"ok": True, "result": tool_docs(
+            str(payload.get("topic", "")),
+            str(payload.get("library_id", "")))}
+    raise ValueError("unknown mined action")
 
 # --- DX + DI: developer surface + design/data intelligence (owner 09:08) ---
 # API keys: raw shown once, only SHA-256 stored, scoped read/write, revocable.
@@ -15345,7 +15599,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <section class="page" id="page-notes"><section class="card"><h2>Notes</h2><div id="notes"></div>
 <div class="rowbtns"><input id="newnote" placeholder="Write a note…" style="flex:1;padding:10px" aria-label="Write a note">
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
-<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms.</p></div></section></section>
+<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's own browser</h2><p class="muted">Her own profile on the Sprite — cookies and history are hers, never yours. She refuses private addresses and password forms.</p><div class="bar"><input id="browser-url" placeholder="example.com" aria-label="URL for Devon to open" style="flex:1"><button id="browser-go" type="button">Open →</button></div><div class="rowbtns"><button class="mini" id="browser-scrape" type="button">🧾 Scrape markdown</button><button class="mini" id="browser-map" type="button">🗺 Map URLs</button><button class="mini" id="browser-crawl" type="button">🕸 Crawl site</button><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browserout"><p class="muted">Give Devon a URL — she opens it, reads it, follows links and submits safe forms. mined organs: scrape to clean markdown, map every URL, crawl the site (robots honoured).</p></div></section></section>
 <section class="page" id="page-support"><section class="card"><h2>🛟 Support — report a bug or suggest</h2>
 <p class="muted">Instant diagnosis first, ticket tracked here, replies land in your notifications. Page, build and device context attach automatically. Works offline — reports queue and send on reconnect.</p>
 <div class="bar" style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:8px"><select id="support-cat" style="min-height:44px" aria-label="Category"><option value="">Auto-detect</option><option value="bug">Bug</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="account">Account</option><option value="other">Other</option></select>
@@ -17622,6 +17876,24 @@ document.getElementById("browser-go").onclick=()=>{
  if(u)browserGo(u)};
 document.getElementById("browser-url").addEventListener("keydown",e=>{
  if(e.key==="Enter"&&!imeKey(e))document.getElementById("browser-go").click()});
+async function browserMined(action){const el=document.getElementById("browserout");
+ let u=document.getElementById("browser-url").value.trim();
+ if(u&&!/^https?:\/\//.test(u))u="https://"+u; if(!u){toast("Give Devon a URL first");return}
+ el.innerHTML='<p class="muted">Devon is running '+esc(action)+' on '+esc(u)+"…</p>";
+ try{const d=await apiPost("/api/browser",{action,url:u,limit:20,depth:2});
+  if(action==="scrape")el.innerHTML="<h3>"+esc(d.scrape.metadata.title||u)+"</h3>"
+   +(d.scrape.escalate_to_browser?'<p class="muted">JS shell — real-browser lane territory.</p>':"")
+   +"<pre style='white-space:pre-wrap'>"+esc(d.scrape.markdown.slice(0,6000))+"</pre>";
+  else if(action==="map")el.innerHTML="<h4>"+d.count+" URLs discovered</h4>"
+   +d.urls.slice(0,50).map(x=>'<div class="item"><button class="mini" data-bmap="'+esc(x)+'" type="button">'+esc(x)+"</button></div>").join("");
+  else el.innerHTML="<h4>Crawled "+d.crawl.count+" pages</h4>"
+   +d.crawl.pages.map(pg=>'<div class="item">'+esc(pg.title||pg.url)+' <span class="muted">'+esc(pg.url)+"</span></div>").join("")
+   +'<p class="muted">Full markdown saved as an artifact.</p>';
+  el.querySelectorAll("[data-bmap]").forEach(b=>b.onclick=()=>browserGo(b.dataset.bmap));
+ }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}}
+document.getElementById("browser-scrape").onclick=()=>browserMined("scrape");
+document.getElementById("browser-map").onclick=()=>browserMined("map");
+document.getElementById("browser-crawl").onclick=()=>browserMined("crawl");
 document.getElementById("browser-history").onclick=async()=>{
  try{const d=await apiPost("/api/browser",{action:"history"});
   const el=document.getElementById("browserout");
@@ -18864,7 +19136,7 @@ class H(BaseHTTPRequestHandler):
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v4-multilabel-structfence-claimcited", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63",
-                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded", "connector": connector_status(),
+                             "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop", "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": "own-profile-ssrf-guarded+scrape-map-crawl-extract-mined-v1", "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "connector": connector_status(),
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
@@ -18928,7 +19200,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/mined": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -19039,7 +19311,13 @@ class H(BaseHTTPRequestHandler):
                            self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("url", ""), d.get("form", 0),
-                           d.get("fields")))
+                           d.get("fields"), d.get("limit", 20),
+                           d.get("depth", 2)))
+            elif path == "/api/mined":
+                self._json(200, mined_action(d.get("action", ""),
+                           self._sess(d.get("session", "")),
+                           self.headers.get("x-devon-owner-key", ""),
+                           d.get("payload") or d))
             elif path == "/api/watch":
                 self._json(200, watch_action(d.get("action", ""),
                            self._sess(d.get("session", "")),
