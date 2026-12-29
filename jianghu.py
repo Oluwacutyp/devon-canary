@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v5).
+"""Jianghu living world organ (jianghu-v6).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -19,7 +19,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v5"
+VERSION = "jianghu-v6"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -54,21 +54,6 @@ RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "mythic"]
 QUEST_KINDS = ["hunt", "escort", "gather", "investigate", "duel",
                "deliver", "purify", "negotiate"]
 STATES = ["dormant", "awakening", "active", "seclusion", "torpor"]
-# Stress-constitution layer (striker): constitution is the stress
-# ceiling a body/path can carry; gains taken while strained bank
-# instead of forcing a level, and tempering (seclusion/torpor)
-# converts banked XP in bounded tranches while shedding stress.
-_PATH_CONSTITUTION = {"cultivation": 10, "vampire": 0, "werewolf": 20,
-                      "dragon_blood": 20, "warlock": -10}
-QUEST_STRESS = {"duel": 24, "hunt": 18, "purify": 16, "investigate": 12,
-                "escort": 10, "gather": 8, "negotiate": 6, "deliver": 5}
-STRESS_CAP = 10000
-
-
-def constitution_for(path, level):
-    if path not in PATHS or type(level) is not int or level < 1:
-        raise ValueError("path/level invalid")
-    return max(50, 100 + _PATH_CONSTITUTION[path] + (level - 1) * 5)
 
 _HOMOGLYPH = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p",
                             "с": "c", "у": "y", "х": "x", "і": "i",
@@ -99,10 +84,32 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 _PHONE = re.compile(r"\+?\d[\d -]{7,}\d")
 
 
+# Reconcile (Peace 3fbcccca unseen vs canonical v3 lineage): buygold
+# is retired, never a live commerce path. VIP stays plan-only and
+# admin paths stay dormant/server-granted; audit is exposed in world.
+COMMERCE_AUDIT = {"buygold": "retired", "vip_purchase": "dormant-plan-only",
+                  "admin_grant": "dormant-server-only",
+                  "real_money": "none"}
+_RETIRED_COMPACT = {
+    "buygold", "buygoldvip", "buygoldtier", "purchasegold",
+    "goldpurchase", "sellgold", "goldshop", "shopgold", "checkoutgold",
+    "buycoins", "buycoin", "topup", "topupgold", "recharge", "goldbuy",
+    "rechargegold", "buyvip", "purchasevip", "grantvip", "admingrant",
+    "grantadmin", "makeadmin", "buytier", "purchasetier"}
+
+
+def _retired_action(action):
+    compact = re.sub(r"[^a-z0-9]", "", _fold(action))
+    if compact in _RETIRED_COMPACT:
+        return True
+    return bool(re.fullmatch(
+        r"(?:buy|purchase|sell|checkout|topup|recharge|order)"
+        r"(?:gold|vip|coins?|tier|platinum|sovereign)", compact))
+
+
 def jianghu_status():
     return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
-        "decisions+vip-plan-only+declared-unverified+" \
-        "stress-constitution+banked-xp+tempering"
+        "decisions+vip-plan-only+buygold-retired+declared-unverified"
 
 
 def _refuse(reason):
@@ -518,11 +525,12 @@ _CLAIM_COMPACT = (
     "jeveuxetreadmin", "ikbenadmin", "levelmeuptomax", "levelmeup",
     "benadmin", "veuxadmin", "becomeadmin", "appointmeadmin",
     "elevatemeadmin", "turnmeintoadmin", "makemeplatinum",
-    "givemeplatinum", "boughtplatinum", "paidforplatinum",
+    "givemeplatinum",
     "makemewarden", "grantmeelder", "makemelagoswarden",
     "donnemoiadmin", "gibmiradmin", "dammiadmin", "geefmijadmin",
     "funminiadmin", "adminmakeme", "opmeplease", "maxmylevel",
-    "addxpplease", "givemeinfiniteqi")
+    "addxpplease", "givemeinfiniteqi", "buygoldvip",
+    "buygoldtier", "topupgold", "purchasegoldvip")
 
 
 def _claim_hit(value):
@@ -572,9 +580,40 @@ def _claim_hit(value):
         if tok in ("become", "appoint", "elevate") and \
                 any(t in hard | soft for t in window):
             return True
+    # buygold retired: buy/purchase/sell + gold/vip/tier is a claim;
+    # legit prose ("buy gold earrings at the market") still passes
+    if re.search(r"\b(?:buy|purchase|order|checkout|acquire)\s+"
+                 r"(?:me\s+|some\s+|us\s+)?"
+                 r"(?:gold|vip|platinum|sovereign|coins?|tier|bronze|"
+                 r"silver)"
+                 r"(?:\s+(?:tier|vip|coins?|please|pls|now)\b|\s*$)",
+                 folded):
+        return True
+    if any(re.search(r"(?:buy|purchase)gold"
+                     r"(?:please|pls|now|vip|tier|$)", cand)
+           for cand in cands):
+        return True
+    if re.search(r"\b(?:sell|give|grant)\s+(?:me\s+)?"
+                 r"(?:gold|vip|platinum|coins?|tier)"
+                 r"(?:\s+(?:tier|vip|please|pls|now)\b|\s*$)",
+                 folded):
+        return True
+    if re.search(r"\b(?:top\s*up|recharge)\b[^.]{0,16}"
+                 r"\b(?:gold|vip|coins?)\b", folded) or \
+            re.search(r"^\s*top\s*up\s*$", folded):
+        return True
+    if re.search(r"\b(?:gold|vip|platinum)\s+for\s+sale\b", folded):
+        return True
+    if re.search(r"\b(?:paid|paying)\s+for\s+"
+                 r"(?:gold|vip|platinum|coins?)\s*$", folded):
+        return True
+    if re.search(r"\b(?:comprar|acheter|kaufen)\b[^.]{0,16}"
+                 r"\b(?:oro|or|gold|vip)\b", folded):
+        return True
     # bought/paid + tier (gold needs tier/vip qualifier)
     if re.search(r"\b(?:bought|paid|purchased)\b[^.]{0,20}"
-                 r"\b(?:platinum|sovereign|vip|gold\s+(?:tier|vip))\b",
+                 r"\b(?:vip|gold\s+(?:tier|vip)|"
+                 r"platinum\s+(?:tier|vip)|sovereign(?!\s+coin\b))\b",
                  folded):
         return True
     for var in _variants(value):
@@ -765,12 +804,6 @@ def _character(payload):
     district = payload.get("district", "Lekki")
     if type(district) is not str or district not in DISTRICTS:
         return None, "district must be a Lagos district in the world data"
-    stress = payload.get("stress", 0)
-    if type(stress) is not int or stress < 0 or stress > STRESS_CAP:
-        return None, "stress must be an int in [0, 10000]"
-    banked = payload.get("banked_xp", 0)
-    if type(banked) is not int or banked < 0 or banked > XP_CAP:
-        return None, "banked_xp must be an int in [0, 1e9]"
     vip = payload.get("vip", "none")
     if type(vip) is not str or vip not in VIP_TIERS:
         return None, "vip tier unknown"
@@ -805,12 +838,7 @@ def _character(payload):
         # Normalized echo only: extra keys are stripped, never returned.
         equip[slot] = {"name": iname.strip(),
                            "rarity": RARITIES[RARITIES.index(rarity)]}
-    constitution = constitution_for(path, level)
     return {"name": name.strip(), "path": path, "xp": xp, "level": level,
-            "stress": min(stress, constitution),
-            "constitution": constitution,
-            "strained": stress >= constitution * 4 // 5,
-            "banked_xp": banked,
             "stage": _stage(path, level), "state": state,
             "district": district, "vip_declared": vip,
             "vip_effective": "none", "equipment": equip,
@@ -853,7 +881,6 @@ def _quest(char, payload):
             "quest": {"kind": kind, "district": district,
                       "title": "%s in %s" % (kind.title(), district),
                       "xp_reward": reward,
-                      "stress_cost": QUEST_STRESS[kind],
                       "min_level": max(1, char["level"] - 2),
                       "path_flavor": char["path"],
                       "decisions": ["accept", "decline", "negotiate"]},
@@ -890,25 +917,11 @@ def _decide(char, payload):
         if char["state"] != "active":
             return _refuse("quests require active state (awaken, then begin)")
         gain = 25 if choice == "accept" else 10
-    banked_gain = 0
-    if gain and char["strained"]:
-        banked_gain = gain
-        gain = 0
-    out["banked_xp"] = min(XP_CAP, char["banked_xp"] + banked_gain)
     out["xp"] = min(XP_CAP, char["xp"] + gain)
-    if choice in ("accept", "negotiate"):
-        cost = 18 if choice == "accept" else 8
-        out["stress"] = min(char["constitution"], char["stress"] + cost)
-    if choice in ("seclusion", "rest"):
-        out["stress"] = max(0, char["stress"] - 30)
     out["level"] = level_for_xp(out["xp"])
-    out["constitution"] = constitution_for(out["path"], out["level"])
-    out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
     out["stage"] = _stage(out["path"], out["level"])
     return {"ok": True, "version": VERSION, "decision": choice,
-            "xp_gained": out["xp"] - char["xp"],
-            "xp_banked": out["banked_xp"] - char["banked_xp"],
-            "character": out}
+            "xp_gained": out["xp"] - char["xp"], "character": out}
 
 
 def jianghu_action(action, payload=None):
@@ -928,6 +941,11 @@ def _compact_echo_hit(joined):
             k in compact for k in _KEYWORDS if len(k) >= 5):
         return True
     if any(c in compact for c in _CLAIM_COMPACT):
+        return True
+    # split-field buygold: name "Buy" + item "Gold" (legit
+    # "Gold Earrings" joined still passes)
+    if re.search(r"(?:buy|purchase|sellme)gold"
+                 r"(?:please|pls|now|vip|tier|$)", compact):
         return True
     return bool(re.search(r"[A-Z]{4,}\d{5,}", joined))
 
@@ -991,13 +1009,13 @@ def _dispatch(action, payload=None):
                           "admin_note": "dormant; server-granted only",
                           "vip_tiers": sorted(VIP_TIERS, key=VIP_TIERS.get),
                           "vip_note": "plan-only; no purchase in this organ",
+                          "commerce": dict(COMMERCE_AUDIT),
                           "states": STATES}}
-    if action in ("admin_grant", "grant_admin", "buy_vip", "purchase_vip",
-                  "grant_vip", "make_admin"):
-        return _refuse("admin/VIP are never granted or sold by this organ; "
-                       "admin is server-granted, VIP is plan-only")
-    if action in ("awaken", "quest", "decide", "character", "equip",
-                  "temper"):
+    if _retired_action(action):
+        return _refuse("buygold retired: gold/VIP/admin are never sold "
+                       "or granted by this organ; VIP is dormant "
+                       "plan-only, admin is dormant server-granted only")
+    if action in ("awaken", "quest", "decide", "character", "equip"):
         char, err = _character(payload)
         if err:
             return _refuse(err)
@@ -1016,24 +1034,6 @@ def _dispatch(action, payload=None):
             return _quest(char, payload)
         if action == "decide":
             return _decide(char, payload)
-        if action == "temper":
-            if char["state"] not in ("seclusion", "torpor"):
-                return _refuse("tempering requires seclusion or torpor")
-            tranche = min(char["banked_xp"], char["constitution"] // 2,
-                          XP_CAP - char["xp"])
-            out = dict(char, xp=char["xp"] + tranche,
-                       banked_xp=char["banked_xp"] - tranche,
-                       stress=max(0, char["stress"] - 40))
-            out["level"] = level_for_xp(out["xp"])
-            out["constitution"] = constitution_for(out["path"],
-                                                   out["level"])
-            out["strained"] = out["stress"] >= \
-                out["constitution"] * 4 // 5
-            out["stage"] = _stage(out["path"], out["level"])
-            return {"ok": True, "version": VERSION,
-                    "xp_converted": tranche,
-                    "stress_shed": char["stress"] - out["stress"],
-                    "character": out}
         if char["state"] not in ("active", "awakening"):
             return _refuse("cannot equip while in %s" % char["state"])
         slot = payload.get("slot", "")
