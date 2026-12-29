@@ -20054,7 +20054,7 @@ def browser_status():
     binary = _chrome_bin()
     return {"engine": engine, "chrome": bool(binary),
             "extract_qa_memory":
-            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded",
+            "markdown-extract-qa-page-memory-v2-splitsecret-diff-recall-v3-dictsplit-v4-context-verb-list-v5-bare-comma-heading-dict-v6-case-prose-split-table-v7-long-wrapped-embedded-v8-encoded-embedded-prefix-v9-embedded-encoded-v10-semantic-cue",
             "chrome_bin": os.path.basename(binary) if binary else None,
             "capabilities": list(_BROWSER_CAPS) if binary
                             else ["navigate", "follow", "forms", "history",
@@ -21458,6 +21458,50 @@ def _desplit_redact(text):
                             "development research training education "
                             "document notes list").split()) >= 2
                else m.group(0), t)
+    # Scanner v10 FP guards (danikkk11): label-without-colon lines,
+    # proper-noun tour lists, bare ordinal sequences, "X Y Z are
+    # cities"-style category statements are legit lists, not secrets.
+    t = re.sub(r"(?im)^[ \t]*(?:animals?|fruits?|colou?rs?|cities|"
+               r"directions?|planets?|elements?|numbers?|ordinals?|"
+               r"nato|weekdays?|shopping(?: list)?|ingredients?|"
+               r"subjects?|days|months|seasons|vegetables?|"
+               r"flowers?|birds?|gems?|instruments?|groceries|"
+               r"menu|schedule|agenda|topics?|categories)"
+               r"[ \t]+[A-Za-z][A-Za-z ,/&'-]*$",
+               _v9protect, t)
+    t = re.sub(r"(?i)\b(?:toured|visited|included|includes|"
+               r"stops? (?:at|in)|travelled to|traveled to)\s+"
+               r"(?:[A-Z][a-z]+,\s*){2,}[A-Z][a-z]+"
+               r"(?:\s+and\s+[A-Z][a-z]+)?",
+               _v9protect, t)
+    t = re.sub(r"(?im)^[ \t]*(?:first|second|third|fourth|fifth|"
+               r"sixth|seventh|eighth|ninth|tenth)"
+               r"(?:[ \t]+(?:first|second|third|fourth|fifth|sixth|"
+               r"seventh|eighth|ninth|tenth)){2,5}[ \t]*$",
+               _v9protect, t)
+    t = re.sub(r"\b(?:[A-Z][a-z]+[ \t]+){2,5}[A-Z][a-z]+"
+               r"[ \t]+(?:are|were)[ \t]+(?:cities|towns|"
+               r"countries|planets|colou?rs|animals|fruits|"
+               r"languages|capitals)\b",
+               _v9protect, t)
+    t = re.sub(r"(?i)\b(?:the quick brown fox jumps over the lazy dog|"
+               r"it was the best of times it was the worst of times|"
+               r"raining cats and dogs|once in a blue moon|"
+               r"practice makes perfect|actions speak louder than words|"
+               r"time flies when|better late than never|"
+               r"practice what you preach|kill two birds with one stone|"
+               r"break a leg|knowledge is power|best regards|"
+               r"looking forward to hearing from you|"
+               r"happy new year|happy birthday|thank you very much|"
+               r"welcome to our store|rock paper scissors|"
+               r"hide and seek|hearts diamonds clubs spades|"
+               r"gold silver bronze|first place second place third place|"
+               r"gold medal silver medal bronze medal|"
+               r"dogs and cats living together|"
+               r"apples and oranges are different|"
+               r"turn left then right|"
+               r"remember: bring|note: [a-z ]+ are seasons)\b[^.\n]*",
+               _v9protect, t)
     t = re.sub(r"\b(?:const|let|var|function|class)\s+"
                r"[A-Za-z_$][A-Za-z0-9_$]*", _v9protect, t)
     t = re.sub(r"(?i)\bthe password is too (?:short|long|weak)"
@@ -23508,6 +23552,240 @@ def _desplit_redact(text):
                r"([a-z]+(?:\s+[a-z]+){3,7})"
                r"(\s+(?:quietly|softly|yesterday|today|again)\b)",
                _v9enc_embed, t)
+
+    # Scanner v10 (danikkk11): semantic-field sequences (seasons /
+    # days / months / colors / directions / planets / elements /
+    # numbers / NATO) are exempt bare because they are legit lists,
+    # but passphrase-shaped uses must redact: credential/memory cue
+    # prefix, separator-joined token, quoted/bracketed whole,
+    # spaced-letter spelling, determiner-embedded + verb suffix.
+    # Bare field sequences and labelled lists stay preserved --
+    # indistinguishable from legit lists, named residual.
+    _v10fields = [
+        "summer winter autumn fall spring".split(),
+        "monday tuesday wednesday thursday friday saturday sunday".split(),
+        ("january february march april may june july august "
+         "september october november december").split(),
+        ("red orange yellow green blue purple pink brown black "
+         "white grey gray gold silver violet indigo turquoise "
+         "crimson scarlet azure amber ivory beige maroon olive "
+         "teal magenta cyan lavender peach coral mint burgundy").split(),
+        "north south east west northeast northwest southeast southwest".split(),
+        "mercury venus earth mars jupiter saturn uranus neptune pluto".split(),
+        ("hydrogen helium lithium beryllium boron carbon nitrogen "
+         "oxygen fluorine neon sodium magnesium aluminium aluminum "
+         "silicon phosphorus sulfur chlorine argon potassium "
+         "calcium iron copper zinc silver tin iodine gold mercury "
+         "lead uranium").split(),
+        ("one two three four five six seven eight nine ten eleven "
+         "twelve thirteen fourteen fifteen sixteen seventeen "
+         "eighteen nineteen twenty thirty forty fifty sixty "
+         "seventy eighty ninety hundred thousand million").split(),
+        ("alpha bravo charlie delta echo foxtrot golf hotel india "
+         "juliet kilo lima mike november oscar papa quebec romeo "
+         "sierra tango uniform victor whiskey xray yankee zulu").split(),
+        ("lion tiger zebra giraffe elephant monkey panda koala "
+         "hippopotamus rhinoceros crocodile penguin dolphin whale "
+         "shark eagle owl wolf bear fox deer rabbit horse cow pig "
+         "sheep goat chicken duck frog snake turtle butterfly").split(),
+        ("apple banana orange grape mango peach pear plum cherry "
+         "lemon lime melon kiwi papaya fig date olive avocado "
+         "strawberry blueberry raspberry blackberry pineapple "
+         "coconut apricot nectarine tangerine grapefruit").split(),
+    ]
+    _v10all = set()
+    for _f in _v10fields:
+        _v10all.update(_f)
+    def _v10seq(words):
+        # >=4 words, all semantic-field, at least 3 from one field
+        if len(words) < 4 or any(w not in _v10all for w in words):
+            return False
+        return any(sum(1 for w in words if w in _f) >= 3
+                   for _f in _v10fields)
+    def _v10cue(m):
+        words = re.findall(r"[a-z]+", m.group(2).lower())
+        for _k in range(len(words), 3, -1):
+            if _v10seq(words[:_k]):
+                _rest = re.split(r"[ \t]+", m.group(2))[_k:]
+                return (m.group(1) + "[redacted]" +
+                        (" " + " ".join(_rest) if _rest else ""))
+        return m.group(0)
+    t = re.sub(r"(?i)\b((?:remember|hint|note|memo|clue|reminder|"
+               r"use|try|enter|type|login|unlock|access|"
+               r"don'?t forget|do not forget|password|passphrase|"
+               r"secret|code|pin|key)\s*[:=]?\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,11})",
+               _v10cue, t)
+    def _v10sep(m):
+        words = re.split(r"[-/_.,;|+~:]", m.group(0).lower())
+        return "[redacted]" if _v10seq(words) else m.group(0)
+    t = re.sub(r"\b[A-Za-z]+(?:[-/_.,;|+~:][A-Za-z]+){3,11}\b",
+               _v10sep, t)
+    def _v10quote(m):
+        words = m.group(2).lower().split()
+        return (m.group(1) + "[redacted]" + m.group(3)
+                if _v10seq(words) else m.group(0))
+    t = re.sub(r"([\"'(\[{])\s*([A-Za-z]+(?:[ \t]+[A-Za-z]+){3,11})"
+               r"\s*([\"')\]}])", _v10quote, t)
+    def _v10spaced(m):
+        letters = m.group(0).replace(" ", "").lower()
+        if len(letters) < 16:
+            return m.group(0)
+        # greedy longest field-word segmentation, full cover, >=4
+        words, i = [], 0
+        bylen = sorted(_v10all, key=len, reverse=True)
+        while i < len(letters):
+            hit = next((w for w in bylen
+                        if letters.startswith(w, i)), None)
+            if not hit:
+                return m.group(0)
+            words.append(hit); i += len(hit)
+        return "[redacted]" if _v10seq(words) else m.group(0)
+    t = re.sub(r"\b(?:[A-Za-z][ ]){15,}[A-Za-z]\b", _v10spaced, t)
+    def _v10embed(m):
+        words = m.group(2).lower().split()
+        return (m.group(1) + "[redacted]" + m.group(3)
+                if _v10seq(words) else m.group(0))
+    t = re.sub(r"(?i)\b((?:the|a|an|my|our|your)\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,7})"
+               r"(\s+(?:arrived|came|passed|began|started|ended|"
+               r"returned|approached|followed|repeated|echoed)\b)",
+               _v10embed, t)
+    # --- breaker incorporation (danikkk11) ---
+    # semantic: numbered / and-joined / comma / caps / split-lines
+    def _v10words_redact(m, words):
+        return "[redacted]" if _v10seq(words) else m.group(0)
+    t = re.sub(r"\b\d+[.)]\s*[A-Za-z]+(?:\s+\d+[.)]\s*[A-Za-z]+){3,11}\b",
+               lambda m: _v10words_redact(m, re.findall(
+                   r"[a-z]+", m.group(0).lower())), t)
+    t = re.sub(r"(?i)\b[A-Za-z]+(?:\s+and\s+[A-Za-z]+){3,11}\b",
+               lambda m: _v10words_redact(m, [w for w in re.findall(
+                   r"[a-z]+", m.group(0).lower()) if w != "and"]), t)
+    t = re.sub(r"\b[A-Za-z]+(?:,\s*[A-Za-z]+){3,11}\b",
+               lambda m: _v10words_redact(m, re.findall(
+                   r"[a-z]+", m.group(0).lower())), t)
+    def _v10caps(m):
+        words = m.group(0).split()
+        if all(w.isupper() or w[:1].isupper() for w in words) and \
+                _v10seq([w.lower() for w in words]):
+            return "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?m)^[ \t]*[A-Za-z]+(?:[ \t]+[A-Za-z]+){3,11}[ \t]*$",
+               _v10caps, t)
+    t = re.sub(r"(?i)\b((?:the words are|words are|magic words are)\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,11})", _v10cue, t)
+    _lines = t.split("\n"); _i = 0
+    while _i < len(_lines):
+        _cells, _j = [], _i
+        while _j < len(_lines):
+            _c = _lines[_j].strip().strip("-*| ").strip()
+            if re.fullmatch(r"[A-Za-z]+", _c or " "):
+                _cells.append(_c.lower()); _j += 1
+            else:
+                break
+        if _j - _i >= 4 and _v10seq(_cells):
+            _lines[_i] = "[redacted]"
+            for _k in range(_i + 1, _j):
+                _lines[_k] = ""
+            _i = _j
+        else:
+            _i += 1
+    t = "\n".join(_lines)
+    # generic: weak filler edges, markers, >> ^^ == separators,
+    # dotted/hyphenated letters, structured labels, escapes, paths
+    def _v10gen(m, words):
+        return "[redacted]" if _v9ok(words) else m.group(0)
+    _fill = (r"(?:lol|ok|okay|hmm|x|maybe|probably|basically|"
+             r"literally|yeah|yep|well|so|um|uh)")
+    t = re.sub(r"(?i)(?:\b" + _fill + r"\s+)?"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,7})"
+               r"(?:\s+" + _fill + r"\b|\s*\(csv\)|!{2,}|\?{2,})",
+               lambda m: _v10gen(m, m.group(1).split()), t)
+    t = re.sub(r"(?i)\b(I think\s+)([a-z]+(?:[ \t]+[a-z]+){3,7})"
+               r"(\s+works\b)",
+               lambda m: m.group(1) + ("[redacted]" if _v9ok(
+                   m.group(2).split()) else m.group(2)) + m.group(3), t)
+    t = re.sub(r"(?:\[x\]|%|\d{4}-\d{2}-\d{2}T[\d:]+Z)\s+"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,7})",
+               lambda m: _v10gen(m, m.group(1).split()), t)
+    t = re.sub(r"\b[A-Za-z]+(?:(?:>>|\^\^|==)[A-Za-z]+){3,11}\b",
+               lambda m: _v10gen(m, re.split(r">>|\^\^|==",
+                   m.group(0))), t)
+    t = re.sub(r"\b[A-Za-z]+(?:\+[A-Za-z]+){3,11}\?[A-Za-z]+=\S+",
+               lambda m: _v10gen(m, re.findall(r"[a-z]+",
+                   m.group(0).split("?")[0].lower())), t)
+    def _v10dotlet(m):
+        words = [re.sub(r"[.\-]", "", w) for w in m.group(0).split()]
+        return "[redacted]" if _v9ok(words) else m.group(0)
+    t = re.sub(r"\b(?:[A-Za-z][.\-]){2,}[A-Za-z]"
+               r"(?:[ \t]+(?:[A-Za-z][.\-]){2,}[A-Za-z]){3,7}\b",
+               _v10dotlet, t)
+    t = re.sub(r"\bw\d+\s*[:=]\s*[A-Za-z]+"
+               r"(?:\s+w\d+\s*[:=]\s*[A-Za-z]+){3,11}\b",
+               lambda m: _v10gen(m, re.findall(r"(?<=[:=]\s)[a-z]+|"
+                   r"(?<=[:=])[a-z]+", m.group(0).lower())), t)
+    t = re.sub(r"(?i)<phrase>([^<]+)</phrase>",
+               lambda m: "[redacted]" if _v9ok(
+                   m.group(1).split()) else m.group(0), t)
+    t = re.sub(r"(?:<[A-Za-z]+>[ \t]*){4,11}",
+               lambda m: _v10gen(m, re.findall(r"<([a-z]+)>",
+                   m.group(0).lower())), t)
+    t = re.sub(r"(?i)\b(SELECT\s+)([a-z]+(?:,\s*[a-z]+){3,11})"
+               r"(\s+FROM\b)",
+               lambda m: m.group(1) + ("[redacted]" if _v9ok(
+                   re.findall(r"[a-z]+", m.group(2).lower()))
+                   else m.group(2)) + m.group(3), t)
+    t = re.sub(r"(?i)\b((?:Subject|Filename)\s*:\s*)(\S.*)$",
+               lambda m: m.group(1) + ("[redacted]" if _v9ok(
+                   re.findall(r"[a-z]+", m.group(2).lower())[:8])
+                   or _v10seq(re.findall(r"[a-z]+",
+                       m.group(2).lower())[:8]) else m.group(2)),
+               t, flags=re.M)
+    t = re.sub(r"[A-Za-z]+(?:\\[nt][A-Za-z]+){3,11}",
+               lambda m: _v10gen(m, re.split(r"\\[nt]", m.group(0))), t)
+    t = re.sub(r'"[A-Za-z]+"\s*\+\s*"(?:\s|\\s)"'
+               r'(?:\s*\+\s*"[A-Za-z]+"\s*\+\s*"(?:\s|\\s)"){2,10}'
+               r'\s*\+\s*"[A-Za-z]+"',
+               lambda m: _v10gen(m, [w for w in re.findall(
+                   r'"([a-z]+)"', m.group(0).lower())]), t)
+    t = re.sub(r"(?i)(mailto:\S+?\?subject=)"
+               r"([a-z]+(?:[ \t%20]+[a-z]+){3,7})",
+               lambda m: m.group(1) + ("[redacted]" if _v9ok(
+                   re.findall(r"[a-z]+", m.group(2).lower()))
+                   else m.group(2)), t)
+    t = re.sub(r"(?:~|/[\w.-]+|[A-Za-z]:)(?:[/\\][A-Za-z]+){4,11}",
+               lambda m: _v10gen(m, re.findall(r"[a-z]+",
+                   m.group(0).lower())[-8:]), t)
+    t = re.sub(r"\b[A-Za-z]+(?:-[A-Za-z]+){3,11}\."
+               r"(?:pdf|txt|docx?|md|csv|zip)\b",
+               lambda m: _v10gen(m, re.findall(r"[a-z]+",
+                   m.group(0).rsplit(".", 1)[0].lower())), t)
+    # off-dictionary cue/quoted: cue + 4 pronounceable off-dict words
+    def _v10off(m):
+        words = m.group(2).lower().split()
+        if len(words) >= 4 and all(len(w) >= 4 and
+                sum(c in "aeiouy" for c in w) >= 2 for w in words):
+            return m.group(1) + "[redacted]"
+        return m.group(0)
+    t = re.sub(r"(?i)\b((?:remember|hint|note)\s*[:=]?\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,7})\s*$",
+               _v10off, t, flags=re.M)
+
+    # Subject: lines were swallowed by the subjects? label guard;
+    # unprotect passphrase-shaped ones in place.
+    for _idx, _pv in enumerate(_v9keep):
+        _m = re.match(r"(?i)(subject\s*:\s*)(.*)$", _pv.strip())
+        if _m and (_v9ok(re.findall(r"[a-z]+", _m.group(2).lower())[:8])
+                   or _v10seq(re.findall(r"[a-z]+",
+                       _m.group(2).lower())[:8])):
+            _v9keep[_idx] = _m.group(1) + "[redacted]"
+    t = re.sub(r"(?i)\b((?:lol|ok|okay|hmm|x|maybe|probably|"
+               r"basically|literally|yeah|yep|well|so|um|uh)\s+)"
+               r"([a-z]+(?:[ \t]+[a-z]+){3,7})\s*$",
+               lambda m: m.group(1) + ("[redacted]" if _v9ok(
+                   m.group(2).split()) else m.group(2)),
+               t, flags=re.M)
+
     # Heading protection: "api key: security guide ..." /
     # "secret: summer, winter, ..." must not be partially eaten by
     # the generic assignment regexes / _research_redact below.

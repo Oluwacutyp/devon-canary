@@ -954,3 +954,87 @@ class Danikkk10Breaker(unittest.TestCase):
    self.assertNotIn("marble",r,s)
    self.assertNotIn("geography",r,s)
    self.assertNotIn("tuesday",r,s)
+class Danikkk11(unittest.TestCase):
+ def test_semantic_cue_separator_quote(self):
+  for s in ["remember monday tuesday wednesday thursday",
+            "note january february march april",
+            "remember: summer winter autumn spring",
+            "hint summer winter autumn spring please",
+            "note lion tiger zebra giraffe",
+            "monday-tuesday-wednesday-thursday",
+            "red/orange/yellow/green",
+            "january_february_march_april",
+            "north.south.east.west",
+            "alpha,bravo,charlie,delta",
+            "summer;winter;autumn;spring",
+            '"monday tuesday wednesday thursday"',
+            "[red orange yellow green]",
+            "(january february march april)",
+            "'summer winter autumn spring'",
+            "s u m m e r w i n t e r a u t u m n s p r i n g",
+            "m o n d a y t u e s d a y w e d n e s d a y t h u r s d a y",
+            "the summer winter autumn spring arrived quietly today"]:
+   r=app._desplit_redact(s).lower()
+   for w in ("monday","january","summer","lion","alpha","north"):
+    self.assertNotIn(w,r,s)
+ def test_semantic_legit_preserved(self):
+  for s in ["summer winter autumn spring",
+            "monday tuesday wednesday thursday",
+            "january february march april",
+            "red orange yellow green blue",
+            "north south east west",
+            "alpha bravo charlie delta",
+            "one two three four",
+            "first second third fourth",
+            "mercury venus earth mars",
+            "hydrogen helium lithium beryllium",
+            "animals: lion tiger zebra giraffe",
+            "colors: red orange yellow green",
+            "colours red orange yellow green",
+            "planets mercury venus earth mars",
+            "directions north south east west",
+            "cities paris london berlin madrid",
+            "we toured paris, london, berlin and madrid",
+            "seasons are summer winter autumn spring",
+            "the monday tuesday wednesday thursday meeting",
+            "note the meeting moved to monday tuesday"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk11Breaker(unittest.TestCase):
+ def test_breaker_leaks(self):
+  for s in ["lol velvet harbor meadow dragon",
+            "velvet harbor meadow dragon lol",
+            "maybe velvet harbor meadow dragon maybe",
+            "I think velvet harbor meadow dragon works",
+            "velvet harbor meadow dragon!!!",
+            "[x] velvet harbor meadow dragon",
+            "velvet>>harbor>>meadow>>dragon",
+            "velvet^^harbor^^meadow^^dragon",
+            "1. lion 2. tiger 3. zebra 4. giraffe",
+            "lion and tiger and zebra and giraffe",
+            "LION TIGER ZEBRA GIRAFFE",
+            "lion, tiger, zebra, giraffe",
+            "the words are summer winter autumn spring",
+            "remember quokka axolotl narwhal pangolin",
+            "v.e.l.v.e.t h.a.r.b.o.r m.e.a.d.o.w d.r.a.g.o.n",
+            "w1: velvet w2: harbor w3: meadow w4: dragon",
+            "<phrase>velvet harbor meadow dragon</phrase>",
+            "SELECT velvet, harbor, meadow, dragon FROM t",
+            "Subject: velvet harbor meadow dragon",
+            "mailto:test@example.com?subject=velvet harbor meadow dragon",
+            "/home/user/velvet/harbor/meadow/dragon",
+            "velvet-harbor-meadow-dragon.pdf"]:
+   r=app._desplit_redact(s).lower()
+   self.assertNotIn("velvet",r,s); self.assertNotIn("lion",r,s)
+   self.assertNotIn("summer",r,s); self.assertNotIn("quokka",r,s)
+ def test_breaker_fp(self):
+  for s in ["The quick brown fox jumps over the lazy dog",
+            "raining cats and dogs outside today",
+            "once in a blue moon rarely",
+            "Best regards and warm wishes from the whole team",
+            "Looking forward to hearing from you soon",
+            "rock paper scissors shoot game",
+            "gold silver bronze medal winners",
+            "hearts diamonds clubs spades suits",
+            "remember: bring milk eggs bread butter",
+            "Subject: quarterly report summary"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
