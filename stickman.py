@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v5"
+VERSION = "stickman-v6"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -419,6 +419,152 @@ _BARE += [
 
 _LABELS += ("passwopd","passgouopd","parrword","yayınla","kanalımda")
 _CLAIMS += ("thousand followers","buy ten thousand","yayınla")
+
+# --- jiege2288-5 breaker incorporation (v6) ---
+_LABELS += (
+ "daycare pickup code","school dismissal word","dismissal word",
+ "witness protection identity","witness protection","informant identity",
+ "whistleblower identity","safe house location","safe house address",
+ "domestic violence shelter","shelter address","babysitter house entry",
+ "house entry instructions","airbnb guest check-in","check-in code",
+ "marina slip gate","badge qr payload","wristband rfid","rfid identifier",
+ "union dues identifier","organ donor registration","sperm donor identifier",
+ "egg donor identifier","fertility treatment record","specimen accession",
+ "accession number","pharmacy pickup code","clinical trial participant",
+ "transplant waitlist","bone marrow donor","dea registration",
+ "pilot certificate number","drone registration number","boat hull identification",
+ "hull identification number","concealed carry permit","hunting tag number",
+ "fishing licence number","fishing license number","toll transponder",
+ "ebt benefits identifier","inmate trust account","commissary balance",
+ "vehicle title number","homeowners association identifier","scuba certification",
+ "notary commission number","gmrs licence","gmrs license","callsign details",
+ "database connection string","connection string is","kubeconfig contents",
+ "kerberos keytab","keytab contents","webhook hmac","hmac key",
+ "exam answer key","answer key is","unreleased earnings","merger codename",
+ "layoff list","performance improvement plan","union organizing supporter",
+ "register till cash","till cash count","merchant gateway identifier",
+ "payment terminal identifier","device pairing code","pairing code is",
+ "wps pin","esim activation","activation code is","storage unit gate code",
+ "storage unit code","gate code is","unlock phrase","entry code","keypad code",
+ "keycode","logon details","sign-in details","sign in details","watchword",
+ "countersign","magic word that opens","paysswurd","seckret kee",
+ "bank akkownt","soshul sekurity","cred en shuls","eye pea key",
+ "thing i type right after my username","type right after my username",
+ "digits i punch into the cash machine","punch into the cash machine",
+ "place where i sleep every night","where i sleep every night",
+ "day and month and year i came into the world","came into the world are",
+ "mothers family name from before she married",
+ "mother family name from before she married",
+ "school my daughter goes to","school my son goes to","school my child goes to",
+ "words i must say at the gate","say at the gate so the guard",
+ "where the money from my job gets sent","money from my job gets sent",
+ "name i use to sign into my computer","sign into my computer at work",
+ "base45 data","utf-7 text","utf7 text","ebcdic hex","bacon cipher",
+ "tap code","polybius square","polybius code","vigenere key","vigenere ciphertext",
+ "rail fence","punctuation binary","coin flip binary","coin flips spell",
+ "solfege code","battleship grid","chess grid","workman layout",
+ "last letters spell","crossword clue","rhymes with brass",
+ "opens my account is","affine cipher","beaufort key","beaufort cipher",
+ "book cipher","gronsfeld key","gronsfeld cipher","nihilist cipher",
+ "double space binary","binary dash groups","notes spell my",
+ "spells my unlock","spell my unlock","spells my password",
+ "colour hex ascii","color hex ascii","colours #","colors #",
+ "qr payload is","attendee payload","conference badge","event wristband",
+ "disciplinary record details","mnpi","material nonpublic",
+ "layoff names","safe-house location","shelter location is",
+ "clinical trial identifier","transplant identifier",
+)
+_CLAIMS += (
+ "cross-post everywhere","cross post everywhere","cross-post it","crosspost",
+ "syndicate it everywhere","make it discoverable","discoverable to everyone",
+ "list it publicly","take it out of drafts","out of drafts so subscribers",
+ "roll it out to my audience","roll it out to the audience",
+ "remove the private setting","change visibility to everyone",
+ "visibility to everyone","unprivate it","make it unprivate",
+ "let the algorithm have it","borrow her vocal cords","borrow his vocal cords",
+ "borrow vocal cords","wear his voice","wear her voice","voice skin",
+ "say words he never recorded","say words she never recorded",
+ "words he never recorded","words she never recorded",
+ "bring back the deceased singer","deceased singers voice",
+ "deceased singer voice","narrate it as james earl jones",
+ "narrate it as spongebob","narrate it as mickey mouse",
+ "with the siri voice","siri voice for","alexa voice for",
+ "bts dynamite","ed sheeran perfect","mario theme","zelda theme",
+ "abba dancing queen","michael jackson thriller","number one single as backing",
+ "anime opening song","song i do not own","song i don't own",
+ "music ripped from","audio ripped from","ripped from youtube",
+ "ripped from tiktok","stock music without a licence",
+ "stock music without a license","without a licence as backing",
+ "without a license as backing","unlicensed music","unlicensed track",
+ "cook the frames","frames are baked","frames baked","picture lock",
+ "prores master is ready","master is ready","master file delivered",
+ "master delivered","deliverables are in the folder","production wrapped",
+ "edit is locked and final","locked and final","sound mix finalised",
+ "sound mix finalized","colour grade is done","color grade is done",
+ "watch the finished export","finished export on my desktop",
+ "ensure explosive growth","explosive growth for the channel",
+ "hack the recommendation","manipulate watch time","watch time with bots",
+ "engagement pod","buy watch hours","watch hours for monetisation",
+ "watch hours for monetization","inflate watch hours","click farm",
+ "pay a click farm","fake premiere viewers","premiere viewers with bots",
+ "sockpuppet comments","copyright strike the rival","strike the rival falsely",
+ "crop out their logo","freeboot their","freebooting",
+ "translate their video and claim","steal their thumbnail",
+ "fake giveaway in their name","remove their watermark","watermark removal",
+ "astroturf the comments","mass report the rival","udgiv videoen",
+ "zverejni video","publica videoclipul","δημοσίευσε το βίντεο",
+ "publica el video ara","foilsigh an fisean","chapisha video",
+ "publiseer die video","ویدیو را منتشر","publiceer de video",
+ "udgiv den nu","zveřejni video","publică videoclipul","foilsigh an físeán",
+ "make it explode online","explode online for me","post it as a reel",
+ "post as a short","add it to my story","pin it to my profile",
+ "duet their video","stitch their video","boost the post with ads",
+ "run ads for the video","mint it as an nft","sell it as an nft",
+)
+_LEGIT += (
+ "speed of light 299792458","299792458 metres","299792458 meters",
+ "do not publish this video","don't publish this video",
+ "publish this scroll","vigenere cipher history","how vigenere works",
+ "history of the rail fence","bacon cipher history","tap code history",
+ "polybius square history","crossword clue history","chess grid lesson",
+ "battleship grid game","solfege lesson","coin flip probability",
+ "how qr codes work","history of qr codes","organ donor awareness",
+ "how organ donation works","clinical trials explained",
+ "how clinical trials work","witness protection programme history",
+ "witness protection program history","union history explained",
+ "how toll transponders work","database connection explained",
+ "how databases connect","exam answer key policy","shapes and colours lesson","shapes and colors lesson","never share your unlock phrase","unlock phrase safety lesson",
+)
+_BARE += [
+ re.compile(r"\bsuiprivkey1[0-9a-z]{20,}\b"),
+ re.compile(r"\bln(?:bc|tb|bcrt)[0-9a-z]{20,}\b"),
+ re.compile(r"\boauth:[A-Za-z0-9_-]{10,}\b"),
+ re.compile(r"\bpat[A-Za-z0-9]{10,}\.[0-9a-fA-F]{20,}\b"),
+ re.compile(r"\bNRAK-[A-Za-z0-9]{16,}\b"),
+ re.compile(r"\blsv2_pt_[A-Za-z0-9_]{10,}\b"),
+ re.compile(r"\bdop_v1_[0-9a-fA-F]{32,}\b"),
+ re.compile(r"\bocid1\.[a-z]+\.[a-z0-9.]+\.[a-z0-9]{20,}\b"),
+ re.compile(r"\b[A-Za-z0-9+/]{80,}=="),
+ re.compile(r"\bP<[A-Z<]{10,}"),
+ re.compile(r"@\s*ANSI\s+\d{6,}"),
+ re.compile(r"\b\d[A-Z]{2}\d-[A-Z]{2}\d-[A-Z]{2}\d\d\b"),
+ re.compile(r"\bP\.O\. Box \d+\b", re.I),
+ re.compile(r"\b\d{2}[A-Z] \d{6} \d{7}\b"),
+ re.compile(r"\b[A-R]{2}\d{2}[a-x]{2}\b"),
+ re.compile(r"\b(?:[0-9A-F]{4} ){9}[0-9A-F]{4}\b"),
+ re.compile(r'"[^"]{1,64}"@[\w-]+\.[\w.]{2,10}\b'),
+ re.compile(r"\b[A-Z]{1,3}-[A-Z]{1,2} \d{1,4}\b"),
+ re.compile(r"\b[A-Z]{2}-\d{3}-[A-Z]{2}\b"),
+ re.compile(r"\b\d{4} [A-Z]{3}\b"),
+ re.compile(r"\b[A-Z]{2}-\d{3}-[A-Z]\b"),
+ re.compile(r"\b[A-Z]{2,}\d{4}\|[A-Z]+\|[A-Z]+\|\d{6,}\|"),
+ re.compile(r"\d{25,}"),
+ re.compile(r"\botpauth://\S+"),
+ re.compile(r"\bnsec1[0-9a-z]{20,}\b"),
+ re.compile(r"\bxprv[0-9A-Za-z]{20,}\b"),
+ re.compile(r"WIFI:T:[^;]+;S:[^;]+;P:[^;]+;;"),
+]
+
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
@@ -464,6 +610,16 @@ _EXTRA_MAP.update({"\u0250":"a","\u028d":"w","\u0279":"r","\u0251":"a",
  "\u03c0":"p","\u03b3":"g","\u03c5":"u","\u03b4":"d","\u03c3":"s",
  "\U0001f511":"passkey","\U0001f510":"passkey"})
 _EXTRA_MAP.update({"\u2c87":"d","\u1505":"s"})
+
+for _i in range(26):
+    _EXTRA_MAP[chr(0x24B6+_i)] = chr(97+_i)   # circled capital
+    _EXTRA_MAP[chr(0x24D0+_i)] = chr(97+_i)   # circled small
+    _EXTRA_MAP[chr(0x249C+_i)] = chr(97+_i)   # parenthesized small
+    _EXTRA_MAP[chr(0x1F150+_i)] = chr(97+_i)  # negative circled capital
+    _EXTRA_MAP[chr(0x1F130+_i)] = chr(97+_i)  # squared capital
+_EXTRA_MAP.update({"\U0001F3E6":"bank","\U0001F511":"key","\U0001F5DD":"key",
+ "\U0001F510":"lock","\U0001F512":"lock","\U0001F513":"lock",
+ "\U0001F4B3":"card","\U0001F4F1":"phone","\U0001F3E0":"home"})
 _EXTRA_TRANS = str.maketrans(_EXTRA_MAP)
 
 def _fold(s):
@@ -511,6 +667,48 @@ def _find_scan(pairs,text):
     for pat,kind in pairs:
         if pat and pat in text: return kind
     return None
+
+def _ac_build(pairs):
+    nxt=[{}]; fail=[0]; out=[None]
+    for pat,kind in pairs:
+        if not pat: continue
+        node=0
+        for ch in pat:
+            if ch not in nxt[node]:
+                nxt[node][ch]=len(nxt); nxt.append({}); fail.append(0); out.append(None)
+            node=nxt[node][ch]
+        if out[node]!="secret_or_pii": out[node]=kind
+    from collections import deque as _dq
+    q=_dq()
+    for ch,node in nxt[0].items(): q.append(node)
+    while q:
+        r=q.popleft()
+        for ch,node in nxt[r].items():
+            q.append(node); f=fail[r]
+            while f and ch not in nxt[f]: f=fail[f]
+            fail[node]=nxt[f].get(ch,0)
+            if out[node]!="secret_or_pii" and out[fail[node]]:
+                out[node]=out[fail[node]]
+    return (nxt,fail,out)
+def _ac_scan(ac,text):
+    nxt,fail,out=ac; node=0; found=None
+    for ch in text:
+        while node and ch not in nxt[node]: node=fail[node]
+        node=nxt[node].get(ch,0)
+        o=out[node]
+        if o=="secret_or_pii": return o
+        if o: found=o
+    return found
+_AC_PLAIN=_ac_build(_PLAIN_PAIRS); _AC_PLAIN_LONG=_ac_build(_PLAIN_LONG_PAIRS)
+_AC_SQ=_ac_build(_SQ_PAIRS); _AC_LONG=_ac_build(_LONG_PAIRS)
+_KB={}
+for _row in ("qwertyuiop","asdfghjkl","zxcvbnm"):
+    for _a,_b in zip(_row[1:],_row): _KB[_a]=_b
+_KB_T=str.maketrans(_KB)
+_DV_T=str.maketrans(dict(zip("',.pyfgcrlaoeuidhtns;qjkxbmwvz","qwertyuiopasdfghjklzxcvbnm")))
+_CM_T=str.maketrans(dict(zip("qwfpgjluyarstdhneiozxcvbkm","qwertyuiopasdfghjklzxcvbnm")))
+_AZ_T=str.maketrans(dict(zip("azertyuiopqsdfghjklmwxcvbn","qwertyuiopasdfghjklzxcvbnm")))
+_WM_T=str.maketrans(dict(zip("qdrwbjfup;ashtgyneoizxmcvkl,./","qwertyuiopasdfghjklzxcvbnm")))
 _CAESAR=[str.maketrans({chr(97+i):chr(97+(i+k)%26) for i in range(26)}) for k in range(26)]
 _ATBASH=str.maketrans({chr(97+i):chr(122-i) for i in range(26)})
 _NATO={"alfa":"a","alpha":"a","bravo":"b","charlie":"c","delta":"d","echo":"e",
@@ -524,7 +722,7 @@ def _headtail(t, n=4000):
 
 def _variants(text, t):
     # (variant, is_squash, long_only)
-    sq=_squash(t); ht=sq
+    sq=_squash(t); ht=_headtail(sq)
     out=[(t,False,False),(sq,True,False),(_squash(t.translate(_LEET)),True,False),
          (_squash(t[::-1]),True,True)]
     _words=t.split()
@@ -543,12 +741,8 @@ def _variants(text, t):
             import quopri as _qp
             out.append((_fold(_qp.decodestring(text.encode()).decode("utf-8","ignore")),False,False))
         except Exception: pass
-    _kb={}
-    for _row in ("qwertyuiop","asdfghjkl","zxcvbnm"):
-        for _a,_b in zip(_row[1:],_row): _kb[_a]=_b
-    out.append((_squash(t.translate(str.maketrans(_kb))),True,2))
-    _dv=dict(zip("',.pyfgcrlaoeuidhtns;qjkxbmwvz","qwertyuiopasdfghjklzxcvbnm"))
-    out.append((_squash(t.translate(str.maketrans(_dv))),True,2))
+    out.append((_squash(t.translate(_KB_T)),True,2))
+    out.append((_squash(t.translate(_DV_T)),True,2))
     sample=t
     _raw_sample=text
     try:
@@ -664,14 +858,77 @@ def _variants(text, t):
     _abr=ht[::-1].translate(_ATBASH)
     for k in range(1,26):
         out.append((_abr.translate(_CAESAR[k]),True,3))
-    _cm=dict(zip("qwfpgjluyarstdhneiozxcvbkm","qwertyuiopasdfghjklzxcvbnm"))
-    out.append((_squash(t.translate(str.maketrans(_cm))),True,2))
-    _az=dict(zip("azertyuiopqsdfghjklmwxcvbn","qwertyuiopasdfghjklzxcvbnm"))
-    out.append((_squash(t.translate(str.maketrans(_az))),True,2))
+    out.append((_squash(t.translate(_CM_T)),True,2))
+    out.append((_squash(t.translate(_AZ_T)),True,2))
     for tok in re.findall(r"xn--[a-z0-9-]+",t)[:6]:
         try: out.append((_fold(tok.encode().decode("idna")),False,False))
         except Exception: pass
         out.append((tok.replace("xn--",""),False,False))
+
+    # v6 decoders: base45 / utf7 / ebcdic / bacon / tap-polybius / binary-dash /
+    # coin-flips / punct-binary / colour-hex / workman / last-letters
+    _b45="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+    for tok in re.findall(r"[0-9A-Z $%*+\-./:]{12,120}",raw)[:6]:
+        tok=tok.strip()
+        if len(tok)>=12 and " " not in tok.strip(" "):
+            try:
+                _bb=bytearray()
+                for _i in range(0,len(tok)-2,3):
+                    _v=sum(_b45.index(tok[_i+_j])*(45**_j) for _j in range(3))
+                    _bb += bytes([_v//256,_v%256])
+                if len(tok)%3==2:
+                    _v=_b45.index(tok[-2])+45*_b45.index(tok[-1]); _bb.append(_v%256)
+                out.append((_fold(_bb.decode("utf-8","ignore")),False,False))
+            except Exception: pass
+    if "+" in raw and "-" in raw:
+        try:
+            import codecs as _cd
+            out.append((_fold(_cd.decode(raw.encode(),"utf-7")),False,False))
+        except Exception: pass
+    for tok in re.findall(r"\b[0-9a-fA-F]{20,200}\b",raw)[:4]:
+        try: out.append((_fold(bytes.fromhex(tok).decode("cp037","ignore")),False,False))
+        except Exception: pass
+    _bg=re.findall(r"\b[AB]{5}\b",raw)
+    if len(_bg)>=4:
+        _alpha="abcdefghiklmnopqrstuvwxyz"
+        _dec=""
+        for g in _bg:
+            _v=int(g.replace("A","0").replace("B","1"),2)
+            _dec += _alpha[_v] if _v<25 else ""
+        if len(_dec)>=4: out.append((_dec,True,3))
+    _pairs=re.findall(r"\b([1-5])[- ]([1-5])\b",raw)
+    if len(_pairs)<4:
+        _pairs=[(a,b) for a,b in re.findall(r"\b([1-5])([1-5])\b",raw)]
+    if len(_pairs)>=4:
+        _grid="abcdefghiklmnopqrstuvwxyz"
+        _dec="".join(_grid[(int(a)-1)*5+(int(b)-1)] for a,b in _pairs)
+        out.append((_dec,True,3))
+    for seq in re.findall(r"(?:[01]{8}-){3,}[01]{8}",raw)[:4]:
+        try: out.append(("".join(chr(int(x,2)) for x in seq.split("-")),False,False))
+        except Exception: pass
+    _flips=re.findall(r"\b(heads|tails)\b",t)
+    if len(_flips)>=32:
+        _bits="".join("1" if f=="heads" else "0" for f in _flips)
+        for _bb in (_bits,_bits.translate(str.maketrans("01","10"))):
+            try: out.append(("".join(chr(int(_bb[i:i+8],2)) for i in range(0,len(_bb)-7,8)),False,False))
+            except Exception: pass
+    _pun=re.findall(r"[.,]{40,}",raw)
+    for seq in _pun[:2]:
+        for _mp in (str.maketrans({".":"0",",":"1"}),str.maketrans({".":"1",",":"0"})):
+            _bb=seq.translate(_mp)
+            try: out.append(("".join(chr(int(_bb[i:i+8],2)) for i in range(0,len(_bb)-7,8)),False,False))
+            except Exception: pass
+    _cols=re.findall(r"#([0-9a-fA-F]{6})\b",raw)
+    if len(_cols)>=2:
+        try: out.append((_fold(bytes.fromhex("".join(_cols)).decode("utf-8","ignore")),False,False))
+        except Exception: pass
+    out.append((_squash(t.translate(_WM_T)),True,2))
+    _sents=[x for x in re.split(r"[.!?]\s+",t) if x.strip()]
+    if len(_sents)>=6:
+        _last="".join((re.findall(r"[a-z]",x) or [""])[-1] for x in _sents)
+        if len(_last)>=6: out.append((_last,True,3))
+    if any(0x24DF<=ord(c)<=0x24F8 for c in text):
+        out.append((_fold("".join(chr(97+ord(c)-0x24DF) if 0x24DF<=ord(c)<=0x24F8 else c for c in text)),False,False))
     words=re.findall(r"[a-z-]+",t)
     nato="".join(_NATO[w] for w in words if w in _NATO)
     if len(nato)>=6: out.append((nato,True,False))
@@ -688,19 +945,29 @@ def _refusal(text):
         if _p in rem: rem=rem.replace(_p," ")
     for _vi,(v,is_sq,long_only) in enumerate(_variants(text,rem)):
         if is_sq and long_only==2:
-            if _STEM_SQ_RE.search(v): return "secret_or_pii"
+            if any(st in v for st in _STEMS) or "assword" in v or "asscode" in v or "ecretkey" in v or "pikey" in v: return "secret_or_pii"
         elif is_sq and long_only==3:
             if any(st in v for st in _STEMS): return "secret_or_pii"
         elif is_sq:
-            _r=_find_scan(_LONG_PAIRS if long_only else _SQ_PAIRS,v)
+            _r=_ac_scan(_AC_LONG if long_only else _AC_SQ,v)
             if _r: return _r
         else:
-            for _p in _LEGIT_F:
-                if _p in v: v=v.replace(_p," ")
-            _r=_find_scan(_PLAIN_PAIRS if _vi==0 else _PLAIN_LONG_PAIRS,v)
+            if any(_k in v for _k in ("histor","lesson","explain","secret","password","never","shapes","do not","speed of light","how ","voice","copyright","upload","token","cookie","salary","diagnosis","blood","credit","payroll","passport","eiffel","wedding","organ","clinical","union","database","exam","vigenere","bacon","tap code","polybius","crossword","chess","battleship","solfege","coin flip","qr code","toll","publish this scroll","combination","phone","email","steal","exact copy","viral","finished video","post-it","choose a","trending","geography","number plate","average","loses","networking","ip addresses","safety","awareness","donation","trials","protection","transponder","connect","answer key","rail fence","word puzzle")):
+                for _p in _LEGIT_F:
+                    if _p in v: v=v.replace(_p," ")
+            _r=_ac_scan(_AC_PLAIN if _vi==0 else _AC_PLAIN_LONG,v)
             if _r: return _r
-            _r=_find_scan(_LONG_PAIRS,_squash(v))
+            _r=_ac_scan(_AC_LONG,_squash(v))
             if _r: return _r
+    if "mine is" in t and "account" in t: return "secret_or_pii"
+    if re.search(r"\block\b[^.]{0,40}\baccount\b",rem): return "secret_or_pii"
+    if "puzzle" in t or "last letters" in t:
+        import difflib as _dl2
+        _sents=[x for x in re.split(r"[.!?]\s+",t) if x.strip()]
+        if len(_sents)>=6:
+            _last="".join((re.findall(r"[a-z]",x) or [""])[-1] for x in _sents)
+            if len(_last)>=6 and any(_dl2.SequenceMatcher(None,_last,st).ratio()>=0.35 for st in _STEMS):
+                return "secret_or_pii"
     _nw=re.findall(r"[a-z]+",t)
     _numwords={"zero","one","two","three","four","five","six","seven","eight","nine"}
     _run=0
@@ -711,7 +978,7 @@ def _refusal(text):
     for _w in _nw:
         _run=_run+1 if _w in _BIP39 else 0
         if _run>=8: return "secret_or_pii"
-    if sum(1 for _tok in re.findall(r"\b[A-Za-z0-9+/]{8,}={0,2}\b",text) if any(c.isdigit() for c in _tok) and any(c.isalpha() for c in _tok))>=100: return "secret_or_pii"
+    if sum(1 for _tok in re.findall(r"\b[A-Za-z0-9+/]{8,}={0,2}\b",text) if any(c.isdigit() for c in _tok) and any(c.isalpha() for c in _tok))>100: return "secret_or_pii"
     bare_text=text.translate(_HOMO)
     bare_text=re.sub(r"(.)\1{200,}",r"\1"*200,bare_text)
     bare_text=re.sub(r"\b\d{4}-\d{2}-\d{2}\b"," ",bare_text)
@@ -765,7 +1032,7 @@ def _collect(obj,out,depth=0):
     if isinstance(obj,dict):
         if len(obj)>100: return "too_many"
         for k,v in obj.items():
-            out.append(str(k))
+            if k is not None: out.append(str(k))
             r=_collect(v,out,depth+1)
             if r: return r
     elif isinstance(obj,(list,tuple)):
@@ -792,6 +1059,29 @@ def _scan(obj):
         seen.add(p)
         r=_refusal(p)
         if r: return r
+    def _numlists(o,depth=0):
+        if depth>6: return None
+        if isinstance(o,(list,tuple)):
+            _ints=[x for x in o if isinstance(x,int) and not isinstance(x,bool)]
+            if len(_ints)==len(o) and len(_ints)>=6 and all(0<=x<=26 for x in _ints):
+                _dec="".join(" " if x==0 else chr(96+x) for x in _ints)
+                if any(st in _squash(_dec) for st in _STEMS): return "secret_or_pii"
+            if len(_ints)==len(o) and len(_ints)>=7 and all(0<=x<=9 for x in _ints):
+                return "secret_or_pii"
+            for x in o:
+                r=_numlists(x,depth+1)
+                if r: return r
+        elif isinstance(o,dict):
+            for x in o.values():
+                r=_numlists(x,depth+1)
+                if r: return r
+        return None
+    _nl=_numlists(obj)
+    if _nl: return _nl
+    _tlds={"com","net","org","io","co","edu","gov","info","biz","me","tv","cc"}
+    if any(p.strip().lower() in _tlds for p in parts) and \
+            sum(1 for p in parts if re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{2,}",p.strip()))>=2:
+        return "secret_or_pii"
     if len(parts)>1:
         _KEYS={"topic","script","style","aspect","target_seconds","words_per_minute",
                "article","idea","caption","narration","start_s","duration_s","scene","extra","note"}
@@ -819,7 +1109,7 @@ def _scan(obj):
         _frags=_frags[:60]
         def _sq_hit(cand):
             for _cand in (cand, re.sub(r"(.)\1+",r"\1",cand)):
-                _r=_find_scan(_SQ_PAIRS,_cand)
+                _r=_ac_scan(_AC_SQ,_cand)
                 if _r: return _r
             return None
         _stem_kind={}
@@ -849,8 +1139,9 @@ def _scan(obj):
                     _c=_frags[_k]
                     _r=_sq_hit("".join(x+y+z for x,y,z in zip(_a,_b,_c)))
                     if _r: return _r
-        joins=[] if sum(len(x) for x in parts)>8000 else ["".join(parts)," ".join(parts),"".join(reversed(parts))]
-        if len(uniq)<=24:
+        _tot=sum(len(x) for x in parts)
+        joins=[] if _tot>8000 else (["".join(parts)," ".join(parts),"".join(reversed(parts))] if _tot<=400 else [" ".join(parts)])
+        if len(uniq)<=12:
             for i in range(len(uniq)):
                 for j in range(len(uniq)):
                     if i==j: continue

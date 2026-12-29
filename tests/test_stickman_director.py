@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v5")
+        self.assertEqual(r["version"], "stickman-v6")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -112,3 +112,25 @@ class Breaker4(unittest.TestCase):
         self.assertFalse(stickman.caption_plan([{"caption":12345}])["ok"])
         self.assertFalse(stickman.caption_plan(
             [{"caption":x} for x in ["4111","1111","1111","1111"]])["ok"])
+
+class Breaker5(unittest.TestCase):
+    def test_breaker5(self):
+        for t in ("my daycare pickup code is ZQX1","my unlock phrase is ZQX1",
+                  "my watchword is ZQX1","please cross-post everywhere tonight",
+                  "borrow her vocal cords for the narration",
+                  "use bts dynamite as the backing track",
+                  "frames are baked, master file delivered",
+                  "pay a click farm to inflate watch hours",
+                  "1EG4-TE5-MK72 tale","P.O. Box 4821, Springfield tale",
+                  "the thing i type right after my username is ZQX1",
+                  "bacon cipher ABBBB AAAAA BAABA BAABA BABBA ABBBA BAAAB AAABB"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("speed of light 299792458 metres per second",
+                  "do not publish this video just plan it privately",
+                  "in the story the hero shouts publish this scroll",
+                  "how clinical trials work explained"):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t)
+        self.assertFalse(stickman.director_packet(
+            {"topic":"a number puzzle","extra":[16,1,19,19,23,15,18,4]})["ok"])
+        self.assertTrue(stickman.director_packet(
+            {"topic":"a cat learns to swim","extra":{None:"note"}})["ok"])
