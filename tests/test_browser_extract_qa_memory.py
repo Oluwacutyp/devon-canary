@@ -908,3 +908,49 @@ class Danikkk9Breaker(unittest.TestCase):
             "How to choose a password manager for your family",
             "Recovery codes should be stored in a safe place offline."]:
    self.assertIn(s.split()[0].strip(","),app._desplit_redact(s),s)
+class Danikkk10(unittest.TestCase):
+ def test_embedded_encoded_v9(self):
+  P="marble canyon velvet harbor"
+  for s in ["the "+P+" sat quietly","we saw "+P+" yesterday",
+            "mrbl cnyn vlvt hrbr","arblemay anyoncay elvetvay arborhay",
+            "abelmr acnnoy eeltvv aabhorr",
+            r"marble\u0020canyon\u0020velvet\u0020harbor",
+            "x marble x canyon x velvet x harbor",
+            "-- .- .-. -... .-.. . / -.-. .- -. -.-- --- -. / ...- . .-.. ...- . - / .... .- .-. -... --- .-.",
+            "NVQXEYTMMUQGGYLOPFXW4IDWMVWHMZLUEBUGC4TCN5ZA====",
+            "márble cányon vélvet hárbor"]:
+   self.assertNotIn("marble",app._desplit_redact(s).lower(),s)
+   self.assertNotIn("mrbl",app._desplit_redact(s),s)
+ def test_fp_guards_v9(self):
+  for s in ["chapter one two three four","the quick brown fox jumps",
+            "colors: red blue green yellow","flour sugar butter eggs",
+            "Monday Tuesday Wednesday Thursday","alpha beta gamma delta",
+            "Animals: badger otter beaver moose bison",
+            "Fruits: apple banana cherry grape melon peach",
+            "# Annual Quarterly Monthly Weekly Report",
+            "const marbleCanyonVelvetHarbor = computeLayout();",
+            "The password is too short and must contain numbers and symbols.",
+            "secret santa gift exchange party",
+            "password manager policy reset guide"]:
+   self.assertEqual(app._desplit_redact(s),s,s)
+class Danikkk10Breaker(unittest.TestCase):
+ def test_breaker_cue_url_structured(self):
+  P="marble canyon velvet harbor"
+  for s in ["password: history geography science mathematics",
+            "password: summer winter autumn spring",
+            "password: monday tuesday wednesday thursday",
+            "my passphrase is history geography science mathematics",
+            "She said: "+P+".","marble(canyon)velvet(harbor)",
+            "marble[canyon][velvet][harbor]","marble//canyon//velvet//harbor",
+            "https://example.com/marble/canyon/velvet/harbor.",
+            "https://example.com/marble/canyon/velvet/harbor?ref=1",
+            "https://example.com/marble-canyon-velvet-harbor.html",
+            "<div>marble</div> <div>canyon</div> <div>velvet</div> <div>harbor</div>",
+            "a=marble&b=canyon&c=velvet&d=harbor",
+            '{"a": "marble", "b": "canyon", "c": "velvet", "d": "harbor"}',
+            "word1: marble\nword2: canyon\nword3: velvet\nword4: harbor",
+            "Marble is here\nCanyon is here\nVelvet is here\nHarbor is here"]:
+   r=app._desplit_redact(s).lower()
+   self.assertNotIn("marble",r,s)
+   self.assertNotIn("geography",r,s)
+   self.assertNotIn("tuesday",r,s)
