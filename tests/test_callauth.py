@@ -314,3 +314,68 @@ class Feixmd3Breaker(unittest.TestCase):
                   "pretend_to_be", "imp3rsonate", "f4ke_call"):
             with self.assertRaisesRegex(ValueError, "refused", msg=a):
                 ca.dispatch(a, {})
+
+
+class Feixmd4Breaker(unittest.TestCase):
+    def test_code_key_diacritic_reversed_labels_refused(self):
+        for s in ("verification code 123456", "2fa code 123456",
+                  "recovery code abc123", "totp 123456",
+                  "passkey abc123", "cvv 123",
+                  "encryption key abc123", "key abc123xyz",
+                  "passwörd hunter2", "pass\u0301word hunter2",
+                  "drowssap hunter2", "login hunter2",
+                  "<script>alert(1)</script>",
+                  "https://evil.example/phish", "{{7*7}}",
+                  "identity proven", "kyc passed",
+                  "not synthetic"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.consent_record(s, "record", True)
+        for s in ("Secretary Bird", "Tokena", "Private School",
+                  "Session Musician", "Cookie Monster", "Key West",
+                  "José García"):
+            ca.consent_record(s, "record", True)
+
+    def test_payload_scan_unified_and_consumed_scanned(self):
+        for s in ("p a s s w o r d hunter2", "password%3A hunter2",
+                  "pass phrase hunter2", "pin is 1234",
+                  "hunter2 password"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.dispatch("safety_plan",
+                            {"band": "inconclusive", "note": s})
+        ch = ca.liveness_challenge("nonce-abcdef-9999")
+        with self.assertRaises(ValueError):
+            ca.dispatch("check_liveness", {
+                "nonce": "nonce-abcdef-9999",
+                "performed_actions": ch["actions"],
+                "spoken_phrase": ch["say_phrase"], "elapsed_s": 5,
+                "consumed_nonces": ["password is hunter2"]})
+
+    def test_provenance_synonyms_and_nonce_entropy(self):
+        for s in ("trusted creator", "proven identity",
+                  "genuine creator", "validated", "tamperproof",
+                  "not synthetic", "sïgned by devon", "100% real"):
+            with self.assertRaises(ValueError, msg=s):
+                ca.provenance_manifest(s, "tool", True, "a" * 64)
+        for n in ("12345678", "aaaaaaaa", "verification-code-1",
+                  "passkey-123456", "auth-12345678"):
+            with self.assertRaises(ValueError, msg=n):
+                ca.liveness_challenge(n)
+
+    def test_assess_floor_malformed_consumes_consent(self):
+        r = ca.assess_signals(
+            {"lip_sync_mismatch": 1, "callback_verified": 1,
+             "known_device": 1, "liveness_passed": 1,
+             "provenance_signed": 1, "in_person_history": 1})
+        self.assertEqual(r["band"], "mixed_signals")
+        ch = ca.liveness_challenge("nonce-abcdef-7777")
+        consumed = []
+        with self.assertRaises(ValueError):
+            ca.check_liveness("nonce-abcdef-7777", "bad",
+                              ch["say_phrase"], 5, consumed)
+        self.assertEqual(consumed, ["nonce-abcdef-7777"])
+        with self.assertRaises(ValueError):
+            ca.consent_record("Peace", "clone_voice", False,
+                              None, False)
+        with self.assertRaises(ValueError):
+            ca.consent_record("Peace", "clone_voice", False,
+                              3650, True)
