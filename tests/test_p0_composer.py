@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v8-busylabel-claimguard-ordclamp-capmerge"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v9-editver-unshifttruth-fifoqueue"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -162,7 +162,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v8-busylabel", SRC)
+        self.assertIn("v9-editver", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue[0];", SRC)
         self.assertIn("_m.t<=Date.now()+300000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v8-busylabel-claimguard-ordclamp-capmerge", SRC)
+        self.assertIn("v9-editver-unshifttruth-fifoqueue", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -186,6 +186,17 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("queued op fields must be text", SRC)
         self.assertIn("queued chat returned no reply", SRC)
         self.assertIn("_offlineKeep", send)
+
+    def test_composer9_breaker_wiring(self):
+        send = extract("async function send(text", "let judgeBusy")
+        self.assertIn("v9-editver-unshifttruth-fifoqueue", SRC)
+        self.assertIn("sendQueue[i].v=Date.now()", SRC)
+        self.assertIn("behind the waiting queue", send)
+        self.assertIn("Account changed — that job is still running", send)
+        self.assertIn("_offline_inflight", SRC)
+        self.assertIn("queued support op failed", SRC)
+        self.assertIn("_lastIsNew", SRC)
+        self.assertIn("nb:Date.now()+5000", send)
 
 
 class ComposerHarness(unittest.TestCase):
@@ -310,6 +321,19 @@ class ComposerHarness(unittest.TestCase):
         const _ad=_idemMerge([{msg:"Hey",key:"K2",t:Date.now()-2000,chat:"c1",afterDead:true},
           {msg:"Hey",key:"K3",t:Date.now()-1000,chat:"c1",dead:true}]);
         assert.strictEqual(_ad[0].key,"K3","c8-afterdead");
+
+        // composer9: edit version wins merge, no resurrection
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify([
+          {msg:"edited job",chat:"c1",t:Date.now()-2000,id:"e9",v:Date.now()}]);
+        sendQueue.push({msg:"original job",chat:"c1",t:Date.now()-2000,id:"e9",ord:Date.now()-2000});
+        _queueMerge(); assert.strictEqual(sendQueue.length,1,"c9-editver");
+        assert.strictEqual(sendQueue[0].msg,"edited job","c9-editmsg");
+        // dup-id fourth distinct kept via hash derived id
+        sendQueue.length=0;
+        store["devon-send-queue"]=JSON.stringify(["job-aaaa","job-bbbb","job-cccc","job-dddd"]
+          .map(m=>({msg:m,chat:"c1",t:Date.now()-1000,id:"dup9"})));
+        _queueMerge(); assert.strictEqual(sendQueue.length,4,"c9-dup4");
         // --- composer2 breaker regressions ---
         const reset=()=>{for(const k in store)delete store[k];
           _sentList=[];_lastSent={msg:"",t:0};_typedAt=0;_typedVal="";_typedOwn=false;
