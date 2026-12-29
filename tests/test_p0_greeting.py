@@ -389,12 +389,13 @@ class Greeting8(unittest.TestCase):
                  ("time in lagos nigeria africa","Africa/Lagos"),
                  ("time in lagos africa","Africa/Lagos"),
                  ("time in cst time","ambiguous"),
+                 ("time in congo","Africa/Brazzaville"),
                  ("time in south africa time","UTC+02:00")):
    out=app.chat(s,tz="America/Phoenix")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
   for s in ("time in springfield","time in salem","time in richmond",
             "time in columbus","time in chile","time in france",
-            "time in portugal","time in congo","time in hdt"):
+            "time in portugal","time in hdt"):  # congo dominant Brazzaville breaker18
    self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
   self.assertEqual(app._valid_tz("springfield"),"")
   self.assertEqual(app._valid_tz("trinidad and tobago"),"America/Port_of_Spain")
@@ -455,6 +456,7 @@ class Greeting9(unittest.TestCase):
                  ("time in newcastle australia","Australia/Sydney"),
                  ("time in kingston jamaica","America/Jamaica"),
                  ("time in alexandria egypt","Africa/Cairo"),
+                 ("time in alexandria","Africa/Cairo"),
                  ("time in oxford england","Europe/London"),
                  ("time in las palmas spain","Atlantic/Canary"),
                  ("time in ulaanbaatar mongolia","Asia/Ulaanbaatar"),
@@ -465,8 +467,8 @@ class Greeting9(unittest.TestCase):
    out=app.chat(s,tz="America/Phoenix")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
   for s in ("time in newcastle","time in york",
-            "time in hamilton","time in kingston","time in alexandria",
-            "time in oxford"):  # durham/plymouth/portsmouth dominant-UK breaker17
+            "time in hamilton","time in kingston",
+            "time in oxford"):  # durham/plymouth dominant-UK breaker17; alexandria dominant Cairo breaker18
    self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
   self.assertEqual(app._valid_tz("newcastle"),"")
   self.assertEqual(app._valid_tz("newcastle england"),"Europe/London")
@@ -517,7 +519,7 @@ class Greeting10(unittest.TestCase):
                  ("time in africa/lagos/europe/london","Europe/London")):
    out=app.chat(s,tz="America/Phoenix")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
-  for s in ("time in panama city","time in hyderabad","time in san jose","time in cordoba"):
+  for s in ("time in hyderabad","time in san jose","time in cordoba"):  # panama city dominant Panama greeting19
    self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
   self.assertIn("don't recognise",app.chat("time in kigali ghana",tz="America/Phoenix")["reply"])
   for s in ("heyoo","molo","kia ora","wagwan","hi bro","gm","salaam alaikum","ohayo"):
@@ -543,7 +545,7 @@ class Breaker10(unittest.TestCase):
                  ("time in georgia asia","Asia/Tbilisi"),("time in us/eastern","America/New_York"),
                  ("time in lagos and tokyo and paris and berlin and sydney and london and new york","America/New_York")):
    self.assertIn(want,app.chat(s,tz="America/Phoenix")["reply"],s)
-  for s in ("france time","georgia time","denmark time","panama city","lagos abuja"):
+  for s in ("france time","georgia time","denmark time","lagos abuja"):  # panama city dominant greeting19
    self.assertEqual(app._valid_tz(s),"",s)
 
 class Greeting11(unittest.TestCase):
@@ -813,6 +815,8 @@ class Greeting18(unittest.TestCase):
 
 class Breaker18(unittest.TestCase):
     def test_breaker18(self):
+        g=vars(app)
+        def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in nagoya japan","Asia/Tokyo"),("time in lgw","Europe/London"),("time in dome fuji","UTC+03:00"),("time in şanlıurfa","Europe/Istanbul"),("time in alexandria","Africa/Cairo")]:
             self.assertIn(z,T(q),q)
         self.assertIn("ambiguous",T("time in andes"))
@@ -841,6 +845,8 @@ class Greeting19(unittest.TestCase):
 
 class Breaker19(unittest.TestCase):
     def test_breaker19(self):
+        g=vars(app)
+        def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in antofagasta","America/Santiago"),("time in abz","Europe/London"),
                     ("time in são luís","America/Fortaleza"),("time in accra and kumasi","Africa/Accra")]:
             self.assertIn(z,T(q),q)

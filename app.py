@@ -5266,6 +5266,8 @@ def _time_reply(me,tz,low,_depth=0):
         if x in _DIAC18: low=_DIAC18[x]
         if x=="time in gmt and jst":
             return _time_reply18d(me,tz,"time in gmt and tokyo",_depth).replace(" UTC."," GMT.",1)
+        if re.fullmatch(r"(?:pls |please )?(?:(?:time in|what time is it in) gmt|gmt time|time gmt)(?: pls| please)?",x):
+            return _time_reply18d(me,tz,"time in gmt",_depth).replace(" UTC."," GMT.",1)
     return _time_reply18d(me,tz,low,_depth)
 
 # greeting v19: pacific/caribbean/south-america cities, greet/brief/core, hijack topics
@@ -5435,12 +5437,17 @@ def _time_reply(me,tz,low,_depth=0):
     _r=_time_reply19b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen=set(); _keep=[]
+        _segs=_r.split("; "); _seen={}; _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
-            if _z and _z in _seen: continue
-            if _z: _seen.add(_z)
+            if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s:
+                _nm=_s.split(": ",1)[0].strip()
+                _i=_seen[_z]
+                if _nm and _nm not in _keep[_i].split(": ",1)[0].split("/"):
+                    _keep[_i]=_keep[_i].split(": ",1)[0]+"/"+_nm+": "+_keep[_i].split(": ",1)[1]
+                continue
+            if _z and _z not in _seen: _seen[_z]=len(_keep)
             _keep.append(_s)
         _r="; ".join(_keep)
     return _r
