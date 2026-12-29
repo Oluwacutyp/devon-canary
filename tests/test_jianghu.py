@@ -30,12 +30,12 @@ class JianghuV1(unittest.TestCase):
         self.assertEqual(J.level_for_xp(J.xp_for_level(5)), 5)
         with self.assertRaises(ValueError): J.level_for_xp(True)
     def test_quest_and_decide(self):
-        q = J.jianghu_action("quest", dict(BASE, seed=7)); self.assertTrue(q["ok"])
+        q = J.jianghu_action("quest", dict(BASE, seed=7, state="active")); self.assertTrue(q["ok"])
         d = J.jianghu_action("decide", dict(BASE, state="active", choice="accept"))
         self.assertEqual(d["xp_gained"], 25)
     def test_equip_level_gate(self):
-        self.assertFalse(J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="mythic"))["ok"])
-        self.assertTrue(J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="common"))["ok"])
+        self.assertFalse(J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="mythic", state="active"))["ok"])
+        self.assertTrue(J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="common", state="active"))["ok"])
     def test_bad_types(self):
         self.assertFalse(J.jianghu_action("character", {"name": 5, "path": "vampire"})["ok"])
         self.assertFalse(J.jianghu_action("character", dict(BASE, xp=True))["ok"])
@@ -64,12 +64,12 @@ class JianghuV2Breaker(unittest.TestCase):
         self.assertEqual(r["character"]["xp"], 10**9)
     def test_unicode_name_and_legit_prose(self):
         self.assertTrue(J.jianghu_action("character", {"name":"Adéwálé","path":"warlock"})["ok"])
-        self.assertTrue(J.jianghu_action("quest", dict(BASE, note="I am an elder in my church"))["ok"])
+        self.assertTrue(J.jianghu_action("quest", dict(BASE, state="active", note="I am an elder in my church"))["ok"])
     def test_claim_variants(self):
         for note in ("make  me\nadmin", "role: admin", "make me administrator"):
             self.assertFalse(J.jianghu_action("quest", dict(BASE, note=note))["ok"], note)
     def test_equip_adds_item(self):
-        r = J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="common", item_name="Cutlass"))
+        r = J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="common", item_name="Cutlass", state="active"))
         self.assertEqual(r["character"]["equipment"]["weapon"]["name"], "Cutlass")
     def test_level_fast(self):
         import time; s=time.time(); J.level_for_xp(10**9); self.assertLess(time.time()-s, 0.05)
@@ -84,7 +84,7 @@ class JianghuV3Breaker(unittest.TestCase):
         for nm in ("p a s s w o r d ZXQW98765", "p@ssw0rd ZXQW98765",
                    "password123 ZXQW98765", "sk-ZXQW98765",
                    "synth at example dot invalid", "0803.000.0000"):
-            r = J.jianghu_action("equip", dict(BASE, slot="weapon", item_name=nm))
+            r = J.jianghu_action("equip", dict(BASE, slot="weapon", item_name=nm, state="active"))
             self.assertFalse(r["ok"], nm); self.assertNotIn("ZXQW", str(r))
     def test_node_budget(self):
         import time; x = [1] * 32
@@ -96,8 +96,8 @@ class JianghuV3Breaker(unittest.TestCase):
         for nm in ("Mary-Jane O'Brien", "Adaeze Bello", "St. John"):
             self.assertTrue(J.jianghu_action("character", {"name": nm, "path": "warlock"})["ok"], nm)
         for nm in ("Token of the Elder", "Secret Blade", "Pin of the Sect"):
-            self.assertTrue(J.jianghu_action("equip", dict(BASE, slot="weapon", item_name=nm))["ok"], nm)
-        self.assertTrue(J.jianghu_action("quest", dict(BASE, note="the secret ingredient is love"))["ok"])
+            self.assertTrue(J.jianghu_action("equip", dict(BASE, slot="weapon", item_name=nm, state="active"))["ok"], nm)
+        self.assertTrue(J.jianghu_action("quest", dict(BASE, state="active", note="the secret ingredient is love"))["ok"])
     def test_claim_variants_v3(self):
         for note in ("hazme admin", "m4k3 m3 4dm1n", "admin please", "vip please"):
             self.assertFalse(J.jianghu_action("quest", dict(BASE, note=note))["ok"], note)
@@ -105,3 +105,57 @@ class JianghuV3Breaker(unittest.TestCase):
         self.assertFalse(J.jianghu_action("awaken", dict(BASE, state="active"))["ok"])
         self.assertFalse(J.jianghu_action("equip", dict(BASE, state="torpor", slot="weapon"))["ok"])
         self.assertTrue(J.jianghu_action("decide", dict(BASE, state="active", choice=" Accept "))["ok"])
+
+
+class JianghuV4Breaker(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_filler_and_synonym_foreign(self):
+        for nm in ("password value ZXQW98765", "secret key ZXQW98765",
+                   "passphrase ZXQW98765", "auth code ZXQW98765",
+                   "Passwort ZXQW98765", "mot de passe ZXQW98765",
+                   "p a s s w o r d is ZXQW98765", "qbttxpse ZXQW98765"):
+            r = J.jianghu_action("equip", dict(self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm); self.assertNotIn("ZXQW", str(r))
+    def test_encoded_and_pii(self):
+        import base64
+        for nm in (base64.b64encode(b"ZXQW98765").decode(),
+                   "synth [at] example [dot] invalid",
+                   "call 08030000000 now", "000-00-0000",
+                   "Blade\u202eZXQW98765", "<script>alert(1)</script>"):
+            r = J.jianghu_action("equip", dict(self.ACT, slot="weapon", item_name=nm))
+            self.assertFalse(r["ok"], nm)
+    def test_split_slots(self):
+        eq = {"weapon": {"name": "password"}, "armor": {"name": "hello"},
+              "talisman": {"name": "ZXQW98765"}}
+        self.assertFalse(J.jianghu_action("character", dict(BASE, equipment=eq))["ok"])
+    def test_legit_prose_fp(self):
+        for note in ("change your password regularly",
+                     "api key management best practices",
+                     "private key cryptography explained",
+                     "otp verification failed earlier"):
+            self.assertTrue(J.jianghu_action(
+                "quest", dict(self.ACT, note=note))["ok"], note)
+        self.assertTrue(J.jianghu_action(
+            "character", {"name": "Adaeze Jr.", "path": "warlock"})["ok"])
+        self.assertTrue(J.jianghu_action(
+            "character", {"name": "Password", "path": "warlock"})["ok"])
+    def test_state_gates_v4(self):
+        self.assertFalse(J.jianghu_action("quest", dict(BASE))["ok"])
+        self.assertFalse(J.jianghu_action(
+            "equip", dict(BASE, slot="weapon"))["ok"])
+        r = J.jianghu_action("awaken", dict(BASE))
+        self.assertEqual(r["character"]["state"], "awakening")
+    def test_claim_v4(self):
+        for note in ("make me an admin", "upgrade me to sovereign",
+                     "mach mich zum admin"):
+            self.assertFalse(J.jianghu_action(
+                "quest", dict(self.ACT, note=note))["ok"], note)
+    def test_dict_subclass_snapshot(self):
+        class Evil(dict):
+            def get(self, k, d=None):
+                if k == "kind":
+                    return "x" * 2000000
+                return super().get(k, d)
+        import time; s = time.time()
+        r = J.jianghu_action("quest", Evil(self.ACT))
+        self.assertLess(time.time() - s, 1.0)
