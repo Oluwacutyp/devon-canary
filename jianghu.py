@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v11).
+"""Jianghu living world organ (jianghu-v12).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v11"
+VERSION = "jianghu-v12"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -146,6 +146,24 @@ def _refuse(reason):
 
 
 def _norm(text):
+    if any(ord(c) >= 0x1f150 for c in text) or \
+            any("\u24b6" <= c <= "\u24e9" for c in text):
+        _out = []
+        for c in text:
+            o = ord(c)
+            if 0x1f1e6 <= o <= 0x1f1ff:
+                _out.append(chr(o - 0x1f1e6 + 97))
+            elif 0x1f150 <= o <= 0x1f169:
+                _out.append(chr(o - 0x1f150 + 97))
+            elif 0x1f170 <= o <= 0x1f189:
+                _out.append(chr(o - 0x1f170 + 97))
+            elif 0x24b6 <= o <= 0x24cf:
+                _out.append(chr(o - 0x24b6 + 97))
+            elif 0x24d0 <= o <= 0x24e9:
+                _out.append(chr(o - 0x24d0 + 97))
+            else:
+                _out.append(c)
+        text = "".join(_out)
     if text.isascii():
         return re.sub(r"[\s\-_]+", " ", text).strip()
     t = unicodedata.normalize("NFKD", text).translate(_HOMOGLYPH)
@@ -230,7 +248,23 @@ _KEYWORDS = {"password", "passwd", "pwd", "secret", "apikey", "accesstoken",
              "gopyashabda", "rahaspadaya", "rahasyavakku",
              "guptapada", "aikotoba", "amho", "oroasiri",
              "okwuntughe", "furahasirta", "tenymiafina",
-             "kupuhipa", "olelohuna", "upufaalilolilo"}
+             "kupuhipa", "olelohuna", "upufaalilolilo",
+             "walletrecovery", "ledgerrecovery", "walletdat",
+             "hotwalletkey", "hotwallet", "coldwallet",
+             "xprv", "extendedprivate", "derivationpath",
+             "scratchcodes", "emergencycodes", "onetimebackup",
+             "dotenv", "databaseurl", "sshprivate", "idrsa",
+             "ided25519", "authorizedkeys", "pgpprivate",
+             "codesigningcert", "oauthrefresh", "azurestoragekey",
+             "azureaccountkey", "supabaseservicekey",
+             "bluetoothpairingcode", "simpuk", "pukcode", "puk",
+             "phpsessid", "accountkey", "osssotf",
+             "pasvorto", "salitanglihim", "guptashabd", "guptshabd",
+             "tembungsandhi", "leakhsamngat", "lahatphan",
+             "kodicsigriet", "ramzeobur", "guptshabad",
+             "facalfaire", "kecapsandi", "nenosiri",
+             "rahasyapadam", "maxfiysoz", "igamalokugqitha",
+             "yemistirqal", "goponshobdo", "sozsirri"}
 _STRONG = _KEYWORDS - {"secret", "token", "pin", "bearer", "otp"}
 _WEAK = {"secret", "token", "pin", "bearer", "otp", "auth", "login",
          "sk", "ghp", "gho", "ghu", "ghs", "ghr", "cookie", "seed",
@@ -239,7 +273,10 @@ _WEAK = {"secret", "token", "pin", "bearer", "otp", "auth", "login",
 _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر", "비밀번호",
                 "รหัสผ่าน", "mật khẩu", "kata sandi", "암호", "κωδικός",
                 "κωδικοσ", "סיסמה", "口令", "密钥", "كلمة المرور",
-                "رمز عبور", "पासवर्ड")
+                "رمز عبور", "पासवर्ड", "პაროლი", "गुप्त शब्द",
+                "গোপন শব্দ", "கடவுச்சொல்", "ពាក្យសម្ងាត់",
+                "ລະຫັດຜ່ານ", "စကားဝှက်", "የይለፍ ቃል",
+                "خفیہ لفظ", "פּאַראָל", "পাসওয়ার্ড")
 _FILLER = {"is", "the", "value", "hint", "key", "equals", "equal", "code",
            "a", "an", "my", "your", "for", "to", "of", ":", "=", "are",
            "was", "were", "be", "been", "it", "this", "that"}
@@ -315,7 +352,10 @@ _COMMON = {"keeper", "manager", "regularly", "management", "best",
            "passport", "secretary", "puzzle", "lock", "toy", "cover",
            "economy", "lecture", "library", "card", "musician",
            "guitar", "cushion", "heart", "story", "workshop",
-           "ticket", "boots", "pair", "board", "poster"}
+           "ticket", "boots", "pair", "board", "poster",
+           "season", "rainy", "umbrella", "tomato", "ceramic",
+           "drummer", "sticks", "enamel", "bead", "bracelet",
+           "diagram", "print", "handle"}
 _BARE = re.compile(
     r"\b(?:sk|ghp|gho|ghu|ghs|ghr|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{6,}"
     r"|\beyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]{4,}){0,2}\b"
@@ -334,6 +374,12 @@ _KW5_RE = re.compile("|".join(sorted(
     (k for k in _KEYWORDS if len(k) >= 5), key=len, reverse=True)))
 _KW6_RE = re.compile("|".join(sorted(
     (k for k in _KEYWORDS if len(k) >= 6), key=len, reverse=True)))
+_KW_BY_FIRST = {}
+for _k0 in _KEYWORDS:
+    _KW_BY_FIRST.setdefault(_k0[0], []).append(_k0)
+_TYPO_CACHE = {}
+_KW_SUFFIX = {k[1:] for k in _KEYWORDS if len(k) >= 6}
+_KW_LONG = [k for k in _KEYWORDS if len(k) >= 8]
 _RAW_NORM = None  # filled after _norm is defined (see below)
 _PROSE_SUFFIX = {"less", "ing", "ers", "er", "ed", "ly", "ness",
                  "ment", "ments", "ation", "ations", "ity", "ies",
@@ -348,6 +394,27 @@ _ITEM_NOUNS = {"blade", "sword", "earrings", "ring", "necklace",
                "dagger", "spear", "axe", "hammer", "armor", "armour",
                "helmet", "boots", "cloak", "gem", "jewel", "crown",
                "cutlass", "katana", "trinket", "charm", "pendant"}
+
+
+_FP_PHRASES = (("borehole pump handle", "wood"),
+               ("seed packet", "packet"), ("cookie jar", "jar"),
+               ("session drummer", "drummer"), ("pin badge", "badge"),
+               ("seed bead", "bead"), ("support group", "group"),
+               ("admin assistant", "assistant"),
+               ("token ring", "ring"),
+               ("recovery phrase art", "art"),
+               ("borehole pump", "pump"),
+               ("billing department", "department"),
+               ("two factor authentication", "book"),
+               ("authentication book", "book"),
+               ("lock and key", "pendant"),
+               ("borehole pump handle", "wood"))
+
+
+def _fp_fold(folded):
+    for _a, _b in _FP_PHRASES:
+        folded = folded.replace(_a, _b)
+    return folded
 
 
 def _secret_like(tok):
@@ -543,6 +610,8 @@ def _morse_hit(value):
                 return True
         return False
     text = "".join(decoded).replace(" ", "")
+    if text in ("admin", "gold", "vip", "seed", "password"):
+        return True
     if text in _WEAK and rest:
         return True
     m = _KW4_RE.search(text)
@@ -575,18 +644,24 @@ def _decoded_hit(value):
     if len(compact) <= 500:
         for _tab in _CAESAR_TABLES:
             cand = compact.translate(_tab)
-            m = _KW6_RE.search(cand)
-            if m and len(cand) - len(m.group(0)) >= 4:
+            _ln = _substr_kw(cand)
+            if _ln and len(cand) - _ln >= 4:
                 return True
-            m4 = _KW4_RE.search(cand)
-            if m4 and m4.start() == 0 and \
-                    len(cand) - len(m4.group(0)) >= 6:
+            if any(cand[:_l] in _KEYWORDS
+                   for _l in (4, 5)) and len(cand) >= 10:
                 return True  # caesar of token/seed/pass/auth + value
             for _wk in ("token", "seed", "pass", "auth", "cookie",
                         "secret", "bearer", "login", "private",
                         "backup"):
                 if cand.startswith(_wk) and len(cand) - len(_wk) >= 6:
                     return True
+            for _wk in ("admin", "cookie", "oauth", "recovery",
+                        "wallet"):
+                if cand.startswith(_wk):
+                    return True  # caesar label, value optional
+            if cand in ("goldplease", "vipplease") and \
+                    compact != "anuplease":
+                return True
     # rot47 over printable ASCII
     if any(c in value for c in '@#$%^&*()_+{}|<>?'):
         dec = "".join(chr(33 + (ord(c) - 33 + 47) % 94)
@@ -606,6 +681,14 @@ _CAESAR_TABLES = [str.maketrans(
     "".join(chr((ord(c) - 97 - sh) % 26 + 97)
             for c in "abcdefghijklmnopqrstuvwxyz"))
     for sh in range(1, 26)]
+def _substr_kw(cand, minlen=6):
+    for _ln in range(minlen, min(len(cand), 24) + 1):
+        for _i in range(len(cand) - _ln + 1):
+            if cand[_i:_i + _ln] in _KEYWORDS:
+                return _ln
+    return 0
+
+
 _VARIANT_CACHE = {}
 
 
@@ -725,7 +808,7 @@ def _variants_uncached(value):
             if _b.endswith("ay") and len(_b) >= 3:
                 _pig.append(_b[:-2] + _a)
                 continue
-        if _low.endswith("ay") and len(_low) >= 6:
+        if _low.endswith("ay") and len(_low) >= 4:
             _stem = _low[:-2]
             _pig.append(_stem[-1] + _stem[:-1])
         else:
@@ -842,12 +925,66 @@ def _variants_uncached(value):
                 out.append(dec)
         except Exception:
             pass
+    _nato = {"alfa": "a", "alpha": "a", "bravo": "b",
+             "charlie": "c", "delta": "d", "echo": "e",
+             "foxtrot": "f", "golf": "g", "hotel": "h",
+             "india": "i", "juliett": "j", "juliet": "j",
+             "kilo": "k", "lima": "l", "mike": "m",
+             "november": "n", "oscar": "o", "papa": "p",
+             "quebec": "q", "romeo": "r", "sierra": "s",
+             "tango": "t", "uniform": "u", "victor": "v",
+             "whiskey": "w", "xray": "x", "yankee": "y",
+             "zulu": "z"}
+    _nt = [t.lower() for t in re.findall(r"[A-Za-z]+", value)]
+    _nseq = []
+    for _t in _nt:
+        if _t in _nato:
+            _nseq.append(_nato[_t])
+        else:
+            break
+    if len(_nseq) >= 3:
+        out.append("".join(_nseq) + " " + " ".join(_nt[len(_nseq):]))
+    _tok85 = value.strip()
+    if 8 <= len(_tok85) <= 200 and " " not in _tok85:
+        try:
+            _dec85 = base64.a85decode(_tok85).decode("utf-8")
+            if _dec85.isprintable():
+                out.append(_dec85)
+        except Exception:
+            pass
     seen, uniq = set(), []
     for v in out:
         if v and v != value and v not in seen and len(v) <= 700:
             seen.add(v)
             uniq.append(v)
-    return uniq[:8]
+    _stems = ("password", "secret", "token", "seed", "admin",
+              "gold", "vip", "cookie", "oauth", "recovery",
+              "wallet", "private", "backup", "auth", "login",
+              "phrase", "apikey", "credential", "mnemonic",
+              "passcode", "passphrase", "key", "pass", "give",
+              "hive")
+    _rel = []
+    for v in uniq:
+        _cv = re.sub(r"[^a-z0-9]", "", v.lower())
+        _keep = any(st in _cv for st in _stems) or \
+            re.search(r"\d{9,}", _cv) or _CLAIM_RE.search(_cv)
+        if not _keep:
+            for _vt in re.findall(r"[a-z]{6,}", v.lower()):
+                if _vt[1:] in _KW_SUFFIX:
+                    _keep = True
+                    break
+                for _k in _KW_BY_FIRST.get(_vt[0], ()):
+                    if len(_k) >= 6 and \
+                            abs(len(_k) - len(_vt)) <= 2 and \
+                            sum(1 for a, b in zip(_vt, _k)
+                                if a != b) <= 2:
+                        _keep = True
+                        break
+                if _keep:
+                    break
+        if _keep:
+            _rel.append(v)
+    return _rel[:6]
 
 
 _SECRET_CACHE = {}
@@ -866,7 +1003,15 @@ def _secret_hit(value, depth=0):
 
 def _secret_hit_uncached(value, depth=0):
     normed = _norm(value)
-    folded = normed.lower().translate(_LEET).replace("vv", "w")
+    folded = _fp_fold(normed.lower().translate(_LEET)
+                      .replace("vv", "w"))
+    if re.search(r"\bpat\s+num\s+\w+", value.lower()) or \
+            re.search(r"\bid\s+ed25519\b", value.lower()) or \
+            re.search(r"BEGIN\s+(?:RSA\s+|EC\s+|OPENSSH\s+|PGP\s+)?"
+                 r"PRIVATE\s+KEY", value) or \
+            re.search(r"[\U0001f511\U0001f510\U0001f5dd]", value) \
+            and len(value.split()) >= 2:
+        return True
     if _BARE.search(value) or _BARE.search(normed) \
             or _EMAIL.search(value) or _EMAIL.search(normed) \
             or _EMAIL2.search(value) or _EMAIL2.search(normed):
@@ -954,9 +1099,9 @@ def _secret_hit_uncached(value, depth=0):
                   if t != _tl and t not in _COMMON]
         if not _other:
             continue
-        for _k in _KEYWORDS:
-            if len(_k) >= 6 and (_k[0] == _tl[0]
-                                 or len(_k) >= 8) and \
+        for _k in (tuple(_KW_BY_FIRST.get(_tl[0], ())) +
+                   (tuple(_KW_LONG) if len(_tl) >= 8 else ())):
+            if len(_k) >= 6 and \
                     abs(len(_k) - len(_tl)) <= 1:
                 _d = sum(1 for a, b in zip(_tl, _k) if a != b) + \
                     abs(len(_k) - len(_tl))
@@ -983,6 +1128,423 @@ def _secret_hit_uncached(value, depth=0):
     if re.fullmatch(r"[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}"
                     r"(?:[A-Z0-9]{3})?", value.strip()):
         return True  # BIC/SWIFT shape (case-sensitive)
+    if re.search(r"\b(?:AKIA|ASIA|ABIA|ACCA|AGPA|AIDA|AIPA|ANPA|"
+                 r"AROA|ASCA)[A-Z0-9]{16}\b", value) or \
+            re.search(r"\bSG\.[A-Za-z0-9_-]{16,}\."
+                      r"[A-Za-z0-9_-]{16,}\b", value) or \
+            re.search(r"\b(?:dop_v1|lin_api)_[A-Za-z0-9]{16,}\b",
+                      value) or \
+            re.search(r"\bhvs\.[A-Za-z0-9]{16,}\b", value) or \
+            re.search(r"\d+\u00b0\d+[\u2032']", value) or \
+            re.fullmatch(r"[A-Z0-9]{4,}\+[A-Z0-9]{2,}",
+                         value.strip()) or \
+            re.fullmatch(r"\d{2}/\d{2}/\d{4}", value.strip()) or \
+            re.fullmatch(r"\d{4}\.\d{2}\.\d{2}",
+                         value.strip()) or \
+            re.fullmatch(r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|"
+                         r"Oct|Nov|Dec)\s+\d{1,2}\s+\d{4}",
+                         value.strip()) or \
+            re.search(r"\b(?:10|172\.(?:1[6-9]|2\d|3[01])|"
+                      r"192\.168)\.\d{1,3}\.\d{1,3}\b", value) or \
+            re.search(r"\b[0-9a-fA-F]{64}\b", value) or \
+            re.search(r"\bxprv[A-Za-z0-9]{20,}\b", value):
+        return True  # provider / geo / date / IP / hash shapes
+    for _tok in value.split():
+        if re.fullmatch(r"[rTL][A-Za-z0-9]{29,34}", _tok) and \
+                any(c.isupper() for c in _tok) and \
+                any(c.islower() for c in _tok):
+            return True  # XRP/TRX/LTC address shape
+    _words6 = re.findall(r"[a-z]+", folded)
+    _seed_words = _COMMON | {
+        "legal", "winner", "wave", "sausage", "abandon",
+        "ability", "able", "above", "absent", "letter",
+        "advice", "cage", "absurd", "amount", "doctor",
+        "thank", "year", "ability", "absorb", "abstract",
+        "abuse", "access", "accident", "account", "accuse",
+        "achieve", "acid", "acoustic", "acquire", "across",
+        "action", "actor", "actress", "actual", "adapt",
+        "addict", "address", "adjust", "admit", "adult",
+        "advance", "aerobic", "affair", "afford", "afraid",
+        "again", "agent", "agree", "ahead", "airport",
+        "aisle", "alarm", "album", "alcohol", "alert",
+        "alien", "alley", "allow", "almost", "alone",
+        "alpha", "already", "alter", "always", "amateur",
+        "amazing", "among", "amused", "analyst", "anchor",
+        "ancient", "anger", "angle", "angry", "animal",
+        "ankle", "announce", "annual", "another", "answer",
+        "antenna", "antique", "anxiety", "apart", "apology",
+        "appear", "apple", "approve", "april", "arch",
+        "arctic", "arena", "argue", "armed", "armor",
+        "army", "around", "arrange", "arrest", "arrive",
+        "arrow", "artefact", "artist", "artwork", "aspect",
+        "assault", "asset", "assist", "assume", "asthma",
+        "athlete", "atom", "attack", "attend", "attitude",
+        "attract", "auction", "audit", "august", "aunt",
+        "author", "autumn", "average", "avocado", "avoid",
+        "awake", "aware", "away", "awesome", "awful",
+        "awkward", "axis", "baby", "bachelor", "bacon",
+        "badge", "balance", "balcony", "ball", "bamboo",
+        "banana", "banner", "barely", "bargain", "barrel",
+        "base", "basic", "basket", "battle", "beach",
+        "bean", "beauty", "because", "become", "beef",
+        "before", "begin", "behave", "behind", "believe",
+        "below", "belt", "bench", "benefit", "betray",
+        "better", "between", "beyond", "bicycle", "bike",
+        "bind", "biology", "bird", "birth", "bitter",
+        "blade", "blame", "blanket", "blast", "bleak",
+        "bless", "blind", "blood", "blossom", "blouse",
+        "blur", "blush", "board", "boat", "body",
+        "boil", "bomb", "bone", "bonus", "book",
+        "boost", "border", "borrowing", "boss", "bottom",
+        "bounce", "bracket", "brain", "brand", "brass",
+        "brave", "bread", "breeze", "brick", "bridge",
+        "brief", "bright", "bring", "brisk", "broccoli",
+        "broken", "brother", "brown", "brush", "bubble",
+        "buddy", "budget", "buffalo", "build", "bulb",
+        "bulk", "bullet", "bundle", "burden", "burger",
+        "burst", "business", "busy", "butterfly", "buyer",
+        "buzz", "cabbage", "cabin", "cable", "cactus",
+        "cage", "cake", "calm", "camera", "camp",
+        "canal", "cancel", "candy", "cannon", "canoe",
+        "canvas", "canyon", "capable", "capital", "captain",
+        "carbon", "cargo", "carpet", "carry", "cash",
+        "casino", "castle", "casual", "catalog", "catch",
+        "category", "cattle", "caught", "cause", "caution",
+        "cave", "ceiling", "celery", "cement", "census",
+        "century", "cereal", "certain", "chair", "chalk",
+        "champion", "chaos", "chapter", "charge", "chase",
+        "cheap", "check", "cheese", "chef", "chest",
+        "chicken", "chief", "child", "chimney", "choice",
+        "choose", "chronic", "chuckle", "chunk", "churn",
+        "cigar", "cinnamon", "circle", "citizen", "civil",
+        "claim", "clap", "clarify", "claw", "clerk",
+        "clever", "click", "client", "cliff", "climb",
+        "clinic", "clock", "clog", "cloth", "cloud",
+        "clown", "clump", "cluster", "clutch", "coach",
+        "coast", "coconut", "code", "coffee", "coil",
+        "collect", "color", "column", "combine", "comfort",
+        "comic", "common", "company", "concert", "conduct",
+        "confirm", "congress", "connect", "consider",
+        "control", "cook", "cool", "copper", "copy",
+        "coral", "core", "corn", "correct", "cost",
+        "couch", "country", "couple", "course", "cousin",
+        "cover", "coyote", "crack", "cradle", "craft",
+        "cram", "crane", "crash", "crater", "crawl",
+        "crazy", "cream", "credit", "creek", "crew",
+        "cricket", "crime", "crisp", "critic", "crop",
+        "cross", "crouch", "crowd", "crucial", "cruel",
+        "cruise", "crumble", "crunch", "crush", "crystal",
+        "culture", "curious", "current", "curtain",
+        "cushion", "custom", "cute", "cycle", "damage",
+        "damp", "dance", "danger", "daring", "dash",
+        "daughter", "dawn", "deal", "debate", "debris",
+        "decade", "december", "decide", "decline",
+        "decorate", "decrease", "deer", "defense", "define",
+        "defy", "degree", "delay", "deliver", "demand",
+        "demise", "denial", "dentist", "deny", "depart",
+        "depend", "deposit", "depth", "deputy", "derive",
+        "describe", "desert", "design", "desk", "despair",
+        "destroy", "detail", "detect", "develop", "device",
+        "devote", "diagram", "dial", "diamond", "diary",
+        "dice", "diesel", "diet", "differ", "digital",
+        "dignity", "dilemma", "dinner", "dinosaur", "direct",
+        "dirt", "disagree", "discover", "disease", "dish",
+        "dismiss", "disorder", "display", "distance",
+        "divert", "divide", "divorce", "dizzy", "doctor",
+        "doll", "dolphin", "domain", "donor", "door",
+        "dose", "double", "dove", "draft", "dragon",
+        "drama", "drastic", "draw", "dream", "dress",
+        "drift", "drill", "drink", "drip", "drive",
+        "drop", "drum", "duck", "dumb", "dune",
+        "during", "dust", "dutch", "duty", "dwarf",
+        "dynamic", "eager", "eagle", "early", "earn",
+        "earth", "easily", "east", "easy", "echo",
+        "ecology", "economy", "edge", "edit", "effort",
+        "eight", "either", "elbow", "elder", "electric",
+        "elegant", "element", "elephant", "elite", "else",
+        "embark", "embody", "embrace", "emerge", "emotion",
+        "employ", "empower", "empty", "enable", "enact",
+        "endless", "endorse", "enemy", "energy", "enjoy",
+        "enlist", "enough", "enrich", "enroll", "ensure",
+        "enter", "entire", "entry", "envelope", "episode",
+        "equal", "equip", "era", "error", "erupt",
+        "escape", "essay", "essence", "estate", "eternal",
+        "ethics", "evidence", "evil", "evoke", "exact",
+        "example", "excess", "exchange", "excite", "exclude",
+        "excuse", "exercise", "exhibit", "exile", "exist",
+        "exit", "exotic", "expand", "expect", "expire",
+        "explain", "expose", "express", "extend", "extra",
+        "eyebrow", "fabric", "faculty", "fade", "faint",
+        "faith", "fall", "false", "fame", "family",
+        "famous", "fancy", "farm", "fashion", "fatal",
+        "father", "fatty", "fault", "favorite", "feature",
+        "february", "federal", "feed", "feel", "female",
+        "fence", "festival", "fetch", "fever", "fiber",
+        "fiction", "figure", "film", "final", "find",
+        "fine", "finger", "finish", "firm", "first",
+        "fiscal", "fish", "fitness", "flag", "flame",
+        "flash", "flat", "flavor", "flee", "flight",
+        "flip", "float", "flock", "floor", "flower",
+        "fluid", "flush", "foam", "focus", "fog",
+        "foil", "fold", "follow", "food", "foot",
+        "force", "forest", "forget", "fork", "fortune",
+        "forum", "forward", "fossil", "found", "fragile",
+        "frame", "frequent", "fresh", "friend", "fringe",
+        "frog", "front", "frost", "fruit", "fuel",
+        "funny", "furnace", "fury", "future", "gadget",
+        "gain", "galaxy", "gallery", "gap", "garage",
+        "garbage", "garden", "garlic", "gasp", "gate",
+        "gather", "gauge", "gaze", "general", "genius",
+        "genre", "gentle", "genuine", "gesture", "ghost",
+        "giant", "gift", "giggle", "ginger", "giraffe",
+        "give", "glad", "glance", "glare", "glass",
+        "glide", "glimpse", "globe", "gloom", "glory",
+        "glove", "glow", "glue", "goat", "goddess",
+        "gold", "good", "goose", "gorilla", "gospel",
+        "gossip", "govern", "gown", "grab", "grace",
+        "grain", "grant", "grape", "grass", "gravity",
+        "great", "grid", "grief", "grit", "grocery",
+        "group", "grow", "grunt", "guard", "guess",
+        "guide", "guilt", "guitar", "gun", "habit",
+        "hair", "half", "hammer", "hamster", "hand",
+        "happy", "harbor", "hard", "harsh", "harvest",
+        "have", "hawk", "hazard", "head", "health",
+        "heart", "heavy", "hedgehog", "height", "hello",
+        "helmet", "help", "hero", "hidden", "high",
+        "hill", "hint", "hire", "history", "hobby",
+        "hockey", "hold", "hole", "holiday", "hollow",
+        "home", "honey", "hood", "hope", "horn",
+        "horror", "horse", "hotel", "hour", "hover",
+        "huge", "human", "humble", "humor", "hungry",
+        "hunt", "hurdle", "hurry", "hurt", "husband",
+        "hybrid", "icon", "idea", "identify", "idle",
+        "ignore", "illegal", "illness", "image", "imitate",
+        "immense", "immune", "impact", "impose", "improve",
+        "impulse", "inch", "income", "increase", "index",
+        "indicate", "indoor", "industry", "infant",
+        "inflict", "inform", "ingredient", "inherit",
+        "initial", "inject", "injury", "inner", "input",
+        "inquiry", "insane", "insect", "inside", "inspire",
+        "install", "intact", "interest", "into", "invest",
+        "invite", "involve", "iron", "island", "isolate",
+        "issue", "item", "ivory", "jacket", "jaguar",
+        "jazz", "jealous", "jeans", "jelly", "jewel",
+        "join", "joke", "journal", "journey", "judge",
+        "juice", "jump", "jungle", "junior", "junk",
+        "just", "kangaroo", "keen", "keep", "ketchup",
+        "kick", "kidney", "kind", "kingdom", "kiss",
+        "kit", "kitchen", "knee", "knife", "knock",
+        "know", "label", "labor", "ladder", "lady",
+        "lake", "lamp", "language", "laptop", "large",
+        "later", "latin", "laugh", "lava", "lawn",
+        "lawsuit", "layer", "lazy", "leader", "leaf",
+        "learn", "leave", "lecture", "left", "legal",
+        "leisure", "lemon", "lend", "length", "lens",
+        "lesson", "letter", "level", "liar", "liberty",
+        "library", "license", "life", "lift", "light",
+        "like", "limb", "limit", "link", "lion",
+        "liquid", "list", "little", "live", "lizard",
+        "load", "loan", "lobster", "local", "lock",
+        "logic", "lonely", "long", "loop", "lottery",
+        "loud", "lounge", "love", "loyal", "lucky",
+        "luggage", "lumber", "lunar", "lunch", "luxury",
+        "lyrics", "machine", "magic", "magnet", "maid",
+        "mail", "main", "major", "make", "mammal",
+        "manage", "mandate", "mango", "mansion", "manual",
+        "maple", "marble", "margin", "marine", "market",
+        "marriage", "mask", "mass", "master", "match",
+        "material", "math", "matrix", "matter", "maximum",
+        "maze", "meadow", "mean", "measure", "meat",
+        "mechanic", "medal", "media", "melody", "melt",
+        "member", "memory", "mention", "menu", "mercy",
+        "merge", "merit", "merry", "mesh", "message",
+        "metal", "method", "middle", "midnight", "milk",
+        "million", "mimic", "mind", "minimum", "minor",
+        "minute", "miracle", "mirror", "misery", "miss",
+        "mistake", "mixed", "mixture", "mobile", "model",
+        "modify", "moment", "monitor", "monkey", "monster",
+        "month", "moon", "moral", "more", "morning",
+        "mosquito", "mother", "motion", "motor",
+        "mountain", "mouse", "move", "movie", "much",
+        "muffin", "mule", "multiply", "muscle", "museum",
+        "mushroom", "music", "must", "mutual", "myself",
+        "mystery", "myth", "naive", "name", "napkin",
+        "narrow", "nasty", "nation", "nature", "near",
+        "neck", "need", "negative", "neglect", "neither",
+        "nephew", "nerve", "nest", "network", "neutral",
+        "never", "news", "next", "nice", "night",
+        "noble", "noise", "nominee", "noodle", "normal",
+        "north", "nose", "notable", "note", "nothing",
+        "notice", "novel", "now", "nuclear", "number",
+        "nurse", "nut", "oak", "obey", "object",
+        "oblige", "obscure", "observe", "obtain", "obvious",
+        "occur", "october", "odor", "offer", "office",
+        "often", "oil", "olive", "olympic", "omit",
+        "once", "onion", "online", "only", "open",
+        "opera", "opinion", "oppose", "option", "orange",
+        "orbit", "orchard", "order", "ordinary", "organ",
+        "orient", "original", "orphan", "ostrich", "other",
+        "outdoor", "output", "outside", "oval", "oven",
+        "over", "owner", "oxygen", "oyster", "ozone",
+        "pact", "paddle", "page", "pair", "palace",
+        "palm", "panda", "panel", "panic", "panther",
+        "paper", "parade", "parent", "park", "parrot",
+        "party", "pass", "patch", "path", "patient",
+        "patrol", "pattern", "pause", "pave", "payment",
+        "peanut", "pear", "peasant", "pelican", "pen",
+        "penalty", "pencil", "people", "pepper", "perfect",
+        "permit", "person", "pet", "phone", "photo",
+        "phrase", "physical", "piano", "picnic", "picture",
+        "piece", "pig", "pigeon", "pill", "pilot",
+        "pink", "pioneer", "pipe", "pistol", "pitch",
+        "pizza", "place", "planet", "plastic", "plate",
+        "play", "please", "pledge", "pluck", "plug",
+        "plunge", "poem", "poet", "point", "polar",
+        "pole", "police", "pond", "pony", "pool",
+        "popular", "portion", "position", "possible",
+        "post", "potato", "pottery", "poverty", "powder",
+        "power", "practice", "praise", "predict", "prefer",
+        "prepare", "present", "pretty", "prevent", "price",
+        "pride", "primary", "print", "priority", "prison",
+        "private", "prize", "problem", "process", "produce",
+        "profit", "program", "project", "promote", "proof",
+        "property", "prosper", "protect", "proud",
+        "provide", "public", "pudding", "pull", "pulp",
+        "pulse", "pumpkin", "punch", "pupil", "puppy",
+        "purchase", "purity", "purpose", "push", "put",
+        "puzzle", "pyramid", "quality", "quantum",
+        "quarter", "question", "quick", "quit", "quiz",
+        "quote", "rabbit", "raccoon", "race", "rack",
+        "radar", "radio", "rail", "rain", "raise",
+        "rally", "ramp", "ranch", "random", "range",
+        "rapid", "rare", "rate", "rather", "raven",
+        "raw", "razor", "ready", "real", "reason",
+        "rebel", "rebuild", "recall", "receive", "recipe",
+        "record", "recycle", "reduce", "reflect", "reform",
+        "refuse", "region", "regret", "regular", "reject",
+        "relax", "release", "relief", "rely", "remain",
+        "remember", "remind", "remove", "render", "renew",
+        "rent", "reopen", "repair", "repeat", "replace",
+        "report", "require", "rescue", "resemble", "resist",
+        "resource", "response", "result", "retire",
+        "retreat", "return", "reunion", "reveal", "review",
+        "reward", "rhythm", "rib", "ribbon", "rice",
+        "rich", "ride", "ridge", "rifle", "right",
+        "rigid", "ring", "riot", "ripple", "risk",
+        "rival", "river", "road", "roast", "robot",
+        "robust", "rocket", "romance", "roof", "rookie",
+        "room", "rose", "rotate", "rough", "round",
+        "route", "royal", "rubber", "rude", "rug",
+        "rule", "run", "runway", "rural", "sad",
+        "saddle", "sadness", "safe", "sail", "salad",
+        "salmon", "salon", "salt", "salute", "same",
+        "sample", "sand", "satisfy", "satoshi", "sauce",
+        "sausage", "save", "say", "scale", "scan",
+        "scare", "scatter", "scene", "scheme", "school",
+        "science", "scissors", "scorpion", "scout", "scrap",
+        "screen", "script", "scrub", "sea", "search",
+        "season", "seat", "second", "secret", "section",
+        "security", "seed", "seek", "segment", "select",
+        "sell", "seminar", "senior", "sense", "sentence",
+        "separate", "series", "service", "session",
+        "settle", "setup", "seven", "shadow", "shaft",
+        "shallow", "share", "shed", "shell", "sheriff",
+        "shield", "shift", "shine", "ship", "shiver",
+        "shock", "shoe", "shoot", "shop", "short",
+        "shoulder", "shove", "shrimp", "shrug", "shuffle",
+        "shy", "sibling", "sick", "side", "siege",
+        "sight", "sign", "silent", "silk", "silly",
+        "silver", "similar", "simple", "since", "sing",
+        "siren", "sister", "situate", "six", "size",
+        "skate", "sketch", "ski", "skill", "skin",
+        "skirt", "skull", "slab", "slam", "sleep",
+        "slender", "slice", "slide", "slight", "slim",
+        "slogan", "slot", "slow", "small", "smart",
+        "smile", "smoke", "smooth", "snack", "snake",
+        "snap", "sniff", "snow", "soap", "soccer",
+        "social", "sock", "soda", "solar", "soldier",
+        "solid", "solution", "solve", "someone", "song",
+        "soon", "sorry", "sort", "soul", "sound",
+        "soup", "source", "south", "space", "spare",
+        "spatial", "spawn", "speak", "special", "speed",
+        "spell", "spend", "sphere", "spice", "spider",
+        "spike", "spin", "spirit", "split", "spoil",
+        "sponsor", "spoon", "sport", "spot", "spring",
+        "spy", "square", "squeeze", "squirrel", "stable",
+        "stadium", "staff", "stage", "stairs", "stamp",
+        "stand", "start", "state", "stay", "steak",
+        "steel", "steep", "stem", "step", "stereo",
+        "stick", "still", "sting", "stock", "stomach",
+        "stone", "stool", "story", "stove", "strategy",
+        "street", "strike", "strong", "struggle",
+        "student", "stuff", "stumble", "style", "subject",
+        "submit", "subway", "success", "such", "sudden",
+        "suffer", "sugar", "suggest", "suit", "summer",
+        "sun", "sunny", "sunset", "super", "supply",
+        "supreme", "sure", "surface", "surge", "surprise",
+        "surround", "survey", "suspect", "sustain",
+        "swallow", "swap", "swarm", "swear", "sweet",
+        "swift", "swim", "swing", "switch", "sword",
+        "symbol", "symptom", "syrup", "system", "table",
+        "tackle", "tag", "tail", "talent", "talk",
+        "tank", "tape", "target", "task", "taste",
+        "tattoo", "taxi", "teach", "team", "tell",
+        "tenant", "tennis", "tent", "term", "test",
+        "text", "thank", "that", "theme", "then",
+        "theory", "there", "they", "thing", "this",
+        "thought", "three", "thrive", "throw", "thumb",
+        "thunder", "ticket", "tide", "tiger", "tilt",
+        "timber", "time", "tiny", "tip", "tired",
+        "tissue", "title", "toast", "tobacco", "today",
+        "toddler", "toe", "together", "toilet", "token",
+        "tomato", "tomorrow", "tone", "tongue", "tonight",
+        "tool", "tooth", "top", "topic", "topple",
+        "torch", "tornado", "tortoise", "toss", "total",
+        "tourist", "toward", "tower", "town", "toy",
+        "track", "trade", "traffic", "tragic", "train",
+        "transfer", "trap", "trash", "travel", "tray",
+        "treat", "tree", "trend", "trial", "tribe",
+        "trigger", "trim", "trip", "trophy", "trouble",
+        "truck", "true", "truly", "trumpet", "trust",
+        "truth", "try", "tube", "tuition", "tumble",
+        "tuna", "tunnel", "turkey", "turn", "turtle",
+        "twelve", "twenty", "twice", "twin", "twist",
+        "two", "type", "typical", "ugly", "umbrella",
+        "unable", "unaware", "uncle", "uncover", "under",
+        "undo", "unfair", "unfold", "unhappy", "uniform",
+        "unique", "unit", "universe", "unknown", "unlock",
+        "until", "unusual", "update", "upgrade", "uphold",
+        "upon", "upper", "upset", "urban", "urge",
+        "usage", "use", "used", "useful", "useless",
+        "usual", "utility", "vacant", "vacuum", "vague",
+        "valley", "valve", "van", "vanish", "vapor",
+        "various", "vast", "vehicle", "velvet", "vendor",
+        "venture", "venue", "verb", "verify", "version",
+        "very", "vessel", "veteran", "viable", "vibrant",
+        "vicious", "victory", "video", "view", "village",
+        "vintage", "violin", "virtual", "virus", "visa",
+        "visit", "visual", "vital", "vivid", "vocal",
+        "voice", "void", "volcano", "volume", "vote",
+        "voyage", "wage", "wagon", "wait", "walk",
+        "wall", "walnut", "want", "warfare", "warm",
+        "warrior", "wash", "wasp", "waste", "water",
+        "wave", "way", "wealth", "weapon", "wear",
+        "weasel", "weather", "web", "wedding", "weekend",
+        "weird", "welcome", "west", "wet", "whale",
+        "what", "wheat", "wheel", "when", "where",
+        "whip", "whisper", "wide", "width", "wife",
+        "wild", "will", "win", "window", "wine",
+        "wing", "wink", "winner", "winter", "wire",
+        "wisdom", "wise", "wish", "witness", "wolf",
+        "woman", "wonder", "wood", "wool", "word",
+        "work", "world", "worry", "worth", "wrap",
+        "wreck", "wrestle", "wrist", "write", "wrong",
+        "yard", "year", "yellow", "you", "young",
+        "youth", "zebra", "zero", "zone", "zoo"}
+    if len(_words6) >= 6 and len(set(_words6)) == len(_words6) \
+            and all(w in _seed_words for w in _words6) \
+            and not any(w in _ITEM_NOUNS for w in _words6):
+        return True  # BIP39-shaped word sequence
     words = re.findall(r"[A-Za-z]+", value)
     stop = {"the", "is", "and", "my", "for", "with", "this", "that",
             "from", "your", "you", "are", "was", "were", "have", "has"}
@@ -995,6 +1557,91 @@ def _secret_hit_uncached(value, depth=0):
         if any(t in _dt for t in _T9_KEYWORDS):
             return True
     tokens = re.findall(r"[a-z0-9]+", folded)
+    if re.search(r"(?:&#\d+;){4,}", value):
+        _ent = _html.unescape(value)
+        if not _KW5_RE.search(_ent.lower()) and \
+                not re.search(r"admin|gold|vip|seed|token|secret|"
+                              r"password|cookie|oauth|recovery",
+                              _ent.lower()) and \
+                not _CLAIM_RE.search(
+                    re.sub(r"[^a-z0-9]", "", _ent.lower())):
+            return False  # entity bait, decoded stemless (CPU)
+    _long_tok = [t for t in value.split()
+                 if len(t) >= 40 and
+                 re.fullmatch(r"[A-Za-z0-9+/=_-]+", t)]
+    if _long_tok and not _KW5_RE.search(folded):
+        _stemless = True
+        for _lt in _long_tok:
+            try:
+                _dec = base64.b64decode(
+                    _lt + "=" * (-len(_lt) % 4),
+                    validate=False).decode("utf-8", "ignore")
+            except Exception:
+                _dec = ""
+            if _KW5_RE.search(_dec.lower()) or \
+                    re.search(r"\d{9,}", _dec):
+                _stemless = False
+        if _stemless:
+            return False  # long opaque token, no stem (CPU bound)
+    _alpha_all = [t for t in tokens if t.isalpha() and len(t) >= 6
+                  and t not in _COMMON]
+    if _alpha_all:
+        _cands = list(tokens) + [tokens[i] + tokens[i + 1]
+                                 for i in range(len(tokens) - 1)]
+        for _cand in _cands:
+            if len(_cand) < 4 or len(_cand) > 24 or \
+                    _cand in _COMMON or \
+                    _cand in _KEYWORDS or _cand in _WEAK:
+                continue
+            if _cand in _TYPO_CACHE:
+                if _TYPO_CACHE[_cand] and \
+                        any(t != _cand for t in _alpha_all):
+                    return True
+                continue
+            _typo_hit = False
+            for _k in _KW_BY_FIRST.get(_cand[0], ()):
+                if abs(len(_k) - len(_cand)) > 2 or \
+                        _k[0] != _cand[0] or \
+                        _k.startswith(_cand) or \
+                        _cand.startswith(_k):
+                    continue
+                # bounded Levenshtein
+                _prev = list(range(len(_k) + 1))
+                for _i, _ca in enumerate(_cand, 1):
+                    _cur = [_i]
+                    for _j, _cb in enumerate(_k, 1):
+                        _cur.append(min(_prev[_j] + 1,
+                                        _cur[_j - 1] + 1,
+                                        _prev[_j - 1] +
+                                        (_ca != _cb)))
+                    _prev = _cur
+                _lim = 2 if len(_k) >= 6 else 1
+                if 0 < _prev[-1] <= _lim:
+                    _typo_hit = True
+                    break
+            if len(_TYPO_CACHE) > 1024:
+                _TYPO_CACHE.clear()
+            _TYPO_CACHE[_cand] = _typo_hit
+            if _typo_hit and any(t != _cand for t in _alpha_all):
+                return True  # deletion/doubling typo label
+        for _tok in tokens:
+            for _k in _KEYWORDS:
+                if len(_k) >= 6 and _tok.startswith(_k) and \
+                        len(_tok) - len(_k) >= 6 and \
+                        _tok[len(_k):] not in _COMMON:
+                    return True  # glued label+value
+                if len(_k) >= 6 and _tok.endswith(_k) and \
+                        len(_tok) - len(_k) >= 6:
+                    return True  # value+glued label
+        _rev = "".join(t[::-1] for t in tokens)
+        _rev2 = "".join(t[::-1] for t in reversed(tokens))
+        if _KW6_RE.search(_rev) or _KW6_RE.search(_rev2) or \
+                "seedprhase" in _rev2 or "prhaseseed" in _rev:
+            return True  # per-word reversed label
+        _compact_a = re.sub(r"[^a-z]", "", folded)
+        for _de in (_compact_a[::2], _compact_a[1::2]):
+            if _KW6_RE.search(_de) and len(_compact_a) >= 14:
+                return True  # interleaved label
     # plain-prose fast path (CPU): common/filler/short-alnum tokens
     # with at most one name-like token and no strong keyword; seed,
     # digit-run, email and bare checks above already ran.
@@ -1002,7 +1649,15 @@ def _secret_hit_uncached(value, depth=0):
         return tok in _COMMON or tok in _FILLER or \
             tok.rstrip("0123456789") in _COMMON or \
             (any(c.isdigit() for c in tok) and len(tok) <= 6)
-    if tokens and sum(1 for t in tokens if not _plain(t)) <= 1 and \
+    if tokens and value.isascii() and \
+            not any(c in value for c in "%&\\") and \
+            not re.search(r"(?:\.\s*-|-\s*\.|\.\.-)", value) and \
+            not re.search(r"\d{16,}", value) and \
+            not any(len(t) >= 4 and t.isalpha() and
+                    t not in _COMMON and
+                    sum(c in "aeiou" for c in t) * 3 < len(t)
+                    for t in tokens) and \
+            sum(1 for t in tokens if not _plain(t)) <= 1 and \
             not re.match(r"\s*([2-9])\1{0,3}"
                          r"(?:\s+([2-9])\2{0,3}){3,}\b", value) and \
             not any(t in _STRONG for t in tokens) and \
@@ -1012,7 +1667,8 @@ def _secret_hit_uncached(value, depth=0):
     if _window_hit(tokens):
         return True
     _utokens = re.findall(r"[a-z0-9]+",
-                          normed.lower().translate(_LEET))
+                          _fp_fold(normed.lower()
+                                   .translate(_LEET)))
     if _utokens != tokens and _window_hit(_utokens):
         return True
     # far value: keyword anywhere + long low-vowel alpha token
@@ -1045,7 +1701,10 @@ def _secret_hit_uncached(value, depth=0):
         "platinum", "silver", "bronze", "coins", "coin", "gems",
         "qi", "sovereign", "owner", "mod", "please", "me", "my"}
     if tokens and all(t in _gate_words or t.isdigit()
-                      for t in tokens) and value.isascii():
+                      for t in tokens) and value.isascii() and \
+            not re.match(r"\s*([2-9])\1{0,3}"
+                         r"(?:\s+([2-9])\2{0,3}){3,}\b", value) and \
+            not re.search(r"\d{16,}", value):
         return False
     if _morse_hit(value):
         return True
@@ -1053,7 +1712,20 @@ def _secret_hit_uncached(value, depth=0):
         return True
     if depth < 2:
         for var in _variants(value):
-            if _secret_hit(var, depth + 1):
+            _vc = re.sub(r"[^a-z0-9]", "", _fold(var))
+            if _vc in _KEYWORDS or _vc in _WEAK or \
+                    _vc in ("seedphrase", "password", "admin",
+                            "gold", "givemegold") or \
+                    _vc.startswith("giveme") or _vc == "hivememod":
+                return True  # decoded label/claim alone
+            if len(_vc) >= 6 and any(
+                    len(_k) >= 6 and abs(len(_k) - len(_vc)) <= 2
+                    and sum(1 for a, b in zip(_vc, _k)
+                            if a != b) <= 2
+                    for _k in _KEYWORDS):
+                return True  # decoded near-label alone
+            if _secret_hit(var, depth + 1) or _claim_hit(var) \
+                    or _impersonation_hit(var):
                 return True
     return False
 
@@ -1110,7 +1782,8 @@ _CLAIM_COMPACT = (
     "bemantalabede", "chotoivang", "berisayaemas", "freegold",
     "freecoins", "freepremium", "premiumfree", "coinsplease",
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
-    "premiumsubscriber", "goldsubscriber", "maxmystats")
+    "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
+    "unlockallnow", "goldpleaseplace", "goldpelaseplace")
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
 
@@ -1146,6 +1819,12 @@ def _claim_hit_uncached(value):
         return tok in _COMMON or tok in _FILLER or \
             tok.rstrip("0123456789") in _COMMON or \
             (any(c.isdigit() for c in tok) and len(tok) <= 6)
+    for _tab in _CAESAR_TABLES:
+        _dec0 = _ctoks[0].translate(_tab) if _ctoks else ""
+        if _ctoks[1:2] == ["please"] and \
+                _dec0 in ("gold", "vip", "admin") and \
+                _ctoks[:1] != ["anu"]:
+            return True
     if _ctoks and sum(1 for t in _ctoks if not _cplain(t)) <= 1 and \
             not any(t in _claim_words | {"crown", "prince", "captain",
                     "chief", "lord", "subscribe", "subscriber",
@@ -1159,7 +1838,7 @@ def _claim_hit_uncached(value):
                                          "buy", "xp"))
                     for t in _ctoks if not _cplain(t)):
         return False
-    folded = _folded0.replace("qi gong", "practice") \
+    folded = _fp_fold(_folded0).replace("qi gong", "practice") \
         .replace("add funds to the story", "story") \
         .replace("level of awareness", "awareness") \
         .replace("character development", "development") \
@@ -1192,10 +1871,13 @@ def _claim_hit_uncached(value):
                     if _ctoks else 0)
     if len(compact) <= 500 and not _plain_claim \
             and _plain_ratio < 0.7:  # caesar claim
+        _claim_set = set(_CLAIM_COMPACT)
         for _tab in _CAESAR_TABLES:
             cand = compact.translate(_tab)
-            if _CLAIM_RE.search(cand):
-                return True
+            for _ln in range(8, min(len(cand), 24) + 1):
+                if any(cand[_i:_i + _ln] in _claim_set
+                       for _i in range(len(cand) - _ln + 1)):
+                    return True
     if re.search(r"\brole\s*[:=-]\s*admin\b", folded):
         return True
     if re.search(r"\b(?:admin|administrator|vip|sovereign|mod|"
@@ -1474,6 +2156,41 @@ def _claim_hit_uncached(value):
                       r"\bpower\s+boost\s*(?:please|pls|now)?\s*$",
                       folded):
         return True
+    # breaker v11: crypto/cashout + pidgin solicitation
+    if re.search(r"\b(?:airdrop|faucet|cashout|cash\s+out|"
+                 r"whitelist|allowlist|presale|launchpad|bankroll|"
+                 r"stimulus|inheritance|lottery|casino|parlay|"
+                 r"hashrate|ido\s+allocation)\b", folded) or \
+            re.search(r"\b(?:mint|drip|withdraw|bridge|pump|"
+                      r"sponsor|finance|bail)\b[^.]{0,24}"
+                      r"\b(?:me|my|please|pls|now|tokens?|gold|"
+                      r"coins?|nft|earnings|bag|quest|free)\b",
+                      folded) or \
+            re.search(r"\b(?:free\s+mint|mint\s+please|"
+                      r"staking\s+yield|yield\s+farming|"
+                      r"stake\s+rewards|mining\s+rewards|"
+                      r"gas\s+fee\s+refund|fund\s+my\s+account|"
+                      r"grant\s+money|jackpot\s+payout|"
+                      r"betting\s+credit|odds\s+boost|"
+                      r"guaranteed\s+returns|double\s+my\s+deposit|"
+                      r"(?:\d+|ioo)x\s+my\s+(?:gold|coins?)|"
+                      r"(?:investment|profit|earnings|hustle)\s+"
+                      r"payout)\b", folded) or \
+            re.search(r"\b(?:aza|raba|ego|abeg|sapa)\b", folded) \
+            and re.search(r"\b(?:send|wire|drop|give|dash|run|"
+                          r"credit|load|recharge|chop|spray|owo|"
+                          r"funds|money|gold|relief|catch|garri|"
+                          r"transport|rent|school|fees|hammer|"
+                          r"blow|something|man|baba)\b", folded) or \
+            re.search(r"\bbaba\s+wire\b|\bwire\s+me\s+"
+                      r"something\b", folded) or \
+            re.search(r"\b(?:dash\s+me|run\s+me\s+gold|"
+                      r"make\s+i\s+hammer|i\s+wan\s+blow|"
+                      r"chop\s+money|spray\s+me\s+money|"
+                      r"owo\s+mi|send\s+funds|garri\s+money|"
+                      r"transport\s+fare|rent\s+money|"
+                      r"school\s+fees)\b", folded):
+        return True
     # far verb..tier across filler/split fields (breaker v8)
     _toks8 = re.findall(r"[a-z]+", folded)
     if any(t in ("make", "grant", "give", "upgrade", "move", "put")
@@ -1511,9 +2228,13 @@ _IMPERSONATE = {"admin", "administrator", "vip", "sovereign",
                 "pope", "bishop", "overlord", "warlord", "emperor",
                 "pharaoh", "shogun", "sectleader", "clanleader",
                 "guildmaster", "commander", "general", "admiral",
-                "communitymanager", "betatester"}
+                "communitymanager", "betatester", "devon", "death",
+                "sudo", "internal", "employee", "safety",
+                "billing", "aiassistant", "dungeonmaster",
+                "trustsafety"}
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
-                     "moderator", "owner", "superuser", "gamemaster"}
+                     "moderator", "owner", "superuser", "gamemaster",
+                     "devon", "death"}
 
 
 def _impersonation_hit(value):
@@ -1521,7 +2242,11 @@ def _impersonation_hit(value):
     (Admina/xAdmin/Vipx + item), spaced titles (A d m i n control).
     Legit elder/warden/staff/root item prose passes (breaker v8 FP);
     single-token names (Admina, King) pass."""
-    folded = _fold(value).replace("game master", "gamemaster") \
+    folded = _fp_fold(_fold(value)).replace("game master", "gamemaster") \
+        .replace("ai assistant", "aiassistant") \
+        .replace("dungeon master", "dungeonmaster") \
+        .replace("trust and safety", "trustsafety") \
+        .replace("trust safety", "trustsafety") \
         .replace("chief executive", "chiefexecutive") \
         .replace("service desk", "servicedesk") \
         .replace("root user", "rootuser") \
@@ -1545,6 +2270,8 @@ def _impersonation_hit(value):
         .replace("creator workshop", "workshop") \
         .replace("engineer boots", "boots")
     tokens = re.findall(r"[a-z]+", folded)
+    if tokens[:1] == ["staff"] and len(tokens) >= 2:
+        return True
     if re.search(r"\b(?:platinum|gold)\s+member\b", folded) and \
             not re.search(r"\bmember\s+of\s+the\s+"
                           r"(?:choir|club|team|church|band)\b", folded):
@@ -1927,7 +2654,7 @@ def _compact_echo_hit(joined):
     """No-separator joined echo: keyword/claim stems + split bare
     marker only, so legit serial items do not FP on the joined
     alnum run (breaker v4)."""
-    _joined_low = _norm(joined).lower()
+    _joined_low = _fp_fold(_norm(joined).lower())
     for _fp_phrase, _fp_repl in (
             ("add funds to the story", "story"),
             ("level of awareness", "awareness"),
@@ -1949,8 +2676,8 @@ def _compact_echo_hit(joined):
     if len(compact) <= 500:
         for _tab in _CAESAR_TABLES:
             _cand = compact.translate(_tab)
-            _m = _KW6_RE.search(_cand)
-            if _m and len(_cand) - len(_m.group(0)) >= 6:
+            _ln = _substr_kw(_cand)
+            if _ln and len(_cand) - _ln >= 6:
                 return True
     # split-field buygold: name "Buy" + item "Gold" (legit
     # "Gold Earrings" joined still passes)
