@@ -273,5 +273,35 @@ class BrainLadder(unittest.TestCase):
         row = app.connector_registry_status()["groq"]
         self.assertEqual(row["state"], "closed", row)
 
+class ResearchRepair(unittest.TestCase):
+    def test_rejected_draft_repaired_not_rewritten(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "rs_fixture", os.path.join(os.path.dirname(
+                os.path.abspath(__file__)), "test_research_synthesis.py"))
+        fx = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fx)
+        good = fx.GOOD_REPORT
+        bad = good.replace(
+            "No source here gives per-city grosses, setlist changes, "
+            "or confirmed support acts for every date [S1][S3].",
+            "No source here gives per-city grosses, setlist changes, "
+            "or confirmed support acts for every date.")
+        self.assertNotEqual(bad, good)
+        calls = []
+        orig = app.groq_chat
+        def fake(me, msg, max_tokens=800):
+            calls.append(msg)
+            return bad if len(calls) == 1 else good
+        app.groq_chat = fake
+        try:
+            report, ok, reasons = app._research_synthesize(
+                {}, "Killers touring", list(fx.SOURCES))
+        finally:
+            app.groq_chat = orig
+        self.assertTrue(ok, reasons)
+        self.assertIn("REPAIR THIS DRAFT", calls[1])
+        self.assertIn("uncited section: gaps", calls[1])
+
 if __name__ == "__main__":
     unittest.main()

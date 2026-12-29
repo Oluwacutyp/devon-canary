@@ -7144,10 +7144,36 @@ def _research_synthesize(me, topic, sources, workflow=None,
     Returns (report, ok, reasons)."""
     report, reasons = "", ["brain not called"]
     for attempt in range(4):
-        raw = groq_chat(me, _research_prompt(
-            topic, sources, reasons if attempt else None,
-            workflow=workflow, intake=intake),
-            max_tokens=2400)  # +900-char pack fits Groq free TPM; ladder below
+        if attempt and len(report) > 400:
+            # Repair the draft, don't rewrite from the evidence pack:
+            # full rewrites re-fail differently each time and re-burn
+            # the TPM pool (live final2). Editing is a small prompt
+            # that fits any rung and fixes exactly the gate reasons.
+            draft = re.split(r"(?im)^##\s*sources\b", report)[0].strip()
+            prompt = (
+                "REPAIR THIS DRAFT research report. Keep its structure, "
+                "findings and existing [S#] citations. Fix ONLY these "
+                "quality-gate failures: " + "; ".join(reasons)
+                + ".\nRules: every section and every bullet/paragraph "
+                  "ends with its own [S#] citation chosen from the "
+                  "source list below (add citations to uncited "
+                  "sections); paraphrase any copied wording so no run "
+                  "of 8+ words matches a source; keep every required "
+                  "heading exactly (Executive summary, Findings, "
+                  "Evidence, Disagreements, Gaps, Implications, "
+                  "Follow-up questions); do not invent facts, numbers "
+                  "or sources; output the full repaired report only, "
+                  "starting with the # title, no preamble.\n"
+                  "SOURCE LIST (cite only these):\n"
+                + "\n".join(f"[{x['id']}] {x['title']}"
+                             for x in sources)
+                + "\n\nDRAFT:\n" + draft[:7000])
+            raw = groq_chat(me, prompt, max_tokens=2400)
+        else:
+            raw = groq_chat(me, _research_prompt(
+                topic, sources, reasons if attempt else None,
+                workflow=workflow, intake=intake),
+                max_tokens=2400)  # 900-char pack fits Groq TPM; ladder below
         report = re.sub(r"[\u2010-\u2015]", "-",
                         re.sub(r"(?is)<think>.*?(?:</think>|$)", "",
                                str(raw or ""))).strip()
@@ -16765,7 +16791,9 @@ def _parse_page(url, raw):
                             r"\s*[:=]\s*[^\s&]+",
                             r"\1=[redacted]",
                             _desplit_redact(str(d["name"])))[:60],
-                         "type": _desplit_redact(typ)[:30]})
+                         "type": _desplit_redact(typ)[:30],
+                         "value": "" if typ == "password" else
+                         _desplit_redact(str(d.get("value") or ""))[:160]})
         def handle_endtag(self, tag):
             if tag in ("script", "style", "noscript", "template"):
                 if cur["skip"]: cur["skip"] -= 1
@@ -16798,13 +16826,24 @@ def _parse_page(url, raw):
     if st["any_password"]:
         for f in st["forms"]: f["has_password"] = True
     clean_url = _clean_href(url, url) or ""
-    return {"url": clean_url,
+    page = {"url": clean_url,
             "title": _desplit_redact(st["title"]) or clean_url,
             "headings": [_desplit_redact(h) for h in st["headings"]],
             "text": _desplit_redact(text)[:6000],
             "links": [{"text": _desplit_redact(l["text"]),
                        "url": l["url"]} for l in st["links"]],
             "forms": st["forms"]}
+    # DevTools shapes ride every page (final2): snapshot uids/audit
+    # must not vanish when the parser changes underneath.
+    # Snapshot is built by _enrich_page from the redacted page
+    # fields only — raw HTML snapshot would re-launder secrets the
+    # parser just redacted (breaker tests).
+    page["audit"] = _page_audit(clean_url, raw, page)
+    page["console"] = {"messages": [],
+                       "note": "no JS engine in fetch browser — "
+                               "console capture rides the CDP lane; "
+                               "structure issues are in audit"}
+    return _enrich_page(page, raw)
 def _snapshot_svg(page):
     import html as _html
     esc = lambda s: _html.escape(str(s)[:110])
