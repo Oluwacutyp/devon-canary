@@ -85,6 +85,6 @@ console.log("cache-v26 ok")"""
   self.assertIn("else if(_lss!==null&&_ds!==_lss)return;",SRC)
   self.assertIn("kvGetE('switchsession')",SRC)
   self.assertIn('w.postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq})',SRC)
-  self.assertIn("const C='devon-v80';",SRC)
+  self.assertIn("const C='devon-v99';",SRC)
   self.assertIn("sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24",SRC)
 if __name__=="__main__":unittest.main()

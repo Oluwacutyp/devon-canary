@@ -17,7 +17,7 @@ global.navigator={}; // no Web Locks: bakery path
 class Web32(unittest.TestCase):
  def test_strings(self):
   self.assertIn("bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32",SRC)
-  self.assertIn("const C='devon-v80';",SRC)
+  self.assertIn("const C='devon-v99';",SRC)
   self.assertIn("_intentSeen",SRC)  # frozen/demoted intent priority
   self.assertIn("_ls>=_now+1500000&&d.seq<_ls",SRC)  # poison recovery
   self.assertIn("switch-ack",SRC)
@@ -31,12 +31,19 @@ class Web32(unittest.TestCase):
   anchor="/tmp/devon-sunset-anchor"
   os.makedirs(anchor,exist_ok=True)
   path=os.path.join(anchor,".devon-legacy-sunset-"+k)
+  # Fresh home: sibling tests sharing this process may have recorded
+  # a legitimate basename marker beside the shared HOME_FILE, which
+  # correctly makes _sunset_sidecar true for any key. Isolate so
+  # only the planted keyed tmp marker can decide.
+  old_home=app.HOME_FILE
+  app.HOME_FILE=os.path.join(tempfile.mkdtemp(),"home.json")
   try:
    with open(path,"w") as f:f.write("planted\n")
    self.assertFalse(app._sunset_sidecar(key))  # wrong content: fake
    with open(path,"w") as f:f.write("1\n")
    self.assertTrue(app._sunset_sidecar(key))  # recorded shape
   finally:
+   app.HOME_FILE=old_home
    try:os.remove(path)
    except OSError:pass
  def test_bakery_sliding_backdate_plant(self):

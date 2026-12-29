@@ -37,7 +37,7 @@ class Web84(unittest.TestCase):
   self.assertIn("staleempty reguard proven-empty",SRC)
   self.assertIn("exoticname identity-only",SRC)
   self.assertIn("flushowner+tombowner: unguarded tag!=session",SRC)
-  self.assertIn("const C='devon-v80';",SRC)
+  self.assertIn("const C='devon-v99';",SRC)
   self.assertIn("snapdedupe+retryok+ownerguard-v49",SRC)
   self.assertIn("pendown+retryrearm+floorverify-v50",SRC)
   self.assertIn("sweepverify+pendscan+retrybind+spendverify-v51",SRC)
@@ -200,7 +200,7 @@ class Web84(unittest.TestCase):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v80';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v99';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
@@ -210,7 +210,7 @@ class Web84(unittest.TestCase):
  def test_execution(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
-  sw=SRC[SRC.index("const C='devon-v80';"):SRC.index('# --- Per-user Telegram')]
+  sw=SRC[SRC.index("const C='devon-v99';"):SRC.index('# --- Per-user Telegram')]
   sw=sw[:sw.rindex('"""')]
   js=IDB_FAKE+sw+"""
 (async()=>{
