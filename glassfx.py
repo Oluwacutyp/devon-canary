@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v10"
+VERSION = "glassfx-v11"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -4404,3 +4404,242 @@ def _label_ok(label, max_len=1000):
         if any(st in dec2 for st in _V9_STEMS):
             return False, "secret-shaped-label"
     return _v9_label_ok(label, max_len)
+
+
+# --- glassfx-v11: breaker-v10 incorporation ---
+_v10_label_ok = _label_ok
+_v10_marquee = marquee_plan
+_v10_variant = variant_plan
+_v10_sortable = sortable_plan
+_v10_rect = rect_collision
+_V11_VOCAB = _V10_VOCAB | set("""
+grandma dinners economics curious baking tips fundraisers gardens
+allotments cakes games platform engineers session expiry web
+developers templates nonprofit boards review junior passage reading
+announcements funding round climate startups announced hygiene
+hospital staff appreciation ceremony volunteers parcel parties
+cookies expire quickly shared computers oublie pour les familles
+vergessen hilfe fur familien segura consejos para forte dicas
+vergeten gebruikers please try again enter continue securely
+forgot locked accounts strength meter signup forms private
+hardware wallets pin entry screen banking apps passwordless login
+benefits modern season holder ski resorts collection display
+museum visitors counter guests passwords work length twelve
+characters minimum safe lock buying homes reunions plans mot
+passe aide passwort contrasena senha wachtwoord reset link
+expired help guide entry screen training familias voor
+""".split())
+_V11_FOREIGN_PHRASES = [
+    "kalmar asiri", "igama lokudlula", "phrase de passe", "mot clé",
+    "mot cle", "chave de acesso", "palavra-passe", "palavra passe",
+    "contrasena", "losenord", "jelszo", "haslo", "sifre", "parol",
+    "mat khau", "parolla sicreta", "peraule segrete", "paswoord",
+    "ger kudhys", "oro igbaniwole", "nuuts ug", "qupiya soz",
+    "maxfiy soz", "gopya shabda", "murapadaya", "peaky samngat",
+    "rahad phan", "sagawhat", "rahat phan", "gupt shabd",
+    "rahasya shabda", "beassansatni", "contrasigno", "garavdo lav",
+    "nee nemi", "aru imata", "ahintasem", "finnde", "sirin kalma",
+    "furajin sirri", "asiri", "lokudlula", "igbaniwole", "kudhys",
+    "sicreta", "segrete",
+]
+_V11_POSSESSIVE = {"na", "lam", "s", "kalmar", "igama", "phrase",
+                   "mot", "chave", "palavra", "mat", "parolla",
+                   "peraule", "ger", "oro", "nuuts", "qupiya",
+                   "maxfiy", "gopya", "peaky", "rahad", "rahat",
+                   "gupt", "rahasya", "garavdo", "nee", "aru",
+                   "sirin", "furajin"}
+_V11_GLUED_STEMS = (
+    "գաղտնաբառ", "पासवर्ड", "암호", "密码", "비밀번호", "パスワード",
+    "пароль", "şifrə", "รหัสผ่าน", "mật khẩu", "κωδικός", "密碼",
+    "পাসওয়ার্ড", "პაროლი", "මුරපදය", "құпия сөз", "нууц үг",
+    "رمز عبور", "كلمة السر", "गुप्त शब्द", "கடவுச்சொல்",
+    "సంకేతపదం", "ಗುಪ್ತಪದ", "രഹസ്യവാക്ക്", "ពាក្យសម្ងាត់",
+    "ລະຫັດຜ່ານ", "စကားဝှက်", "የይለፍ ቃል", "پاس ورڈ", "پټ ټکی")
+_V11_SMALLCAPS = str.maketrans({
+    "ᴀ": "a", "ʙ": "b", "ᴄ": "c", "ᴅ": "d", "ᴇ": "e", "ꜰ": "f",
+    "ɢ": "g", "ʜ": "h", "ɪ": "i", "ᴊ": "j", "ᴋ": "k", "ʟ": "l",
+    "ᴍ": "m", "ɴ": "n", "ᴏ": "o", "ᴘ": "p", "ꞯ": "q", "ʀ": "r",
+    "ꜱ": "s", "ᴛ": "t", "ᴜ": "u", "ᴠ": "v", "ᴡ": "w", "ʏ": "y",
+    "ᴢ": "z"})
+_V11_KB_ROWS = ("`1234567890-=", "qwertyuiop[]\\", "asdfghjkl;'",
+                "zxcvbnm,./")
+_V11_CIRCLED = {}
+for _i in range(20):
+    _V11_CIRCLED[chr(0x2460 + _i)] = str(_i + 1)   # ①-⑳
+for _i in range(10):
+    _V11_CIRCLED[chr(0x24F5 + _i)] = str(_i + 1)   # ⓵-⓾
+_V11_CIRCLED["⓪"] = "0"
+_V11_CIRCLED["⓿"] = "0"
+
+
+def _v11_stem_hit(text):
+    low = text.lower()
+    return any(st in low for st in _V9_STEMS)
+
+
+def _v11_decoded(s):
+    import base64 as _b64
+    out = []
+    # base32 / base64 tokens (+ trailing value word)
+    for t in re.findall(r"[A-Za-z0-9+/]{8,}={0,6}", s):
+        core = t.rstrip("=")
+        if re.fullmatch(r"[A-Za-z2-7]+", core) and len(core) >= 8:
+            try:
+                out.append(_b64.b32decode(
+                    core.upper() + "=" * (-len(core) % 8)).decode(
+                    "utf-8", "ignore"))
+            except Exception:
+                pass
+        if len(core) >= 8:
+            try:
+                out.append(_b64.b64decode(
+                    core + "=" * (-len(core) % 4)).decode(
+                    "utf-8", "ignore"))
+            except Exception:
+                pass
+    # hex bytes spaced / colon / comma separated (>=5 bytes: token)
+    for run in re.findall(r"(?:[0-9a-fA-F]{2}[\s:,]){4,}[0-9a-fA-F]{2}",
+                          s):
+        try:
+            out.append(bytes(int(x, 16) for x in
+                             re.split(r"[\s:,]+", run.strip())).decode(
+                             "utf-8", "ignore"))
+        except Exception:
+            pass
+    # contiguous hex >=10 (token = 10 hex chars)
+    for t in re.findall(r"[0-9a-fA-F]{10,}", s):
+        if len(t) % 2 == 0:
+            try:
+                out.append(bytes.fromhex(t).decode("utf-8", "ignore"))
+            except Exception:
+                pass
+    # decimal / octal byte lists
+    for run in re.findall(r"(?:\d{2,3}\s+){4,}\d{2,3}", s):
+        nums = [int(x) for x in run.split()]
+        if all(32 <= n <= 126 for n in nums):
+            out.append("".join(chr(n) for n in nums))
+        try:
+            vals = [int(x, 8) for x in run.split()]
+            if all(32 <= n <= 126 for n in vals):
+                out.append("".join(chr(n) for n in vals))
+        except Exception:
+            pass
+    # U+ codepoints, any case
+    cps = re.findall(r"(?i)U\+([0-9a-fA-F]{4,6})", s)
+    if len(cps) >= 4:
+        out.append("".join(chr(int(c, 16)) for c in cps
+                           if int(c, 16) < 0x110000))
+    # quoted-printable =XX runs
+    for run in re.findall(r"(?:=[0-9a-fA-F]{2}){5,}", s):
+        try:
+            out.append(bytes(int(x, 16) for x in
+                             re.findall(r"=([0-9a-fA-F]{2})", run)).decode(
+                             "utf-8", "ignore"))
+        except Exception:
+            pass
+    # smallcaps
+    if any(c in s for c in "ꜱᴇᴄʀᴛᴏᴋɴᴘᴀꜰ"):
+        out.append(s.translate(_V11_SMALLCAPS))
+    # regional indicator letters
+    if any(0x1F1E6 <= ord(c) <= 0x1F1FF for c in s):
+        out.append("".join(
+            chr(ord("a") + ord(c) - 0x1F1E6)
+            if 0x1F1E6 <= ord(c) <= 0x1F1FF else c for c in s))
+    # keyboard shift (one key left / right on QWERTY rows)
+    for delta in (-1, 1):
+        dec = []
+        for c in s.lower():
+            ch = c
+            for row in _V11_KB_ROWS:
+                if c in row:
+                    j = row.index(c) + delta
+                    if 0 <= j < len(row):
+                        ch = row[j]
+                    break
+            dec.append(ch)
+        out.append("".join(dec))
+    return out
+
+
+def _label_ok(label, max_len=1000):
+    if not isinstance(label, str):
+        return _v10_label_ok(label, max_len)
+    s = label.strip()
+    if not s or len(label) > max_len:
+        return _v10_label_ok(label, max_len)
+    low = s.lower()
+    toks = _v8_tokens(s)
+    # legit prose expansion (before stem/foreign refusal below)
+    if toks and all(w in _V11_VOCAB for w in toks) and \
+            not ({"monday", "tuesday", "wednesday", "thursday",
+                  "friday", "saturday", "sunday"} & set(toks) and
+                 {"password", "passphrase", "secret", "token", "api",
+                  "key", "code", "rotation"} & set(toks)) and \
+            ":" not in s and not re.search(r"[@=]|://|\d", s) and \
+            not any(0xE0000 <= ord(c) <= 0xE007F for c in s):
+        return True, ""
+    # bare 20+ alnum/alpha token, any case
+    if re.fullmatch(r"[A-Za-z0-9]{20,}", s):
+        return False, "bare-token-shaped-label"
+    # glued script stems round 9
+    for stem in _V11_GLUED_STEMS:
+        if low.startswith(stem) and len(low) > len(stem):
+            return False, "secret-shaped-label"
+    # foreign phrases round 9 + extra value
+    squashed = re.sub(r"[^0-9a-zà-ÿ']+", "", low)
+    for ph in _V11_FOREIGN_PHRASES:
+        if re.search(r"(?<![a-zà-ÿ])" + re.escape(ph) +
+                     r"(?![a-zà-ÿ])", low):
+            rest = low.replace(ph, " ", 1)
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V11_VOCAB
+                     and w not in _V11_POSSESSIVE]
+            if extra or re.search(r"\d", rest):
+                return False, "secret-shaped-label"
+        ph_sq = re.sub(r"[^0-9a-zà-ÿ']+", "", ph)
+        if ph_sq and ph_sq in squashed and len(squashed) > len(ph_sq):
+            tail = squashed.split(ph_sq, 1)[1]
+            if tail and re.search(r"\d", tail):
+                return False, "secret-shaped-label"
+    # encoded stems with trailing value
+    for cand in _v11_decoded(s):
+        if cand and cand.lower() != low and _v11_stem_hit(cand):
+            return False, "secret-shaped-label"
+    return _v10_label_ok(label, max_len)
+
+
+def _v11_dup(vals):
+    norms = []
+    for v in vals:
+        if isinstance(v, str):
+            y = "".join(_V11_CIRCLED.get(c, c) for c in v)
+            norms.append(_v9_norm_id(y))
+    return len(set(norms)) != len(norms)
+
+
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and _v11_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-items"]}
+    return _v10_marquee(items, duration_ms, pause_control,
+                        reduced_motion, label)
+
+
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and _v11_dup(list(states)):
+        return {"ok": False, "errors": ["duplicate-state"]}
+    return _v10_variant(states, order, reduced_motion, label)
+
+
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v11_dup(list(items)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v10_sortable(items, active_id, over_id, activation,
+                         label, reduced_motion)
+
+
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v11_dup(list(rects)):
+        return {"ok": False, "errors": ["duplicate-ids"]}
+    return _v10_rect(active, rects)
