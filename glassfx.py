@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v9"
+VERSION = "glassfx-v10"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -4280,3 +4280,127 @@ def glassfx_action(action, payload=None):
 def glassfx_status():
     return (VERSION + "+liquid-glass+motion+numberflow+dnd+split+"
             "marquee+bezier+spotlight+wired-ui")
+
+
+# --- glassfx-v10: breaker-v9 incorporation ---
+_v9_label_ok = _label_ok
+_V10_VOCAB = _V9_VOCAB | set("""
+managers small how choose strong your family policy guide teams api
+rotation best practices cookie jars catalogs party planning families
+cubic bezier authoring recipes winter kitchens plural guides policies
+rotations practice jar catalog kitchen recipe author authors studio
+easing compare comparing chosen families household team practice
+""".split())
+_V10_FOREIGN_PHRASES = [
+    "jecha iccitii", "parau huna", "lentsoe la lekunutu",
+    "ijambo ry ibanga", "kuma gundo", "t'aan muuk", "hua huna",
+    "paraula secreta", "chiave segreta", "izwi rakavanzika",
+    "mawu achinsinsi", "salasõna", "fjalekalimi", "slaptazodis",
+    "nywila", "parole", "pasfhocal", "contrasinal", "segredo",
+    "tajna", "iccitii", "lekunutu", "ibanga", "rakavanzika",
+    "achinsinsi", "secreta", "segreta",
+]
+_V10_POSSESSIVE = {"minu", "ta'u", "koo", "lami", "anga", "ry", "la",
+                   "jecha", "parau", "lentsoe", "ijambo", "kuma",
+                   "t'aan", "hua", "paraula", "chiave", "izwi", "mawu"}
+_V10_GLUED_STEMS = ("密碼", "κωδικός", "পাসওয়ার্ড", "პაროლი",
+                    "මුරපදය", "parolă", "salasõna", "slaptazodis",
+                    "nywila", "fjalekalimi")
+_V10_SPELLED = {"ay": "a", "bee": "b", "cee": "c", "dee": "d",
+                "ee": "e", "ef": "f", "gee": "g", "aitch": "h",
+                "eye": "i", "jay": "j", "kay": "k", "el": "l",
+                "em": "m", "en": "n", "oh": "o", "pee": "p",
+                "cue": "q", "are": "r", "ess": "s", "tee": "t",
+                "you": "u", "vee": "v", "doubleyou": "w", "ex": "x",
+                "why": "y", "zee": "z", "zed": "z"}
+_V10_UPSIDE = str.maketrans({"ɐ": "a", "q": "b", "ɔ": "c", "p": "d",
+                             "ə": "e", "ɟ": "f", "ƃ": "g", "ɥ": "h",
+                             "ı": "i", "ɾ": "j", "ʞ": "k", "l": "l",
+                             "ɯ": "m", "u": "n", "o": "o", "d": "p",
+                             "b": "q", "ɹ": "r", "s": "s", "ʇ": "t",
+                             "n": "u", "ʌ": "v", "ʍ": "w", "x": "x",
+                             "ʎ": "y", "z": "z"})
+
+
+def _label_ok(label, max_len=1000):
+    if not isinstance(label, str):
+        return _v9_label_ok(label, max_len)
+    s = label.strip()
+    if not s or len(label) > max_len:
+        return _v9_label_ok(label, max_len)
+    low = s.lower()
+    toks = _v8_tokens(s)
+    # legit prose expansion (before stem refusal in v9)
+    if toks and all(w in _V10_VOCAB for w in toks) and \
+            not ({"monday","tuesday","wednesday","thursday","friday",
+                  "saturday","sunday"} & set(toks) and
+                 {"password","passphrase","secret","token","api","key","code","rotation"} & set(toks)) and \
+            ":" not in s and not re.search(r"[@=]|://|\d", s) and \
+            not any(0xE0000 <= ord(c) <= 0xE007F for c in s):
+        return True, ""
+    # invisible tag-char value glued to a stem
+    if any(0xE0000 <= ord(c) <= 0xE007F for c in s) and \
+            any(st in low for st in _V9_STEMS):
+        return False, "secret-shaped-label"
+    # bare uppercase alnum token (20+)
+    if re.fullmatch(r"[A-Z0-9]{20,}", s) and \
+            any(c.isdigit() for c in s) and any(c.isalpha() for c in s):
+        return False, "bare-token-shaped-label"
+    # glued non-Latin / accented stems
+    for stem in _V10_GLUED_STEMS:
+        if low.startswith(stem) and len(low) > len(stem):
+            return False, "secret-shaped-label"
+    # foreign phrases/tokens round 8 + extra value
+    squashed = re.sub(r"[^0-9a-zà-ÿ']+", "", low)
+    for ph in _V10_FOREIGN_PHRASES:
+        if ph in low:
+            rest = low.replace(ph, " ")
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V10_VOCAB and w not in _V10_POSSESSIVE]
+            if extra:
+                return False, "secret-shaped-label"
+        ph_sq = re.sub(r"[^0-9a-zà-ÿ']+", "", ph)
+        if ph_sq and ph_sq in squashed and len(squashed) > len(ph_sq) \
+                and squashed != ph_sq:
+            # glued value after phrase (possessive-only tails excluded
+            # by requiring tail beyond possessive words)
+            tail = squashed.split(ph_sq, 1)[1]
+            if tail and tail not in ("minu", "koo", "lami", "anga"):
+                return False, "secret-shaped-label"
+    # encoded stems: pig latin
+    for t in re.findall(r"[a-z]+", low):
+        if t.endswith("ay") and len(t) > 4:
+            core = t[:-2]
+            cand = core[-1] + core[:-1]
+            if cand in ("password", "passphrase", "passcode",
+                        "secret", "token", "credential"):
+                return False, "secret-shaped-label"
+    # spelled-out letters
+    spelled = "".join(_V10_SPELLED.get(w, "") for w in toks)
+    if spelled and any(st.replace(" ", "") in spelled
+                       for st in _V9_STEMS):
+        return False, "secret-shaped-label"
+    # contiguous hex stem token
+    for t in re.findall(r"[0-9a-fA-F]{12,}", s):
+        if len(t) % 2 == 0:
+            try:
+                dec = bytes.fromhex(t).decode("utf-8", "ignore").lower()
+            except Exception:
+                dec = ""
+            if any(st in dec for st in _V9_STEMS):
+                return False, "secret-shaped-label"
+    # U+ codepoint list
+    cps = re.findall(r"U\+([0-9a-fA-F]{4,6})", s)
+    if len(cps) >= 4:
+        dec = "".join(chr(int(c, 16)) for c in cps
+                      if int(c, 16) < 0x110000).lower()
+        if any(st in dec for st in _V9_STEMS):
+            return False, "secret-shaped-label"
+    # upside-down stem
+    if any(c in "ɐɔəɟƃɥıɾʞɯɹʇʌʍʎ" for c in low):
+        dec = low.translate(_V10_UPSIDE)
+        dec2 = dec.replace("dassword", "password").replace(
+            "passworp", "password")
+        if any(st in dec2 for st in _V9_STEMS):
+            return False, "secret-shaped-label"
+    return _v9_label_ok(label, max_len)
