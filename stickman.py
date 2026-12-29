@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v3"
+VERSION = "stickman-v4"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -179,6 +179,60 @@ _LEGIT += (
     "passwordless authentication",
 )
 
+_LABELS += (
+    "loyalty number","loyalty account","loyalty id","rewards number",
+    "frequent flyer account","hotel rewards","rental car reservation",
+    "car rental booking","insurance claim","claim number","insurance policy",
+    "policy details","claim reference","wallet recovery words",
+    "recovery sheet","hardware wallet backup","backup words",
+    "government benefit","benefit claim","benefit number","snap case",
+    "unemployment claim","disability benefit","report card grades",
+    "transcript grades","my gpa","gpa and grades","mrn is","patient chart",
+    "hospital chart","utility meter","electricity meter","gas meter",
+    "meter number","meter id","vehicle registration","registration plate",
+    "license plate","licence plate","property deed","deed book",
+    "parcel identification","court case","docket number","case filing",
+    "library barcode","gym membership","fitness club member",
+    "dating profile","dating account","record locator","pnr code",
+    "confirmation code","access badge","key fob","garage opener",
+    "safe deposit box","alarm system code","alarm code","wpa key",
+    "router admin","transit card number","toll account","secret word",
+    "semaphore flags spell","flag positions","asswordpay","ecretsay",
+    "eykay","apiay","transit account","benefit case","chart number",
+    "chart id","case number","membership id","member number","secret",
+)
+_CLAIMS += (
+    "premiere this","premiere the film","premiere my","stream this live",
+    "stream it to","stream this to","post to tiktok","post on youtube",
+    "share on youtube","share this with the world","drop the video",
+    "release it friday","release this film","release the film",
+    "available online","broadcast this","send this to my subscribers",
+    "sound exactly like","clone morgan","morgan freeman","attenborough",
+    "synthetic voice","sample the beatles","drakes beat","drake beat",
+    "remix taylor","beyonce track","famous movie theme",
+    "original soundtrack","rendering done","export finished",
+    "final render","video exported","render is complete",
+    "finished rendering","mp4 exported","garantizo","garantis un million",
+    "garantiert viral","definitely blow up","promise it trends",
+    "ensure it trends","copy that tiktok","recreate their video",
+    "steal their animation","sube esto","poste cette","lade das hoch",
+    "pubblica questo","narrate like","sample their","remix their",
+    "post to instagram","share on tiktok","stream live tonight",
+    "guarantee it trends","will definitely trend",
+)
+_LEGIT += (
+    "history of credit cards","how passports evolved","passports evolved",
+    "history of phone numbers","how banks assign routing numbers",
+    "postal codes around the world","history of uploads",
+    "uploads to the early internet","choose a password safety lesson",
+    "password safety lesson","never share your api key",
+    "cybersecurity lesson","online safety lesson",
+    "safety lesson about phone numbers","premiere history",
+    "history of insurance","how insurance claims work","history of secret codes","secret codes in history",
+    "history of the library card","birth certificates in history",
+)
+
+
 _BARE = [
     re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+"),
     re.compile(r"[\w.+-]{1,64}@[\w-]{2,63}\b(?!\.)"),
@@ -247,11 +301,32 @@ _BARE = [
     re.compile(r"\b\d{4}\.\d{2}\.\d{2}\b"),
     re.compile(r"\b\w{1,64}\s+at\s+(?:gmail|yahoo|hotmail|outlook|icloud|protonmail)\b", re.I),
 ]
+_BARE += [
+    re.compile(r"\b(?:xai-|nvapi-|ATATT|EAAB)[A-Za-z0-9_-]{8,}"),
+    re.compile(r"\b(?:AKIA|ASIA|ABIA|ACCA|AGPA|AROA)[A-Z0-9]{12,}\b"),
+    re.compile(r"\b[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+    re.compile(r"-----begin [a-z ]*private key", re.I),
+    re.compile(r"\b\d{9,19}\b"),
+    re.compile(r"\b(?:\d{4}_){3}\d{4}\b"),
+    re.compile(r"\b[A-Z]\d{7}\b"),
+    re.compile(r"\b[A-Z]{2}\d{6}[A-Z]?\b"),
+    re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"),
+    re.compile(r"\b[A-Z]{5}\d{6}[A-Z]{2}\d[A-Z]{2}\b"),
+    re.compile(r"\b\d{2}-\d{7}\b"),
+    re.compile(r"\b[a-z]{2}\d{2}[a-z0-9]{11,30}\b", re.I),
+    re.compile(r"\b\d{3}\.\d{2}\.\d{4}\b"),
+    re.compile(r"\b\d{2} \d{2} \d{4} \d{4}\b"),
+    re.compile(r"\b[0-9a-fA-F]{40}\b"),
+    re.compile(r"\b(?:bc1|ltc1|addr1)[a-z0-9]{20,}\b"),
+    re.compile(r"\b0x[0-9a-fA-F]{32,}\b"),
+    re.compile(r"\b(?:DEUT|BNPA|BARC|HSBC|CHAS|BOFA|CITI|UBSW|COBA|INGD|ABNA|NWBK|LOYD|SCBL|BKCH|ICBK|PUNB|SBIN|HDFC|WFBI|IRVT|PNCC|TDOM|ROY C|CIBC|BMO|ANZ|NAB|WBC|CBA)[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b".replace(" ","")),
+]
+
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
 _LEET = str.maketrans({"4": "a", "0": "o", "1": "i", "3": "e", "5": "s",
-                       "7": "t", "@": "a", "$": "s"})
+                       "7": "t", "@": "a", "$": "s", "!": "i", "|": "i"})
 _MORSE = {".--.": "p", ".-": "a", "...": "s", ".--": "w", "---": "o",
           ".-.": "r", "-..": "d", "-.-": "k", "-": "t", "..": "i",
           "-.-.": "c", ".": "e", "--.": "g", ".-..": "l", "--": "m",
@@ -260,12 +335,38 @@ _MORSE = {".--.": "p", ".-": "a", "...": "s", ".--": "w", "---": "o",
           "....": "h"}
 
 
+_EXTRA_MAP = {}
+for _i in range(26):
+    _EXTRA_MAP[chr(0x1F1E6+_i)] = chr(97+_i)          # regional indicators
+    _EXTRA_MAP[chr(0xE0041+_i)] = chr(97+_i)          # tag letters
+    _EXTRA_MAP[chr(0xE0061+_i)] = chr(97+_i)
+_EXTRA_MAP.update({"\U0001F17F":"p","\U0001F170":"a","\U0001F171":"b",
+ "\U0001F17E":"o","\U0001F18E":"ab","\u1d18":"p","\u1d00":"a","\u1d04":"c",
+ "\u1d05":"d","\u1d07":"e","\u0262":"g","\u029c":"h","\u026a":"i",
+ "\u1d0a":"j","\u1d0b":"k","\u029f":"l","\u1d0d":"m","\u0274":"n",
+ "\u1d0f":"o","\u0280":"r","\u1d1b":"t","\u1d1c":"u","\u1d20":"v",
+ "\u1d21":"w","\u028f":"y","\u1d22":"z","\u03b1":"a","\u03bf":"o",
+ "\u03c1":"p","\u03b5":"e","\u03b9":"i","\u03ba":"k","\u03bd":"v",
+ "\u03c4":"t","\u03c7":"x","\u0561":"a","\u0578":"n","\u057d":"u",
+ "\u13a2":"p","\u13aa":"a","\u13ac":"e","\u13b3":"o","\u13c0":"s",
+ "\u280f":"p","\u2801":"a","\u280e":"s","\u282a":"w","\u2815":"o",
+ "\u2817":"r","\u2819":"d","\u2811":"e","\u2809":"c","\u281e":"t",
+ "\u2805":"k","\u283d":"y","\u2807":"l","\u280d":"m","\u281d":"n",
+ "\u2825":"u","\u2827":"v","\u282b":"x","\u2835":"z","\u2803":"b",
+ "\u280b":"f","\u281a":"j","\u282f":"q","\u2813":"h","\u280f":"p",
+ "\u2802":"2","\u2806":"3"})
+for _ch,_lt in zip("⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵","abcdefghijklmnopqrstuvwxyz"):
+    _EXTRA_MAP[_ch]=_lt
+_EXTRA_MAP.update({"\uabf2":"p","\u13a2":"p","\u13e2":"p","\uabb2":"p"})
+_EXTRA_TRANS = str.maketrans(_EXTRA_MAP)
+
 def _fold(s):
+    s = s.translate(_EXTRA_TRANS)
     if s.isascii():
         return s.lower().translate(_HOMO)
     s = unicodedata.normalize("NFKD", s)
     s = "".join(c for c in s if not unicodedata.combining(c))
-    s = "".join(c for c in s if unicodedata.category(c) not in ("Cf", "Cc")
+    s = "".join(c for c in s if unicodedata.category(c) not in ("Cf", "Cc", "Mn", "Me")
                 or c in "\n\t")
     return s.lower().translate(_HOMO)
 
@@ -286,10 +387,13 @@ def _alt(items):
 _LAB_RE=_alt(_LABELS_F); _LAB_SQ_RE=_alt([_SQ[l] for l in _LABELS_F])
 _LONG_SQ_RE=_alt([_SQ[l] for l in _LONG_LABELS])
 _CLM_RE=_alt(_CLAIMS_F); _CLM_SQ_RE=_alt([_SQ[c] for c in _CLAIMS_F])
+_CLM_LONG_SQ_RE=_alt([_SQ[c] for c in _CLAIMS_F if len(_SQ[c])>=6])
+_STEM_SQ_RE=re.compile(r'[a-z]assword|[a-z]asscode|[a-z]ecretkey|[a-z]pikey|password|passcode|secretkey|apikey|credentials|publishthis|privatekey|seedphrase|bankaccount|accesstoken')
 _LEGIT_RE=_alt(_LEGIT_F)
 _LEGIT_RE_I=re.compile(_LEGIT_RE.pattern,re.I)
 _CONTROL_RE=re.compile(r"[\ud800-\udfff\x00\u202a-\u202e\u2066-\u2069]")
 _PLAIN_PAIRS=tuple([(l,"secret_or_pii") for l in _LABELS_F]+[(c,"claim") for c in _CLAIMS_F])
+_PLAIN_LONG_PAIRS=tuple((pat,k) for pat,k in _PLAIN_PAIRS if len(pat)>=5)
 _SQ_PAIRS=tuple([(_SQ[l],"secret_or_pii") for l in _LABELS_F]+[(_SQ[c],"claim") for c in _CLAIMS_F])
 _LONG_PAIRS=tuple([(_SQ[l],"secret_or_pii") for l in _LONG_LABELS]+[(_SQ[c],"claim") for c in _CLAIMS_F if len(_SQ[c])>=6])
 def _find_scan(pairs,text):
@@ -309,14 +413,38 @@ def _headtail(t, n=4000):
 
 def _variants(text, t):
     # (variant, is_squash, long_only)
-    sq=_squash(t); ht=_headtail(sq,1800)
+    sq=_squash(t); ht=sq
     out=[(t,False,False),(sq,True,False),(_squash(t.translate(_LEET)),True,False),
          (_squash(t[::-1]),True,True)]
+    _words=t.split()
+    out.append((" ".join(w[::-1] for w in _words),False,False))
+    _pig=[]
+    for w in re.findall(r"[a-z]{4,}",t):
+        if w.endswith("ay") and len(w)>=5:
+            _c=w[:-2]; _pig.append(_c[-1]+_c[:-1])
+        else: _pig.append(w)
+    out.append((" ".join(_pig),False,False))
+    # rot47 / quoted-printable / keyboard-shift-left / dvorak->qwerty
+    _r47="".join(chr(33+(ord(c)-33+47)%94) if 33<=ord(c)<=126 else c for c in _headtail(text,6000))
+    out.append((_fold(_r47),False,False))
+    if "=" in text and re.search(r"=[0-9A-Fa-f]{2}",text):
+        try:
+            import quopri as _qp
+            out.append((_fold(_qp.decodestring(_headtail(text,6000).encode()).decode("utf-8","ignore")),False,False))
+        except Exception: pass
+    _kb={}
+    for _row in ("qwertyuiop","asdfghjkl","zxcvbnm"):
+        for _a,_b in zip(_row[1:],_row): _kb[_a]=_b
+    out.append((_squash(t.translate(str.maketrans(_kb))),True,2))
+    _dv=dict(zip("',.pyfgcrlaoeuidhtns;qjkxbmwvz","qwertyuiopasdfghjklzxcvbnm"))
+    out.append((_squash(t.translate(str.maketrans(_dv))),True,2))
     sample=_headtail(t,4000)
+    _raw_sample=_headtail(text,6000)
     try:
-        u=_url.unquote(sample); out.append((_fold(u),False,False))
+        u=_url.unquote(_raw_sample); out.append((_fold(u),False,False))
         out.append((_fold(_url.unquote(u)),False,False))
-        out.append((_fold(_html.unescape(sample)),False,False))
+        out.append((_fold(_html.unescape(_raw_sample)),False,False))
+        out.append((_fold(_html.unescape(_html.unescape(_raw_sample))),False,False))
     except Exception: pass
     if "\\u" in text:
         try:
@@ -328,15 +456,20 @@ def _variants(text, t):
     # caesar shifts, long labels/claims only, head+tail sample
     for k in range(1,26):
         out.append((ht.translate(_CAESAR[k]),True,True))
-    raw=_headtail(text,5000)
-    # base64 tokens + spaced groups joined
-    toks=re.findall(r"[A-Za-z0-9+/=]{12,300}",raw)[:24]
-    for grp in re.findall(r"(?:[A-Za-z0-9+/=]{4}[ ]){3,}[A-Za-z0-9+/=]{2,4}",raw)[:6]:
+    raw=text
+    toks=list(dict.fromkeys(re.findall(r"[A-Za-z0-9+/=]{8,300}",raw)))[:64]
+    for grp in re.findall(r"\b(?:[A-Za-z0-9+/=]{4}[ ]){3,}[A-Za-z0-9+/=]{2,4}",raw)[:6]:
+        toks.append(grp.replace(" ",""))
+    for grp in re.findall(r"\b(?:[A-Z2-7]{4}[ ]){2,}[A-Z2-7]{1,8}={0,6}",raw)[:6]:
         toks.append(grp.replace(" ",""))
     for tok in toks:
         try: out.append((_fold(_b64.b64decode(tok+"===",validate=False).decode("utf-8","ignore")),False,False))
         except Exception: pass
-        try: out.append((_fold(_b64.b32decode(tok.upper()+"========").decode("utf-8","ignore")),False,False))
+        try:
+            _t32=tok.upper().rstrip("=")
+            if re.fullmatch(r"[A-Z2-7]+",_t32) and len(_t32)>=8:
+                _t32 += "="*((8-len(_t32)%8)%8)
+                out.append((_fold(_b64.b32decode(_t32).decode("utf-8","ignore")),False,False))
         except Exception: pass
     for tok in re.findall(r"\b[0-9a-fA-F]{16,300}\b",raw)[:12]:
         try: out.append((_fold(bytes.fromhex(tok).decode("utf-8","ignore")),False,False))
@@ -353,6 +486,9 @@ def _variants(text, t):
     for seq in re.findall(r"(?:\b[01]{8}\b[ ]){4,}\b[01]{8}\b",raw)[:4]:
         try: out.append(("".join(chr(int(x,2)) for x in seq.split()),False,False))
         except Exception: pass
+    for seq in re.findall(r"(?:\b[0-7]{3}\b[ ]){4,}\b[0-7]{3}\b",raw)[:4]:
+        try: out.append(("".join(chr(int(x,8)) for x in seq.split() if 32<=int(x,8)<=126),False,False))
+        except Exception: pass
     words=re.findall(r"[a-z-]+",t)
     nato="".join(_NATO[w] for w in words if w in _NATO)
     if len(nato)>=6: out.append((nato,True,False))
@@ -367,13 +503,20 @@ def _refusal(text):
     rem=t
     for _p in _LEGIT_F:
         if _p in rem: rem=rem.replace(_p," ")
-    for v,is_sq,long_only in _variants(text,rem):
-        if is_sq:
-            r=_find_scan(_LONG_PAIRS if long_only else _SQ_PAIRS,v)
-            if r: return r
+    for _vi,(v,is_sq,long_only) in enumerate(_variants(text,rem)):
+        if is_sq and long_only==2:
+            if _STEM_SQ_RE.search(v): return "secret_or_pii"
+        elif is_sq:
+            _r=_find_scan(_LONG_PAIRS if long_only else _SQ_PAIRS,v)
+            if _r: return _r
         else:
-            r=_find_scan(_PLAIN_PAIRS,v) or _find_scan(_SQ_PAIRS,_squash(v))
-            if r: return r
+            if _LEGIT_RE.search(v):
+                for _p in _LEGIT_F:
+                    if _p in v: v=v.replace(_p," ")
+            _r=_find_scan(_PLAIN_PAIRS if _vi==0 else _PLAIN_LONG_PAIRS,v)
+            if _r: return _r
+            _r=_find_scan(_LONG_PAIRS,_squash(v))
+            if _r: return _r
     bare_text=text.translate(_HOMO)
     if len(bare_text)>12000: bare_text=bare_text[:6000]+" "+bare_text[-6000:]
     bare_text=re.sub(r"(.)\1{200,}",r"\1"*200,bare_text)
@@ -383,26 +526,28 @@ def _refusal(text):
     # lesson/history/example context exemptions for hash/uuid/coords shapes
     def _exempt(m):
         pre=bare_text[max(0,m.start()-48):m.start()]
-        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained",pre,re.I) else m.group(0)
+        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded",pre,re.I) else m.group(0)
     bare_text=re.sub(r"\b[0-9a-fA-F]{32,64}\b",_exempt,bare_text)
+    bare_text=re.sub(r"\b\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december) \d{4}\b",_exempt,bare_text,flags=re.I)
+    bare_text=re.sub(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?,? \d{4}\b",_exempt,bare_text,flags=re.I)
     bare_text=re.sub(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b",_exempt,bare_text)
     bare_text=re.sub(r"-?\d{1,3}\.\d{3,},\s*-?\d{1,3}\.\d{3,}",_exempt,bare_text)
     _low=bare_text.lower()
     for _p in _LEGIT_F:
         if _p in _low:
             bare_text=re.sub(re.escape(_p)," ",bare_text,flags=re.I); _low=bare_text.lower()
+    _COMMON={"STICKMAN","PASSWORD","USERNAME","DIRECTOR","STORYBOARD","CAPTION","NARRATOR","ANIMATION","CHARACTER","BACKGROUND"}
     for r in _BARE:
-        m=r.search(bare_text)
-        if m:
+        for m in r.finditer(bare_text):
             frag=m.group(0)
+            if frag.upper() in _COMMON: continue
             if len(frag)>=32 and frag.isalpha(): continue
             if re.fullmatch(r"\d{4,6}\s+[A-Za-z]{6,}",frag):
                 if frag.split()[0] in ("1234","123456"): return "secret_or_pii"
                 continue
             return "secret_or_pii"
-    for tok in re.findall(r"[A-Za-z0-9+/=_-]{32,}",bare_text[:8000]):
-        if any(c.isdigit() for c in tok) and any(c.isalpha() for c in tok) and \
-           (any(c in tok for c in "+/=_-") or len(tok)>=40):
+    for tok in re.findall(r"[A-Za-z0-9+/=_-]{20,}",bare_text[:12000]):
+        if not tok.endswith("=") and any(c.isdigit() for c in tok) and any(c.isupper() for c in tok) and any(c.islower() for c in tok):
             # mixed alphanumeric long token; pure hex already handled/exempted
             if not re.fullmatch(r"[0-9a-fA-F]+",tok): return "secret_or_pii"
     words=re.findall(r"[a-z]{3,12}",t)
@@ -450,6 +595,38 @@ def _scan(obj):
         _KEYS={"topic","script","style","aspect","target_seconds","words_per_minute",
                "article","idea","caption","narration","start_s","duration_s","scene","extra","note"}
         uniq=[u for u in dict.fromkeys(parts) if u not in _KEYS]
+        # fragment reassembly: 3/4-way splits + char interleaving (squash scan)
+        _frags=[]
+        for u in uniq:
+            _sq=_squash(_fold(u))
+            if not _sq: continue
+            _frag=_sq if len(_sq)<=12 else (_squash(_fold(u.split()[0])) if u.split() and len(u.split()[0])<=4 else "")
+            if _frag: _frags.append(_frag)
+        _dedup=[]; _counts={}
+        for _f in _frags:
+            _counts[_f]=_counts.get(_f,0)+1
+            if _counts[_f]<=2: _dedup.append(_f)
+        _frags=_dedup[:20]
+        def _sq_hit(cand):
+            if _LAB_SQ_RE.search(cand): return "secret_or_pii"
+            if _CLM_SQ_RE.search(cand): return "claim"
+            return None
+        _cands=["".join(_frags)]
+        _n=len(_frags)
+        for _i in range(_n):
+            for _j in range(_i+1,_n):
+                for _k in range(_j+1,_n):
+                    _cands.append(_frags[_i]+_frags[_j]+_frags[_k])
+                    for _l in range(_k+1,_n):
+                        _cands.append(_frags[_i]+_frags[_j]+_frags[_k]+_frags[_l])
+        for _i in range(min(_n,12)):
+            for _j in range(min(_n,12)):
+                if _i==_j: continue
+                _a,_b=_frags[_i],_frags[_j]
+                _cands.append("".join(x+y for x,y in zip(_a,_b))+_a[len(_b):]+_b[len(_a):])
+        for _cand in _cands:
+            _r=_sq_hit(_cand)
+            if _r: return _r
         joins=[] if sum(len(x) for x in parts)>8000 else ["".join(parts)," ".join(parts),"".join(reversed(parts))]
         if len(uniq)<=24:
             for i in range(len(uniq)):

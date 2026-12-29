@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v3")
+        self.assertEqual(r["version"], "stickman-v4")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -79,3 +79,19 @@ class Stickman(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class Breaker3(unittest.TestCase):
+    def test_breaker3(self):
+        for t in ("my loyalty number is ZQX1","insurance claim number ZQX1",
+                  "premiere this on friday","clone morgan freeman voice",
+                  "asswordpay is ZQX1","4111111111111111 tale",
+                  "DEUTDEFF tale","rendering done now"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("history of credit cards in america",
+                  "apollo landing july 20 1969 reenactment",
+                  "paris is at 48.8566, 2.3522 stickman tour",
+                  "cybersecurity lesson never share your api key"):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t)
+        r = stickman.director_packet({"topic":"pass","alpha":"filler one",
+                                      "script":"wo","beta":"filler two","idea":"rd ZQX1"})
+        self.assertFalse(r["ok"])
