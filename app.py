@@ -4554,7 +4554,7 @@ def _time_reply(me, tz, low, _depth=0):
         if place in _NAMED_FIXED:
             _m = _NAMED_FIXED[place]
             loc = _now().astimezone(datetime.timezone(datetime.timedelta(minutes=_m)))
-            return (f"{loc.strftime('%A %d %B %Y, %H:%M')} {place.title()} "
+            return (f"{loc.strftime('%A %d %B %Y, %H:%M')} {(place.upper() if re.fullmatch(r"(?:gmt|utc)[+-].*",place) else place.title())} "
                     f"(UTC{'+' if _m>=0 else '-'}{abs(_m)//60:02d}:{abs(_m)%60:02d}).")
         if place in ("utc0","gmt0","zulu0"):
             loc = _now().astimezone(datetime.timezone.utc)
@@ -5545,7 +5545,7 @@ def _time_reply(me,tz,low,_depth=0):
     _r=_time_reply19b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen={}; _keep=[]
+        _segs=_r.replace("; which one?",", which one?").split("; "); _seen={}; _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
@@ -5796,7 +5796,7 @@ def _time_reply(me,tz,low,_depth=0):
     _r=_time_reply20b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen=set(); _keep=[]
+        _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
@@ -6130,7 +6130,7 @@ def _time_reply(me,tz,low,_depth=0):
     _r=_time_reply21b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen=set(); _keep=[]
+        _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
@@ -6435,7 +6435,7 @@ def _time_reply(me,tz,low,_depth=0):
     _r=_time_reply22b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen=set(); _keep=[]
+        _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
@@ -6730,11 +6730,11 @@ def _time_reply(me,tz,low,_depth=0):
     _r=_time_reply23b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen=set(); _keep=[]
+        _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
-            if _z and _z in _seen: continue
+            if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
             _keep.append(_s)
         _r="; ".join(_keep)
@@ -6897,11 +6897,11 @@ def _time_reply(me,tz,low,_depth=0):
                     return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply24(me,tz,"time",_depth)
     _r=_time_reply24(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen=set(); _keep=[]
+        _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
-            if _z and _z in _seen: continue
+            if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
             _keep.append(_s)
         _r="; ".join(_keep)
@@ -6918,6 +6918,54 @@ def _valid_tz(tz):
             _mins=_NAMED_FIXED[_k]; _sign="+" if _mins>=0 else "-"; _a=abs(_mins)
             return "UTC"+_sign+"%02d:%02d"%(_a//60,_a%60)
     return _valid_tz24(tz)
+
+# fix21 sweep residual: greeting23/24 wrappers check _TIME_CITIES
+# before the fix16/18 guards, so bare newcastle (v17 city entry)
+# answered Sydney via _valid_tz though chat says ambiguous; wat
+# airport code (v24) overwrote the WAT abbrev (Africa/Lagos, v20);
+# Older dominant pins for _AMBIG24 places (london/brighton/nelson/
+# hobart) are stale vs greeting24; qualified forms kept.
+_TIME_CITIES.pop("newcastle",None)  # ambiguous England/Australia
+_TIME_CITIES["wat"]="Africa/Lagos"  # WAT abbrev, not airport code
+_TIME_CITIES["wat zone21"]="Europe/Dublin"
+_CORE24["time at wat airport"]="time in wat zone21"
+_VALID_TZ_CACHE.clear()
+_HIJ_FIX21=set(_HIJ18)|set(_HIJ21)|set(_HIJ23)|set(_HIJ24)
+class _TimeRouteFix21:
+    # v23 hijack guard only fired when prefix was in _TIME_CITIES;
+    # ambiguous places (london) were popped from cities, so
+    # "time in london festival" routed as time. Refuse hijack
+    # suffixes after ambiguous places too.
+    def __init__(self,inner): self.inner=inner; self.pattern=getattr(inner,"pattern","")
+    def fullmatch(self,low,*a,**k):
+        if isinstance(low,str):
+            x=re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?")
+            _mp=re.fullmatch(r"([a-z]+) ([a-z]+) time",x)
+            if _mp and _mp.group(1) in _AMBIG24 and _mp.group(2) in _TIME_CITIES:
+                return re.match(r".+",x)
+            _m=re.fullmatch(r"(?:time in|what time is it in) (.+)",x)
+            if _m:
+                rest=_m.group(1)
+                for suf in _HIJ_FIX21:
+                    if rest.endswith(" "+suf) and rest[:-(len(suf)+1)] in _AMBIG24:
+                        return None
+        return self.inner.fullmatch(low,*a,**k)
+_TIME_RE=_TimeRouteFix21(_TIME_RE)
+_time_reply_fix21=_time_reply
+def _time_reply(me,tz,low,_depth=0):
+    # Space-pair "lagos london time": transform required both
+    # members in _TIME_CITIES; ambiguous members (london/brighton)
+    # were popped, so it fell back to device time silently.
+    if isinstance(low,str) and _depth==0:
+        _m=re.fullmatch(r"([a-z]+) ([a-z]+) time",re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?"))
+        if _m and _m.group(1)!=_m.group(2) and all(
+                g in _TIME_CITIES or g in _AMBIG24 for g in _m.groups()):
+            low="time in "+_m.group(1)+" and "+_m.group(2)
+        _m=re.fullmatch(r"time in ([a-z]+) ([a-z]+) ([a-z]+)",re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?")) if isinstance(low,str) else None
+        if _m and len(set(_m.groups()))==3 and all(
+                g in _TIME_CITIES or g in _AMBIG24 for g in _m.groups()):
+            low="time in "+" and ".join(_m.groups())
+    return _time_reply_fix21(me,tz,low,_depth)
 
 # greeting v24 breaker24 residual: ambig-primary qualified, abbrev collision, eth/d-stroke, iana-space fact, hijack ambig prefix
 _TIME_CITIES.update({'hveragerdi': 'Atlantic/Reykjavik', 'gardur': 'Atlantic/Reykjavik', 'grundarfjordur': 'Atlantic/Reykjavik', 'budardalur': 'Atlantic/Reykjavik', 'van don': 'Asia/Ho_Chi_Minh'})
@@ -7017,11 +7065,11 @@ def _time_reply(me,tz,low,_depth=0):
                     return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply25(me,tz,"time",_depth)
     _r=_time_reply25(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
-        _segs=_r.split("; "); _seen=set(); _keep=[]
+        _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
             _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
             _z=_zm.group(1) if _zm else None
-            if _z and _z in _seen: continue
+            if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue  # fix21
             if _z: _seen.add(_z)
             _keep.append(_s)
         _r="; ".join(_keep)
@@ -30804,7 +30852,39 @@ def _desplit_redact_uncached(text):
         _DESPLIT_CACHE[_k] = _out
         return _out
     return _desplit_redact_uncached(_k)
+class _DesplitRe:
+    # fix21: scanner runs ~850 re.* calls with mostly literal
+    # patterns per invocation, past stdlib re cache (512), so most
+    # patterns recompiled every call (27.7k compiles / 39 calls,
+    # 32s for one breaker test). Own compiled-pattern cache,
+    # semantics identical to re module functions.
+    I = re.I; M = re.M; S = re.S; X = re.X
+    escape = staticmethod(re.escape)
+    def __init__(self): self._cache = {}
+    def compile(self, pattern, flags=0):
+        key = (pattern, flags)
+        c = self._cache.get(key)
+        if c is None:
+            if len(self._cache) >= 8192: self._cache.clear()
+            c = re.compile(pattern, flags); self._cache[key] = c
+        return c
+    def sub(self, pattern, repl, string, count=0, flags=0):
+        return self.compile(pattern, flags).sub(repl, string, count)
+    def search(self, pattern, string, flags=0):
+        return self.compile(pattern, flags).search(string)
+    def match(self, pattern, string, flags=0):
+        return self.compile(pattern, flags).match(string)
+    def fullmatch(self, pattern, string, flags=0):
+        return self.compile(pattern, flags).fullmatch(string)
+    def findall(self, pattern, string, flags=0):
+        return self.compile(pattern, flags).findall(string)
+    def finditer(self, pattern, string, flags=0):
+        return self.compile(pattern, flags).finditer(string)
+    def split(self, pattern, string, maxsplit=0, flags=0):
+        return self.compile(pattern, flags).split(string, maxsplit)
+_DESPLIT_RE = _DesplitRe()
 def _desplit_redact_uncached(text):
+    re = _DESPLIT_RE
     t = str(text or "").replace("\u00ad", "")
 
 

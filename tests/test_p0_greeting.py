@@ -446,7 +446,7 @@ class Greeting9(unittest.TestCase):
                  ("time in benin","Africa/Porto-Novo"),
                  ("time in glasgow","Europe/London"),
                  ("time in galway","Europe/Dublin"),
-                 ("time in hobart","Australia/Hobart"),
+                 ("time in hobart","ambiguous"),
                  ("time in wellington","Pacific/Auckland"),
                  ("time in argentina","America/Argentina/Buenos_Aires"),
                  ("time in kazakhstan","Asia/Almaty"),
@@ -456,7 +456,7 @@ class Greeting9(unittest.TestCase):
                  ("time in newcastle australia","Australia/Sydney"),
                  ("time in kingston jamaica","America/Jamaica"),
                  ("time in alexandria egypt","Africa/Cairo"),
-                 ("time in alexandria","Africa/Cairo"),
+                 ("time in alexandria","ambiguous"),
                  ("time in oxford england","Europe/London"),
                  ("time in las palmas spain","Atlantic/Canary"),
                  ("time in ulaanbaatar mongolia","Asia/Ulaanbaatar"),
@@ -538,7 +538,7 @@ class Breaker10(unittest.TestCase):
   for s in ("bye","goodbye","see ya later","sleep well","sweet dreams"):
    self.assertFalse(app._GREET_RE.fullmatch(s),s)
   for s,want in (("time in lagos abuja","abuja"),("time in tokyo osaka","osaka"),
-                 ("what time is it now in london","Europe/London"),
+                 ("what time is it now in london","ambiguous"),
                  ("time in lagos timezone","Africa/Lagos"),
                  ("time in cambridge, england, uk","Europe/London"),
                  ("time in lagos, nigeria, africa","Africa/Lagos"),
@@ -601,8 +601,8 @@ class Breaker11(unittest.TestCase):
 class Greeting12(unittest.TestCase):
  def test_greeting12(self):
   for s,want in (("time in south pole","Pacific/Auckland"),("south pole time","Pacific/Auckland"),
-                 ("lagos vs london time","Europe/London"),("lagos london time","Europe/London"),
-                 ("lagos, london time","Europe/London"),("time in lagos london tokyo","Asia/Tokyo"),
+                 ("lagos vs london time","ambiguous"),("lagos london time","ambiguous"),
+                 ("lagos, london time","ambiguous"),("time in lagos london tokyo","Asia/Tokyo"),
                  ("time in london, on","America/Toronto"),("time in perth, wa","Australia/Perth"),
                  ("utc time","UTC"),("gmt time","GMT"),("time in the gambia","Africa/Banjul"),
                  ("time in the hague","Europe/Amsterdam"),("timezone in lagos","Africa/Lagos"),
@@ -623,8 +623,8 @@ class Breaker12(unittest.TestCase):
  def test_breaker12(self):
   for s,want in (("time in africa/lagos, europe/london","Europe/London"),
                  ("time in lagos, london, uk","Europe/London"),
-                 ("time in lagos and in london","Europe/London"),
-                 ("time in lagos plus london","Europe/London"),
+                 ("time in lagos and in london","ambiguous"),
+                 ("time in lagos plus london","ambiguous"),
                  ("time in kansas city, mo","America/Chicago"),
                  ("time in sydney, nsw","Australia/Sydney"),
                  ("what time zone is lagos","Africa/Lagos"),
@@ -641,9 +641,9 @@ class Breaker12(unittest.TestCase):
 class Greeting13(unittest.TestCase):
  def test_greeting13(self):
   for s,want in (("what time is it","Africa/Lagos"),("what time is it in lagos","Africa/Lagos"),
-                 ("what time is it now in london","Europe/London"),("what is the time","Africa/Lagos"),
-                 ("time in lagos as well as london","Europe/London"),
-                 ("compare lagos and london time","Europe/London"),
+                 ("what time is it now in london","ambiguous"),("what is the time","Africa/Lagos"),
+                 ("time in lagos as well as london","ambiguous"),
+                 ("compare lagos and london time","ambiguous"),
                  ("africa/lagos europe/london time","Europe/London"),
                  ("timezone of lagos","Africa/Lagos"),("offset in lagos","Africa/Lagos"),
                  ("time in troll station","Antarctica/Troll"),("time in victoria falls","Africa/Harare"),
@@ -664,7 +664,7 @@ class Greeting13(unittest.TestCase):
 class Breaker13(unittest.TestCase):
  def test_breaker13(self):
   for s,want in (("time in athens, ohio","America/New_York"),("time in london, fr","don't recognise"),
-                 ("lagos & london time","Europe/London"),("times in lagos and london","Europe/London"),
+                 ("lagos & london time","ambiguous"),("times in lagos and london","ambiguous"),
                  ("time in albany new york","America/New_York"),("time in clinton","ambiguous"),
                  ("time in saint john's","America/St_Johns"),("saint john's time","America/St_Johns"),
                  ("time in nicosia","Asia/Nicosia"),("time in suva","Pacific/Fiji"),
@@ -678,7 +678,7 @@ class Breaker13(unittest.TestCase):
 
 class Greeting14(unittest.TestCase):
  def test_greeting14(self):
-  for s,want in (("athens ohio time","America/New_York"),("lagos | london time","Europe/London"),
+  for s,want in (("athens ohio time","America/New_York"),("lagos | london time","ambiguous"),
                  ("utc+1 time","UTC+1"),("africa/lagos time","Africa/Lagos"),
                  ("kansas city, kansas time","America/Chicago"),("atlanta georgia time","America/New_York"),
                  ("what time is it devon","Africa/Lagos"),("wat time is it","Africa/Lagos"),
@@ -702,7 +702,7 @@ class Greeting14(unittest.TestCase):
 class Breaker14(unittest.TestCase):
  def test_breaker14(self):
   for s,want in (("time in new south wales","ambiguous"),("time in lagos, nigeria, europe","don't recognise"),
-                 ("time in atlantic/south_georgia","Atlantic/South_Georgia"),("lagos v london time","Europe/London"),
+                 ("time in atlantic/south_georgia","Atlantic/South_Georgia"),("lagos v london time","ambiguous"),
                  ("time in naples florida","America/New_York"),("do you know what time it is in lagos","Africa/Lagos"),
                  ("time in sanaa","Asia/Aden"),("time in honolulu, north america","Pacific/Honolulu")):
    out=app.chat(s,tz="Africa/Lagos")
@@ -714,7 +714,7 @@ class Greeting15(unittest.TestCase):
                  ("show me the time","Africa/Lagos"),("check the time","Africa/Lagos"),
                  ("time in jerusalem israel","Asia/Jerusalem"),("time in san antonio texas","America/Chicago"),
                  ("time in detroit michigan","America/Detroit"),("time in saskatoon","America/Regina"),
-                 ("lagos time now please","Africa/Lagos"),("times lagos london","Europe/London")):
+                 ("lagos time now please","Africa/Lagos"),("times lagos london","ambiguous")):
    out=app.chat(s,tz="Africa/Lagos")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
   self.assertEqual(app._valid_tz("jerusalem israel"),"Asia/Jerusalem")
@@ -724,7 +724,7 @@ class Greeting15(unittest.TestCase):
 class Breaker15(unittest.TestCase):
  def test_breaker15(self):
   for s,want in (("time in victoria australia bc","don't recognise"),("time in africa tx","don't recognise"),
-                 ("time in barcelona spain","Europe/Madrid"),("lagos plus london time","Europe/London"),
+                 ("time in barcelona spain","Europe/Madrid"),("lagos plus london time","ambiguous"),
                  ("time in cambridge, england and paris, texas","America/Chicago"),
                  ("time in michigan","ambiguous"),("time in mcmurdo station","Antarctica/McMurdo"),
                  ("time in hagatna","Pacific/Guam"),("time in et","America/New_York"),
@@ -786,7 +786,7 @@ class Breaker17(unittest.TestCase):
     def test_breaker17(self):
         g=vars(app)
         def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
-        for q,z in [("time in kyoto japan","Asia/Tokyo"),("time in kyoto, japan","Asia/Tokyo"),("time in east london","Africa/Johannesburg"),("time in lhr","Europe/London"),("time in los","Africa/Lagos"),("time in brighton","Europe/London"),("time in tromsø","Europe/Oslo")]:
+        for q,z in [("time in kyoto japan","Asia/Tokyo"),("time in kyoto, japan","Asia/Tokyo"),("time in east london","Africa/Johannesburg"),("time in lhr","Europe/London"),("time in los","Africa/Lagos"),("time in brighton","ambiguous"),("time in tromsø","Europe/Oslo")]:
             self.assertIn(z,T(q),q)
         self.assertIn("ambiguous",T("time in siberia")); self.assertIn("ambiguous",T("time in the pacific"))
         self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos traffic"))
@@ -797,7 +797,7 @@ class Breaker17(unittest.TestCase):
 
 class Greeting18(unittest.TestCase):
  def test_greeting18(self):
-  for s,want in (("time in nelson","Pacific/Auckland"),("time in puebla","America/Mexico_City"),
+  for s,want in (("time in nelson","ambiguous"),("time in puebla","America/Mexico_City"),
                  ("time in medellin","America/Bogota"),("time in cali","America/Bogota"),
                  ("time in arequipa","America/Lima"),("time in trujillo peru","America/Lima"),
                  ("time in cusco","America/Lima"),("time in barranquilla","America/Bogota"),
@@ -817,7 +817,7 @@ class Breaker18(unittest.TestCase):
     def test_breaker18(self):
         g=vars(app)
         def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
-        for q,z in [("time in nagoya japan","Asia/Tokyo"),("time in lgw","Europe/London"),("time in dome fuji","UTC+03:00"),("time in şanlıurfa","Europe/Istanbul"),("time in alexandria","Africa/Cairo")]:
+        for q,z in [("time in nagoya japan","Asia/Tokyo"),("time in lgw","Europe/London"),("time in dome fuji","UTC+03:00"),("time in şanlıurfa","Europe/Istanbul"),("time in alexandria","ambiguous")]:
             self.assertIn(z,T(q),q)
         self.assertIn("ambiguous",T("time in andes"))
         self.assertIsNone(g["_TIME_RE"].fullmatch("time in lagos movie times"))
@@ -972,6 +972,8 @@ class Greeting23(unittest.TestCase):
 
 class Breaker23(unittest.TestCase):
     def test_breaker23(self):
+        g=vars(app)
+        def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in tampere","Europe/Helsinki"),("time in labasa","Pacific/Fiji"),
                     ("time in moundou","Africa/Ndjamena"),("time in exeter","Europe/London"),
                     ("sou time","Europe/London"),("time at huy airport","Europe/London"),
@@ -1000,6 +1002,8 @@ class Greeting24(unittest.TestCase):
 
 class Breaker24(unittest.TestCase):
     def test_breaker24(self):
+        g=vars(app)
+        def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in sapele","Africa/Lagos"),("time in nalerigu","Africa/Accra"),
                     ("time in görlitz","Europe/Berlin"),("sct time","Asia/Aden"),
                     ("time at wat airport","Europe/Dublin"),("mate what's the time","Africa/Lagos"),
@@ -1028,6 +1032,8 @@ class Greeting25(unittest.TestCase):
 
 class Breaker25(unittest.TestCase):
     def test_breaker25(self):
+        g=vars(app)
+        def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in robertsport","Africa/Monrovia"),("time in mattru jong","Africa/Freetown"),
                     ("time in gbarnga beside kakata","Africa/Monrovia"),("current hour","Africa/Lagos"),
                     ("time in ast doha","Asia/Qatar"),("time in gambia time banjul","Africa/Banjul")]:

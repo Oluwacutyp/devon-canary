@@ -9,7 +9,7 @@ class GreetingResiduals(unittest.TestCase):
   self.assertIn(" UTC.",app.chat("time in utc",tz="America/Phoenix")["reply"])
  def test_dominant_and_ambiguous(self):
   self.assertIn("Africa/Brazzaville",app.chat("time in congo",tz="America/Phoenix")["reply"])
-  self.assertIn("Africa/Cairo",app.chat("time in alexandria",tz="America/Phoenix")["reply"])
+  self.assertIn("ambiguous",app.chat("time in alexandria",tz="America/Phoenix")["reply"])  # greeting25 _AMBIG25 supersedes dominant pin (fix21)
   self.assertIn("America/Panama",app.chat("time in panama city",tz="America/Phoenix")["reply"])
   self.assertIn("ambiguous",app.chat("time in newcastle",tz="America/Phoenix")["reply"])
   self.assertEqual(app._valid_tz("newcastle"),"")
