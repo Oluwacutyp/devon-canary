@@ -32,6 +32,7 @@ class LegitSmallModelDrafts(unittest.TestCase):
             "- Operating a generator through the morning costs more than charging batteries overnight [S1].",
             "- Non-solar households keep paying for fuel while prices keep rising [S1].",
             "- Training programs and trials lasting through the season show stronger outcomes for adults [S1].",
+            "- Meta-analytic evidence shows a medium effect with mild side effects in trained adults [S1].",
         ]:
             self.check(GOOD_REPORT.replace(F, claim))
     def test_natural_short_run_is_not_paste(self):
@@ -97,6 +98,7 @@ class TargetedRepair(unittest.TestCase):
         self.assertIn("uncited", calls[1].lower())
         # targeted: tells the model exactly how to fix, with sources
         self.assertIn("add the matching [S#]", calls[1])
+        self.assertIn("presale", calls[1])  # source snippet for cite choice
     def test_health_v10(self):
         self.assertTrue("quality-gate-v10" in open(app.__file__).read())
 
