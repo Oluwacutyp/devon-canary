@@ -51,3 +51,35 @@ class BreakerRegressions(unittest.TestCase):
                   "evil.xyz/path","https://user:VALUE123@evil.xyz/p"]:
             out=fyp.fyp_action("ai_film",{"title":t})["title"]
             self.assertNotIn("VALUE123",out); self.assertNotIn("evil",out)
+
+class Breaker2Regressions(unittest.TestCase):
+    def test_scope_evasion(self):
+        base={"subject":"other","documented_consent":True,"expiry":"2027-06-01"}
+        for scope in [["imperson","ation"],["imperson ate"],["political-ads"],["child voice"],
+                      ["teenager voice"],["non-consensual theft"],["fr\u03b1ud"],["fr4ud"],
+                      ["a b c"],["123"],["https://evil.example/x"],["x"*60+" fraud"]]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",{**base,"scope":scope})
+        self.assertFalse(fyp.fyp_action("voice_clone_consent",{**base,"scope":["narration"]})["clone_created"])
+    def test_self_contradiction_and_expiry(self):
+        for p in [{"subject":"self","other_person":"Jane"},
+                  {"subject":"self","documented_consent":False},
+                  {"subject":"self","expiry":"never ever"},
+                  {"subject":"other","documented_consent":True,"scope":["narration"],"expiry":"9999-12-31"},
+                  {"subject":"other","documented_consent":True,"scope":["narration"],"expiry":"20270601"}]:
+            with self.assertRaises(ValueError): fyp.fyp_action("voice_clone_consent",p)
+    def test_secret_fields_and_text2(self):
+        for k in ["mysecret","accesstoken","authorization","secrets","passcode","pin","accessKey","s3cret"]:
+            with self.assertRaises(ValueError): fyp.fyp_action("catalog",{k:"x"})
+        fyp.fyp_action("catalog",{"tokenizer":"x","author":"y"})
+        for title in ["passcode is VALUE123","pin: VALUE123","cookie=VALUE123",
+                      "access_key VALUE123",'{"password":"VALUE123"}',
+                      "stream.key VALUE123","VALUE123 is my password","evil(dot)com","//evil.com/x"]:
+            out=fyp.fyp_action("ai_film",{"title":title})["title"]
+            self.assertNotIn("VALUE123",out); self.assertNotIn("evil",out)
+    def test_edges2(self):
+        for a,p in [("visual_skill",{"foreground":"#111111\n"}),("visual_skill",{"foreground":0}),
+                    ("frontend_design",{"accent":[]}),("catalog",{"x":object()}),
+                    ("cinematic_scene",{"shots":["a",""]})]:
+            with self.assertRaises(ValueError): fyp.fyp_action(a,p)
+        self.assertLess(fyp.fyp_action("racing_game",{"ticks":60,"throttle":1,"brake":1})["sim"]["distance_m"],
+                        fyp.fyp_action("racing_game",{"ticks":60,"throttle":1})["sim"]["distance_m"])
