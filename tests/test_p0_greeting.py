@@ -312,3 +312,66 @@ class Breaker6(unittest.TestCase):
   self.assertEqual(app._valid_tz("São Paulo"),"America/Sao_Paulo")
   self.assertFalse(app._GREET_RE.fullmatch("evening"))
   self.assertFalse(app._GREET_RE.fullmatch("good night"))
+
+class Greeting7(unittest.TestCase):
+ def test_ambig_multizone_named(self):
+  for s,want in (("time in pst","PST (UTC-08:00) Pacific"),
+                 ("time in bangladesh standard time","UTC+06:00"),
+                 ("time in philippine standard time","UTC+08:00"),
+                 ("time in pacific daylight time","UTC-07:00"),
+                 ("time in chst","CHST (UTC+10:00)"),("time in npt","NPT (UTC+05:45)"),
+                 ("time in wib","WIB (UTC+07:00)"),("time in pst time","PST (UTC-08:00)"),
+                 ("time in manchester uk","Europe/London"),
+                 ("time in manchester new hampshire","America/New_York"),
+                 ("time in birmingham alabama","America/Chicago"),
+                 ("time in lagos portugal","Europe/Lisbon"),
+                 ("time in washington state","America/Los_Angeles"),
+                 ("time in kansas city","America/Chicago"),
+                 ("time in st louis","America/Chicago"),
+                 ("time in abu dhabi","Asia/Dubai"),("time in pakistan","Asia/Karachi"),
+                 ("time in nepal","Asia/Kathmandu"),("time for lagos","Africa/Lagos"),
+                 ("time in [lagos]","Africa/Lagos"),("time in lagos devon","Africa/Lagos")):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
+  for s in ("time in cambridge","time in portland","time in washington",
+            "time in georgia","time in australia","time in canada","time in usa",
+            "time in sst","time in lagos and tokyo"):
+   out=app.chat(s,tz="America/Phoenix")
+   self.assertTrue("ambiguous" in out["reply"] or "don't recognise" in out["reply"],s)
+  self.assertEqual(app._valid_tz("bangladesh standard time"),"UTC+06:00")
+  self.assertEqual(app._valid_tz("CHST"),"UTC+10:00")
+  self.assertEqual(app._valid_tz("australia"),"")
+  self.assertEqual(app._valid_tz("cambridge"),"")
+  self.assertEqual(app._valid_tz("manchester uk"),"Europe/London")
+ def test_variants_no_hijack7(self):
+  for s,tool in (("top of the morning","greet"),("salutations","greet"),
+                 ("welcome back devon","greet"),("devon hello","greet"),
+                 ("nice to meet you","greet"),("update","briefing"),
+                 ("my schedule today","briefing"),("the time","time"),
+                 ("time check","time"),("do you have the time","time")):
+   self.assertEqual(app.chat(s,tz="Africa/Lagos")["tool"],tool,s)
+  for no in ("update the report","my schedule for tomorrow","time check on the build",
+             "welcome back to the office","devon hello world program"):
+   self.assertFalse(app._GREET_RE.fullmatch(no),no)
+   self.assertFalse(app._BRIEF_RE.fullmatch(no),no)
+   self.assertFalse(app._TIME_RE.fullmatch(no),no)
+
+class Breaker7(unittest.TestCase):
+ def test_breaker7(self):
+  for s in ("time in kiribati","time in micronesia","time in mongolia",
+            "time in papua new guinea","time in alaska","time in spain",
+            "time in new zealand","time in samoa","time in texas"):
+   self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
+  for s,want in (("time in eastern","America/New_York"),
+                 ("time in washington d.c.","America/New_York"),
+                 ("time in st. john's","America/St_Johns"),
+                 ("time in lagos city","Africa/Lagos")):
+   self.assertIn(want,app.chat(s,tz="America/Phoenix")["reply"],s)
+  self.assertEqual(app._valid_tz("pst time"),"UTC-08:00")
+  self.assertEqual(app._valid_tz("lagos city"),"Africa/Lagos")
+  self.assertEqual(app._valid_tz("kiribati"),"")
+  self.assertEqual(app._valid_tz(10**5000),"")
+  self.assertEqual(app._valid_tz(None),"")
+  out=app._brief_reply({"reminders":[{"text":"\ud800bad"}]},"UTC")
+  out.encode("utf-8")
+  app._time_reply({},"UTC","time in \ud800").encode("utf-8")
