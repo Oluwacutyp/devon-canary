@@ -681,6 +681,7 @@ Danikkk15 (browser extract/QA/memory): split-secret scanner v14 attacks the v13 
 
 
 
-Avery YouTube pilot avery-v12: 20-repos studio mine (13 repos verified, licenses gated, no bulk install), native script/render/voice-music/cut plan + private draft packet only, publish/copy/clone/licensed-music and secret/PII refused never echoed, breaker v11 incorporated (250 cases: structural identifier labels, publish/copy/clone/music paraphrases, legit-prose phrases, set/UUID/Path type holes), landed not live, no render/upload proof, license gate advisory.
 
 Jianghu living world (jianghu-v7): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, stress-constitution/banked-XP/tempering, VIP plan-only, admin paths dormant and server-granted only; declared state unverified, buygold retired, dormant commerce audit. Wired /api/jianghu + health; progression character persisted server-side per scope (decide/temper/equip saved, saved character is base). Landed != live.
+
+Avery YouTube pilot avery-v13: 20-repos studio mine (13 repos verified, licenses gated, no bulk install), native script/render/voice-music/cut plan + private draft packet only, publish/copy/clone/licensed-music and secret/PII refused never echoed, breaker v12 incorporated (268 cases: bare permit/licence/handle/badge/fob/keycard concepts + forms, new token/PII shapes, publish/copy/clone/music paraphrases, legit-prose phrases, Counter/date/iter-lying-str type holes, digit/morse runs), landed not live, no render/upload proof, license gate advisory.
