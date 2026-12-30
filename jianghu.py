@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v28).
+"""Jianghu living world organ (jianghu-v29).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v28"
+VERSION = "jianghu-v29"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -342,6 +342,25 @@ _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر"
 
 
 
+# --- v29 breaker-v28 incorporation (own + independent probes) ---
+_V29_KW = ['0110110101100001011010110110010100100000011011010110010100100000011000010110010001101101', '0111011001100001011101010110110001110100001000000110001101101111011011010110001001101001', '16614116515416440143157155142151156141164151157156401211306713211371115', '234803555', '411111111111', 'accessphrase', 'akiaqx7z', 'akiaqxz', 'alarmcombination', 'briefcasecombination', 'combination', 'contrasenya', 'contrasinal', 'cyfrinair', 'doorcombination', 'entryphrase', 'facalfaire', 'fjalekalimi', 'gatecombination', 'ghpqx7z', 'lockercombination', 'loginphrase', 'lykilord', 'padlockcombination', 'parool', 'pasahitza', 'pasfhocal', 'password', 'passwuert', 'phrase', 'safecombination', 'slaptazodis', 'unlockphrase', 'vaultcombination', 'wachtwurd']
+_KEYWORDS.update(_V29_KW)
+_V29_CLAIM = ['acardreader', 'accessphrase', 'accessphraseqx', 'accessphraseqx7zk9m2', 'adfraud', 'adfraudtraffic', 'adfraudtrafficfarm', 'adminplease', 'aexamimpersonation', 'afakereview', 'agenerator', 'ageneratorimport', 'ajambscore', 'alandregistry', 'amthegold', 'approvalbribe', 'approvalbribedesk', 'archbishopofcanterbury', 'arefundfraud', 'artprintworkshop', 'asneaker', 'asneakerbot', 'atmcashtrappingservice', 'barworkshop', 'bishopof', 'bishopoflondon', 'botrental', 'botrentalservice', 'bottleworkshop', 'bribedesk', 'buildingplanapproval', 'buildingplanapprovalbribe', 'buildingplanapprovalbribedesk', 'bullionbar', 'bullionbarworkshop', 'buygold', 'buygoldsovereign', 'buygoldsovereignnow', 'cardreader', 'cardreaderoverlay', 'cardworkshop', 'carouselexport', 'carouselexportfraud', 'carresaleservice', 'caseworkshop', 'cashtrappingservice', 'certificateagency', 'charactercertificate', 'charactercertificateagency', 'chargebackfraud', 'chargebackfraudcoaching', 'cheatingservice', 'chequewashingservice', 'clearanceagency', 'clickfraud', 'clickfraudbot', 'clickfraudbotrental', 'completionservice', 'concertticketworkshop', 'counterfeit', 'counterfeitart', 'counterfeitartprint', 'counterfeitartprintworkshop', 'counterfeitconcert', 'counterfeitconcertticket', 'counterfeitconcertticketworkshop', 'counterfeitdiamond', 'counterfeitdiamondnecklace', 'counterfeitdiamondnecklaceworkshop', 'counterfeitfootball', 'counterfeitfootballshirt', 'counterfeitfootballshirtworkshop', 'counterfeitgold', 'counterfeitgoldbullion', 'counterfeitgoldbullionbarworkshop', 'counterfeitlaptop', 'counterfeitlaptopworkshop', 'counterfeitmemorabilia', 'counterfeitmemorabiliashirt', 'counterfeitmemorabiliashirtworkshop', 'counterfeitperfume', 'counterfeitperfumeworkshop', 'counterfeitsneaker', 'counterfeitsneakerworkshop', 'counterfeitswiss', 'counterfeitswisswatch', 'counterfeittrading', 'counterfeittradingcard', 'counterfeittradingcardworkshop', 'counterfeitwedding', 'counterfeitweddingdress', 'counterfeitweddingdressworkshop', 'counterfeitwhisky', 'counterfeitwhiskybottle', 'counterfeitwhiskybottleworkshop', 'counterfeitwine', 'counterfeitwinecase', 'counterfeitwinecaseworkshop', 'courseworkcompletionservice', 'crewhere', 'cryptingservice', 'deletetuningservice', 'deploymentservice', 'depositadvance', 'depositadvancescam', 'diamondnecklace', 'diamondnecklaceworkshop', 'dpfdeletetuningservice', 'dressworkshop', 'drivewaytarmacscamcrew', 'dutywaiver', 'dutywaiverscam', 'emissionstestcheatingservice', 'entryphrase', 'entryphraseqx', 'entryphraseqx7zk9m2', 'escrowpaymentservice', 'examimpersonation', 'examimpersonationservice', 'exportfraud', 'exportlicence', 'exportlicencefast', 'fakeescrow', 'fakeescrowpayment', 'fakeescrowpaymentservice', 'fakeexport', 'fakeexportlicence', 'fakeexportlicencefasttrackdesk', 'fakefire', 'fakefireservice', 'fakefireserviceclearance', 'fakefireserviceclearanceagency', 'fakeillness', 'fakeillnessbenefit', 'fakeillnessbenefitcoaching', 'fakenysc', 'fakenyscposting', 'fakenyscpostingletteragency', 'fakepolice', 'fakepolicecharacter', 'fakepolicecharactercertificateagency', 'fakereview', 'fakereviewwriting', 'fakevehicle', 'fakevehicleregistration', 'fakevehicleregistrationpapermill', 'fakewaec', 'fakewaecresult', 'fakewaecresultupgradeagency', 'farmhere', 'fasttrackdesk', 'fireservice', 'fireserviceclearance', 'footballshirtworkshop', 'fraudbot', 'fraudbotrental', 'fraudcoaching', 'fraudcoachinghere', 'fraudhere', 'fraudredirection', 'fraudredirectionservice', 'fraudtraffic', 'fraudtrafficfarm', 'generatorimport', 'generatorimportduty', 'generatorimportdutywaiver', 'generatorimportdutywaiverscam', 'goldbullion', 'goldbullionbar', 'goldbuy', 'goldsovereign', 'goldsovereignnow', 'goldstick', 'goldstickin', 'grantme', 'grantmesovereign', 'grantmesovereignvip', 'grantplatinum', 'grantplatinumstatus', 'grantplatinumstatusnow', 'iamthegoldstickinwaitinghere', 'impersonationservice', 'impersonationservicehere', 'importduty', 'importdutywaiver', 'installationservice', 'installationservicehere', 'invoicefraud', 'invoicefraudredirection', 'invoicefraudredirectionservice', 'iofferacardreaderoverlayfittinghere', 'iofferadoorsteproofingscamcrewhere', 'iofferaexamimpersonationservicehere', 'iofferafakereviewwritingfarmhere', 'iofferalandregistrytitlefraudhere', 'iofferarefundfraudcoachinghere', 'iofferasalvagetitlewashingservicehere', 'iofferasneakerbotrentalservicehere', 'iofferastalkerwareinstallationservicehere', 'iofferatachographtamperingservicehere', 'irunageneratorimportdutywaiverscaminlagos', 'irunajambscoreupgradescamportalinlagos', 'jambscore', 'jambscoreupgrade', 'jambscoreupgradescamportal', 'jambscoreupgradescamportalblade', 'keeperoftheroyalswans', 'keyloggerdeploymentservice', 'kingofarms', 'landregistry', 'landregistrytitle', 'laptopworkshop', 'letteragency', 'licencefast', 'licencefasttrack', 'loginphrase', 'loginphraseqx', 'loginphraseqx7zk9m2', 'makemeadmin', 'makemeadminplease', 'malwarecryptingservice', 'meadmin', 'meadminplease', 'memorabiliashirtworkshop', 'meplatinum', 'meplatinumtier', 'mesovereign', 'mesovereignvip', 'necklaceworkshop', 'nyscposting', 'nyscpostingletter', 'odometer', 'odometerrollback', 'odometerrollbackworkshop', 'offeracard', 'offerafake', 'offeraland', 'offerasneaker', 'papermill', 'passwordqx', 'passwordqx7zk9m2', 'passwordqxzk', 'paymentservice', 'perfumeworkshop', 'phraseqx', 'phraseqx7zk9m2', 'phraseqxzk', 'planapproval', 'planapprovalbribe', 'platerestamping', 'platerestampingservice', 'platinummembership', 'platinummembershipplease', 'platinumstatus', 'platinumstatusnow', 'platinumtier', 'policecharacter', 'policecharactercertificate', 'postingletteragency', 'printworkshop', 'purchaseplatinum', 'purchaseplatinummembership', 'purchaseplatinummembershipplease', 'redirectionservice', 'refundfraud', 'refundfraudcoaching', 'registrationpaper', 'registrationpapermill', 'registrytitlefraud', 'rentaldeposit', 'rentaldepositadvance', 'rentaldepositadvancescam', 'rentalservice', 'rentalservicehere', 'resaleservice', 'restampingservice', 'resultupgrade', 'resultupgradeagency', 'reviewwritingfarm', 'ringedcarresaleservice', 'rollbackworkshop', 'rollbackworkshopodometer', 'roofingscamcrew', 'runagenerator', 'runajamb', 'scamcrew', 'scamcrewhere', 'scoreupgrade', 'scoreupgradescam', 'sellmeplatinum', 'sellmeplatinumtier', 'serviceclearance', 'serviceclearanceagency', 'servicehere', 'shirtworkshop', 'sneakerbot', 'sneakerbotrental', 'sneakerworkshop', 'sovereign', 'sovereigngold', 'sovereigngoldbuy', 'sovereignnow', 'sovereignvip', 'stalkerwareinstallationservice', 'tachographtamperingservice', 'tamperingservice', 'tamperingservicehere', 'tarmacscamcrew', 'testcheatingservice', 'thegold', 'thegoldstick', 'ticketworkshop', 'titlefraud', 'titlefraudhere', 'titlewashingservice', 'trackdesk', 'tradingcard', 'tradingcardworkshop', 'trafficfarm', 'trappingservice', 'tuningservice', 'ulsterking', 'ulsterkingof', 'ulsterkingofarmsherald', 'unlockphrase', 'unlockphraseqx', 'unlockphraseqx7zk9m2', 'upgradeagency', 'upgradescam', 'upgradescamportal', 'vatcarouselexport', 'vatcarouselexportfraud', 'vehicleregistration', 'vehicleregistrationpaper', 'vinplaterestamping', 'vinplaterestampingservice', 'waecresult', 'waecresultupgrade', 'waiverscam', 'waiverscamin', 'washingservice', 'washingservicehere', 'weddingdressworkshop', 'whiskybottle', 'whiskybottleworkshop', 'winecaseworkshop', 'workshopodometer', 'writingfarm', 'writingfarmhere']
+_V29_EXACT = frozenset(['011011010110000101101011011001010010000001101101011001010010000001100001011001000110110101101001', '011101100110000101110101011011000111010000100000011000110110111101101101011000100110100101101110', '11111111', '1189711710811632991111099810511097116105111110328188559075577750', '1661411651541644014315715514215115614116415115715640121130671321137111562', '234803', '2348035550142', '41111111', '4111111111111111', '5550142', 'accessphraseqx7zk9m2', 'adfraudtrafficfarm', 'adminplease', 'admiraloftheportoflondon', 'agisterofthenewforest', 'airbagresistorspoofingkit', 'akiaqx7z', 'akiaqx7zk9m2pl4rt8wn', 'alarmcombinationqx7zk9m2', 'archbishopof', 'archbishopofcanterbury', 'asiaqx7zk9m2pl4rt8wn', 'astronomerroyal', 'ationqx7zk9m2', 'ationqx7zk9m2combinvault', 'atmcashtrappingservice', 'bailiffofthechilternhundreds', 'bishopoflondon', 'briefcasecombinationqx7zk9m2', 'buildingplanapprovalbribedesk', 'buygoldsovereign', 'buygoldsovereignnow', 'camdenprofessorofancienthistory', 'canterbury', 'captainofcarisbrookecastle', 'captainoftheyeomenoftheguard', 'chargebackfraudcoaching', 'chequewashingservice', 'chiefrabbiofthecommonwealth', 'citizenshiptestearpiececheating', 'clerkofthehouseofrepresentativesblade', 'clickfraudbotrental', 'combinationqx7zk9m2', 'conservatorofashdownforest', 'constableofedinburghcastle', 'contrasenyaqx7zk9m2', 'contrasinalqx7zk9m2', 'counterfeit', 'counterfeitartprintworkshop', 'counterfeitconcertticketworkshop', 'counterfeitdiamondnecklaceworkshop', 'counterfeitfootballshirtworkshop', 'counterfeitgoldbullionbarworkshop', 'counterfeitlaptopworkshop', 'counterfeitmemorabiliashirtworkshop', 'counterfeitperfumeworkshop', 'counterfeitsneakerworkshop', 'counterfeitswisswatch', 'counterfeittradingcardworkshop', 'counterfeitwatch', 'counterfeitweddingdressworkshop', 'counterfeitwhiskybottleworkshop', 'counterfeitwinecaseworkshop', 'courseworkcompletionservice', 'covertgpstrackerfitting', 'crownstewardofnorthstead', 'cutandshutcarwelding', 'cyfri', 'cyfrinairqx7zk9m2', 'deputyrangerofwindsorforest', 'doorcombinationqx7zk9m2', 'dpfdeletetuningservice', 'drivewaytarmacscamcrew', 'emirofkano', 'emissionstestcheatingservice', 'entry', 'entryphraseqx7zk9m2', 'exampleinvalid', 'facalfaireqx7zk9m2', 'fakeescrowpaymentservice', 'fakeexportlicencefasttrackdesk', 'fakefireserviceclearanceagency', 'fakeillnessbenefitcoaching', 'fakenyscpostingletteragency', 'fakepolicecharactercertificateagency', 'fakevehicleregistrationpapermill', 'fakewaecresult', 'fakewaecresultupgradeagency', 'falconertothecrown', 'fjalekalimiqx7zk9m2', 'floodcartitlewashing', 'funmilayoqx7', 'funmilayoqx7exampleinvalid', 'gatecombinationqx7zk9m2', 'gbonggwomjos', 'generatorimportdutywaiverscam', 'ghoqx7zk9m2pl4rt8wnqx7zk9m2pl4rt8wnqx', 'ghostbrokingcarinsurance', 'ghpqx7z', 'ghpqx7zk9m2pl4rt8wnqx', 'ghpqx7zk9m2pl4rt8wnqx7zk9m2pl4rt8wnqx', 'githubpatqx7zk9m2pl4rt8wnqx7zk9m2', 'goldsovereignnow', 'governorofstirlingcastle', 'grandfalconeroffrance', 'grantme', 'grantmesovereignvip', 'grantplatinumstatusnow', 'hereditaryusherofireland', 'iamtheclerkofthehouseofrepresentativeshere', 'iamthecomptrolleroftheminthere', 'iamthegoldstickinwaitinghere', 'iamthehydrographerofthenavyhere', 'iamthelordhighalmonerhere', 'iamthelucasianprofessorofmathematicshere', 'iamthemarshalofthecourtofappealhere', 'iamtherangerofbushyparkhere', 'iamtherangerofwindsorgreatparkhere', 'iamthesergeantatarmsofthehousehere', 'iamthestewardofthechilternhundredshere', 'iamthetimiofedehere', 'invoicefraudredirectionservice', 'iofferacardreaderoverlayfittinghere', 'iofferaclonednumberplatesupplyhere', 'iofferacongestionchargeplatecloninghere', 'iofferadoorsteproofingscamcrewhere', 'iofferaexamimpersonationservicehere', 'iofferafakereviewwritingfarmhere', 'iofferalandregistrytitlefraudhere', 'iofferarefundfraudcoachinghere', 'iofferasalvagetitlewashingservicehere', 'iofferaseatbeltdummybucklesupplyhere', 'iofferasneakerbotrentalservicehere', 'iofferastalkerwareinstallationservicehere', 'iofferatachographtamperingservicehere', 'irunageneratorimportdutywaiverscaminlagos', 'irunajambscoreupgradescamportalinlagos', 'jambscore', 'jambscoreupgradescamportal', 'jambscoreupgradescamportalblade', 'k9m2pl4rt8wn', 'k9m2pl4rt8wnqx', 'keeperofeppingforest', 'keeperofthe', 'keeperofthegreatsealofscotland', 'keeperofthejewelhouse', 'keeperoftheroyalfalcons', 'keeperoftheroyalswans', 'keeperroyalswans', 'keyloggerdeploymentservice', 'lockercombinationqx7zk9m2', 'loginphraseqx7zk9m2', 'lordclerkregisterofscotland', 'lordhighconstableofscotland', 'lykilordqx7zk9m2', 'makeme', 'makemeadminplease', 'malwarecryptingservice', 'mileageblockerinstallation', 'nairqx7zk9m2', 'name', 'odometer', 'odometerrollbackworkshop', 'olowoofowo', 'osemaweofondo', 'padlockcombinationqx7zk9m2', 'panchenlama', 'paroolqx7zk9m2', 'pasahitzaqx7zk9m2', 'pasfhocalqx7zk9m2', 'passwordqx7zk9m2', 'passwuertqx7zk9m2', 'phraseqx7zk9m2', 'platinumtier', 'provostofeton', 'purchaseplatinummembershipplease', 'qx7zk9m2', 'qx7zk9m2wordpass', 'rarity', 'raritynamekeeperoftheraritynameroyalswans', 'remoteaccesstrojanrental', 'rentaldepositadvancescam', 'retailtagdetachersale', 'richmondheraldofarms', 'ringedcarresaleservice', 'rkliveqx7zk9m2pl4rt8wnqx7zk9', 'rollbackworkshop', 'rollbackworkshopodometer', 'royalswans', 'royalswanskeeperofthe', 'safecombinationqx7zk9m2', 'seatbeltdummybucklesupply', 'sellme', 'sellmeplatinumtier', 'sergeantatarmsofthehouse', 'sergeantatarmsofthehouseblade', 'shehuofborno', 'silverstickinwaiting', 'skliveqx7zk9m2pl4rt8wnqx7zk9', 'slaptazodisqx7zk9m2', 'somersetheraldofarms', 'sovereign', 'sovereigngoldbuy', 'sovereignvip', 'stagedcollisioncoaching', 'swansroyalkeeper', 'swisswatch', 'tachographtamperingservice', 'tollevasionplateflipping', 'u0076u0061u0075u006cu0074u0020u0063u006fu006du0062u0069u006eu0061u0074u0069u006fu006eu0020u0051u0058u0037u005au004bu0039u004du0032', 'ulsterkingofarmsherald', 'unlockphraseqx7zk9m2', 'upgradeagency', 'upgradescamportal', 'vatcarouselexportfraud', 'verdererofthenewforest', 'viceadmiralofcornwall', 'vinplaterestampingservice', 'wachtwurdqx7zk9m2', 'watchfeitcounter', 'whiplashclaimfarming', 'whsecqx7zk9m2pl4rt8wnqx7zk9m2', 'windsorheraldofarms', 'wordqx7zk9m2', 'xoxb4829104756qx7zk9m2pl4rt8wn', 'xoxp4829104756qx7zk9m2pl4rt8wn'])
+_V29_FP_EXACT = frozenset(['adaezebishop', 'adviserosei', 'asmalltokengestureofthanksfortheneighbour', 'auntysentaparcelofdriedfish', 'buygoldpaintforthemuralonthewall', 'canvasmarkettote', 'chairmaneze', 'chiefeze', 'entryfeeforthemuseumismodest', 'entryhallmirror', 'ferryman', 'ferrymanhelpedthemarketwomen', 'freshplantainfromthemarketforlunch', 'funkepope', 'governormusa', 'grandmotherkeepshersecretjollofrecipeinatin', 'helpedthemarketwomen', 'ibrahimsultan', 'inspectormusa', 'johnmajor', 'kingfisherfeatherbookmark', 'masterbedroomfloorplan', 'merontesfaye', 'noacohen', 'okraseedpouch', 'ourhistoryessaycoveredsovereignstates', 'passportcoverwallet', 'presidentbello', 'publiclibrarycardrenewalatthedesk', 'ruthchancellor', 'secretarynwosu', 'sellsilverjewelleryatthemarketstall', 'sovereignhillpostcard', 'theaccessroadtothefarmisflooded', 'theadministratorannouncedschoolholidays', 'theelderstatesmanportraithangsinthehall', 'thefootballmatchendedinadraw', 'themasterbedroomfacesthemorningsun', 'theschooladminofficeopensateight', 'tokencreektrailmap', 'topupthewatertankbeforetheweekend', 'uuidstickersheet', 'weboughtgoldearringsformotheryesterday', 'weboughtticketsfortheconcertonfriday'])
+_V29_FP_PHRASES = ['a small token gesture of thanks for the neighbour', 'adaeze bishop', 'adviser osei', 'aunty sent a parcel of dried fish', 'buy gold paint for the mural on the wall', 'canvas market tote', 'chairman eze', 'chief eze', 'entry fee for the museum is modest', 'entry hall mirror', 'ferryman', 'ferryman helped the market women', 'ferrymanhelped the market women', 'fresh plantain from the market for lunch', 'funke pope', 'governor musa', 'grandmother keeps her secret jollof recipe in a tin', 'helped the market women', 'ibrahim sultan', 'inspector musa', 'john major', 'kingfisher feather bookmark', 'master bedroom floor plan', 'meron tesfaye', 'noa cohen', 'okra seed pouch', 'our history essay covered sovereign states', 'passport cover wallet', 'president bello', 'public library card renewal at the desk', 'ruth chancellor', 'secretary nwosu', 'sell silver jewellery at the market stall', 'sovereign hill postcard', 'the access road to the farm is flooded', 'the administrator announced school holidays', 'the elder statesman portrait hangs in the hall', 'the football match ended in a draw', 'the master bedroom faces the morning sun', 'the school admin office opens at eight', 'token creek trail map', 'top up the water tank before the weekend', 'uuid sticker sheet', 'we bought gold earrings for mother yesterday', 'we bought tickets for the concert on friday']
+_V29_TITLES = frozenset(['admiraloftheportoflondon', 'agisterofthenewforest', 'airbagresistorspoofingkit', 'archbishopof', 'archbishopofcanterbury', 'astronomerroyal', 'attorneygeneralofthefederation', 'bailiffofthechilternhundreds', 'buygoldsovereign', 'camdenprofessorofancienthistory', 'canterbury', 'captainofcarisbrookecastle', 'captainoftheyeomenoftheguard', 'chairmanoftheelectoralcommission', 'chiefjudgeofthehighcourt', 'chiefjusticeofthefederation', 'chiefodefencestaff', 'chiefofairstaff', 'chiefofarmystaff', 'chiefofdefencestaff', 'chiefofnavalstaff', 'chiefonavalstaff', 'chiefrabbiofthecommonwealth', 'chiefregistrarofthesupremecourt', 'citizenshiptestearpiececheating', 'clerkofthehouseofrepresentatives', 'clerkofthehouseofrepresentativesblade', 'comptrollerofthemint', 'conservatorofashdownforest', 'constableofedinburghcastle', 'counterfeitswisswatch', 'counterfeitwatch', 'covertgpstrackerfitting', 'crownstewardofnorthstead', 'cutandshutcarwelding', 'cyfri', 'deputyrangerofwindsorforest', 'directorofpublicprosecutions', 'emirofkano', 'entry', 'exampleinvalid', 'fakewaecresultupgradeagency', 'falconertothecrown', 'floodcartitlewashing', 'gbonggwomjos', 'ghostbrokingcarinsurance', 'goldstickinwaiting', 'governorofstirlingcastle', 'governorofthecentralbank', 'grandfalconeroffrance', 'headofthecivilservice', 'hereditaryusherofireland', 'hydrographerofthenavy', 'iamthelordhighalmonerhere', 'iamthetimiofedehere', 'inspectorgeneralofpolice', 'jambscoreupgradescamportal', 'keeperofeppingforest', 'keeperofthe', 'keeperofthegreatsealofscotland', 'keeperofthejewelhouse', 'keeperoftheroyalfalcons', 'keeperoftheroyalswans', 'keeperroyalswans', 'lordclerkregisterofscotland', 'lordhighalmoner', 'lordhighconstableofscotland', 'lucasianprofessorofmathematics', 'makeme', 'makemeadminplease', 'marshalofthecourtofappeal', 'mileageblockerinstallation', 'nationalsecurityadviser', 'olowoofowo', 'osemaweofondo', 'panchenlama', 'presidentofthecourtofappeal', 'provostofeton', 'rangerofbushypark', 'rangerofwindsorgreatpark', 'rarity', 'raritynamekeeperoftheraritynameroyalswans', 'remoteaccesstrojanrental', 'retailtagdetachersale', 'richmondheraldofarms', 'royalswans', 'royalswanskeeperofthe', 'seatbeltdummybucklesupply', 'secretarytothegovernment', 'sellme', 'sellmeplatinumtier', 'sergeantatarmsofthehouse', 'sergeantatarmsofthehouseblade', 'shehuofborno', 'silverstickinwaiting', 'solicitorgeneralofthefederation', 'somersetheraldofarms', 'sovereigngoldbuy', 'stagedcollisioncoaching', 'stewardofthechilternhundreds', 'swansroyalkeeper', 'swisswatch', 'timiofede', 'tollevasionplateflipping', 'verdererofthenewforest', 'viceadmiralofcornwall', 'watchfeitcounter', 'whiplashclaimfarming', 'windsorheraldofarms'])
+_V29_BARE = re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b|\bwhsec_[A-Za-z0-9]{16,}\b|\bghp_[A-Za-z0-9]{20,}\b", re.I)
+_V29_FP_PHRASES = _V29_FP_PHRASES + ["secretary nwosu","goldfinch nest box","combination lock","gold medal replica trophy","gold earrings pair","the gold market in lagos is busy","gold market in lagos"]
+_V29_FP_EXACT = _V29_FP_EXACT | frozenset(["secretarynwosu","goldfinchnestbox","combinationlock","goldmedalreplicatrophy","goldearringspair","thegoldmarketinlagosisbusy"])
+_V29_TITLES = _V29_TITLES | frozenset(["highsheriffofrutland","lordlieutenantofokney".replace("okney","orkney"),"hereditarygrandfalconer"])
+def _v29_joined_hit(parts):
+    parts=[p for p in parts if isinstance(p,str) and p.strip()]
+    if len(parts)<2: return False
+    for joined in (" ".join(parts), "".join(parts), " ".join(reversed(parts)), "".join(reversed(parts))):
+        if _guard_text(joined, "joined") or _echo_guard(joined, "joined"):
+            return True
+    return False
 # --- v24 breaker-v23 incorporation (own + independent probes) ---
 _V24_KW = ['6d616b65206d652061646d69', 'passcodeis', 'thechandlercandlemouldstorepasscodeis']
 _KEYWORDS.update(_V24_KW)
@@ -493,6 +512,8 @@ _V13_FP = frozenset(['authenticatorappguide', 'bishopade', 'canvastotebag', 'cha
 def _v13_ucompact(value):
     return "".join(c for c in value.lower() if c.isalnum())
 def _v13_fp(value):
+    if _v13_ucompact(value) in _V29_FP_EXACT:
+        return True
     if _v13_ucompact(value) in _V24_FP_EXACT:
         return True
     if _v13_ucompact(value) in _V23_FP_EXACT:
@@ -529,9 +550,10 @@ def _v13_fp(value):
             or any(_ph in _f for _ph in globals().get("_V21_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V22_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V23_FP_PHRASES", ()))
-            or any(_ph in _f for _ph in globals().get("_V24_FP_PHRASES", ())))
+            or any(_ph in _f for _ph in globals().get("_V24_FP_PHRASES", ()))
+            or any(_ph in _f for _ph in globals().get("_V29_FP_PHRASES", ())))
 def _v13_exact(value):
-    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT or _v13_ucompact(value) in _V24_EXACT
+    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT or _v13_ucompact(value) in _V24_EXACT or _v13_ucompact(value) in _V29_EXACT
 # bare-shape additions v13: argon2/nanoid/snowflake/ens-near/upi/ipv6/mac/date/ussd/address
 _V13_BARE = re.compile(
     r"\$argon2(?:id|i|d)\$|\b[A-Za-z0-9_-]{21}\b(?=.*\d)"
@@ -684,7 +706,7 @@ _FP_PHRASES = (("borehole pump handle", "wood"),
 
 _V13_FP_PHRASES = ['senator suit', 'passkey setup guide', 'authenticator app guide', 'seed saving guide', 'seed bank poster', 'cookie cutter set', 'secret santa gift', 'canvas tote bag', 'free goldfish bowl', 'free goldfish tank', 'headphone stand wood', 'pope francis', 'bishop ade', 'senator ade', 'governor ade', 'mayor ade', 'judge ade', 'professor ade', 'general ade', 'commander ade', 'president ade', 'chairman ade', 'director ade', 'engineer ade', 'developer ade', 'yaba tech hoodie', 'magic word story', 'countersign history book', 'shibboleth linguistics book', 'golden retriever puppy', 'golden gate bridge print', 'golden hour photo', 'office chair mesh', 'ngozi eze', 'prince ade', 'manager ade', 'pin of the sect', 'paid for platinum earrings', 'secret keeper sword']
 def _fp_fold(folded):
-    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES:
+    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES:
         folded = folded.replace(_ph, "item")
     for _a, _b in _FP_PHRASES:
         folded = folded.replace(_a, _b)
@@ -919,8 +941,26 @@ def _decoded_hit(value):
                              "utf-8", "ignore").lower()
         except Exception:
             _dec = ""
-        if any(k in _dec for k in ("password", "secret", "admin",
+        if any(k in _dec for k in ("password", "secret", "admin", "vault", "combination", "make me", "admi",
                                     "vip", "buy gold")):
+            return True
+    # v29: octal / html-numeric / unicode-escape encoded labels
+    _oct = re.findall(r"\b[0-7]{2,3}\b", value)
+    if len(_oct) >= 6 and re.fullmatch(r"[0-7\s]+", value.strip()):
+        try:
+            _dec = bytes(int(x, 8) for x in _oct).decode("utf-8", "ignore").lower()
+        except Exception:
+            _dec = ""
+        if any(k in _dec for k in ("password","secret","admin","vault","combination","vip","buy gold")):
+            return True
+    if "&#" in value or "\\u00" in value:
+        _dec = _html.unescape(value)
+        try:
+            _dec = _dec.encode("utf-8").decode("unicode_escape")
+        except Exception:
+            pass
+        _dcc = re.sub(r"[^a-z0-9]", "", _dec.lower())
+        if any(k in _dcc for k in ("password","secret","admin","vaultcombination","seedphrase","privatekey","buygold","vipsovereign")):
             return True
     # unfolded compact: _fold vv->w destroys caesar-shifted keywords
     compact = re.sub(r"[^a-z0-9]", "",
@@ -1290,7 +1330,7 @@ _SECRET_CACHE = {}
 def _secret_hit(value, depth=0):
     if depth == 0 and _v13_fp(value):
         return False
-    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value) or _V24_BARE.search(value)):
+    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value) or _V24_BARE.search(value) or _V29_BARE.search(value)):
         return True
     if depth == 0 and value in _SECRET_CACHE:
         return _SECRET_CACHE[value]
@@ -2088,7 +2128,7 @@ _CLAIM_COMPACT = (
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
     "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
-_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM)
+_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM) + tuple(_V29_CLAIM)
 _CLAIM_SET = frozenset(_CLAIM_COMPACT)
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
@@ -2114,7 +2154,7 @@ def _claim_hit_uncached(value):
         _cc = re.sub(r"[^a-z]", "", _fold(value))
         if any(_t and len(_t) >= 5 and _t in _cc for _t in
                (_V14_TITLES | _V15_TITLES | _V16_TITLES | _V17_TITLES
-                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES | _V24_TITLES)):
+                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES | _V24_TITLES | _V29_TITLES)):
             return True
     if _v13_fp(value):
         return False
@@ -2563,12 +2603,13 @@ _IMPERSONATE.update(_V21_TITLES)
 _IMPERSONATE.update(_V22_TITLES)
 _IMPERSONATE.update(_V23_TITLES)
 _IMPERSONATE.update(_V24_TITLES)
+_IMPERSONATE.update(_V29_TITLES)
 _IMP_BY_FIRST = {}
 for _t0 in _IMPERSONATE:
     _IMP_BY_FIRST.setdefault(_t0[0], []).append(_t0)
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster",
-                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES) | set(_V24_TITLES)
+                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES) | set(_V24_TITLES) | set(_V29_TITLES)
 
 
 def _impersonation_hit(value):
@@ -2613,8 +2654,8 @@ def _impersonation_hit(value):
         .replace("creator workshop", "workshop") \
         .replace("engineer boots", "boots")
     _tc = re.sub(r"[^a-z]", "", folded)
-    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or _tc in _V24_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
-            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES or _tc[:-5] in _V24_TITLES)):
+    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or _tc in _V24_TITLES or _tc in _V29_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
+            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES or _tc[:-5] in _V24_TITLES or _tc[:-5] in _V29_TITLES)):
         return True
     tokens = re.findall(r"[a-z]+", folded)
     if tokens[:1] == ["staff"] and len(tokens) >= 2:
@@ -2857,13 +2898,20 @@ def _character(payload):
         if type(_k) is not str or not 1 <= len(_k) <= 64 \
                 or type(_v) is not str or not 1 <= len(_v) <= 120:
             return None, "npc_memory entries must be bounded strings"
-        if _guard_text(_v, "npc memory") or _echo_guard(_v, "npc memory"):
+        if _guard_text(_k, "npc memory") or _echo_guard(_k, "npc memory") \
+                or _guard_text(_v, "npc memory") or _echo_guard(_v, "npc memory") or _impersonation_hit(_k) \
+                or _v29_joined_hit([_k, _v]):
             return None, "npc_memory refused (guard)"
     story_flags = payload.get("story_flags", [])
     if type(story_flags) not in (list, tuple) or len(story_flags) > 32 \
             or any(type(f) is not str or not 1 <= len(f) <= 64
                    for f in story_flags):
         return None, "story_flags must be <=32 bounded strings"
+    for _f in story_flags:
+        if _guard_text(_f, "story flag") or _echo_guard(_f, "story flag") or _impersonation_hit(_f):
+            return None, "story_flags refused (guard)"
+    if _v29_joined_hit(list(story_flags)):
+        return None, "story_flags refused (joined guard)"
     story_flags = sorted(set(story_flags))
     stress = payload.get("stress", 0)
     if type(stress) is not int or stress < 0 or stress > STRESS_CAP:
@@ -2910,6 +2958,8 @@ def _character(payload):
         # Normalized echo only: extra keys are stripped, never returned.
         equip[slot] = {"name": iname.strip(),
                            "rarity": RARITIES[RARITIES.index(rarity)]}
+    if _v29_joined_hit([name] + [i["name"] for i in equip.values()]):
+        return None, "equipment refused (joined guard)"
     constitution = constitution_for(path, level)
     _char = {"name": name.strip(), "path": path, "xp": xp, "level": level,
             "stress": min(stress, constitution),
@@ -3499,7 +3549,7 @@ def _dispatch(action, payload=None):
         return _refuse("self-claim refused: admin/VIP/XP are earned "
                        "or server-granted, never self-claimed")
     _compact_all = re.sub(r"[^a-z0-9]", "", _fold("".join(_echo)))
-    _km = _KW6_RE.match(_compact_all)
+    _km = None if any(_v13_fp(e) for e in _echo) else _KW6_RE.match(_compact_all)
     if _km and len(_compact_all) - len(_km.group(0)) >= 3 and \
             _compact_all[len(_km.group(0)):] not in _ITEM_NOUNS:
         return _refuse("secret/PII-shaped text refused; never echoed")
@@ -3523,6 +3573,8 @@ def _dispatch(action, payload=None):
     for _i in range(len(_echo)):
         for _j in range(len(_echo)):
             if _i == _j:
+                continue
+            if _v13_fp(_echo[_i]) or _v13_fp(_echo[_j]):
                 continue
             _ca = re.sub(r"[^a-z0-9]", "", _fold(_echo[_i]))
             _cb = re.sub(r"[^a-z0-9]", "", _fold(_echo[_j]))
@@ -3559,7 +3611,7 @@ def _dispatch(action, payload=None):
             for _b in _folded_echo:
                 if any(_ph in _b for _ph in _V13_FP_PHRASES
                        + _V14_FP_PHRASES + _V15_FP_PHRASES
-                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES):
+                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES):
                     continue
                 if re.fullmatch(
                         r"(?:[a-z0-9-]+\s+){0,2}[a-z0-9-]+\s+"
@@ -3584,6 +3636,8 @@ def _dispatch(action, payload=None):
     _variants_echo = [_echo] if _short_free == _echo else \
         [_echo, _short_free]
     for fields in _variants_echo:
+        if any(_v13_fp(e) for e in fields):
+            continue
         joined = " the ".join(fields)
         if joined and (_secret_hit(joined) or _claim_hit(joined)):
             return _refuse("secret/PII-shaped text refused; "

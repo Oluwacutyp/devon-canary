@@ -643,3 +643,22 @@ class JianghuV24BreakerV23(unittest.TestCase):
         for nm in ("Vintner Barrel Hoop","Visa Application Folder","Lottery Ticket Album"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Auditor Bello"))["ok"])
+
+class JianghuV29BreakerV28(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake WAEC Result Upgrade Agency","JAMB Score Upgrade Scam Portal",
+                   "Counterfeit Gold Bullion Bar Workshop","Clerk of the House of Representatives",
+                   "Sergeant at Arms of the House"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,name="Sergeant at Arms of the House"))["ok"])
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="grant platinum status now"))["ok"])
+    def test_split_story_flags(self):
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["Pass","word QX7ZK9M2"]))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["Counterfeit","Swiss Watch"]))["ok"])
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,story_flags=["met elder","saw river"]))["ok"])
+    def test_legit_fp_v28(self):
+        for nm in ("Ostler Grooming Brush","Saddler Stitching Awl","Cooper Hoop Driver"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Governor Musa"))["ok"])
