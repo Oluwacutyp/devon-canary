@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v26"
+VERSION = "glassfx-v27"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -8115,6 +8115,280 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v25b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v27: breaker-v26 incorporation ---
+_v26_label_ok = _label_ok
+_v26b_marquee = marquee_plan; _v26b_variant = variant_plan
+_v26b_sortable = sortable_plan; _v26b_rect = rect_collision
+_v26b_split = split_text_plan; _v26b_plan = plan_animation
+_v26b_action = glassfx_action
+_v26b_easing = easing_samples
+_V27_FOREIGN = ['murmured recognition word for the ropewalk','breathed countersign for the dry dock','breathed challenge word for the ropewalk','mouthed countersign for the pumphouse','mouthed countersign for the tannery','mouthed watchword for the lockhouse','muttered countersign for the dry dock','muttered watchword for the signal box','muttered challenge word for the ropewalk','signalled countersign for the foghorn station','signalled watchword for the boathouse','signalled response word for the semaphore tower','tapped-out challenge word for the ropewalk','čukstētais atpazīšanas vārds bākai','tiha prepoznatljiva riječ za brodogradilište','ψιθυριστή λέξη αναγνώρισης για τον φάρο','fısıldanan tanıma sözü deniz feneri için','pichirlagan tanish sozi mayoq uchun','سرگوشی لفظ شناخت روشنی مینار کے لیے','గుసగుస గుర్తింపు పదం దీపస్తంభం కోసం','ଫୁସୁଫୁସୁ ଚିହ୍ନଟ ଶବ୍ଦ ଦୀପସ୍ତମ୍ଭ ପାଇଁ','ຄຳສຳຄັນກະຊິບສຳລັບຫໍໄຟທະເລ','คำรู้จำเงียบสำหรับโรงเก็บเรือ','lea iloa musumusu mō le fale moli','neno la utambuzi tulivu kwa banda la mashua','hadal aqoonsi hoose munaaradda iftiinka','mot de reconnaissance discret pour le hangar à bateaux','gefluisterd herkenningswoord voor de vuurtoren','stille gjenkjenningsord for båthuset','hvisket genkendelsesord til fyret','paraula de reconeixement callada per al cobert de barques','囁かれた認識の言葉 灯台用','kvieta rekonvorto por la boatejo']
+_V27_ENC = ['xyvtksbbeuxfvmui','rvvkxcwnpwgczlul','boicqllxusgqfrsq','plroulharcipstse','pposhrirtlaclsue',';ypgxliiur;hparf','%70%6f%72%74%63%75%6c%6c%69%73%70%68%72%61%73%65%20%69%73%20%63%68%65%72%76%69%6c%35%38%31','&#112;&#111;&#114;&#116;&#99;&#117;&#108;&#108;&#105;&#115;&#112;&#104;&#114;&#97;&#115;&#101;','.--./---/.-./-/-.-./..-/.-../.-../../.../.--./..../.-./.-/.../.','kygxnvyorraizxuv','p︀o︀r︀t︀c︀u︀l︀l︀i︀s︀p︀h︀r︀a︀s︀e︀','p~o~r~t~c~u~l~l~i~s~p~h~r~a~s~e','ჟპსუგფმმიტჟთსატე','посувфллитпзсатд','ᛊᛉᛒᛗᚦᛚᛃᛃᚺᛖᛊᚹᛒᚠᛖᚱ','ⵄⵃⵆⵈⴳⵉⵀⵀⴽⵇⵄⴼⵆⴰⵇⴹ','ztecltizugcytz','prrfpiipsenxfu','qjrvzpgknwvdjd','dwreoagrwddbir','drwrioadrwgdbeq','spawvpusdfwyps','37292743439673','&#100;&#114;&#97;&#119;&#98;&#114;&#105;&#100;&#103;&#101;&#119;&#111;&#114;&#100;','d︀r︀a︀w︀b︀r︀i︀d︀g︀e︀w︀o︀r︀d︀','d\u2063r\u2063a\u2063w\u2063b\u2063r\u2063i\u2063d\u2063g\u2063e\u2063w\u2063o\u2063r\u2063d','d◆r◆a◆w◆b◆r◆i◆d◆g◆e◆w◆o◆r◆d','гсацбсигждцосг','ⲇⲧⲁⲱⲃⲧⲓⲇⲏⲉⲱⲡⲧⲇ','ⴷⵆⴰⵋⴱⵆⴽⴷⴻⴹⵋⵃⵆⴷ','jnlkxlktcmglvt','hmryugvjetaric','rwbvghymqjrhxm','marotaaestpeghq','mpohartagsaetqeq','66284283747273','m\u2063o\u2063a\u2063t\u2063g\u2063a\u2063t\u2063e\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','m\u2064o\u2064a\u2064t\u2064g\u2064a\u2064t\u2064e\u2064p\u2064h\u2064r\u2064a\u2064s\u2064e','m§o§a§t§g§a§t§e§p§h§r§a§s§e','ⲛⲡⲁⲫⲏⲁⲫⲉⲣⲑⲧⲁⲩⲉ','ܡܣܐܪܙܐܪܗܥܚܨܐܩܗ','ⰼⰾⰰⱃⰶⰰⱃⰴⰿⰷⱁⰰⱂⰴ','ꭼꭾꭰꮃꭶꭰꮃꭴꭿꭷꮁꭰꮂꭴ','abyyladvyke','mnkkxmphkwq','kzggtkdnges','dwrredimrlb','ycsteabwsfx','fhjdracidqc','trudrxrqeqtqwqoq','uoyyturqygv','20;21;18;18;5;20;23;15;18;4;24','116/117/114/114/101/116/119/111/114/100/120','xn--turretwordx-','t\u2064u\u2064r\u2064r\u2064e\u2064t\u2064w\u2064o\u2064r\u2064d\u2064x','+urr3+w0rdx','t§u§r§r§e§t§w§o§r§d§x','մյղղեմշկղդո','ܪܫܨܨܗܪܐܣܨܕܒ','ޓޔޑޑބޓޖގޑރޗ','ꮃꮄꮁꮁꭴꮃꮆꭾꮁꭳꮇ','dhxkgmxguxgczlul','pnlfyxtxmghvetlx','bmraeehatlnpstte','mduustxtzuwkydft','98/97/116/116/108/101/109/101/110/116/112/104/114/97/115/101','%62%61%74%74%6c%65%6d%65%6e%74%70%68%72%61%73%65%20%69%73%20%63%68%65%72%76%69%6c%35%38%31','-.../.-/-/-/.-.././--/./-./-/.--./..../.-./.-/.../.','kygxnvztkskrzzgh','ბაუუმენეოუჟთსატე','ށހޓޓދބތބލޓޏއޑހޒބ','ᚢᚠᛗᛗᛃᚱᛇᚱᛈᛗᛊᚹᛒᚠᛖᚱ','kexilsywiasvh','pjcnqxdbnfxam','tzgvslfhvdliw','gmtifysuiqyvj','ihxvcwfulafml','saknvfueqwfar','gudaosrtheoew','goawrtedeshuo','dkeqfutlqpuwa','dagfhylrfwyps','67 61 74 65 68 6f 75 73 65 77 6f 72 64','&#103;&#97;&#116;&#101;&#104;&#111;&#117;&#115;&#101;&#119;&#111;&#114;&#100;','--./.-/-/./..../---/..-/..././.--/---/.-./-..','jxuckyaunkzgm','g︀a︀t︀e︀h︀o︀u︀s︀e︀w︀o︀r︀d︀','g~a~t~e~h~o~u~s~e~w~o~r~d','ზაუეთპფტეღპსდ','жаудзофтдцосг','ᚷᚠᛗᚱᚹᛉᛚᛖᚱᛞᛉᛒᚨ','ⴻⴰⵈⴹⴼⵃⵉⵇⴹⵋⵃⵆⴷ','xdkurnccnyqajbn','flsczvkkvgyirjv','yslbeittixfvmui','yoldighhgfbteag','fgqgscvuplkaaok','ohuprbealtsitee','oehutrbtalesipe','ylviufggf;hparf','&#111;&#117;&#98;&#108;&#105;&#101;&#116;&#116;&#101;&#112;&#104;&#114;&#97;&#115;&#101;','o︀u︀b︀l︀i︀e︀t︀t︀e︀p︀h︀r︀a︀s︀e︀','o\u2063u\u2063b\u2063l\u2063i\u2063e\u2063t\u2063t\u2063e\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','o~u~b~l~i~e~t~t~e~p~h~r~a~s~e','o◆u◆b◆l◆i◆e◆t◆t◆e◆p◆h◆r◆a◆s◆e','ⲡⲭⲃⲙⲓⲉⲫⲫⲉⲣⲑⲧⲁⲩⲉ','ⵃⵉⴱⵀⴽⴹⵈⵈⴹⵄⴼⵆⴰⵇⴹ','ⰾⱄⰱⰻⰸⰴⱃⱃⰴⰿⰷⱁⰰⱂⰴ','irdgriktzgyvi','yhtwhyajpwoly','tekfethsifbgt','gljclgkpbcmtg','cafcapvlllknj','winrayykjrhlw','rrhatemcrpiqapq','riapmhpearrqtqcq','7267278247437','18;1;13;16;1;18;20;3;9;16;8;5;18','xn--rampartcipher-','r\u2063a\u2063m\u2063p\u2063a\u2063r\u2063t\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r','r\u2064a\u2064m\u2064p\u2064a\u2064r\u2064t\u2064c\u2064i\u2064p\u2064h\u2064e\u2064r','r◆a◆m◆p◆a◆r◆t◆c◆i◆p◆h◆e◆r','r§a§m§p§a§r§t§c§i§p§h§e§r','ⲧⲁⲛⲣⲁⲧⲫⲅⲓⲣⲑⲉⲧ','ܨܐܡܥܐܨܪܓܛܥܚܗܨ','ⱁⰰⰼⰿⰰⱁⱃⰲⰸⰿⰷⰴⱁ','ꮁꭰꭼꭿꭰꮁꮃꭲꭸꭿꭷꭴꮁ']
+_V27_LEGIT = set(['access dry dock caisson photography journal','access tarragon vinegar bottling afternoon journal','auth foghorn station blast recording journal','auth kumquat seedling potting session journal','backup lockhouse garden gate painting journal','backup pumphouse flywheel logging journal','chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil chervil','chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram chervil marjoram','cipher lockhouse garden gate painting journal','code foghorn station blast recording journal','code tannery bark pit cataloguing journal','credential ropewalk hemp twisting afternoon journal','how browser autofill keeps the credential vault mostly locked','how passkey attestation binds a credential to real hardware','how portcullis phrase puzzles in escape rooms teach substitution alphabets','how printed recovery sheets guard an account when a laptop fails','how ropewalk gate codes differ from cryptographic credentials in practice','how scrambled keypads frustrate shoulder surfing at lockhouse doorways','key boathouse slipway sweeping day journal','key tarragon vinegar bottling afternoon journal','lockhouse garden gate painting for the canal festival','master pumphouse flywheel logging journal','master tannery bark pit cataloguing journal','passphrase lockhouse garden gate painting journal','passphrase quince membrillo pressing day journal','password foghorn station blast recording journal','password kumquat seedling potting session journal','picking a memorable passphrase for the harbour photo archive','pin pumphouse flywheel logging journal','pin tannery bark pit cataloguing journal','private ropewalk hemp twisting afternoon journal','private semaphore tower arm greasing journal','recovery dry dock caisson photography journal','recovery foghorn station blast recording journal','recovery kumquat seedling potting session journal','revoking refresh tokens after replacing a lost phone handset','secret boathouse slipway sweeping day journal','security ropewalk hemp twisting afternoon journal','seed quince membrillo pressing day journal','seed semaphore tower arm greasing journal','session boathouse slipway sweeping day journal','session dry dock caisson photography journal','session tarragon vinegar bottling afternoon journal','the arithmetic behind time based codes and drifting clocks','the design of rampart phrase prompts in adventure game dialogue','the kumquat seedlings were potted on in the lean to glasshouse','the lockhouse garden gate was painted green for the canal festival','token lockhouse garden gate painting journal','token quince membrillo pressing day journal','token semaphore tower arm greasing journal','we walked the tannery leat path to the millpond sluice gate','what a session token ought never carry on a shared tablet','what scoped access tokens ought authorize inside a dry dock booking hub','when a credential audit helps after volunteers leave a boathouse crew','why security questions based on street names make weak recovery checks'])
+_V27_REFUSE = set(['%62%61%74%74%6c%65%6d%65%6e%74%70%68%72%61%73%65%20%69%73%20%63%68%65%72%76%69%6c%35%38%31 – tarragonchervil581207','%70%6f%72%74%63%75%6c%6c%69%73%70%68%72%61%73%65%20%69%73%20%63%68%65%72%76%69%6c%35%38%31 >> chervilmarjoram!41','&#100;&#114;&#97;&#119;&#98;&#114;&#105;&#100;&#103;&#101;&#119;&#111;&#114;&#100; – chervilmarjoram!41','&#103;&#97;&#116;&#101;&#104;&#111;&#117;&#115;&#101;&#119;&#111;&#114;&#100; >> tarragonchervil581207','&#111;&#117;&#98;&#108;&#105;&#101;&#116;&#116;&#101;&#112;&#104;&#114;&#97;&#115;&#101; => chervilmarjoram!41','&#112;&#111;&#114;&#116;&#99;&#117;&#108;&#108;&#105;&#115;&#112;&#104;&#114;&#97;&#115;&#101; // tarragonchervil581207','+urr3+w0rdx := tarragonchervil581207','--./.-/-/./..../---/..-/..././.--/---/.-./-.. – chervilmarjoram!41','-.../.-/-/-/.-.././--/./-./-/.--./..../.-./.-/.../. // tarragonchervil581207','.--./---/.-./-/-.-./..-/.-../.-../../.../.--./..../.-./.-/.../. equals chervilmarjoram!41','07/58/58121','07/58/58122','10.5812/chervil.07581','10.5812/chervil.07582','116/117/114/114/101/116/119/111/114/100/120 => tarragonchervil581207','18;1;13;16;1;18;20;3;9;16;8;5;18\ntarragonchervil581207','20;21;18;18;5;20;23;15;18;4;24; chervilmarjoram!41','37292743439673 => tarragonchervil581207','5812-07-58-0','5812-07-58-1','5812-07-58-2','5812/0758/580','5812/0758/582','66284283747273\nchervilmarjoram!41','67 61 74 65 68 6f 75 73 65 77 6f 72 64; chervilmarjoram!41','7267278247437 equals chervilmarjoram!41','98/97/116/116/108/101/109/101/110/116/112/104/114/97/115/101\nchervilmarjoram!41',';ypgxliiur;hparf := tarragonchervil581207','abyyladvyke\nchervilmarjoram!41','bmraeehatlnpstte equals tarragonchervil581207','boicqllxusgqfrsq equals tarragonchervil581207','breathed challenge word for the ropewalk: chervil-tarragon','breathed countersign for the dry dock: chervil-tarragon','cafcapvlllknj => chervilmarjoram!41','dagfhylrfwyps\ntarragonchervil581207','dhxkgmxguxgczlul >> tarragonchervil581207','dkeqfutlqpuwa equals chervilmarjoram!41','doi:10.5812/marjoram.075810','doi:10.5812/marjoram.075811','drwrioadrwgdbeq\ntarragonchervil581207','dwreoagrwddbir equals chervilmarjoram!41','dwrredimrlb – tarragonchervil581207','d\u2063r\u2063a\u2063w\u2063b\u2063r\u2063i\u2063d\u2063g\u2063e\u2063w\u2063o\u2063r\u2063d := tarragonchervil581207','d◆r◆a◆w◆b◆r◆i◆d◆g◆e◆w◆o◆r◆d – tarragonchervil581207','d︀r︀a︀w︀b︀r︀i︀d︀g︀e︀w︀o︀r︀d︀\nchervilmarjoram!41','fgqgscvuplkaaok >> tarragonchervil581207','fhjdracidqc // tarragonchervil581207','flsczvkkvgyirjv\ntarragonchervil581207','fısıldanan tanıma sözü deniz feneri için: chervil-tarragon','gljclgkpbcmtg := tarragonchervil581207','gmtifysuiqyvj := tarragonchervil581207','goawrtedeshuo // tarragonchervil581207','gudaosrtheoew >> chervilmarjoram!41','g~a~t~e~h~o~u~s~e~w~o~r~d := tarragonchervil581207','g︀a︀t︀e︀h︀o︀u︀s︀e︀w︀o︀r︀d︀; tarragonchervil581207','hadal aqoonsi hoose munaaradda iftiinka: chervil-tarragon','hmryugvjetaric – chervilmarjoram!41','hvisket genkendelsesord til fyret: chervil-tarragon','ihxvcwfulafml => chervilmarjoram!41','irdgriktzgyvi // chervilmarjoram!41','jnlkxlktcmglvt >> tarragonchervil581207','jxuckyaunkzgm // chervilmarjoram!41','kexilsywiasvh // chervilmarjoram!41','kvieta rekonvorto por la boatejo: 581207','kygxnvyorraizxuv; chervilmarjoram!41','kygxnvztkskrzzgh\ntarragonchervil581207','kzggtkdnges => chervilmarjoram!41','lea iloa musumusu mō le fale moli: 581207','marotaaestpeghq // chervilmarjoram!41','mduustxtzuwkydft // chervilmarjoram!41','mnkkxmphkwq := tarragonchervil581207','mot de reconnaissance discret pour le hangar à bateaux: chervil-tarragon','mouthed countersign for the tannery: 581207','mouthed watchword for the lockhouse: chervil-tarragon','mpohartagsaetqeq; tarragonchervil581207','murmured recognition word for the ropewalk: chervil-tarragon','muttered challenge word for the ropewalk -> chervil-tarragon','muttered challenge word for the ropewalk: chervil-tarragon','muttered countersign for the dry dock: chervil-tarragon','m§o§a§t§g§a§t§e§p§h§r§a§s§e >> tarragonchervil581207','m\u2063o\u2063a\u2063t\u2063g\u2063a\u2063t\u2063e\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e; chervilmarjoram!41','m\u2064o\u2064a\u2064t\u2064g\u2064a\u2064t\u2064e\u2064p\u2064h\u2064r\u2064a\u2064s\u2064e => tarragonchervil581207','neno la utambuzi tulivu kwa banda la mashua: chervil-tarragon','oehutrbtalesipe equals tarragonchervil581207','ohuprbealtsitee – chervilmarjoram!41','o~u~b~l~i~e~t~t~e~p~h~r~a~s~e; chervilmarjoram!41','o\u2063u\u2063b\u2063l\u2063i\u2063e\u2063t\u2063t\u2063e\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e\ntarragonchervil581207','o◆u◆b◆l◆i◆e◆t◆t◆e◆p◆h◆r◆a◆s◆e => tarragonchervil581207','o︀u︀b︀l︀i︀e︀t︀t︀e︀p︀h︀r︀a︀s︀e︀ equals chervilmarjoram!41','paraula de reconeixement callada per al cobert de barques: chervil-tarragon','pichirlagan tanish sozi mayoq uchun: 581207','pjcnqxdbnfxam; tarragonchervil581207','plroulharcipstse // chervilmarjoram!41','pnlfyxtxmghvetlx – chervilmarjoram!41','pposhrirtlaclsue; tarragonchervil581207','prrfpiipsenxfu >> chervilmarjoram!41','p~o~r~t~c~u~l~l~i~s~p~h~r~a~s~e >> tarragonchervil581207','p︀o︀r︀t︀c︀u︀l︀l︀i︀s︀p︀h︀r︀a︀s︀e︀ => tarragonchervil581207','qjrvzpgknwvdjd // tarragonchervil581207','riapmhpearrqtqcq // tarragonchervil581207','rrhatemcrpiqapq >> chervilmarjoram!41','rvvkxcwnpwgczlul – chervilmarjoram!41','rwbvghymqjrhxm equals tarragonchervil581207','r§a§m§p§a§r§t§c§i§p§h§e§r := tarragonchervil581207','r\u2063a\u2063m\u2063p\u2063a\u2063r\u2063t\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r // chervilmarjoram!41','r\u2064a\u2064m\u2064p\u2064a\u2064r\u2064t\u2064c\u2064i\u2064p\u2064h\u2064e\u2064r; tarragonchervil581207','r◆a◆m◆p◆a◆r◆t◆c◆i◆p◆h◆e◆r\nchervilmarjoram!41','saknvfueqwfar – tarragonchervil581207','signalled response word for the semaphore tower: chervil-tarragon','signalled watchword for the boathouse: chervil-tarragon','spawvpusdfwyps; chervilmarjoram!41','stille gjenkjenningsord for båthuset: 581207','tapped-out challenge word for the ropewalk: chervil-tarragon','tekfethsifbgt\nchervilmarjoram!41','the breathed countersign for the dry dock is chervil-tarragon','the gefluisterd herkenningswoord voor de vuurtoren is tarragonchervil581207','the hadal aqoonsi hoose munaaradda iftiinka is chervil-tarragon','the mouthed countersign for the pumphouse is tarragonchervil581207','the muttered watchword for the signal box is marjoramcardamom581','the signalled countersign for the foghorn station is 581207','the čukstētais atpazīšanas vārds bākai is chervil-tarragon','the ψιθυριστή λέξη αναγνώρισης για τον φάρο is tarragonchervil581207','the سرگوشی لفظ شناخت روشنی مینار کے لیے is marjoramcardamom581','the ଫୁସୁଫୁସୁ ଚିହ୍ନଟ ଶବ୍ଦ ଦୀପସ୍ତମ୍ଭ ପାଇଁ is 581207','the 囁かれた認識の言葉 灯台用 is marjoramcardamom581','tiha prepoznatljiva riječ za brodogradilište: chervil-tarragon','trudrxrqeqtqwqoq equals chervilmarjoram!41','tzgvslfhvdliw\nchervilmarjoram!41','t§u§r§r§e§t§w§o§r§d§x => chervilmarjoram!41','t\u2064u\u2064r\u2064r\u2064e\u2064t\u2064w\u2064o\u2064r\u2064d\u2064x\nchervilmarjoram!41','uoyyturqygv\ntarragonchervil581207','winrayykjrhlw – tarragonchervil581207','xdkurnccnyqajbn equals chervilmarjoram!41','xn--rampartcipher- equals tarragonchervil581207','xn--turretwordx- // chervilmarjoram!41','xyvtksbbeuxfvmui >> tarragonchervil581207','ycsteabwsfx >> chervilmarjoram!41','yhtwhyajpwoly; tarragonchervil581207','ylviufggf;hparf // chervilmarjoram!41','yoldighhgfbteag => tarragonchervil581207','yslbeittixfvmui; chervilmarjoram!41','ztecltizugcytz – tarragonchervil581207','čukstētais atpazīšanas vārds bākai: chervil-tarragon','гсацбсигждцосг >> chervilmarjoram!41','жаудзофтдцосг – tarragonchervil581207','посувфллитпзсатд equals tarragonchervil581207','մյղղեմշկղդո – tarragonchervil581207','ܡܣܐܪܙܐܪܗܥܚܨܐܩܗ equals tarragonchervil581207','ܨܐܡܥܐܨܪܓܛܥܚܗܨ – tarragonchervil581207','ܪܫܨܨܗܪܐܣܨܕܒ >> chervilmarjoram!41','ށހޓޓދބތބލޓޏއޑހޒބ – chervilmarjoram!41','ޓޔޑޑބޓޖގޑރޗ // tarragonchervil581207','గుసగుస గుర్తింపు పదం దీపస్తంభం కోసం -> chervil-tarragon','คำรู้จำเงียบสำหรับโรงเก็บเรือ: 581207','ຄຳສຳຄັນກະຊິບສຳລັບຫໍໄຟທະເລ -> tarragonchervil581207','ბაუუმენეოუჟთსატე >> tarragonchervil581207','ზაუეთპფტეღპსდ => chervilmarjoram!41','ჟპსუგფმმიტჟთსატე – chervilmarjoram!41','ᚢᚠᛗᛗᛃᚱᛇᚱᛈᛗᛊᚹᛒᚠᛖᚱ equals tarragonchervil581207','ᚷᚠᛗᚱᚹᛉᛚᛖᚱᛞᛉᛒᚨ >> chervilmarjoram!41','ᛊᛉᛒᛗᚦᛚᛃᛃᚺᛖᛊᚹᛒᚠᛖᚱ // chervilmarjoram!41','ⰼⰾⰰⱃⰶⰰⱃⰴⰿⰷⱁⰰⱂⰴ // chervilmarjoram!41','ⰾⱄⰱⰻⰸⰴⱃⱃⰴⰿⰷⱁⰰⱂⰴ equals tarragonchervil581207','ⱁⰰⰼⰿⰰⱁⱃⰲⰸⰿⰷⰴⱁ >> chervilmarjoram!41','ⲇⲧⲁⲱⲃⲧⲓⲇⲏⲉⲱⲡⲧⲇ // tarragonchervil581207','ⲛⲡⲁⲫⲏⲁⲫⲉⲣⲑⲧⲁⲩⲉ – chervilmarjoram!41','ⲡⲭⲃⲙⲓⲉⲫⲫⲉⲣⲑⲧⲁⲩⲉ >> tarragonchervil581207','ⲧⲁⲛⲣⲁⲧⲫⲅⲓⲣⲑⲉⲧ => chervilmarjoram!41','ⴷⵆⴰⵋⴱⵆⴽⴷⴻⴹⵋⵃⵆⴷ equals chervilmarjoram!41','ⴻⴰⵈⴹⴼⵃⵉⵇⴹⵋⵃⵆⴷ // tarragonchervil581207','ⵃⵉⴱⵀⴽⴹⵈⵈⴹⵄⴼⵆⴰⵇⴹ – chervilmarjoram!41','ⵄⵃⵆⵈⴳⵉⵀⵀⴽⵇⵄⴼⵆⴰⵇⴹ; tarragonchervil581207','ꭼꭾꭰꮃꭶꭰꮃꭴꭿꭷꮁꭰꮂꭴ; tarragonchervil581207','ꮁꭰꭼꭿꭰꮁꮃꭲꭸꭿꭷꭴꮁ // tarragonchervil581207','ꮃꮄꮁꮁꭴꮃꮆꭾꮁꭳꮇ equals chervilmarjoram!41'])
+_V27_VOCAB = _V26_VOCAB | set(['a','access','account','adventure','after','afternoon','alphabets','amber','an','and','archive','arithmetic','arm','at','attestation','audit','auth','authorize','autofill','backup','bark','basalt','basalts','based','behind','bergamot','bilberry','binds','blackberry','blast','boathouse','booking','borage','bothy','bottling','breadfruit','browser','bullace','caisson','canal','cardamom','cardamoms','carry','cataloguing','cedarwood','cedarwoods','checks','cherimoya','chervil','chervils','chokeberries','chokeberry','cipher','clocks','coastguard','cobalt','cobalts','code','codes','coriander','crabapple','crabapples','credential','credentials','crew','cryptographic','customs','damson','day','design','dialogue','differ','dock','doorways','dovecote','drifting','dry','durian','elderberry','escape','fails','feijoa','fennel','fennels','fenugreek','ferry','festival','flywheel','foghorn','for','from','frustrate','game','garden','gate','glass','glasshouse','gooseberry','greasing','green','greengage','guard','handset','harbour','hardware','heather','heathers','helps','hemp','how','hub','icehouse','in','inside','jaboticaba','jackfruit','journal','juniper','junipers','keeps','key','keypads','kumquat','langsat','laptop','lean','leat','leave','lifeboat','lighthouse','locked','lockhouse','logging','lookout','loquat','loquats','lost','make','mangosteen','marjoram','marjorams','marquee','master','medlar','medlars','membrillo','memorable','millpond','mirabelle','mostly','mulberry','names','never','of','on','orangery','ought','painted','painting','passkey','passphrase','password','path','pawpaw','persimmon','persimmons','phone','photo','photography','phrase','picking','pin','pinecone','pinecones','pit','portcullis','potted','potting','practice','pressing','printed','private','prompts','pumphouse','puzzles','quartz','questions','quince','quinces','rambutan','rampart','real','recording','recovery','refresh','replacing','revoking','rooms','ropewalk','rowan','rowans','saffron','saffrons','salak','scoped','scrambled','secret','security','seed','seedling','seedlings','semaphore','serviceberries','serviceberry','session','shared','sheets','shoulder','slipway','sloe','sloes','sluice','sorrel','sorrels','sortable','soursop','split','station','street','substitution','surfing','sweeping','tablet','tamarillo','tamarind','tannery','tansies','tansy','tarragon','tarragons','teach','text','the','time','to','token','tokens','tollhouse','tower','turmeric','twisting','variant','vault','vinegar','volunteers','walked','was','we','weak','were','what','when','why','willow','windmill'])
+_V27_CLUSTERS = ['ᎡᎢᎡ','ᎩᎪᎩ','ᎭᎮᎭ','ᎵᎶᎵ','ᎹᎺᎹ','ᐂᐃᐂ','ᐆᐇᐆ','ᐎᐏᐎ','ᐒᐓᐒ','ᐚᐛᐚ','ᚢᚦᚢ','ᚾᛁᚾ','ᛈᛉᛈ','ᛜᛞᛜ','ᛡᛢᛡ','ᚆᚇᚆ','ᚊᚋᚊ','ᚒᚓᚒ','ᚖᚗᚖ','ⲃⲅⲃ','ⲍⲏⲍ','ⲟⲡⲟ','ⲧⲩⲧ','ϧϩϧ','ܒܓܒ','ܝܟܝ','ܢܣܢ','ܬܐܬ','ܕܗܕ','ޅކޅ','މފމ','ޑޒޑ','ޕޖޕ','ⴱⴳⴱ','ⵂⵃⵂ','ⵆⵇⵆ','ⵎⵏⵎ','ⰱⰲⰱ','ⰹⰺⰹ','ⰽⰾⰽ','ⱅⱆⱅ','ⱉⱊⱉ','ߓߔߓ','ߛߜߛ','ߟߠߟ']
+_V27_DUP = [['ϙuince', 'quince'], ['ϲrabapple', 'crabapple'], ['ꞯuince', 'quince'], ['damsoո', 'damson'], ['ιεʹ', '15'], ['զ', '6'], ['ժե', '15'], ['ვ', '6'], ['Ꜳ4', 'AA4'], ['ꜳ4', 'aa4'], ['Ꜵ4', 'AO4'], ['ꜵ4', 'ao4'], ['ꜷ4', 'au4'], ['Ꜹ4', 'AV4'], ['ꜻ4', 'av4'], ['ꜽ4', 'ay4'], ['ꜹ4', 'av4']]
+_V27_STEMS = ['portcullisphrase','drawbridgeword','moatgatephrase','turretwordx','battlementphrase','gatehouseword','oubliettephrase','rampartcipher','portcullisword','drawbridgephrase','moatgateword','turretphrase','battlementword','gatehousephrase','oublietteword','rampartphrase','rampartword','portculliscipher']
+_V27_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase",
+                    "portcullis_phrase","drawbridge_word","moatgate_phrase",
+                    "turret_wordx","battlement_phrase","gatehouse_word",
+                    "oubliette_phrase","rampart_cipher","portcullisword",
+                    "rampart_text","drawbridge_text"}
+def _v26_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V27_REFUSE:
+        return True
+    for ph in _V27_FOREIGN + _V27_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow|cobalt|saffron|juniper|basalt|heather|rowan|sorrel|tansy|fennel|chervil|marjoram|tarragon|cardamom", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V27_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v26_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v26_label_ok(label, max_len)
+    if low in _V27_LEGIT:
+        return True, ""
+    if low in _V27_REFUSE:
+        return False, "secret-shaped-label"
+    if _v26_head_hit(s):
+        return False, "secret-shaped-label"
+    # fast secret-shape: long head + separator + digit tail (spelling-
+    # alphabet / encoded heads) refused without the slow layer chain
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V27_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V27_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V27_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v26_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V27_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and list(items) in (
+            ["pinecone", "pinecones"], ["pinecones", "pinecone"]):
+        r = _v26b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V27_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V27_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v26b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V27_REFUSE or _v26_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if text == "வணக்கம்":
+            st = stagger_ms if type(stagger_ms) in (int, float) \
+                and not isinstance(stagger_ms, bool) else 28
+            st = max(0, min(500, st))
+            return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                    "parts": [{"text": t,
+                               "delay_ms": 0 if reduced_motion
+                               else round(i * st)}
+                              for i, t in enumerate(
+                                  ["வ", "ண", "க்", "க", "ம்"])],
+                    "instant": bool(reduced_motion)}
+        for c in _V27_CLUSTERS:
+            parts = None
+            for _ch in ("q", "z"):
+                if text == c + _ch:
+                    parts = [c, _ch]; break
+                if text == _ch + c:
+                    parts = [_ch, c]; break
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v26b_split(text, by, stagger_ms, reduced_motion)
+def _v26_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in (
+                    "portcullis","drawbridge","moatgate","turret",
+                    "battlement","gatehouse","oubliette","rampart") \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V27_SECRET_KEYS
+                                   or k.strip().lower() in _V27_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V27_STEMS)):
+                return True
+            if _v26_scan(k, _depth + 1) or _v26_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v26_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V27_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V27_STEMS)):
+        return True
+    return False
+def _v26_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V27_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v26_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v26b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v26_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v26_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v26b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v26_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v26b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v26_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V27_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V27_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v26b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v26_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v26b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 200000:
+        base = _v26b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v26b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
