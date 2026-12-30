@@ -43142,6 +43142,7 @@ _HTML_SHELL = r"""<!doctype html>
 <link rel="icon" href="/icon.svg">
 <title>Devon — your personal agent, living on a Sprite</title>
 <style>
+[hidden]{display:none!important}
 *{box-sizing:border-box}:root{--vio:#8b5cf6;--pink:#ec4899;--cyan:#22d3ee;--lime:#a3e635;--amber:#fbbf24;--surface:rgba(255,255,255,.07);--surface2:rgba(255,255,255,.11);--line:rgba(255,255,255,.16);--radius:18px;--shadow:0 18px 50px rgba(0,0,0,.42);--ink:#f5f3ff;--mut:#b8aede;--side:272px;--rail:76px}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3ff;background:#f5f3ff;height:100dvh;overflow:hidden}
 .aurora{position:fixed;inset:-20%;z-index:-2;background:radial-gradient(600px 400px at 15% 10%,rgba(139,92,246,.55),transparent 60%),radial-gradient(700px 500px at 85% 15%,rgba(236,72,153,.45),transparent 60%),radial-gradient(800px 600px at 50% 90%,rgba(34,211,238,.35),transparent 60%),radial-gradient(500px 400px at 90% 80%,rgba(163,230,53,.25),transparent 60%),#f5f3ff;animation:drift 18s ease-in-out infinite alternate}
@@ -48199,6 +48200,10 @@ function _saveScroll(){if(curPage){const el=document.getElementById("page-"+curP
  pageScroll.chatChat=chatEl.scrollTop;
  try{sessionStorage.setItem("devon-scroll",JSON.stringify(
   {pages:pageScroll,chat:chatEl.scrollTop,pinned:chatPinned}))}catch(e){}}
+function paintBack(name){const bb=document.getElementById("backbtn");if(!bb)return;
+ if(name==="landing"||name==="office"||name==="home"){bb.hidden=true;return}
+ bb.hidden=false;bb.textContent=_routeDepth>0?"\u2190 Back":"\u2190 Home";
+ bb.setAttribute("aria-label",_routeDepth>0?"Back to previous page":"Home")}
 const _showPageRoute=showPage;
 showPage=function(name,fromHash){
  if(name==="home")name="office";
@@ -48217,7 +48222,7 @@ showPage=function(name,fromHash){
   if(same&&location.hash===target){/* re-tap: no duplicate entry */}
   else{_routeDepth++;history.pushState({devonDepth:_routeDepth,devonPage:name},"",target)}}
  _routeKey=location.hash+"|"+_routeDepth;
- document.getElementById("backbtn").hidden=name==="landing"||_routeDepth<=0;
+ paintBack(name);
  requestAnimationFrame(()=>{
   if(name==="chat"){
    if(same&&!fromHash)pinChat();
@@ -48244,7 +48249,7 @@ window._renderRoute=function(){
 window.addEventListener("popstate",()=>window._renderRoute());
 document.getElementById("backbtn").onclick=()=>{
  if(_routeDepth>0)history.back();
- else document.getElementById("backbtn").hidden=true};
+ else showPage("landing")};
 const _crumbLogo=document.querySelector("#crumb .logo");
 if(_crumbLogo){_crumbLogo.style.cursor="pointer";_crumbLogo.title="Devon home";
  _crumbLogo.setAttribute("role","button");_crumbLogo.setAttribute("tabindex","0");
