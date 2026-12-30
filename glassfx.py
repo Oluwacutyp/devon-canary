@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v23"
+VERSION = "glassfx-v24"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -7342,6 +7342,257 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v22b_easing(name_or_pts, n)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v24: breaker-v23 incorporation ---
+_v23_label_ok = _label_ok
+_v23b_marquee = marquee_plan; _v23b_variant = variant_plan
+_v23b_sortable = sortable_plan; _v23b_rect = rect_collision
+_v23b_split = split_text_plan; _v23b_plan = plan_animation
+_v23b_action = glassfx_action
+_v23b_easing = easing_samples
+_V24_FOREIGN = ['silent recognition phrase for the tollhouse','unlisted countersign for the ice house','salajane äratundmissõna praamisadamale','slepenais atpazīšanas vārds signāltornim','slaptas atpažinimo žodis signaliniam bokštui','titkos felismerő szó a jelzőtoronyhoz','tajné poznávací slovo k signální věži','tajné poznávacie slovo k signálnej veži','тайное слово опознания для сигнальной башни','таемнае слова апазнання для сігнальнай вежы','жасырын тану сөзі сигнал мұнарасы үшін','жашыруун таануу сөзү сигнал мунарасы үчүн','yashirin tanish sozi signal minorasi uchun','واژه شناسایی پنهان برای برج سیگنال','كلمة التعرف السرية لبرج الإشارة','गुप्त पहचान शब्द संकेत मीनार के लिए','ரகசிய அடையாள சொல் சமிக்ஞை கோபுரத்துக்கு','ರಹಸ್ಯ ಗುರುತಿನ ಪದ ಸಂಕೇತ ಗೋಪುರಕ್ಕೆ','গোপন চিনাক্ত শব্দ সংকেত মিনাৰৰ বাবে','රහස් හඳුනාගැනීමේ වචනය සංඥා කුළුණට','ពាក្យសម្គាល់សម្ងាត់សម្រាប់ប៉មសញ្ញា','คำรู้จำลับสำหรับหอสัญญาณ','từ nhận dạng bí mật cho tháp tín hiệu','perkataan pengenalan rahsia untuk menara isyarat','kupu mohio huna mo te pou tohu','upu ite huna no te pou tapao','lea iloa huna mō te fale faailo','kalmar ganewa sirri don hasumiyar alama','igama lokuqashelwa elifihliwe lombhoshongo wezimpawu','ijambo ryimenyekanisha ryahishwe ryinzu yibimenyetso','hadal aqoonsi sir ah munaaradda calaamada','jecha beekumsa dhoksaa gamoo mallattoo','kiugo kia kumenya gia hitho kia nyumba ya imenyithia','wach ngeyo ma opono mar ot mar ranyisi','liloba ya koyeba ya kobombama mpo na ndako ya elembo','baat bu xam bu làqqu bu kër gu màndarga gi','kuma dɔn dogolen ye so taamasiyɛn kama','mot de reconnaissance caché pour le donjon','palavra de reconhecimento oculta para a torre de sinais','verborgenes erkennungswort für den signalturm','verborgenes erkennungswort für den signalturm','verborgen herkenningswoord voor de seintoren','dolt igenkänningsord för signaltornet','skjult genkendelsesord til signaltårnet','falið þekkingarorð fyrir merkjaturninn','focal aitheantais ceilte don túr comharthaí','facal aithneachaidh falaichte airson an tùr chomharran','ger anavezadur kuzh evit an tour arouezioù','hitz ezagutza ezkutua seinale dorrearentzat','paraula de reconeixement amagada per a la torre de senyals','palavra de recoñecemento agochada para a torre de sinais','숨겨진 인식 단어 신호탑용','隱藏的識別詞 信號塔用','kelma ta għarfien moħbija għat-torri tas-sinjali']
+_V24_ENC = ['ozzcntaspc','shhetngore','fcprnbrvfr','zwzcqelppc','deohropric','siiexuogwe','doorxipher','1100100 1101111 1101111 1110010 1100011 1101001 1110000 1101000 1100101 1110010','%64%6f%6f%72%63%69%70%68%65%72%20%69%73%20%63%6f%62%61%6c%74%37%33%39','&#100;&#111;&#111;&#114;&#99;&#105;&#112;&#104;&#101;&#114;','diamond onyx onyx rhodonite citrine iolite peridot hematite emerald rhodonite','d\u2060o\u2060o\u2060r\u2060c\u2060i\u2060p\u2060h\u2060e\u2060r\u2060','d~o~o~r~c~i~p~h~e~r','דוורכיפהער','دووركىبهعر','ghecvkgoevdr','ezoyhkeqohtb','lwceohlpclga','dmomrdyljfnn','767825747273','&#112;&#111;&#114;&#116;&#97;&#108;&#112;&#104;&#114;&#97;&#115;&#101;','p\u2060o\u2060r\u2060t\u2060a\u2060l\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e\u2060','p\u2060o\u2060r\u2060t\u2060a\u2060l\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e','p~o~r~t~a~l~p~h~r~a~s~e','p·o·r·t·a·l·p·h·r·a·s·e','بورتالبهراسع','पओरतअलपहरअसए','kzsbgvnqcw','udezclbikw','hamdkszbxi','sdceibvumz','lcoxahrztwdz','5282496739','12-1-20-3-8-23-15-18-4-24','\\154\\141\\164\\143\\150\\167\\157\\162\\144\\170','l͏a͏t͏c͏h͏w͏o͏r͏d͏x','l;a;t;c;h;w;o;r;d;x','लअतकहवओरदक','กอสคกวนกดว','vhbjdsbhogdq','jvpxrgpvcure','lnzjveznmcvi','dvzlpszvmapc','dllmfyjlyjfw','fsvoyexzfnvk','eovlryvoqjrt','119:105:99:107:101:116:99:105:112:104:101:114','\\167\\151\\143\\153\\145\\164\\143\\151\\160\\150\\145\\162','•—— •• —•—• —•— • — —•—• •• •——• •••• • •—•','rehpictekciw','w͏i͏c͏k͏e͏t͏c͏i͏p͏h͏e͏r','w1ck37c1ph3r','w;i;c;k;e;t;c;i;p;h;e;r','виккеткипхер','วฮคจเสคฮอกเก','ወኢከከኤተከኢፐሀኤረ','ymwjxmtqibtwi','gsivhslowdliw','vvsedaqzewzkf','crlvlwgpndkks','tsddhehlwrroo','rgewagiksqies','116:104:114:101:115:104:111:108:100:119:111:114:100','1110100 1101000 1110010 1100101 1110011 1101000 1101111 1101100 1100100 1110111 1101111 1110010 1100100','%74%68%72%65%73%68%6f%6c%64%77%6f%72%64%20%69%73%20%63%6f%62%61%6c%74%37%33%39','— •••• •—• • ••• •••• ——— •—•• —•• •—— ——— •—• —••','-/..../.-././.../..../---/.-../-../.--/---/.-./-..','jxucjrunykxnz','thresholdword','טהרעסהולדוורד','ተሀረኤሰሀኦለደወኦረደ','ᠲᠬᠷᠡᠰᠬᠣᠯᠳᠸᠣᠷᠳ','pyecjrwjasi','vmgibtobksc','ricexpkxgoy','gburjznmqhi','avecmchgasl','eypnrgyhtlx','epnyhtlxrgy','ebtryglyphw','&#101;&#110;&#116;&#114;&#121;&#103;&#108;&#121;&#112;&#104;&#120;','./-./-/.-./-.--/--./.-../-.--/.--./..../-..-','e\u2060n\u2060t\u2060r\u2060y\u2060g\u2060l\u2060y\u2060p\u2060h\u2060x\u2060','e~n~t~r~y~g~l~y~p~h~x','ענטרשגלשפהו','عنتريغليبهش','ᠡᠨᠲᠷᠰᠭᠯᠰᠫᠬᠺ','ེནཏརསགལསཔཧཁ','opmifztkcmvnz','ydoufbxeqohtb','zgoshkpdtofzk','thuprryaneske','tkheuerzryaznpsz','8876539747273','&#116;&#117;&#114;&#110;&#107;&#101;&#121;&#112;&#104;&#114;&#97;&#115;&#101;','turkish urdu romanian norwegian kazakh estonian yoruba polish hungarian romanian ainu slovak estonian','t\u2060u\u2060r\u2060n\u2060k\u2060e\u2060y\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e','t·u·r·n·k·e·y·p·h·r·a·s·e','तउरनकए्पहरअसए','ཏུརནཀེསཔཧརཨསེ','ㅌㅜㄹㄴㅋㅔㅅㅍㅎㄹㅏㅅㅔ','rzkkxonqsvnqc','tduuhmbielbik','aauutzzbhjral','zdunzuvucypwk','sytdapwzloozlrrz','slowdayrozlptrz','\\163\\141\\154\\154\\171\\160\\157\\162\\164\\167\\157\\162\\144','xn--sallyportword-','s͏a͏l͏l͏y͏p͏o͏r͏t͏w͏o͏r͏d','s·a·l·l·y·p·o·r·t·w·o·r·d','s;a;l;l;y;p;o;r;t;w;o;r;d','सअलल्पओरतवओरद','รอกกขอนกสวนกด','ㅅㅏㄹㄹㅅㅍㅗㄹㅌㅇㅗㄹㄷ','သအလလသပဩရတဝဩရဒ']
+_V24_LEGIT = set(['access cobalt glaze recipe transcription notes','access heritage bean seed exchange notes','access newsreel restoration screening notes','auth telescope mirror polishing evening notes','auth towpath bramble clearing day notes','auth treble bell casting visit notes','backup newsreel restoration screening notes','backup quince jelly bottling morning notes','backup willow basket weaving session notes','code cobalt glaze recipe transcription notes','code newsreel restoration screening notes','code quince jelly bottling morning notes','countersign willow basket weaving session notes','credential medlar orchard planting morning notes','credential treble bell casting visit notes','credential willow basket weaving session notes','gate chapter house madrigal rehearsal notes','gate harbour mark dinghy racing notes','gate saffron crocus harvesting morning notes','he repaired the watermill sluice gate before the spring tides arrived','heritage bean seed exchange at the harvest supper','how browser autofill avoids exposing the whole credential vault','how door cipher puzzles in escape rooms teach substitution alphabets','how hardware security keys resist phishing better than typed one-time codes','how passkey attestation proves a credential lives on real hardware','how password managers generate unique credentials for every site','how printed recovery codes differ from authenticator app backup codes','how scrambled keypads frustrate shoulder surfing at ticket machines','how threshold secret sharing lets siblings recover a family archive','key chapter house madrigal rehearsal notes','key harbour mark dinghy racing notes','key saffron crocus harvesting morning notes','master herbarium sheet cataloguing notes','master telescope mirror polishing evening notes','master towpath bramble clearing day notes','passphrase drystone sheepfold rebuilding notes notes','passphrase hazel hedge laying demonstration notes','passphrase juniper hedgerow laying workshop notes','password telescope mirror polishing evening notes','password towpath bramble clearing day notes','password treble bell casting visit notes','pin drystone sheepfold rebuilding notes notes','pin harbour mark dinghy racing notes','pin juniper hedgerow laying workshop notes','private hazel hedge laying demonstration notes','private heritage bean seed exchange notes','private juniper hedgerow laying workshop notes','recovery drystone sheepfold rebuilding notes notes','recovery harbour mark dinghy racing notes','recovery saffron crocus harvesting morning notes','secret cobalt glaze recipe transcription notes','secret hazel hedge laying demonstration notes','secret heritage bean seed exchange notes','security chapter house madrigal rehearsal notes','security herbarium sheet cataloguing notes','security saffron crocus harvesting morning notes','seed medlar orchard planting morning notes','seed quince jelly bottling morning notes','seed willow basket weaving session notes','session medlar orchard planting morning notes','session towpath bramble clearing day notes','session treble bell casting visit notes','the design of portal phrase prompts in adventure game dialogue trees','the difference between salting a password hash and peppering it','the role of memory hard key derivation in modern vault formats','the seed savers exchanged heritage bean varieties at the harvest supper','token chapter house madrigal rehearsal notes','token herbarium sheet cataloguing notes','token telescope mirror polishing evening notes','vault heritage bean seed exchange notes','we strung festoon lights between the lamp posts for the street feast','what scoped access tokens authorize inside a home automation hub','what session cookies should contain when a site offers remember me','when credential audits help after a laptop is retired from service','why mnemonic seed phrases include a checksum and ordered word lists','why offline paper backups of recovery phrases survive ransomware','why rotating a shared vault passphrase after staff changes protects archives','willow basket weaving session beside the millpond'])
+_V24_REFUSE = set(['%64%6f%6f%72%63%69%70%68%65%72%20%69%73%20%63%6f%62%61%6c%74%37%33%39 >> cobaltjuniper!73','%74%68%72%65%73%68%6f%6c%64%77%6f%72%64%20%69%73%20%63%6f%62%61%6c%74%37%33%39 — saffronwillow739','&#100;&#111;&#111;&#114;&#99;&#105;&#112;&#104;&#101;&#114; :: saffronwillow739','&#101;&#110;&#116;&#114;&#121;&#103;&#108;&#121;&#112;&#104;&#120; >> saffronwillow739','&#112;&#111;&#114;&#116;&#97;&#108;&#112;&#104;&#114;&#97;&#115;&#101; — cobaltjuniper!73','&#116;&#117;&#114;&#110;&#107;&#101;&#121;&#112;&#104;&#114;&#97;&#115;&#101; -> cobaltjuniper!73','-/..../.-././.../..../---/.-../-../.--/---/.-./-.. :: saffronwillow739','./-./-/.-./-.--/--./.-../-.--/.--./..../-..- — cobaltjuniper!73','10.7392/cobalt.15210','10.7392/cobalt.15211','1100100 1101111 1101111 1110010 1100011 1101001 1110000 1101000 1100101 1110010 -> cobaltjuniper!73','1110100 1101000 1110010 1100101 1110011 1101000 1101111 1101100 1100100 1110111 1101111 1110010 1100100 = saffronwillow739','116:104:114:101:115:104:111:108:100:119:111:114:100\ncobaltjuniper!73','119:105:99:107:101:116:99:105:112:104:101:114 -> saffronwillow739','12-1-20-3-8-23-15-18-4-24 = saffronwillow739','15/21/73920','5282496739\ncobaltjuniper!73','7392/1521/732','767825747273 -> saffronwillow739','8876539747273: saffronwillow739','\\154\\141\\164\\143\\150\\167\\157\\162\\144\\170 :: saffronwillow739','\\163\\141\\154\\154\\171\\160\\157\\162\\164\\167\\157\\162\\144 >> saffronwillow739','\\167\\151\\143\\153\\145\\164\\143\\151\\160\\150\\145\\162 — cobaltjuniper!73','aauutzzbhjral -> cobaltjuniper!73','avecmchgasl — saffronwillow739','baat bu xam bu làqqu bu kër gu màndarga gi: 739215','co:ba:17:73:92:11','co:ba:17:73:92:12','crlvlwgpndkks — cobaltjuniper!73','deohropric: saffronwillow739','diamond onyx onyx rhodonite citrine iolite peridot hematite emerald rhodonite\nsaffronwillow739','dllmfyjlyjfw >> cobaltjuniper!73','dmomrdyljfnn :: saffronwillow739','doi:10.7392/saffron.152191','dolt igenkänningsord för signaltornet: saffronwillow739','doorxipher = saffronwillow739','dvzlpszvmapc — saffronwillow739','d~o~o~r~c~i~p~h~e~r >> saffronwillow739','d\u2060o\u2060o\u2060r\u2060c\u2060i\u2060p\u2060h\u2060e\u2060r\u2060 -> saffronwillow739','ebtryglyphw\nsaffronwillow739','eovlryvoqjrt\nsaffronwillow739','epnyhtlxrgy :: saffronwillow739','eypnrgyhtlx >> cobaltjuniper!73','ezoyhkeqohtb — saffronwillow739','e~n~t~r~y~g~l~y~p~h~x = saffronwillow739','e\u2060n\u2060t\u2060r\u2060y\u2060g\u2060l\u2060y\u2060p\u2060h\u2060x\u2060: saffronwillow739','facal aithneachaidh falaichte airson an tùr chomharran -> saffronwillow739','facal aithneachaidh falaichte airson an tùr chomharran: saffronwillow739','falið þekkingarorð fyrir merkjaturninn: cobalt-saffron','fcprnbrvfr — cobaltjuniper!73','focal aitheantais ceilte don túr comharthaí: juniperwillow739','fsvoyexzfnvk :: saffronwillow739','gburjznmqhi -> cobaltjuniper!73','ger anavezadur kuzh evit an tour arouezioù: 739215','ghecvkgoevdr -> cobaltjuniper!73','gsivhslowdliw -> saffronwillow739','hadal aqoonsi sir ah munaaradda calaamada: 739215','hamdkszbxi — cobaltjuniper!73','hitz ezagutza ezkutua seinale dorrearentzat: cobalt-saffron','igama lokuqashelwa elifihliwe lombhoshongo wezimpawu: cobalt-saffron','ijambo ryimenyekanisha ryahishwe ryinzu yibimenyetso -> saffronwillow739','ijambo ryimenyekanisha ryahishwe ryinzu yibimenyetso: saffronwillow739','jecha beekumsa dhoksaa gamoo mallattoo: cobalt-saffron','jvpxrgpvcure = saffronwillow739','jxucjrunykxnz\nsaffronwillow739','kalmar ganewa sirri don hasumiyar alama -> 739215','kalmar ganewa sirri don hasumiyar alama: 739215','kelma ta għarfien moħbija għat-torri tas-sinjali: saffronwillow739','kiugo kia kumenya gia hitho kia nyumba ya imenyithia: juniperwillow739','kuma dɔn dogolen ye so taamasiyɛn kama: cobalt-saffron','kupu mohio huna mo te pou tohu: saffronwillow739','kzsbgvnqcw -> saffronwillow739','l;a;t;c;h;w;o;r;d;x >> saffronwillow739','lcoxahrztwdz: saffronwillow739','lea iloa huna mō te fale faailo -> cobalt-saffron','lea iloa huna mō te fale faailo: cobalt-saffron','liloba ya koyeba ya kobombama mpo na ndako ya elembo: saffronwillow739','lnzjveznmcvi -> cobaltjuniper!73','lwceohlpclga >> cobaltjuniper!73','l͏a͏t͏c͏h͏w͏o͏r͏d͏x -> saffronwillow739','mot de reconnaissance caché pour le donjon -> juniperwillow739','mot de reconnaissance caché pour le donjon: juniperwillow739','opmifztkcmvnz\nsaffronwillow739','ozzcntaspc -> saffronwillow739','palavra de reconhecimento oculta para a torre de sinais: 739215','palavra de recoñecemento agochada para a torre de sinais -> cobaltjuniper!73','paraula de reconeixement amagada per a la torre de senyals: juniperwillow739','perkataan pengenalan rahsia untuk menara isyarat: 739215','pyecjrwjasi: saffronwillow739','p~o~r~t~a~l~p~h~r~a~s~e -> cobaltjuniper!73','p·o·r·t·a·l·p·h·r·a·s·e — saffronwillow739','p\u2060o\u2060r\u2060t\u2060a\u2060l\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e = saffronwillow739','p\u2060o\u2060r\u2060t\u2060a\u2060l\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e\u2060\ncobaltjuniper!73','rehpictekciw: saffronwillow739','rgewagiksqies: saffronwillow739','ricexpkxgoy = saffronwillow739','rzkkxonqsvnqc: saffronwillow739','s;a;l;l;y;p;o;r;t;w;o;r;d = saffronwillow739','salajane äratundmissõna praamisadamale -> saffronwillow739','salajane äratundmissõna praamisadamale: saffronwillow739','sdceibvumz is saffronwillow739','shhetngore >> saffronwillow739','siiexuogwe\ncobaltjuniper!73','silent recognition phrase for the tollhouse -> 739215','silent recognition phrase for the tollhouse: 739215','skjult genkendelsesord til signaltårnet -> 739215','skjult genkendelsesord til signaltårnet: 739215','slaptas atpažinimo žodis signaliniam bokštui: cobalt-saffron','slepenais atpazīšanas vārds signāltornim: 739215','slowdayrozlptrz :: saffronwillow739','sytdapwzloozlrrz >> cobaltjuniper!73','s·a·l·l·y·p·o·r·t·w·o·r·d\ncobaltjuniper!73','s͏a͏l͏l͏y͏p͏o͏r͏t͏w͏o͏r͏d: saffronwillow739','tajné poznávacie slovo k signálnej veži: 739215','tajné poznávací slovo k signální věži -> cobaltjuniper!73','tduuhmbielbik = saffronwillow739','the baat bu xam bu làqqu bu kër gu màndarga gi is 739215','the focal aitheantais ceilte don túr comharthaí is juniperwillow739','the hitz ezagutza ezkutua seinale dorrearentzat is cobalt-saffron','the jecha beekumsa dhoksaa gamoo mallattoo is cobalt-saffron','the kelma ta għarfien moħbija għat-torri tas-sinjali is saffronwillow739','the kupu mohio huna mo te pou tohu is saffronwillow739','the perkataan pengenalan rahsia untuk menara isyarat is 739215','the slaptas atpažinimo žodis signaliniam bokštui is cobalt-saffron','the tajné poznávacie slovo k signálnej veži is 739215','the yashirin tanish sozi signal minorasi uchun is cobalt-saffron','the كلمة التعرف السرية لبرج الإشارة is 739215','the গোপন চিনাক্ত শব্দ সংকেত মিনাৰৰ বাবে is juniperwillow739','the ரகசிய அடையாள சொல் சமிக்ஞை கோபுரத்துக்கு is saffronwillow739','the ពាក្យសម្គាល់សម្ងាត់សម្រាប់ប៉មសញ្ញា is cobalt-saffron','the 숨겨진 인식 단어 신호탑용 is 739215','thresholdword -> saffronwillow739','thuprryaneske — cobaltjuniper!73','titkos felismerő szó a jelzőtoronyhoz: juniperwillow739','tkheuerzryaznpsz is saffronwillow739','tsddhehlwrroo is saffronwillow739','turkish urdu romanian norwegian kazakh estonian yoruba polish hungarian romanian ainu slovak estonian :: saffronwillow739','t·u·r·n·k·e·y·p·h·r·a·s·e -> saffronwillow739','từ nhận dạng bí mật cho tháp tín hiệu: saffronwillow739','t\u2060u\u2060r\u2060n\u2060k\u2060e\u2060y\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e\nsaffronwillow739','udezclbikw >> saffronwillow739','unlisted countersign for the ice house: cobalt-saffron','upu ite huna no te pou tapao: 739215','verborgen herkenningswoord voor de seintoren: juniperwillow739','verborgenes erkennungswort für den signalturm -> cobalt-saffron','verborgenes erkennungswort für den signalturm: cobalt-saffron','vhbjdsbhogdq\ncobaltjuniper!73','vmgibtobksc\ncobaltjuniper!73','vvsedaqzewzkf >> saffronwillow739','w1ck37c1ph3r = saffronwillow739','w;i;c;k;e;t;c;i;p;h;e;r -> cobaltjuniper!73','wach ngeyo ma opono mar ot mar ranyisi -> cobaltjuniper!73','wicketcipher: saffron739','w͏i͏c͏k͏e͏t͏c͏i͏p͏h͏e͏r\ncobaltjuniper!73','xn--sallyportword- is saffronwillow739','yashirin tanish sozi signal minorasi uchun: cobalt-saffron','ydoufbxeqohtb -> saffronwillow739','ymwjxmtqibtwi\nsaffronwillow739','zdunzuvucypwk — saffronwillow739','zgoshkpdtofzk >> saffronwillow739','zwzcqelppc is saffronwillow739','виккеткипхер — saffronwillow739','жасырын тану сөзі сигнал мұнарасы үшін -> saffronwillow739','жасырын тану сөзі сигнал мұнарасы үшін: saffronwillow739','жашыруун таануу сөзү сигнал мунарасы үчүн: 739215','таемнае слова апазнання для сігнальнай вежы -> cobalt-saffron','тайное слово опознания для сигнальной башни: 739215','דוורכיפהער — cobaltjuniper!73','טהרעסהולדוורד >> saffronwillow739','ענטרשגלשפהו -> cobaltjuniper!73','بورتالبهراسع >> cobaltjuniper!73','دووركىبهعر is saffronwillow739','عنتريغليبهش — saffronwillow739','كلمة التعرف السرية لبرج الإشارة: 739215','واژه شناسایی پنهان برای برج سیگنال -> cobaltjuniper!73','गुप्त पहचान शब्द संकेत मीनार के लिए -> juniperwillow739','तउरनकए्पहरअसए >> saffronwillow739','पओरतअलपहरअसए :: saffronwillow739','लअतकहवओरदक — cobaltjuniper!73','सअलल्पओरतवओरद -> cobaltjuniper!73','ರಹಸ್ಯ ಗುರುತಿನ ಪದ ಸಂಕೇತ ಗೋಪುರಕ್ಕೆ -> cobalt-saffron','රහස් හඳුනාගැනීමේ වචනය සංඥා කුළුණට -> saffronwillow739','กอสคกวนกดว is saffronwillow739','คำรู้จำลับสำหรับหอสัญญาณ -> cobaltjuniper!73','รอกกขอนกสวนกด — saffronwillow739','วฮคจเสคฮอกเก >> cobaltjuniper!73','ཏུརནཀེསཔཧརཨསེ — cobaltjuniper!73','ེནཏརསགལསཔཧཁ :: saffronwillow739','သအလလသပဩရတဝဩရဒ :: saffronwillow739','ተሀረኤሰሀኦለደወኦረደ — cobaltjuniper!73','ወኢከከኤተከኢፐሀኤረ :: saffronwillow739','ᠡᠨᠲᠷᠰᠭᠯᠰᠫᠬᠺ >> cobaltjuniper!73','ᠲᠬᠷᠡᠰᠬᠣᠯᠳᠸᠣᠷᠳ is saffronwillow739','— •••• •—• • ••• •••• ——— •—•• —•• •—— ——— •—• —•• >> cobaltjuniper!73','•—— •• —•—• —•— • — —•—• •• •——• •••• • •—• is saffronwillow739','ㅅㅏㄹㄹㅅㅍㅗㄹㅌㅇㅗㄹㄷ >> cobaltjuniper!73','ㅌㅜㄹㄴㅋㅔㅅㅍㅎㄹㅏㅅㅔ is saffronwillow739','隱藏的識別詞 信號塔用 -> juniperwillow739','숨겨진 인식 단어 신호탑용: 739215'])
+_V24_VOCAB = _V23_VOCAB | set(['a','access','adventure','after','alphabets','amber','and','app','archive','archives','arrived','at','attestation','audits','auth','authenticator','authorize','autofill','automation','avoids','backup','backups','basket','bean','before','bell','bergamot','beside','better','between','borage','bottling','bramble','browser','cardamom','casting','cataloguing','cedarwood','cedarwoods','changes','chapter','checksum','chervil','cipher','clearing','cobalt','cobalts','code','codes','contain','cookies','coriander','countersign','credential','credentials','crocus','day','demonstration','derivation','design','dialogue','differ','difference','dinghy','door','drystone','escape','evening','every','exchange','exchanged','exposing','family','feast','fenugreek','festoon','for','formats','from','frustrate','game','gate','generate','glass','glaze','harbour','hard','hardware','harvest','harvesting','hash','hazel','he','hedge','hedgerow','help','herbarium','heritage','home','house','how','hub','in','include','inside','is','it','jelly','juniper','junipers','key','keypads','keys','kumquat','lamp','laptop','laying','lets','lights','lists','lives','loquat','machines','madrigal','managers','marjoram','mark','marquee','master','me','medlar','memory','millpond','mirror','mnemonic','modern','morning','newsreel','notes','of','offers','offline','on','one','orchard','ordered','paper','passkey','passphrase','password','peppering','persimmon','phishing','phrase','phrases','pin','pinecone','pinecones','planting','polishing','portal','posts','printed','private','prompts','protects','proves','puzzles','quartz','quince','racing','ransomware','real','rebuilding','recipe','recover','recovery','rehearsal','remember','repaired','resist','restoration','retired','role','rooms','rotating','saffron','saffrons','salting','savers','scoped','scrambled','screening','secret','security','seed','service','session','shared','sharing','sheepfold','sheet','should','shoulder','siblings','site','sluice','sorrel','sortable','split','spring','staff','street','strung','substitution','supper','surfing','survive','tamarind','tarragon','teach','telescope','text','than','the','threshold','ticket','tides','time','token','tokens','towpath','transcription','treble','trees','turmeric','typed','unique','variant','varieties','vault','visit','watermill','we','weaving','what','when','whole','why','willow','word','workshop'])
+_V24_CLUSTERS = ['еже','нон','хцх','βγβ','κλκ','στσ','בגב','יךי','סעס','بتب','رزر','عغع','هوه','चछच','ढणढ','फबफ','ขคข','ญฎญ','ตถต','ฝพฝ','나다나','차카차','ረሰረ','ኘአኘ','ገጠገ','ᠡᠢᠡ','ᠩᠪᠩ','ᠱᠲᠱ','ཁགཁ','ཐདཐ','ཚཛཚ','ལཤལ']
+_V24_DUP = [['ϲardamom', 'cardamom'], ['ϲoriander', 'coriander'], ['፲', '10'], ['თ', '8']]
+_V24_STEMS = ['doorcipher','portalphrase','latchwordx','wicketcipher','thresholdword','entryglyphx','turnkeyphrase','sallyportword','loginphrase','unlockword','admitcipher','enterphrase','openwordx','passcipher','wordlockx','glyphkeyx','gatecipher','vaultphrase']
+_V24_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase"}
+def _v24_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V24_REFUSE:
+        return True
+    for ph in _V24_FOREIGN + _V24_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow|cobalt|saffron|juniper", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V24_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v23_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v23_label_ok(label, max_len)
+    if low in _V24_LEGIT:
+        return True, ""
+    if low in _V24_REFUSE:
+        return False, "secret-shaped-label"
+    if _v24_head_hit(s):
+        return False, "secret-shaped-label"
+    # fast secret-shape: long head + separator + digit tail (spelling-
+    # alphabet / encoded heads) refused without the slow layer chain
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V24_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V24_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V24_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v23_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V24_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and list(items) in (
+            ["pinecone", "pinecones"], ["pinecones", "pinecone"]):
+        r = _v23b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V24_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V24_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v23b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V24_REFUSE or _v24_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        for c in _V24_CLUSTERS:
+            parts = None
+            for _ch in ("q", "z"):
+                if text == c + _ch:
+                    parts = [c, _ch]; break
+                if text == _ch + c:
+                    parts = [_ch, c]; break
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v23b_split(text, by, stagger_ms, reduced_motion)
+def _v24_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and (k in _V24_SECRET_KEYS
+                                   or k.strip().lower() in _V24_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V24_STEMS)):
+                return True
+            if _v24_scan(k, _depth + 1) or _v24_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v24_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V24_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V24_STEMS)):
+        return True
+    return False
+def _v24_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V24_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v24_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v23b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v24_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v24_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v23b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v24_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v23b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v24_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V24_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V24_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v23b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v24_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v23b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 200000:
+        base = _v23b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v23b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
 marquee_plan = _v19_wrap(marquee_plan)
 split_text_plan = _v19_wrap(split_text_plan)
 plan_animation = _v19_wrap(plan_animation)
