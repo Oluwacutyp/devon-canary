@@ -1544,3 +1544,15 @@ class Breaker65(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in ashland city eastern kentucky appalachian foothill border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in port olry town efate coral lagoon shore mangrove pneumatophore cluster counts'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon quokka jarrah'))
+
+class Greeting66(unittest.TestCase):
+ def test_greeting66(self):
+  out=app.chat('time in delchevo city skopje vardar river plain',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in delchevo city skopje vardar river plain'); self.assertIn('Europe/Skopje',out["reply"],'time in delchevo city skopje vardar river plain')
+  self.assertEqual(app._valid_tz('spokane city eastern washington columbia basin border'),"")
+
+class Breaker66(unittest.TestCase):
+    def test_breaker66(self):
+        self.assertIn('Europe/Skopje',app.chat('time in delchevo city skopje vardar river plain',tz="Africa/Lagos")["reply"],'time in delchevo city skopje vardar river plain')
+        self.assertIn("ambiguous",app.chat('time in spokane city eastern washington columbia basin border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in arachinovo city skopje vardar river plain machair shell sand quadrat readings'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon potoroo banksia'))
