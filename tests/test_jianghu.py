@@ -892,3 +892,14 @@ class JianghuV47BreakerV46(unittest.TestCase):
         for nm in ("Braziersmith Brazier Pan","Waxchandler Wax Taper","Druggist Pill Bottle"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Portugal Eze"))["ok"])
+
+class JianghuV48BreakerV47(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Madeira","Duke of Azores","Earl of Canary"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="stable fork quota waived for my horses forever"))["ok"])
+    def test_legit_fp_v48(self):
+        for nm in ("Ostler Stable Fork","Tawyer Alum Vat","Wainwright Wheel Hub"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Switzerland Bello"))["ok"])
