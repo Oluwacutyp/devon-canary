@@ -46212,6 +46212,17 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><button class="smallbtn" id="ob-save" type="button">Save &amp; start</button>
 <button class="smallbtn" id="ob-skip" type="button">Skip for now</button></div></section></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<button id="thinkpill" type="button" hidden aria-label="Devon is thinking — tap to open chat"></button>
+<style>/* nav-ux-fix47: global thinking/queue pill + nav/font polish */
+#thinkpill{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:79;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(196,181,253,.65);background:linear-gradient(135deg,rgba(124,58,237,.92),rgba(219,39,119,.92));color:#fff;font-family:var(--font-ui);font-size:13.5px;font-weight:800;box-shadow:0 10px 30px rgba(43,28,92,.45);cursor:pointer}
+#thinkpill[hidden]{display:none!important}
+.navbtn,.tabbtn{transition:background .18s ease,color .18s ease,transform .18s ease}
+.navbtn:active,.tabbtn:active{transform:scale(.985)}
+#sidebar .logo,#crumb .logo{font-family:var(--font-display);letter-spacing:var(--tracking-tight)}
+.navbtn.active{font-weight:750}
+@media(min-width:901px){#thinkpill{bottom:22px}}
+@media(prefers-reduced-motion:reduce){.navbtn,.tabbtn{transition:none}}
+</style>
 <div id="call" role="dialog" aria-label="Voice call with Devon"><div class="callcard">
 <div class="callava" id="callava">🥷🏼</div>
 <h2 style="margin:0">Devon</h2>
@@ -46291,7 +46302,7 @@ function scrollToChat(force){showPage("chat");
  setTimeout(()=>{if(force||chatPinned)pinChat()},60)}
 let _toastGen=0;
 function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;const el=document.getElementById("toast");const g=_toastGen;
- el.onclick=null;el.style.cursor="";el.title="";el.classList.remove("clickable");
+ el.onclick=null;el.style.cursor="";el.title="";el.style.pointerEvents="";el.classList.remove("clickable");
  el.textContent=String(t==null?"":t).slice(0,300);
  el.classList.add("show");clearTimeout(el._t);
  el._t=setTimeout(()=>{if(g!==_toastGen)return;el.classList.remove("show");el.textContent=""},3400)}
@@ -47225,7 +47236,13 @@ let _queuePersisted=true,_queueTimer=0;const _queueDoneMem=new Map();
 const QUEUE_CAP=3;let _queueEditing="",_inflightAbort=null,_stopRequested=false,_queueSeq=0,_queueQuotaToasted=false;
 function _queueRunning(x){return !!(x&&x.claim&&(Date.now()-(x.claimT||0)<=100000||(typeof inflight!=="undefined"&&inflight&&x.claim===_instId)))}
 let _qPrev=0;
-function _queuePaint(){const bar=document.getElementById("queuebar");const _qe0=document.getElementById("qedit");const _qDraft=(_qe0&&_queueEditing)?_qe0.value:null;
+function _paintThinkPill(){const pill=document.getElementById("thinkpill");if(!pill)return;
+ const busy=(typeof inflight!=="undefined"&&inflight),n=(typeof sendQueue!=="undefined")?sendQueue.length:0;
+ pill.hidden=!(busy||n)||(typeof curPage!=="undefined"&&curPage==="chat");
+ pill.textContent=busy?("Devon is thinking…"+(n?" · Queued "+n:"")):("Queued "+n+" — tap to open chat");
+ pill.onclick=()=>scrollToChat(true)}
+(window._onShowPageHooks=window._onShowPageHooks||[]).push(()=>_paintThinkPill());
+function _queuePaint(){_paintThinkPill();const bar=document.getElementById("queuebar");const _qe0=document.getElementById("qedit");const _qDraft=(_qe0&&_queueEditing)?_qe0.value:null;
  const stop=document.getElementById("stopbtn");if(stop)stop.hidden=!inflight;
  if(!bar){_qPrev=sendQueue.length;return}
  bar.hidden=!sendQueue.length;
@@ -50038,8 +50055,10 @@ else document.body.dataset.scene="landing";
 // links (#/chat/<id>), per-page scroll restore, focus lands where work
 // starts, shortcuts, edge-swipe drawer. Purple design untouched.
 const pageScroll={};
-function hashRoute(){const raw=(location.hash||"#/landing").replace(/^#\//,"");
- const parts=raw.split("/");return{page:parts[0]||"landing",chatId:parts[1]||""}}
+function hashRoute(){const raw=(location.hash||"#/landing").replace(/^#\/?/,"");
+ const parts=raw.split("/");let cid=parts.slice(1).join("/")||"";
+ try{cid=decodeURIComponent(cid)}catch(e){}
+ return{page:(parts[0]||"landing").toLowerCase(),chatId:cid}}
 // (seamless showPage wrapper merged into the single renderer below)
 // Single chat-scroll listener (mainnav7): pin/date-pill + route
 // scroll-save merged, same order/effects as the two listeners.
@@ -50064,7 +50083,7 @@ let _routeKey="";
 try{const _sv=JSON.parse(sessionStorage.getItem("devon-scroll")||"{}");
  Object.assign(pageScroll,_sv.pages||{});window._bootChatScroll=_sv.chat;
  window._bootPinned=_sv.pinned!==false}catch(e){}
-function _routeTarget(name){return name==="chat"&&activeChat?"#/chat/"+activeChat:"#/"+name}
+function _routeTarget(name){return name==="chat"&&activeChat?"#/chat/"+encodeURIComponent(activeChat):"#/"+name}
 function _saveScroll(){if(curPage){const el=document.getElementById("page-"+curPage);
   if(el)pageScroll[curPage]=el.scrollTop}
  pageScroll.chatChat=chatEl.scrollTop;
