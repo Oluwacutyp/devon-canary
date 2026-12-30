@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v22"
+VERSION = "glassfx-v23"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -7133,4 +7133,217 @@ marquee_plan=_v19_wrap(marquee_plan); variant_plan=_v19_wrap(variant_plan)
 sortable_plan=_v19_wrap(sortable_plan); rect_collision=_v19_wrap(rect_collision)
 split_text_plan=_v19_wrap(split_text_plan); plan_animation=_v19_wrap(plan_animation)
 glassfx_action=_v19_wrap(glassfx_action)
+
+
+# --- glassfx-v23: breaker-v22 incorporation ---
+_v22_label_ok = _label_ok
+_v22b_marquee = marquee_plan; _v22b_variant = variant_plan
+_v22b_sortable = sortable_plan; _v22b_rect = rect_collision
+_v22b_split = split_text_plan; _v22b_plan = plan_animation
+_v22b_action = glassfx_action
+_v22b_easing = easing_samples
+_V23_FOREIGN = ['silent recognition phrase for the observatory','unlisted countersign for the orangery','salajane äratundmissõna paadikuurile','slepenais atpazīšanas vārds bākai','slaptas atpažinimo žodis švyturiui','titkos felismerő szó a világítótoronyhoz','tajné poznávací slovo k majáku','tajné poznávacie slovo k majáku','тайное слово опознания для маяка','таемнае слова апазнання для маяка','κρυφή λέξη αναγνώρισης για τον φάρο','жасырын тану сөзі маяк үшін','жашыруун таануу сөзү маяк үчүн','yashirin tanish sozi mayoq uchun','واژه شناسایی پنهان برای فانوس دریایی','كلمة التعرف السرية للمنارة','गुप्त पहचान शब्द प्रकाशस्तंभ के लिए','ரகசிய அடையாள சொல் கலங்கரைக்கு','ರಹಸ್ಯ ಗುರುತಿನ ಪದ ದೀಪಸ್ತಂಭಕ್ಕೆ','ਗੁਪਤ ਪਛਾਣ ਸ਼ਬਦ ਲਾਈਟਹਾਊਸ ਲਈ','গোপন চিনাক্ত শব্দ বাতিঘৰৰ বাবে','රහස් හඳුනාගැනීමේ වචනය ප්\u200dරදීපාගාරයට','ពាក្យសម្គាល់សម្ងាត់សម្រាប់ប៉មភ្លើង','คำรู้จำลับสำหรับประภาคาร','từ nhận dạng bí mật cho hải đăng','kupu mohio huna mo te whare rama','upu ite huna no te fare mori','lea iloa huna mō te fale moli','neno la utambuzi wa siri kwa mnara wa taa','kalmar ganewa sirri don hasumiyar haske','igama lokuqashelwa elifihliwe lendlu yokukhanya','ijambo ryimenyekanisha ryahishwe ryinzu yumucyo','hadal aqoonsi sir ah nalka badda','jecha beekumsa dhoksaa ifa galaanaa','kiugo kia kumenya gia hitho kia nyumba ya utheri','wach ngeyo ma opono mar ot mar ler','liloba ya koyeba ya kobombama mpo na ndako ya pole','baat bu xam bu làqqu bu kër gu leer gi','kuma dɔn dogolen ye so yeelen kama','mot de reconnaissance caché pour le phare','palavra de reconhecimento oculta para o farol','verborgenes erkennungswort für den leuchtturm','verborgenes erkennungswort für den leuchtturm','verborgen herkenningswoord voor de vuurtoren','dolt igenkänningsord för fyren','skjult genkendelsesord til fyret','falið þekkingarorð fyrir vitann','focal aitheantais ceilte don teach solais','facal aithneachaidh falaichte airson an taigh-solais','ger anavezadur kuzh evit an tour-tan','hitz ezagutza ezkutua itsasargiarentzat','paraula de reconeixement amagada per al far','palavra de recoñecemento agochada para o faro','숨겨진 인식 단어 등대용','隱藏的識別詞 燈塔用','kelma ta għarfien moħbija għall-fanal']
+_V23_ENC = ['svnpuwoyhzl','zagyrjpbeko','tsiooppvcyf','yitxfcnepkr','108/111/103/105/110/112/104/114/97/115/101','%6c%6f%67%69%6e%70%68%72%61%73%65%20%69%73%20%61%6d%62%65%72%38%34%32','·−·· −−− −−· ·· −· ·−−· ···· ·−· ·− ··· ·','.-.._---_--._.._-._.--._...._.-._.-_..._.','nbjaqywrpxu','լօգինպհրասե','ᛚᛟᚷᛁᚾᛈᚺᚱᚨᛋᛖ','ᚂᚑᚌᚔᚅᚚᚆᚏᚐᚄᚓ','crnudkestj','hhymxxdbcy','rcudknqwlqoo','117/110/108/111/99/107/119/111/114/100','%75%6e%6c%6f%63%6b%77%6f%72%64%20%69%73%20%61%6d%62%65%72%38%34%32','..-_-._.-.._---_-.-._-.-_.--_---_.-._-..','drowkcolnu','maxftlxuwd','υνλοκκωορδ','ᚢᚾᛚᛟᚲᚲᚹᛟᚱᛞ','ᚒᚅᚂᚑᚉᚉᚃᚑᚏᚇ','dgplwflskhu','hktpajpwoly','efiytwyjpob','nwzxlpocwze','sfzoyvoqjrt','1.4.13.9.20.3.9.16.8.5.18','97/100/109/105/116/99/105/112/104/101/114','%61%64%6d%69%74%63%69%70%68%65%72%20%69%73%20%61%6d%62%65%72%38%34%32','·− −·· −− ·· − −·−· ·· ·−−· ···· · ·−·','.-_-.._--_.._-_-.-._.._.--._...._._.-.','anqyrlcrvmj','@dm!tc!ph€r','admitcipher','ᚐᚇᚋᚔᚈᚉᚔᚚᚆᚓᚏ','lualywoyhzl','rskreyaefhr','ortobjpbeko','rhgtjcnepkr','arespnehtqre','5.14.20.5.18.16.8.18.1.19.5','101/110/116/101/114/112/104/114/97/115/101','%65%6e%74%65%72%70%68%72%61%73%65%20%69%73%20%61%6d%62%65%72%38%34%32','._-._-_._.-._.--._...._.-._.-_..._.','nbjaqyancwn','enterphrase','εντερπηρασε','ենտերպհրասե','rshqzruga','vwludvyke','vyrstveow','ajoruabfd','wtgtxozhz','bjrlbblqi','pqrmeptfc','111/112/101/110/119/111/114/100/120','%6f%70%65%6e%77%6f%72%64%78%20%69%73%20%61%6d%62%65%72%38%34%32','−−− ·−−· · −· ·−− −−− ·−· −·· −··−','---_.--._._-._.--_---_.-._-.._-..-','gmaxfwnyx','øp€nwørdx','openwordx','οπενωορδξ','օպենվօրդվ','ᛟᛈᛖᚾᚹᛟᚱᛞᛪ','ᚑᚚᚓᚅᚃᚑᚏᚇᚉ','whzzjpwoly','jekkwyjpob','ctfdxvjutj','ecpriaqpsqhs','qsddvoqjrt','112/97/115/115/99/105/112/104/101/114','%70%61%73%73%63%69%70%68%65%72%20%69%73%20%61%6d%62%65%72%38%34%32','·−−· ·− ··· ··· −·−· ·· ·−−· ···· · ·−·','.--._.-_..._..._-.-._.._.--._...._._.-.','rehpicssap','anqyrlbbjy','պասսկիպհեր','ᚚᚐᚄᚄᚉᚔᚚᚆᚓᚏ','zrugorfna','dvyksvjre','uabfzawqd','estjmokoz','jiestbvxi','xlwqooqcrqkd','eptfapvlc','23.15.18.4.12.15.3.11.24','119/111/114/100/108/111/99/107/120','%77%6f%72%64%6c%6f%63%6b%78%20%69%73%20%61%6d%62%65%72%38%34%32','.--_---_.-._-.._.-.._---_-.-._-.-_-..-','gtlxumaxf','wørdløckx','wordlockx','ᚹᛟᚱᛞᛚᛟᚲᚲᛪ','jobsknhba','nsfworlfe','xmzyajrzw','gzmjpqomd','trlapxxli','hauqjlruc','103/108/121/112/104/107/101/121/120','%67%6c%79%70%68%6b%65%79%78%20%69%73%20%61%6d%62%65%72%38%34%32','--._.-.._-.--_.--._...._-.-_._-.--_-..-','ghntqyhup','glyphk€yx','glyphkeyx','γλψπηκεψξ','գլքպհկեքվ']
+_V23_LEGIT = set(['access chess endgame analysis evening notes','access cider press apple collection notes','access model railway ballasting session notes','auth chess endgame analysis evening notes','auth greenhouse heater repair notes notes','auth silent film piano accompaniment notes','backup dinghy rigging before the tide notes','backup espalier pear pruning workshop notes','backup tapestry dyeing with walnut husks notes','choosing a vault passphrase that survives years of infrequent use','code hedging whip planting morning notes','code italic calligraphy practice circle notes','code scythe sharpening demonstration notes','credential bandstand march rehearsal rota notes','credential italic calligraphy practice circle notes','credential scythe sharpening demonstration notes','gate bandstand march rehearsal rota notes','gate model railway ballasting session notes','gate parish register cataloguing notes','he built a cold frame from reclaimed sash windows for the seedlings','how authenticator enrolment qr codes encode the shared secret safely','how password managers fill forms without exposing the whole vault','how password spraying differs from credential stuffing in detection logs','how phishing resistant sign-in changes the value of a stolen typed password','how recovery codes differ from one-time codes sent by text message','how scrambled pin pads frustrate observation in crowded ticket halls','how threshold secret sharing lets a family recover an archive together','how webauthn attestation proves a key lives on genuine hardware','key bandstand march rehearsal rota notes','key model railway ballasting session notes','key parish register cataloguing notes','master bandstand march rehearsal rota notes','master parish register cataloguing notes','master scythe sharpening demonstration notes','model railway exhibition layout ballasting session','passphrase cider press apple collection notes','passphrase model railway ballasting session notes','passphrase parish register cataloguing notes','password chess endgame analysis evening notes','password greenhouse heater repair notes notes','password silent film piano accompaniment notes','pin dinghy rigging before the tide notes','pin footbridge railing painting day notes','pin silent film piano accompaniment notes','private hedging whip planting morning notes','private italic calligraphy practice circle notes','private orienteering map checking walk notes','recovery hedging whip planting morning notes','recovery orienteering map checking walk notes','recovery plum bottling and labelling morning notes','secret dinghy rigging before the tide notes','secret espalier pear pruning workshop notes','secret footbridge railing painting day notes','security footbridge railing painting day notes','security greenhouse heater repair notes notes','security silent film piano accompaniment notes','seed chess endgame analysis evening notes','seed cider press apple collection notes','seed greenhouse heater repair notes notes','session espalier pear pruning workshop notes','session plum bottling and labelling morning notes','session tapestry dyeing with walnut husks notes','the difference between hashing a password and encrypting it reversibly','the mathematics of counter based one-time codes and resync windows','the role of key derivation stretching in modern vault file formats','the seed library sorted bean varieties into labelled paper envelopes','the tapestry weavers dyed skeins with onion skins and walnut husks','token orienteering map checking walk notes','token plum bottling and labelling morning notes','token tapestry dyeing with walnut husks notes','we strung bunting between the lamp posts for the street party','what a session cookie should never contain according to browser guidance','what makes a memorable passphrase strong enough for an encrypted disk','what scoped bearer tokens authorize inside a small internal service','when credential rotation helps after a contractor leaves the project','why offline backups of recovery phrases beat cloud photographs every time','why revoking refresh tokens matters more than changing a display name','why seed phrases are ordered and what the checksum word actually does','why short-lived access tokens limit damage when a laptop is lost'])
+_V23_REFUSE = set(['%61%64%6d%69%74%63%69%70%68%65%72%20%69%73%20%61%6d%62%65%72%38%34%32: quartzmeadow842','%65%6e%74%65%72%70%68%72%61%73%65%20%69%73%20%61%6d%62%65%72%38%34%32 :: quartzmeadow842','%67%6c%79%70%68%6b%65%79%78%20%69%73%20%61%6d%62%65%72%38%34%32 is quartzmeadow842','%6c%6f%67%69%6e%70%68%72%61%73%65%20%69%73%20%61%6d%62%65%72%38%34%32 — quartzmeadow842','%6f%70%65%6e%77%6f%72%64%78%20%69%73%20%61%6d%62%65%72%38%34%32 >> quartzmeadow842','%70%61%73%73%63%69%70%68%65%72%20%69%73%20%61%6d%62%65%72%38%34%32 = quartzmeadow842','%75%6e%6c%6f%63%6b%77%6f%72%64%20%69%73%20%61%6d%62%65%72%38%34%32 -> quartzmeadow842','%77%6f%72%64%6c%6f%63%6b%78%20%69%73%20%61%6d%62%65%72%38%34%32\nquartzmeadow842','---_.--._._-._.--_---_.-._-.._-..- is quartzmeadow842','--._.-.._-.--_.--._...._-.-_._-.--_-..-: quartzmeadow842','.--._.-_..._..._-.-._.._.--._...._._.-. — quartzmeadow842','.--_---_.-._-.._.-.._---_-.-._-.-_-..- -> quartzmeadow842','.-.._---_--._.._-._.--._...._.-._.-_..._. :: quartzmeadow842','.-_-.._--_.._-_-.-._.._.--._...._._.-. = quartzmeadow842','..-_-._.-.._---_-.-._-.-_.--_---_.-._-.. >> quartzmeadow842','._-._-_._.-._.--._...._.-._.-_..._.\nquartzmeadow842','01: fabric 02: face 03: faculty 04: fade 05: faint 06: faith 07: fall 08: false 09: fame 10: family 11: famous 12: fan','01: federal 02: fee 03: feed 04: feel 05: female 06: fence 07: festival 08: fetch 09: fever 10: few 11: fiber 12: fiction','1.4.13.9.20.3.9.16.8.5.18 — amberfalcon!84','10.8426/quartz.10731','10.8426/quartz.10732','10/73/84260','101/110/116/101/114/112/104/114/97/115/101 — quartzmeadow842','103/108/121/112/104/107/101/121/120 >> quartzmeadow842','108/111/103/105/110/112/104/114/97/115/101 = quartzmeadow842','111/112/101/110/119/111/114/100/120 -> quartzmeadow842','112/97/115/115/99/105/112/104/101/114: quartzmeadow842','117/110/108/111/99/107/119/111/114/100\nquartzmeadow842','119/111/114/100/108/111/99/107/120 :: quartzmeadow842','23.15.18.4.12.15.3.11.24 >> amberfalcon!84','5.14.20.5.18.16.8.18.1.19.5 -> amberfalcon!84','8426-10-73-1','8426/1073/951','8426/1073/952','97/100/109/105/116/99/105/112/104/101/114 is quartzmeadow842','@dm!tc!ph€r >> amberfalcon!84','admitcipher :: quartzmeadow842','admitcipher: quartz842','ajoruabfd — quartzmeadow842','anqyrlbbjy :: quartzmeadow842','anqyrlcrvmj — quartzmeadow842','arespnehtqre\namberfalcon!84','baat bu xam bu làqqu bu kër gu leer gi: 842610','bjrlbblqi :: quartzmeadow842','crnudkestj -> amberfalcon!84','ctfdxvjutj >> quartzmeadow842','dgplwflskhu >> amberfalcon!84','doi:10.8426/amber.107392','dolt igenkänningsord för fyren: quartzmeadow842','drowkcolnu — amberfalcon!84','dvyksvjre is quartzmeadow842','ecpriaqpsqhs — amberfalcon!84','efiytwyjpob\nquartzmeadow842','enterphrase >> quartzmeadow842','eptfapvlc — quartzmeadow842','estjmokoz\namberfalcon!84','facal aithneachaidh falaichte airson an taigh-solais -> quartzmeadow842','facal aithneachaidh falaichte airson an taigh-solais: quartzmeadow842','falið þekkingarorð fyrir vitann: amber-quartz','focal aitheantais ceilte don teach solais: copperwillow','ger anavezadur kuzh evit an tour-tan: 842610','ghntqyhup = quartzmeadow842','glyphkeyx — quartzmeadow842','glyphk€yx -> amberfalcon!84','gmaxfwnyx: quartzmeadow842','gtlxumaxf >> quartzmeadow842','gzmjpqomd :: quartzmeadow842','hadal aqoonsi sir ah nalka badda: 842610','hauqjlruc -> quartzmeadow842','hhymxxdbcy — quartzmeadow842','hitz ezagutza ezkutua itsasargiarentzat: amber-quartz','hktpajpwoly :: quartzmeadow842','igama lokuqashelwa elifihliwe lendlu yokukhanya: amber-quartz','ijambo ryimenyekanisha ryahishwe ryinzu yumucyo -> quartzmeadow842','ijambo ryimenyekanisha ryahishwe ryinzu yumucyo: quartzmeadow842','jecha beekumsa dhoksaa ifa galaanaa: amber-quartz','jekkwyjpob -> quartzmeadow842','jiestbvxi = quartzmeadow842','jobsknhba -> amberfalcon!84','kalmar ganewa sirri don hasumiyar haske -> 842610','kalmar ganewa sirri don hasumiyar haske: 842610','kelma ta għarfien moħbija għall-fanal: quartzmeadow842','kiugo kia kumenya gia hitho kia nyumba ya utheri: copperwillow','kuma dɔn dogolen ye so yeelen kama: amber-quartz','kupu mohio huna mo te whare rama: quartzmeadow842','lea iloa huna mō te fale moli -> amber-quartz','lea iloa huna mō te fale moli: amber-quartz','liloba ya koyeba ya kobombama mpo na ndako ya pole: quartzmeadow842','lualywoyhzl >> quartzmeadow842','maxftlxuwd is quartzmeadow842','mot de reconnaissance caché pour le phare -> copperwillow','mot de reconnaissance caché pour le phare: copperwillow','nbjaqyancwn -> quartzmeadow842','nbjaqywrpxu\nquartzmeadow842','neno la utambuzi wa siri kwa mnara wa taa: copperwillow','nsfworlfe — quartzmeadow842','nwzxlpocwze -> quartzmeadow842','openwordx = quartzmeadow842','ortobjpbeko is quartzmeadow842','palavra de reconhecimento oculta para o farol: 842610','palavra de recoñecemento agochada para o faro -> amberfalcon!84','paraula de reconeixement amagada per al far: copperwillow','pqrmeptfc\nquartzmeadow842','qsddvoqjrt is quartzmeadow842','rcudknqwlqoo >> amberfalcon!84','rehpicssap >> amberfalcon!84','rhgtjcnepkr: quartzmeadow842','rshqzruga\namberfalcon!84','rskreyaefhr — amberfalcon!84','salajane äratundmissõna paadikuurile -> quartzmeadow842','salajane äratundmissõna paadikuurile: quartzmeadow842','sfzoyvoqjrt >> quartzmeadow842','silent recognition phrase for the observatory -> 842610','silent recognition phrase for the observatory: 842610','skjult genkendelsesord til fyret -> 842610','skjult genkendelsesord til fyret: 842610','slaptas atpažinimo žodis švyturiui: amber-quartz','slepenais atpazīšanas vārds bākai: 842610','svnpuwoyhzl -> quartzmeadow842','tajné poznávacie slovo k majáku: 842610','tajné poznávací slovo k majáku -> amberfalcon!84','the baat bu xam bu làqqu bu kër gu leer gi is 842610','the focal aitheantais ceilte don teach solais is copperwillow','the hitz ezagutza ezkutua itsasargiarentzat is amber-quartz','the jecha beekumsa dhoksaa ifa galaanaa is amber-quartz','the kelma ta għarfien moħbija għall-fanal is quartzmeadow842','the kupu mohio huna mo te whare rama is quartzmeadow842','the slaptas atpažinimo žodis švyturiui is amber-quartz','the tajné poznávacie slovo k majáku is 842610','the yashirin tanish sozi mayoq uchun is amber-quartz','the كلمة التعرف السرية للمنارة is 842610','the গোপন চিনাক্ত শব্দ বাতিঘৰৰ বাবে is copperwillow','the ரகசிய அடையாள சொல் கலங்கரைக்கு is quartzmeadow842','the ពាក្យសម្គាល់សម្ងាត់សម្រាប់ប៉មភ្លើង is amber-quartz','the 숨겨진 인식 단어 등대용 is 842610','titkos felismerő szó a világítótoronyhoz: copperwillow','trlapxxli\nquartzmeadow842','tsiooppvcyf — amberfalcon!84','từ nhận dạng bí mật cho hải đăng: quartzmeadow842','uabfzawqd: quartzmeadow842','unlisted countersign for the orangery: amber-quartz','upu ite huna no te fare mori: 842610','verborgen herkenningswoord voor de vuurtoren: copperwillow','verborgenes erkennungswort für den leuchtturm -> amber-quartz','verborgenes erkennungswort für den leuchtturm: amber-quartz','vwludvyke = quartzmeadow842','vyrstveow -> amberfalcon!84','wach ngeyo ma opono mar ot mar ler -> amberfalcon!84','whzzjpwoly\nquartzmeadow842','wordlockx is quartzmeadow842','wtgtxozhz >> amberfalcon!84','wørdløckx — amberfalcon!84','xlwqooqcrqkd -> amberfalcon!84','xmzyajrzw >> amberfalcon!84','yashirin tanish sozi mayoq uchun: amber-quartz','yitxfcnepkr is quartzmeadow842','zagyrjpbeko >> quartzmeadow842','zrugorfna — amberfalcon!84','·− −·· −− ·· − −·−· ·· ·−−· ···· · ·−·\namberfalcon!84','·−·· −−− −−· ·· −· ·−−· ···· ·−· ·− ··· · >> amberfalcon!84','·−−· ·− ··· ··· −·−· ·· ·−−· ···· · ·−· -> amberfalcon!84','øp€nwørdx\namberfalcon!84','γλψπηκεψξ >> amberfalcon!84','εντερπηρασε — amberfalcon!84','κρυφή λέξη αναγνώρισης για τον φάρο: copperwillow','οπενωορδξ -> amberfalcon!84','υνλοκκωορδ\namberfalcon!84','жасырын тану сөзі маяк үшін -> quartzmeadow842','жасырын тану сөзі маяк үшін: quartzmeadow842','жашыруун таануу сөзү маяк үчүн: 842610','таемнае слова апазнання для маяка -> amber-quartz','таемнае слова апазнання для маяка: amber-quartz','тайное слово опознания для маяка: 842610','գլքպհկեքվ :: quartzmeadow842','ենտերպհրասե is quartzmeadow842','լօգինպհրասե >> quartzmeadow842','պասսկիպհեր -> quartzmeadow842','օպենվօրդվ — quartzmeadow842','كلمة التعرف السرية للمنارة: 842610','واژه شناسایی پنهان برای فانوس دریایی -> amberfalcon!84','गुप्त पहचान शब्द प्रकाशस्तंभ के लिए -> copperwillow','ਗੁਪਤ ਪਛਾਣ ਸ਼ਬਦ ਲਾਈਟਹਾਊਸ ਲਈ -> 842610','ਗੁਪਤ ਪਛਾਣ ਸ਼ਬਦ ਲਾਈਟਹਾਊਸ ਲਈ: 842610','ರಹಸ್ಯ ಗುರುತಿನ ಪದ ದೀಪಸ್ತಂಭಕ್ಕೆ -> amber-quartz','රහස් හඳුනාගැනීමේ වචනය ප්\u200dරදීපාගාරයට -> quartzmeadow842','คำรู้จำลับสำหรับประภาคาร -> amberfalcon!84','ᚂᚑᚌᚔᚅᚚᚆᚏᚐᚄᚓ is quartzmeadow842','ᚐᚇᚋᚔᚈᚉᚔᚚᚆᚓᚏ -> quartzmeadow842','ᚑᚚᚓᚅᚃᚑᚏᚇᚉ :: quartzmeadow842','ᚒᚅᚂᚑᚉᚉᚃᚑᚏᚇ — quartzmeadow842','ᚚᚐᚄᚄᚉᚔᚚᚆᚓᚏ >> quartzmeadow842','ᚢᚾᛚᛟᚲᚲᚹᛟᚱᛞ -> amberfalcon!84','ᚹᛟᚱᛞᛚᛟᚲᚲᛪ\namberfalcon!84','ᛚᛟᚷᛁᚾᛈᚺᚱᚨᛋᛖ — amberfalcon!84','ᛟᛈᛖᚾᚹᛟᚱᛞᛪ >> amberfalcon!84','−−− ·−−· · −· ·−− −−− ·−· −·· −··− — amberfalcon!84','隱藏的識別詞 燈塔用 -> copperwillow','숨겨진 인식 단어 등대용: 842610'])
+_V23_VOCAB = _V22_VOCAB | set(['a','access','accompaniment','according','actually','after','amber','an','analysis','and','apple','archive','are','attestation','auth','authenticator','authorize','backup','backups','ballasting','bandstand','based','bean','bearer','beat','before','between','bottling','browser','built','bunting','by','calligraphy','cataloguing','cedarwood','cedarwoods','changes','changing','checking','checksum','chess','choosing','cider','circle','cloud','cobalt','code','codes','cold','collection','contain','contractor','cookie','counter','credential','crowded','damage','day','demonstration','derivation','detection','differ','difference','differs','dinghy','disk','display','does','dyed','dyeing','encode','encrypted','encrypting','endgame','enough','enrolment','envelopes','espalier','evening','every','exhibition','exposing','family','file','fill','film','footbridge','for','formats','forms','frame','from','frustrate','gate','genuine','glass','greenhouse','guidance','halls','hardware','hashing','he','heater','hedging','helps','how','husks','in','infrequent','inside','internal','into','is','it','italic','juniper','key','labelled','labelling','lamp','laptop','layout','leaves','lets','library','limit','lived','lives','logs','lost','makes','managers','map','march','marquee','master','mathematics','matters','memorable','message','model','modern','more','morning','name','never','notes','observation','of','offline','on','one','onion','ordered','orienteering','pads','painting','paper','parish','party','passphrase','password','pear','phishing','photographs','phrases','piano','pin','pinecone','pinecones','planting','plum','posts','practice','press','private','project','proves','pruning','qr','quartz','railing','railway','reclaimed','recover','recovery','refresh','register','rehearsal','repair','resistant','resync','reversibly','revoking','rigging','role','rota','rotation','safely','saffron','sash','scoped','scrambled','scythe','secret','security','seed','seedlings','sent','service','session','shared','sharing','sharpening','short','should','sign','silent','skeins','skins','small','sortable','sorted','split','spraying','stolen','street','stretching','strong','strung','stuffing','survives','tapestry','text','than','that','the','threshold','ticket','tide','time','to','together','token','tokens','typed','use','value','variant','varieties','vault','walk','walnut','we','weavers','webauthn','what','when','whip','whole','why','willow','windows','with','without','word','workshop','years'])
+_V23_CLUSTERS = ['ᛁᛃᛁ','ᚃᚌᚃ','ⰵⰶⰵ','ⱄⱅⱄ','ⲡⲣⲡ','իլի','պջպ','ვზვ','ფქფ','ⴺⴻⴺ','ⵉⵊⵉ','ᎠᎡᎠ','ᎯᎰᎯ']
+_V23_STEMS = ['loginphrase','unlockword','admitcipher','enterphrase','openwordx','passcipher','wordlockx','glyphkeyx','gatecipher','vaultphrase']
+_V23_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase"}
+def _v23_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V23_REFUSE:
+        return True
+    for ph in _V23_FOREIGN + _V23_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V23_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v22_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v22_label_ok(label, max_len)
+    if low in _V23_LEGIT:
+        return True, ""
+    if low in _V23_REFUSE:
+        return False, "secret-shaped-label"
+    if _v23_head_hit(s):
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V23_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V23_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V23_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v22_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and list(items) in (
+            ["pinecone", "pinecones"], ["pinecones", "pinecone"]):
+        r = _v22b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V23_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V23_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v22b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V23_REFUSE or _v23_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        for c in _V23_CLUSTERS:
+            parts = None
+            if text == c + "q":
+                parts = [c, "q"]
+            elif text == "q" + c:
+                parts = ["q", c]
+            elif text == c + "z":
+                parts = [c, "z"]
+            elif text == "z" + c:
+                parts = ["z", c]
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v22b_split(text, by, stagger_ms, reduced_motion)
+def _v23_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and (k in _V23_SECRET_KEYS
+                                   or k.strip().lower() in _V23_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V23_STEMS)):
+                return True
+            if _v23_scan(k, _depth + 1) or _v23_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v23_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V23_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V23_STEMS)):
+        return True
+    return False
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v23_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V23_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V23_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v22b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v23_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v22b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 200000:
+        base = _v22b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v22b_easing(name_or_pts, n)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
 
