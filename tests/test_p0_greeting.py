@@ -1094,3 +1094,17 @@ class Breaker28(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in haringey',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in kaporo plumber prices'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('hello devon mate'))
+
+class Greeting29(unittest.TestCase):
+ def test_greeting29(self):
+  out=app.chat('time in chibombo',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in chibombo'); self.assertIn('Africa/Lusaka',out["reply"],'time in chibombo')
+  out=app.chat('time in luangwa',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in luangwa'); self.assertIn('Africa/Lusaka',out["reply"],'time in luangwa')
+  out=app.chat('time in nyimba',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in nyimba'); self.assertIn('Africa/Lusaka',out["reply"],'time in nyimba')
+  self.assertEqual(app._valid_tz('hammersmith'),"")
+
+class Breaker29(unittest.TestCase):
+    def test_breaker29(self):
+        self.assertIn('Africa/Lusaka',app.chat('time in chibombo',tz="Africa/Lagos")["reply"],'time in chibombo')
+        self.assertIn("ambiguous",app.chat('time in hammersmith',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in chibombo dentist prices'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('hello devon skipper'))
