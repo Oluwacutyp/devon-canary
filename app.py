@@ -112,7 +112,7 @@ def _lazy_re(pattern, flags=0):
 # fix49: refresh via tools/check_organ_snapshots.py --fix;
 # --check guards drift (health must not lie about organ versions)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v65", "projects_mapped": 20,
+    "version": "avatar-v68", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -139,7 +139,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v68+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v69+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates', 'motion': 'motion-v139: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v69+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v70+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates', 'motion': 'motion-v142: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -45991,6 +45991,8 @@ body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
 /* dx-di-v1 */
 .skiplink{position:absolute;left:-999px;top:8px;z-index:var(--z-skip,99);background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
 .skiplink:focus{left:8px}
+.skip{position:absolute;left:-999px;top:8px;z-index:var(--z-skip,99);background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
+.skip:focus{left:8px;top:56px}
 .devgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start;margin:12px 0}
 .devstat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px}
 .devstat b{display:block;font-size:24px}.devstat span{font-size:12px;color:#c4b5fd;text-transform:uppercase;letter-spacing:.08em}
@@ -46595,6 +46597,7 @@ button:hover{background-image:linear-gradient(135deg,#6d28d9,#be185d);filter:bri
 @media(min-width:901px){#thinkpill{bottom:22px}}
 @media(prefers-reduced-motion:reduce){.navbtn,.tabbtn{transition:none}}
 </style></head><body class="light aurora-theme">
+<a class="skiplink" href="#main">Skip to content</a><a class="skip" href="#chat">Skip to chat</a>
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
@@ -46642,7 +46645,7 @@ button:hover{background-image:linear-gradient(135deg,#6d28d9,#be185d);filter:bri
 </div>
 </aside>
 <div id="scrim" aria-hidden="true"></div>
-<a class="skiplink" href="#main">Skip to content</a><div class="wrap" id="main"><div id="offline" role="alert">You are offline — drafts are kept here; Devon will answer when you reconnect.</div>
+<div class="wrap" id="main"><div id="offline" role="alert">You are offline — drafts are kept here; Devon will answer when you reconnect.</div>
 <nav><button class="smallbtn" id="menubtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
 <button class="smallbtn" id="backbtn" type="button" hidden>← Landing</button>
 <span id="crumb"><span class="logo"><i></i>DEVON</span><span class="sep">/</span><span id="crumbpage">Home</span></span><span class="live" id="brainpill">waking…</span>
@@ -51781,7 +51784,7 @@ document.getElementById("chart-reset").onclick=async()=>{
 })();
 
 </script>
-<button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">Receipt strip</button><button class="chip day-chip" type="button">run my morning now</button><button class="chip day-chip" type="button">never comment without asking</button><a class="skip" href="#chat">Skip to chat</a><div role="log" aria-live="polite"></div></body></html>
+<button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">Receipt strip</button><button class="chip day-chip" type="button">run my morning now</button><button class="chip day-chip" type="button">never comment without asking</button><div role="log" aria-live="polite"></div></body></html>
 """
 
 # motion-v1 splice: isolated CSS/studio/JS, merges clean over union work.

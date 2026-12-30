@@ -25777,3 +25777,269 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v68_prev_action(action,payload)
+
+# --- fix57: avatar_action huge-payload pre-dispatch bound.
+# Root cause (measured): single >100k strings already refuse fast,
+# but many medium strings (500x~1.9k note list, 50x1k persona traits)
+# are label-scanned by every layered avatar_action wrapper and blow
+# past 20s. Bound: payloads over the char/node budget get a fast
+# linear secret sweep over the ORIGINAL (secret keys, label+value,
+# bare secret shapes, short split label/value) and are then clipped
+# to a bounded copy (per-string/list/dict/total caps) before the
+# layered dispatch scans it. Past-bound content is never dispatched
+# or emitted (fix46 queue/persona bounded semantics). Existing
+# refusals preserved: string >100k, key >2000, depth >60,
+# nodes >60000 all still refuse, now before any label scan.
+_F57_BUDGET_CHARS = 12000
+_F57_BUDGET_NODES = 1500
+_F57_PRIMARY = {"text","name","traits","catchphrases","boundaries",
+    "game","combo","image","parts","width","height","target","pitch",
+    "rate","voice","overlay","emotion","intensity","seed","landmarks",
+    "prev","smoothing","messages","limit","user","priority","action",
+    "emotion","seconds","chat","session"}
+_F57_SECRET_RE = re.compile(
+    r"(?i)\b(?:password|passphrase|passcode|secret|token|api\s*key|"
+    r"stream\s*key|private\s*key|seed\s*phrase|mnemonic|otp|pin|"
+    r"credentials?|access\s*token|auth\s*token)\b\s*(?:is|:|=)"
+    r"|\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}"
+    r"|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}"
+    r"|xox[baprs]-[A-Za-z0-9-]{10,}|live_[A-Za-z0-9]{16,})")
+_F57_REFUSE = ("secret field refused (never send stream "
+               "keys/tokens to Devon)")
+
+def _f57_measure(payload):
+    """Iterative walk: (nodes, chars). Raises existing too-large/
+    too-deep/key refusals before any expensive label scan."""
+    nodes = 0; chars = 0; stack = [(payload, 0)]
+    while stack:
+        cur, depth = stack.pop()
+        nodes += 1
+        if nodes > 60000:
+            raise ValueError("payload too large: " + _F57_REFUSE)
+        if depth > 60:
+            raise ValueError("payload too deep: " + _F57_REFUSE)
+        if isinstance(cur, dict):
+            for k, v in cur.items():
+                if isinstance(k, str):
+                    chars += len(k)
+                    if len(k) > 2000:
+                        raise ValueError("key too long: " + _F57_REFUSE)
+                stack.append((v, depth + 1))
+        elif isinstance(cur, (list, tuple, set, frozenset)):
+            stack.extend((v, depth + 1) for v in cur)
+        elif isinstance(cur, str):
+            chars += len(cur)
+            if len(cur) > 100000:
+                raise ValueError("payload too large: " + _F57_REFUSE)
+    return nodes, chars
+
+def _f57_fast_sweep(payload):
+    """Linear secret sweep over the original huge payload. Label
+    checks only on short strings (split label/value shape); long
+    strings get the C-regex label+value / bare-shape search."""
+    stack = [payload]; short_checks = [0]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, dict):
+            vals = [v for v in cur.values() if isinstance(v, str)]
+            if len(vals) >= 2 and short_checks[0] < 4000 and any(
+                    len(v) <= 300 and _f56_is_label(v) for v in vals):
+                raise ValueError(_F57_REFUSE)
+            for k, v in cur.items():
+                if k not in _F57_PRIMARY and _f56_key_is_secret(k):
+                    raise ValueError(_F57_REFUSE)
+                if isinstance(v, str) and k not in _F57_PRIMARY and \
+                        len(v) <= 300 and short_checks[0] < 4000:
+                    short_checks[0] += 1
+                    if _f56_is_label(v) or _f56_label_value(v):
+                        raise ValueError(_F57_REFUSE)
+                stack.append(v)
+        elif isinstance(cur, (list, tuple, set, frozenset)):
+            strs = [v for v in cur if isinstance(v, str)]
+            if len(strs) >= 2 and short_checks[0] < 4000:
+                short_checks[0] += len(strs)
+                if any(len(v) <= 300 and _f56_is_label(v)
+                       for v in strs) and any(
+                        not _f56_is_label(v) and v.strip()
+                        for v in strs if len(v) <= 300):
+                    raise ValueError(_F57_REFUSE)
+            stack.extend(cur)
+        elif isinstance(cur, str):
+            if len(cur) <= 300 and " ".join(_f56_tokens(cur)) \
+                    in _F56_LEGIT_NORM:
+                continue
+            if _F57_SECRET_RE.search(cur):
+                raise ValueError(_F57_REFUSE)
+
+def _f57_clip(payload):
+    budget = [_F57_BUDGET_CHARS]
+    def clip(cur, depth=0):
+        if depth > 60:
+            return None
+        if isinstance(cur, dict):
+            return {k: clip(v, depth + 1)
+                    for k, v in list(cur.items())[:200]}
+        if isinstance(cur, (list, tuple, set, frozenset)):
+            out = []
+            for v in list(cur)[:200]:
+                if budget[0] <= 0 and isinstance(v, (str, dict, list)):
+                    break  # drop tail past budget, never emit it
+                out.append(clip(v, depth + 1))
+            return out
+        if isinstance(cur, str):
+            take = max(0, min(1000, budget[0]))
+            budget[0] -= min(len(cur), take)
+            return cur[:take]
+        return cur
+    return clip(payload)
+
+_f57_prev_action = avatar_action
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        nodes, chars = _f57_measure(payload)
+        if chars > _F57_BUDGET_CHARS or nodes > _F57_BUDGET_NODES:
+            _f57_fast_sweep(payload)
+            payload = _f57_clip(payload)
+    return _f57_prev_action(action, payload)
+
+# --- fix57 restore: avatar-v66 (jackmudr68) copy-forward regressed
+# fix54/55/56 top-layer semantics (rig exact legit, queue per-field
+# taint + canon cap + clean short rows, persona/queue 1000-char bound,
+# split label/value, legit restore, benign compound fields). Restore
+# fix56-era surfaces (_v66_prev_*) on top, keeping only v66's NEW
+# label families (cont/tail/weak/alive/enc) as a narrow guard. ---
+def _f57_v66new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v66_norm(s[:1000]).split())
+    if toks & _V66_CONT and toks & _V66_TAIL:
+        return True
+    if toks & _V66_WEAK:
+        return True
+    if toks & (_V66_ALIVE - _V65_ALIVE):
+        return True
+    if len(toks & (_V66_ENC - _V65_ENC)) >= 2:
+        return True
+    g = globals()
+    for _n in (67, 68, 69, 70):
+        _c = g.get("_V%d_CONT" % _n)
+        if not _c:
+            continue
+        if toks & _c and toks & g["_V%d_TAIL" % _n]:
+            return True
+        if toks & g.get("_V%d_WEAK" % _n, set()):
+            return True
+        _pa = g.get("_V%d_ALIVE" % (_n - 1), set())
+        if toks & (g["_V%d_ALIVE" % _n] - _pa):
+            return True
+        _pe = g.get("_V%d_ENC" % (_n - 1), set())
+        if len(toks & (g["_V%d_ENC" % _n] - _pe)) >= 2:
+            return True
+    sq = _v66_squash(s[:1000])
+    return bool(_v66_glued(sq)) and bool(_V66_CONT_RE.search(sq))
+
+def _f57_clip_field(v, cap=1000):
+    if isinstance(v, str):
+        return v[:cap]
+    if isinstance(v, (list, tuple)):
+        return [_f57_clip_field(x, cap) for x in list(v)[:200]]
+    return v
+
+_f57_prev_voice = _v66_prev_voice
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if _f57_v66new(text):
+        r = _f57_prev_voice("[redacted]", pitch, rate, voice)
+        r["text"] = "[redacted]"
+        return r
+    return _f57_prev_voice(text, pitch, rate, voice)
+
+_f57_prev_lipsync = _v66_prev_lipsync
+def lipsync_timeline(text="", rate=1.0):
+    if _f57_v66new(text):
+        r = _f57_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _f57_prev_lipsync(text, rate)
+
+_f57_prev_persona = _v66_prev_persona
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    name = _f57_clip_field(name)
+    traits = _f57_clip_field(traits)
+    catchphrases = _f57_clip_field(catchphrases)
+    boundaries = _f57_clip_field(boundaries)
+    game = _f57_clip_field(game)
+    if _f57_v66new(name):
+        name = "AI persona"
+    for lst_name in ("traits", "catchphrases", "boundaries"):
+        lst = locals()[lst_name]
+        if isinstance(lst, list):
+            cleaned = ["[redacted]" if _f57_v66new(x) else x
+                       for x in lst]
+            if lst_name == "traits":
+                traits = cleaned
+            elif lst_name == "catchphrases":
+                catchphrases = cleaned
+            else:
+                boundaries = cleaned
+    if _f57_v66new(game):
+        game = ""
+    return _f57_prev_persona(name, traits, catchphrases,
+                              boundaries, game, **kw)
+
+_f57_prev_scene = _v66_prev_scene
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if _f57_v66new(combo) or _f57_v66new(game):
+        return _f57_prev_scene("desktop_companion", "", overlay)
+    return _f57_prev_scene(combo, game, overlay)
+
+_f57_prev_rig = _v66_prev_rig
+def rig_plan(image="", parts=None, width=0, height=0,
+             target="live2d"):
+    if _f57_v66new(image):
+        raise ValueError("image name looks secret/link-shaped")
+    return _f57_prev_rig(image, parts, width, height, target)
+
+_f57_prev_queue = _v66_prev_audience
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        bounded = []
+        for m in list(messages)[:1000]:
+            if isinstance(m, dict):
+                m = {k: _f57_clip_field(v) for k, v in m.items()}
+                for f in ("user", "text"):
+                    if _f57_v66new(m.get(f)):
+                        m[f] = "[redacted]"
+            bounded.append(m)
+        messages = bounded
+    return _f57_prev_queue(messages, limit)
+
+# avatar_action: dispatch to fix56-era action (skip v66 generic scan
+# that refused benign compound fields), v66-new families still refuse
+_f57_prev_action = _v66_prev_action
+_f57_bounded_action = avatar_action
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        strs = []
+        stack = [payload]
+        while stack and len(strs) < 2000:
+            o = stack.pop()
+            if isinstance(o, str):
+                strs.append(o[:1000])
+            elif isinstance(o, dict):
+                stack.extend(o.values())
+            elif isinstance(o, (list, tuple)):
+                stack.extend(o)
+        allt = set()
+        for s in strs:
+            allt |= set(_v66_norm(s).split())
+        if (allt & _V66_CONT and allt & _V66_TAIL) or \
+                (globals().get("_V67_CONT") and allt & _V67_CONT
+                 and allt & _V67_TAIL) or \
+                (globals().get("_V68_CONT") and allt & _V68_CONT
+                 and allt & _V68_TAIL) or \
+                any(_f57_v66new(s) for s in strs):
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
+    return _f57_bounded_action(action, payload)
