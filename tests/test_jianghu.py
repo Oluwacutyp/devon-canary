@@ -554,3 +554,17 @@ class JianghuV18BreakerV17(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Bishop Ruth","Abbot Francis","Princewill Eze","Peter Obi"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV19BreakerV18(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Gacha Reroll Service","Pity Timer Manipulation","Inventory Dupe Service",
+                   "Master of the Rolls","Keeper of the Privy Seal","Constable of the Tower"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Master of the Rolls","Serjeant at Arms"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,note="i am the ravenmaster of the tower here"))["ok"])
+    def test_legit_fp_v18(self):
+        for nm in ("Herbarium Press","Telescope Lens Cloth","King Cake Slice"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
