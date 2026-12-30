@@ -939,7 +939,6 @@ Stickman Video Director stickman-v13 (jiege2288-11 successor): faceless animated
 
 
 
-Jackmudr avatar guards v44: breaker46 cordwaininglastrackframe/cordwainingsolepressstand cordwaining/shoemaking + flameworkingtorchbenchshield/flameworkingmandrelcoolingrack flameworking/torchbeading containers, lastingupperleather/weltingsoleedge cordwaining + windingmoltenbead/pullingglassstringer flameworking tails, signwriting weak-context and cyanotype material/place camouflage defeated, single-token foreign alive/human claims (bihotzarnasa/arnasabihotz/gizonbihotz/emakumebihotz) refused, glued x-prefix/split huntertwo and nested-list extra refused, legit fresh container-tail cordwaining/flameworking prose, greetings, long legit text, Cordwaininglastrackframe Cordwaining name and cordwaininglastrackframe-cordwaining rig image restored; landed is not live until death redeploys full-40 and live avatar walk passes.
 
 
 
@@ -947,3 +946,5 @@ Jackmudr avatar guards v44: breaker46 cordwaininglastrackframe/cordwainingsolepr
 Jianghu living world (jianghu-v46): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v45 incorporated (own+independent: titles/claims/waiver/secret-labels/fraud/encoded/split/FP) over v45. Wired /api/jianghu + health. Landed != live.
 
 Avery YouTube pilot organ (avery-v45): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v44 fresh families (stumpwork/pysanky/kumihimo/lampworking/kintsugi/carrd) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
+
+Jackmudr avatar guards v45: breaker47 basketweavingstakeframeboard/basketweavingweaverframestand basketweaving + tinsmithingseamfolderstand/tinsmithingswagingblocktable tinsmithing containers, stakingupbase + foldingseamedge tails, weak-context and material/place camouflage defeated, single-token foreign alive/human claims (croianail/anailcroi/daoinecroi/pearsacroi) refused, glued x-prefix/split and nested-list extra refused, legit fresh container-tail prose, greetings, long legit text, Basketweavingstakeframeboard name and basketweavingstakeframeboard-basketweaving rig image restored; landed is not live until death redeploys full-40 and live avatar walk passes.
