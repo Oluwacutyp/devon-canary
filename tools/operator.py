@@ -35,6 +35,10 @@ STAGES = ("live_walk", "demo_evidence", "rehearse",
           "brain_measure")
 
 CHECKLIST = [
+    "0. Billing gate first: if the pinned host answers HTTP 402 "
+    "billing_blocked (TRIAL_ENDED), only a Fly org admin adding "
+    "a payment method resolves it — no code/redeploy fixes 402; "
+    "operator verdict blocked_billing, zero stages.",
     "1. Fetch GitHub main head (full-40) at run time; never reuse a "
     "stale head from a packet or receipt.",
     "2. Redeploy the Sprite to that exact head (operator hand step; "
@@ -359,13 +363,18 @@ def run_operator(base, expected_build, opener=None, stage_fns=None,
     opener = opener or urllib.request.build_opener(
         _NoRedirect).open
     wall0 = time.monotonic()
-    health, unreachable = {}, False
+    health, unreachable, billing = {}, False, False
     try:
         health = _call(opener, "GET", base + "/api/health")
         if not isinstance(health, dict):
             health = {"error": "health_not_object"}
     except urllib.error.HTTPError as e:
-        health = {"error": "http_" + str(e.code)}
+        # 402 from the Sprites edge = billing_blocked (trial
+        # ended / payment method required): named gate, zero
+        # stages, never dressed as a build-stamp mismatch.
+        billing = e.code == 402
+        health = {"error": "billing_blocked" if billing
+                  else "http_" + str(e.code)}
     except (urllib.error.URLError, TimeoutError, ConnectionError,
             OSError) as e:
         health, unreachable = {"error": type(e).__name__}, True
@@ -435,13 +444,15 @@ def run_operator(base, expected_build, opener=None, stage_fns=None,
     all_pass = gate and stamp_stable and all(
         s["verdict"] == "pass" for s in stages)
     blockers = sorted({b for s in stages
-                       for b in (s.get("demo_blockers") or [])})
+                       for b in (s.get("demo_blockers") or [])}
+                      | ({"billing_blocked"} if billing else set()))
     demo_ready = bool(all_pass and not blockers and all(
         s["demo_ready"] is True for s in stages))
     brain_verdict = next(
         (s["verdict"] for s in stages
          if s["stage"] == "brain_measure"), None)
-    verdict = ("unreachable" if unreachable else
+    verdict = ("blocked_billing" if billing else
+               "unreachable" if unreachable else
                "blocked_build_stamp" if not gate or any(
                    s["verdict"] == "blocked_build_stamp"
                    for s in stages) else
@@ -564,7 +575,8 @@ def main(argv=None):
     return {"pass": 0, "fail": 1, "unreachable": 1,
             "blocked_build_stamp": 3,
             "blocked_brain_not_live": 3,
-            "blocked_fallback_not_proven": 3}[receipt["verdict"]]
+            "blocked_fallback_not_proven": 3,
+            "blocked_billing": 3}[receipt["verdict"]]
 
 
 if __name__ == "__main__":

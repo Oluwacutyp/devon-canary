@@ -47753,6 +47753,14 @@ class H(BaseHTTPRequestHandler):
                        "</linearGradient></defs><rect width='100' height='100' rx='24' fill='url(#g)'/>"
                        "<text x='50' y='68' font-size='54' text-anchor='middle'>D</text></svg>",
                        "image/svg+xml")
+        elif path in ("/health", "/healthz"):
+            # Host/operator probes: lite health, same truth as
+            # /api/health?lite=1 (402 billing gate sits in front
+            # of the Sprite and never reaches this handler).
+            self._json(200, {"ok": True, "ready": brain_live_cached(),
+                "mock": MOCK, **build_stamp(),
+                "brain_live": brain_live_cached(),
+                "perf": "gzip+etag+keepalive+lite-health-v1"})
         elif path == "/api/health":
             if "lite=1" in urllib.parse.urlsplit(self.path).query:
                 return self._json(200, {"ok": True, "ready": brain_live_cached(),
@@ -48142,8 +48150,18 @@ def _time_reply(me, tz, low, _depth=0):
                 _r = _r.rstrip(".") + "; " + _w[1] + ": don't recognise that place"
     return _r
 
+def _port(raw, default=8080):
+    """PORT env guard: garbage/out-of-range falls back, never
+    crashes boot (host config typo != dead Sprite)."""
+    try:
+        port = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+    return port if 1 <= port <= 65535 else default
+
+
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "8080"))
+    port = _port(os.environ.get("PORT", "8080"))
     start_background()
     if not MOCK and not _chrome_bin():
         _provision_async()  # real Chrome lands in background; fetch serves

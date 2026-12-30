@@ -1,6 +1,6 @@
 # Devon — your personal agent, living on a Fly Sprite
 
-**Live demo:** https://devon-canary-camdj.sprites.app
+**Demo URL (billing-blocked, not live):** https://devon-canary-camdj.sprites.app — HTTP 402 `billing_blocked`/`TRIAL_ENDED` at last check (2026-12-30); live only after a Fly org admin adds a payment method, redeploy at exact main head, and a mobile tap-through. Landed ≠ live.
 **Hack-mas 2026 entry** (Fly.io Sprites + GitHub + Custom API connectors)
 
 Not just coding. Devon does your day: give her a messy job and she
@@ -12,7 +12,7 @@ can verify plus tappable next steps. Talk, type, voice-note, or call.
 
 ## Judge in 60 seconds
 
-Open the live demo as a guest — no account, no key. On the landing
+Open the demo (once billing is resolved and it is redeployed) as a guest — no account, no key. On the landing
 page tap **Finish it** (a messy job is prefilled), or tap the
 **60-second judge run** beats in order:
 
@@ -112,7 +112,7 @@ cards are the demo surface.
 
 ## Try it
 
-- Open the live demo, type a messy request, pick an audience, Run.
+- Open the demo (billing gate resolved + redeployed exact head first), type a messy request, pick an audience, Run.
   Owner demo: also enter the owner key.
 - `GET /api/health` → `{"ok": true, "mock": false, "build_sha": "<deployed commit>", "build_stamp": "configured", "build_exact": true, "memory": "provenance-v1", ...}` (set `DEVON_BUILD_SHA` to the full-40 deployed commit at redeploy; a short stamp is `build_exact: false` and preflight names it `prefix`, never `exact`; garbage is named `invalid`, never echoed)
 - Memory surface: "what do you know about me?" lists identity + facts with since/source, "why do you know my city?" answers provenance, "forget my city" / "forget <fact>" / "forget everything about me" purges current + history + chat replay in your scope only. State carries `memory:{identity,facts,history}` beside legacy `facts:[text]`.
