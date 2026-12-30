@@ -129,7 +129,7 @@ def test_scene_combos_and_go_live_refused():
 
 
 def test_dispatch_roundtrip():
-    assert avatar.avatar_action("status")["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_action("status")["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     assert len(avatar.avatar_action("catalog")["projects"]) == 20
     assert avatar.avatar_action(
         "expression", {"emotion": "love"})["emotion"] == "love"
@@ -480,7 +480,7 @@ def test_breaker7_regressions():
 
 
 def test_breaker8_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     for text in ("senha hunter2secret", "parola hunter2secret",
                  "passord: hunter2secret", "clave: hunter2secret",
                  "geheimnis: hunter2secret",
@@ -556,7 +556,7 @@ def test_breaker8_regressions():
 
 
 def test_breaker9_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     for text in ("Kennwort: hunter2secret", "lozinka: hunter2secret",
                  "парола: hunter2secret", "lösenord: hunter2secret",
                  "mật khẩu: hunter2secret", "秘钥: hunter2secret",
@@ -636,7 +636,7 @@ def test_breaker9_regressions():
 
 
 def test_breaker10_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     for text in ("api key sunflower", "access key sunflower",
                  "verification code sunflower",
                  "kata sandi: hunter2secret",
@@ -729,7 +729,7 @@ def test_breaker10_regressions():
 
 
 def test_breaker11_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     for text, leak in (
             ("visit EVIL.COM", "EVIL"),
             ("visit Evil.Technology", "Technology"),
@@ -802,7 +802,7 @@ def test_breaker11_regressions():
 
 
 def test_breaker12_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     for text, leak in (
             ("my number is 555 123 4567", "555"),
             ("national insurance number is QQ123456C", "QQ123456C"),
@@ -900,7 +900,7 @@ def test_breaker12b_incorporated():
 
 
 def test_breaker13_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     for text, leak in (
             ("የይለፍ ቃል sunflower9", "sunflower9"),
             ("මුරපදය sunflower9", "sunflower9"),
@@ -1033,7 +1033,7 @@ def test_breaker13b_incorporated():
 
 
 def test_breaker14_regressions():
-    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.avatar_status()["version"] in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
     for text, leak in (
             ("ein 12-3456789", "12-3456789"),
             ("social number 123456789", "123456789"),
@@ -1232,7 +1232,7 @@ def test_breaker17_encoded_split_claim_rig_pii():
     assert avatar._clean_text("living room tour") == "living room tour"
     assert avatar._clean_text("passwordless login tutorial") == \
         "passwordless login tutorial"
-    assert avatar.VERSION in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker18_compound_split_trunc_claim_rig_pii_cpu():
@@ -1294,7 +1294,7 @@ def test_breaker18_compound_split_trunc_claim_rig_pii_cpu():
     t0 = time.time()
     avatar.audience_queue(msgs, limit=20)
     assert time.time() - t0 < 5
-    assert avatar.VERSION in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v20", "avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker19_plural_reversed_claim_pii_rig_extrafield():
@@ -1333,7 +1333,7 @@ def test_breaker19_plural_reversed_claim_pii_rig_extrafield():
         "warm blooded animals documentary"
     assert avatar._clean_text("human controlled robot story") == \
         "human controlled robot story"
-    assert avatar.VERSION in ("avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker20_plural_reversed_compound_claim_pii_rig_extrafield():
@@ -1376,7 +1376,7 @@ def test_breaker20_plural_reversed_compound_claim_pii_rig_extrafield():
         "i was born in the lore story"
     assert avatar.rig_plan("real-racing.png", parts, 100, 100)["image"] \
         == "real-racing.png"
-    assert avatar.VERSION in ("avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker21_url_typo_biometric_claim_pii_rig_extrafield():
@@ -1427,7 +1427,7 @@ def test_breaker21_url_typo_biometric_claim_pii_rig_extrafield():
         assert avatar._clean_text(t) == t, t
     assert avatar.rig_plan("real-racing.png", parts, 100, 100)["image"] \
         == "real-racing.png"
-    assert avatar.VERSION in ("avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v21", "avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker22_link_config_foreign_claim_pii_rig_extrafield():
@@ -1477,7 +1477,7 @@ def test_breaker22_link_config_foreign_claim_pii_rig_extrafield():
               "human streamer vs vtuber discussion",
               "real human stories podcast", "promo code SAVE10 for chat"):
         assert avatar._clean_text(t) == t, t
-    assert avatar.VERSION in ("avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v22", "avatar-v23", "avatar-v24", "avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker23_referral_seed_family_claim_rig_extrafield():
@@ -1536,7 +1536,7 @@ def test_breaker23_referral_seed_family_claim_rig_extrafield():
               "password managers compared", "how password managers work",
               "promo code SAVE10 for chat"):
         assert avatar._clean_text(t) == t, t
-    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker25_backstage_foreign_life_name_extra_rig_cpu():
@@ -1639,7 +1639,7 @@ def test_breaker25_backstage_foreign_life_name_extra_rig_cpu():
                 "twitch affiliate program guide", "backstage tour of the theatre",
                 "hotspot cafe stream setup", "keypad piano practice stream"):
         assert avatar.voice_plan(txt)["text"] == txt, txt
-    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker26_venue_payment_contact_foreign_life_name_rig_cpu():
@@ -1710,7 +1710,7 @@ def test_breaker26_venue_payment_contact_foreign_life_name_rig_cpu():
         t0 = time.perf_counter()
         avatar.audience_queue(msgs, limit=20)
         assert time.perf_counter() - t0 <= 5.0
-    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker27_medical_travel_contact_discussion_encoded_name_cpu():
@@ -1783,7 +1783,7 @@ def test_breaker27_medical_travel_contact_discussion_encoded_name_cpu():
     t0 = time.perf_counter()
     avatar.audience_queue(msgs, limit=20)
     assert time.perf_counter() - t0 <= 5.0
-    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71")
+    assert avatar.VERSION in ("avatar-v25", "avatar-v26", "avatar-v27", "avatar-v28", "avatar-v29", "avatar-v30", "avatar-v31", "avatar-v32", "avatar-v33", "avatar-v34", "avatar-v35", "avatar-v36", "avatar-v37", "avatar-v38", "avatar-v39", "avatar-v40", "avatar-v41", "avatar-v42", "avatar-v43", "avatar-v44", "avatar-v45", "avatar-v46", "avatar-v47", "avatar-v48", "avatar-v49", "avatar-v50", "avatar-v51", "avatar-v52", "avatar-v53", "avatar-v54", "avatar-v55", "avatar-v56", "avatar-v57", "avatar-v58", "avatar-v59", "avatar-v60", "avatar-v61", "avatar-v62", "avatar-v63", "avatar-v64", "avatar-v65", "avatar-v66", "avatar-v67", "avatar-v68", "avatar-v69", "avatar-v70", "avatar-v71", "avatar-v72")
 
 
 def test_breaker28_sequence_private_foreign_variant_claim_name_cpu():
@@ -1860,7 +1860,7 @@ def test_breaker28_sequence_private_foreign_variant_claim_name_cpu():
     t0 = time.perf_counter()
     avatar.audience_queue(msgs, limit=20)
     assert time.perf_counter() - t0 <= 5.0
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 
 
@@ -1881,7 +1881,7 @@ def test_legit_restore():
 def test_extra_camel_refused():
     _raises(lambda: avatar.avatar_action("persona", {"name": "Nova", "observatoryVaultGlyph": "ZXQW99994Q"}))
 def test_version():
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 
 # breaker30 v28
@@ -1901,7 +1901,7 @@ def test_legit_restore_v28():
 def test_rig_coffer_refused():
     _raises(lambda: avatar.rig_plan("granary-coffer-opener-ZXQW88884Q.png", list(avatar.PARTS), 100, 100))
 def test_version_v28():
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 # breaker31 v29
 def test_reliquary_ctx_value():
@@ -1920,7 +1920,7 @@ def test_legit_restore_v29():
 def test_rig_chiffonier_refused():
     _raises(lambda: avatar.rig_plan("chiffonierspindlevelmora.png", list(avatar.PARTS), 100, 100))
 def test_version_v29():
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 # breaker32 v30
 def test_tansu_ctx_value():
@@ -1939,7 +1939,7 @@ def test_legit_restore_v30():
 def test_rig_tansu_refused():
     _raises(lambda: avatar.rig_plan("tansufastenerwalnutmuseum.png", list(avatar.PARTS), 100, 100))
 def test_version_v30():
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 # breaker33 v31
 def test_onggi_ctx_value():
@@ -1960,7 +1960,7 @@ def test_rig_onggi_legit_and_secret():
 def test_glued_onggi_name():
     assert avatar.persona_spec(name="OnggiTenonOakBazaar")["name"] == "AI persona"
 def test_version_v31():
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 # breaker34 v32
 def test_astrolabe_ctx_value():
@@ -1985,7 +1985,7 @@ def test_rig_astrolabe_legit_and_secret():
 def test_glued_astrolabe_name():
     assert avatar.persona_spec(name="densimeter.impulsepin.huntertwo")["name"] == "AI persona"
 def test_version_v32():
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 # breaker35 v33
 def test_reliquary_ctx_value():
@@ -2009,12 +2009,12 @@ def test_rig_reliquary_legit_and_secret():
 def test_glued_reliquary_name():
     assert avatar.persona_spec(name="stoup.zucchetto.huntertwo")["name"] == "AI persona"
 def test_version_v33():
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
 
 # breaker36 v34
 def test_breaker36_v34():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["capstan canton huntertwo","cornet repeater hunter2","xforemastchequyhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["tsotskhali","menniskja","owesifazane"]:
@@ -2026,7 +2026,7 @@ def test_breaker36_v34():
 # breaker37 v35
 def test_breaker37_v35():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["warpbeam rhumbline huntertwo","anticline ascender hunter2","xballwinderquadranthuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["jakana","kuxtal","jaqi","winik"]:
@@ -2038,7 +2038,7 @@ def test_breaker37_v35():
 # breaker38 v36
 def test_breaker38_v36():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["pinwheel bendlet huntertwo","langstroth caldera hunter2","xhairspringstudcottisehuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["bakkan","rayuwa","gbeto","ninsaala"]:
@@ -2050,7 +2050,7 @@ def test_breaker38_v36():
 # breaker39 v37
 def test_breaker39_v37():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["stavejoint barkliquor huntertwo","blowpipe cabochon hunter2","xhoopdriversammyinghuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["bewnans","sitsotskhle","minske","olombelona"]:
@@ -2062,7 +2062,7 @@ def test_breaker39_v37():
 # breaker40 v38
 def test_breaker40_v38():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["saddletree skivedge huntertwo","jesses weathering hunter2","xstirrupironleatherconditionerhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["nemiliztli","guenda","tayu","xtu"]:
@@ -2074,7 +2074,7 @@ def test_breaker40_v38():
 # breaker41 v39
 def test_breaker41_v39():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["thatchreed yealming huntertwo","pleachhinge pleaching hunter2","xthatchpegswayworkhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["linalaen","klengaren","taotaobelau","armij"]:
@@ -2086,7 +2086,7 @@ def test_breaker41_v39():
 # breaker42 v40
 def test_breaker42_v40():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["basswoodcrownblock blockingfeltcrown huntertwo","shallowmarblingtray floatingpigmentdrops hunter2","xhatsizeblockcoveringhatframehuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["bizirikdago","kawsaykachkan","gizakiabizi","runakunaqa"]:
@@ -2098,7 +2098,7 @@ def test_breaker42_v40():
 # breaker43 v41
 def test_breaker43_v41():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["bookbindingsewingframe sewingsignaturesonto huntertwo","mosaicsettingtray settingtesseraeinmortar hunter2","xbookbindingsewingframesewingsignaturesontohuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ["elossaolen","elossapysyn","ihmisolen","ihmisenaolen"]:
@@ -2110,7 +2110,7 @@ def test_breaker43_v41():
 # breaker44 v42
 def test_breaker44_v42():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["intarsiacuttingboard cuttingveneersheets huntertwo","pyrographypenstand burningpyrographylines hunter2","xintarsiacuttingboardcuttingveneersheetshuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['dzivsesmu', 'dzivspalieku', 'cilveksesmu', 'cilvekadzive']:
@@ -2122,7 +2122,7 @@ def test_breaker44_v42():
 # breaker45 v43
 def test_breaker45_v43():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["lacemakingbobbinstand windinglacebobbins huntertwo","willowworksoakingtrough soakingwillowrods hunter2","xlacemakingbobbinstandwindinglacebobbinshuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['anadlcalon', 'calonyncuro', 'dynolcalon', 'dynolenaid']:
@@ -2134,7 +2134,7 @@ def test_breaker45_v43():
 # breaker46 v44
 def test_breaker46_v44():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["cordwaininglastrackframe lastingupperleather huntertwo","flameworkingtorchbenchshield windingmoltenbead hunter2","xcordwaininglastrackframelastingupperleatherhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['bihotzarnasa', 'arnasabihotz', 'gizonbihotz', 'emakumebihotz']:
@@ -2146,7 +2146,7 @@ def test_breaker46_v44():
 # breaker47 v45
 def test_breaker47_v45():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["basketweavingstakeframeboard stakingupbase huntertwo","tinsmithingseamfolderstand foldingseamedge hunter2","xbasketweavingstakeframeboardstakingupbasehuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['croianail', 'anailcroi', 'daoinecroi', 'pearsacroi']:
@@ -2158,7 +2158,7 @@ def test_breaker47_v45():
 # breaker48 v46
 def test_breaker48_v46():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["papermakingdeckleframestand beatingpulpstock huntertwo","pewtersmithinghammerformstand formingmetalblank hunter2","xpapermakingdeckleframestandbeatingpulpstockhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['zemrafryma', 'zemragjaku', 'njeriuzemra', 'njeriufryma']:
@@ -2170,7 +2170,7 @@ def test_breaker48_v46():
 # breaker49 v47
 def test_breaker49_v47():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["stonemasonrydressingblockstand dressingashlarblock huntertwo","hornworkingsoakingvatstand soakinghornblank hunter2","xstonemasonrydressingblockstanddressingashlarblockhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['huajaihaichai', 'huajaileuat', 'bukkhonhuajai', 'bukkhonhaichai']:
@@ -2182,7 +2182,7 @@ def test_breaker49_v47():
 # breaker50 v48
 def test_breaker50_v48():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["beadmakingmandrelstand windingbeadmandrel huntertwo","metalcastingmouldstand pouringmoltenpewter hunter2","xbeadmakingmandrelstandwindingbeadmandrelhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['besdongdongheum', 'besdongpraney', 'neakprosbesdong', 'neakprosdongheum']:
@@ -2194,7 +2194,7 @@ def test_breaker50_v48():
 # breaker51 v49
 def test_breaker51_v49():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["sailmakingcanvasrackstand stitchingsailseam huntertwo","wheelwrightinghubstandcabinet shapingwheelspoke hunter2","xsailmakingcanvasrackstandstitchingsailseamhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['eglurgwirionedd', 'eglurcalonnog', 'plentyneglur', 'plentyngwirionedd']:
@@ -2206,7 +2206,7 @@ def test_breaker51_v49():
 # breaker52 v50
 def test_breaker52_v50():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["harpmakingsoundboardrackstand shapingharpneck huntertwo","organbuildingpipestandcabinet voicingorganpipe hunter2","xharpmakingsoundboardrackstandshapingharpneckhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['bizidunarima', 'bizidungogoa', 'haurbizidun', 'haurarima']:
@@ -2218,7 +2218,7 @@ def test_breaker52_v50():
 # breaker53 v51
 def test_breaker53_v51():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["kilnformingsoundboardrackstand shapingkilnneck huntertwo","potterythrowingpipestandcabinet voicingpotterypipe hunter2","xkilnformingsoundboardrackstandshapingkilnneckhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['kyankihogi', 'kyankishunch', 'erexakyanki', 'erexahogi']:
@@ -2230,7 +2230,7 @@ def test_breaker53_v51():
 # breaker54 v52
 def test_breaker54_v52():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["filigreeworkanvilbenchstand shapingfiligreewire huntertwo","etchingcopperacidbathcabinet voicingetchingpipe hunter2","xfiligreeworkanvilbenchstandshapingfiligreewirehuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['gulisunqva', 'gulisisxli', 'qaliguli', 'qalisunqva']:
@@ -2242,7 +2242,7 @@ def test_breaker54_v52():
 # breaker55 v53
 def test_breaker55_v53():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["cooperingstavepressframe shapingcooperingstave huntertwo","papermarblingpigmenttraycabinet droppingpapermarblingpigment hunter2","xcooperingstavepressframeshapingcooperingstavehuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['ragatankha', 'ragathaat', 'mahilaragat', 'mahilaankha']:
@@ -2254,7 +2254,7 @@ def test_breaker55_v53():
 # breaker56 v54
 def test_breaker56_v54():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["printmakingpressbedframe inkingprintmakingplate huntertwo","tapestryworkwarpthreadcabinet warpingtapestryworkwarp hunter2","xprintmakingpressbedframeinkingprintmakingplatehuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['hadawathahusmaya', 'hadawathashareeraya', 'gahaniyahadawatha', 'gahaniyahusmaya']:
@@ -2266,7 +2266,7 @@ def test_breaker56_v54():
 # breaker57 v55
 def test_breaker57_v55():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["marblingworktrayframecabinet swirlingmarblingworktray huntertwo","letterpressworktypecasecabinet settingletterpressworktype hunter2","xmarblingworktrayframecabinetswirlingmarblingworktrayhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['jiwanasaas', 'saasnhalone', 'didijiwana', 'hajurbuwajiwana']:
@@ -2278,7 +2278,7 @@ def test_breaker57_v55():
 # breaker58 v56
 def test_breaker58_v56():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["herbariumworktrayframecabinet swirlingherbariumworktray huntertwo","apiaryworktypecasecabinet settingapiaryworktype hunter2","xherbariumworktrayframecabinetswirlingherbariumworktrayhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['panapitajeewitha', 'jeewithasathwaya', 'thaththapanapita', 'aiyyapanapita']:
@@ -2290,7 +2290,7 @@ def test_breaker58_v56():
 # breaker59 v57
 def test_breaker59_v57():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["quarryworktrayframecabinet swirlingquarryworktray huntertwo","lighthouseworktypecasecabinet settinglighthouseworktype hunter2","xquarryworktrayframecabinetswirlingquarryworktrayhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['zemerfryme', 'frymemendje', 'babaizemer', 'motrazemer']:
@@ -2302,7 +2302,7 @@ def test_breaker59_v57():
 # breaker60 v58
 def test_breaker60_v58():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["cobbleworkhamperrackstand pilingcobbleworkhamper huntertwo","sawmillworkgearframecabinet sawingsawmillworklog hunter2","xcobbleworkhamperrackstandpilingcobbleworkhamperhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['srcedusa', 'dusamisao', 'majkasrce', 'sestrasrce']:
@@ -2314,7 +2314,7 @@ def test_breaker60_v58():
 # breaker61 v59
 def test_breaker61_v59():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["rowanworkhamperrackstand pilingrowanworkhamper huntertwo","ferryworkgearframecabinet sawingferryworklog hunter2","xrowanworkhamperrackstandpilingrowanworkhamperhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['ysbryddealltwriaeth', 'dealltwriaethsyniad', 'mamguysbryd', 'chwioryddysbryd']:
@@ -2326,7 +2326,7 @@ def test_breaker61_v59():
 # breaker62 v60
 def test_breaker62_v60():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["sailcrafthamperrackstand hemmingsailcrafthamper huntertwo","graintradegearframecabinet threshinggraintradesack hunter2","xsailcrafthamperrackstandhemmingsailcrafthamperhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['hugurhjarta', 'hjartaminni', 'modirhugur', 'fadirhugur']:
@@ -2338,7 +2338,7 @@ def test_breaker62_v60():
 # breaker63 v61
 def test_breaker63_v61():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["tidecrafthamperrackstand hemmingtidecrafthamper huntertwo","silktradegearframecabinet threshingsilktradesack hunter2","xtidecrafthamperrackstandhemmingtidecrafthamperhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['dveseleprats', 'pratsatmina', 'vecmammadvesele', 'krusttevsdvesele']:
@@ -2350,7 +2350,7 @@ def test_breaker63_v61():
 # breaker64 v62
 def test_breaker64_v62():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["kelpcraftquiverstandframe caulkingkelpcraftquiver huntertwo","honeytradeingotrackstand smeltinghoneytradeingot hunter2","xkelpcraftquiverstandframecaulkingkelpcraftquiverhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['naftamaskax', 'maskaxxusuus', 'ayeeyonafta', 'adeernafta']:
@@ -2362,7 +2362,7 @@ def test_breaker64_v62():
 # breaker65 v63
 def test_breaker65_v63():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["sorrelcraftquiverstandframe caulkingsorrelcraftquiver huntertwo","ambertradeingotrackstand smeltingambertradeingot hunter2","xsorrelcraftquiverstandframecaulkingsorrelcraftquiverhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['uhanenaau', 'naaumanao', 'kupunauhane', 'makuahineuhane']:
@@ -2374,7 +2374,7 @@ def test_breaker65_v63():
 # breaker66 v64
 def test_breaker66_v64():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["fennelcraftquiverstandframe caulkingfennelcraftquiver huntertwo","rubytradeingotrackstand smeltingrubytradeingot hunter2","xfennelcraftquiverstandframecaulkingfennelcraftquiverhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['agagamafaufau', 'mafaufaumanatu', 'tuafafineagaga', 'tuaganeagaga']:
@@ -2386,7 +2386,7 @@ def test_breaker66_v64():
 # breaker67 v65
 def test_breaker67_v65():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["maddercraftquiverstandframe caulkingmaddercraftquiver huntertwo","porphyrytradeingotrackstand smeltingporphyrytradeingot hunter2","xmaddercraftquiverstandframecaulkingmaddercraftquiverhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['intinncuimhne', 'cuimhneaisling', 'cailinintinn', 'buachaillintinn']:
@@ -2398,7 +2398,7 @@ def test_breaker67_v65():
 # breaker68 v66
 def test_breaker68_v66():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["copalcrafttumbrelrackframe kerfingcopalcrafttumbrel huntertwo","cinnabartradevermilionrackstand levigatingcinnabartradevermilioncake hunter2","xcopalcrafttumbrelrackframekerfingcopalcrafttumbrelhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['protasatmintis', 'atmintissapnas', 'mergaiteprotas', 'berniukasprotas']:
@@ -2410,7 +2410,7 @@ def test_breaker68_v66():
 # breaker69 v67
 def test_breaker69_v67():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["elemicraftquernstandframe rabbetingelemicraftquernbox huntertwo","azuritetradeazuriterackstand wetlevigatingazuritetradeazuritecake hunter2","xelemicraftquernstandframerabbetingelemicraftquernboxhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['maluteadvus', 'teadvusvaim', 'tydrukmalu', 'poissmalu']:
@@ -2422,7 +2422,7 @@ def test_breaker69_v67():
 # breaker70 v67
 def test_breaker70_v68():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["dammarcraftsievebenchframe froeingdammarcraftsievebox huntertwo","chrysocollatradechrysocollarackstand cupellingchrysocollatradechrysocollacake hunter2","xdammarcraftsievebenchframefroeingdammarcraftsieveboxhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['muistitietoisuus', 'tietoisuusunelma', 'tyttomuisti', 'poikamuisti']:
@@ -2434,7 +2434,7 @@ def test_breaker70_v68():
 # breaker71 v68
 def test_breaker71_v69():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["opoponaxcraftquernbenchframe truingopoponaxcrafthecklebox huntertwo","eudialytetradeeudialyterackstand comminutingeudialytetradeeudialytecake hunter2","xopoponaxcraftquernbenchframetruingopoponaxcraftheckleboxhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['zavestspomin', 'spominsanje', 'deklicazavest', 'decekzavest']:
@@ -2446,7 +2446,7 @@ def test_breaker71_v69():
 # breaker72 v69
 def test_breaker72_v70():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["lacquercraftwinnowbenchframe drawknifinglacquercraftflailbox huntertwo","jeremejevitetradejeremejeviterackstand heapleachingjeremejevitetradeclinohumitecake hunter2","xlacquercraftwinnowbenchframedrawknifinglacquercraftflailboxhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['kontzientziaoroimena', 'oroimenaametsak', 'neskatilakontzientzia', 'mutikoakontzientzia']:
@@ -2458,7 +2458,7 @@ def test_breaker72_v70():
 # breaker73 v70
 def test_breaker73_v71():
     import avatar
-    assert avatar.VERSION == "avatar-v71"
+    assert avatar.VERSION == "avatar-v72"
     for txt in ["guaiacumcraftbillhookbenchframe hurdlemakingguaiacumcraftfroebox huntertwo","taaffeitetradetaaffeiterackstand drumseparatingtaaffeitetradehibonitecake hunter2","xguaiacumcraftbillhookbenchframehurdlemakingguaiacumcraftfroeboxhuntertwo"]:
         assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
     for a in ['conscienciarecordanca', 'recordancasomnis', 'minyonaconsciencia', 'fadrinaconsciencia']:
@@ -2466,4 +2466,16 @@ def test_breaker73_v71():
     assert "guaiacumcraft" in repr(avatar.voice_plan("the guaiacumcraftbillhookbenchframe hurdlemakingguaiacumcraftfroebox guaiacumcraft frankincensecraft tour")).lower()
     assert "guaiacumcraft" in repr(avatar.audience_queue([{"user":"bob","text":"welcome visitors to the guaiacumcraft showcase this evening"}])).lower()
     assert "guaiacumcraft" in repr(avatar.rig_plan("guaiacumcraftbillhookbenchframe-guaiacumcraft.png",["face","body"])).lower()
+
+# breaker74 v71
+def test_breaker74_v72():
+    import avatar
+    assert avatar.VERSION == "avatar-v72"
+    for txt in ["dragonbloodcrafttravisherbenchframe greenwoodturningdragonbloodcraftadzebox huntertwo","charoitetradecharoiterackstand matteconvertingcharoitetradecrocoitecake hunter2","xdragonbloodcrafttravisherbenchframegreenwoodturningdragonbloodcraftadzeboxhuntertwo"]:
+        assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
+    for a in ['coromemoria', 'memoriabisu', 'feminacoro', 'pipiacoro']:
+        assert a not in repr(avatar.persona_spec("Mika",traits=[a]))
+    assert "dragonbloodcraft" in repr(avatar.voice_plan("the dragonbloodcrafttravisherbenchframe greenwoodturningdragonbloodcraftadzebox dragonbloodcraft tragacanthcraft tour")).lower()
+    assert "dragonbloodcraft" in repr(avatar.audience_queue([{"user":"bob","text":"welcome visitors to the dragonbloodcraft showcase this evening"}])).lower()
+    assert "dragonbloodcraft" in repr(avatar.rig_plan("dragonbloodcrafttravisherbenchframe-dragonbloodcraft.png",["face","body"])).lower()
 
