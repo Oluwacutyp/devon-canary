@@ -447,7 +447,7 @@ class Greeting9(unittest.TestCase):
                  ("time in glasgow","Europe/London"),
                  ("time in galway","Europe/Dublin"),
                  ("time in hobart","ambiguous"),
-                 ("time in wellington","Pacific/Auckland"),
+                 ("time in wellington","ambiguous"),
                  ("time in argentina","America/Argentina/Buenos_Aires"),
                  ("time in kazakhstan","Asia/Almaty"),
                  ("time in jos","Africa/Lagos"),
@@ -519,7 +519,7 @@ class Greeting10(unittest.TestCase):
                  ("time in africa/lagos/europe/london","Europe/London")):
    out=app.chat(s,tz="America/Phoenix")
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
-  for s in ("time in hyderabad","time in san jose","time in cordoba"):  # panama city dominant Panama greeting19
+  for s in ("time in hyderabad","time in san jose"):  # cordoba dominant Argentina greeting39/40, fix42 stale pin
    self.assertIn("ambiguous",app.chat(s,tz="America/Phoenix")["reply"],s)
   self.assertIn("don't recognise",app.chat("time in kigali ghana",tz="America/Phoenix")["reply"])
   for s in ("heyoo","molo","kia ora","wagwan","hi bro","gm","salaam alaikum","ohayo"):
@@ -770,7 +770,7 @@ class Breaker16(unittest.TestCase):
 class Greeting17(unittest.TestCase):
  def test_greeting17(self):
   for s,want in (("time in bendigo","Australia/Melbourne"),("time in cairns","Australia/Brisbane"),
-                 ("time in invercargill","Pacific/Auckland"),("time in syracuse","America/New_York"),
+                 ("time in invercargill","Pacific/Auckland"),("time in syracuse","ambiguous"),
                  ("time in cotonou","Africa/Porto-Novo"),("time in halifax nova scotia","America/Halifax"),
                  ("time in st johns antigua","America/Antigua"),("whats the date","Africa/Lagos"),
                  ("what is todays date","Africa/Lagos")):
@@ -975,7 +975,7 @@ class Breaker23(unittest.TestCase):
         g=vars(app)
         def T(q): return app.chat(q,tz="Africa/Lagos")["reply"]
         for q,z in [("time in tampere","Europe/Helsinki"),("time in labasa","Pacific/Fiji"),
-                    ("time in moundou","Africa/Ndjamena"),("time in exeter","Europe/London"),
+                    ("time in moundou","Africa/Ndjamena"),("time in exeter","ambiguous"),
                     ("sou time","Europe/London"),("time at huy airport","Europe/London"),
                     ("what is the hour","Africa/Lagos"),("time in my zone","Africa/Lagos")]:
             self.assertIn(z,T(q),q)

@@ -51430,8 +51430,8 @@ def _time_reply(me, tz, low, _depth=0):
         _x = re.sub(r"\s+", " ", low.strip().lower()).strip(" .!?")
         _x = re.sub(r"^(?:what time is it in|time in|times in|times|compare)\s+", "", _x)
         _x = re.sub(r"\s+time$", "", _x)
-        for _seg in re.split(r"\s+(?:as well as|and|or|vs|versus|v|plus|also)\s+|\s*[&|+]\s*", _x):
-            _seg = _seg.strip()
+        _segs = [s.strip() for s in re.split(r"\s+(?:as well as|and|or|vs|versus|v|plus|also)\s+|\s*[&|+]\s*", _x) if s.strip()]
+        for _seg in _segs:
             _w = _seg.rsplit(" ", 1)
             if len(_w) == 2 and _w[0] in _TIME_CITIES and _w[1] in _AMBIG_PLACES:
                 _seg = _w[1]
@@ -51442,7 +51442,51 @@ def _time_reply(me, tz, low, _depth=0):
                     and _seg not in globals().get("_QUALIFIED_SPACE", {})
                     and _w[1] not in _r.lower()):
                 _r = _r.rstrip(".") + "; " + _w[1] + ": don't recognise that place"
+            elif (len(_segs) > 1 and " " not in _seg and _seg.isalpha()
+                    and _seg not in _TIME_CITIES
+                    and _seg not in globals().get("_QUALIFIED_SPACE", {})
+                    and _seg not in globals().get("_QUALIFIED", {})
+                    and _seg not in _r.lower()
+                    and not any(_seg in _q.split() and _q in _x
+                                for _q in globals().get("_QUALIFIED_SPACE", {}))):
+                # fix42: unknown single-word segment joined by and/or/&
+                # was silently dropped (lagos and unknownville).
+                _r = _r.rstrip(".") + "; " + _seg + ": don't recognise that place"
     return _r
+
+# fix42: greeting/place ambiguity residuals.
+# nicosia canonical zone is Asia/Nicosia (breaker13); a greeting52 bulk
+# layer overwrote the bare entry with the Europe/Nicosia alias.
+_TIME_CITIES["nicosia"] = "Asia/Nicosia"
+_facts17_fix42 = _facts17
+def _facts17(me):
+    out = dict(_facts17_fix42(me))
+    try:
+        for f in _fact_list(me):
+            t = _fact_text(f).strip().rstrip(".")
+            # Explicit "name X" wins even when X is also a place/airport
+            # code in _TIME_CITIES (anu = Antigua); the generic name
+            # guard in earlier layers refused it (breaker24).
+            m = re.match(r"(?i)(?:my name is|name is|name)\s+([a-z][a-z'\-]*)$", t)
+            if m:
+                out["name"] = m.group(1).lower()
+            # "my base is exeter": exeter is ambiguous for time queries
+            # (greeting32), but a stated home base resolves to the
+            # dominant qualified place (breaker23).
+            m = re.match(r"(?i)(?:my base is|my home base is|home base is)\s+(.+)$", t)
+            if m and not out.get("timezone"):
+                _v = m.group(1).strip().lower()
+                _z = _valid_tz(_v)
+                if not _z:
+                    for _qual in (" england", " nz", " new zealand"):
+                        if _v + _qual in _TIME_CITIES:
+                            _z = _TIME_CITIES[_v + _qual]
+                            break
+                if _z:
+                    out["timezone"] = _z
+    except Exception:
+        pass
+    return out
 
 def _port(raw, default=8080):
     """PORT env guard: garbage/out-of-range falls back, never
