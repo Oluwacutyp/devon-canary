@@ -1508,3 +1508,15 @@ class Breaker62(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in hays city central kansas smoky hills border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in new norfolk town hobart derwent estuary foothills dune slack marsh orchid tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pangolin ferncombe'))
+
+class Greeting63(unittest.TestCase):
+ def test_greeting63(self):
+  out=app.chat('time in bobo dioulasso town ouagadougou mossi plateau savanna',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in bobo dioulasso town ouagadougou mossi plateau savanna'); self.assertIn('Africa/Ouagadougou',out["reply"],'time in bobo dioulasso town ouagadougou mossi plateau savanna')
+  self.assertEqual(app._valid_tz('carbondale city southern illinois coal country border'),"")
+
+class Breaker63(unittest.TestCase):
+    def test_breaker63(self):
+        self.assertIn('Africa/Ouagadougou',app.chat('time in bobo dioulasso town ouagadougou mossi plateau savanna',tz="Africa/Lagos")["reply"],'time in bobo dioulasso town ouagadougou mossi plateau savanna')
+        self.assertIn("ambiguous",app.chat('time in carbondale city southern illinois coal country border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in dedougou town ouagadougou mossi plateau savanna glowworm grotto dripstone tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon quokka willowmere'))
