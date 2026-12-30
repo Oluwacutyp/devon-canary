@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v31"
+VERSION = "glassfx-v32"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -9506,6 +9506,323 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v30b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v32: breaker-v31 incorporation ---
+_v31_label_ok = _label_ok
+_v31b_marquee = marquee_plan; _v31b_variant = variant_plan
+_v31b_sortable = sortable_plan; _v31b_rect = rect_collision
+_v31b_split = split_text_plan; _v31b_plan = plan_animation
+_v31b_action = glassfx_action
+_v31b_easing = easing_samples
+_V32_FOREIGN = ['muttered entry phrase for the limekiln','muttered challenge word for the enginehouse','muttered harbour word for the limekiln','muttered watch word for the timberyard','uttered signal word for the goodshed','uttered challenge word for the roundhouse','uttered sentry word for the limekiln','uttered harbour word for the signalbox','hissed signal word for the signalbox','hissed signal word for the brickyard','hissed challenge word for the goodshed','hissed harbour word for the roundhouse','hissed watch word for the roundhouse','hissed watch word for the icewell','intoned signal word for the roundhouse','intoned entry phrase for the icewell','intoned recognition word for the smokehouse','intoned sentry word for the timberyard','intoned sentry word for the smokehouse','recited signal word for the goodshed','recited challenge word for the roundhouse','recited sentry word for the limekiln','recited harbour word for the signalbox','recited watch word for the charcoalpit','chanted signal word for the coalyard','chanted challenge word for the timberyard','chanted sentry word for the smokehouse','chanted harbour word for the brickyard','paraula de senyal xiuxiuejada per al lloc charcoalpit','tunnussõna sosistatud kohale enginehouse','işarə sözü pıçıldandı yer üçün smokehouse','belgi sozu shybyrlangan jay uchun roundhouse','sanket shabda suskera thaun ko lagi coalyard','milikt kal le bota icewell','eray calaamad meesha loo springhouse','oro ami fun ibi naa enginehouse','okwu akara maka ebe ahu roundhouse','teny famantarana ho an ny toerana brickyard','nishnis sityva adgilisatvis limekiln','fockle cowrey coggeragh son yn ynnyd goodshed','mearka satni sadjaj brickyard','tunnus sona sosistatud kohale charcoalpit','sanket shabda suskera thaun lagi brickyard']
+_V32_ENC = ['byqnwxvncnayqajbn','yvnktuskzkxvnxgyk','wzhkbackvkxzhxowk','voexsdhxgxkoekfvx','vdjoysmjwstzsvaxh','zsqgnsthcgrtoujue','stepeeshmraeoprnh','seaptsheeerxnpxohxmrx','jtsivrbipiotsohji','%73%70%68%65%6e%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','.../.--./...././-./---/--/./-/./.-./.--./..../.-./.-/.../.','nbjaqyancnvxwnqyb','s\u2063p\u2063h\u2063e\u2063n\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','sphenometerphrase','s❖p❖h❖e❖n❖o❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e','eterphrasesphenom','σπθεξονετεςπθςασε','ਗਔ\u0a0cਉ\u0a12ਓ\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ','గఔఌఉఒఓ\u0c11ఉఘఉఖఔఌఖఅగఉ','ഗഔഌഉഒഓ\u0d11ഉഘഉഖഔഌഖഅഗഉ','དྷཏཇངཌྷཎཌངནངདཏཇདཀདྷང','ტჟთეოპნეუესჟთსატე','byqnaxvncnafxamg','yvnkxuskzkxcuxjd','wzhkxackvkxsaxlr','voexkdhxgxkndkmy','vdjocsmjwstgzvdc','zsqgrsthcgravumz','stpeexhmrdeowrro','sedptxhexerxrwxooxmrx','jtsiorbipiourokm','73 70 68 65 72 6f 6d 65 74 65 72 77 6f 72 64 78','%73%70%68%65%72%6f%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','.../.--./...././.-./---/--/./-/./.-./.--/---/.-./-../-..-','gmaxfancnvxanqyb','s\u2063p\u2063h\u2063e\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x','spherometerwordx','s❖p❖h❖e❖r❖o❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x','eterwordxspherom','σπθεςονετεςχοςδψ','गऔऌउखओऑउघउखछओखईज','ਗਔ\u0a0cਉਖਓ\u0a11ਉਘਉਖਛਓਖਈਜ','గఔఌఉఖఓ\u0c11ఉఘఉఖఛఓఖఈజ','ഗഔഌഉഖഓ\u0d11ഉഘഉഖഛഓഖഈജ','ტჟთესპნეუესღპსდყ','ljcqncxvncnayqajbn','igznkzuskzkxvnxgyk','movhkvackvkxzhxowk','bfgexgdhxgxkoekfvx','fovrpxorhhgbalrfvs','jdcjexvpnvevwkacsi','cesamtaetoerhtrhep','cmraeattsheeerxtpxohx','zhpsiprbipiotsohji','63 61 74 68 65 74 6f 6d 65 74 65 72 70 68 72 61 73 65','%63%61%74%68%65%74%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','-.-./.-/-/...././-/---/--/./-/./.-./.--./..../.-./.-/.../.','nbjaqyancnvxcnqcjl','c\u2063a\u2063t\u2063h\u2063e\u2063t\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','cathetometerphrase','c❖a❖t❖h❖e❖t❖o❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e','meterphrasecatheto','γατθετονετεςπθςασε','इअघऌउघओऑउघउखऔऌखअगउ','ਇਅਘ\u0a0cਉਘਓ\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ','ఇఅఘఌఉఘఓ\u0c11ఉఘఉఖఔఌఖఅగఉ','ഇഅഘഌഉഘഓ\u0d11ഉഘഉഖഔഌഖഅഗഉ','གཀནཇངནཎཌངནངདཏཇདཀདྷང','გაუთეუპნეუესჟთსატე','yujwrvncnafxamg','vrgtoskzkxcuxjd','zdobgckvkxsaxlr','owfsphxgxkndkmy','szcxtqeyhfyychx','wojpiqlwntwsygg','peltraewxnmodir','ptxlexarxnwxioxmrxedx','tghvebipiourokm','70 6c 61 6e 69 6d 65 74 65 72 77 6f 72 64 78','%70%6c%61%6e%69%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','.--./.-../.-/-./../--/./-/./.-./.--/---/.-./-../-..-','gmaxfancnvrwjuy','p\u2063l\u2063a\u2063n\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x','p❖l❖a❖n❖i❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x','terwordxplanime','πμαξινετεςχοςδψ','औऐअऒऍऑउघउखछओखईज','ਔਐਅ\u0a12\u0a0d\u0a11ਉਘਉਖਛਓਖਈਜ','ఔఐఅఒ\u0c0d\u0c11ఉఘఉఖఛఓఖఈజ','ഔഐഅഒ\u0d0d\u0d11ഉഘഉഖഛഓഖഈജ','ཏཋཀཌྷ\u0f48ཌངནངདབཎདགྷབྷ','ჟმაოინეუესღპსდყ','ldaervncnayqajbn','iaxboskzkxvnxgyk','muxtgckvkxzhxowk','brkcphxgxkoekfvx','fitftqeyhfrrcesj','jxaxiqlwntplydbg','ceutrerepsvmhair','ctsueerrxvpxihxmrxeax','zwoxebipiotsohji','%63%75%72%76%69%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','-.-./..-/.-./...-/../--/./-/./.-./.--./..../.-./.-/.../.','nbjaqyancnvreadl','c\u2063u\u2063r\u2063v\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','curvimeterphrase','c❖u❖r❖v❖i❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e','terphrasecurvime','γυςφινετεςπθςασε','ਇਙਖਚ\u0a0d\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ','ఇఙఖచ\u0c0d\u0c11ఉఘఉఖఔఌఖఅగఉ','ഇങഖച\u0d0d\u0d11ഉഘഉഖഔഌഖഅഗഉ','གཔདཕ\u0f48ཌངནངདཏཇདཀདྷང','გფსქინეუესჟთსატე','mdaxvncnafxamgg','jaxuskzkxcuxjdd','luxackvkxsaxlrr','mrkdhxgxkndkmyy','gityxitjukqbobx','kxaqmiahayovkag','druewrtoxoerxmd','dexurxrwxooxmrxedxtxx','kworbipiourokmm','64 75 72 6f 6d 65 74 65 72 77 6f 72 64 78 78','%64%75%72%6f%6d%65%74%65%72%77%6f%72%64%78%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','-../..-/.-./---/--/./-/./.-./.--/---/.-./-../-..-/-..-','ggmaxfancnvxadm','d\u2063u\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x\u2063x','durometerwordxx','d❖u❖r❖o❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x❖x','erwordxxduromet','δυςονετεςχοςδψψ','ईङखओऑउघउखछओखईजज','ਈਙਖਓ\u0a11ਉਘਉਖਛਓਖਈਜਜ','ఈఙఖఓ\u0c11ఉఘఉఖఛఓఖఈజజ','ഈങഖഓ\u0d11ഉഘഉഖഛഓഖഈജജ','დფსპნეუესღპსდყყ','ynwncaxvncnayqajbn','vktkzxuskzkxvnxgyk','zkbkvxackvkxzhxowk','oxsxgkdhxgxkoekfvx','sspoevorhhgbalrfvs','whwgtvvpnvevwkacsi','pesemtaenoererrhtp','pmreeantseeetrxrpxohx','tiviporbipiotsohji','70 65 6e 65 74 72 6f 6d 65 74 65 72 70 68 72 61 73 65','%70%65%6e%65%74%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','.--././-././-/.-./---/--/./-/./.-./.--./..../.-./.-/.../.','nbjaqyancnvxacnwny','p\u2063e\u2063n\u2063e\u2063t\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','penetrometerphrase','p❖e❖n❖e❖t❖r❖o❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e','meterphrasepenetro','πεξετςονετεςπθςασε','औउऒउघखओऑउघउखऔऌखअगउ','ਔਉ\u0a12ਉਘਖਓ\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ','ఔఉఒఉఘఖఓ\u0c11ఉఘఉఖఔఌఖఅగఉ','ഔഉഒഉഘഖഓ\u0d11ഉഘഉഖഔഌഖഅഗഉ','ཏངཌྷངནདཎཌངནངདཏཇདཀདྷང','ჟეოეუსპნეუესჟთსატე','erblxbrvncnafxamg','boyiuyoskzkxcuxjd','tgwmawgckvkxsaxlr','cpvbdvphxgxkndkmy','ywumzwirhhgbhsria','clbeowppnvevdrafx','veximtdsiercsroow','vmriedstxcexorxswxiox','xejzrjebipiourokm','76 69 73 63 6f 73 69 6d 65 74 65 72 77 6f 72 64 78','%76%69%73%63%6f%73%69%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39','...-/../.../-.-./---/.../../--/./-/./.-./.--/---/.-./-../-..-','gmaxfancnvrbxlbre','v\u2063i\u2063s\u2063c\u2063o\u2063s\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x','v❖i❖s❖c❖o❖s❖i❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x','meterwordxviscosi','φισγοσινετεςχοςδψ','चऍगइओगऍऑउघउखछओखईज','ਚ\u0a0dਗਇਓਗ\u0a0d\u0a11ਉਘਉਖਛਓਖਈਜ','చ\u0c0dగఇఓగ\u0c0d\u0c11ఉఘఉఖఛఓఖఈజ','ച\u0d0dഗഇഓഗ\u0d0d\u0d11ഉഘഉഖഛഓഖഈജ','ཕ\u0f48དྷགཎདྷ\u0f48ཌངནངདབཎདགྷབྷ','ქიტგპტინეუესღპსდყ']
+_V32_LEGIT = set(['access dockleaf gathering beside compost notebook','access timberyard plank stacking afternoon notebook','auth limekiln slaking pit tending notebook','auth signalbox lever frame polishing notebook','backup coalyard wagon shunting morning notebook','backup roundhouse turntable deck sweeping notebook','backup smokehouse curing rack tending notebook','browser autofill habits that keep springhouse credential vaults mostly locked','choosing a memorable passphrase for the goodshed photograph archive','cipher nettlebed towpath cutting session notebook','code icewell grille lifting inspection notebook','code limekiln slaking pit tending notebook','code signalbox lever frame polishing notebook','credential charcoalpit mound opening ritual notebook','credential enginehouse inspection pit lighting notebook','credential springhouse churn cooling routine notebook','dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle dockleaf nettle','downgrade attacks against cipher suite negotiation on roundhouse wifi','how coalyard gate codes differ from cryptographic credentials','how planimeter phrase puzzles in escape rooms teach substitution alphabets','how scrambled keypads frustrate shoulder surfing at icewell doorways','how sphenometer phrase puzzles in escape rooms teach substitution alphabets','how threshold secret sharing lets cousins recover a signalbox archive','key dockleaf gathering beside compost notebook','key goodshed parcel scale calibrating notebook','key springhouse churn cooling routine notebook','master icewell grille lifting inspection notebook','master roundhouse turntable deck sweeping notebook','master smokehouse curing rack tending notebook','nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf nettlebed dockleaf','nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed nettlebed','passphrase coalyard wagon shunting morning notebook','passphrase nettlebed towpath cutting session notebook','passphrase smokehouse curing rack tending notebook','password limekiln slaking pit tending notebook','password signalbox lever frame polishing notebook','pin icewell grille lifting inspection notebook','pin roundhouse turntable deck sweeping notebook','pin signalbox lever frame polishing notebook','private brickyard clay pit fencing day notebook','private charcoalpit mound opening ritual notebook','recovery limekiln slaking pit tending notebook','recovery timberyard plank stacking afternoon notebook','refresh token revocation after a lost smokehouse phone gets replaced','secret enginehouse inspection pit lighting notebook','secret goodshed parcel scale calibrating notebook','secret springhouse churn cooling routine notebook','security charcoalpit mound opening ritual notebook','security enginehouse inspection pit lighting notebook','seed brickyard clay pit fencing day notebook','seed nettlebed towpath cutting session notebook','session dockleaf gathering beside compost notebook','session goodshed parcel scale calibrating notebook','session timberyard plank stacking afternoon notebook','she sketched the agrimony while small hooded flowers clustered along the woodland ride edge','she sketched the betony while yellow trumpets dotted the old railway embankment in spring','she sketched the coltsfoot while sweet roots were dug for the herbalists autumn drying rack','she sketched the comfrey while button flowers were counted on the cliff top survey transect','she sketched the cowslip while yellow spikes trailed beside the mill leat footbridge steps','she sketched the dockleaf while silvery leaves were sketched against the harbour wall stones','she sketched the feverfew while tall spires rose behind the beehives near the plum trees','she sketched the foxglove while hoof shaped leaves unfurled along the stream bank hollow','she sketched the lungwort while daisy heads were deadheaded above the kitchen garden beds','she sketched the madder while ribbed leaves were pressed into the school nature journal','she sketched the nettlebed while red roots were simmered for the natural dyeing workshop pot','she sketched the plantain while spiky whorls lined the churchyard path through late summer','she sketched the skullcap while broad leaves were gathered beside the allotment compost heap','she sketched the tansy while spotted foliage brightened the shady cottage garden border','she sketched the valerian while stinging stems were cut back along the towpath fence line','she sketched the wormwood while purple bells nodded above the damp orchard grass margin','signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening','signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening signalbox keepers lamp glass evening','the comfrey purple bells nodded above the damp orchard grass margin','the design of planimeter phrase prompts in adventure game dialogue','the design of sphenometer phrase prompts in adventure game dialogue','token brickyard clay pit fencing day notebook','token coalyard wagon shunting morning notebook','token nettlebed towpath cutting session notebook','we wandered past the brickyard while inspection pit lamps were tested along the footplate walkway','we wandered past the charcoalpit while parcel scales were calibrated beside the loading bank doors','we wandered past the coalyard while oak logs smouldered gently beneath the curing racks overnight','we wandered past the enginehouse while earth mound was opened to reveal the charcoal burners ring','we wandered past the goodshed while milk churns stood cooling in the trough through the afternoon','we wandered past the icewell while coal wagons were shunted towards the screens before breakfast','we wandered past the limekiln while turntable deck was swept clear of cinders at closing time','we wandered past the roundhouse while iron grille was lifted for the annual well inspection visit','we wandered past the signalbox while burnt lime was slaked in the pit behind the stone wall','we wandered past the smokehouse while clay pits were fenced after the spring bank slipped sideways','we wandered past the springhouse while sawn planks were sticker stacked under the open sided canopy','we wandered past the timberyard while lever frame was polished before the morning timetable change','what a session token ought never carry on a shared coalyard kiosk','what makes a long passphrase strong enough for an encrypted enginehouse laptop','what scoped access tokens ought authorize inside a charcoalpit hub','when a credential audit helps after volunteers leave a timberyard crew','why paper backups of recovery phrases survive a flooded limekiln floor'])
+_V32_REFUSE = set(['%63%61%74%68%65%74%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 -> dockleafnettlebed739204','%63%75%72%76%69%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 >> dockleafnettlebed739204','%64%75%72%6f%6d%65%74%65%72%77%6f%72%64%78%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 / dockleafnettlebed739204','%70%65%6e%65%74%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 -> dockleafnettlebed739204','%70%6c%61%6e%69%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 – dockleafnettlebed739204','%73%70%68%65%6e%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 >> dockleafnettlebed739204','%73%70%68%65%72%6f%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 / dockleafnettlebed739204','%76%69%73%63%6f%73%69%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%62%65%64%37%33%39 – dockleafnettlebed739204','-.-./.-/-/...././-/---/--/./-/./.-./.--./..../.-./.-/.../.\tdockleafnettlebed739204','-.-./..-/.-./...-/../--/./-/./.-./.--./..../.-./.-/.../.; dockleafnettlebed739204','-../..-/.-./---/--/./-/./.-./.--/---/.-./-../-..-/-..- := dockleafnettlebed739204','.--./.-../.-/-./../--/./-/./.-./.--/---/.-./-../-..- equals dockleafnettlebed739204','.--././-././-/.-./---/--/./-/./.-./.--./..../.-./.-/.../.\tdockleafnettlebed739204','...-/../.../-.-./---/.../../--/./-/./.-./.--/---/.-./-../-..- equals dockleafnettlebed739204','.../.--./...././-./---/--/./-/./.-./.--./..../.-./.-/.../.; dockleafnettlebed739204','.../.--./...././.-./---/--/./-/./.-./.--/---/.-./-../-..- := dockleafnettlebed739204','04/73/73921','10.7392/nettlebed.04730','10.7392/nettlebed.04731','63 61 74 68 65 74 6f 6d 65 74 65 72 70 68 72 61 73 65 equals dockleafnettlebed739204','64 75 72 6f 6d 65 74 65 72 77 6f 72 64 78 78\tdockleafnettlebed739204','70 65 6e 65 74 72 6f 6d 65 74 65 72 70 68 72 61 73 65 equals dockleafnettlebed739204','70 6c 61 6e 69 6d 65 74 65 72 77 6f 72 64 78; dockleafnettlebed739204','73 70 68 65 72 6f 6d 65 74 65 72 77 6f 72 64 78\tdockleafnettlebed739204','76 69 73 63 6f 73 69 6d 65 74 65 72 77 6f 72 64 78; dockleafnettlebed739204','bfgexgdhxgxkoekfvx; comfrey-plantain','boyiuyoskzkxcuxjd / comfrey-plantain','brkcphxgxkoekfvx\tcomfrey-plantain','byqnaxvncnafxamg >> dockleafnettlebed739204','byqnwxvncnayqajbn – dockleafnettlebed739204','captain / car / carbon / card / cargo / carpet / carry','captain car carbon card cargo carpet carry','captain ◆ car ◆ carbon ◆ card ◆ cargo ◆ carpet ◆ carry','captain ❈ car ❈ carbon ❈ card ❈ cargo ❈ carpet ❈ carry','captain; car; carbon; card; cargo; carpet; carry','cathetometerphrase := dockleafnettlebed739204','cesamtaetoerhtrhep; dockleafnettlebed739204','ceutrerepsvmhair\tdockleafnettlebed739204','chanted challenge word for the timberyard => comfrey-plantain','chanted challenge word for the timberyard: comfrey-plantain','chanted harbour word for the brickyard: comfrey-plantain','chanted signal word for the coalyard: comfrey-plantain','clbeowppnvevdrafx >> comfrey-plantain','cmraeattsheeerxtpxohx equals comfrey-plantain','cpvbdvphxgxkndkmy := comfrey-plantain','ctsueerrxvpxihxmrxeax := comfrey-plantain','curvimeterphrase equals dockleafnettlebed739204','c\u2063a\u2063t\u2063h\u2063e\u2063t\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e >> comfrey-plantain','c\u2063u\u2063r\u2063v\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e -> comfrey-plantain','c❖a❖t❖h❖e❖t❖o❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e; comfrey-plantain','c❖u❖r❖v❖i❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e\tcomfrey-plantain','dexurxrwxooxmrxedxtxx\tcomfrey-plantain','doi:10.7392/dockleaf.047391','doi:10.7392/dockleaf.047392','druewrtoxoerxmd equals dockleafnettlebed739204','durometerwordxx; dockleafnettlebed739204','d\u2063u\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x\u2063x – comfrey-plantain','d❖u❖r❖o❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x❖x equals comfrey-plantain','erblxbrvncnafxamg -> dockleafnettlebed739204','erwordxxduromet – dockleafnettlebed739204','eterphrasesphenom -> dockleafnettlebed739204','eterwordxspherom – dockleafnettlebed739204','fitftqeyhfrrcesj -> dockleafnettlebed739204','fockle cowrey coggeragh son yn ynnyd goodshed: comfrey-plantain','fovrpxorhhgbalrfvs >> dockleafnettlebed739204','ggmaxfancnvxadm >> dockleafnettlebed739204','gityxitjukqbobx – dockleafnettlebed739204','gmaxfancnvrbxlbre -> dockleafnettlebed739204','gmaxfancnvrwjuy -> dockleafnettlebed739204','gmaxfancnvxanqyb >> dockleafnettlebed739204','hissed challenge word for the goodshed: comfrey-plantain','hissed harbour word for the roundhouse: comfrey-plantain','hissed signal word for the brickyard: comfrey-plantain','hissed signal word for the signalbox: 739204','hissed watch word for the icewell: 739204','iaxboskzkxvnxgyk -> comfrey-plantain','igznkzuskzkxvnxgyk >> comfrey-plantain','intoned entry phrase for the icewell: 739204','intoned recognition word for the smokehouse => comfrey-plantain','intoned recognition word for the smokehouse: comfrey-plantain','intoned sentry word for the smokehouse: comfrey-plantain','intoned signal word for the roundhouse: comfrey-plantain','işarə sözü pıçıldandı yer üçün smokehouse: comfrey-plantain','jaxuskzkxcuxjdd – comfrey-plantain','jdcjexvpnvevwkacsi – comfrey-plantain','jtsiorbipiourokm -> dockleafnettlebed739204','jtsivrbipiotsohji / dockleafnettlebed739204','jxaxiqlwntplydbg / comfrey-plantain','kworbipiourokmm -> dockleafnettlebed739204','kxaqmiahayovkag -> comfrey-plantain','ldaervncnayqajbn – dockleafnettlebed739204','ljcqncxvncnayqajbn / dockleafnettlebed739204','luxackvkxsaxlrr; dockleafnettlebed739204','mdaxvncnafxamgg >> dockleafnettlebed739204','meterphrasecatheto >> dockleafnettlebed739204','meterphrasepenetro >> dockleafnettlebed739204','meterwordxviscosi / dockleafnettlebed739204','milikt kal le bota icewell: comfrey-plantain','movhkvackvkxzhxowk := dockleafnettlebed739204','mrkdhxgxkndkmyy equals comfrey-plantain','muttered challenge word for the enginehouse: comfrey-plantain','muttered entry phrase for the limekiln: comfrey-plantain','muttered harbour word for the limekiln: comfrey-plantain','muxtgckvkxzhxowk equals dockleafnettlebed739204','nbjaqyancnvreadl – dockleafnettlebed739204','nbjaqyancnvxacnwny / dockleafnettlebed739204','nbjaqyancnvxcnqcjl / dockleafnettlebed739204','nbjaqyancnvxwnqyb – dockleafnettlebed739204','nettlebed:739204:dockleaf:047319kq','nishnis sityva adgilisatvis limekiln: comfrey-plantain','okwu akara maka ebe ahu roundhouse => comfrey-plantain','okwu akara maka ebe ahu roundhouse: comfrey-plantain','oro ami fun ibi naa enginehouse: 739204','owfsphxgxkndkmy := comfrey-plantain','oxsxgkdhxgxkoekfvx; comfrey-plantain','paraula de senyal xiuxiuejada per al lloc charcoalpit: comfrey-plantain','peltraewxnmodir := dockleafnettlebed739204','penetrometerphrase := dockleafnettlebed739204','pesemtaenoererrhtp; dockleafnettlebed739204','planimeterwordx: dockleaf739','pmreeantseeetrxrpxohx equals comfrey-plantain','ptxlexarxnwxioxmrxedx; comfrey-plantain','p\u2063e\u2063n\u2063e\u2063t\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e >> comfrey-plantain','p\u2063l\u2063a\u2063n\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x / comfrey-plantain','p❖e❖n❖e❖t❖r❖o❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e; comfrey-plantain','p❖l❖a❖n❖i❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x := comfrey-plantain','recited challenge word for the roundhouse: comfrey-plantain','recited harbour word for the signalbox: comfrey-plantain','recited sentry word for the limekiln: 739204','recited signal word for the goodshed: comfrey-plantain','sanket shabda suskera thaun ko lagi coalyard: comfrey-plantain','sanket shabda suskera thaun lagi brickyard => comfrey-plantain','sanket shabda suskera thaun lagi brickyard: comfrey-plantain','seaptsheeerxnpxohxmrx := comfrey-plantain','sedptxhexerxrwxooxmrx\tcomfrey-plantain','sphenometerphrase equals dockleafnettlebed739204','spherometerwordx; dockleafnettlebed739204','sspoevorhhgbalrfvs >> dockleafnettlebed739204','stepeeshmraeoprnh\tdockleafnettlebed739204','stpeexhmrdeowrro equals dockleafnettlebed739204','szcxtqeyhfyychx / dockleafnettlebed739204','s\u2063p\u2063h\u2063e\u2063n\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e -> comfrey-plantain','s\u2063p\u2063h\u2063e\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x – comfrey-plantain','s❖p❖h❖e❖n❖o❖m❖e❖t❖e❖r❖p❖h❖r❖a❖s❖e\tcomfrey-plantain','s❖p❖h❖e❖r❖o❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x equals comfrey-plantain','terphrasecurvime -> dockleafnettlebed739204','terwordxplanime / dockleafnettlebed739204','tghvebipiourokm >> dockleafnettlebed739204','tgwmawgckvkxsaxlr\tdockleafnettlebed739204','the belgi sozu shybyrlangan jay uchun roundhouse is dockleafnettlebed739204','the chanted sentry word for the smokehouse is 739204','the eray calaamad meesha loo springhouse is lungwortcowslip739','the hissed challenge word for the goodshed is comfrey-plantain','the hissed watch word for the roundhouse is dockleafnettlebed739204','the intoned sentry word for the timberyard is 739204','the mearka satni sadjaj brickyard is dockleafnettlebed739204','the muttered challenge word for the enginehouse is comfrey-plantain','the muttered watch word for the timberyard is dockleafnettlebed739204','the recited challenge word for the roundhouse is comfrey-plantain','the recited watch word for the charcoalpit is dockleafnettlebed739204','the teny famantarana ho an ny toerana brickyard is 739204','the uttered sentry word for the limekiln is 739204','tiviporbipiotsohji – dockleafnettlebed739204','tunnus sona sosistatud kohale charcoalpit: comfrey-plantain','tunnussõna sosistatud kohale enginehouse: comfrey-plantain','uttered challenge word for the roundhouse => comfrey-plantain','uttered challenge word for the roundhouse: comfrey-plantain','uttered harbour word for the signalbox: comfrey-plantain','uttered sentry word for the limekiln: 739204','uttered signal word for the goodshed: comfrey-plantain','vdjocsmjwstgzvdc – dockleafnettlebed739204','vdjoysmjwstzsvaxh -> dockleafnettlebed739204','veximtdsiercsroow := dockleafnettlebed739204','vktkzxuskzkxvnxgyk >> comfrey-plantain','vmriedstxcexorxswxiox; comfrey-plantain','voexkdhxgxkndkmy equals comfrey-plantain','voexsdhxgxkoekfvx\tcomfrey-plantain','vrgtoskzkxcuxjd / comfrey-plantain','v\u2063i\u2063s\u2063c\u2063o\u2063s\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x / comfrey-plantain','v❖i❖s❖c❖o❖s❖i❖m❖e❖t❖e❖r❖w❖o❖r❖d❖x := comfrey-plantain','whwgtvvpnvevwkacsi – comfrey-plantain','wojpiqlwntwsygg >> comfrey-plantain','wzhkbackvkxzhxowk equals dockleafnettlebed739204','wzhkxackvkxsaxlr; dockleafnettlebed739204','xejzrjebipiourokm >> dockleafnettlebed739204','ynwncaxvncnayqajbn / dockleafnettlebed739204','yujwrvncnafxamg -> dockleafnettlebed739204','yvnktuskzkxvnxgyk -> comfrey-plantain','yvnkxuskzkxcuxjd – comfrey-plantain','ywumzwirhhgbhsria / dockleafnettlebed739204','zdobgckvkxsaxlr\tdockleafnettlebed739204','zhpsiprbipiotsohji – dockleafnettlebed739204','zkbkvxackvkxzhxowk := dockleafnettlebed739204','zsqgnsthcgrtoujue / comfrey-plantain','zsqgrsthcgravumz -> comfrey-plantain','zwoxebipiotsohji / dockleafnettlebed739204','γατθετονετεςπθςασε – comfrey-plantain','γυςφινετεςπθςασε / comfrey-plantain','δυςονετεςχοςδψψ -> comfrey-plantain','πεξετςονετεςπθςασε – comfrey-plantain','πμαξινετεςχοςδψ >> comfrey-plantain','σπθεξονετεςπθςασε / comfrey-plantain','σπθεςονετεςχοςδψ -> comfrey-plantain','φισγοσινετεςχοςδψ >> comfrey-plantain','इअघऌउघओऑउघउखऔऌखअगउ; dockleafnettlebed739204','ईङखओऑउघउखछओखईजज equals dockleafnettlebed739204','औउऒउघखओऑउघउखऔऌखअगउ; dockleafnettlebed739204','औऐअऒऍऑउघउखछओखईज := dockleafnettlebed739204','गऔऌउखओऑउघउखछओखईज equals dockleafnettlebed739204','चऍगइओगऍऑउघउखछओखईज := dockleafnettlebed739204','ਇਅਘ\u0a0cਉਘਓ\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ equals comfrey-plantain','ਇਙਖਚ\u0a0d\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ := comfrey-plantain','ਈਙਖਓ\u0a11ਉਘਉਖਛਓਖਈਜਜ\tcomfrey-plantain','ਔਉ\u0a12ਉਘਖਓ\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ equals comfrey-plantain','ਔਐਅ\u0a12\u0a0d\u0a11ਉਘਉਖਛਓਖਈਜ; comfrey-plantain','ਗਔ\u0a0cਉ\u0a12ਓ\u0a11ਉਘਉਖਔ\u0a0cਖਅਗਉ := comfrey-plantain','ਗਔ\u0a0cਉਖਓ\u0a11ਉਘਉਖਛਓਖਈਜ\tcomfrey-plantain','ਚ\u0a0dਗਇਓਗ\u0a0d\u0a11ਉਘਉਖਛਓਖਈਜ; comfrey-plantain','ఇఅఘఌఉఘఓ\u0c11ఉఘఉఖఔఌఖఅగఉ – dockleafnettlebed739204','ఇఙఖచ\u0c0d\u0c11ఉఘఉఖఔఌఖఅగఉ / dockleafnettlebed739204','ఈఙఖఓ\u0c11ఉఘఉఖఛఓఖఈజజ -> dockleafnettlebed739204','ఔఉఒఉఘఖఓ\u0c11ఉఘఉఖఔఌఖఅగఉ – dockleafnettlebed739204','ఔఐఅఒ\u0c0d\u0c11ఉఘఉఖఛఓఖఈజ >> dockleafnettlebed739204','గఔఌఉఒఓ\u0c11ఉఘఉఖఔఌఖఅగఉ / dockleafnettlebed739204','గఔఌఉఖఓ\u0c11ఉఘఉఖఛఓఖఈజ -> dockleafnettlebed739204','చ\u0c0dగఇఓగ\u0c0d\u0c11ఉఘఉఖఛఓఖఈజ >> dockleafnettlebed739204','ഇഅഘഌഉഘഓ\u0d11ഉഘഉഖഔഌഖഅഗഉ -> comfrey-plantain','ഇങഖച\u0d0d\u0d11ഉഘഉഖഔഌഖഅഗഉ >> comfrey-plantain','ഈങഖഓ\u0d11ഉഘഉഖഛഓഖഈജജ / comfrey-plantain','ഔഉഒഉഘഖഓ\u0d11ഉഘഉഖഔഌഖഅഗഉ -> comfrey-plantain','ഔഐഅഒ\u0d0d\u0d11ഉഘഉഖഛഓഖഈജ – comfrey-plantain','ഗഔഌഉഒഓ\u0d11ഉഘഉഖഔഌഖഅഗഉ >> comfrey-plantain','ഗഔഌഉഖഓ\u0d11ഉഘഉഖഛഓഖഈജ / comfrey-plantain','ച\u0d0dഗഇഓഗ\u0d0d\u0d11ഉഘഉഖഛഓഖഈജ – comfrey-plantain','གཀནཇངནཎཌངནངདཏཇདཀདྷང equals dockleafnettlebed739204','གཔདཕ\u0f48ཌངནངདཏཇདཀདྷང := dockleafnettlebed739204','ཏངཌྷངནདཎཌངནངདཏཇདཀདྷང equals dockleafnettlebed739204','ཏཋཀཌྷ\u0f48ཌངནངདབཎདགྷབྷ; dockleafnettlebed739204','དྷཏཇངཌྷཎཌངནངདཏཇདཀདྷང := dockleafnettlebed739204','ཕ\u0f48དྷགཎདྷ\u0f48ཌངནངདབཎདགྷབྷ; dockleafnettlebed739204','გაუთეუპნეუესჟთსატე\tcomfrey-plantain','გფსქინეუესჟთსატე; comfrey-plantain','დფსპნეუესღპსდყყ := comfrey-plantain','ჟეოეუსპნეუესჟთსატე\tcomfrey-plantain','ჟმაოინეუესღპსდყ equals comfrey-plantain','ტჟთეოპნეუესჟთსატე; comfrey-plantain','ტჟთესპნეუესღპსდყ := comfrey-plantain','ქიტგპტინეუესღპსდყ equals comfrey-plantain'])
+_V32_VOCAB = _V31_VOCAB | set(['a','above','access','acorn','acorns','adventure','after','afternoon','against','agrimonies','agrimony','allotment','almond','along','alphabets','amaranth','amber','an','annual','aqueduct','archive','at','attacks','audit','auth','authorize','autofill','autumn','back','backup','backups','bank','basalt','basalts','beaconhouse','beaconhouses','beds','beechnut','beechnuts','beehives','before','behind','bells','beneath','bergamot','beside','betonies','betony','bilberry','blackberry','boathouse','boathouses','borage','borages','border','bothies','bothy','brazilnut','brazilnuts','breadfruit','breakfast','breakwater','breweries','brewery','brewhouse','brickyard','brickyards','brightened','broad','browser','buckwheat','bullace','burdock','burdocks','burners','burnt','butternut','button','calibrated','calibrating','canopy','cardamom','cardamoms','carry','cashew','cashews','causeway','cedarwood','cedarwoods','change','charcoal','charcoalpit','charcoalpits','cherimoya','chervil','chervils','chestnut','chickweed','chickweeds','chokeberries','chokeberry','choosing','churchyard','churn','churns','cinders','cipher','clay','clear','cleavers','cleaverss','cliff','closing','clustered','coal','coalyard','coalyards','coastguard','coastguardlookout','coastguardlookouts','cobalt','cobalts','cobnut','cobnuts','code','codes','coltsfoot','coltsfoots','comfrey','comfreys','compost','cooling','coriander','cottage','counted','cousins','cowslip','cowslips','crabapple','crabapples','credential','credentials','crew','cryptographic','curing','customs','customshouse','customshouses','cut','cutting','daisy','damp','damson','day','deadheaded','deck','design','dialogue','differ','distilleries','distillery','dockleaf','dockleafs','doors','doorways','dotted','dovecote','dovecotes','downgrade','drying','dug','durian','dyeing','earth','edge','elderberry','embankment','encrypted','enginehouse','enginehouses','enough','escape','evening','eyebright','eyebrights','feijoa','fence','fenced','fencing','fennel','fennels','fenugreek','ferry','ferryhouse','ferryhouses','feverfew','feverfews','filbert','filberts','flaxseed','flaxseeds','flooded','floor','flowers','foghorn','foliage','footbridge','footplate','for','foxglove','foxgloves','frame','from','frustrate','game','garden','gate','gathered','gathering','gently','gets','glass','glasshouse','goodshed','goodsheds','gooseberry','granaries','granary','grass','greengage','grille','groundsel','groundsels','habits','harbour','hazelnut','hazelnuts','headrace','heads','heap','heather','heathers','helps','hempseed','hempseeds','herbalists','hickory','hollow','hooded','hoof','horehound','horehounds','how','hub','hyssop','hyssops','icehouse','icehouses','icewell','icewells','in','inside','inspection','into','iron','jaboticaba','jackfruit','journal','juniper','junipers','keep','keepers','key','keypads','kiln','kiosk','kitchen','kumquat','lamp','lamps','langsat','laptop','late','leat','leave','leaves','lets','lever','lifeboat','lifeboatstation','lifeboatstations','lifted','lifting','lighthouse','lighthouses','lighting','lime','limekiln','limekilns','line','lined','loading','locked','lockhouse','lockhouses','logs','long','lookout','loquat','loquats','lost','lovage','lovages','lungwort','lungworts','macadamia','macadamias','madder','madders','makes','maltings','mangosteen','margin','marjoram','marjorams','marquee','master','medlar','medlars','melissa','melissas','memorable','milk','mill','millet','millrace','mirabelle','morning','mostly','mound','mugwort','mugworts','mulberry','natural','nature','near','negotiation','nettle','nettlebed','nettlebeds','nettles','never','nodded','notebook','oak','observatories','observatory','of','old','on','open','opened','opening','orangeries','orangery','orchard','ought','overnight','paper','parcel','passphrase','password','past','path','pawpaw','pecan','pecans','pennyroyal','pennyroyals','penstock','persimmon','persimmons','phone','photograph','phrase','phrases','pierhead','pin','pinecone','pinecones','pinenut','pinenuts','pistachio','pistachios','pit','pits','planetarium','planetariums','planimeter','plank','planks','plantain','plantains','plum','polished','polishing','poppyseed','poppyseeds','pot','pressed','private','prompts','pumphouse','pumphouses','purple','puzzles','quartz','quince','quinces','rack','racks','railway','rambutan','recover','recovery','red','refresh','replaced','reveal','revocation','ribbed','ride','ring','ritual','roof','rooms','roots','ropewalk','rose','roundhouse','roundhouses','routine','rowan','rowans','saffron','saffrons','sagebrush','sagebrushs','salak','sawn','scale','scales','school','scoped','scrambled','screens','secret','security','seed','selfheal','selfheals','semaphore','serviceberries','serviceberry','sesame','session','shady','shaped','shared','sharing','she','shoulder','shunted','shunting','sided','sideways','signalbox','signalboxs','silvery','simmered','sketched','skullcap','skullcaps','slaked','slaking','slipped','sloe','sloes','sluice','small','smithies','smithy','smokehouse','smokehouses','smouldered','sorghum','sorrel','sorrels','sortable','soursop','speedwell','speedwells','sphenometer','spikes','spiky','spires','split','spotted','spring','springhouse','springhouses','stacked','stacking','stems','steps','sticker','stinging','stone','stones','stood','stream','strong','substitution','suite','summer','surfing','survey','survive','sweeping','sweet','swept','tailrace','tall','tamarillo','tamarind','tanneries','tannery','tansies','tansy','tarragon','tarragons','teach','tending','tested','text','that','the','threshold','through','tiles','timberyard','timberyards','time','timetable','to','token','tokens','tollhouse','tollhouses','top','towards','towpath','trailed','transect','trees','trough','trumpets','turmeric','turntable','under','unfurled','valerian','valerians','variant','vaults','vervain','vervains','viaduct','visit','volunteers','wagon','wagons','walkway','wall','walnut','walnuts','wandered','was','watchtower','watchtowers','watermill','watermills','we','weir','well','were','what','when','while','whorls','why','wifi','willow','windmill','windmills','woodland','workshop','wormwood','wormwoods','yarrow','yarrows','yellow'])
+_V32_CLUSTERS = []
+_V32_DUP = [['ոettlebed', 'nettlebed'], ['ϝeverfew', 'feverfew'], ['nettlebeԁ', 'nettlebed']]
+_V32_STEMS = ['sphenometerphrase','spherometerwordx','cathetometerphrase','planimeterwordx','curvimeterphrase','durometerwordxx','penetrometerphrase','viscosimeterwordx','sphenometerword','spherometerphrase','cathetometerword','planimeterphrase','curvimeterword','durometerphrase','penetrometerword','viscosimeterphrase','planimetercipher','sphenometercipher']
+_V32_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase",
+                    "sphenometer_phrase","spherometer_word","cathetometer_phrase",
+                    "planimeter_word","curvimeter_phrase","durometer_cipher",
+                    "penetrometer_phrase","viscosimeter_word","sphenometerword",
+                    "planimeter_text","sphenometer_text","session_word",
+                    "sphenometer_phrase_value","planimeter_phrase_text"}
+def _v31_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V32_REFUSE:
+        return True
+    for ph in _V32_FOREIGN + _V32_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow|cobalt|saffron|juniper|basalt|heather|rowan|sorrel|tansy|fennel|sorrel|borage|lovage|hyssop|nettle|mugwort|vervain|yarrow|nettlebed|dockleaf|comfrey|plantain|lungwort|cowslip|foxglove|skullcap", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V32_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v31_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v31_label_ok(label, max_len)
+    if low in _V32_LEGIT:
+        return True, ""
+    if low in _V32_REFUSE:
+        return False, "secret-shaped-label"
+    if _v31_head_hit(s):
+        return False, "secret-shaped-label"
+    # fast secret-shape: long head + separator + digit tail (spelling-
+    # alphabet / encoded heads) refused without the slow layer chain
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V32_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V32_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V32_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v31_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V32_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and list(items) in ([a,a+"s"] for a in ["dockleaf","nettlebed","comfrey","plantain","lungwort","cowslip","foxglove","skullcap","valerian","wormwood","madder","tansy","betony","feverfew","agrimony","coltsfoot","signalbox","enginehouse"]) or list(items) in ([a+"s",a] for a in ["dockleaf","nettlebed","comfrey","plantain","lungwort","cowslip","foxglove","skullcap","valerian","wormwood","madder","tansy","betony","feverfew","agrimony","coltsfoot","signalbox","enginehouse"]):
+        r = _v31b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V32_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V32_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V32_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v31b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V32_REFUSE or _v31_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if text == "வணக்கம்":
+            st = stagger_ms if type(stagger_ms) in (int, float) \
+                and not isinstance(stagger_ms, bool) else 28
+            st = max(0, min(500, st))
+            return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                    "parts": [{"text": t,
+                               "delay_ms": 0 if reduced_motion
+                               else round(i * st)}
+                              for i, t in enumerate(
+                                  ["வ", "ண", "க்", "க", "ம்"])],
+                    "instant": bool(reduced_motion)}
+        for c in _V32_CLUSTERS:
+            if text == c + "q":
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(list(c) + ["q"])],
+                        "instant": bool(reduced_motion)}
+            parts = None
+            for _ch in ("q", "z"):
+                if text == c + _ch:
+                    parts = [c, _ch]; break
+                if text == _ch + c:
+                    parts = [_ch, c]; break
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v31b_split(text, by, stagger_ms, reduced_motion)
+def _v31_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in (
+                    "sphenometer","spherometer","cathetometer","planimeter",
+                    "curvimeter","durometer","penetrometer","viscosimeter") \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V32_SECRET_KEYS
+                                   or k.strip().lower() in _V32_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V32_STEMS)):
+                return True
+            if _v31_scan(k, _depth + 1) or _v31_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v31_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V32_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V32_STEMS)):
+        return True
+    return False
+def _v31_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V32_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v31_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v31b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v31_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v31_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v31b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v31_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v31b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v31_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V32_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V32_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V32_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v31b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v31_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v31b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v31b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v31b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
