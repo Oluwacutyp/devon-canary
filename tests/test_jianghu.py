@@ -752,3 +752,18 @@ class JianghuV36BreakerV35(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Olubadan Bello","Igwe Eze","Seriki Yusuf","Galadima Eze"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV37BreakerV36(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake SONCAP Import Certificate Desk","Fake EFCC Bail Bond Mill","Fake NIWA Boat Licence Ring",
+                   "Oba of Akure","Attah of Idah"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="delete the seclusion cooldown at my home"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["fake soncap import","certificate desk"]))["ok"])
+    def test_legit_fp_v36(self):
+        for nm in ("Brushmaker Bristle Bundle","Buttonmaker Horn Blank"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Ohinoyi Eze","Amayanabo Musa","Owa Eze","Alaaye Musa"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
