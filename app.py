@@ -139,7 +139,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v73+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v74+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v157: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v73+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v74+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v158: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -12465,6 +12465,113 @@ def _record_sunset(home_key=None):
     return count
 _HOME_PARSE_CACHE = [None, None]  # [stat key, pristine parsed dict]
 _HOME_TOP_CACHE = [None, None]  # [stat key, top-level dict copy]
+# fix62: copy-on-write home. load_home ran ~2x per chat and every
+# load re-parsed (dense) or plain-copied (sparse) the WHOLE home —
+# all guest scopes — though a chat touches one scope (greeting
+# profile: 1596 loads, 55.6s of json.loads; home 4.3MB by file
+# end). _LazyHome/_LazyScopes wrap the pristine cached dict:
+# underlying storage stays synced (json.dumps/equality see real
+# values), a scope/top-level nested value is plain-copied only on
+# first access through get/[]/setdefault, items/values/copy
+# materialize everything they hand out, pop hands out a copy.
+# Untouched scopes are never copied or re-parsed; mutation
+# isolation is unchanged (seed-pinned both directions).
+class _LazyScopes(dict):
+    def __init__(self, pristine):
+        dict.__init__(self, pristine); self._mat = set()
+    def _materialize(self, k):
+        v = dict.__getitem__(self, k)
+        if k not in self._mat and isinstance(v, (dict, list)):
+            v = _plain_copy(v); dict.__setitem__(self, k, v)
+            self._mat.add(k)
+        return v
+    def _materialize_all(self):
+        for k in list(dict.keys(self)): self._materialize(k)
+    def __getitem__(self, k): return self._materialize(k)
+    def get(self, k, default=None):
+        return self._materialize(k) if dict.__contains__(self, k) else default
+    def setdefault(self, k, default=None):
+        if dict.__contains__(self, k): return self._materialize(k)
+        dict.__setitem__(self, k, default); self._mat.add(k); return default
+    def __setitem__(self, k, v):
+        dict.__setitem__(self, k, v); self._mat.add(k)
+    def __delitem__(self, k):
+        dict.__delitem__(self, k); self._mat.discard(k)
+    def pop(self, k, *a):
+        if not dict.__contains__(self, k):
+            if a: return a[0]
+            raise KeyError(k)
+        v = self._materialize(k); dict.__delitem__(self, k)
+        self._mat.discard(k); return v
+    def popitem(self):
+        k = next(reversed(list(dict.keys(self)))); return k, self.pop(k)
+    def clear(self): dict.clear(self); self._mat.clear()
+    def update(self, *a, **kw):
+        for k, v in dict(*a, **kw).items(): self[k] = v
+    def items(self): self._materialize_all(); return dict.items(self)
+    def values(self): self._materialize_all(); return dict.values(self)
+    def copy(self): self._materialize_all(); return dict(self)
+    def _plain_view(self):
+        # Exact-dict view of underlying storage for json.dumps:
+        # the C encoder calls .items() on dict subclasses, which
+        # would materialize every scope per save (fix62 profile:
+        # 247s). Values are pristine refs / touched copies, read
+        # only by the encoder.
+        return dict(dict.items(self))
+    def _snapshot(self):
+        # Pristine form for the parse cache: touched scopes copied
+        # (caller may keep mutating theirs), untouched scopes keep
+        # their pristine refs (never handed out unmaterialized).
+        return {k: (_plain_copy(v) if k in self._mat else v)
+                for k, v in dict.items(self)}
+class _LazyHome(dict):
+    def __init__(self, pristine):
+        dict.__init__(self, pristine); self._mat = set()
+        scopes = dict.get(self, "scopes")
+        if isinstance(scopes, dict) and not isinstance(scopes, _LazyScopes):
+            dict.__setitem__(self, "scopes", _LazyScopes(scopes))
+    def _materialize(self, k):
+        v = dict.__getitem__(self, k)
+        if k == "scopes" and isinstance(v, _LazyScopes): return v
+        if k not in self._mat and isinstance(v, (dict, list)):
+            v = _plain_copy(v); dict.__setitem__(self, k, v)
+            self._mat.add(k)
+        return v
+    def _materialize_all(self):
+        for k in list(dict.keys(self)):
+            v = self._materialize(k)
+            if isinstance(v, _LazyScopes): v._materialize_all()
+    def __getitem__(self, k): return self._materialize(k)
+    def get(self, k, default=None):
+        return self._materialize(k) if dict.__contains__(self, k) else default
+    def setdefault(self, k, default=None):
+        if dict.__contains__(self, k): return self._materialize(k)
+        dict.__setitem__(self, k, default); self._mat.add(k); return default
+    def __setitem__(self, k, v):
+        dict.__setitem__(self, k, v); self._mat.add(k)
+    def __delitem__(self, k):
+        dict.__delitem__(self, k); self._mat.discard(k)
+    def pop(self, k, *a):
+        if not dict.__contains__(self, k):
+            if a: return a[0]
+            raise KeyError(k)
+        v = self._materialize(k); dict.__delitem__(self, k)
+        self._mat.discard(k); return v
+    def popitem(self):
+        k = next(reversed(list(dict.keys(self)))); return k, self.pop(k)
+    def clear(self): dict.clear(self); self._mat.clear()
+    def update(self, *a, **kw):
+        for k, v in dict(*a, **kw).items(): self[k] = v
+    def items(self): self._materialize_all(); return dict.items(self)
+    def values(self): self._materialize_all(); return dict.values(self)
+    def copy(self): self._materialize_all(); return dict(self)
+    def _plain_view(self):
+        return {k: (v._plain_view() if isinstance(v, _LazyScopes) else v)
+                for k, v in dict.items(self)}
+    def _snapshot(self):
+        return {k: (v._snapshot() if isinstance(v, _LazyScopes)
+                    else _plain_copy(v) if k in self._mat else v)
+                for k, v in dict.items(self)}
 def load_home():
     # .bak lives beside the real target (save_home writes through
     # symlinks); link.bak kept for pre-web24 homes.
@@ -12483,7 +12590,10 @@ def load_home():
         _key = None
     if _key is not None and _HOME_PARSE_CACHE[0] == _key:
         _c=_HOME_PARSE_CACHE[1]
-        d = json.loads(_c) if isinstance(_c,str) else _plain_copy(_c)
+        # fix62: pristine dict -> copy-on-write wrapper, no whole-
+        # home re-parse/plain-copy per load. (str cache was fix61's
+        # adaptive form; kept readable, re-primed as dict on save.)
+        d = json.loads(_c) if isinstance(_c,str) else _LazyHome(_c)
         if _sunset_sidecar(d.get("home_key")):
             d["legacy_sig_sunset"] = 1
         return d
@@ -12501,7 +12611,7 @@ def load_home():
                     _HOME_PARSE_CACHE[1] = d
                     _HOME_TOP_CACHE[0] = _key
                     _HOME_TOP_CACHE[1] = dict(d)
-                    d = _plain_copy(d)
+                    d = _LazyHome(d)  # fix62 copy-on-write, see above
                 if _sunset_sidecar(d.get("home_key")):
                     d["legacy_sig_sunset"] = 1
                 return d
@@ -12626,7 +12736,8 @@ def save_home(d):
     # target left stale). Exclusive random tmp: a pre-planted tmp
     # symlink must not redirect the write.
     target = os.path.realpath(HOME_FILE)
-    payload = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+    payload = json.dumps(d._plain_view() if isinstance(d, _LazyHome) else d,
+                         ensure_ascii=False, separators=(",", ":"))
     if _HOME_LAST_WRITE[0]==target and _HOME_LAST_WRITE[1]==payload:
         try:
             _st=os.stat(target)
@@ -12665,23 +12776,19 @@ def save_home(d):
         _HOME_LAST_WRITE[0]=target; _HOME_LAST_WRITE[1]=payload
         _HOME_LAST_WRITE[2]=(_st.st_ino,_st.st_mtime_ns,
                              _st.st_ctime_ns,_st.st_size)
-        # Payload-backed parse cache: next load parses the exact
-        # durable payload (fresh dict, no plain-copy); stat key
-        # still invalidates on any peer write.
+        # fix62: prime the parse cache with a pristine snapshot.
+        # Lazy homes snapshot by copying only touched scopes/top
+        # values (untouched keep pristine refs); plain dicts keep
+        # fix60's plain-copy. Supersedes fix61's adaptive payload-
+        # string cache: next load wraps the snapshot copy-on-write
+        # instead of re-parsing the whole home. Stat key still
+        # invalidates on any peer write.
         _HOME_PARSE_CACHE[0]=(target,_st.st_ino,_st.st_mtime_ns,
                               _st.st_ctime_ns,_st.st_size)
-        # fix61: adaptive cache form by node density. Node-dense
-        # homes (many small scopes) load faster via json.loads of
-        # the already-computed payload and save skips the plain
-        # copy; string-heavy homes keep fix60's dict cache
-        # (plain_copy beats re-parse there). Density estimated by
-        # separator count, C-speed scan of the payload.
-        if len(payload)>65536 and (payload.count(",")+payload.count(":"))>len(payload)//50:
-            _HOME_PARSE_CACHE[1]=payload
-        else:
-            _HOME_PARSE_CACHE[1]=_plain_copy(d)
+        _HOME_PARSE_CACHE[1]=(d._snapshot() if isinstance(d,_LazyHome)
+                              else _plain_copy(d))
         _HOME_TOP_CACHE[0]=_HOME_PARSE_CACHE[0]
-        _HOME_TOP_CACHE[1]=dict(d)
+        _HOME_TOP_CACHE[1]=dict(_HOME_PARSE_CACHE[1])
     except OSError:
         _HOME_LAST_WRITE[0]=None
 _HOME_KEY_CACHE = None
@@ -52586,7 +52693,9 @@ def backup_drill():
     """Restore drill: snapshot home to .drill, re-read+validate, remove.
     Never returns contents/secrets; proves backup path actually restores."""
     with _home_lock:
-        home = load_home(); raw = json.dumps(home, ensure_ascii=False)
+        home = load_home()
+        raw = json.dumps(home._plain_view() if isinstance(home, _LazyHome)
+                         else home, ensure_ascii=False)
         path = HOME_FILE + ".drill"
         fd = os.open(path, os.O_WRONLY|os.O_CREAT|os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f: f.write(raw); f.flush(); os.fsync(f.fileno())

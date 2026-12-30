@@ -23,10 +23,14 @@ class Timeout90Fix61(unittest.TestCase):
         self.assertEqual(app._valid_tz("EST"),"UTC-05:00")
         self.assertEqual(app._valid_tz("cambridge, england"),"Europe/London")
     def test_adaptive_cache_dense_string_sparse_dict(self):
+        # fix62: adaptive payload-string cache superseded by lazy
+        # copy-on-write home; cache is always a pristine dict and
+        # isolation below is unchanged (stale pin refreshed, named).
         dense={"scopes":{f"g{i}":{"chat":[{"you":"hi","devon":"yo","t":"x"} for _ in range(10)],
                                    "facts":[{"text":"f"}]*5} for i in range(300)}}
         app.save_home(dense)
-        self.assertIsInstance(app._HOME_PARSE_CACHE[1],str)
+        self.assertIsInstance(app._HOME_PARSE_CACHE[1],dict)
+        self.assertIsInstance(app.load_home(),app._LazyHome)
         d=app.load_home(); d["scopes"]["g0"]["chat"].append({"you":"mut"})
         self.assertEqual(len(app.load_home()["scopes"]["g0"]["chat"]),10)
         sparse={"scopes":{f"s{i}":{"chat":[{"you":"x"*2000,"devon":"y"*2000}]} for i in range(30)}}
