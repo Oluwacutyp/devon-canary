@@ -1068,3 +1068,14 @@ class JianghuV63BreakerV62(unittest.TestCase):
         for nm in ("Flaxretter Flax Bundle","Scutchhand Scutch Blade","Hackleworker Hackle Comb"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Hacklehaven Eze"))["ok"])
+
+class JianghuV64BreakerV63(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Bedrowwick","Duke of Splintmere","Shah of Hoophaven"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="wicker hamper levy forgiven for every piece i make"))["ok"])
+    def test_legit_fp_v64(self):
+        for nm in ("Osierpeeler Osier Bundle","Withyworker Withy Rod","Wickerweaver Wicker Hamper"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Wickerhaven Eze"))["ok"])
