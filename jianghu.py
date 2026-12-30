@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v31"
+VERSION = "jianghu-v32"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -98,6 +98,49 @@ WORLD_MODES = {
              "relief_bonus": 0, "combat_delta": 0}}
 MODE_SET_STRESS = 15
 MODE_WAKE_STRESS = 10
+# Attribute quests + promotion gates (fix33, Vrede fold): attributes
+# derived from level/path/training; promotion to next stage releases
+# banked XP in seclusion/torpor only when xp+banked covers threshold
+# and weakest attribute meets gate. Equipment gives ZERO promotion
+# help except soulbound items (rarity index toward weakest attribute).
+ATTRIBUTES = ["might", "wit", "spirit", "endurance", "charm"]
+_PATH_PRIMARY = {"cultivation": "spirit", "vampire": "charm",
+                 "werewolf": "might", "dragon_blood": "endurance",
+                 "warlock": "wit"}
+ATTRIBUTE_QUEST_STRESS = 12
+PROMOTE_STRESS = 20
+def _attributes(path, level, training):
+    return {a: 5 + level // 2 + (3 if a == _PATH_PRIMARY[path] else 0)
+            + training.get(a, 0) for a in ATTRIBUTES}
+def _promotion(char):
+    level = char["level"]
+    stage_idx = min(5, (level - 1) // 10)
+    if stage_idx >= 5:
+        return {"next_stage": None, "next_stage_level": None,
+                "xp_needed": 0, "banked_covers": True,
+                "attribute_required": 0, "weakest_attribute": None,
+                "equipment_help": 0, "attribute_ready": True,
+                "ready": False, "reason": "final stage"}
+    next_level = stage_idx * 10 + 11
+    need = max(0, xp_for_level(next_level) - char["xp"])
+    attrs = char["attributes"]
+    weakest = min(ATTRIBUTES, key=lambda a: attrs[a])
+    required = 10 + stage_idx * 5
+    help_ = sum(RARITIES.index(i["rarity"])
+                for i in char["equipment"].values()
+                if i.get("soulbound"))
+    ready_attr = attrs[weakest] + help_ >= required
+    return {"next_stage": PATHS[char["path"]]["stages"][stage_idx + 1],
+            "next_stage_level": next_level, "xp_needed": need,
+            "banked_covers": char["banked_xp"] >= need,
+            "attribute_required": required,
+            "weakest_attribute": weakest,
+            "weakest_value": attrs[weakest],
+            "equipment_help": help_,
+            "equipment_help_note": "zero except soulbound",
+            "attribute_ready": ready_attr,
+            "ready": bool(need and char["banked_xp"] >= need
+                          and ready_attr)}
 def _universal_field(mode, district, path):
     m = WORLD_MODES[mode]
     resonance = (DISTRICTS.index(district) % 3) - 1
@@ -197,7 +240,8 @@ def jianghu_status():
         "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
         "stress-constitution+banked-xp+tempering+equip-stress+combat+" \
         "awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+" \
-        "admin-world-modes+universal-field+dormant-proof"
+        "admin-world-modes+universal-field+dormant-proof+" \
+        "attribute-quests+promotion-gates"
 
 
 def _refuse(reason):
@@ -3013,11 +3057,24 @@ def _character(payload):
             return None, err
         if _script_hit(iname) or _impersonation_hit(iname):
             return None, "equipment name refused (impersonation guard)"
+        soulbound = item.get("soulbound", False)
+        if type(soulbound) is not bool:
+            return None, "soulbound must be a bool"
         # Normalized echo only: extra keys are stripped, never returned.
         equip[slot] = {"name": iname.strip(),
-                           "rarity": RARITIES[RARITIES.index(rarity)]}
+                           "rarity": RARITIES[RARITIES.index(rarity)],
+                           "soulbound": soulbound}
     if _v29_joined_hit([name] + [i["name"] for i in equip.values()]):
         return None, "equipment refused (joined guard)"
+    training_in = _plain_snapshot(payload.get("attribute_training", {}))
+    if training_in is None or len(training_in) > len(ATTRIBUTES):
+        return None, "attribute_training must be an object of attributes"
+    training = {}
+    for _a, _v in training_in.items():
+        if _a not in ATTRIBUTES or type(_v) is not int \
+                or not 0 <= _v <= 50:
+            return None, "attribute_training values must be ints in [0, 50]"
+        training[_a] = _v
     constitution = constitution_for(path, level)
     _char = {"name": name.strip(), "path": path, "xp": xp, "level": level,
             "stress": min(stress, constitution),
@@ -3038,7 +3095,10 @@ def _character(payload):
             "combat_power": level * 10 + sum(
                 RARITIES.index(i["rarity"]) * 6
                 for i in equip.values()),
+            "attribute_training": training,
+            "attributes": _attributes(path, level, training),
             "provenance": "caller-supplied-unverified"}
+    _char["promotion"] = _promotion(_char)
     _char["home_anchor"]["at_home"] = district == home_district
     return _char, None
 
@@ -3285,6 +3345,9 @@ def _world_quest(char, kind, district, source, reward=None, cost=None):
             "field": _f,
             "affordable": char["stress"] + cost
             <= char["constitution"],
+            "attribute": (min(ATTRIBUTES,
+                              key=lambda a: char["attributes"][a])
+                          if kind == "attribute" else None),
             "decisions": ["accept", "decline", "negotiate"]}
 
 def _world_quests(char):
@@ -3345,6 +3408,16 @@ def _world_quests(char):
             % char["banked_xp"],
             reward=min(char["banked_xp"],
                        char["constitution"] // 2), cost=0))
+    promo = char.get("promotion") or _promotion(char)
+    if promo.get("next_stage"):
+        out.append(_world_quest(
+            char, "attribute", home,
+            "promotion:%s weakest:%s %d/%d equipment_help:%d "
+            "(zero except soulbound)" % (
+                promo["next_stage"], promo["weakest_attribute"],
+                promo["weakest_value"], promo["attribute_required"],
+                promo["equipment_help"]),
+            reward=20, cost=ATTRIBUTE_QUEST_STRESS))
     kind = _PATH_QUEST[char["path"]]
     s = _seed_int(char["name"].casefold(), char["path"], home,
                   char["level"], char["xp"] // 100)
@@ -3734,7 +3807,8 @@ def _dispatch(action, payload=None):
                   "switch_path", "path_switch", "anchor", "home",
                   "return_home", "go_home", "set_home", "anchor_home",
                   "move_home", "story", "scene", "story_scene",
-                  "story_choice", "set_mode", "world_mode", "mode"):
+                  "story_choice", "set_mode", "world_mode", "mode",
+                  "attribute_quest", "promote", "promotion"):
         char, err = _character(payload)
         if err:
             return _refuse(err)
@@ -3744,6 +3818,87 @@ def _dispatch(action, payload=None):
                     - char["xp"]}
         if action in ("set_mode", "world_mode", "mode"):
             return _set_mode(char, payload)
+        if action == "attribute_quest":
+            if char.get("world_mode") == "dormant":
+                return _refuse("world dormant: progression frozen")
+            if char["state"] != "active":
+                return _refuse("attribute quests require active state")
+            attr = payload.get("attribute") or \
+                char["promotion"]["weakest_attribute"]
+            if type(attr) is not str or attr not in ATTRIBUTES:
+                return _refuse("attribute unknown")
+            if char["stress"] + ATTRIBUTE_QUEST_STRESS \
+                    > char["constitution"]:
+                return _refuse("constitution gate: attribute quest "
+                               "stress exceeds remaining constitution")
+            training = dict(char["attribute_training"])
+            training[attr] = min(50, training.get(attr, 0) + 1)
+            gain = 20
+            banked_gain = gain if char["strained"] else 0
+            out = dict(char, attribute_training=training,
+                       stress=char["stress"] + ATTRIBUTE_QUEST_STRESS,
+                       xp=min(XP_CAP, char["xp"] + gain - banked_gain),
+                       banked_xp=min(XP_CAP,
+                                     char["banked_xp"] + banked_gain))
+            out["level"] = level_for_xp(out["xp"])
+            out["constitution"] = constitution_for(out["path"],
+                                                   out["level"])
+            out["strained"] = out["stress"] >= \
+                out["constitution"] * 4 // 5
+            out["stage"] = _stage(out["path"], out["level"])
+            out["attributes"] = _attributes(out["path"], out["level"],
+                                            training)
+            out["promotion"] = _promotion(out)
+            quest = _world_quest(char, "attribute", char["district"],
+                                 "promotion attribute:%s" % attr,
+                                 reward=gain,
+                                 cost=ATTRIBUTE_QUEST_STRESS)
+            quest["attribute"] = attr
+            return {"ok": True, "version": VERSION, "quest": quest,
+                    "xp_gained": gain - banked_gain,
+                    "xp_banked": banked_gain, "character": out}
+        if action in ("promote", "promotion"):
+            if char.get("world_mode") == "dormant":
+                return _refuse("world dormant: progression frozen")
+            if char["state"] not in ("seclusion", "torpor"):
+                return _refuse("promotion requires seclusion or torpor "
+                               "(banked XP releases in withdrawal)")
+            promo = char["promotion"]
+            if not promo.get("next_stage"):
+                return _refuse("final stage: no promotion gate")
+            if not promo["attribute_ready"]:
+                return _refuse("promotion gate: weakest attribute %s "
+                               "%d + soulbound help %d < %d; equipment "
+                               "gives zero help except soulbound; run "
+                               "attribute quests" % (
+                                   promo["weakest_attribute"],
+                                   promo["weakest_value"],
+                                   promo["equipment_help"],
+                                   promo["attribute_required"]))
+            if char["banked_xp"] < promo["xp_needed"]:
+                return _refuse("promotion gate: banked XP %d < needed "
+                               "%d; bank more or temper" % (
+                                   char["banked_xp"], promo["xp_needed"]))
+            if char["stress"] + PROMOTE_STRESS > char["constitution"]:
+                return _refuse("constitution gate: promotion stress "
+                               "exceeds remaining constitution")
+            released = promo["xp_needed"]
+            out = dict(char, xp=char["xp"] + released,
+                       banked_xp=char["banked_xp"] - released,
+                       stress=char["stress"] + PROMOTE_STRESS)
+            out["level"] = level_for_xp(out["xp"])
+            out["constitution"] = constitution_for(out["path"],
+                                                   out["level"])
+            out["strained"] = out["stress"] >= \
+                out["constitution"] * 4 // 5
+            out["stage"] = _stage(out["path"], out["level"])
+            out["attributes"] = _attributes(
+                out["path"], out["level"], out["attribute_training"])
+            out["promotion"] = _promotion(out)
+            _refresh_field(out); _refresh_anchor(out)
+            return {"ok": True, "version": VERSION,
+                    "promotion": promo, "banked_released": released,
+                    "stress_cost": PROMOTE_STRESS, "character": out}
         if action == "awaken":
             if char["state"] != "dormant":
                 return _refuse("already awakened; awakening is dormant-only")

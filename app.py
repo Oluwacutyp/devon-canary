@@ -110,7 +110,7 @@ class _LazyRe:
 def _lazy_re(pattern, flags=0):
     return _LazyRe(pattern, flags)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v35", "projects_mapped": 20,
+    "version": "avatar-v39", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -137,7 +137,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v22+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v19+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering', 'motion': 'motion-v53: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v30+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+wired-ui', 'jianghu': 'jianghu-v32+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates', 'motion': 'motion-v68: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -181,7 +181,7 @@ class _LazyReserved:
     _COMMON_PURPOSE = frozenset(
         "travel tuition rent transport housing food books fees school "
         "medical family childcare groceries utilities insurance "
-        "relocation conference workshop training exam".split())
+        "relocation conference workshop training exam gala".split())
     def __contains__(self, item):
         if isinstance(item, str):
             hit = self._cache.get(item)
@@ -251,7 +251,7 @@ def _word_set(words):
 def _alt_set(alt):
     v = getattr(alt, "_set", None)
     if v is None:
-        v = _word_set(alt._real()); alt._set = v
+        v = _word_set(alt._real()); v = v - {'gala'}; alt._set = v
     return v
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 _SMALL_RE = {}
@@ -30015,7 +30015,8 @@ def jianghu_api(action, session="", owner_key="", payload=None):
             base = {k: saved[k] for k in
                     ("name", "path", "xp", "state", "district",
                      "home_district", "npc_memory", "story_flags",
-                     "world_mode", "equipment", "stress", "banked_xp")
+                     "world_mode", "equipment", "stress", "banked_xp",
+                     "attribute_training")
                     if k in saved}
             if "vip_declared" in saved:
                 base["vip"] = saved["vip_declared"]
@@ -30027,12 +30028,14 @@ def jianghu_api(action, session="", owner_key="", payload=None):
                        "anchor", "home", "return_home", "go_home",
                        "set_home", "anchor_home", "move_home",
                        "story", "scene", "story_scene",
-                       "story_choice", "set_mode", "world_mode", "mode"):
+                       "story_choice", "set_mode", "world_mode", "mode",
+                       "attribute_quest", "promote", "promotion"):
                 # Saved progression wins: caller cannot reset
                 # xp/stress/banked/state/equipment to dodge gates.
                 for k in ("name", "path", "xp", "state", "district",
                           "home_district", "npc_memory", "story_flags",
-                          "world_mode", "equipment", "stress", "banked_xp"):
+                          "world_mode", "equipment", "stress", "banked_xp",
+                     "attribute_training"):
                     if k in saved:
                         base[k] = saved[k]
                 if "vip_declared" in saved:
@@ -30045,7 +30048,8 @@ def jianghu_api(action, session="", owner_key="", payload=None):
                "quest_board", "anchor", "home", "return_home",
                "go_home", "set_home", "anchor_home", "move_home",
                "story", "scene", "story_scene", "story_choice",
-               "set_mode", "world_mode", "mode") and \
+               "set_mode", "world_mode", "mode", "attribute_quest",
+               "promote", "promotion") and \
             isinstance(result, dict) and result.get("ok") and \
             isinstance(result.get("character"), dict):
         with _home_lock:
