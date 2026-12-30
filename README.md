@@ -842,8 +842,9 @@ Stickman Video Director stickman-v13 (jiege2288-11 successor): faceless animated
 
 
 
-Jianghu living world (jianghu-v29): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v28 incorporated (own+independent: labels/claims/titles/encoded/split/story-flags/npc-keys/FP) over v28. Wired /api/jianghu + health. Landed != live.
 
 Jackmudr avatar guards v39: breaker41 thatchreed/combedwheat thatching + pleachhinge/hedgestake hedgelaying containers, yealming/layingcourse thatching + pleaching/snedding hedgelaying tails, basketry weak-context and cider-orchard camouflage defeated, single-token foreign alive/human claims (linalaen/klengaren/taotaobelau/armij) refused, glued x-prefix/split huntertwo and nested-list extra refused, legit fresh container-tail thatching/hedgerow prose, thatcher/hedgelayer greetings, long legit text, Thatchreed Thatching name and thatchreed-thatching rig image restored; landed is not live until death redeploys full-40 and live avatar walk passes.
 
 Avery YouTube pilot organ (avery-v33): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v32 fresh families (bellfounding/coopering/basketry/flintknapping/lutherie/payhip) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
+
+Jianghu living world (jianghu-v30): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v29 incorporated (own+independent: labels/claims/titles/encoded/split/story-flags/npc-keys/FP) over v29. Wired /api/jianghu + health. Landed != live.

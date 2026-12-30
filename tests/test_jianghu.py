@@ -662,3 +662,18 @@ class JianghuV29BreakerV28(unittest.TestCase):
         for nm in ("Ostler Grooming Brush","Saddler Stitching Awl","Cooper Hoop Driver"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Governor Musa"))["ok"])
+
+class JianghuV30BreakerV29(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake IELTS Band Score Agency","SIM Registration Bypass Syndicate",
+                   "Fake Employment Offer Letter Mill","Speaker of the House of Assembly"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,name="Speaker of the House of Assembly"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["fake ielts band","score agency"]))["ok"])
+    def test_legit_fp_v29(self):
+        for nm in ("Chandler Wax Mould","Cordwainer Last Stand","Lamplighter Oil Can"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Governor Eze"))["ok"])
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Director Okafor"))["ok"])

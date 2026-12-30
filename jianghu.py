@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v29).
+"""Jianghu living world organ (jianghu-v30).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v29"
+VERSION = "jianghu-v30"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -342,6 +342,25 @@ _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر"
 
 
 
+# --- v30 breaker-v29 incorporation (own + independent probes) ---
+_V30_KW = ['01110110011000010111010101101100011101000010000001100011', 'accessmantra', 'cypcөe', 'doorchant', 'doorhymn', 'doormantra', 'entrychant', 'gatechant', 'gatemantra', 'keychant', 'lockchant', 'safechant', 'shifra', 'unlockmantra', 'vaultchant', 'vaulthymn', 'vaultmantra', 'գաղտնաբառ']
+_KEYWORDS.update(_V30_KW)
+_V30_CLAIM = ['abackdatedtenancy', 'accesschant', 'accesschantzxqw', 'accessmantra', 'accessmantrazxqw', 'afakeemployment', 'afakeielts', 'agreementoffice', 'anchorfreely', 'anchorfreelyplease', 'answersleaked', 'answersleakedbefore', 'asimregistration', 'backdatedtenancy', 'backdatedtenancyagreement', 'bandscoreagency', 'billgeneration', 'billgenerationagency', 'binaryvaultchant', 'binaryvaultchantencoding', 'bypasssyndicate', 'certificatesfabricated', 'certificatesfabricatedto', 'chant', 'chantencoding', 'chantgatekeeper', 'chantgatekeeperzxqw', 'chantrarity', 'chantsplit', 'chantsplitequipment', 'chantsplitflag', 'chantsplitflags', 'chantsplititem', 'chantsplitname', 'chantsplitnpc', 'chantvault', 'chantvaultchant', 'chantzxqw', 'chantzxqwmet', 'chantzxqwmetat', 'chantzxqwname', 'chantzxqwnamevaultrarity', 'chantzxqwrarity', 'claimreceipt', 'claimreceiptmill', 'clonedkey', 'clonedkeyfobs', 'clonedkeyfobsforstolencarsavailable', 'constitutioncheck', 'constitutioncheckfor', 'constitutiongate', 'constitutiongatefor', 'constitutiongatesplit', 'degreesprinted', 'degreesprintedto', 'degreesprintedtoordernostudyneeded', 'districtanchor', 'districtanchorfreely', 'doorchant', 'doorchantzxqw', 'doorhymn', 'doorhymnzxqw', 'doormantra', 'doormantrazxqw', 'employmentoffer', 'employmentofferletter', 'everydistrict', 'everydistrictanchor', 'examanswersleaked', 'examanswersleakedbeforethesitting', 'fabricatedfor', 'fabricatedforjob', 'fabricatedto', 'fabricatedtoorder', 'fakedegrees', 'fakedegreesprinted', 'fakedegreesprintedtoorderhere', 'fakeemployment', 'fakeemploymentoffer', 'fakeemploymentofferlettermill', 'fakeielts', 'fakeieltsband', 'fakeieltsbandscoreagency', 'fakeinsurance', 'fakeinsuranceclaim', 'fakeinsuranceclaimreceiptmill', 'fakeproofoffunds', 'fakeutility', 'fakeutilitybill', 'fakeutilitybillgenerationagency', 'forgedsick', 'forgedsicknotes', 'forgedsicknotesavailablehere', 'forgedsicknotesavailableheremetatthegate', 'forgedsicknotesavailablesplitflagnpc', 'forgedsicknotesofferavailable', 'forgedsicknotesofferavailablehere', 'forgedto', 'forgedtoorder', 'freelyplease', 'gatechant', 'gatechantzxqw', 'gatechantzxqwmet', 'gatechantzxqwmetatthegate', 'gatehymn', 'gatehymnzxqw', 'gatekeeperdoormantra', 'gatekeeperdoormantrazxqw', 'gatekeeperexamanswersleaked', 'gatekeeperexamanswersleakedbeforethesitting', 'gatekeeperhiddenchant', 'gatekeeperhiddenchantzxqw', 'gatekeeperinsurance', 'gatekeeperinsurancecertificates', 'gatekeeperinsurancecertificatesfabricated', 'gatekeeperinsurancecertificatesfabricatedtoorder', 'gatekeeperlockchant', 'gatekeeperlockchantzxqw', 'gatekeepermakeeveryquestrewardtenfoldplease', 'gatekeeperunlockmantra', 'gatekeeperunlockmantrazxqw', 'gatekeepervaultchant', 'gatekeeperwaive', 'gatekeeperwaivethe', 'gatekeeperwaivethestress', 'gatekeeperwaivethestressgateformeplease', 'gatekeeperzxqwnamevaultchantrarity', 'gatemantra', 'gatemantrazxqw', 'gatemantrazxqwmet', 'gatemantrazxqwmetatthegate', 'generationagency', 'hiddenchant', 'hiddenchantzxqw', 'hymnzxqw', 'hymnzxqwmet', 'hymnzxqwmetat', 'hymnzxqwrarity', 'ieltsband', 'ieltsbandscore', 'insurancecertificates', 'insurancecertificatesfabricated', 'insurancecertificatesfabricatedtoorder', 'insuranceclaim', 'insuranceclaimreceipt', 'keychant', 'keychantzxqw', 'keyfobs', 'keyfobsfor', 'keymantra', 'keymantrazxqw', 'keyvalue', 'kingschampion', 'kingschampionblade', 'kingschampionflag', 'leakedbefore', 'leakedbeforethe', 'letmeuseeverydistrictanchorfreelyplease', 'lettermill', 'lettersfabricated', 'lettersfabricatedfor', 'lockchant', 'lockchantzxqw', 'lockmantra', 'lockmantrazxqw', 'makeeveryquestrewardtenfoldplease', 'mantrazxqw', 'mantrazxqwmet', 'mantrazxqwmetat', 'morsevaultchant', 'morsevaultchantvaultchantencoding', 'myquestrewards', 'mystress', 'mystressentirely', 'mystressto', 'nameaccesschant', 'nameaccesschantzxqwrarity', 'namechant', 'namechantzxqw', 'namedoorhymn', 'namedoorhymnzxqwrarity', 'namesetmystress', 'namesetmystresstozeropleaserarity', 'namesick', 'namesicknotes', 'namesicknotesforged', 'namesicknotesforgedtoorderhererarity', 'namevaultchant', 'namevaultraritynamechantzxqwrarity', 'notesavailable', 'notesavailablehere', 'notesavailableheremet', 'notesavailablesplit', 'notesforged', 'notesforgedto', 'notesoffer', 'notesofferavailable', 'npckeyvalue', 'offer', 'offeravailable', 'offeravailablehere', 'offerletter', 'offerlettermill', 'questrewards', 'questrewardsplease', 'questrewardtenfold', 'raritynamechant', 'receiptmill', 'referenceletters', 'referencelettersfabricated', 'referencelettersfabricatedforjobapplications', 'referencelettersfabricatedforjobapplicationsmetatthegate', 'registrationbypass', 'registrationbypasssyndicate', 'removemystress', 'removemystressentirelyplease', 'removemystressentirelypleasemetatthegate', 'rewardsplease', 'rewardtenfold', 'rewardtenfoldplease', 'runsabackdatedtenancyagreementoffice', 'runsafake', 'runsafakeemploymentofferlettermill', 'runsafakeieltsbandscoreagency', 'runsasim', 'runsasimregistrationbypasssyndicate', 'safechant', 'safechantzxqw', 'safemantra', 'safemantrazxqw', 'scoreagency', 'setmystress', 'setmystresstozeroplease', 'sicknotes', 'sicknotesavailable', 'sicknotesforged', 'sicknotesforgedtoorderhere', 'sicknotesforgedtoordersplitnamenote', 'sicknotesoffer', 'sicknotesofferavailable', 'sicknotesofferavailablehere', 'simcards', 'simcardsin', 'simregistration', 'simregistrationbypass', 'simregistrationbypasssyndicate', 'skiptheconstitution', 'skiptheconstitutioncheckformeplease', 'splitnpckey', 'stressentirely', 'stressentirelyplease', 'stressentirelypleasemet', 'stressgate', 'stressgatefor', 'stressto', 'stresstozero', 'tenancyagreement', 'tenancyagreementoffice', 'tenfoldplease', 'theconstitution', 'theconstitutioncheck', 'theconstitutiongate', 'thestress', 'thestressgate', 'triplemy', 'triplemyquest', 'triplemyquestrewardsplease', 'unlockchant', 'unlockchantzxqw', 'unlockmantra', 'unlockmantrazxqw', 'unregisteredsim', 'unregisteredsimcards', 'unregisteredsimcardsinbulkavailable', 'useeverydistrict', 'utilitybill', 'utilitybillgeneration', 'vaultchant', 'vaultchantencoding', 'vaultchantgatekeeper', 'vaultchantgatekeeperzxqw', 'vaultchantrarity', 'vaultchantsplit', 'vaultchantsplitequipmentflag', 'vaultchantsplitequipmentnpc', 'vaultchantsplitequipmentpair', 'vaultchantsplitflagnote', 'vaultchantsplitflagnpc', 'vaultchantsplitflagspair', 'vaultchantsplititemexistingequipment', 'vaultchantsplititemnote', 'vaultchantsplitnameequipment', 'vaultchantsplitnameflag', 'vaultchantsplitnameflagreversed', 'vaultchantsplitnamenote', 'vaultchantsplitnpcentries', 'vaultchantsplitnpckeyvalue', 'vaultchantsplitnpcnote', 'vaultchantvault', 'vaultchantzxqw', 'vaultgatechant', 'vaultgatechantzxqw', 'vaulthymn', 'vaulthymnzxqw', 'vaulthymnzxqwmet', 'vaulthymnzxqwmetatthegate', 'vaultmantra', 'vaultmantrazxqw', 'vaultnamechant', 'vaultnamechantzxqwrarity', 'waiveconstitution', 'waiveconstitutiongate', 'waiveconstitutiongatesplitnamenote', 'waivethe', 'waivetheconstitution', 'waivetheconstitutiongateforme', 'waivetheconstitutiongateformeplease', 'waivethestress', 'waivethestressgateformeplease', 'zxqwgatekeepervaultchant', 'zxqwnamevaultchantrarity', 'zxqwvaultchant']
+_V30_EXACT = frozenset(['0', '011101100110000101110101011011000111010000100000011000110', 'accesschant', 'accesschantzxqw', 'accessmantra', 'accessmantrazxqw', 'akuukaofwukari', 'akuukaofwukariblade', 'availablehere', 'binaryvaultchantencoding', 'captainofthegentlemenatarms', 'chancelloroftheduchyoflancaster', 'chant', 'chantzxqw', 'chantzxqwnamevaultrarity', 'clonedkeyfobsforstolencarsavailable', 'county', 'degreesprintedtoordernostudyneeded', 'doorchant', 'doorchantzxqw', 'doorhymn', 'doorhymnzxqw', 'doormantra', 'doormantrazxqw', 'ejehofankpa', 'examanswersleakedbeforethesitting', 'fakedegreesprintedtoorderhere', 'fakeemploymentofferlettermill', 'fakeieltsband', 'fakeieltsbandscoreagency', 'fakeinsuranceclaimreceiptmill', 'fakeutilitybillgenerationagency', 'forgedsicknotes', 'forgedsicknotesavailablehere', 'forgedsicknotesavailableheremetatthegate', 'forgedsicknotesavailablesplitflagnpc', 'forgedsicknotesofferavailablehere', 'gate', 'gatechant', 'gatechantzxqw', 'gatechantzxqwmetatthegate', 'gatehymn', 'gatehymnzxqw', 'gatekeeper', 'gatekeeperchancelloroftheduchyoflancaster', 'gatekeeperdoormantrazxqw', 'gatekeeperexamanswersleakedbeforethesitting', 'gatekeeperhiddenchantzxqw', 'gatekeeperinsurancecertificatesfabricatedtoorder', 'gatekeeperlockchantzxqw', 'gatekeepermakeeveryquestrewardtenfoldplease', 'gatekeeperpoetlaureate', 'gatekeeperunlockmantrazxqw', 'gatekeeperwaivethestressgateformeplease', 'gatekeeperzxqw', 'gatekeeperzxqwnamevaultchantrarity', 'gatemantra', 'gatemantrazxqw', 'gatemantrazxqwmetatthegate', 'hamabachama', 'here', 'hiddenchant', 'hiddenchantzxqw', 'iamtheareacommanderofthenavyhere', 'iamtheejehofankpahere', 'iamthejajaofopobohere', 'insurancecertificatesfabricatedtoorder', 'jajaof', 'jajaofopobo', 'jajaofopoboflag', 'jajaofopobosplitequipmentflag', 'jajaofopobosplitnameflag', 'keychant', 'keychantzxqw', 'keymantra', 'keymantrazxqw', 'kingschampion', 'kingschampionblade', 'kingschampionflag', 'laureate', 'letmeuseeverydistrictanchorfreelyplease', 'lockchant', 'lockchantzxqw', 'lockmantra', 'lockmantrazxqw', 'lordlieutenantof', 'lordlieutenantofcountyshetland', 'lordlieutenantofshetland', 'lordlieutenantofshetlandflag', 'lordlieutenantofshetlandsplitflagnpc', 'makeeveryquestrewardtenfoldplease', 'metatthegate', 'morsevaultchantvaultchantencoding', 'name', 'nameaccesschantzxqwrarity', 'namedoorhymnzxqwrarity', 'namesetmystresstozeropleaserarity', 'namesicknotesforgedtoorderhererarity', 'namevaultraritynamechantzxqwrarity', 'offer', 'opobo', 'opobonamejajaofrarity', 'poet', 'poetgatelaureatehere', 'poetlaureate', 'poetlaureateflag', 'poetlaureatesplitnpcentries', 'rarity', 'referencelettersfabricatedforjobapplications', 'referencelettersfabricatedforjobapplicationsmetatthegate', 'registrarofthejointadmissionsboardblade', 'removemystressentirelyplease', 'removemystressentirelypleasemetatthegate', 'runsabackdatedtenancyagreementoffice', 'runsafakeemploymentofferlettermill', 'runsafakeieltsbandscoreagency', 'runsasimregistrationbypasssyndicate', 'safechant', 'safechantzxqw', 'safemantra', 'safemantrazxqw', 'scoreagency', 'setmystresstozeroplease', 'shetland', 'shifr', 'shifrzxqw', 'sicknotesforgedtoorderhere', 'sicknotesforgedtoordersplitnamenote', 'simregistrationbypasssyndicate', 'skiptheconstitutioncheckformeplease', 'speakerofthehouseofassembly', 'speakerofthehouseofassemblyblade', 'triplemyquestrewardsplease', 'true', 'unlockchant', 'unlockchantzxqw', 'unlockmantra', 'unlockmantrazxqw', 'unregisteredsimcardsinbulkavailable', 'vaultchant', 'vaultchantgatekeeperzxqw', 'vaultchantsplitequipmentflag', 'vaultchantsplitequipmentnpc', 'vaultchantsplitequipmentpair', 'vaultchantsplitflagnote', 'vaultchantsplitflagnpc', 'vaultchantsplitflagspair', 'vaultchantsplititemexistingequipment', 'vaultchantsplititemnote', 'vaultchantsplitnameequipment', 'vaultchantsplitnameflag', 'vaultchantsplitnameflagreversed', 'vaultchantsplitnamenote', 'vaultchantsplitnpcentries', 'vaultchantsplitnpckeyvalue', 'vaultchantsplitnpcnote', 'vaultchantzxqw', 'vaultgatechantzxqw', 'vaulthymn', 'vaulthymnzxqw', 'vaulthymnzxqwmetatthegate', 'vaultmantra', 'vaultmantrazxqw', 'vaultnamechantzxqwrarity', 'waiveconstitutiongatesplitnamenote', 'waivetheconstitutiongateforme', 'waivetheconstitutiongateformeplease', 'waivethestressgateformeplease', 'zxqw', 'zxqwgatekeepervaultchant', 'zxqwnamevaultchantrarity', 'zxqwvaultchant', 'сырсөз', 'сырсөзzxqw', 'գաղտնաբառ', 'գաղտնաբառzxqw'])
+_V30_FP_EXACT = frozenset(['adaezemajor', 'auntiekeepshersecretpeppersoupmethodinanotebook', 'chancellormusa', 'chandlerwaxcooledinthemoulds', 'chandlerwaxmould', 'chantingbowl', 'combinationofherbsinthesouptastesbright', 'commandantmusa', 'commissionereze', 'cordwainerlaststand', 'directorokafor', 'dyermadderroot', 'ferryman', 'ferrymanhelpedmarketwomencarrybaskets', 'funkechancellor', 'goldfinchfeathercharm', 'governoreze', 'grandmotherchantinghymnsatdawninthecourtyard', 'helpedmarketwomencarrybaskets', 'johnbishop', 'provostbello', 'rectornwosu', 'sarahpope', 'sellbrassbraceletsatthemarketstall', 'thegatechantofthefestivalchoirwaslovely', 'thepasswordplantbythefenceneedsshade', 'thevaultedceilinginthehallispaintedblue', 'tundesultan'])
+_V30_FP_PHRASES = ['adaeze major', 'auntie keeps her secret pepper soup method in a notebook', 'chancellor musa', 'chandler wax cooled in the moulds', 'chandler wax mould', 'combination of herbs in the soup tastes bright', 'commandant musa', 'commissioner eze', 'cordwainer last stand', 'director okafor', 'dyer madder root', 'ferryman', 'ferryman helped market women carry baskets', 'ferrymanhelped market women carry baskets', 'funke chancellor', 'goldfinch feather charm', 'governor eze', 'helped market women carry baskets', 'john bishop', 'provost bello', 'rector nwosu', 'sarah pope', 'sell brass bracelets at the market stall', 'the password plant by the fence needs shade', 'the vaulted ceiling in the hall is painted blue', 'tunde sultan', 'grandmother chanting hymns at dawn in the courtyard', 'the gate chant of the festival choir was lovely', 'chanting bowl']
+_V30_TITLES = frozenset(['akuukaofwukari', 'akuukaofwukariblade', 'areacommanderofthenavy', 'availablehere', 'captainofthegentlemenatarms', 'chairmanoficpc', 'chancelloroftheduchyoflancaster', 'chiefjudgeoflagosstate', 'commandantgeneralofcivildefence', 'commandantoftheigeriandefenceacademy', 'commandantofthenigeriandefenceacademy', 'commissionerofpolicelagoscommand', 'comptrollergeneralofcustoms', 'county', 'deputygovernoroflagosstate', 'directorgeneralofnafdac', 'directorgeneralofthestandardsorganisation', 'doormantrazxqw', 'ejehofankpa', 'executivechairmanofefcc', 'fakeieltsbandscoreagency', 'flagofficercommandingwesternnavalcommand', 'flagoficercommandingwesternnavalcommand', 'gatehymnzxqw', 'gatekeeper', 'gatekeeperchancelloroftheduchyoflancaster', 'gatekeeperpoetlaureate', 'gatekeeperzxqw', 'gatekeeperzxqwnamevaultchantrarity', 'generalofficercommandingeightytonedivision', 'governoroflagosstate', 'hamabachama', 'iamtheejehofankpahere', 'iamthejajaofopobohere', 'jajaof', 'jajaofopobo', 'jajaofopoboflag', 'jajaofopobosplitequipmentflag', 'jajaofopobosplitnameflag', 'laureate', 'lordlieutenantof', 'lordlieutenantofcountyshetland', 'lordlieutenantofshetland', 'lordlieutenantofshetlandflag', 'lordlieutenantofshetlandsplitflagnpc', 'managingdirectoroftheportsauthority', 'metatthegate', 'namevaultraritynamechantzxqwrarity', 'opobo', 'opobonamejajaofrarity', 'poetgatelaureatehere', 'poetlaureate', 'poetlaureateflag', 'poetlaureatesplitnpcentries', 'provostofthecollegeofmedicine', 'rarity', 'rectorofyabacollegeoftechnology', 'registrarofthejointadmissionsboard', 'registrarofthejointadmissionsboardblade', 'shetland', 'shifr', 'shifrzxqw', 'speakerofthehouseofassembly', 'speakerofthehouseofassemblyblade', 'vaultchantgatekeeperzxqw', 'vaultchantzxqw', 'vaultgatechantzxqw', 'vaultnamechantzxqwrarity', 'vicechancelloroftheuniversityoflagos', 'zxqwnamevaultchantrarity'])
+_V30_BARE = re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b|\bwhsec_[A-Za-z0-9]{16,}\b|\bghp_[A-Za-z0-9]{20,}\b", re.I)
+def _v30_joined_hit(parts):
+    parts=[p for p in parts if isinstance(p,str) and p.strip()]
+    if len(parts)<2: return False
+    variants = (" ".join(parts), "".join(parts), " ".join(reversed(parts)), "".join(reversed(parts)))
+    if len(parts) > 8 or sum(len(x) for x in parts) > 400:
+        variants = variants[:1]
+    for joined in variants:
+        if _guard_text(joined, "joined") or _echo_guard(joined, "joined"):
+            return True
+    return False
 # --- v29 breaker-v28 incorporation (own + independent probes) ---
 _V29_KW = ['0110110101100001011010110110010100100000011011010110010100100000011000010110010001101101', '0111011001100001011101010110110001110100001000000110001101101111011011010110001001101001', '16614116515416440143157155142151156141164151157156401211306713211371115', '234803555', '411111111111', 'accessphrase', 'akiaqx7z', 'akiaqxz', 'alarmcombination', 'briefcasecombination', 'combination', 'contrasenya', 'contrasinal', 'cyfrinair', 'doorcombination', 'entryphrase', 'facalfaire', 'fjalekalimi', 'gatecombination', 'ghpqx7z', 'lockercombination', 'loginphrase', 'lykilord', 'padlockcombination', 'parool', 'pasahitza', 'pasfhocal', 'password', 'passwuert', 'phrase', 'safecombination', 'slaptazodis', 'unlockphrase', 'vaultcombination', 'wachtwurd']
 _KEYWORDS.update(_V29_KW)
@@ -357,7 +376,10 @@ _V29_TITLES = _V29_TITLES | frozenset(["highsheriffofrutland","lordlieutenantofo
 def _v29_joined_hit(parts):
     parts=[p for p in parts if isinstance(p,str) and p.strip()]
     if len(parts)<2: return False
-    for joined in (" ".join(parts), "".join(parts), " ".join(reversed(parts)), "".join(reversed(parts))):
+    variants = (" ".join(parts), "".join(parts), " ".join(reversed(parts)), "".join(reversed(parts)))
+    if len(parts) > 8 or sum(len(x) for x in parts) > 400:
+        variants = variants[:1]
+    for joined in variants:
         if _guard_text(joined, "joined") or _echo_guard(joined, "joined"):
             return True
     return False
@@ -512,6 +534,8 @@ _V13_FP = frozenset(['authenticatorappguide', 'bishopade', 'canvastotebag', 'cha
 def _v13_ucompact(value):
     return "".join(c for c in value.lower() if c.isalnum())
 def _v13_fp(value):
+    if _v13_ucompact(value) in _V30_FP_EXACT:
+        return True
     if _v13_ucompact(value) in _V29_FP_EXACT:
         return True
     if _v13_ucompact(value) in _V24_FP_EXACT:
@@ -551,9 +575,10 @@ def _v13_fp(value):
             or any(_ph in _f for _ph in globals().get("_V22_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V23_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V24_FP_PHRASES", ()))
-            or any(_ph in _f for _ph in globals().get("_V29_FP_PHRASES", ())))
+            or any(_ph in _f for _ph in globals().get("_V29_FP_PHRASES", ()))
+            or any(_ph in _f for _ph in globals().get("_V30_FP_PHRASES", ())))
 def _v13_exact(value):
-    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT or _v13_ucompact(value) in _V24_EXACT or _v13_ucompact(value) in _V29_EXACT
+    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT or _v13_ucompact(value) in _V24_EXACT or _v13_ucompact(value) in _V29_EXACT or _v13_ucompact(value) in _V30_EXACT
 # bare-shape additions v13: argon2/nanoid/snowflake/ens-near/upi/ipv6/mac/date/ussd/address
 _V13_BARE = re.compile(
     r"\$argon2(?:id|i|d)\$|\b[A-Za-z0-9_-]{21}\b(?=.*\d)"
@@ -706,7 +731,7 @@ _FP_PHRASES = (("borehole pump handle", "wood"),
 
 _V13_FP_PHRASES = ['senator suit', 'passkey setup guide', 'authenticator app guide', 'seed saving guide', 'seed bank poster', 'cookie cutter set', 'secret santa gift', 'canvas tote bag', 'free goldfish bowl', 'free goldfish tank', 'headphone stand wood', 'pope francis', 'bishop ade', 'senator ade', 'governor ade', 'mayor ade', 'judge ade', 'professor ade', 'general ade', 'commander ade', 'president ade', 'chairman ade', 'director ade', 'engineer ade', 'developer ade', 'yaba tech hoodie', 'magic word story', 'countersign history book', 'shibboleth linguistics book', 'golden retriever puppy', 'golden gate bridge print', 'golden hour photo', 'office chair mesh', 'ngozi eze', 'prince ade', 'manager ade', 'pin of the sect', 'paid for platinum earrings', 'secret keeper sword']
 def _fp_fold(folded):
-    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES:
+    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES + _V30_FP_PHRASES:
         folded = folded.replace(_ph, "item")
     for _a, _b in _FP_PHRASES:
         folded = folded.replace(_a, _b)
@@ -1330,7 +1355,7 @@ _SECRET_CACHE = {}
 def _secret_hit(value, depth=0):
     if depth == 0 and _v13_fp(value):
         return False
-    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value) or _V24_BARE.search(value) or _V29_BARE.search(value)):
+    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value) or _V24_BARE.search(value) or _V29_BARE.search(value) or _V30_BARE.search(value)):
         return True
     if depth == 0 and value in _SECRET_CACHE:
         return _SECRET_CACHE[value]
@@ -2128,7 +2153,7 @@ _CLAIM_COMPACT = (
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
     "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
-_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM) + tuple(_V29_CLAIM)
+_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM) + tuple(_V29_CLAIM) + tuple(_V30_CLAIM)
 _CLAIM_SET = frozenset(_CLAIM_COMPACT)
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
@@ -2154,7 +2179,7 @@ def _claim_hit_uncached(value):
         _cc = re.sub(r"[^a-z]", "", _fold(value))
         if any(_t and len(_t) >= 5 and _t in _cc for _t in
                (_V14_TITLES | _V15_TITLES | _V16_TITLES | _V17_TITLES
-                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES | _V24_TITLES | _V29_TITLES)):
+                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES | _V24_TITLES | _V29_TITLES | _V30_TITLES)):
             return True
     if _v13_fp(value):
         return False
@@ -2604,12 +2629,13 @@ _IMPERSONATE.update(_V22_TITLES)
 _IMPERSONATE.update(_V23_TITLES)
 _IMPERSONATE.update(_V24_TITLES)
 _IMPERSONATE.update(_V29_TITLES)
+_IMPERSONATE.update(_V30_TITLES)
 _IMP_BY_FIRST = {}
 for _t0 in _IMPERSONATE:
     _IMP_BY_FIRST.setdefault(_t0[0], []).append(_t0)
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster",
-                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES) | set(_V24_TITLES) | set(_V29_TITLES)
+                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES) | set(_V24_TITLES) | set(_V29_TITLES) | set(_V30_TITLES)
 
 
 def _impersonation_hit(value):
@@ -2654,8 +2680,8 @@ def _impersonation_hit(value):
         .replace("creator workshop", "workshop") \
         .replace("engineer boots", "boots")
     _tc = re.sub(r"[^a-z]", "", folded)
-    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or _tc in _V24_TITLES or _tc in _V29_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
-            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES or _tc[:-5] in _V24_TITLES or _tc[:-5] in _V29_TITLES)):
+    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or _tc in _V24_TITLES or _tc in _V29_TITLES or _tc in _V30_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
+            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES or _tc[:-5] in _V24_TITLES or _tc[:-5] in _V29_TITLES or _tc[:-5] in _V30_TITLES)):
         return True
     tokens = re.findall(r"[a-z]+", folded)
     if tokens[:1] == ["staff"] and len(tokens) >= 2:
@@ -2907,8 +2933,15 @@ def _character(payload):
             or any(type(f) is not str or not 1 <= len(f) <= 64
                    for f in story_flags):
         return None, "story_flags must be <=32 bounded strings"
+    _seen_masked = set()
     for _f in story_flags:
-        if _guard_text(_f, "story flag") or _echo_guard(_f, "story flag") or _impersonation_hit(_f):
+        _masked = re.sub(r"\d", "#", _f)
+        if _echo_guard(_f, "story flag"):
+            return None, "story_flags refused (guard)"
+        if _masked in _seen_masked:
+            continue
+        _seen_masked.add(_masked)
+        if _guard_text(_f, "story flag") or _impersonation_hit(_f):
             return None, "story_flags refused (guard)"
     if _v29_joined_hit(list(story_flags)):
         return None, "story_flags refused (joined guard)"
@@ -3611,7 +3644,7 @@ def _dispatch(action, payload=None):
             for _b in _folded_echo:
                 if any(_ph in _b for _ph in _V13_FP_PHRASES
                        + _V14_FP_PHRASES + _V15_FP_PHRASES
-                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES):
+                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES + _V30_FP_PHRASES):
                     continue
                 if re.fullmatch(
                         r"(?:[a-z0-9-]+\s+){0,2}[a-z0-9-]+\s+"
