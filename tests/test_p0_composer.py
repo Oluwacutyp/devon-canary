@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v21-genscore-keepwindow-pillcanon"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v22-quarantine-keepfirst-pillhash"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -162,7 +162,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v21-genscore", SRC)
+        self.assertIn("v22-quarantine", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+5000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v21-genscore-keepwindow-pillcanon", SRC)
+        self.assertIn("v22-quarantine-keepfirst-pillhash", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v21-genscore-keepwindow-pillcanon", SRC)
+        self.assertIn("v22-quarantine-keepfirst-pillhash", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,7 +200,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v21-genscore-keepwindow-pillcanon", SRC)
+        self.assertIn("v22-quarantine-keepfirst-pillhash", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
@@ -209,7 +209,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v21-genscore-keepwindow-pillcanon", SRC)
+        self.assertIn("v22-quarantine-keepfirst-pillhash", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,7 +220,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v21-genscore-keepwindow-pillcanon", SRC)
+        self.assertIn("v22-quarantine-keepfirst-pillhash", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
@@ -249,7 +249,7 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer15_breaker_wiring(self):
-        for needle in ("v21-genscore-keepwindow-pillcanon",
+        for needle in ("v22-quarantine-keepfirst-pillhash",
                        "devon-send-queue-gen", "devon-draft-clear",
                        "devon-inflight-alt", "devon-last-sent-alt",
                        "_SENT_MAX=5000",
@@ -261,7 +261,7 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer16_breaker_wiring(self):
-        for needle in ("v21-genscore-keepwindow-pillcanon",
+        for needle in ("v22-quarantine-keepfirst-pillhash",
                        "devon-draft-clear-alt", "_draftClearList",
                        "__gen", "_SENT_MAX=5000", "slice(0,10000)",
                        "queued support context is ",
@@ -270,35 +270,41 @@ class ComposerStatic(unittest.TestCase):
             self.assertIn(needle, SRC)
 
     def test_composer17_breaker_wiring(self):
-        for needle in ("v21-genscore-keepwindow-pillcanon",
+        for needle in ("v22-quarantine-keepfirst-pillhash",
                        "_rmwTouch", "_draftGenFenced", "devon-draft-gen",
                        "_replyArrived", "_sameLenEdit", "_offline_unmarked",
                        "reply_truncated", "already running in another tab"):
             self.assertIn(needle, SRC)
 
     def test_composer18_breaker_wiring(self):
-        for needle in ("v21-genscore-keepwindow-pillcanon",
+        for needle in ("v22-quarantine-keepfirst-pillhash",
                        "_doneLate", "devon-draft-gen-alt", "_offline_replies",
                        "pending", "old draft was not sent"):
             self.assertIn(needle, SRC)
 
     def test_composer19_breaker_wiring(self):
-        for needle in ("v21-genscore-keepwindow-pillcanon",
+        for needle in ("v22-quarantine-keepfirst-pillhash",
                        "_qFutureSeen", "devon-last-sent-gen-alt",
                        "_PeerDone", "offline_replies",
                        "already queued"):
             self.assertIn(needle, SRC)
 
     def test_composer20_breaker_wiring(self):
-        for needle in ("v21-genscore-keepwindow-pillcanon",
+        for needle in ("v22-quarantine-keepfirst-pillhash",
                        "_inflightChat", "offline_pending",
                        "_seen_join_cache", "reply_truncated",
                        "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer21_breaker_wiring(self):
-        for needle in ("v21-genscore-keepwindow-pillcanon",
+        for needle in ("v22-quarantine-keepfirst-pillhash",
                        "__draftGen", "_canon", "offline_pending",
+                       "reply_truncated", "devon-draft-gen-alt"):
+            self.assertIn(needle, SRC)
+
+    def test_composer22_breaker_wiring(self):
+        for needle in ("v22-quarantine-keepfirst-pillhash",
+                       "_futG", "_typedSig", "offline_pending",
                        "reply_truncated", "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
