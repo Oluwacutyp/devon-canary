@@ -101,3 +101,16 @@ def test_only_showpage_wrapper_assignment_remains():
     import re as _re
     assigns = _re.findall(r"(?m)^([A-Za-z_$][\w$]*)=(?:async )?function", H)
     assert assigns == ["showPage"], assigns
+
+
+def test_single_chat_scroll_and_online_listeners():
+    # mainnav7: pin/date-pill + route scroll-save were two chat
+    # scroll listeners; paint/flush + livePoll were two online
+    # listeners; first backbtn onclick was dead (overwritten).
+    assert H.count('chatEl.addEventListener("scroll"') == 1
+    assert "pageScroll.chatChat=chatEl.scrollTop" in H
+    assert "paintDatePill()" in H
+    assert H.count('addEventListener("online"') == 1
+    assert "paintOffline();flushOutboxPage();livePoll()" in H
+    assert H.count('getElementById("backbtn").onclick') == 1
+    assert "_routeDepth>0)history.back()" in H

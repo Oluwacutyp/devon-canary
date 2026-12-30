@@ -44835,9 +44835,6 @@ window.addEventListener("storage",e=>{
   if(Array.isArray(_sl)){_sentMerge(_sl);
    _sentList.forEach(x=>qClearSent(x.msg,true,true))}}catch(err){}});
 _sentMerge([]);
-chatEl.addEventListener("scroll",()=>{const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
- chatPinned=isFinite(gap)&&gap<=80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}
- if(typeof paintDatePill==="function")paintDatePill()},{passive:true});
 document.getElementById("newmsg").onclick=()=>{pinChat();q.focus({preventScroll:true})};
 window.addEventListener("resize",()=>{const gap=chatGap();
  if(chatPinned)pinChat();
@@ -47574,7 +47571,7 @@ function paintOffline(){const el=document.getElementById("offline");if(!el)retur
   el.textContent=n?("Back online — syncing "+n+" queued offline item(s)…"+(_outboxDropped?" ("+_outboxDropped+" oldest dropped at queue cap)":"")):(_outboxDropped?_outboxDropped+" oldest dropped at queue cap":"")}
  else{el.style.display="block";
   el.textContent="You are offline — local brain active (calc, memory, tasks, notes, games). "+(n?n+" item(s) queued; ":"")+(_outboxDropped?_outboxDropped+" oldest dropped at queue cap; ":"")+"AI jobs queue and run on reconnect."}}
-window.addEventListener("online",()=>{paintOffline();flushOutboxPage()});
+window.addEventListener("online",()=>{paintOffline();flushOutboxPage();livePoll()});
 window.addEventListener("offline",paintOffline);paintOffline();
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;
@@ -47599,7 +47596,6 @@ document.querySelectorAll("#sidebar .navbtn").forEach(b=>{
   const label=(b.textContent||"").trim().replace(/\s+/g," ");
   if(label&&!b.getAttribute("aria-label")){b.setAttribute("aria-label",label);b.title=label}});
 paintNav(curPage);
-document.getElementById("backbtn").onclick=()=>showPage("landing");
 document.getElementById("accountbtn").onclick=()=>showPage("account");
 document.getElementById("sharedemo").onclick=async()=>{
  const text="Devon — a personal agent on a Fly Sprite. Give her a messy job: "+location.origin+"/?demo=1";
@@ -48295,7 +48291,12 @@ const pageScroll={};
 function hashRoute(){const raw=(location.hash||"#/landing").replace(/^#\//,"");
  const parts=raw.split("/");return{page:parts[0]||"landing",chatId:parts[1]||""}}
 // (seamless showPage wrapper merged into the single renderer below)
-chatEl.addEventListener("scroll",()=>{pageScroll.chatChat=chatEl.scrollTop},{passive:true});
+// Single chat-scroll listener (mainnav7): pin/date-pill + route
+// scroll-save merged, same order/effects as the two listeners.
+chatEl.addEventListener("scroll",()=>{const gap=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight;
+ chatPinned=isFinite(gap)&&gap<=80;if(chatPinned){const n=document.getElementById("newmsg");if(n)n.hidden=true}
+ if(typeof paintDatePill==="function")paintDatePill();
+ pageScroll.chatChat=chatEl.scrollTop},{passive:true});
 document.querySelectorAll(".page").forEach(pg=>pg.addEventListener("scroll",()=>{if(pg.classList.contains("active"))pageScroll[pg.id.replace("page-","")]=pg.scrollTop},{passive:true}));
 // (selectChat hash sync merged into the single owner above)
 
@@ -49269,7 +49270,6 @@ async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy||cha
 setInterval(livePoll,4000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)livePoll()});
 window.addEventListener("focus",livePoll);
-window.addEventListener("online",livePoll);
 /* auto-scroll: growth keeps a pinned view glued to the bottom;
    the pill is shown by maybeScroll/livePoll only for real new messages */
 new MutationObserver(()=>{if(chatPinned)pinChat()})
