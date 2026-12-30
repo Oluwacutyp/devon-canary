@@ -7,11 +7,12 @@ H = app.HTML
 
 def test_single_selectchat_owner_no_wrappers():
     # mainnav5: base + seamless hash wrapper + draft wrapper -> one owner
-    # preserving queue guard, per-chat draft, hash sync, scroll pin.
+    # fix59: mid-reply switch guard lifted (chat-bound job + turn-node capture);
+    # per-chat draft, hash sync, scroll pin preserved.
     assert H.count("async function selectChat(id)") == 1
     assert "selectChat=async function" not in H
     assert "_selectChatSeamless" not in H
-    assert "Wait for Devon to finish this reply before switching chats." in H
+    assert "Wait for Devon to finish this reply before switching chats." not in H  # fix59 stale pin refreshed
     assert 'const _draftKey=id=>"devon-draft:"+(id||"");' in H
     assert 'localStorage.getItem(_draftKey(id))' in H
     assert 'location.hash!=="#/chat/"+id' in H
@@ -19,14 +20,14 @@ def test_single_selectchat_owner_no_wrappers():
 
 
 def test_single_replyping_owner_badge_merged():
-    assert H.count("function replyPing(text)") == 1
+    assert H.count("function replyPing(text,chatId)") == 1  # fix59
     assert "replyPing=function" not in H
     assert "let _unread=0;" in H
     assert "function _paintUnread()" in H
     assert "_unread++;_paintUnread();" in H
     # badge clears when chat opens; ping never forces navigation
     assert 'if(name==="chat"){_unread=0;_paintUnread()}' in H
-    assert 'if(curPage==="chat"&&!document.hidden)return;' in H
+    assert 'if(curPage==="chat"&&!document.hidden&&(!chatId||String(chatId)===String(activeChat)))return;' in H  # fix59
     assert "9000" in H  # 9s toast hold preserved
 
 
@@ -81,17 +82,17 @@ def test_single_add_owner_actions_merged_bcard_kept():
 
 def test_single_showstatechat_owner_postpaint_merged():
     # mainnav6: repaint + away-marker + boot-scroll wrapper -> one
-    # owner; post-paint still runs when inflight skips repaint.
+    # owner; fix59 repaint runs mid-reply with turn-node capture/restore.
     assert H.count("function showStateChat(st,keepScroll,newMsgs)") == 1
     assert "\nshowStateChat=function" not in H
     assert "_showStateChatRoute" not in H
-    assert 'if(!(typeof inflight!=="undefined"&&inflight)){' in H
+    assert "_captureTurnNodes()" in H and "_restoreTurnNodes(st)" in H  # fix59 stale pin refreshed
     assert "_chatPostPaint(st)}" in H
     assert H.count("function _chatPostPaint(st)") == 1
     assert "awaymarker" in H
     assert "window._bootRestorePending=true;" in H
     # scroll pin / pill logic preserved
-    assert "else pinChat()}" in H
+    assert "else pinChat();_restoreTurnNodes(st)}" in H  # fix59
     assert "_pillWas" in H
 
 

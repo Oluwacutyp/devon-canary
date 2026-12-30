@@ -1,7 +1,7 @@
 import app
 def test_reply_ping_not_forced_chat():
-    assert "function replyPing(text)" in app.HTML
-    assert 'else replyPing(d.reply)' in app.HTML
+    assert "function replyPing(text,chatId)" in app.HTML  # fix59
+    assert 'else replyPing(d.reply,_idemChat)' in app.HTML  # fix59
     assert 'toast("Queued' in app.HTML and 'waiting).");scrollToChat()' not in app.HTML
 def test_back_only_with_inapp_stack():
     # mainnav3: dead _navStack wrapper merged away; paintBack +

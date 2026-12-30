@@ -112,7 +112,7 @@ def _lazy_re(pattern, flags=0):
 # fix49: refresh via tools/check_organ_snapshots.py --fix;
 # --check guards drift (health must not lie about organ versions)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v70", "projects_mapped": 20,
+    "version": "avatar-v72", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -139,7 +139,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v69+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v71+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v145: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v70+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v72+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v147: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -46858,6 +46858,20 @@ button:hover{background-image:linear-gradient(135deg,#6d28d9,#be185d);filter:bri
 .navbtn.active{font-weight:750}
 @media(min-width:901px){#thinkpill{bottom:22px}}
 @media(prefers-reduced-motion:reduce){.navbtn,.tabbtn{transition:none}}
+/* nav-ux-fix59: active indicator, hover/focus, front-door polish */
+.navbtn.active{box-shadow:inset 3px 0 0 #a78bfa;background:linear-gradient(90deg,rgba(124,58,237,.20),rgba(219,39,119,.10))}
+.navbtn:hover,.tabbtn:hover{background:rgba(167,139,250,.16)}
+.navbtn:focus-visible,.tabbtn:focus-visible,#thinkpill:focus-visible,#backbtn:focus-visible,#railbtn:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+.tabbtn.active::after{content:"";width:18px;height:3px;border-radius:99px;background:linear-gradient(90deg,#a78bfa,#f472b6)}
+.navhead{font-family:var(--font-ui);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.72;margin:16px 12px 6px}
+#sidebar .logo,#crumb .logo{font-size:19px;font-weight:700}
+.hero h1{letter-spacing:var(--tracking-tight);text-wrap:balance}
+.door{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.door:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.65)}
+.door:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+#thinkpill{animation:thinkpulse59 1.6s ease-in-out infinite}
+@keyframes thinkpulse59{0%,100%{box-shadow:0 10px 30px rgba(43,28,92,.45)}50%{box-shadow:0 10px 38px rgba(219,39,119,.65)}}
+@media(prefers-reduced-motion:reduce){#thinkpill{animation:none}.door{transition:none}.door:hover{transform:none}}
 </style></head><body class="light aurora-theme">
 <a class="skiplink" href="#main">Skip to content</a><a class="skip" href="#chat">Skip to chat</a>
 <div class="aurora"></div><div class="gridbg"></div>
@@ -47135,7 +47149,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <div class="rowbtns"><button class="smallbtn" id="ob-save" type="button">Save &amp; start</button>
 <button class="smallbtn" id="ob-skip" type="button">Skip for now</button></div></section></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<button id="thinkpill" type="button" hidden aria-label="Devon is thinking — tap to open chat"></button>
+<button id="thinkpill" type="button" hidden role="status" aria-live="polite" aria-label="Devon is thinking — tap to open chat"></button>
 <div id="call" role="dialog" aria-label="Voice call with Devon"><div class="callcard">
 <div class="callava" id="callava">🥷🏼</div>
 <h2 style="margin:0">Devon</h2>
@@ -47222,21 +47236,34 @@ function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;const el=docu
 function toastClear(){_toastGen++;const el=document.getElementById("toast");
  if(el){clearTimeout(el._t);el.classList.remove("show");el.textContent=""}}
 let _unread=0;
+/* fix59: mid-reply chat switch — inflight turn nodes are captured
+   before repaint and restored only in their own chat; a reply for
+   another chat pings and routes there, never pollutes this one. */
+let _turnNodes=null;
+function _captureTurnNodes(){if(_turnNodes&&_turnNodes.nodes)_turnNodes.nodes.forEach(n=>{if(n.parentNode===chatEl)n.remove()})}
+function _restoreTurnNodes(st){if(!_turnNodes||!_turnNodes.nodes||!_turnNodes.nodes.length)return;
+ const target=String((st&&st.active_chat)||activeChat||"");
+ if(String(_turnNodes.chat||"")!==target)return;
+ const hist=((st&&st.chat)||[]).filter(c=>c&&c.you);
+ const last=hist.length?String(hist[hist.length-1].you).trim():"";
+ if(last&&last===String(_turnNodes.msg||"").trim()&&!(typeof inflight!=="undefined"&&inflight)){_turnNodes=null;return}
+ _turnNodes.nodes.forEach(n=>{if(n.parentNode!==chatEl)chatEl.appendChild(n)})}
+function _goReplyChat(id){if(id&&String(id)!==String(activeChat||"")&&typeof selectChat==="function"){selectChat(id);scrollToChat(true)}else scrollToChat(true)}
 function _paintUnread(){document.querySelectorAll(".navbadge").forEach(b=>{b.textContent=_unread;b.hidden=!_unread})}
 document.querySelectorAll('#sidebar [data-page="chat"],#tabbar [data-tab="chat"]').forEach(b=>{
  if(!b.querySelector(".navbadge")){const sp=document.createElement("span");sp.className="navbadge";sp.hidden=true;b.appendChild(sp)}});
 (window._onShowPageHooks=window._onShowPageHooks||[]).push(function(name){if(name==="chat"){_unread=0;_paintUnread()}});
-function replyPing(text){const prev=String(text||"Reply ready").replace(/\s+/g," ").slice(0,120);
- if(curPage==="chat"&&!document.hidden)return;
+function replyPing(text,chatId){const prev=String(text||"Reply ready").replace(/\s+/g," ").slice(0,120);
+ if(curPage==="chat"&&!document.hidden&&(!chatId||String(chatId)===String(activeChat)))return;
  _unread++;_paintUnread();
  const el=document.getElementById("toast");toast("Devon replied: "+prev);
  el.style.pointerEvents="auto";clearTimeout(el._t);
  el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000);
  el.style.cursor="pointer";el.title="Tap to open chat";
- el.classList.add("clickable");el.onclick=()=>{el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";scrollToChat(true)};
+ el.classList.add("clickable");el.onclick=()=>{el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";_goReplyChat(chatId)};
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
   try{const n=new Notification("Devon replied",{body:prev,tag:"devon-reply"});
-   n.onclick=()=>{window.focus();scrollToChat(true);n.close()}}catch(e){}}}
+   n.onclick=()=>{window.focus();_goReplyChat(chatId);n.close()}}catch(e){}}}
 window.addEventListener("unhandledrejection",e=>toast("That didn't work: "+((e.reason&&e.reason.message)||e.reason||"try again")))
 const chatEl=document.getElementById("chat"),q=document.getElementById("q");
 function pinChat(){chatPinned=true;const n=document.getElementById("newmsg");if(n)n.hidden=true;
@@ -47949,7 +47976,8 @@ function renderAccount(){const el=document.getElementById("acct");
 // even when the inflight guard skips the repaint, exactly as the
 // wrapper did; scroll pin / pill / keepScroll logic unchanged.
 function showStateChat(st,keepScroll,newMsgs){
- if(!(typeof inflight!=="undefined"&&inflight)){
+ _captureTurnNodes();
+ {
  const _gap=chatGap(),_top=chatEl.scrollTop,_pillWas=!(document.getElementById("newmsg")||{}).hidden;
  chatPinned=true;const _nm=document.getElementById("newmsg");if(_nm)_nm.hidden=true;
  chatEl.innerHTML="";
@@ -47961,7 +47989,7 @@ function showStateChat(st,keepScroll,newMsgs){
   const _n2=document.getElementById("newmsg");
   if(isFinite(chatGap())&&chatGap()<=80){chatPinned=true;if(_n2)_n2.hidden=true}
   else{chatPinned=false;if(_n2)_n2.hidden=!(st.chat&&st.chat.length&&(newMsgs===true||_pillWas))}}
- else pinChat()}
+ else pinChat();_restoreTurnNodes(st)}
  _chatPostPaint(st)}
 async function fetchTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||20000);
  try{return await fetch(url,{...opts,signal:c.signal})}catch(e){if(e.name==="AbortError")throw new Error("That took too long — check your connection and try again.");throw e}finally{clearTimeout(t)}}
@@ -48098,7 +48126,7 @@ let chatsBusy=false;async function chatsGo(action,chatId,title){
   render(st);showStateChat(st,["pin","rename","archive"].includes(action));return st;
  }catch(e){return null}finally{chatsBusy=false;if(typeof sendQueue!=="undefined"&&sendQueue.length)_drainQueue()}}
 const _draftKey=id=>"devon-draft:"+(id||"");
-async function selectChat(id){if((typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)){toast("Wait for Devon to finish this reply before switching chats.");return}if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;
+async function selectChat(id){/* fix59: switching mid-reply is safe — job is chat-bound, turn nodes captured, reply pings/routes to its chat */if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;
  try{if(prev&&prev!==id){if(q.value)localStorage.setItem(_draftKey(prev),q.value);
   else localStorage.removeItem(_draftKey(prev))}}catch(e){}
  activeChat=id;localStorage.setItem("devon-chat",id);
@@ -48116,7 +48144,7 @@ document.getElementById("chatsbtn").onclick=()=>{
  if(window.innerWidth<=900)openDrawer();
  else{const ts=document.getElementById("threadsearch");if(ts)ts.focus()}};
 document.getElementById("newchat").onclick=async()=>{
- if(_chatSwitchBlocked()){toast("Wait for Devon to finish this reply before starting a new chat.");return}await chatsGo("new","","");scrollToChat();q.focus()};
+ await chatsGo("new","","");scrollToChat();q.focus()};
 async function doorSend(msg){
  // A door starts a fresh chat: its job/receipt never appends to
  // whatever thread was open. Mid-reply, queue in place instead of
@@ -48153,7 +48181,7 @@ function _paintThinkPill(){const pill=document.getElementById("thinkpill");if(!p
  const busy=(typeof inflight!=="undefined"&&inflight),n=(typeof sendQueue!=="undefined")?sendQueue.length:0;
  pill.hidden=!(busy||n)||(typeof curPage!=="undefined"&&curPage==="chat");
  pill.textContent=busy?("Devon is thinking…"+(n?" · Queued "+n:"")):("Queued "+n+" — tap to open chat");
- pill.onclick=()=>scrollToChat(true)}
+ pill.onclick=()=>_goReplyChat((typeof _inflightChat!=="undefined"&&_inflightChat)||(sendQueue[0]&&sendQueue[0].chat)||activeChat)}
 (window._onShowPageHooks=window._onShowPageHooks||[]).push(()=>_paintThinkPill());
 function _queuePaint(){_paintThinkPill();const bar=document.getElementById("queuebar");const _qe0=document.getElementById("qedit");const _qDraft=(_qe0&&_queueEditing)?_qe0.value:null;
  const stop=document.getElementById("stopbtn");if(stop)stop.hidden=!inflight;
@@ -48747,11 +48775,15 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   toast("Queued "+sendQueue.length+"/"+QUEUE_CAP+" — Devon is already working in another tab; this runs next.");
   _queueRetry();return}
  qMarkSent(msg,!text);if(!text)_typedDropVal(msg);
- qClearSent(msg,!!text);scrollToChat();
+ qClearSent(msg,!!text);const _awayChat=!!(_qChat&&String(_qChat)!==String(activeChat||""));
+ if(!_awayChat)scrollToChat();
  inflight=true;_claimBeatId=fromQueue?_qId:"";_inflightMsg=msg;_inflightChat=_qChat||activeChat||"";_inflightMark(true);_stopRequested=false;_queuePaint();if(typeof _pageSeq!=="undefined")_pageSeq++;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
- add(msg,"you");
+ const _preKids=_awayChat?Array.from(chatEl.children):null;
+ const _youBubble=add(msg,"you");
+ _turnNodes={chat:_qChat||activeChat||"",msg:msg,nodes:[_youBubble]};
+ if(_awayChat)_youBubble.remove();
  if(!navigator.onLine){try{const local=await offlineBrain(msg);
   if(_stopRequested)add("Stopped. That request was cancelled here — nothing was queued offline.","devon");
   else if(local)add(local,"devon");
@@ -48785,6 +48817,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
     if(!_okq)add("Offline queue could not be saved (storage full or queue full) — that message is only in the chat above; copy it and resend on reconnect.","devon")}
    else if(fromQueue&&_qId)_queueDoneId(_qId);
    btns.forEach(b=>{b.style.opacity=""});_queuePaint();
+   if(_awayChat&&_preKids){Array.from(chatEl.children).forEach(n=>{if(!_preKids.includes(n)){n.remove();if(_turnNodes)_turnNodes.nodes.push(n)}})}
    if(sendQueue.length){if(_offlineKeep)_queueRetry(15000);else _drainQueue()}}return}
  const _idemChat=_qChat||activeChat||"";
  const _exactDead=_timeoutIdem.some(x=>x.dead&&x.msg===msg
@@ -48797,7 +48830,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
  const _reuseIdem=_ti?_ti.key:"";
  const _busyIdem=_qId.indexOf("busy-")===0?_qId.slice(5):"";
  const idem=_qFx?("queue-"+_qId):(_reuseIdem||_busyIdem||(_qId?"queue-"+_qId:(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2))));
- const gen0=_acctGen;const wait=startThinking(idem,msg);
+ const gen0=_acctGen;const wait=startThinking(idem,msg);if(_turnNodes)_turnNodes.nodes.push(wait.row);if(_awayChat)wait.row.remove();
  const _prevTotal=lastState&&typeof lastState.chat_total==="number"?lastState.chat_total:null;
  const _prevLast=lastState&&Array.isArray(lastState.chat)&&lastState.chat.length
   ?lastState.chat[lastState.chat.length-1]:null;
@@ -48837,7 +48870,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   if(typeof d.reply!=="string"||!d.reply.trim())throw new Error("Devon returned an empty reply");
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   _timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,dead:true}]));_idemSave();
-  if(_idemChat&&activeChat&&String(_idemChat)!==String(activeChat)){replyPing(d.reply);return d}
+  if(_idemChat&&activeChat&&String(_idemChat)!==String(activeChat)){wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card);replyPing(d.reply,_idemChat);return d}
   wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card);qClearSent(msg,true);render(d.state);qClearSent(msg,true);
   if(d.state&&((_prevTotal!==null&&typeof d.state.chat_total==="number"
    &&d.state.chat_total>_prevTotal+1)
@@ -48869,7 +48902,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
       .forEach(x=>{_pc[_tp(x)]=(_pc[_tp(x)]||0)+1});
      return d.state.chat.slice(0,-1).some(x=>{const _k=_tp(x);
       if(_pc[_k]>0){_pc[_k]--;return false}return true})})())))_settleExtra=d.state;
-  if(curPage==="chat")scrollToChat();else replyPing(d.reply);return d;
+  if(curPage==="chat")scrollToChat();else replyPing(d.reply,_idemChat);return d;
  }catch(e){if(_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();qClearSent(msg,true);
    wait.fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending."
     +(sendQueue.length?" The next queued message runs now.":"")
@@ -50325,7 +50358,7 @@ const addJournal=async()=>{const el=document.getElementById("newjournal"),v=el.v
 document.getElementById("addjournal").onclick=addJournal;
 document.getElementById("newjournal").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addJournal()});
 document.getElementById("nav-new").onclick=async()=>{
- if(_chatSwitchBlocked()){toast("Wait for Devon to finish this reply before starting a new chat.");return}await chatsGo("new","","");scrollToChat();q.focus()};
+ await chatsGo("new","","");scrollToChat();q.focus()};
 document.getElementById("nav-search").onclick=()=>showPage("search");
 document.getElementById("nav-call").onclick=startCall;
 document.querySelectorAll("[data-door]").forEach(b=>b.onclick=()=>doorSend(b.dataset.door));

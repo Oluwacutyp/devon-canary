@@ -27575,3 +27575,168 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v72_prev_action(action,payload)
+
+# --- fix59 copy-forward restore: avatar-v71/v72 (jackmudr73/74) layered on
+# fix58 surfaces but its wrappers regressed fix54/55/56 semantics
+# again (unbounded queue/persona scans hang fix54 huge-fields;
+# legit/secret directions fail fix55/56 seeds). Restore fix58-era
+# surfaces (_v71_prev_*) on top, keeping only v71's NEW label
+# families as a narrow guard, legit restored where v71 legit
+# holds and v71 hit does not. ---
+def _f59_v71new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v71_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V71_CONT and toks & _V71_TAIL)
+        or toks & _V71_WEAK
+        or toks & (_V71_ALIVE - _V70_ALIVE)
+        or len(toks & (_V71_ENC - _V70_ENC)) >= 2)
+    if not family:
+        sq = _v71_squash(s[:1000])
+        family = bool(_V71_CONT_RE.search(sq)) and bool(
+            _v71_glued(sq))
+    if not family:
+        return False
+    return not (_v72_legit(s) and not _v72_hit(s))
+
+
+
+def _f59_v72new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v72_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V72_CONT and toks & _V72_TAIL)
+        or toks & _V72_WEAK
+        or toks & (_V72_ALIVE - _V71_ALIVE)
+        or len(toks & (_V72_ENC - _V71_ENC)) >= 2)
+    if not family:
+        sq = _v72_squash(s[:1000])
+        family = bool(_V72_CONT_RE.search(sq)) and bool(
+            _v72_glued(sq))
+    if not family:
+        return False
+    return not (_v72_legit(s) and not _v72_hit(s))
+
+def _f59_new(s):
+    return _f59_v71new(s) or _f59_v72new(s)
+
+_f59_prev_voice = _v71_prev_voice
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v72_norm(text[:1000]).split())
+                & (_V72_CONT | _V71_CONT | _V70_CONT | _V69_CONT)) \
+            and _v72_legit(text) and not _v72_hit(text):
+        r = _f57_prev_voice("hello", pitch, rate, voice)
+        clean = " ".join(text.split())
+        r["text"] = clean
+        r["ssml"] = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">'
+                     '%s</prosody></speak>'
+                     % ((r["pitch"] - 1) * 50, r["rate"],
+                        html.escape(clean)))
+        r["lipsync"] = lipsync_timeline(clean, r["rate"])
+        return r
+    if _f59_new(text):
+        r = _f59_prev_voice("[redacted]", pitch, rate, voice)
+        r["text"] = "[redacted]"
+        return r
+    return _f59_prev_voice(text, pitch, rate, voice)
+
+_f59_prev_lipsync = _v71_prev_lipsync
+def lipsync_timeline(text="", rate=1.0):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v72_norm(text[:1000]).split())
+                & (_V72_CONT | _V71_CONT | _V70_CONT | _V69_CONT)) \
+            and _v72_legit(text) and not _v72_hit(text):
+        clean = " ".join(text.split())
+        r = _f57_prev_lipsync("hello", rate) if len(clean) > 200 \
+            else _f57_prev_lipsync(clean, rate)
+        r["text"] = clean
+        return r
+    if _f59_new(text):
+        r = _f59_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _f59_prev_lipsync(text, rate)
+
+_f59_prev_persona = _v71_prev_persona
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    name = _f57_clip_field(name)
+    traits = _f57_clip_field(traits)
+    catchphrases = _f57_clip_field(catchphrases)
+    boundaries = _f57_clip_field(boundaries)
+    game = _f57_clip_field(game)
+    if _f59_new(name):
+        name = "AI persona"
+    cleaned = {}
+    for lst_name, lst in (("traits", traits),
+                          ("catchphrases", catchphrases),
+                          ("boundaries", boundaries)):
+        cleaned[lst_name] = (
+            ["[redacted]" if _f59_new(x) else x for x in lst]
+            if isinstance(lst, list) else lst)
+    if _f59_new(game):
+        game = ""
+    return _f59_prev_persona(name, cleaned["traits"],
+                             cleaned["catchphrases"],
+                             cleaned["boundaries"], game, **kw)
+
+_f59_prev_scene = _v71_prev_scene
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if _f59_new(combo) or _f59_new(game):
+        return _f59_prev_scene("desktop_companion", "", overlay)
+    return _f59_prev_scene(combo, game, overlay)
+
+_f59_prev_rig = _v71_prev_rig
+def rig_plan(image="", parts=None, width=0, height=0,
+             target="live2d"):
+    if _f59_new(image):
+        raise ValueError("image name looks secret/link-shaped")
+    return _f59_prev_rig(image, parts, width, height, target)
+
+_f59_prev_queue = _v71_prev_audience
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        bounded = []
+        for m in list(messages)[:1000]:
+            if isinstance(m, dict):
+                m = {k: _f57_clip_field(v) for k, v in m.items()}
+                for f in ("user", "text"):
+                    if _f59_new(m.get(f)):
+                        m[f] = "[redacted]"
+            bounded.append(m)
+        messages = bounded
+    return _f59_prev_queue(messages, limit)
+
+_f59_prev_action = _v71_prev_action
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        strs = []
+        stack = [payload]
+        while stack and len(strs) < 2000:
+            o = stack.pop()
+            if isinstance(o, str):
+                strs.append(o[:1000])
+            elif isinstance(o, dict):
+                stack.extend(o.values())
+            elif isinstance(o, (list, tuple)):
+                stack.extend(o)
+        allt = set()
+        for s in strs:
+            allt |= set(_v72_norm(s).split())
+        if (allt & _V72_ALLCONT and allt & _V72_ALLTAIL) or \
+                any(_f59_new(s) for s in strs):
+            legit_all = bool(strs) and all(
+                _v72_legit(s) and not _v72_hit(s)
+                for s in strs if s.strip())
+        else:
+            legit_all = True
+        if not legit_all:
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
+    return _f59_prev_action(action, payload)
