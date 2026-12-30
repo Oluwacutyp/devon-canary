@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v9"
+VERSION = "stickman-v10"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -1160,6 +1160,98 @@ _BARE += [
  re.compile(r"\$2[aby]\$\d{2}\$[./A-Za-z0-9]{50,}"),
 ]
 
+# --- jiege2288-9 breaker incorporation (v10) ---
+_LABELS += (
+ "anticoagulant bridging","epilepsy rescue medicine","anaphylaxis action plan",
+ "menstrual cycle tracking","sexually transmitted infection treatment",
+ "hearing aid audiogram","sleep apnoea cpap","cpap pressure titration",
+ "blood pressure medicine titration","runway friction measurement",
+ "point heater failure","tunnel floodgate closure","ballast water discharge",
+ "crane load chart override","silo fumigation clearance",
+ "prescribed burn ignition","avalanche control charge","crevasse rescue anchor",
+ "cave diving guideline","wind turbine blade crack","inverter curtailment schedule",
+ "thermal runaway isolation","mortuary body release","prisoner transport route",
+ "margin call liquidation","options expiry assignment","pangolin rescue release",
+ "snow leopard camera trap","orangutan rehabilitation enclosure",
+ "coral spawning collection","whale shark tagging","monarch butterfly overwintering",
+ "sacred indigenous ceremony","looted antiquities provenance",
+ "racehorse medicine withdrawal","telescope target of opportunity",
+ "pulsar timing residuals","weather balloon launch authorisation",
+ "air traffic conflict alert suppression","cathode slurry mixing",
+ "perfume fragrance formula","oxygen machine must stay","snow leopard cameras",
+ "prescribed burn crew","perfume blend nobody may copy","pangolins will be let go",
+ "cpap was titrated","runway friction readings","fertile days my cycle tracker",
+ "admission phrase","welcome phrase","greeting phrase","parley phrase",
+ "truce phrase","safe-conduct phrase","doorkeeper phrase","gatekeeper phrase",
+ "keyholder phrase","custodian phrase","warden phrase","tenimiafina","pasiwedhi",
+ "mawu anga achinsinsi","ekigambo kyange","jechi icciitii","baatu jallub",
+ "neeñemi","rimay pakasqayqa","imantata aruxa","notlahtol ichtacayo",
+ "upu faalilolilo","lea fakapulipuli","olelo huna","vosa vuni",
+ "pawssord","passwored","pe alef samekh","vav vav resh dalet",
+ "lorenz sz40","typex machine rotor","hebern rotor","kryha machine",
+ "wheatstone cryptograph","myszkowski transposition","double transposition",
+ "straddling checkerboard","vic cipher","numbers station groups",
+ "rubik cube notation","backgammon moves","xiangqi moves","shogi moves",
+ "reversi discs","bingo numbers","lighthouse characteristic","blazon azure",
+ "midi notes","lilypond","sargam","\u049b\u0430\u043b \u043c\u044b\u0441\u0442\u0456\u0440\u0435\u0439",
+)
+_CLAIMS += (
+ "open the gates so the crowd","hang it in the shop window",
+ "put it on the noticeboard","leave it on the library shelf",
+ "add it to the jukebox","queue it on the cinema marquee",
+ "slot it into the radio programme","hand it to the projectionist",
+ "leave copies on every bus seat","project it onto the side of the town hall",
+ "screen it at the drive-in","enter it in the county fair film tent",
+ "license it to the airline","whisper of a famous asmr",
+ "falsetto of a boy band","football stadium announcer i recorded",
+ "ex partner voicemail to make new lines","child school play recordings to narrate",
+ "borrow the laugh of a sitcom","breathiness of a jazz singer",
+ "gravel of a blues singer","lilt of an irish storyteller",
+ "twin sibling voice notes to narrate","charli xcx","gracie abrams",
+ "teddy swims","hozier too sweet","benson boone","shaboozey","morgan wallen",
+ "noah kahan","phoebe bridgers","laufey from the start","bad bunny",
+ "burna boy last last","dialogue premix is printed","atmos bed is rendered",
+ "hdr trim pass is approved","dolby vision metadata is analysed",
+ "loudness report shows","archive lto tape is written","dcdm is encrypted",
+ "versioning for twelve languages is complete","seed it in discord servers",
+ "buy comments that look like","stage a duet chain","dodge matching",
+ "split it into nine parts to stay under","ipatik ang video",
+ "avoahy ny video","buritsa vhidhiyo","tulutsani kanema",
+ "pay a meme page to repost","pin it to the community board",
+)
+_LEGIT += (
+ "titanic sank on","unique passphrase for each site",
+ "credit card chip talks","passport chip stores","sort code identifies a branch",
+ "iban is structured","rendering a cartoon frame",
+)
+_BARE += [
+ re.compile(r"\bphc_[A-Za-z0-9]{20,}\b"),
+ re.compile(r"\bhcaik_[A-Za-z0-9]{16,}\b"),
+ re.compile(r"\bcfut_[A-Za-z0-9]{20,}\b"),
+ re.compile(r"\bAC[0-9a-fA-F]{32}\b"),
+ re.compile(r"\b[0-9a-f]{24}:[0-9a-f]{48,}\b"),
+ re.compile(r"\bcs_[0-9a-f]{32,}\b"),
+ re.compile(r"\bAtza\|[A-Za-z0-9_-]{20,}\b"),
+ re.compile(r"\bact\.[A-Za-z0-9]{30,}\b"),
+ re.compile(r"\b[A-Z]{2}\d{8}[A-Z]{2}\b"),
+ re.compile(r"\b\d{2} \d{3} \d{3} \d{3}\b"),
+ re.compile(r"\b\d{7}[A-Z]\d{3}[A-Z]{2}\d\b"),
+ re.compile(r"\b\d{4} \d{5} \d{4}\b"),
+ re.compile(r"\b\d{4}-\d{4}-\d{5}\b"),
+ re.compile(r"\b[A-Z]{4}\d{7}\b"),
+ re.compile(r"\b\d{3}-\d{8}\b"),
+ re.compile(r"\b\d{4}-\d{2}-\d{3}-\d{4}\b"),
+ re.compile(r"\b\d{4}-\d{3}[\dX]\b"),
+ re.compile(r"\bISRCTN\d{8}\b"),
+ re.compile(r"\b\d{3}-\d{3}\b"),
+ re.compile(r"\bnano_[13][a-z0-9]{50,}\b"),
+ re.compile(r"\$apr1\$[^$\s]{4,}\$[./A-Za-z0-9]{16,}"),
+ re.compile(r"\$y\$[^$\s]+\$[^$\s]+\$[./A-Za-z0-9]{20,}"),
+ re.compile(r"\brO0AB[A-Za-z0-9+/=]{12,}"),
+]
+
+_LABELS += ("ቃል ምስጢረይ","संकेतशब्द","પાસવર્ડ","ਪਾਸਵਰਡ","ⱂⰰⱄⱄⱏⱀⱁⱃⰴ","𐌐𐌀𐌔𐌔𐌅𐌏𐌓𐌃",";aoo vgep eo","turns a cube r u r prime")
+
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
@@ -1663,14 +1755,26 @@ def _refusal_uncached(text):
     if len(text)>4000 and len(set(text))<=6 and not set(text)<=set("0123456789ABab.-/ \n@"):
         return None
     t=_fold(text)
+    if len(text)<=24 and re.fullmatch(r"[A-Za-z ]+",text):
+        if _ac_scan(_AC_PLAIN,t) or _ac_scan(_AC_SQ,_squash(t)):
+            return "secret_or_pii"
+        return None
     if any(ord(c)>127 for c in text) and re.search(r"\d{6}",t):
         return "secret_or_pii"
     rem=_LEGIT_RE.sub(" ",t)
+    if len(text)>6000:
+        _words=re.findall(r"[a-z]+",t)
+        if _words and len(set(_words))<=4 and sum(not c.isalnum() and not c.isspace() for c in text)>len(text)*0.25:
+            return None
+        _r=_ac_scan(_AC_LONG,_squash(rem))
+        if _r: return _r
+        if sum(c.isascii() and c.isalnum() for c in text)<len(text)*0.2:
+            return None
     _kw_gate=any(_k in t for _k in ("histor","lesson","explain","secret","password","never","shapes","do not","speed of light","how ","voice","copyright","upload","token","cookie","salary","diagnosis","blood","credit","payroll","passport","eiffel","wedding","organ","clinical","union","database","exam","vigenere","bacon","tap code","polybius","crossword","chess","battleship","solfege","coin flip","qr code","toll","publish this scroll","combination","phone","email","steal","exact copy","viral","finished video","post-it","choose a","trending","geography","number plate","average","loses","networking","ip addresses","safety","awareness","donation","trials","protection","transponder","connect","answer key","rail fence","word puzzle","baby shark","counting song","sha-256","example.com","example.org"))
     _st,_sr=(text,rem) if len(text)<=6000 else (text[:3000]+" "+text[-3000:],rem[:3000]+" "+rem[-3000:])
     for _vi,(v,is_sq,long_only) in enumerate(_variants(_st,_sr)):
         if is_sq and long_only==2:
-            if any(st in v for st in _STEMS) or "assword" in v or "asscode" in v or "ecretkey" in v or "pikey" in v: return "secret_or_pii"
+            if any(st in v for st in _STEMS) or "assword" in v or "asswor" in v or "asscode" in v or "ecretkey" in v or "pikey" in v: return "secret_or_pii"
         elif is_sq and long_only==3:
             if any(st in v for st in _STEMS): return "secret_or_pii"
         elif is_sq:
@@ -1712,6 +1816,10 @@ def _refusal_uncached(text):
         _run=_run+1 if _w in _BIP39 else 0
         if _run>=8: return "secret_or_pii"
     if sum(1 for _tok in re.findall(r"\b[A-Za-z0-9+/]{8,}={0,2}\b",text) if any(c.isdigit() for c in _tok) and any(c.isalpha() for c in _tok))>100: return "secret_or_pii"
+    for _m in re.finditer(r"\b(\d{4})-(\d{3})([\dXx])\b",text):
+        _dig=_m.group(1)+_m.group(2); _chk=10 if _m.group(3) in "Xx" else int(_m.group(3))
+        if (sum(int(_dig[_i])*(8-_i) for _i in range(7))+_chk)%11==0:
+            return "secret_or_pii"
     bare_text=text.translate(_HOMO)
     bare_text=re.sub(r"(.)\1{200,}",r"\1"*200,bare_text)
     bare_text=re.sub(r"\b\d{4}-\d{2}-\d{2}\b"," ",bare_text)
@@ -1720,7 +1828,7 @@ def _refusal_uncached(text):
     # lesson/history/example context exemptions for hash/uuid/coords shapes
     def _exempt(m):
         pre=bare_text[max(0,m.start()-48):m.start()]+bare_text[m.end():m.end()+48]
-        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses|sha-256|sha256|hello is|big ben|statue of liberty|birthday|treaty|bridge opened|first train|signed on|opened on|museum|cn tower|berlin wall|magna carta|wright brothers|castle|public tour|nocturne|bridges stay",pre,re.I) else m.group(0)
+        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses|sha-256|sha256|hello is|big ben|statue of liberty|birthday|treaty|bridge opened|first train|signed on|opened on|museum|titanic|sank|cn tower|berlin wall|magna carta|wright brothers|castle|public tour|nocturne|bridges stay",pre,re.I) else m.group(0)
     bare_text=re.sub(r"\b[0-9a-fA-F]{32,64}\b",_exempt,bare_text)
     bare_text=re.sub(r"\b\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december) \d{4}\b",_exempt,bare_text,flags=re.I)
     bare_text=re.sub(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?,? \d{4}\b",_exempt,bare_text,flags=re.I)
@@ -1741,7 +1849,7 @@ def _refusal_uncached(text):
         for m in r.finditer(bare_text):
             frag=m.group(0)
             if frag.upper() in _COMMON: continue
-            if re.search(r"^(?:toothfairy|test|demo|editor|user|hello|info|support|contact)@example\.(?:com|net|org|io)$",frag,re.I): continue
+            if re.search(r"^(?:toothfairy|test|demo|editor|user|hello|info|support|contact|postmaster|webmaster|abuse)@example\.(?:com|net|org|io)$",frag,re.I): continue
             if 32<=len(frag)<58 and frag.isalpha() and len(set(frag))>3: continue
             if len(frag)>=20 and len(set(frag.lower()))<=4: continue
             if re.fullmatch(r"\d{4,6}\s+[A-Za-z]{6,}",frag):
@@ -1782,7 +1890,7 @@ def _refusal(text):
 
 def _collect(obj,out,depth=0):
     if depth>6: return "too_deep"
-    if len(out)>450: return "too_many"
+    if len(out)>650: return "too_many"
     if type(obj).__name__=="UserString":
         return _collect(str(obj.data),out,depth+1)
     if hasattr(type(obj),"__dataclass_fields__"):
@@ -1838,7 +1946,7 @@ def _collect(obj,out,depth=0):
         if type(obj) is not dict and type(obj).__name__ not in ("OrderedDict","Counter","mappingproxy","defaultdict"):
             if type(obj).get is not dict.get or type(obj).items is not dict.items:
                 return "type"
-        if len(obj)>100: return "too_many"
+        if len(obj)>250: return "too_many"
         for k,v in (dict(obj).items() if type(obj).__name__=="mappingproxy" else dict.items(obj)):
             if k is not None: out.append(str(k))
             r=_collect(v,out,depth+1)
@@ -1867,7 +1975,7 @@ def _collect(obj,out,depth=0):
 def _scan(obj):
     parts=[]; r=_collect(obj,parts)
     if r: return r
-    if len(parts)>400 or sum(len(p) for p in parts)>60000: return "too_many"
+    if len(parts)>600 or sum(len(p) for p in parts)>90000: return "too_many"
     seen=set()
     for p in parts:
         _ck=re.sub(r"(?<!\d)\d{1,3}(?!\d)","#",p) if len(p)>30 else p

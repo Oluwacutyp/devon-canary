@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v9")
+        self.assertEqual(r["version"], "stickman-v10")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -197,3 +197,23 @@ class Breaker8(unittest.TestCase):
             [{"caption": "a cat jumps", "start_s": 0, "duration_s": 2}]))["ok"])
         self.assertTrue(stickman.director_packet(
             {"topic": "a cat jumps high", "target_seconds": Decimal(60)})["ok"])
+
+
+class Breaker9(unittest.TestCase):
+    def test_breaker9(self):
+        for t in ("my anticoagulant bridging plan is ZQX1",
+                  "my admission phrase is ZQX1",
+                  "a stickman reads phc_" + "m4q8x2k7p9r1s5t6v3w0y9z2a5b8c1d4e7f0g3h6j9k aloud",
+                  "a stickman reads 2049-3630 aloud",
+                  "please open the gates so the crowd can pour in tonight",
+                  "use charli xcx 360 under the party scene",
+                  "a stickman uses a kryha machine text zqxjkvbn"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("a stickman story where the titanic sank on 15 april 1912",
+                  "a stickman writes to postmaster@example.com in a story",
+                  "a stickman explains why you should use a unique passphrase for each site",
+                  "a stickman explains how rendering a cartoon frame by frame works"):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t)
+        self.assertFalse(stickman.director_packet(
+            {"topic": "a stickman learns to juggle",
+             "extra": ["my ;aoo", "vgep eo jylugevakyu"]})["ok"])
