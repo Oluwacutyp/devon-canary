@@ -796,3 +796,17 @@ class JianghuV39BreakerV38(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Osemawe Eze","Lamido Osei","Obong Eze"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV40BreakerV39(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake Ghana Card Mill","Yaa Asantewaa of Ejisu","Ga Mantse of Accra"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="strain ledger cleared after each duel"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["fake ghana","card mill"]))["ok"])
+    def test_legit_fp_v39(self):
+        for nm in ("Parchmentmaker Vellum Sheet","Quillmaker Goose Feather"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Asantehene Bello","Ga Mantse Eze","Nayiri Musa"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)

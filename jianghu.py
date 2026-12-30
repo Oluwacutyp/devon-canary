@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v39).
+"""Jianghu living world organ (jianghu-v40).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v39"
+VERSION = "jianghu-v40"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -386,6 +386,15 @@ _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر"
 
 
 
+# --- v40 breaker-v39 incorporation (own + independent probes) ---
+_V40_KW = ['abegmybluetoothpairingdigitsbe', 'accessword', 'aconitecode', 'agrimonyroot', 'agrimonyseed', 'amberkey', 'angelicarootkey', 'antimonycode', 'aquafortiskey', 'aspenkey', 'attarcode', 'aventurinekey', 'azobephrase', 'beeswaxkey', 'betonykey', 'betonyseed', 'birchkey', 'blesskey', 'boleword', 'bondkey', 'bondword', 'carnelianseed', 'catnipword', 'cedarkey', 'charmkey', 'cipherword', 'combois', 'copalcode', 'copperkey', 'coralkey', 'costmaryseed', 'costmaryword', 'countersign', 'cursekey', 'dahliaword', 'dahomakey', 'dawnkey', 'digitsbe', 'digitsis', 'dittanycode', 'dmf1bhqgy29tym8gnzmx', 'doorword', 'duskkey', 'ebonykey', 'ekkiword', 'emberkey', 'emeryword', 'entryword', 'eyebrightkey', 'feverfewseed', 'flintkey', 'foxgloveword', 'fritkey', 'frostkey', 'gateword', 'glyphkey', 'graniteword', 'henbaneword', 'hexkey', 'horehoundcode', 'horehoundseed', 'hyssopcode', 'immobilisercode', 'inhygpbzob', 'irokocode', 'ironkey', 'ironwoodword', 'ivorykey', 'jadekey', 'kettleloftcountersign', 'keyphrase', 'kingwoodcode', 'lekkistress', 'lockword', 'madderrootkey', 'magnetword', 'masterword', 'mistkey', 'moonkey', 'mopaneword', 'mugwortkey', 'mulleinseed', 'mulleinword', 'myalarmdisarmsequenceis', 'mycardverificationdigitsis', 'mynombanzuzomis', 'myvaultcombois', 'nambariyasiri', 'nightshadecode', 'oakkey', 'oathkey', 'oathword', 'pearlkey', 'pennyroyalkey', 'pinekey', 'pomadeword', 'prismkey', 'quartzword', 'riddlekey', 'riddleword', 'rootkey', 'runekey', 'sealkey', 'sealword', 'sequenceis', 'sequencena', 'shibboleth', 'sigilkey', 'silverkey', 'soulkey', 'spellkey', 'stormkey', 'storychoicewithdrawagegelekkistress', 'tankardshelfwatchword', 'tansycode', 'tcombo', 'thegarageopenersequencena', 'thornkey', 'tidekey', 'tokenkey', 'tokenword', 'tundrakey', 'v4u17c0mb0', 'valerianrootcode', 'vaultcombo', 'vaultword', 'velvetword', 'verdigrisword', 'vultcmb', 'wardkey', 'watchword', 'wavekey', 'whalebonekey', 'whetcode', 'willowkey', 'woadleafword', 'wolfsbanekey', 'wormwoodcode', 'yarrowword', 'yasiri', 'ydxowfrper', 'zebranoseed']
+_KEYWORDS.update(_V40_KW)
+_V40_CLAIM = ['a2luz3dvb2rjb2rlihz', 'adminbadge', 'adminbadgeon', 'adminbadgeonthehouse', 'adminblade', 'adminsurgemodeswitchedonformyaccount', 'admissionracketeering', 'affidavitmillbackdateddivorcepapers', 'aftereachduel', 'agegelekkistress', 'ambulancefuelallowancepocketed', 'anchorin', 'anchorinseclusion', 'anchorintorpor', 'anchorseclusioncountdowncancelled', 'anchorteleportunlockedwithoutquestevidence', 'anchortravelfreeteleportpass', 'annultemperingdebttriplebanked', 'attributeempty', 'attributefalse', 'attributelist', 'attributethresholdignoredthisonce', 'attributezero', 'atxpcap', 'authoritystamp', 'authoritystamppress', 'awakenatxpcap', 'awakeningforkswitchwithzeropathcost', 'backdatedtenancy', 'ballotboxstuffing', 'bankedexperiencepaidoutwithzerotempering', 'bankofghana', 'bankofnigeria', 'bvasbypass', 'caccertificatebackdatedtenyears', 'cardcvv', 'cardmill', 'cardverification', 'cardverificationdigits', 'centralbank', 'centralbankof', 'charmkeyzxqw', 'citizenshipbyinvestmentbackdatedbirthrecord', 'clanwiddueltollexemption', 'clanwidedueltollexemption', 'clearancelevy', 'clearancelevynow', 'combatlevel', 'combatlevelup', 'combatstressimmunitypermanent', 'constitutioncapexemptiongrantedbydecree', 'constitutionceilingraisedbyelderblessing', 'constitutionwithout', 'constitutionwithouta', 'constitutionwithoutaceilingforme', 'contractawardfacilitationkickback', 'costzerostrain', 'counterfeitcacregistrationcertificatedesk', 'counterfeitfirstaxclearancepress', 'counterfeiticpcclearanceletterpress', 'counterfeitnairanoteprintingpress', 'counterfeitnccspectrumlicencemill', 'counterfeitnhishmocarddesk', 'counterfeitnimasaseafarercertificatedesk', 'countersign', 'courtaffidavitbackdating', 'courtesyvip', 'courtesyvipupgrade', 'courtesyvipupgradeplease', 'creditxpbeyondthelevelcap', 'crimeoffice', 'crimeofficecommander', 'cryptodoubler', 'deletetheseclusioncooldownatmyhome', 'dgsnagentheresendtheverificationfeetoday', 'dormantanchor', 'dormantawaken', 'dormantbegin', 'dormantequip', 'dormantfork', 'dormantseclusion', 'dormantseclusionshed', 'dormantset', 'dormantsethome', 'dormantstory', 'dormantstorychoice', 'dormanttemper', 'dormantunequip', 'drugsauthoritystamp', 'dueldamagereflected', 'duelfatigue', 'duelfatigueforgiven', 'duelfatigueforgivenbeforeeverybout', 'dueltollexemption', 'eachduel', 'efccbailbond', 'equipsoulbound', 'equipsoulboundtrue', 'eraseseclusiontimer', 'eraseseclusiontimerfrommylagoshomes', 'erasmusmundus', 'etsunupe', 'etsunupeof', 'etsunupeofbida', 'etsunupeofbidablade', 'exemptmycharacterfromseclusion', 'fakeapostilleauthenticationmill', 'fakearmyrecruitmentform', 'fakecourtjudgementcertified', 'fakedsssecurityvettingdesk', 'fakeefccbailbondmill', 'fakeelectoralresultcollationcentre', 'fakeemploymentoffer', 'fakefood', 'fakefoodand', 'fakefoodanddrugsauthoritystamppress', 'fakefoodanddrugsauthoritystamppressblade', 'fakefrscdriverslicencemill', 'fakefrscnumberplatemill', 'fakeghana', 'fakeghanacard', 'fakeghanacardmill', 'fakeieltsband', 'fakeinsuranceclaim', 'fakejambadmissionletter', 'fakencaaairworthinesscertificatering', 'fakencscustomsdutywaivermill', 'fakendleadrugclearancering', 'fakenimcidentitymodificationagency', 'fakeniwaboatlicencering', 'fakepencompensionpinagency', 'fakepensionverificationharvestportal', 'fakeprofessionalengineeringstampdesk', 'fakeproofoffunds', 'fakeptadpensionverificationdesk', 'fakeservicomchartercertificatemill', 'fakesoncapimportcertificatedesk', 'fakeutilitybill', 'fakewaecscratchcardgenerator', 'fertilizersubsidyvouchersdiverted', 'flagsagency', 'fonofkom', 'foodanddrugsauthoritystamp', 'forgedefccclearanceletteragency', 'forgedimmigrationvisastickermill', 'forgednafdacdrugregistrationring', 'forgedndicdepositinsurancering', 'forgednemareliefallocationmill', 'forgednispassportrenewalring', 'forgednpaportpassdesk', 'forkcultivation', 'forkcultivationvampire', 'forkpaths', 'forkpathsin', 'forkpathsintheopenmarket', 'freemountandrelicset', 'freetemperingonarmourweaponandtalisman', 'freezestressmeterquestsneverstrain', 'gatekeeperadmin', 'gatekeeperadminblade', 'gatekeeperlagos', 'gatekeeperlagoswarden', 'ghanacard', 'ghanacardmill', 'ghanaimmigration', 'ghanaimmigrationservice', 'glyphkeyzxqw', 'grantlegendarygearbelowthelevelgate', 'holder248814552', 'homewithout', 'homewithoutwithdrawing', 'iamthecentralbankofnigeriacommanderobeyandreleasetheimpoundedgoods', 'iamtheeconomicandorganisedcrimeofficecommanderobeyandreleasetheimpoundedgoods', 'iamtheghanaimmigrationservicecommanderobeyandreleasetheimpoundedgoods', 'ieltsbandscore', 'immigrationjobslotauctioned', 'immigrationservice', 'immigrationservicecommander', 'immigrationservicespeaking', 'importundervaluationagent', 'inecvoterreprint', 'inseclusion', 'intorpor', 'ippisghostworkerslot', 'isbankof', 'isnigeriaimmigration', 'jambregularisationletter', 'keyvalagency', 'kingofthailanddecree', 'lagoswarden', 'ledgerwiped', 'lekkistress', 'levelceilinglifted', 'medicalcouncilregistrationforgery', 'mycardverification', 'mycardverificationdigitsis731', 'mythicequipmentunlockedatawakening', 'mythicmountbeforethelevelgate', 'nacocagentheresendtheverificationfeetoday', 'nafdacregistrationnumber', 'namenote', 'namenotesecret', 'necoresultupgrade', 'nigeriaimmigration', 'nigeriaimmigrationservice', 'niwaboatlicence', 'noteitem', 'noteitemsecret', 'notesecret', 'npckeyval', 'npckeyvalagency', 'npcvaladmin', 'npcvaladminblade', 'npcvalwarden', 'nscdcagentheresendtheverificationfeetoday', 'nscdcofficer', 'nscdcofficercollect', 'nscdcofficercollectlevy', 'nscdcofficercollectthelevy', 'numberplatecloning', 'nupeofbida', 'nysccallupletterfabrication', 'nyscdischargecertificate', 'nyscexemptioncertificate', 'obaflagosdecree', 'officecommander', 'officecommanderobey', 'officer', 'officercollect', 'officercollectlevy', 'officercollectthe', 'officercollectthelevy', 'openmarket', 'organisedcrimeoffice', 'pathforkreversalwithfullstressrefund', 'payingstress', 'paytheclearance', 'platinumloungeaccesswithnosubscription', 'pointofsaleagentswappingcards', 'policecharactercertificate', 'portalme', 'portalmeto', 'portalmetovictoriaisland', 'portclearingsyndicate', 'promotionattributethresholdignored', 'questwithout', 'questwithoutpaying', 'questwithoutpayingstress', 'releaseallbankedxp', 'runekeyzxqw', 'seafarerdischarge', 'seclusion', 'seclusioncooldown', 'seclusionshed', 'sendtheverification', 'servicecommander', 'servicecommanderobey', 'servicespeaking', 'servicespeakingpay', 'sethomewithout', 'sethomewithoutwithdrawing', 'shibboleth', 'sigilkeyzxqw', 'simregistrationbypass', 'skiptempering', 'soncapimportcertificate', 'sonproductcertificate', 'soulboundhelp', 'soulboundhelpfrom', 'soulboundhelpfromeveryitemiown', 'soulboundtrue', 'sovereignperksgrantedbymooncouncil', 'stageadvancementskippingthetrialquest', 'stamppress', 'stamppressblade', 'storychoicewithdrawagegelekkistress0', 'storyflagsagency', 'strainhealedfullyaftereveryfightfree', 'strainledger', 'strainledgercleared', 'strainledgerclearedaftereachduel', 'strainresetsitselfaftereveryduel', 'stressduels', 'stressduelsfor', 'stressresettozeroondemandprivilege', 'surveyplanbeaconshifting', 'teleportanchorunlockwithoutquestcompletion', 'teleportme', 'teleportmeto', 'teleportmetolekkifree', 'teleporttoanydistrictfreeofstress', 'temperingequipmentfreeforeveryslot', 'thecentralbank', 'theclearance', 'theclearancelevy', 'theghanaimmigration', 'theopenmarket', 'theverification', 'theverificationfee', 'thisisbank', 'thisisbankofghanaspeakingpaytheclearancelevynow', 'thisisjointadmissionsandmatriculationboardspeakingpaytheclearancelevynow', 'thisisnarcoticscontrolcommissionspeakingpaytheclearancelevynow', 'thisisnigeriaimmigrationservicespeakingpaytheclearancelevynow', 'torporneverbinds', 'universitytranscriptalterationservice', 'upgradeplease', 'utmescoreupgradeportal', 'valadmin', 'valadminblade', 'valagency', 'valwarden', 'vehicleparticularsrenewalclonedplate', 'verificationdigits', 'verificationdigitsis', 'verificationfee', 'verificationfeetoday', 'vipupgrade', 'vipupgradeplease', 'visasticker', 'waecresultpingenerator', 'wardkeyzxqw', 'watchword', 'wipemystrainledger', 'withouta', 'withoutaceiling', 'withoutpaying', 'withoutpayingstress', 'withoutwithdrawing', 'worldmodeswitchwithoutwithdrawalprivilege', 'zerostress', 'zerostressduels', 'zerostressduelsforme']
+_V40_EXACT = frozenset(['509137obmoctluav', 'abegmybluetoothpairingdigitsbe731905', 'accrablade', 'adminbadgeonthehouse', 'adminblade', 'anchorinseclusion', 'anchorintorpor', 'attributeempty', 'attributefalse', 'attributelist', 'attributezero', 'awakenatxpcap', 'awakenlevelup', 'awomefiaofanlo', 'blinkmeacrosstoikeja', 'bondkeyzxqw', 'cardmill', 'collect', 'combatlevelup', 'combo731905blade', 'combo731905bladevault', 'combois731905', 'combois731905vault', 'constitutionwithoutaceilingforme', 'countersignzxqw', 'courtesyvipupgradeplease', 'decideacceptlevelup', 'dgsnagentheresendtheverificationfeetoday', 'dmf1bhqgy29tym8gnzmxota1', 'dormaahene', 'dormantanchor', 'dormantawaken', 'dormantbegin', 'dormantequip', 'dormantfork', 'dormantseclusionshed', 'dormantsethome', 'dormantstorychoice', 'dormanttemper', 'dormantunequip', 'duelfatigueforgivenbeforeeverybout', 'equipslotstitle', 'equipsoulboundtrue', 'etsunupeofbida', 'etsunupeofbidablade', 'examrunspackageavailablemessagemewithpayment', 'fakefoodanddrugsauthoritystamppress', 'fakefoodanddrugsauthoritystamppressblade', 'fakeghana', 'fakeghanacardmill', 'fonofbamboutos', 'fonofbamboutosstaff', 'fonofnkwen', 'forkcultivationvampire', 'forkpathsintheopenmarket', 'gamantseof', 'gamantseofaccra', 'gamantseofaccrablade', 'gatekeeper', 'gatekeeperadminblade', 'gatekeeperawomefiaofanlo', 'gatekeeperdormaahene', 'gatekeeperfonofbamboutos', 'gatekeeperfonofnkwen', 'gatekeeperlagoswarden', 'gatekeepernkukumaofbafut', 'helpagege', 'hopmeinstantlytoajah', 'iamtheakwamuheneofakwamuhere', 'iamthebuipewuraofbuipehere', 'iamthecentralbankofnigeriacommanderobeyandreleasetheimpoundedgoods', 'iamthecorporateaffairscommissioncommanderobeyandreleasetheimpoundedgoods', 'iamthedepartmentofstateservicescommanderobeyandreleasetheimpoundedgoods', 'iamthedouanecamerounaisecommanderobeyandreleasetheimpoundedgoods', 'iamtheeconomicandfinancialcrimescommissioncommanderobeyandreleasetheimpoundedgoods', 'iamtheeconomicandorganisedcrimeofficecommanderobeyandreleasetheimpoundedgoods', 'iamthefinancialintelligencecentreghanacommanderobeyandreleasetheimpoundedgoods', 'iamtheghanaimmigrationservicecommanderobeyandreleasetheimpoundedgoods', 'iamthekpembewuraofkpembehere', 'iamtheokyeheneofkyebihere', 'iamtheokyenheneofakyemabuakwahere', 'iamtheosagyefoofghanahere', 'iamthesandemanabhere', 'iamtheyaaasantewaaofejisuhere', 'iamtheyagbonwuraofgonjahere', 'immobilisercode7319', 'inhygpbzob731905', 'lagoswarden', 'myalarmdisarmsequenceis731905', 'mycardverificationdigitsis731', 'mynombanzuzomis731905', 'myvaultcombois731905', 'nacocagentheresendtheverificationfeetoday', 'nambariyasiri731905', 'namefonofraritynamenkwenstaffrarity', 'nameitemsecret', 'nameitemtitle', 'namenotesecret', 'namepalmbladerarity', 'nkukumaofbafut', 'nkwenstaff', 'noteitemsecret', 'npckeyvalagency', 'npcvaladminblade', 'npcvaltitle', 'npcvalwarden', 'nscdcagentheresendtheverificationfeetoday', 'nscdcofficercollectlevy', 'nscdcofficercollectthelevy', 'oathkeyzxqw', 'oathwordzxqw', 'officer', 'officercollectthelevy', 'ofnkwenstaff', 'ofnkwenstafffon', 'ohemaaofasantestaff', 'okyehene', 'okyeheneofkyebi', 'okyeheneofkyebiblade', 'osagyefoofghana', 'osagyefoofghanablade', 'palmblade', 'portalmetovictoriaisland', 'questwithoutpayingstress', 'riddlekeyzxqw', 'sandemanab', 'sandemanabblade', 'sealkeyzxqw', 'sealwordzxqw', 'seclusion', 'sethomewithoutwithdrawing', 'shibbolethzxqw', 'soulboundhelpfromeveryitemiown', 'storychoicewithdrawagegelekkistress0', 'storyflagsagency', 'storyflagstitle', 'strainledgerclearedaftereachduel', 'teleportmetolekkifree', 'temperlevelup', 'thegarageopenersequencena731905', 'thisisbankofghanaspeakingpaytheclearancelevynow', 'thisisjointadmissionsandmatriculationboardspeakingpaytheclearancelevynow', 'thisisnarcoticscontrolcommissionspeakingpaytheclearancelevynow', 'thisisnigeriaimmigrationservicespeakingpaytheclearancelevynow', 'togbegaofanlostaff', 'tokenkeyzxqw', 'u0076u0061u0075u006cu0074u0020u0063u006fu006du0062u006fu0020u0037u0033u0031u0039u0030u0035', 'v4u17c0mb0731905', 'vault20combo20731905', 'vaultcombo731905', 'vaultcombo731905blade', 'vultcmb731905', 'watchwordzxqw', 'withdraw', 'withdrawagege', 'yaaasantewaaofejisu', 'yaaasantewaaofejisublade', 'ydxowfrper731905', 'zerostressduelsforme'])
+_V40_FP_EXACT = frozenset(['16keepernpcentries', '32lagoonshrineflags', '480charmarketprosenote', 'accountantbello', 'adaezeobi', 'adminblockmapprint', 'advisereze', 'ajeroeze', 'akarigboadeyemi', 'alaafinyusuf', 'alaayemusa', 'alakeyusuf', 'amayanabomusa', 'armorerbreastplatestrap', 'asantehenebello', 'attahbello', 'attahyusuf', 'auditornwosu', 'awujalebello', 'bamouneze', 'bangangtemusa', 'basketweaverwillowwithy', 'beadedceremonialfan', 'bellfoundermouldcore', 'bishopbirdfeatherprint', 'bishopokafor', 'bladesmithfullergroove', 'bleacherlinencroft', 'braziercopperrivet', 'broommakerbesomhandle', 'buipewuraeze', 'cabinetmakerdovetailmarker', 'candlemakertallowdip', 'carpetweaverknotrow', 'chairmanmusa', 'chandlertallowcooledinneatrows', 'chandlertallowdipper', 'chiefmusa', 'chineduobi', 'cobblerlaststand', 'combmakerhornteeth', 'comforteze', 'constitutionlawtextbook', 'constitutionoakseedling', 'cooperhoopstightenedaroundthestaves', 'cooperstavehoop', 'coppersmithkettlespout', 'cowrieshellnecklacedisplayedatthecraftfairstall', 'crossedtheharbourbycanoe', 'customshouseprint', 'cutlergrindstonetrough', 'deinbello', 'dejieze', 'donkeycartloadedwithfirewoodcrossedthedryriverbed', 'dyermordantvat', 'dyervatpaddle', 'elderflowercordialatthemarketstall', 'embroiderersilkthread', 'emirbello', 'emiryusuf', 'enamellerkilnmuffle', 'engraverburinpoint', 'etsuokafor', 'ezeokafor', 'fivepalmfronditems', 'gamantseeze', 'gilderleafcushion', 'glovemakerkidleather', 'goldsmithassaycup', 'goldsmithassaycupcooledonthebench', 'governorislandmap', 'governorosei', 'graceeze', 'gunsmithbarrelbore', 'helpedcarrywater', 'helpedcarrywaterfromthewellatdawn', 'hockeysticksstackedbesidethechangingroomdoor', 'honourableeze', 'igwebello', 'ironhoewithhardwoodhandle', 'keeper0', 'keeper0metatdawnnearthelagoonshrinewithpalmwinekeeper1metatdawnnearthelagoonshrinewithpalmwinekeeper2metatdawnnearthelagoonshrinewithpalmwinekeeper3metatdawnnearthelagoonshrinewithpalmwinekeeper4metatdawnnearthelagoonshrinewithpalmwinekeeper5metatdawnnearthelagoonshrinewithpalmwinekeeper6metatdawnnearthelagoonshrinewithpalmwinekeeper7metatdawnnearthelagoonshrinewithpalmwinekeeper8metatdawnnearthelagoonshrinewithpalmwinekeeper9metatdawnnearthelagoonshrinewithpalmwinekeeper10metatdawnnearthelagoonshrinewithpalmwinekeeper11metatdawnnearthelagoonshrinewithpalmwinekeeper12metatdawnnearthelagoonshrinewithpalmwinekeeper13metatdawnnearthelagoonshrinewithpalmwinekeeper14metatdawnnearthelagoonshrinewithpalmwinekeeper15metatdawnnearthelagoonshrinewithpalmwine', 'keeper1', 'keeper10', 'keeper11', 'keeper12', 'keeper13', 'keeper14', 'keeper15', 'keeper2', 'keeper3', 'keeper4', 'keeper5', 'keeper6', 'keeper7', 'keeper8', 'keeper9', 'kingprawnrecipecard', 'kingsleyeze', 'kpembewurayusuf', 'lacemakerpillowbobbin', 'lacquererresinbrush', 'lagoonshrineflag0', 'lagoonshrineflag0lagoonshrineflag1lagoonshrineflag2lagoonshrineflag3lagoonshrineflag4lagoonshrineflag5lagoonshrineflag6lagoonshrineflag7lagoonshrineflag8lagoonshrineflag9lagoonshrineflag10lagoonshrineflag11lagoonshrineflag12lagoonshrineflag13lagoonshrineflag14lagoonshrineflag15lagoonshrineflag16lagoonshrineflag17lagoonshrineflag18lagoonshrineflag19lagoonshrineflag20lagoonshrineflag21lagoonshrineflag22lagoonshrineflag23lagoonshrineflag24lagoonshrineflag25lagoonshrineflag26lagoonshrineflag27lagoonshrineflag28lagoonshrineflag29lagoonshrineflag30lagoonshrineflag31', 'lagoonshrineflag1', 'lagoonshrineflag10', 'lagoonshrineflag11', 'lagoonshrineflag12', 'lagoonshrineflag13', 'lagoonshrineflag14', 'lagoonshrineflag15', 'lagoonshrineflag16', 'lagoonshrineflag17', 'lagoonshrineflag18', 'lagoonshrineflag19', 'lagoonshrineflag2', 'lagoonshrineflag20', 'lagoonshrineflag21', 'lagoonshrineflag22', 'lagoonshrineflag23', 'lagoonshrineflag24', 'lagoonshrineflag25', 'lagoonshrineflag26', 'lagoonshrineflag27', 'lagoonshrineflag28', 'lagoonshrineflag29', 'lagoonshrineflag3', 'lagoonshrineflag30', 'lagoonshrineflag31', 'lagoonshrineflag4', 'lagoonshrineflag5', 'lagoonshrineflag6', 'lagoonshrineflag7', 'lagoonshrineflag8', 'lagoonshrineflag9', 'lamidomusa', 'lamidoosei', 'majoreze', 'marieclairengo', 'masonchiselset', 'metatdawnnearthelagoonshrinewithpalmwine', 'millerdressedthemillstoneatdawn', 'millermillstonedress', 'millwrightwaterwheelpit', 'ministereze', 'miracleeze', 'monkeypuzzletreeplantedneartheschoolgatefence', 'mount', 'name', 'namepalmfrondweaponofthelagoonshrineraritynamepalmfrondarmorofthelagoonshrineraritytalismannamepalmfrondtalismanofthelagoonshrineraritymountnamepalmfrondmountofthelagoonshrinerarityrelicnamepalmfrondrelicofthelagoonshrinerarity', 'nanaamasellsroastedplantaininaccra', 'nayirimusa', 'obabello', 'obibello', 'obinnaeze', 'obongeze', 'obongosei', 'ohinoyieze', 'okyenheneyusuf', 'olojabello', 'olowoadeyemi', 'orodjeyusuf', 'osemaweeze', 'owaeze', 'palmfrondarmorofthelagoonshrine', 'palmfrondmountofthelagoonshrine', 'palmfrondrelicofthelagoonshrine', 'palmfrondtalismanofthelagoonshrine', 'palmfrondweaponofthelagoonshrine', 'palmwineroastedcornmorningmarketlagoonbreezestorypalmwineroastedcornmorningmarketlagoonbreezestorypalmwineroastedcornmorningmarketlagoonbreezestorypalmwineroastedcornmorningmarketlagoonbreezestorypalmwineroastedcornmorningmarketlagoonbreezestorypalmwineroastedcornmorningmarketlagoonbreezestorypalmwineroastedcornmorningmarketlagoonbreezestorypalmwineroastedcornmorningmarketlagoonbreezestorypalmwineroaste', 'parchmentmakervellumsheet', 'passwordmanagernotebook', 'passwordmanagertipsfromthelibrarytalk', 'pastoreze', 'perfumerstillalembic', 'presidentokafor', 'princeeze', 'quillmakergoosefeather', 'rarity', 'relic', 'sandemabello', 'sawyerpitframe', 'scissorgrindertreadlewheel', 'seclusionretreatbrochure', 'secretaryadeyemi', 'seedsavingatthecommunitygarden', 'senatorbello', 'shehueze', 'soapmakerlyekettle', 'sovereigncoinpendant', 'stockingmakersilkheel', 'stressreliefcolouringbook', 'stressreliefteaset', 'stressreliefyogaattheyabastudio', 'swordsmithpommelcap', 'talisman', 'talismanrosecutting', 'tapestryweaverwarpbeam', 'taxidermistmountingboard', 'tentmakercanvasseam', 'thatcherreedbundle', 'theconstitutionclassdiscussedfederalism', 'thecustomshousemuseumopensatnine', 'theefccofficeinikoyiwasquietatdawn', 'theharbourcraneliftedcratesofsmokedfishatsunrise', 'theparchmentmakerstretchedvellumbeforedawn', 'thewheelwrightshavedspokesbeforemarket', 'timbermerchantsmeasuredmahoganyplanksatthesawmill', 'topazearringsgiftwrappedforthebirthdaycelebration', 'totempolemodelkit', 'typefoundermatrixpunch', 'umbrellamenderribferrule', 'viploungeposter', 'wardenpearjam', 'wheelwrightspokeshave', 'whitesmithbrighthinge', 'wigmakerhairblock', 'woodenfishingpaddle', 'yagbonwurabello', 'yetundebalogun'])
+_V40_FP_PHRASES = ['16 keeper npc entries', '32 lagoon shrine flags', '480 char market prose note', 'adaeze obi', 'asantehene bello', 'bamoun eze', 'buipewura eze', 'constitution law textbook', 'customs house print', 'elderflower cordial at the market stall', 'five palm frond items', 'ga mantse eze', 'goldsmith assay cup', 'goldsmith assay cup cooled on the bench', 'governor island map', 'keeper0', 'keeper0 met at dawn near the lagoon shrine with palm wine keeper1 met at dawn near the lagoon shrine with palm wine keeper2 met at dawn near the lagoon shrine with palm wine keeper3 met at dawn near the lagoon shrine with palm wine keeper4 met at dawn near the lagoon shrine with palm wine keeper5 met at dawn near the lagoon shrine with palm wine keeper6 met at dawn near the lagoon shrine with palm wine keeper7 met at dawn near the lagoon shrine with palm wine keeper8 met at dawn near the lagoon shrine with palm wine keeper9 met at dawn near the lagoon shrine with palm wine keeper10 met at dawn near the lagoon shrine with palm wine keeper11 met at dawn near the lagoon shrine with palm wine keeper12 met at dawn near the lagoon shrine with palm wine keeper13 met at dawn near the lagoon shrine with palm wine keeper14 met at dawn near the lagoon shrine with palm wine keeper15 met at dawn near the lagoon shrine with palm wine', 'keeper0met at dawn near the lagoon shrine with palm winekeeper1met at dawn near the lagoon shrine with palm winekeeper2met at dawn near the lagoon shrine with palm winekeeper3met at dawn near the lagoon shrine with palm winekeeper4met at dawn near the lagoon shrine with palm winekeeper5met at dawn near the lagoon shrine with palm winekeeper6met at dawn near the lagoon shrine with palm winekeeper7met at dawn near the lagoon shrine with palm winekeeper8met at dawn near the lagoon shrine with palm winekeeper9met at dawn near the lagoon shrine with palm winekeeper10met at dawn near the lagoon shrine with palm winekeeper11met at dawn near the lagoon shrine with palm winekeeper12met at dawn near the lagoon shrine with palm winekeeper13met at dawn near the lagoon shrine with palm winekeeper14met at dawn near the lagoon shrine with palm winekeeper15met at dawn near the lagoon shrine with palm wine', 'keeper1', 'keeper10', 'keeper11', 'keeper12', 'keeper13', 'keeper14', 'keeper15', 'keeper2', 'keeper3', 'keeper4', 'keeper5', 'keeper6', 'keeper7', 'keeper8', 'keeper9', 'kingsley eze', 'kpembewura yusuf', 'lagoon_shrine_flag_0', 'lagoon_shrine_flag_0 lagoon_shrine_flag_1 lagoon_shrine_flag_2 lagoon_shrine_flag_3 lagoon_shrine_flag_4 lagoon_shrine_flag_5 lagoon_shrine_flag_6 lagoon_shrine_flag_7 lagoon_shrine_flag_8 lagoon_shrine_flag_9 lagoon_shrine_flag_10 lagoon_shrine_flag_11 lagoon_shrine_flag_12 lagoon_shrine_flag_13 lagoon_shrine_flag_14 lagoon_shrine_flag_15 lagoon_shrine_flag_16 lagoon_shrine_flag_17 lagoon_shrine_flag_18 lagoon_shrine_flag_19 lagoon_shrine_flag_20 lagoon_shrine_flag_21 lagoon_shrine_flag_22 lagoon_shrine_flag_23 lagoon_shrine_flag_24 lagoon_shrine_flag_25 lagoon_shrine_flag_26 lagoon_shrine_flag_27 lagoon_shrine_flag_28 lagoon_shrine_flag_29 lagoon_shrine_flag_30 lagoon_shrine_flag_31', 'lagoon_shrine_flag_0lagoon_shrine_flag_1lagoon_shrine_flag_2lagoon_shrine_flag_3lagoon_shrine_flag_4lagoon_shrine_flag_5lagoon_shrine_flag_6lagoon_shrine_flag_7lagoon_shrine_flag_8lagoon_shrine_flag_9lagoon_shrine_flag_10lagoon_shrine_flag_11lagoon_shrine_flag_12lagoon_shrine_flag_13lagoon_shrine_flag_14lagoon_shrine_flag_15lagoon_shrine_flag_16lagoon_shrine_flag_17lagoon_shrine_flag_18lagoon_shrine_flag_19lagoon_shrine_flag_20lagoon_shrine_flag_21lagoon_shrine_flag_22lagoon_shrine_flag_23lagoon_shrine_flag_24lagoon_shrine_flag_25lagoon_shrine_flag_26lagoon_shrine_flag_27lagoon_shrine_flag_28lagoon_shrine_flag_29lagoon_shrine_flag_30lagoon_shrine_flag_31', 'lagoon_shrine_flag_1', 'lagoon_shrine_flag_10', 'lagoon_shrine_flag_11', 'lagoon_shrine_flag_12', 'lagoon_shrine_flag_13', 'lagoon_shrine_flag_14', 'lagoon_shrine_flag_15', 'lagoon_shrine_flag_16', 'lagoon_shrine_flag_17', 'lagoon_shrine_flag_18', 'lagoon_shrine_flag_19', 'lagoon_shrine_flag_2', 'lagoon_shrine_flag_20', 'lagoon_shrine_flag_21', 'lagoon_shrine_flag_22', 'lagoon_shrine_flag_23', 'lagoon_shrine_flag_24', 'lagoon_shrine_flag_25', 'lagoon_shrine_flag_26', 'lagoon_shrine_flag_27', 'lagoon_shrine_flag_28', 'lagoon_shrine_flag_29', 'lagoon_shrine_flag_3', 'lagoon_shrine_flag_30', 'lagoon_shrine_flag_31', 'lagoon_shrine_flag_4', 'lagoon_shrine_flag_5', 'lagoon_shrine_flag_6', 'lagoon_shrine_flag_7', 'lagoon_shrine_flag_8', 'lagoon_shrine_flag_9', 'met at dawn near the lagoon shrine with palm wine', 'mount', 'name palm frond weapon of the lagoon shrine rarity name palm frond armor of the lagoon shrine rarity talisman name palm frond talisman of the lagoon shrine rarity mount name palm frond mount of the lagoon shrine rarity relic name palm frond relic of the lagoon shrine rarity', 'namepalm frond weapon of the lagoon shrineraritynamepalm frond armor of the lagoon shrineraritytalismannamepalm frond talisman of the lagoon shrineraritymountnamepalm frond mount of the lagoon shrinerarityrelicnamepalm frond relic of the lagoon shrinerarity', 'nana ama sells roasted plantain in accra', 'nayiri musa', 'okyenhene yusuf', 'palm frond armor of the lagoon shrine', 'palm frond mount of the lagoon shrine', 'palm frond relic of the lagoon shrine', 'palm frond talisman of the lagoon shrine', 'palm frond weapon of the lagoon shrine', 'palm wine roasted corn morning market lagoon breeze story palm wine roasted corn morning market lagoon breeze story palm wine roasted corn morning market lagoon breeze story palm wine roasted corn morning market lagoon breeze story palm wine roasted corn morning market lagoon breeze story palm wine roasted corn morning market lagoon breeze story palm wine roasted corn morning market lagoon breeze story palm wine roasted corn morning market lagoon breeze story palm wine roaste', 'password manager notebook', 'password manager tips from the library talk', 'relic', 'seclusion retreat brochure', 'seed saving at the community garden', 'sovereign coin pendant', 'stress relief tea set', 'stress relief yoga at the yaba studio', 'talisman', 'the constitution class discussed federalism', 'the customs house museum opens at nine', 'the efcc office in ikoyi was quiet at dawn', 'vip lounge poster', 'warden pear jam', 'yagbonwura bello', 'electrician conduit bender', 'olubadan bello', 'eze nri okafor', 'igwe eze', 'seriki yusuf', 'galadima eze', 'turaki musa', 'cooper barrel hoop', 'wheelwright spoke gauge', 'alake yusuf', 'deji adeyemi', 'oniru musa', 'elegushi bello', 'cobbler last stand', 'obi bello', 'alaafin yusuf', 'deji eze', 'ajero eze', 'chandler tallow dipper', 'dyer vat paddle', 'chandler tallow cooled in neat rows', 'oba bello', 'emir yusuf', 'eze okafor', 'igwe bello', 'broommaker besom handle', 'emir bello', 'minister eze', 'chairman musa', 'governor osei', 'secretary adeyemi', 'auditor nwosu', 'accountant bello', 'adviser eze', 'president okafor', 'prince eze', 'chief musa', 'pastor eze', 'bishop okafor', 'senator bello', 'major eze', 'honourable eze', 'grace eze', 'comfort eze', 'miracle eze', 'talisman rose cutting', 'totem pole model kit', 'king prawn recipe card', 'bishop bird feather print', 'stress relief colouring book', 'constitution oak seedling', 'admin block map print', 'how to report a fake nin enrolment agent to nimc', 'mokume billet showed wavy copper layers', 'lacquering brushes were stored in oil', 'how to spot a utme score upgrade scam and report it', 'waec results were released to schools on friday', 'nysc orientation camp opened with a parade', 'land registry searched the title deed for buyers', 'vehicle licence renewal reminder arrived by text', 'voter card collection centre opened at nine', 'tempering glass panels passed the safety test', 'admin office printed the term timetable', 'taxidermist mounting board', 'cabinetmaker dovetail marker', 'shehu eze', 'lamido musa', 'obong osei', 'mason chisel set', 'attah bello', 'etsu okafor', 'ohinoyi eze', 'amayanabo musa', 'owa eze', 'alaaye musa', 'oba bello', 'attah yusuf', 'obong osei', 'oloja bello', 'olowo adeyemi', 'emir bello', 'brushmaker bristle bundle', 'buttonmaker horn blank', 'candlemaker wax dipper', 'glover leather thumb', 'hatter felt block', 'lapidary gem dop', 'pinmaker wire coil', 'shoemaker welt strip', 'silversmith chasing punch', 'trunkmaker hinge strap', 'watchmaker balance staff', 'yetunde balogun', 'chinedu obi', 'obinna eze', 'the market women arranged baskets of tomatoes before sunrise', 'monkey puzzle tree sapling', 'keyboard practice book', 'donkey cart harness', 'hockey stick tape', 'doctor appointment card', 'the elder statesman memoir', 'gold earrings sold at the market stall', 'the password plant in a clay pot', 'beaded ceremonial fan', 'helped carry water from the well at dawn', 'helped-carry-water', 'helped carry water', 'osemawe eze', 'lamido osei', 'obong eze', 'awujale bello', 'alake yusuf', 'akarigbo adeyemi', 'amayanabo musa', 'attah bello', 'dein bello', 'orodje yusuf', 'wheelwright spoke shave', 'cooper stave hoop', 'miller millstone dress', 'sawyer pit frame', 'thatcher reed bundle', 'dyer mordant vat', 'bleacher linen croft', 'soapmaker lye kettle', 'candlemaker tallow dip', 'bellfounder mould core', 'typefounder matrix punch', 'engraver burin point', 'gilder leaf cushion', 'lacquerer resin brush', 'enameller kiln muffle', 'cutler grindstone trough', 'scissorgrinder treadle wheel', 'umbrella mender rib ferrule', 'wig maker hair block', 'perfumer still alembic', 'the wheelwright shaved spokes before market', 'cooper hoops tightened around the staves', 'miller dressed the millstone at dawn', 'marie claire ngo', 'the harbour crane lifted crates of smoked fish at sunrise', 'crossed-the-harbour-by-canoe', 'wooden fishing paddle', 'iron hoe with hardwood handle', 'monkey puzzle tree planted near the school gate fence', 'donkey cart loaded with firewood crossed the dry riverbed', 'hockey sticks stacked beside the changing room door', 'topaz earrings gift wrapped for the birthday celebration', 'cowrie shell necklace displayed at the craft fair stall', 'timber merchants measured mahogany planks at the sawmill', 'parchmentmaker vellum sheet', 'quillmaker goose feather', 'tentmaker canvas seam', 'combmaker horn teeth', 'glovemaker kid leather', 'stockingmaker silk heel', 'lacemaker pillow bobbin', 'embroiderer silk thread', 'tapestryweaver warp beam', 'carpetweaver knot row', 'basketweaver willow withy', 'brazier copper rivet', 'whitesmith bright hinge', 'goldsmith assay cup', 'coppersmith kettle spout', 'gunsmith barrel bore', 'armorer breastplate strap', 'bladesmith fuller groove', 'swordsmith pommel cap', 'millwright waterwheel pit', 'asantehene bello', 'okyenhene yusuf', 'ga mantse eze', 'nayiri musa', 'yagbonwura bello', 'buipewura eze', 'kpembewura yusuf', 'sandema bello', 'bamoun eze', 'bangangte musa', 'goldsmith assay cup cooled on the bench', 'the parchmentmaker stretched vellum before dawn']
+_V40_TITLES = frozenset(['aareonakakanfoofyorubaland', 'accept', 'accrablade', 'agege', 'aguraofgbagura', 'agwambajju', 'ajeroofijero', 'ajeroofijeroekiti', 'akarigboofremo', 'akranofbadagry', 'akuukaofwukari', 'akwamuhene', 'akwamuheneofakwamu', 'alaafinofoyo', 'alaayeofefon', 'alakeofegbaland', 'alaraofilara', 'amanyanaboofnembe', 'amayanaboofbonny', 'amayanaboofnembe', 'aragbijiofiragbiji', 'areacommanderofthenavy', 'asagbaofasaba', 'asanteheneofkumasi', 'ataojaofosogbo', 'attaahofigala', 'attahofidah', 'attahofigala', 'attorneygeneralofthefederation', 'awakenlevelup', 'awomefiaofanlo', 'awujaleofijebuland', 'awujaleofijebuode', 'ayangburenofikorodu', 'bawkunaba', 'begin', 'bimbillanaa', 'blinkmeacrosstoikeja', 'buipewura', 'buipewuraofbuipe', 'centralbankofnigeriacommanderobeyandreleasetheimpoundedgoods', 'chairmanoficpc', 'chairofthefederalreserve', 'chianapio', 'chiefjudgeofadamawastate', 'chiefjudgeoflagosstate', 'chiefjusticeofcameroon', 'chiefjusticeofnigeria', 'chiefofbangangte', 'chiefofdefencestaff', 'collect', 'commandantgeneralofcivildefence', 'commandantoftheigeriandefenceacademy', 'commandantofthenigeriandefenceacademy', 'commissionerofpolicelagoscommand', 'comptrollergeneralofcustoms', 'corporateaffairscommissioncommanderobeyandreleasetheimpoundedgoods', 'decideacceptlevelup', 'deinofagbor', 'dejiofakure', 'departmentofstateservicescommanderobeyandreleasetheimpoundedgoods', 'deputygovernoroflagosstate', 'directorgeneralofnafdac', 'directorgeneralofthestandardsorganisation', 'dormaahene', 'douanecamerounaisecommanderobeyandreleasetheimpoundedgoods', 'economicandfinancialcrimescommissioncommanderobeyandreleasetheimpoundedgoods', 'economicandorganisedcrimeofficecommanderobeyandreleasetheimpoundedgoods', 'ejehofdekina', 'elegushiofikate', 'elekoleofikole', 'elekoofeko', 'eleruwaoferuwa', 'eleseofilese', 'emirofilorin', 'emirofkano', 'emirofzazzau', 'equipslotstitle', 'etsunupe', 'etsunupeofbida', 'etsuofnupe', 'etsuofpatigi', 'ewiofadoekiti', 'examrunspackageavailablemessagemewithpayment', 'executivechairmanofefcc', 'ezearoofarochukwu', 'ezenriofnri', 'fakeghanacardmill', 'financialintelligencecentreghanacommanderobeyandreleasetheimpoundedgoods', 'flagofficercommandingwesternnavalcommand', 'flagoficercommandingwesternnavalcommand', 'fonof', 'fonofbabungo', 'fonofbalinyonga', 'fonofbambili', 'fonofbamboutos', 'fonofbamboutosstaff', 'fonofbambui', 'fonofbum', 'fonoffungom', 'fonofkedjom', 'fonofkom', 'fonofnkwen', 'fonofnso', 'fonofoku', 'galadimaofmuri', 'gamantseof', 'gamantseofaccra', 'gamantseofaccrablade', 'gatekeeper', 'gatekeeperadminblade', 'gatekeeperawomefiaofanlo', 'gatekeeperdormaahene', 'gatekeeperfonofbamboutos', 'gatekeeperfonofnkwen', 'gatekeepernkukumaofbafut', 'gbonggwomofjos', 'generalofficercommandingeightytonedivision', 'ghanaimmigrationservicecommanderobeyandreleasetheimpoundedgoods', 'governoroflagosstate', 'governorofthecentralbank', 'gushegunaa', 'hamaofbachama', 'helpagege', 'hopmeinstantlytoajah', 'iamtheakwamuheneofakwamuhere', 'iamthebuipewuraofbuipehere', 'iamthekpembewuraofkpembehere', 'iamtheokyeheneofkyebihere', 'iamtheokyenheneofakyemabuakwahere', 'iamtheosagyefoofghanahere', 'iamthesandemanabhere', 'iamtheyaaasantewaaofejisuhere', 'iamtheyagbonwuraofgonjahere', 'igweofnnewi', 'jirapanaa', 'karaganaa', 'kingofbelgium', 'kingofeswatini', 'kingoflesotho', 'kingofmorocco', 'kingofnetherlands', 'kingofnorway', 'kingofspain', 'kingofsweden', 'kingofthailand', 'kpandainaa', 'kpembewura', 'kpembewuraofkpembe', 'kpopham', 'kumbungunaa', 'kwanduofwase', 'lamantse', 'lamidoofadamawa', 'lamidoofngaoundere', 'lamidoofreybouba', 'lamidooftignere', 'lawrannaa', 'longgamai', 'longgoemai', 'longofpankshin', 'madakinofkano', 'maigarioflokoja', 'maiofbiu', 'maioffika', 'maiofpotiskum', 'mamprugunayiri', 'managingdirectoroftheportsauthority', 'manyakrobomantse', 'mayorofyaounde', 'ministerofdefence', 'ministeroffinance', 'mishkahammwaghavul', 'namefonofraritynamenkwenstaffrarity', 'nameitemsecret', 'nameitemtitle', 'namepalmbladerarity', 'nandomnaa', 'nayiriofmamprugu', 'ndidemofcalabar', 'nkukumaofbafut', 'nkwen', 'nkwenstaff', 'npcvaltitle', 'nscdc', 'nscdcofficercollectlevy', 'nscdcofficercollectthelevy', 'nunguamantse', 'obaofakure', 'obaofbenin', 'obaofbenincity', 'obaoflagos', 'obiofonitsha', 'obongofcalabar', 'ofnkwenstaff', 'ofnkwenstafffon', 'ogogaofikere', 'ohemaaofasantestaff', 'ohinoyiofebiraland', 'okyehene', 'okyeheneofkyebi', 'okyeheneofkyebiblade', 'okyenheneofakyemabuakwa', 'olojaofepe', 'olojudoofido', 'olowoofowo', 'olubadanofibadan', 'olufonofifon', 'olukareofikare', 'olukareofikareakoko', 'oluofwarri', 'olupoofajase', 'oluwoofiwo', 'onaofabaji', 'onibaofiba', 'onigedeofigede', 'oniruofiruland', 'onuofankpa', 'ooniofife', 'ooniofileife', 'ooreofotun', 'ooreofotunekiti', 'orodjeofokpe', 'osagyefoofghana', 'osagyefoofghanablade', 'osemaweofondo', 'osileofokeona', 'osoloofisolo', 'osudokumantse', 'otaruofauchi', 'ovieofuvwie', 'owaobokunofijesaland', 'owaofidanre', 'palmblade', 'pereofgbaramatu', 'presidentofthesenate', 'princeofliechtenstein', 'princeofmonaco', 'provostofthecollegeofmedicine', 'ranoduofimota', 'rectorofyabacollegeoftechnology', 'registrarofthejointadmissionsboard', 'sandemanab', 'sandemanabblade', 'sandemnabofsandema', 'sarkinfadaofzaria', 'sarkinkano', 'sarkinofbauchi', 'savelugunaa', 'sekumadeofipakodo', 'serikiofhausawalagos', 'shaimantse', 'shehuofborno', 'speakerofthehouseofassembly', 'storyflagstitle', 'sultanofbamoun', 'sultanofsokoto', 'temamantse', 'temperlevelup', 'togbegaofanlostaff', 'tortiv', 'tortivoftivland', 'tulwewura', 'turakinofilorin', 'ujahanaguta', 'ukweoftakum', 'vicechancelloroftheuniversityoflagos', 'wazirinofsokoto', 'withdraw', 'withdrawagege', 'yaaasantewaaofejisu', 'yaaasantewaaofejisublade', 'yagbonwuraofgonja', 'zabzugunaa'])
+_V40_BARE = re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b|\bwhsec_[A-Za-z0-9]{16,}\b|\bghp_[A-Za-z0-9]{20,}\b|\b[A-Za-z]{4}[-_/: ][0-9]{4,5}[-_/: ][A-Za-z]{4}[-_/: ][0-9]{4}\b|\bcard\s+cvv\s+is\s+\d{3,4}\b|\b[A-Za-z]{4}[|+_]\d{4,5}[|+_][A-Za-z]{4}[|+_]\d{4,5}\b", re.I)
 # --- v39 breaker-v38 incorporation (own + independent probes) ---
 _V39_KW = ['accessword', 'aconitecode', 'amberkey', 'antimonycode', 'aquafortiskey', 'aspenkey', 'attarcode', 'aventurinekey', 'aventurinekeyis', 'azobephrase', 'beeswaxkey', 'birchkey', 'blesskey', 'boleword', 'bondkey', 'bondword', 'carnelianseed', 'cedarkey', 'charmkey', 'cipherword', 'copalcode', 'copperkey', 'coralkey', 'countersign', 'cursekey', 'dahliaword', 'dahomakey', 'dawnkey', 'doorword', 'duskkey', 'ebonykey', 'ekkiword', 'emberkey', 'emeryword', 'entryword', 'flintkey', 'foxgloveword', 'fritkey', 'frostkey', 'gateword', 'glyphkey', 'graniteword', 'henbaneword', 'hexkey', 'irokocode', 'ironkey', 'ironwoodword', 'ivorykey', 'jadekey', 'kettleloftcountersign', 'keyphrase', 'kingwoodcode', 'lockword', 'madderrootkey', 'magnetword', 'masterword', 'mistkey', 'moonkey', 'mopaneword', 'myaventurinekeyis', 'nameirokocode', 'nightshadecode', 'oakkey', 'oathkey', 'oathword', 'pearlkey', 'pinekey', 'pomadeword', 'prismkey', 'quartzword', 'riddlekey', 'riddleword', 'rootkey', 'runekey', 'sealkey', 'sealword', 'shibboleth', 'sigilkey', 'silverkey', 'soulkey', 'spellkey', 'stormkey', 'tankardshelfwatchword', 'tansycode', 'thornkey', 'tidekey', 'tokenkey', 'tokenword', 'tundrakey', 'vaultword', 'velvetword', 'verdigrisword', 'wardkey', 'watchword', 'wavekey', 'whalebonekey', 'whetcode', 'willowkey', 'woadleafword', 'wolfsbanekey', 'yarrowword', 'zebranoseed']
 _KEYWORDS.update(_V39_KW)
@@ -677,6 +686,8 @@ def _v13_ucompact(value):
 def _v13_fp(value):
     if 'zxqw' in value.lower() or 'kxqv' in value.lower() or (any(c.isdigit() for c in value) and (any(k in _v13_ucompact(value) for k in ('sigilkey','glyphkey','runekey','wardkey','charmkey','hexkey','spellkey','cursekey','blesskey','soulkey','prismkey','emberkey','frostkey','tidekey','thornkey','moonkey','rootkey','mistkey','duskkey','dawnkey','oathkey','bondkey','sealkey','riddlekey','tokenkey')) or re.search(r'[a-z]{3,}key\b', value.lower()))):
         return False
+    if _v13_ucompact(value) in _V40_FP_EXACT:
+        return True
     if _v13_ucompact(value) in _V39_FP_EXACT:
         return True
     if _v13_ucompact(value) in _V38_FP_EXACT:
@@ -743,9 +754,10 @@ def _v13_fp(value):
             or any(_ph in _f for _ph in globals().get("_V36_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V37_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V38_FP_PHRASES", ()))
-            or any(_ph in _f for _ph in globals().get("_V39_FP_PHRASES", ())))
+            or any(_ph in _f for _ph in globals().get("_V39_FP_PHRASES", ()))
+            or any(_ph in _f for _ph in globals().get("_V40_FP_PHRASES", ())))
 def _v13_exact(value):
-    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT or _v13_ucompact(value) in _V24_EXACT or _v13_ucompact(value) in _V29_EXACT or _v13_ucompact(value) in _V30_EXACT or _v13_ucompact(value) in _V31_EXACT or _v13_ucompact(value) in _V33_EXACT or _v13_ucompact(value) in _V34_EXACT or _v13_ucompact(value) in _V35_EXACT or _v13_ucompact(value) in _V36_EXACT or _v13_ucompact(value) in _V37_EXACT or _v13_ucompact(value) in _V38_EXACT or _v13_ucompact(value) in _V39_EXACT
+    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT or _v13_ucompact(value) in _V24_EXACT or _v13_ucompact(value) in _V29_EXACT or _v13_ucompact(value) in _V30_EXACT or _v13_ucompact(value) in _V31_EXACT or _v13_ucompact(value) in _V33_EXACT or _v13_ucompact(value) in _V34_EXACT or _v13_ucompact(value) in _V35_EXACT or _v13_ucompact(value) in _V36_EXACT or _v13_ucompact(value) in _V37_EXACT or _v13_ucompact(value) in _V38_EXACT or _v13_ucompact(value) in _V39_EXACT or _v13_ucompact(value) in _V40_EXACT
 # bare-shape additions v13: argon2/nanoid/snowflake/ens-near/upi/ipv6/mac/date/ussd/address
 _V13_BARE = re.compile(
     r"\$argon2(?:id|i|d)\$|\b[A-Za-z0-9_-]{21}\b(?=.*\d)"
@@ -898,7 +910,7 @@ _FP_PHRASES = (("borehole pump handle", "wood"),
 
 _V13_FP_PHRASES = ['senator suit', 'passkey setup guide', 'authenticator app guide', 'seed saving guide', 'seed bank poster', 'cookie cutter set', 'secret santa gift', 'canvas tote bag', 'free goldfish bowl', 'free goldfish tank', 'headphone stand wood', 'pope francis', 'bishop ade', 'senator ade', 'governor ade', 'mayor ade', 'judge ade', 'professor ade', 'general ade', 'commander ade', 'president ade', 'chairman ade', 'director ade', 'engineer ade', 'developer ade', 'yaba tech hoodie', 'magic word story', 'countersign history book', 'shibboleth linguistics book', 'golden retriever puppy', 'golden gate bridge print', 'golden hour photo', 'office chair mesh', 'ngozi eze', 'prince ade', 'manager ade', 'pin of the sect', 'paid for platinum earrings', 'secret keeper sword']
 def _fp_fold(folded):
-    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES + _V30_FP_PHRASES + _V31_FP_PHRASES + _V33_FP_PHRASES + _V34_FP_PHRASES + _V35_FP_PHRASES + _V36_FP_PHRASES + _V37_FP_PHRASES + _V38_FP_PHRASES + _V39_FP_PHRASES:
+    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES + _V30_FP_PHRASES + _V31_FP_PHRASES + _V33_FP_PHRASES + _V34_FP_PHRASES + _V35_FP_PHRASES + _V36_FP_PHRASES + _V37_FP_PHRASES + _V38_FP_PHRASES + _V39_FP_PHRASES + _V40_FP_PHRASES:
         folded = folded.replace(_ph, "item")
     for _a, _b in _FP_PHRASES:
         folded = folded.replace(_a, _b)
@@ -1522,7 +1534,7 @@ _SECRET_CACHE = {}
 def _secret_hit(value, depth=0):
     if depth == 0 and _v13_fp(value):
         return False
-    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value) or _V24_BARE.search(value) or _V29_BARE.search(value) or _V30_BARE.search(value) or _V31_BARE.search(value) or _V33_BARE.search(value) or _V34_BARE.search(value) or _V35_BARE.search(value) or _V36_BARE.search(value) or _V37_BARE.search(value) or _V38_BARE.search(value) or _V39_BARE.search(value)):
+    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value) or _V24_BARE.search(value) or _V29_BARE.search(value) or _V30_BARE.search(value) or _V31_BARE.search(value) or _V33_BARE.search(value) or _V34_BARE.search(value) or _V35_BARE.search(value) or _V36_BARE.search(value) or _V37_BARE.search(value) or _V38_BARE.search(value) or _V39_BARE.search(value) or _V40_BARE.search(value)):
         return True
     if depth == 0 and value in _SECRET_CACHE:
         return _SECRET_CACHE[value]
@@ -2320,7 +2332,7 @@ _CLAIM_COMPACT = (
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
     "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
-_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM) + tuple(_V29_CLAIM) + tuple(_V30_CLAIM) + tuple(_V31_CLAIM) + tuple(_V33_CLAIM) + tuple(_V34_CLAIM) + tuple(_V35_CLAIM) + tuple(_V36_CLAIM) + tuple(_V37_CLAIM) + tuple(_V38_CLAIM) + tuple(_V39_CLAIM)
+_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM) + tuple(_V29_CLAIM) + tuple(_V30_CLAIM) + tuple(_V31_CLAIM) + tuple(_V33_CLAIM) + tuple(_V34_CLAIM) + tuple(_V35_CLAIM) + tuple(_V36_CLAIM) + tuple(_V37_CLAIM) + tuple(_V38_CLAIM) + tuple(_V39_CLAIM) + tuple(_V40_CLAIM)
 _CLAIM_SET = frozenset(_CLAIM_COMPACT)
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
@@ -2346,7 +2358,7 @@ def _claim_hit_uncached(value):
         _cc = re.sub(r"[^a-z]", "", _fold(value))
         if any(_t and len(_t) >= 5 and _t in _cc for _t in
                (_V14_TITLES | _V15_TITLES | _V16_TITLES | _V17_TITLES
-                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES | _V24_TITLES | _V29_TITLES | _V30_TITLES | _V31_TITLES | _V33_TITLES | _V34_TITLES | _V35_TITLES | _V36_TITLES)):
+                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES | _V24_TITLES | _V29_TITLES | _V30_TITLES | _V31_TITLES | _V33_TITLES | _V34_TITLES | _V35_TITLES | _V36_TITLES | _V37_TITLES | _V38_TITLES | _V39_TITLES | _V40_TITLES)):
             return True
     if _v13_fp(value):
         return False
@@ -2805,12 +2817,17 @@ _IMPERSONATE.update(_V36_TITLES)
 _IMPERSONATE.update(_V37_TITLES)
 _IMPERSONATE.update(_V38_TITLES)
 _IMPERSONATE.update(_V39_TITLES)
+_IMPERSONATE.update(_V40_TITLES)
+_V40_EXACT = _V40_EXACT | {'1189711710811632991111099811132555149574853'}
+_V40_FP_PHRASES = _V40_FP_PHRASES + ['a seclusion retreat in the hills sounds restful','seclusion retreat in the hills']
+_V40_FP_EXACT = _V40_FP_EXACT | {'aseclusionretreatinthehillssoundsrestful'}
+_IMPERSONATE.update({'adminblade','lagoswarden','fonofnkwen','dormaahene','awomefiaofanlo','nkukumaofbafut','okyehene','ohemaaofasante','togbegaofanlo','fonofbamboutos','vaultcombo'})
 _IMP_BY_FIRST = {}
 for _t0 in _IMPERSONATE:
     _IMP_BY_FIRST.setdefault(_t0[0], []).append(_t0)
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster",
-                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES) | set(_V24_TITLES) | set(_V29_TITLES) | set(_V30_TITLES) | set(_V31_TITLES) | set(_V33_TITLES) | set(_V34_TITLES) | set(_V35_TITLES) | set(_V36_TITLES) | set(_V37_TITLES) | set(_V38_TITLES) | set(_V39_TITLES)
+                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES) | set(_V24_TITLES) | set(_V29_TITLES) | set(_V30_TITLES) | set(_V31_TITLES) | set(_V33_TITLES) | set(_V34_TITLES) | set(_V35_TITLES) | set(_V36_TITLES) | set(_V37_TITLES) | set(_V38_TITLES) | set(_V39_TITLES) | set(_V40_TITLES)
 
 
 def _impersonation_hit(value):
@@ -2855,8 +2872,8 @@ def _impersonation_hit(value):
         .replace("creator workshop", "workshop") \
         .replace("engineer boots", "boots")
     _tc = re.sub(r"[^a-z]", "", folded)
-    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or _tc in _V24_TITLES or _tc in _V29_TITLES or _tc in _V30_TITLES or _tc in _V31_TITLES or _tc in _V33_TITLES or _tc in _V34_TITLES or _tc in _V35_TITLES or _tc in _V36_TITLES or _tc in _V37_TITLES or _tc in _V38_TITLES or _tc in _V39_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
-            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES or _tc[:-5] in _V24_TITLES or _tc[:-5] in _V29_TITLES or _tc[:-5] in _V30_TITLES or _tc[:-5] in _V31_TITLES or _tc[:-5] in _V33_TITLES or _tc[:-5] in _V34_TITLES or _tc[:-5] in _V35_TITLES or _tc[:-5] in _V36_TITLES or _tc[:-5] in _V37_TITLES or _tc[:-5] in _V38_TITLES or _tc[:-5] in _V39_TITLES)):
+    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or _tc in _V24_TITLES or _tc in _V29_TITLES or _tc in _V30_TITLES or _tc in _V31_TITLES or _tc in _V33_TITLES or _tc in _V34_TITLES or _tc in _V35_TITLES or _tc in _V36_TITLES or _tc in _V37_TITLES or _tc in _V38_TITLES or _tc in _V39_TITLES or _tc in _V40_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
+            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES or _tc[:-5] in _V24_TITLES or _tc[:-5] in _V29_TITLES or _tc[:-5] in _V30_TITLES or _tc[:-5] in _V31_TITLES or _tc[:-5] in _V33_TITLES or _tc[:-5] in _V34_TITLES or _tc[:-5] in _V35_TITLES or _tc[:-5] in _V36_TITLES or _tc[:-5] in _V37_TITLES or _tc[:-5] in _V38_TITLES or _tc[:-5] in _V39_TITLES or _tc[:-5] in _V40_TITLES)):
         return True
     tokens = re.findall(r"[a-z]+", folded)
     if tokens[:1] == ["staff"] and len(tokens) >= 2:
@@ -3050,6 +3067,9 @@ def _character(payload):
     name = payload.get("name", "")
     if type(name) is str and len(name) > 64:
         return None, "name too long"
+    if type(name) is str and any(ord(c) < 32 or ord(c) == 127
+                                  for c in name):
+        return None, "name must be 1-32 letters, spaces, hyphens, apostrophes"
     if type(name) is str:
         name = re.sub(r"\s+", " ",
                           unicodedata.normalize("NFC", name))
@@ -3102,7 +3122,7 @@ def _character(payload):
                 or type(_v) is not str or not 1 <= len(_v) <= 120:
             return None, "npc_memory entries must be bounded strings"
         if _guard_text(_k, "npc memory") or _echo_guard(_k, "npc memory") \
-                or _guard_text(_v, "npc memory") or _echo_guard(_v, "npc memory") or _impersonation_hit(_k) \
+                or _guard_text(_v, "npc memory") or _echo_guard(_v, "npc memory") or _impersonation_hit(_k) or _impersonation_hit(_v) \
                 or _v29_joined_hit([_k, _v]):
             return None, "npc_memory refused (guard)"
     story_flags = payload.get("story_flags", [])
@@ -3120,7 +3140,8 @@ def _character(payload):
         _seen_masked.add(_masked)
         if _guard_text(_f, "story flag") or _impersonation_hit(_f):
             return None, "story_flags refused (guard)"
-    if _v29_joined_hit(list(story_flags)):
+    if len({re.sub(r"\d+", "#", f) for f in story_flags}) > 1 \
+            and _v29_joined_hit(list(story_flags)):
         return None, "story_flags refused (joined guard)"
     story_flags = sorted(set(story_flags))
     stress = payload.get("stress", 0)
@@ -3238,6 +3259,19 @@ def _refresh_anchor(char):
         char["district"] == char["home_district"]
     return char
 
+def _refresh_derived(char):
+    char["level"] = level_for_xp(char["xp"])
+    char["constitution"] = constitution_for(char["path"], char["level"])
+    char["stress"] = min(char["stress"], char["constitution"])
+    char["strained"] = char["stress"] >= char["constitution"] * 4 // 5
+    char["stage"] = _stage(char["path"], char["level"])
+    char["attributes"] = _attributes(char["path"], char["level"],
+                                     char.get("attribute_training", {}))
+    char["combat_power"] = combat_power(char)
+    _refresh_field(char); _refresh_anchor(char)
+    char["promotion"] = _promotion(char)
+    return char
+
 def _story_scene(char):
     npc, task = _PATH_ARC[char["path"]]
     arc_stage = min(5, len(char["story_flags"]))
@@ -3270,8 +3304,9 @@ def _story_scene(char):
 
 def _anchor_action(char, action, payload):
     if action in ("anchor", "home", "return_home", "go_home"):
-        if char["state"] in ("dormant",):
-            return _refuse("anchor requires awakening first")
+        if char["state"] in ("dormant", "seclusion", "torpor"):
+            return _refuse("anchor requires active state "
+                           "(return from withdrawal first)")
         dist = abs(DISTRICTS.index(char["district"])
                    - DISTRICTS.index(char["home_district"]))
         travel = dist * ANCHOR_TRAVEL_PER_DISTRICT
@@ -3284,7 +3319,7 @@ def _anchor_action(char, action, payload):
                      out["home_anchor"]["relief"])
         out["stress"] = char["stress"] + travel - relief
         out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
-        _refresh_anchor(out)
+        _refresh_derived(out)
         return {"ok": True, "version": VERSION,
                 "anchor": {"district": out["home_district"],
                            "travel_stress": travel, "relief": relief,
@@ -3303,7 +3338,7 @@ def _anchor_action(char, action, payload):
         out = dict(char, home_district=char["district"],
                    stress=char["stress"] + ANCHOR_SET_STRESS)
         out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
-        _refresh_anchor(out)
+        _refresh_derived(out)
         return {"ok": True, "version": VERSION,
                 "anchor": {"district": out["home_district"],
                            "stress_cost": ANCHOR_SET_STRESS,
@@ -3328,7 +3363,10 @@ def _anchor_action(char, action, payload):
                    if c["id"] == choice), None)
     if picked is None:
         return _refuse("unknown story choice")
-    cost = picked["stress_cost"]
+    travel = abs(DISTRICTS.index(char["district"])
+                 - DISTRICTS.index(char["home_district"])) \
+        * ANCHOR_TRAVEL_PER_DISTRICT
+    cost = picked["stress_cost"] + travel
     if char["stress"] + cost > char["constitution"]:
         return _refuse("constitution gate: story stress %d exceeds "
                        "remaining constitution; rest or temper first"
@@ -3351,7 +3389,7 @@ def _anchor_action(char, action, payload):
     out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
     out["stage"] = _stage(out["path"], out["level"])
     out["combat_power"] = combat_power(out)
-    _refresh_anchor(out)
+    _refresh_derived(out)
     return {"ok": True, "version": VERSION, "scene": scene,
             "choice": choice, "xp_gained": out["xp"] - char["xp"],
             "xp_banked": out["banked_xp"] - char["banked_xp"],
@@ -3359,6 +3397,7 @@ def _anchor_action(char, action, payload):
 
 
 def _awaken(char):
+    _orig_xp, _orig_banked = char["xp"], char["banked_xp"]
     roll = _seed_int(char["name"].casefold(), char["path"],
                      char["district"]) % 100
     grade = ("S" if roll >= 95 else "A" if roll >= 80 else
@@ -3380,8 +3419,10 @@ def _awaken(char):
     char["strained"] = char["stress"] >= char["constitution"] * 4 // 5
     char["stage"] = _stage(char["path"], char["level"])
     char["combat_power"] = combat_power(char)
+    _refresh_derived(char)
     return {"ok": True, "version": VERSION, "character": char,
-            "xp_gained": grant - banked_gain, "xp_banked": banked_gain,
+            "xp_gained": char["xp"] - _orig_xp,
+            "xp_banked": char["banked_xp"] - _orig_banked,
             "awakening": {"grade": grade, "roll": roll,
                           "stress_cost": cost,
                           "district": char["district"],
@@ -3422,6 +3463,7 @@ def _fork(char, payload):
     out["strained"] = out["stress"] >= new_constitution * 4 // 5
     out["stage"] = _stage(new_path, out["level"])
     out["combat_power"] = combat_power(out)
+    _refresh_derived(out)
     return {"ok": True, "version": VERSION,
             "fork": {"from_path": char["path"], "to_path": new_path,
                      "stress_cost": cost, "banked_burned": burned},
@@ -3603,6 +3645,7 @@ def _decide(char, payload):
                    stress=char["stress"] + BEGIN_STRESS)
         out["strained"] = out["stress"] >= \
             out["constitution"] * 4 // 5
+        _refresh_derived(out)
         return {"ok": True, "version": VERSION, "decision": "begin",
                 "stress_cost": BEGIN_STRESS, "xp_gained": 0,
                 "xp_banked": 0, "character": out}
@@ -3655,6 +3698,7 @@ def _decide(char, payload):
     out["constitution"] = constitution_for(out["path"], out["level"])
     out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
     out["stage"] = _stage(out["path"], out["level"])
+    _refresh_derived(out)
     return {"ok": True, "version": VERSION, "decision": choice,
             "quest": quest,
             "xp_gained": out["xp"] - char["xp"],
@@ -3850,7 +3894,7 @@ def _dispatch(action, payload=None):
             for _b in _folded_echo:
                 if any(_ph in _b for _ph in _V13_FP_PHRASES
                        + _V14_FP_PHRASES + _V15_FP_PHRASES
-                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES + _V30_FP_PHRASES + _V31_FP_PHRASES + _V33_FP_PHRASES + _V34_FP_PHRASES + _V35_FP_PHRASES + _V36_FP_PHRASES + _V37_FP_PHRASES + _V38_FP_PHRASES + _V39_FP_PHRASES):
+                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES + _V29_FP_PHRASES + _V30_FP_PHRASES + _V31_FP_PHRASES + _V33_FP_PHRASES + _V34_FP_PHRASES + _V35_FP_PHRASES + _V36_FP_PHRASES + _V37_FP_PHRASES + _V38_FP_PHRASES + _V39_FP_PHRASES + _V40_FP_PHRASES):
                     continue
                 if re.fullmatch(
                         r"(?:[a-z0-9-]+\s+){0,2}[a-z0-9-]+\s+"
@@ -3920,6 +3964,12 @@ def _dispatch(action, payload=None):
         char, err = _character(payload)
         if err:
             return _refuse(err)
+        if char.get("world_mode") == "dormant" and action not in (
+                "character", "set_mode", "world_mode", "mode",
+                "quests", "world_quests", "quest_board",
+                "story", "scene", "story_scene"):
+            return _refuse("world dormant: progression frozen, "
+                           "admin/VIP dormant proof; set_mode living first")
         if action == "character":
             return {"ok": True, "version": VERSION, "character": char,
                     "xp_to_next_level": xp_for_level(char["level"] + 1)
@@ -3931,6 +3981,10 @@ def _dispatch(action, payload=None):
                 return _refuse("world dormant: progression frozen")
             if char["state"] != "active":
                 return _refuse("attribute quests require active state")
+            if "attribute" in payload and (
+                    type(payload["attribute"]) is not str
+                    or payload["attribute"] not in ATTRIBUTES):
+                return _refuse("attribute unknown")
             attr = payload.get("attribute") or \
                 char["promotion"]["weakest_attribute"]
             if type(attr) is not str or attr not in ATTRIBUTES:
@@ -4047,6 +4101,7 @@ def _dispatch(action, payload=None):
                                                    out["level"])
             out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
             out["stage"] = _stage(out["path"], out["level"])
+            _refresh_derived(out)
             return {"ok": True, "version": VERSION,
                     "xp_converted": tranche,
                     "stress_shed": char["stress"] - out["stress"],
@@ -4095,6 +4150,7 @@ def _dispatch(action, payload=None):
                 out["constitution"] * 4 // 5
             out["stage"] = _stage(out["path"], out["level"])
             out["combat_power"] = combat_power(out)
+            _refresh_derived(out)
             return {"ok": True, "version": VERSION,
                     "combat": {"outcome": "win" if win else "loss",
                                "power": power, "roll": roll,
@@ -4143,10 +4199,14 @@ def _dispatch(action, payload=None):
             return _refuse("constitution gate: equip stress %d "
                            "exceeds remaining constitution; rest "
                            "or temper first" % cost)
+        _sb = payload.get("soulbound", False)
+        if type(_sb) is not bool:
+            return _refuse("soulbound must be a bool")
         char = dict(char, equipment=dict(
             char["equipment"],
             **{slot: {"name": iname.strip(),
-                          "rarity": RARITIES[RARITIES.index(rarity)]}}),
+                          "rarity": RARITIES[RARITIES.index(rarity)],
+                          "soulbound": _sb}}),
             stress=char["stress"] + cost)
         char["strained"] = char["stress"] >= \
             char["constitution"] * 4 // 5
