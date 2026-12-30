@@ -44906,7 +44906,13 @@ function paintDatePill(){const pill=document.getElementById("datepill");if(!pill
   if(el.getBoundingClientRect().bottom>top+4){label=el.dataset.daylabel;break}}
  if(!label)return;pill.textContent=label;pill.classList.add("show");
  clearTimeout(_datePillT);_datePillT=setTimeout(()=>pill.classList.remove("show"),900)}
+// Single message-render owner (mainnav6): base + devon-actions
+// wrapper merged. Actions get the ORIGINAL text (pre-suggestion
+// split, as the wrapper passed), run after maybeScroll exactly as
+// before, and bcard now survives history replay (wrapper dropped
+// the 7th arg, so browser cards vanished on showStateChat).
 function add(text,who,tool,suggestions,thinking,ts,bcard){let opts=suggestions||[];
+ const _origText=text;
  if(who==="devon"&&!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
  const gapBefore=chatGap();
  const d=document.createElement("div");d.className="msg "+who;
@@ -44915,7 +44921,9 @@ function add(text,who,tool,suggestions,thinking,ts,bcard){let opts=suggestions||
  if(tool!=="inflight"){const when=parseTs(ts);maybeDayDiv(when);stampMsg(d,when.getTime())}
  chatEl.appendChild(d);
  if(who==="devon")appendSuggests(d,opts);
- maybeScroll(who,gapBefore);return d}
+ maybeScroll(who,gapBefore);
+ if(who==="devon"&&tool!=="inflight"&&tool!=="error")appendDevonActions(d,_origText);
+ return d}
 function appendSuggests(anchor,opts){if(!opts||!opts.length||anchor.dataset.suggests)return;
  anchor.dataset.suggests="1";const box=document.createElement("div");box.className="suggests";
   box.setAttribute("role","group");box.setAttribute("aria-label","Suggested next steps");
@@ -45265,7 +45273,12 @@ function renderAccount(){const el=document.getElementById("acct");
  document.getElementById("login").onclick=()=>authGo("login");
  document.getElementById("register").onclick=()=>authGo("register");
  document.getElementById("ap").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))authGo("login")})}
-function showStateChat(st,keepScroll,newMsgs){if(typeof inflight!=="undefined"&&inflight)return;
+// Single chat-state paint owner (mainnav6): repaint + away-marker
+// + boot-scroll-restore merged (was a wrapper). Post-paint runs
+// even when the inflight guard skips the repaint, exactly as the
+// wrapper did; scroll pin / pill / keepScroll logic unchanged.
+function showStateChat(st,keepScroll,newMsgs){
+ if(!(typeof inflight!=="undefined"&&inflight)){
  const _gap=chatGap(),_top=chatEl.scrollTop,_pillWas=!(document.getElementById("newmsg")||{}).hidden;
  chatPinned=true;const _nm=document.getElementById("newmsg");if(_nm)_nm.hidden=true;
  chatEl.innerHTML="";
@@ -45278,6 +45291,7 @@ function showStateChat(st,keepScroll,newMsgs){if(typeof inflight!=="undefined"&&
   if(isFinite(chatGap())&&chatGap()<=80){chatPinned=true;if(_n2)_n2.hidden=true}
   else{chatPinned=false;if(_n2)_n2.hidden=!(st.chat&&st.chat.length&&(newMsgs===true||_pillWas))}}
  else pinChat()}
+ _chatPostPaint(st)}
 async function fetchTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||20000);
  try{return await fetch(url,{...opts,signal:c.signal})}catch(e){if(e.name==="AbortError")throw new Error("That took too long — check your connection and try again.");throw e}finally{clearTimeout(t)}}
 async function fetchJsonTimeout(url,opts,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||20000);
@@ -46301,10 +46315,6 @@ function appendDevonActions(d,text){if(d.dataset.actions)return;d.dataset.action
     if(document.activeElement===document.body&&(!aw.away||!aw.lastOther))sv.focus({preventScroll:aw.away})}
    finally{aw.stop()}};row.appendChild(sv);
   d.appendChild(row)}
-const _add=add;
-add=function(text,who,tool,suggestions,thinking,ts){const d=_add(text,who,tool,suggestions,thinking,ts);
- if(who==="devon"&&tool!=="inflight"&&tool!=="error")appendDevonActions(d,text);
- return d};
 function blobB64(blob){return new Promise((res,rej)=>{const r=new FileReader();
  r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;
  r.readAsDataURL(blob)})}
@@ -48387,9 +48397,7 @@ window.addEventListener("pagehide",()=>{_saveScroll();
   else localStorage.removeItem("devon-away")}catch(e){}});
 // Completed-while-away: flag set on unload mid-reply; on the render
 // where the reply is present, mark it once and land at the bottom.
-const _showStateChatRoute=showStateChat;
-showStateChat=function(st,keepScroll,newMsgs){
- _showStateChatRoute(st,keepScroll,newMsgs);
+function _chatPostPaint(st){
  let away=null;try{away=JSON.parse(localStorage.getItem("devon-away")||"null")}catch(e){}
  if(away&&(Date.now()-away.t>1800000||(away.chat&&activeChat&&away.chat!==activeChat))){
   try{localStorage.removeItem("devon-away")}catch(e){}away=null}
@@ -48406,7 +48414,7 @@ showStateChat=function(st,keepScroll,newMsgs){
    pinChat()}}
  if(window._bootRestorePending){window._bootRestorePending=false;
   requestAnimationFrame(()=>{if(window._bootPinned||window._bootChatScroll===undefined)pinChat();
-   else{chatPinned=false;chatEl.scrollTop=window._bootChatScroll}})}};
+   else{chatPinned=false;chatEl.scrollTop=window._bootChatScroll}})}}
 window._bootRestorePending=true;
 (function(){const r=hashRoute();let page=r.page==="home"?"office":r.page;
  if(!Object.hasOwn(PAGES,page))page="landing";

@@ -62,3 +62,42 @@ def test_single_route_listeners():
     assert H.count('addEventListener("hashchange"') == 1
     assert H.count('addEventListener("popstate"') == 1
     assert H.count("function paintNav(name)") == 1
+
+
+def test_single_add_owner_actions_merged_bcard_kept():
+    # mainnav6: base + devon-actions wrapper -> one owner. Wrapper
+    # dropped the 7th bcard arg, so browser cards vanished on
+    # history replay; actions keep original pre-split text and run
+    # after maybeScroll, inflight/error excluded exactly as before.
+    assert H.count("function add(text,who,tool,suggestions,thinking,ts,bcard)") == 1
+    assert "\nadd=function" not in H
+    assert "const _add=add;" not in H
+    assert "const _origText=text;" in H
+    assert 'if(who==="devon"&&tool!=="inflight"&&tool!=="error")appendDevonActions(d,_origText);' in H
+    assert H.index("maybeScroll(who,gapBefore);") < H.index("appendDevonActions(d,_origText)")
+    assert "add(c.devon,\"devon\",null,null,c.thinking,c.ts||c.t,c.browser_card)" in H
+    assert "browserCardHtml(bcard)" in H
+
+
+def test_single_showstatechat_owner_postpaint_merged():
+    # mainnav6: repaint + away-marker + boot-scroll wrapper -> one
+    # owner; post-paint still runs when inflight skips repaint.
+    assert H.count("function showStateChat(st,keepScroll,newMsgs)") == 1
+    assert "\nshowStateChat=function" not in H
+    assert "_showStateChatRoute" not in H
+    assert 'if(!(typeof inflight!=="undefined"&&inflight)){' in H
+    assert "_chatPostPaint(st)}" in H
+    assert H.count("function _chatPostPaint(st)") == 1
+    assert "awaymarker" in H
+    assert "window._bootRestorePending=true;" in H
+    # scroll pin / pill logic preserved
+    assert "else pinChat()}" in H
+    assert "_pillWas" in H
+
+
+def test_only_showpage_wrapper_assignment_remains():
+    # Every other top-level wrapper consolidated; showPage=function
+    # is the single navigation renderer and stays.
+    import re as _re
+    assigns = _re.findall(r"(?m)^([A-Za-z_$][\w$]*)=(?:async )?function", H)
+    assert assigns == ["showPage"], assigns
