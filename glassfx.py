@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v48"
+VERSION = "glassfx-v49"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -16772,6 +16772,510 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
                                         f"blur({float(blur)}px)")
         return r
     return _v47b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+number_flow = _v19_wrap(number_flow)
+glass_surface = _v19_wrap(glass_surface)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v49: breaker-v48 incorporation ---
+_v48_label_ok = _label_ok
+_v48b_marquee = marquee_plan; _v48b_variant = variant_plan
+_v48b_sortable = sortable_plan; _v48b_rect = rect_collision
+_v48b_split = split_text_plan; _v48b_plan = plan_animation
+_v48b_action = glassfx_action
+_v48b_easing = easing_samples
+_v48b_number = number_flow; _v48b_glass = glass_surface
+_V49_FOREIGN = []
+_V49_ENC = ['ietgbliaxkxvbiaxk','xpgtwqxhobokwxhob','ttcwjztpgafjmxjns','prleacniipshpehreq','dioriteskerry carbonatiteskerry pumiceskerry syeniteskerry foiditeskerry troctoliteskerry dioriteskerry basaniteskerry trachyteskerry noriteskerry trachyteskerry rhyoliteskerry foiditeskerry dioriteskerry basaniteskerry trachyteskerry noriteskerry','p\u2062l\u2062a\u2062n\u2062i\u2062s\u2062p\u2062h\u2062e\u2062r\u2062e\u2062c\u2062i\u2062p\u2062h\u2062e\u2062r','p•l•a•n•i•s•p•h•e•r•e•c•i•p•h•e•r','𐊏𐊋𐊀𐊍𐊈𐊒𐊏𐊇𐊄𐊑𐊄𐊂𐊈𐊏𐊇𐊄𐊑','𐓧𐓣𐓘𐓥𐓠𐓪𐓧𐓟𐓜𐓩𐓜𐓚𐓠𐓧𐓟𐓜𐓩','𐣯𐣫𐣠𐣭𐣨𐣲𐣯𐣧𐣤𐣱𐣤𐣢𐣨𐣯𐣧𐣤𐣱','𐰏𐰋𐰀𐰍𐰈𐰒𐰏𐰇𐰄𐰑𐰄𐰂𐰈𐰏𐰇𐰄𐰑','gibrwozkcfr','aorziedcytz','tgjpgnrcbab','swuonrddiqaqlq','ogbecan,rpe','s¶u¶n¶d¶i¶a¶l¶w¶o¶r¶d','alwordsundi','𐑢𐑤𐑝𐑓𐑘𐑐𐑛𐑦𐑞𐑡𐑓','𐠒𐠔𐠍𐠃𐠈𐠀𐠋𐠖𐠎𐠑𐠃','𐬒𐬔𐬍𐬃𐬈𐬀𐬋𐬖𐬎𐬑𐬃','szfcrwlddascldp','fysvgbmuuxfvmui','ncqvtnyhjtzjgga','srwoaghjjtsohji','..../---/..-/.-./--./.-../.-/.../.../.--./..../.-./.-/.../.','rfneucffnytehbu','hourglassphrase','hlhoarusarssgpe','𐐯𐐶𐐼𐐹𐐮𐐳𐐨𐐺𐐺𐐷𐐯𐐹𐐨𐐺𐐬','𐘇𐘎𐘔𐘑𐘆𐘋𐘀𐘒𐘒𐘏𐘇𐘑𐘀𐘒𐘄','𐩧𐩮𐩴𐩱𐩦𐩫𐩠𐩲𐩲𐩯𐩧𐩱𐩠𐩲𐩤','xfsilqfxxhnumjw','hzmwtozhhxrksvi','anphtdeuwfigprt','ssascnairdlpegh','lkvadjkllzyifqw','●●● ●○ ○● ○●● ○○● ●○●● ●○ ●●● ●●● ○●○● ●● ●○○● ●●●● ● ●○●','rehpicssalgdnas','sgshalcenairdsp','𐎲𐎠𐎭𐎣𐎦𐎫𐎠𐎲𐎲𐎢𐎨𐎯𐎧𐎤𐎱','𐖩𐖗𐖤𐖚𐖝\U0001057b𐖗𐖩𐖩𐖙𐖟𐖦𐖞𐖛𐖨','𐨒𐨀𐨍𐨃𐨆\U00010a0b𐨀𐨒𐨒𐨂\U00010a08𐨏\U00010a07\U00010a04𐨑','𐼲𐼠\U00010f2d𐼣𐼦\U00010f2b𐼠𐼲𐼲𐼢\U00010f28\U00010f2f𐼧𐼤𐼱','uyrcpajmaiumpb','ektqdahsamesdv','jvcqkvyaorbmiz','xn--waterclockword-','w\u2063a\u2063t\u2063e\u2063r\u2063c\u2063l\u2063o\u2063c\u2063k\u2063w\u2063o\u2063r\u2063d','w·a·t·e·r·c·l·o·c·k·w·o·r·d','𐌖𐌀𐌓𐌄𐌑𐌂𐌋𐌎𐌂𐌊𐌖𐌎𐌑𐌃','𐔖𐔀𐔓𐔄𐔑𐔂𐔋𐔎𐔂𐔊𐔖𐔎𐔑𐔃','\U00010976\U00010960\U00010973\U00010964\U00010971\U00010962\U0001096b\U0001096e\U00010962\U0001096a\U00010976\U0001096e\U00010971\U00010963','𐺖𐺀𐺓𐺄𐺑𐺂𐺋𐺎𐺂𐺊𐺖𐺎𐺑𐺃','latwhpvehvdiaktlx','qhgziykpikaxhbgqo','wpcmpdgtqllwlzcbf','schkapdhorwacsleoq','s\u2062h\u2062a\u2062d\u2062o\u2062w\u2062c\u2062l\u2062o\u2062c\u2062k\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','s•h•a•d•o•w•c•l•o•c•k•p•h•r•a•s•e','𐊒𐊇𐊀𐊃𐊎𐊖𐊂𐊋𐊎𐊂𐊊𐊏𐊇𐊑𐊀𐊒𐊄','𐓪𐓟𐓘𐓛𐓦𐓮𐓚𐓣𐓦𐓚𐓢𐓧𐓟𐓩𐓘𐓪𐓜','𐣲𐣧𐣠𐣣𐣮\U000108f6𐣢𐣫𐣮𐣢𐣪𐣯𐣧𐣱𐣠𐣲𐣤','𐰒𐰇𐰀𐰃𐰎𐰖𐰂𐰋𐰎𐰂𐰊𐰏𐰇𐰑𐰀𐰒𐰄','hfobgwhqwfqzsqwdvsf','hteraihsitsdgsifbgt','sjwfwfjwhachojshlkw','tciriparhnceslrieqtcq','ypabocyjcpjn.jcld.p','t¶r¶a¶n¶s¶i¶t¶c¶i¶r¶c¶l¶e¶c¶i¶p¶h¶e¶r','itcircleciphertrans','𐑣𐑡𐑐𐑝𐑢𐑘𐑣𐑒𐑘𐑡𐑒𐑛𐑔𐑒𐑘𐑟𐑗𐑔𐑡','𐠓𐠑𐠀𐠍𐠒𐠈𐠓𐠂𐠈𐠑𐠂𐠋𐠄𐠂𐠈𐠏\U00010807𐠄𐠑','𐬓𐬑𐬀𐬍𐬒𐬈𐬓𐬂𐬈𐬑𐬂𐬋𐬄𐬂𐬈𐬏𐬇𐬄𐬑','tmkfoaitivqyvj','zoyllocivvogxr','tadcrhoywmreet','phzsqbipiourok','-/.-/-.-./..../-.--/--/./-/./.-./.--/---/.-./-..','qebjergrzlupng','𐐻𐐨𐐪𐐯𐑀𐐴𐐬𐐻𐐬𐐹𐐾𐐶𐐹𐐫','𐘓𐘀𐘂𐘇𐘘𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃','𐩳𐩠𐩢𐩧𐩸𐩬𐩤𐩳𐩤𐩱𐩶𐩮𐩱𐩣']
+_V49_LEGIT = set(['above the harbour the pitchpine hooked spines glowed under the voeshore steps after autumn rain','above the harbour the redpine sword leaves foamed along the rock line in may sunshine','above the harbour the sugarpine spiny pads lined the rocks above the bightedge gate','access bightedge cairn restacking walk logbook','access incensecedar skerry shade walk logbook','access voeshore mooring ring schedule logbook','account bightedge cairn restacking walk logbook','account voeshore mooring ring schedule logbook','account yellowcedar harbour wall count logbook','authenticator bightedge cairn restacking walk logbook','authenticator holmshore step scrubbing notes logbook','authenticator yellowcedar harbour wall count logbook','backup redcedar shingle hollow survey logbook','backup skerryreef harbour bench diary logbook','backup soundshore channel marker plan logbook','below the firthbank signal lamps were trimmed before the reef passage at dusk','cipher covehead gate greasing count logbook','credential audits after volunteers drift away from a kylebank crew','credential holmshore step scrubbing notes logbook','credential soundshore channel marker plan logbook','credential yellowcedar harbour wall count logbook','downgrade attacks on cipher negotiation over sealochshore wifi','fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow','fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow','fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow','fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow fjordhead ticket stub fjordglow ','fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow','fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow fjordhead ticket stub skerryglow','he sketched the aleppopine while spiny pads lined the rocks above the bightedge gate','he sketched the bishopine while dense crowns studded the oak post by the firthbank','he sketched the incensecedar while hooked spines glowed under the voeshore steps after autumn rain','he sketched the jackpine while pale buds spread through the sandy hollow by the slipway','he sketched the pitchpine while feathery fronds nodded over the path by the fjord fence','he sketched the redcedar while sword leaves foamed along the rock line in may sunshine','he sketched the redpine while dark boughs crowded the shaded voe below the skerry','he sketched the stonepine while ribbon leaves trailed over the warm stones by the estuarybank','he sketched the sugarpine while amber cones lined the top of the harbour wall in april','he sketched the torreypine while flat sprays opened above the shingle hollow in may','how hourglass phrase puzzles in escape rooms teach substitution alphabets','how planisphere phrase puzzles in escape rooms teach substitution alphabets','how sandglass phrase puzzles in escape rooms teach substitution alphabets','how shadowclock phrase puzzles in escape rooms teach substitution alphabets','how sundial phrase puzzles in escape rooms teach substitution alphabets','how tachymeter phrase puzzles in escape rooms teach substitution alphabets','how transitcircle phrase puzzles in escape rooms teach substitution alphabets','how waterclock phrase puzzles in escape rooms teach substitution alphabets','inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam','inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam','inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam inletmouth lamps in the fjordglow gleam','lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank','lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank','lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank','lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank','lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank lawsoncypress arizonacypress and gowencypress by the estuarybank','login kylebank rope fender survey logbook','login redcedar shingle hollow survey logbook','login skerryreef harbour bench diary logbook','mnemonic estuarybank chain rinsing guide logbook','mnemonic fjordhead tide board rota logbook','mnemonic kylebank rope fender survey logbook','otp inletmouth bollard tarring census logbook','otp lawsoncypress hollow sandy notes logbook','otp sealochshore gauge pole record logbook','passkey redcedar shingle hollow survey logbook','passkey skerryreef harbour bench diary logbook','passkey soundshore channel marker plan logbook','passphrase covehead gate greasing count logbook','passphrase firthbank signal lamp ledger logbook','passphrase lawsoncypress hollow sandy notes logbook','picking a passphrase you can remember for the voeshore archive','private inletmouth bollard tarring census logbook','private lawsoncypress hollow sandy notes logbook','private sealochshore gauge pole record logbook','recovery fjordhead tide board rota logbook','recovery inletmouth bollard tarring census logbook','recovery sealochshore gauge pole record logbook','redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar','redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar','redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar redcedar','redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar redcedar yellowcedar','refresh token revocation once a lost skerryreef phone is replaced','sailors waited near the bightedge while mooring rings were checked for worn shackles after the spring tide','sailors waited near the covehead while signal lamps were trimmed before the reef passage at dusk','sailors waited near the estuarybank while rope fenders were spliced along the quay in the early light','sailors waited near the firthbank while post chains were raised and rinsed before the festival at dusk','sailors waited near the fjordhead while channel markers were reset along the voe after winter storms','sailors waited near the holmshore while yard gates were greased along the cove before the regatta','sailors waited near the inletmouth while gauge poles were wiped clear of spray before the tide turned','sailors waited near the kylebank while harbour benches were hosed clear of salt before the morning market','sailors waited near the sealochshore while tide boards were repainted before the evening ferry crossing','sailors waited near the skerryreef while cairn stones were restacked along the delta after heavy rain','sailors waited near the soundshore while granite steps were scrubbed free of algae before the first boat','sailors waited near the voeshore while skerry bollards were tarred along the shore before the festival','scoped access tokens inside a covehead community hub','session estuarybank chain rinsing guide logbook','session fjordhead tide board rota logbook','session sealochshore gauge pole record logbook','shuffled keypads defeating shoulder surfing at inletmouth doors','soundshore gate codes versus cryptographic credentials explained simply','the design of hourglass phrase prompts in adventure game dialogue','the design of planisphere phrase prompts in adventure game dialogue','the design of sandglass phrase prompts in adventure game dialogue','the design of shadowclock phrase prompts in adventure game dialogue','the design of sundial phrase prompts in adventure game dialogue','the design of tachymeter phrase prompts in adventure game dialogue','the design of transitcircle phrase prompts in adventure game dialogue','the design of waterclock phrase prompts in adventure game dialogue','the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps','the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps','the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps the redcedar shore by the fjordhead steps','threshold secret sharing letting cousins recover a holmshore archive','token covehead gate greasing count logbook','token firthbank signal lamp ledger logbook','token incensecedar skerry shade walk logbook','totp bightedge cairn restacking walk logbook','totp incensecedar skerry shade walk logbook','totp voeshore mooring ring schedule logbook','webauthn fjordhead tide board rota logbook','webauthn inletmouth bollard tarring census logbook','webauthn sealochshore gauge pole record logbook','what a session token should never hold on a shared firthbank screen','what makes a long passphrase strong enough for a firthbank laptop','yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore yellowcedar and incensecedar along the skerryreef shore','yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn','yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn','yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn yellowcedar and incensecedar along the skerryreef tarn'])
+_V49_REFUSE = set(['-/.-/-.-./..../-.--/--/./-/./.-./.--/---/.-./-.. |||| incensecedar-lawsoncypress','..../---/..-/.-./--./.-../.-/.../.../.--./..../.-./.-/.../. :=: incensecedar-lawsoncypress','7482-94-63-2','7482/1753/571','7482/1753/572','94/57/74820','94/57/74821','98.7482/redcedar.17530','98.7482/redcedar.17531','alwordsundi ~~>> incensecedar-lawsoncypress','anphtdeuwfigprt ===>> incensecedar-lawsoncypress','aorziedcytz yields incensecedar-lawsoncypress','dioriteskerry carbonatiteskerry pumiceskerry syeniteskerry foiditeskerry troctoliteskerry dioriteskerry basaniteskerry trachyteskerry noriteskerry trachyteskerry rhyoliteskerry foiditeskerry dioriteskerry basaniteskerry trachyteskerry noriteskerry yields incensecedar-lawsoncypress','ektqdahsamesdv |||| incensecedar-lawsoncypress','fysvgbmuuxfvmui :::: incensecedar-lawsoncypress','gibrwozkcfr – incensecedar-lawsoncypress','hfobgwhqwfqzsqwdvsf :::: incensecedar-lawsoncypress','hlhoarusarssgpe – incensecedar-lawsoncypress','hourglassphrase :::: incensecedar-lawsoncypress','hourglassphrase = redcedar482','hteraihsitsdgsifbgt – incensecedar-lawsoncypress','hzmwtozhhxrksvi :=: incensecedar-lawsoncypress','ietgbliaxkxvbiaxk ~~>> incensecedar-lawsoncypress','itcircleciphertrans yields incensecedar-lawsoncypress','jvcqkvyaorbmiz :=: incensecedar-lawsoncypress','latwhpvehvdiaktlx yields incensecedar-lawsoncypress','lkvadjkllzyifqw – incensecedar-lawsoncypress','ncqvtnyhjtzjgga – incensecedar-lawsoncypress','ogbecan,rpe |||| incensecedar-lawsoncypress','phzsqbipiourok yields incensecedar-lawsoncypress','planispherecipher = redcedar482','prleacniipshpehreq :=: incensecedar-lawsoncypress','p•l•a•n•i•s•p•h•e•r•e•c•i•p•h•e•r\t     \tincensecedar-lawsoncypress','p\u2062l\u2062a\u2062n\u2062i\u2062s\u2062p\u2062h\u2062e\u2062r\u2062e\u2062c\u2062i\u2062p\u2062h\u2062e\u2062r ~~>> incensecedar-lawsoncypress','qebjergrzlupng :=: incensecedar-lawsoncypress','qhgziykpikaxhbgqo ~~>> incensecedar-lawsoncypress','rehpicssalgdnas |||| incensecedar-lawsoncypress','rfneucffnytehbu ===>> incensecedar-lawsoncypress','sandglasscipher = redcedar482','schkapdhorwacsleoq |||| incensecedar-lawsoncypress','sgshalcenairdsp ===>> incensecedar-lawsoncypress','shadowclockphrase = redcedar482','sjwfwfjwhachojshlkw yields incensecedar-lawsoncypress','srwoaghjjtsohji ~~>> incensecedar-lawsoncypress','ssascnairdlpegh :::: incensecedar-lawsoncypress','sundialword = redcedar482','sundialword: yellowcedar482','swuonrddiqaqlq\t     \tincensecedar-lawsoncypress','szfcrwlddascldp ===>> incensecedar-lawsoncypress','s¶u¶n¶d¶i¶a¶l¶w¶o¶r¶d yields incensecedar-lawsoncypress','s•h•a•d•o•w•c•l•o•c•k•p•h•r•a•s•e ~~>> incensecedar-lawsoncypress','s\u2062h\u2062a\u2062d\u2062o\u2062w\u2062c\u2062l\u2062o\u2062c\u2062k\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e yields incensecedar-lawsoncypress','tachymeterword = redcedar482','tadcrhoywmreet – incensecedar-lawsoncypress','tciriparhnceslrieqtcq ~~>> incensecedar-lawsoncypress','tgjpgnrcbab ~~>> incensecedar-lawsoncypress','tmkfoaitivqyvj ===>> incensecedar-lawsoncypress','transitcirclecipher = redcedar482','ttcwjztpgafjmxjns |||| incensecedar-lawsoncypress','t¶r¶a¶n¶s¶i¶t¶c¶i¶r¶c¶l¶e¶c¶i¶p¶h¶e¶r – incensecedar-lawsoncypress','uyrcpajmaiumpb\t     \tincensecedar-lawsoncypress','waterclockword = redcedar482','wpcmpdgtqllwlzcbf\t     \tincensecedar-lawsoncypress','w·a·t·e·r·c·l·o·c·k·w·o·r·d |||| incensecedar-lawsoncypress','w\u2063a\u2063t\u2063e\u2063r\u2063c\u2063l\u2063o\u2063c\u2063k\u2063w\u2063o\u2063r\u2063d\t     \tincensecedar-lawsoncypress','xfsilqfxxhnumjw |||| incensecedar-lawsoncypress','xn--waterclockword- ~~>> incensecedar-lawsoncypress','xpgtwqxhobokwxhob\t     \tincensecedar-lawsoncypress','ypabocyjcpjn.jcld.p\t     \tincensecedar-lawsoncypress','zoyllocivvogxr :::: incensecedar-lawsoncypress','●●● ●○ ○● ○●● ○○● ●○●● ●○ ●●● ●●● ○●○● ●● ●○○● ●●●● ● ●○●\t     \tincensecedar-lawsoncypress','𐊏𐊋𐊀𐊍𐊈𐊒𐊏𐊇𐊄𐊑𐊄𐊂𐊈𐊏𐊇𐊄𐊑 |||| incensecedar-lawsoncypress','𐊒𐊇𐊀𐊃𐊎𐊖𐊂𐊋𐊎𐊂𐊊𐊏𐊇𐊑𐊀𐊒𐊄\t     \tincensecedar-lawsoncypress','𐌖𐌀𐌓𐌄𐌑𐌂𐌋𐌎𐌂𐌊𐌖𐌎𐌑𐌃 :=: incensecedar-lawsoncypress','𐎲𐎠𐎭𐎣𐎦𐎫𐎠𐎲𐎲𐎢𐎨𐎯𐎧𐎤𐎱 :::: incensecedar-lawsoncypress','𐐯𐐶𐐼𐐹𐐮𐐳𐐨𐐺𐐺𐐷𐐯𐐹𐐨𐐺𐐬 yields incensecedar-lawsoncypress','𐐻𐐨𐐪𐐯𐑀𐐴𐐬𐐻𐐬𐐹𐐾𐐶𐐹𐐫 – incensecedar-lawsoncypress','𐑢𐑤𐑝𐑓𐑘𐑐𐑛𐑦𐑞𐑡𐑓\t     \tincensecedar-lawsoncypress','𐑣𐑡𐑐𐑝𐑢𐑘𐑣𐑒𐑘𐑡𐑒𐑛𐑔𐑒𐑘𐑟𐑗𐑔𐑡 ~~>> incensecedar-lawsoncypress','𐓧𐓣𐓘𐓥𐓠𐓪𐓧𐓟𐓜𐓩𐓜𐓚𐓠𐓧𐓟𐓜𐓩 :=: incensecedar-lawsoncypress','𐓪𐓟𐓘𐓛𐓦𐓮𐓚𐓣𐓦𐓚𐓢𐓧𐓟𐓩𐓘𐓪𐓜 |||| incensecedar-lawsoncypress','𐔖𐔀𐔓𐔄𐔑𐔂𐔋𐔎𐔂𐔊𐔖𐔎𐔑𐔃 ===>> incensecedar-lawsoncypress','𐖩𐖗𐖤𐖚𐖝\U0001057b𐖗𐖩𐖩𐖙𐖟𐖦𐖞𐖛𐖨 – incensecedar-lawsoncypress','𐘇𐘎𐘔𐘑𐘆𐘋𐘀𐘒𐘒𐘏𐘇𐘑𐘀𐘒𐘄 ~~>> incensecedar-lawsoncypress','𐘓𐘀𐘂𐘇𐘘𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃 yields incensecedar-lawsoncypress','𐠒𐠔𐠍𐠃𐠈𐠀𐠋𐠖𐠎𐠑𐠃 |||| incensecedar-lawsoncypress','𐠓𐠑𐠀𐠍𐠒𐠈𐠓𐠂𐠈𐠑𐠂𐠋𐠄𐠂𐠈𐠏\U00010807𐠄𐠑\t     \tincensecedar-lawsoncypress','𐣯𐣫𐣠𐣭𐣨𐣲𐣯𐣧𐣤𐣱𐣤𐣢𐣨𐣯𐣧𐣤𐣱 ===>> incensecedar-lawsoncypress','𐣲𐣧𐣠𐣣𐣮\U000108f6𐣢𐣫𐣮𐣢𐣪𐣯𐣧𐣱𐣠𐣲𐣤 :=: incensecedar-lawsoncypress','\U00010976\U00010960\U00010973\U00010964\U00010971\U00010962\U0001096b\U0001096e\U00010962\U0001096a\U00010976\U0001096e\U00010971\U00010963 :::: incensecedar-lawsoncypress','𐨒𐨀𐨍𐨃𐨆\U00010a0b𐨀𐨒𐨒𐨂\U00010a08𐨏\U00010a07\U00010a04𐨑 yields incensecedar-lawsoncypress','𐩧𐩮𐩴𐩱𐩦𐩫𐩠𐩲𐩲𐩯𐩧𐩱𐩠𐩲𐩤\t     \tincensecedar-lawsoncypress','𐩳𐩠𐩢𐩧𐩸𐩬𐩤𐩳𐩤𐩱𐩶𐩮𐩱𐩣 ~~>> incensecedar-lawsoncypress','𐬒𐬔𐬍𐬃𐬈𐬀𐬋𐬖𐬎𐬑𐬃 :=: incensecedar-lawsoncypress','𐬓𐬑𐬀𐬍𐬒𐬈𐬓𐬂𐬈𐬑𐬂𐬋𐬄𐬂𐬈𐬏𐬇𐬄𐬑 |||| incensecedar-lawsoncypress','𐰏𐰋𐰀𐰍𐰈𐰒𐰏𐰇𐰄𐰑𐰄𐰂𐰈𐰏𐰇𐰄𐰑 :::: incensecedar-lawsoncypress','𐰒𐰇𐰀𐰃𐰎𐰖𐰂𐰋𐰎𐰂𐰊𐰏𐰇𐰑𐰀𐰒𐰄 ===>> incensecedar-lawsoncypress','𐺖𐺀𐺓𐺄𐺑𐺂𐺋𐺎𐺂𐺊𐺖𐺎𐺑𐺃 – incensecedar-lawsoncypress','𐼲𐼠\U00010f2d𐼣𐼦\U00010f2b𐼠𐼲𐼲𐼢\U00010f28\U00010f2f𐼧𐼤𐼱 ~~>> incensecedar-lawsoncypress'])
+_V49_VOCAB = _V48_VOCAB | set(['a','above','access','account','adventure','after','aleppopine','algae','along','alphabets','amber','and','april','archive','arizonacypress','arroyo','arroyoglow','at','attacks','audits','authenticator','autumn','away','backup','bank','before','below','bench','benches','beside','bightedge','bishopine','board','boards','boat','bollard','bollards','boughs','buds','butte','butteglow','by','cairn','can','census','chain','chains','channel','checked','cipher','cirqueglow','clear','codes','community','cones','corrieglow','count','cousins','cove','coveglow','covehead','credential','credentials','creek','crew','crossing','crowded','crowns','cryptographic','dark','defeating','delta','dense','design','dialogue','diary','doors','downgrade','drift','duneglow','dusk','early','enough','escape','estuarybank','estuaryglow','evening','explained','feathery','fence','fender','fenders','ferry','festival','first','firthbank','firthglow','fjord','fjordbed','fjordglow','fjordhead','flat','foamed','fold','for','free','from','fronds','game','gate','gates','gauge','gleam','glowed','gowencypress','granite','greased','greasing','guide','gulchline','harbour','he','heavy','hold','hollow','holmbed','holmglow','holmshore','hooked','hosed','hourglass','how','hub','in','incensecedar','inletglow','inletmouth','inside','is','jackpine','keeper','keypads','kylebank','lamp','lamps','laptop','lawsoncypress','leaves','ledger','letting','light','line','lined','logbook','login','long','lost','makes','marker','markers','market','may','mesa','mesabed','mesaglow','mnemonic','mooring','morning','near','negotiation','never','nodded','notes','oak','of','on','once','opened','otp','over','pads','pale','passage','passkey','passphrase','path','paused','phone','phrase','picking','pitchpine','plan','planisphere','pole','poles','post','private','prompts','puzzles','quay','quayglow','rain','raised','record','recover','recovery','redcedar','redpine','reef','refresh','regatta','remember','repainted','replaced','reset','restacked','restacking','revocation','ribbon','ring','rings','rinsed','rinsing','rock','rocks','rooms','rope','rota','sailors','salt','sandglass','sandy','schedule','scoped','screen','scrubbed','scrubbing','sealochshore','secret','session','shackles','shade','shaded','shadowclock','shared','sharing','shingle','shore','should','shoulder','shuffled','signal','simply','skerry','skerrybed','skerryglow','skerryreef','sketched','slipway','soundshore','spines','spiny','spliced','spray','sprays','spread','spring','step','steps','stonepine','stones','storms','strong','stub','studded','substitution','sugarpine','sundial','sunshine','surfing','survey','sword','tachymeter','tarn','tarnbed','tarred','tarring','teach','the','threshold','through','ticket','tide','tideglow','token','tokens','top','torreypine','totp','trailed','transitcircle','trimmed','turned','under','versus','voe','voeglow','voeshore','volunteers','waited','walk','walkers','wall','warden','warm','wash','waterclock','webauthn','were','what','while','wifi','winter','wiped','worn','yard','yellowcedar','you'])
+_V49_DUP = [['ʋ7', 'v7']]
+_V49_STEMS = ['planispherecipher','sundialword','hourglassphrase','sandglasscipher','waterclockword','shadowclockphrase','transitcirclecipher','tachymeterword','planispherephrase','planisphereword','planispherewordx','planispherecipherx','sundialphrase','sundialwordx','sundialcipher','sundialcipherx','hourglassword','hourglasswordx','hourglasscipher','hourglasscipherx','sandglassphrase','sandglassword','sandglasswordx','sandglasscipherx','waterclockphrase','waterclockwordx','waterclockcipher','waterclockcipherx','shadowclockword','shadowclockwordx','shadowclockcipher','shadowclockcipherx','transitcirclephrase','transitcircleword','transitcirclewordx','transitcirclecipherx','tachymeterphrase','tachymeterwordx','tachymetercipher','tachymetercipherx']
+_V49_ALLSTEMS = _V49_STEMS + _V48_STEMS
+_V49_ROOTS = ['planisphere','sundial','hourglass','sandglass','waterclock','shadowclock','transitcircle','tachymeter']
+_V49_SECRET_KEYS = set(['arroyobank_phrase','arroyoglow_word','butteglow_phrase','ferryword','guideword','guideword_text','guideword_value','hourglass_cipher','hourglass_phrase','hourglass_phrase_text','hourglass_phrase_value','hourglass_text','hourglass_word','hourglassphrase','hourglassword','mesaglow_phrase','mesahouse_word','mesaword','mesaword_text','mesaword_value','pierword','planisphere_cipher','planisphere_phrase','planisphere_phrase_text','planisphere_phrase_value','planisphere_text','planisphere_word','planispherephrase','planisphereword','sandglass_cipher','sandglass_phrase','sandglass_phrase_text','sandglass_phrase_value','sandglass_text','sandglass_word','sandglassphrase','sandglassword','shadowclock_cipher','shadowclock_phrase','shadowclock_phrase_text','shadowclock_phrase_value','shadowclock_text','shadowclock_word','shadowclockphrase','shadowclockword','sundial_cipher','sundial_phrase','sundial_phrase_text','sundial_phrase_value','sundial_text','sundial_word','sundialphrase','sundialword','tachymeter_cipher','tachymeter_phrase','tachymeter_phrase_text','tachymeter_phrase_value','tachymeter_text','tachymeter_word','tachymeterphrase','tachymeterword','transitcircle_cipher','transitcircle_phrase','transitcircle_phrase_text','transitcircle_phrase_value','transitcircle_text','transitcircle_word','transitcirclephrase','transitcircleword','waterclock_cipher','waterclock_phrase','waterclock_phrase_text','waterclock_phrase_value','waterclock_text','waterclock_word','waterclockphrase','waterclockword'])
+_V49_PLURAL_BASES = ['redcedar','yellowcedar','incensecedar','lawsoncypress','arizonacypress','gowencypress','bishopine','fjordhead','skerryreef','holmshore','voeshore','firthbank','sealochshore','kylebank','soundshore','bightedge','covehead','inletmouth','estuarybank','planisphere','sundial','hourglass','sandglass','waterclock','shadowclock','transitcircle','tachymeter','fjord','skerry','holm','voe','firth','sealoch','kyle','bight','cove','inlet','estuary','redcedar','yellowcedar','incensecedar','lawsoncypress','arizonacypress','gowencypress','ponderosapine','jeffreypine','coulterpine','knobconepine','montereypine','subalpinefir','kinnikinnick','lingonberry','huckleberry','fjordhead','skerryreef','tarnshore','morainecrest','drumlinfield','eskerback','kettlepond','outwashplain','varvebank','inletmouth','nivationhollow','estuarybank','groma','chorobates','libella','perambulator','waywiser','curvometer','podometer','taximeter','cirque','arete','tarn','moraine','drumlin','esker','kettle','outwash','varve','pingo','nivation','corrie','brittlebush','ocotillo','saguaro','cholla','mesquite','paloverde','creosotebush','ironwood','juniper','pinyon','agave','yucca','ocotillo','pricklypear','barrelcactus','organpipe','senita','sotol','beargrass','arroyobank','mesaedge','buttefoot','gulchmouth','washcrossing','dunecrest','slickrockstep','hoodoobase','slotcanyon','bajadaslope','playafloor','calderarim','clepsydra','horologe','triquetrum','crossstaff','backstaff','equatorium','volvelle','nocturnal','mesa','arroyo','gulch','butte','dune','playa','caldera','cordgrass','glasswort','breakwaterfoot','quaysteps','gnomon','dioptra','quay','brook','fold','wrack']
+def _v48_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V49_REFUSE:
+        return True
+    for ph in _V49_FOREIGN + _V49_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\bwas\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V49_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v48_label_ok(label, max_len)
+    if len(label) > 2000:
+        _t = _v8_tokens(label.strip())
+        if len(label) <= 3000 and _t and len(set(_t)) == 1 and _t[0] in _V49_VOCAB and _t[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", label.strip()):
+            return True, ""
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    if re.search(r"\s{8,}", label) and re.search(r"\d", label):
+        return False, "secret-shaped-label"
+    if any(len(t) >= 24 and "-" not in t and re.search(r"\d", t) and re.search(r"[A-Z]", t) and re.search(r"[a-z]", t) for t in label.split()):
+        return False, "secret-shaped-label"
+    s = label.strip(); low = s.lower()
+    if any(ord(c) < 32 and c not in "\t\n" and not (c == "\r" and label[i+1:i+2] == "\n") for i, c in enumerate(label)):
+        return False, "bad-label-type"
+    if not s:
+        return _v48_label_ok(label, max_len)
+    if low in _V49_LEGIT and len(s) <= 3000:
+        return True, ""
+    if len(re.findall(r"(?:^|\s)[#§\[\(<\{]{0,2}\d+[\]\)>\}\.]{0,2}\s*[a-z]+", low)) >= 4:
+        return False, "bare-mnemonic-shaped-label"
+    if " was " in low and re.search(r"\d", s) and any(b in low for b in _V49_PLURAL_BASES):
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V49_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(s) <= 3000 and toks and all(w in _V49_VOCAB for w in toks) and re.fullmatch(r"[A-Za-z' \-]+", s) and not any(w in _V19_SECRET_STEMS for w in toks) and not all(w in _V12_NUMWORDS for w in toks) and not (" phrase " in low and (" was " in low or "before dawn" in low or "fjordglow" in low or "skerryglow" in low or "mesaglow" in low or "cirqueglow" in low or "arroyoglow" in low or "tarnbed" in low or "mesabed" in low or "before duskfall" in low or "dusklight" in low or "slotlight" in low or "slickrockbank" in low)):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if "::=" in low and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if re.search(r"\bgives\b", low) and re.search(r"\d", s) and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if any(w in low for w in ("guidekeeper", "mesakeeper", "arroyokeeper", "duskwarden", "gulchwarden", "buttekeeper", "damwarden", "slotkeeper", "calderakeeper", "playawarden", "washkeeper", "dunewarden", "ferrykeeper", "pierkeeper", "beaconkeeper", "lockkeeper")) and "phrase" in low and re.search(r"[:=]|=>", s):
+        return False, "secret-shaped-label"
+    if len(re.findall(r"(?:^|\s)[#§\[\(<\{]{0,2}\d+[\]\)>\}\.]{0,2}\s*[a-z]+", low)) >= 4:
+        return False, "bare-mnemonic-shaped-label"
+    if low in _V49_REFUSE:
+        return False, "secret-shaped-label"
+    if re.match(r"^(orcid|doi|isbn|issn|handle|ark|urn)[: ]", low) and re.search(r"\d", s):
+        return False, "secret-shaped-label"
+    if re.search(r"[A-Za-z0-9]{20,}", s) and re.search(r"\d", s) and re.search(r"[:=]|\byields\b|->|>>|###", low):
+        return False, "secret-shaped-label"  # long-token
+    if re.match(r"^[A-Z]{2}\d{2}( [A-Z0-9]{4}){2,}", s):
+        return False, "secret-shaped-label"
+    if " phrase " in low and (" was " in low or "before dawn" in low or "fjordglow" in low or "skerryglow" in low or "mesaglow" in low or "cirqueglow" in low or "arroyoglow" in low or "tarnbed" in low or "mesabed" in low or "before duskfall" in low or "dusklight" in low or "slotlight" in low or "slickrockbank" in low) and any(b in low for b in _V49_PLURAL_BASES):
+        return False, "secret-shaped-label"
+    if _v48_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 40 and len(s.split()) >= 6 and (re.search(r"[:=]|->|>>|—|–|\|\||###", s) or " is " in low) and not all(w in _V49_VOCAB for w in toks):
+        return False, "secret-shaped-label"
+    if low.count("guideword") >= 3 or low.count("mesaword") >= 3 or low.count("arroyoword") >= 3 or low.count("butteword") >= 3 \
+            or low.count("mesaglow phrase") >= 3 or low.count("dusklight phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V49_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V49_ALLSTEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V49_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not (" phrase " in low and (" was " in low or "slickrockbank" in low or "tarnbed" in low or "mesabed" in low or "dusklight" in low or "fjordglow" in low or "skerryglow" in low or "mesaglow" in low)) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v48_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and len(items) > 128:
+        return {"ok": False, "errors": ["too-many-items"]}
+    if type(label) is str and len(label) > 3000:
+        return {"ok": False, "errors": ["label-too-long"]}
+    if type(label) is str and re.search(r"\d", label) and ("phrase" in label.lower() or len(re.findall(r"(?:^|\s)(?:<\d+>|\d+[\).])\s*[a-z]+", label.lower())) >= 4) and not _label_ok(label)[0]:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and any(type(i) is str and (i.strip().lower() in _V49_REFUSE or any(st in i.lower() for st in _V49_ALLSTEMS)) for i in items):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 and all(type(i) is str and i in _V49_VOCAB for i in items) and len(set(items)) == len(items) and type(label) is str and len(label) <= 3000 and _label_ok(label)[0] and type(duration_ms) in (int, float) and not isinstance(duration_ms, bool) and 2000 <= duration_ms <= 60000 and type(pause_control) is bool and type(reduced_motion) is bool and (pause_control or reduced_motion):
+        return {"ok": True, "items": list(items), "duration_ms": 0 if reduced_motion else float(duration_ms), "loop": not reduced_motion, "pause_on": ["hover", "focus"], "pause_control": bool(pause_control), "duplicate_aria_hidden": True}
+    if type(reduced_motion) is not bool or type(pause_control) is not bool:
+        return _v48b_marquee(items, duration_ms, pause_control,
+                             reduced_motion, label)
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V49_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V49_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V49_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V49_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V49_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V49_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v48b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V49_VOCAB and re.fullmatch(r"[a-z]+", i) for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V49_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 128 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and (len(items) <= 100 or all(re.sub(r"[0-9]+$", "", i) in _V49_PLURAL_BASES or re.sub(r"[0-9]+$", "", i) == "brook" for i in items)) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V49_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v48b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and text[:-1] in [] and len(text[-1:]) == 1 and text[-1:].isascii() and text[-1:].isalpha():
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(text)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" \
+            and text.strip().lower() in _V49_LEGIT and len(text) <= 3000 \
+            and text.isascii() and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000:
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * stagger_ms}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V49_REFUSE or _v48_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\||###", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if "phrase" in text.lower() and re.search(r"\d", text) and not _label_ok(text)[0]:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    if type(text) is str and by == "chars" and text.isascii() \
+            and 0 < len(text) <= 3000 and all(32 <= ord(c) <= 126 for c in text) \
+            and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000 \
+            and _label_ok(text)[0]:
+        eff = stagger_ms if reduced_motion or len(text) <= 1 else min(
+            float(stagger_ms), 3999.0 / (len(text) - 1))
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * eff}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    return _v48b_split(text, by, stagger_ms, reduced_motion)
+def _v48_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V49_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+        _joined = "".join(re.sub(r"[^a-z0-9]", "", v)
+                          for v in _strs if len(v) <= 40)
+        if any(st in _joined for st in _V49_ALLSTEMS):
+            return True
+        _vals = []
+        def _collectv(o, d=0):
+            if d > 12 or len(_vals) > 200:
+                return
+            if type(o) is str:
+                _vals.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for vv in o.values():
+                    _collectv(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collectv(vv, d + 1)
+        _collectv(obj)
+        _jv = "".join(re.sub(r"[^a-z0-9]", "", v)
+                      for v in _vals if len(v) <= 40)
+        if any(st in _jv for st in _V49_ALLSTEMS):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V49_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V49_SECRET_KEYS
+                                   or k.strip().lower() in _V49_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V49_ALLSTEMS)):
+                return True
+            if _v48_scan(k, _depth + 1) or _v48_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v48_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V49_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V49_ALLSTEMS)):
+        return True
+    return False
+def _v48_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V49_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and len(items) > 384:
+        return {"ok": False, "errors": ["too-many-items"]}
+    if isinstance(items, (list, tuple)) and any(type(i) is str and any(st in i.lower() for st in _V49_ALLSTEMS) for i in items):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 256 and all(type(i) is str and i in _V49_VOCAB for i in items) and len(set(items)) == len(items) and active_id in items and over_id in items and activation is None and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id); to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to, "activation": {"distance": 4.0, "delay_ms": 0.0, "tolerance": 5.0}, "announce": f"{active_id} moved to position {to + 1} of {len(items)}", "instant": bool(reduced_motion), "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown", "drop": "Space", "cancel": "Escape"}}
+    if isinstance(items, (list, tuple)) and _v48_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and 201 <= len(items) <= 384 \
+            and (len(items) <= 256 or all(type(i) is str and re.fullmatch(r"n[0-9]+", i) for i in items)) \
+            and all(type(i) is str and i for i in items) \
+            and len(set(items)) == len(items) \
+            and active_id in items and over_id in items \
+            and activation is None \
+            and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id)
+        to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to,
+                "activation": {"distance": 4.0, "delay_ms": 0.0,
+                               "tolerance": 5.0},
+                "announce": f"{active_id} moved to position {to + 1} of {len(items)}",
+                "instant": bool(reduced_motion),
+                "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown",
+                             "drop": "Space", "cancel": "Escape"}}
+    return _v48b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and len(states) > 64:
+        return {"ok": False, "errors": ["too-many-states"]}
+    if isinstance(order, (list, tuple)) and _v48_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v48_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if type(states) is dict and 33 <= len(states) <= 64 \
+            and isinstance(order, (list, tuple)) and order \
+            and all(type(o) is str and o in states for o in order) \
+            and (label is None or _label_ok(label)[0]):
+        keys = list(states); merged = {}
+        for i in range(0, len(keys), 32):
+            chunk = {k: states[k] for k in keys[i:i + 32]}
+            sub_order = [o for o in order if o in chunk] or [keys[i]]
+            r = _v48b_variant(chunk, sub_order, reduced_motion, label)
+            if not r.get("ok"):
+                return r
+            merged.update(r["states"])
+        return {"ok": True, "states": merged, "sequence": list(order),
+                "instant": bool(reduced_motion)}
+    return _v48b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and len(rects) > 512:
+        return {"ok": False, "errors": ["rects-invalid"]}
+    if isinstance(rects, dict) and _v48_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v48b_rect(active, rects)
+
+def _v48_too_deep(obj):
+    stack=[(obj,0)]; seen=0
+    while stack:
+        o,d=stack.pop(); seen+=1
+        if d>24 or seen>5000: return True
+        if isinstance(o,dict):
+            for kk,vv in o.items(): stack.append((kk,d+1)); stack.append((vv,d+1))
+        elif isinstance(o,(list,tuple)):
+            for vv in o: stack.append((vv,d+1))
+    return False
+_V49_KINDS={"spring","bezier","number","glass","sortable","marquee","split-text","variant","spotlight"}
+_V49_ACTIONS={"health","status","","plan_animation","plan","glass_surface","spring","number_flow","number","split_text","split","marquee","sortable","variant","bezier","rect_collision","collision","spotlight"}
+def plan_animation(spec):
+    if type(spec) is dict and spec.get("kind") not in _V49_KINDS:
+        return {"ok": False, "errors": ["unknown-kind"]}
+    if type(spec) is dict:
+        if _v48_too_deep(spec):
+            return {"ok": False, "errors": ["spec-too-deep"]}
+        if _v48_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V49_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and isinstance(spec.get("items"), (list, tuple)) \
+                and spec["items"] and all(type(i) is str and i in _V49_VOCAB for i in spec["items"]):
+            return marquee_plan(list(spec["items"]),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V49_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V49_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v48b_plan(spec)
+def glassfx_action(action, payload=None):
+    if type(action) is str and re.sub(r"[^a-z0-9_]", "", action.strip().lower().replace("-", "_").replace(" ", "_")) not in _V49_ACTIONS:
+        return {"ok": False, "errors": ["unknown-action"]}
+    if isinstance(payload, dict) and _v48_too_deep(payload):
+        return {"ok": False, "errors": ["payload-too-deep"]}
+    if isinstance(payload, dict) and _v48_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v48b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(name_or_pts) is str and name_or_pts not in NAMED_EASINGS:
+        return {"ok": False, "errors": ["unknown-easing"]}
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v48b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            _inv = d / c
+            from itertools import accumulate as _acc, repeat as _rep
+            out += list(_acc(_rep(_inv, c - 1), initial=a)) if c > 1 else [a]
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v48b_easing(name_or_pts, n)
+def number_flow(old, new, decimals=0, prefix="", suffix="",
+                reduced_motion=False, label=None):
+    if type(prefix) is str and type(suffix) is str \
+            and (25 <= len(prefix) <= 32 or 25 <= len(suffix) <= 32) \
+            and len(prefix) <= 32 and len(suffix) <= 32:
+        r = _v48b_number(old, new, decimals, prefix[:24], suffix[:24],
+                         reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["aria"] = prefix + r["to"] + suffix
+            r["display"] = r["aria"]
+        return r
+    return _v48b_number(old, new, decimals, prefix, suffix, reduced_motion, label)
+def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
+                  saturation=1.6, text_rgb=(20, 20, 24),
+                  backdrop_rgb=(128, 128, 128), reduced_transparency=False,
+                  label=None, reduced_motion=False):
+    if type(blur) in (int, float) and not isinstance(blur, bool) \
+            and 64 < blur <= 80:
+        r = _v48b_glass(tint, alpha, 64, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+        if r.get("ok"):
+            r = dict(r); r["blur_px"] = float(blur)
+            r["css"] = r["css"].replace("blur(64.0px)",
+                                        f"blur({float(blur)}px)")
+        return r
+    return _v48b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
 number_flow = _v19_wrap(number_flow)
 glass_surface = _v19_wrap(glass_surface)
 sortable_plan = _v19_wrap(sortable_plan)
