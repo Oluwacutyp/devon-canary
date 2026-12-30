@@ -43,9 +43,31 @@ from GitHub main at run time, never from a stale packet/receipt.
 0. Hosting gate first: if the pinned host answers HTTP 402, only
    the hosting account admin resolves it — no code/redeploy fixes
    402; operator verdict `blocked_billing`, zero stages, exit 3.
-   Package ready code-side: this checklist + submission packet;
-   no spend/deploy/post/submit until the gate clears, then steps
-   1-8 in order with the exact full-40 fetched at run time.
+   No spend/deploy/post/submit until the gate clears. Exact
+   unblock sequence once the admin hand step is done:
+   a. Confirm gate cleared read-only: `GET /` and `GET /health`
+      no longer 402 (any app response, even 404/401, means the
+      edge gate is open; still-402 = stop, nothing else runs).
+   b. Fetch GitHub main full-40 at run time (step 1); record the
+      previously deployed full-40 from `/api/health` `build_sha`
+      if exposed — that is the rollback target, never a packet.
+   c. Redeploy that exact head; set env names only:
+      `DEVON_BUILD_SHA=<full-40>`, `DEVON_OWNER_KEY`,
+      `DEVON_RECEIPT_KEY`, `DEVON_CANARY`, automation pair
+      (steps 3-5); `DEVON_MOCK` unset; values never in
+      chat/receipts/logs.
+   d. Health check: `GET /api/health` → `build_sha` == full-40,
+      `build_exact: true`, `mock: false`; `GET /health` lite
+      alias 200. Mismatch = stop, do not run stages.
+   e. Run the one command above; exit 3 / blocked verdict =
+      stop, no record/post/submit.
+   f. Rollback on any failure after redeploy: redeploy the
+      recorded previous full-40 with its matching
+      `DEVON_BUILD_SHA`, re-check `/api/health` stamp exact,
+      re-run operator gate against that head; if previous head
+      is unknown, rollback is redeploy-current-main only and
+      live stays unproven until a full gate pass.
+   g. Only aggregate pass + `demo_ready: true` → step 8.
 1. Fetch GitHub main head (full-40) at run time.
 2. Redeploy the Sprite to that exact head.
 3. Env names only (values never in chat/receipts):

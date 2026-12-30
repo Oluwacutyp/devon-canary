@@ -29750,7 +29750,7 @@ def jianghu_api(action, session="", owner_key="", payload=None):
     payload = {k: v for k, v in payload.items()
                if k not in ("action", "session", "owner_key")}
     act = str(action or "").lower()
-    if act not in ("awaken", "character", "world", "status"):
+    if act not in ("world", "status"):
         # Persistence truth: the server-scope saved character is the
         # base; caller fields only fill gaps they explicitly send.
         with _home_lock:
@@ -29764,8 +29764,9 @@ def jianghu_api(action, session="", owner_key="", payload=None):
             if "vip_declared" in saved:
                 base["vip"] = saved["vip_declared"]
             base.update(payload)
-            if act in ("decide", "temper", "equip", "unequip",
-                       "combat", "duel"):
+            if act in ("awaken", "character", "decide", "temper",
+                       "equip", "unequip", "combat", "duel", "fork",
+                       "switch_path", "path_switch"):
                 # Saved progression wins: caller cannot reset
                 # xp/stress/banked/state/equipment to dodge gates.
                 for k in ("name", "path", "xp", "state", "district",
@@ -29775,7 +29776,8 @@ def jianghu_api(action, session="", owner_key="", payload=None):
             payload = base
     result = _jianghu.jianghu_action(action, payload)
     if act in ("awaken", "character", "decide", "temper", "equip",
-               "unequip", "combat", "duel") and \
+               "unequip", "combat", "duel", "fork", "switch_path",
+               "path_switch") and \
             isinstance(result, dict) and result.get("ok") and \
             isinstance(result.get("character"), dict):
         with _home_lock:

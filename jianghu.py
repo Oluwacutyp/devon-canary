@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v23"
+VERSION = "jianghu-v24"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -68,6 +68,16 @@ STRESS_CAP = 10000
 # armor rarity; strained combat gains bank like quest gains.
 EQUIP_STRESS = {"common": 1, "uncommon": 3, "rare": 5, "epic": 8,
                 "legendary": 12, "mythic": 18}
+# Awakening/paths fork layer (fix29): awakening costs stress by path
+# (inverse constitution bonus) relieved/worsened by grade, XP grant
+# banks when strained; path fork only in seclusion/torpor, stress
+# 40+2/level gated on the NEW path constitution, half banked burned.
+AWAKEN_STRESS = {"cultivation": 20, "vampire": 25, "werewolf": 15,
+                 "dragon_blood": 15, "warlock": 30}
+AWAKEN_GRADE_RELIEF = {"S": -10, "A": -5, "B": 0, "C": 5, "D": 10}
+AWAKEN_XP = {"S": 50, "A": 35, "B": 25, "C": 15, "D": 10}
+BEGIN_STRESS = 5
+FORK_BASE_STRESS = 40
 
 
 def combat_power(char):
@@ -147,7 +157,8 @@ def _retired_action(action):
 def jianghu_status():
     return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
         "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
-        "stress-constitution+banked-xp+tempering+equip-stress+combat"
+        "stress-constitution+banked-xp+tempering+equip-stress+combat+" \
+        "awaken-fork-costs"
 
 
 def _refuse(reason):
@@ -2830,14 +2841,69 @@ def _awaken(char):
                      char["district"]) % 100
     grade = ("S" if roll >= 95 else "A" if roll >= 80 else
              "B" if roll >= 55 else "C" if roll >= 30 else "D")
-    char = dict(char, state="awakening")
+    cost = max(5, AWAKEN_STRESS[char["path"]]
+               + AWAKEN_GRADE_RELIEF[grade])
+    if char["stress"] + cost > char["constitution"]:
+        return _refuse("constitution gate: awakening stress %d "
+                       "exceeds remaining constitution; rest or "
+                       "temper first" % cost)
+    grant = AWAKEN_XP[grade]
+    banked_gain = grant if char["strained"] else 0
+    char = dict(char, state="awakening",
+                stress=char["stress"] + cost,
+                xp=min(XP_CAP, char["xp"] + grant - banked_gain),
+                banked_xp=min(XP_CAP, char["banked_xp"] + banked_gain))
+    char["level"] = level_for_xp(char["xp"])
+    char["constitution"] = constitution_for(char["path"], char["level"])
+    char["strained"] = char["stress"] >= char["constitution"] * 4 // 5
+    char["stage"] = _stage(char["path"], char["level"])
+    char["combat_power"] = combat_power(char)
     return {"ok": True, "version": VERSION, "character": char,
+            "xp_gained": grant - banked_gain, "xp_banked": banked_gain,
             "awakening": {"grade": grade, "roll": roll,
+                          "stress_cost": cost,
                           "district": char["district"],
                           "path": char["path"],
                           "note": "deterministic; rename-grinding is "
                                   "possible offline and named, not hidden"},
             "next_state": "awakening"}
+
+
+def _fork(char, payload):
+    new_path = payload.get("new_path", "")
+    if type(new_path) is not str or len(new_path) > 64:
+        return _refuse("new_path must be a known path")
+    new_path = _norm(new_path).lower().replace(" ", "_").replace("-", "_")
+    if new_path in ADMIN_PATHS:
+        return _refuse("admin path is dormant and server-granted only; "
+                       "it cannot be forked into or self-claimed")
+    if new_path not in PATHS:
+        return _refuse("new_path must be one of: "
+                       + ", ".join(sorted(PATHS)))
+    if new_path == char["path"]:
+        return _refuse("already on path %s; fork must change path"
+                       % new_path)
+    if char["state"] not in ("seclusion", "torpor"):
+        return _refuse("path fork requires seclusion or torpor "
+                       "(withdraw, then fork)")
+    cost = FORK_BASE_STRESS + char["level"] * 2
+    new_constitution = constitution_for(new_path, char["level"])
+    if char["stress"] + cost > new_constitution:
+        return _refuse("constitution gate: fork stress %d exceeds "
+                       "remaining %s constitution; rest or temper "
+                       "first" % (cost, new_path))
+    burned = char["banked_xp"] // 2
+    out = dict(char, path=new_path, stress=char["stress"] + cost,
+               banked_xp=char["banked_xp"] - burned,
+               constitution=new_constitution,
+               resource=PATHS[new_path]["resource"])
+    out["strained"] = out["stress"] >= new_constitution * 4 // 5
+    out["stage"] = _stage(new_path, out["level"])
+    out["combat_power"] = combat_power(out)
+    return {"ok": True, "version": VERSION,
+            "fork": {"from_path": char["path"], "to_path": new_path,
+                     "stress_cost": cost, "banked_burned": burned},
+            "character": out}
 
 
 def _quest(char, payload):
@@ -2883,6 +2949,24 @@ def _decide(char, payload):
     if choice not in transitions and choice not in (
             "accept", "decline", "negotiate"):
         return _refuse("unknown decision")
+    if choice == "awaken":
+        if char["state"] != "dormant":
+            return _refuse("cannot awaken from state %s" % char["state"])
+        return _awaken(char)
+    if choice == "begin":
+        if char["state"] != "awakening":
+            return _refuse("cannot begin from state %s" % char["state"])
+        if char["stress"] + BEGIN_STRESS > char["constitution"]:
+            return _refuse("constitution gate: begin stress %d "
+                           "exceeds remaining constitution; rest or "
+                           "temper first" % BEGIN_STRESS)
+        out = dict(char, state="active",
+                   stress=char["stress"] + BEGIN_STRESS)
+        out["strained"] = out["stress"] >= \
+            out["constitution"] * 4 // 5
+        return {"ok": True, "version": VERSION, "decision": "begin",
+                "stress_cost": BEGIN_STRESS, "xp_gained": 0,
+                "xp_banked": 0, "character": out}
     out = dict(char)
     if choice in transitions:
         dst = transitions[choice].get(char["state"])
@@ -3127,7 +3211,8 @@ def _dispatch(action, payload=None):
                        "or granted by this organ; VIP is dormant "
                        "plan-only, admin is dormant server-granted only")
     if action in ("awaken", "quest", "decide", "character", "equip",
-                  "unequip", "combat", "duel", "temper"):
+                  "unequip", "combat", "duel", "temper", "fork",
+                  "switch_path", "path_switch"):
         char, err = _character(payload)
         if err:
             return _refuse(err)
@@ -3139,6 +3224,8 @@ def _dispatch(action, payload=None):
             if char["state"] != "dormant":
                 return _refuse("already awakened; awakening is dormant-only")
             return _awaken(char)
+        if action in ("fork", "switch_path", "path_switch"):
+            return _fork(char, payload)
         if action == "quest":
             if char["state"] != "active":
                 return _refuse("quests require active state "
