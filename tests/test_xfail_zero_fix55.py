@@ -69,7 +69,8 @@ class Fix55(unittest.TestCase):
         self.assertIn("test_mainnav_back", agg.MODULES)
         self.assertIn("test_mainnav_owners", agg.MODULES)
         self.assertEqual(len(agg.MODULES), 28)
-        self.assertEqual(len(agg.EXPECTED_FAIL), 18)
+        # fix56 retired the remaining 18; registry empty
+        self.assertEqual(len(agg.EXPECTED_FAIL), 0)
         for gone in ("test_breaker8_regressions",
                      "test_lipsync_strips_secrets_and_links",
                      "test_benign_compound_fields_not_refused"):

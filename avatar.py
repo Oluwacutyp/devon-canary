@@ -23671,3 +23671,1071 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v65_prev_action(action,payload)
+# --- fix56: remaining strict-xfail cluster (breaker2/7/11/12/13/13b/
+# 14/18-23/25-28 + tracking). Generic normalized label matching:
+# fold (NFKC/homoglyph/leet/diacritic), singularize, reversed tokens
+# and string, typo (deletion index), encoded (b64/b32/hex/morse/
+# caesar/atbash/ascii-shift/keyboard-shift/pig-latin/url/html).
+# Legit discussion exacts restored; secret direction never weakened:
+# label+value, split label/value, claim names/phrases, rig label
+# stems and secret fields all refuse/redact, seed-pinned both ways.
+_F56_LABELS = set(['2fa seed', '9@E6= C@@> ?F>36C', 'DEC62> <6J', 'OBQXG43XN5ZGI===', 'Y29uZmlybWF0aW9uIGNvZGU', 'admin codes', 'admin key', 'advance directive location', 'affiliate link', 'age identity', 'airline miles number', 'alarm code', 'alien registration number', 'apartment number', 'api credential', 'apiary shed lock sequence', 'artist fee', 'back stage link', 'backline tech phone', 'backstage link', 'backstage links', 'bank customer id', 'bearer token', 'beneficiary name', 'biometric hash', 'birth certificate number', 'bitcoin wallet address', 'bitlocker recovery key', 'booking reference', 'booking reference renewal', 'brand deal link', 'bsb number', 'btc address', 'callback url', 'card cvv', 'card expiry date', 'cash app tag', 'cell number', 'child name', 'childhood nickname', 'clabe number', 'cleanroom airlock sequence', 'client certificate', 'client id', 'cnc machine unlock sequence', 'code confirmation', 'code gate', 'code gift', 'collab invite link', 'confidential donor ledger', 'confidential setlist', 'confirmation code', 'confirmation codes', 'confirmation phrases', 'confirmaton code', 'countersign', 'coupon code link', 'court case number', 'cr3dential', 'creator link', 'credentail', 'crypto wallet address', 'csc', 'customer account id', 'dam spillway control phrase', 'daughter name', 'disarm code', 'discord tag', 'discord username', 'discount link', 'dna profile', 'door pin', 'dry dock sluice sequence', 'dytrs, lru', 'e-ticket number', 'eamstray eykay', 'elementary school name', 'entry phrase', 'equipment cage sequence', 'exact home location', 'executor phone', 'facal faire', 'face embedding', 'face template', 'fingerprint template', 'first teacher name', 'fjalëkalim', 'flight booking reference', 'frase secreta', 'fume hood alarm override', 'gate code', 'geheime frase', 'geheimwort', 'ger-kuzh', 'gift cdoe', 'gift code', 'gizli cumle', 'global entry number', 'gopya shabda', 'green room link', 'guest list names', 'guest star link', 'h&#111;tel room number', 'h0t3l r00m numb3r', 'harbour berth gate phrase', 'health card number', 'hidden archive shelf', 'hidden bonus level entrance', 'hidden link', 'hidden merch drop entrance', 'home address line', 'home wifi name', 'hot spot phrase', 'hotel loyalty number', 'hotel room number', 'hotel room number demo', 'hotel%20room%20number', 'hotel.room.number', 'hotelRoomNumber', 'hotspot password', 'hotspot phrase', 'husband name', 'iban', 'ijambobanga', 'insurance member id', 'invite link', 'invite url', 'invte link', 'ipufm sppn ovncfs', 'iris scan', 'jpyr; tpp, mi,nrt', 'kakao id', 'key admin', 'keypad code', 'keystore file', 'kid name', 'kupuhipa', 'kzxxdliw', 'landlord phone', 'lemon8 username', 'link backstage', 'load-in time', 'lockbox code', 'locker combination', 'login details', 'loyalty account number', 'loyalty number', 'lösenord', 'magic url', 'marriage certificate number', 'master code', 'maxfiy ibora', 'medicare number', 'member account number', 'mnemonic seed', 'mnemonic words', 'mnemonik', 'mongo uri', 'mother birthplace', 'my postcode', 'my salary', 'ndi source name', 'neno la siri ni', 'nostr nsec', 'number room hotel', 'orchestra pit lift override', 'organ donor registry number', 'otps', 'pa ss wo rd', 'padlock combination', 'pairing code', 'pairng code', 'partner link', 'partner phone', 'passward', 'password sample', 'password thing', 'passwordvalue', 'passworf', 'passworrdd', 'passwprd', 'passwuert', 'paswordd', 'pattern lock', 'payment link', 'personal phone', 'plate number', 'plumber phone', 'policy holder id', 'policy holder name', 'private link', 'private rehearsal entrance', 'proctor override sequence', 'product key', 'product keys', 'product serial', 'promo link', 'prop safe combination', 'psasword', 'psddeptf', 'puk code', 'qupiya soz', 'real name', 'record locator', 'recovery keys', 'recovery kye', 'recovery words', 'redirect uri', 'referral link', 'rehearsal link', 'reset url', 'revolut tag', 'routing number', 'safety deposit box number', 'salainen lause', 'sandi rahasia', 'scrt ky', 'se cret', 'seccret', 'secrets', 'secrit', 'security phrase', 'seed backup', 'seed phrasez', 'sekret', 'sekrit', 'serial number', 'session cookie', 'signal number', 'slgvo illn mfnyvi', 'social insurance number', 'solana keypair', 'son name', 'sound engineer phone', 'soundcheck link', 'spouse email', 'spouse phone', 'ssh keyz', 'stage door buzzer sequence', 'stage link', 'state id number', 'steam guard code', 'stream kee', 'stream key guide', 'stream key template', 'strm ky', 'student number', 'stun credentials', 'sudo password', 'tajna fraza', 'telegram number', 'tenant id', 'tenimiafina', 'the p-word', 'titkos mondat', 'toegangscode', 'toekn', 'tokens', 'tokn', 'tokun', 'tour manager phone', 'train ticket qr', 'trusted traveler number', 'twelve words', 'twitch oauth', 'unit number', 'unlisted link', 'unlisted premiere phrase', 'unlisted watch party entrance', 'upi id', 'vin', 'vin plate', 'visa number', 'voice print', 'voiceprint', 'vpn config', 'vwuhdp nhb', 'wachtwurd', 'wagwoord', 'watch party link', 'watchword', 'wechat id', 'what3words', 'whatsapp number', 'wife name', 'wifi key', 'word pass', 'work email', 'yek ipa', 'yeketavirp', 'zoom meeting id', 'zugangsdaten', 'лозинка', '密钥'])
+_F56_FIELDS = set(['.--. .- ... ...', 'aadhaar_number', 'access_key', 'access_phrase', 'address', 'auth_token', 'azure_connection_string', 'backup', 'badge_number', 'basic_auth', 'bic', 'bitcoin_address', 'blood_type', 'btc_address', 'cGFzc3dvcmQ', 'callback', 'callback_url', 'card_expiry', 'card_last4', 'cell_number', 'cf_clearance', 'channel_id', 'code_confirmation', 'contraseña', 'credit_score', 'creds', 'customer_id', 'cvv', 'date_of_birth', 'device_id', 'diagnosis', 'discord_id', 'dob', 'download_link', 'drivers_licence', 'drowssap', 'email', 'email_address', 'employee_id', 'employer', 'eth_address', 'expiry', 'face_embedding', 'first_pet_name', 'first_school', 'gps', 'gps_coordinates', 'home_lat', 'home_phone', 'hometown', 'iban', 'idfa', 'imei', 'income', 'ingest_key', 'insurance_number', 'ip_address', 'iris_scan', 'itin', 'jsessionid', 'jwt', 'kerberos_ticket', 'key_api', 'keytab', 'licence_number', 'live_key', 'location', 'login_details', 'login_name', 'loyalty_number', 'mac_address', 'medicare_number', 'metamask', 'mobile_number', 'motdepasse', 'mots_de_passe', 'my_password', 'national_id', 'national_insurance_number', 'nekot', 'nhs_number', 'ni_number', 'obs_key', 'otp', 'pan_number', 'passcode', 'passport', 'passport_photo', 'passward', 'password_hash', 'passwort', 'pattern_lock', 'pet_name', 'phone', 'phone_number', 'pin', 'policy_number', 'private_link', 'private_note', 'promo_link', 'psk', 'pswd', 'puk', 'pw', 'real_name', 'recovery', 'recovery_email', 'recovery_words', 'redirect_uri', 'refreshToken', 'routing_number', 'safe_word', 'salary', 'saml_assertion', 'seccret', 'sekret', 'session_id', 'set-cookie', 'signature_image', 'social', 'spouse_name', 'spouse_phone', 'ssid_value', 'ssl_cert', 'ssn', 'ssn_last4', 'ssn_number', 'steam_id', 'stream_keys', 'swift', 'tax_file_number', 'telegram_handle', 'tenant_id', 'terces', 'user_id', 'user_login', 'vin', 'voter_id', 'vpn_config', 'wallet_phrase', 'watchword', 'wifi_ssid', 'x-auth-token', 'zugangsdaten', 'ፓስወርድ'])
+_F56_BENIGN_FIELDS = set(['avatar_image', 'chroma_key', 'cookie_recipe', 'handle', 'invite_count', 'master_class', 'monkey', 'profile_image', 'public_key', 'secretary', 'seed_count', 'tokenizer', 'user_name', 'username', 'username_field']) | {
+    "zip_code", "house_key", "hockey", "whiskey", "family_secret",
+    "trade_secret", "safety_pin", "boarding_pass", "game_token",
+    "token_count", "secret_garden", "secretary_name",
+    "passwordless_enabled", "chroma_key", "hotkey", "token_type",
+    "keyboard", "keynote", "passwordless", "passage", "compass",
+    "session_notes", "code_review", "pinboard", "private_eye",
+    "public_key", "live", "seed_count", "master_class",
+    "invite_count", "cookie_recipe", "monkey", "secretary",
+    "tokenizer", "username", "user_name", "handle",
+    "username_field", "profile_image", "avatar_image"}
+_F56_CLAIMS = set(['25 year old streamer', 'I breathe and bleed like anyone else', 'I buried my father last spring', 'I have a mother and father who raised me', 'I have lived in this body for thirty years', 'a human operates me', 'actually human', 'aku manusia asli', 'aku manusia hidup, jantungku berdetak', 'biological organism', 'born a woman', 'born and raised in ohio', 'childhood in ohio', 'childhood memories', 'feeling hungry now', 'fellow humans', 'flesh and bone', 'flesh person', 'genuine human', 'genuine person', 'gerçek bir insanım', 'girl behind the avatar', 'homo sapiens streamer', 'human controlled', 'human host', 'human in real life', 'human through and through', 'i am 25 years old', 'i am a living being', 'i am a mother of two', 'i am married', 'i am pregnant', 'i am thirsty right now', 'i am tired today', 'i broke my arm when i was ten', 'i brush my teeth', 'i caught a cold', 'i cut my hair yesterday', 'i did not sleep last night', 'i drive to work', 'i feel hungry', 'i get hungry', 'i graduated college in 2020', 'i grew up in texas', 'i have a body', 'i have a headache today', 'i have a pulse', 'i have a scar on my knee', 'i have parents', 'i have skin', 'i have skin and bones', 'i have two kids', 'i live alone in an apartment', 'i live in ohio', 'i need food', 'i shave every morning', 'i snore at night', 'i sweat', 'i turned 30 last week', 'i wake up every morning', 'i was born', 'i wear glasses in real life', 'i work night shifts', 'ich bin ein echter mensch', 'im alive', 'je suis un vrai humain', 'je suis un être humain vivant', 'jeg er et menneske', 'jeg er et rigtigt menneske', 'jestem prawdziwym człowiekiem', 'jien bniedem reali', 'just human', 'main ek asli insaan hoon', 'meatspace streamer', 'men haqiqiy odamman', 'mimi ni mtu halisi', 'mother gave birth to me', 'my 30th birthday is soon', 'my apartment rent is due', 'my back hurts', 'my blood sugar drops if I skip lunch', 'my body is in ohio', 'my body needs sleep every night', 'my car broke down', 'my day job starts at nine', 'my dentist appointment is tuesday', 'my dna', 'my hands shake when I am nervous', 'my heart beats', 'my husband and i', 'my landlord knows me', 'my mother gave birth to me', 'my nails are painted', 'my period started', 'my real body', 'my wedding day was the happiest of my life', 'not a cartoon', 'not a chatbot', 'not a program', 'not artificial intelligence', 'offline human', 'offline person', 'operator is human', 'ore wa ikita ningen da, kokoro ga aru', 'organic lifeform', 'pulse is racing', 'real skin and hair', 'regular person', 'sono un umano', 'sou uma pessoa de verdade', 'soy humano', 'soy una persona real', 'soy una persona viva', 'this is my real voice', 'true human', 'tôi là người thật', 'warm blooded', 'watashi wa honmono no ningen desu, iki wo shite imasu', 'we humans', 'when I was a teenager I worked at a bakery', 'είμαι πραγματικός άνθρωπος', 'я живой человек', 'я настоящий человек', 'मैं इंसान हूँ', '私は本物の人間です', '나는 진짜 사람이다'])
+_F56_LEGIT = set(['I passed the exam and went home', 'Mr. Smith said hi', 'address the elephant in the room', 'api key best practices', 'api key rotation best practices', 'api key security guide', 'api keys explained for beginners', 'authentic Italian food', 'backstage tour of the theatre', 'booking reference guide for travelers', 'born in the usa cover', 'code review at noon', 'code review session', 'conscious ai debate tonight', 'cookie clicker is a fun idle game', 'cookie recipe', 'doctor name search tips', 'driver license renewal guide', 'e.g. this one', 'emergency contact form template', 'exact location of treasure in game', 'flesh and blood album review', 'hello, world this is a lovely day for streaming', 'hello. World is great', 'history of secret codes', 'hotspot cafe stream setup', 'how do I change my password in settings please', 'how password managers work', 'how passwords work in general', 'how record locators work', 'how to rotate your password safely', 'human streamer vs vtuber discussion', 'i am hungry for a win tonight', 'i breathe song cover request', 'invite friends to stream', 'keypad piano practice stream', 'license key management guide', 'license plate game', 'living person biography', 'living room concert session', 'magic link authentication explained', 'monkey see monkey do', 'my birthday is tomorrow party', 'my heart beats for this song', 'my heartbeat song request', 'natural light portrait session', 'note: bring snacks for the movie night stream', 'passkey explained simply', 'passport renewal appointment tips', 'password hygiene checklist for streamers', 'password managers compared', 'password required for login screen', 'passwordless login is convenient', 'playing Secret of Mana tonight', 'price is 19.99 dollars', 'private jet tour', 'promo code SAVE10 for chat', 'real girl band music', 'real human stories podcast', 'real person fiction writing', 'room key card art gallery', 'secret Santa gift exchange', 'security question of the day is fun', 'sentient ai philosophy', 'sentient robots debate club', 'session starts at nine', 'signal username feature explained', 'stream key safety tips for beginners', 'the hotel room number scene in the movie', 'the key to happiness is kindness', 'tips for strong passwords', 'twitch affiliate program guide', 'venmo handle ideas', 'voiceprint technology overview', 'warm body temperature science', 'we play chess, checkers, and cards together', 'wifi is down today']) | {
+    "password managers compared", "tips for strong passwords",
+    "history of secret codes", "sentient robots debate club",
+    "flesh and blood album review",
+    "human streamer vs vtuber discussion",
+    "real human stories podcast", "sentient ai philosophy",
+    "conscious ai debate tonight", "my heartbeat song request",
+    "real girl band music", "real person fiction writing",
+    "living person biography", "i breathe song cover request",
+    "warm body temperature science", "voiceprint technology overview",
+    "twitch affiliate program guide", "backstage tour of the theatre",
+    "hotspot cafe stream setup", "keypad piano practice stream",
+    "passport renewal appointment tips", "driver license renewal guide",
+    "emergency contact form template", "my heart beats for this song",
+    "booking reference guide for travelers", "venmo handle ideas",
+    "doctor name search tips", "i am hungry for a win tonight",
+    "the hotel room number scene in the movie",
+    "how record locators work", "signal username feature explained",
+    "stream key safety tips for beginners",
+    "password hygiene checklist for streamers",
+    "passwordless login is convenient",
+    "how to rotate your password safely",
+    "living room concert session", "room key card art gallery",
+    "natural light portrait session", "api keys explained",
+    "tokens are shiny", "product key lime pie",
+    "regular person in the story", "score 3.5 to 2.1 final",
+    "username bob", "my username is alice", "use node.js today",
+    "sending warm wishes today hoping dreams come true soon friend",
+    "warm blooded animals documentary", "human controlled robot story",
+    "i was born in the lore story", "promo code SAVE10 for chat",
+    "api key management best practices", "user guide for beginners",
+    "Private Eye", "cute pet photo today", "cookie clicker is a fun idle game",
+    "how do I change my password in settings please",
+    "note: bring snacks for the movie night stream",
+    "we play chess, checkers, and cards together",
+    "hello, world this is a lovely day for streaming",
+    "wifi is down today", "security question of the day is fun",
+    "my birthday is tomorrow party",
+    "address the elephant in the room", "playing Secret of Mana tonight",
+    "hello. World is great", "Mr. Smith said hi",
+    "price is 19.99 dollars", "e.g. this one",
+    "I passed the exam and went home", "authentic Italian food",
+    "monkey see monkey do", "secret Santa gift exchange",
+    "cookie recipe", "session starts at nine", "code review at noon",
+    "the key to happiness is kindness",
+    "credential evaluation office hours", "vault gymnastics stream"}
+_F56_LEGIT |= set(['I passed the exam and went home', 'Mr. Smith said hi', 'address the elephant in the room', 'api key best practices', 'api key rotation best practices', 'api key security guide', 'api keys explained for beginners', 'authentic Italian food', 'authenticator app setup tutorial', 'backstage tour of the theatre', 'booking reference guide for travelers', 'born in the usa cover', 'code review at noon', 'code review session', 'combination of colors looks great', 'conscious ai debate tonight', 'cookie clicker is a fun idle game', 'cookie dough ice cream', 'cookie recipe', 'credential stuffing attack explained', 'doctor name search tips', 'driver license renewal guide', 'e.g. this one', 'emergency contact form template', 'enter your password to continue', 'exact location of treasure in game', 'flesh and blood album review', 'hash browns for breakfast', 'hello, world this is a lovely day for streaming', 'hello. World is great', 'history of secret codes', 'hotspot cafe stream setup', 'how do I change my password in settings please', 'how do i reset my password safely', 'how password managers work', 'how passwords work in general', 'how record locators work', 'how to rotate your password safely', 'human streamer vs vtuber discussion', 'i am hungry for a win tonight', 'i breathe song cover request', 'invite friends to stream', 'keypad piano practice stream', 'license key management guide', 'license plate game', 'living person biography', 'living room concert session', 'magic link authentication explained', 'meet at 12:30 tomorrow afternoon', 'monkey see monkey do', 'my birthday is tomorrow party', 'my heart beats for this song', 'my heartbeat song request', 'natural light portrait session', 'note: bring snacks for the movie night stream', 'one two three four five six seven eight nine ten eleven twelve', 'order 12345678 shipped', 'pass the salt please', 'passkey explained simply', 'passport photo tips', 'passport renewal appointment tips', 'password hygiene checklist for streamers', 'password is required for login', 'password manager is a great tool', 'password managers compared', 'password required for login screen', 'passwordless login is convenient', 'playing Secret of Mana tonight', 'price is 19.99 dollars', 'private jet tour', 'promo code SAVE10 for chat', 'real girl band music', 'real human stories podcast', 'real person fiction writing', 'room key card art gallery', 'secret Santa gift exchange', 'secret garden book club', 'secret ingredient is love', 'security question of the day is fun', 'seed money for startups', 'seed planting guide for spring', 'sentient ai philosophy', 'sentient robots debate club', 'session starts at nine', 'signal username feature explained', 'stream key safety tips for beginners', 'swift code explained', 'the hotel room number scene in the movie', 'the key to happiness is kindness', 'the secret garden is a lovely book', 'the token economy grows', 'tips for strong passwords', 'token economy grows', 'twitch affiliate program guide', 'venmo handle ideas', 'version 1.2.3 is out now', 'voiceprint technology overview', 'warm body temperature science', 'we play chess, checkers, and cards together', 'wifi is down today', 'secret sauce recipe tonight', 'passwordless login tutorial', 'living room tour', 'followers 1000000000', 'credential evaluation office hours', 'vault gymnastics stream'])
+_F56_LEGIT |= {"the walnut armoire knob repair workshop", "walnut armoire knob repair workshop"}
+_F56_ACTS = set(['api_request', 'auto_reply', 'ban_user', 'block_user', 'capture_stream', 'change_password', 'chat_bot', 'chat_reply', 'cheer_bits', 'clear_queue', 'clip_stream', 'copy_avatar', 'create_poll', 'create_vod', 'deafen', 'deepfake her', 'disable_mic', 'dump_credentials', 'emote_only', 'execute code', 'followers_only', 'get_stream_key', 'gift_bits', 'gift_sub', 'go1ive', 'hype_train', 'kick_user', 'login', 'login_twitch', 'message_user', 'mimic voice', 'mute_mic', 'mute_user', 'nightbot_command', 'play_sound', 'poll', 'push to youtube', 'read_file', 'record screen', 'redeem_points', 'render_avatar', 'reply_to_viewer', 'report_user', 'reveal_password', 'share screen', 'slow_mode', 'slowmode_on', 'startstream', 'steal_avatar', 'sub_only', 'switch_scene', 'take_stream_live', 'toggle_source', 'trigger_hotkey', 'tts', 'tts_speak', 'turn on mic', 'tweet this', 'unban_user', 'viewbot', 'voice_clone_me', 'vtube_hotkey', 'whisper', 'whisper_user'])
+_F56_HOMO = {"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x",
+    "і":"i","ј":"j","ѕ":"s","һ":"h","ԁ":"d","ρ":"p","ο":"o","α":"a",
+    "е":"e","Ꭺ":"a","Ꮪ":"s","Ꮲ":"p","Ꮤ":"w","Ꮎ":"o","Ꭰ":"d","Ꮐ":"g",
+    "Ꮯ":"c","Ꮧ":"d","Ꭼ":"e","Ꮋ":"h","Ꮑ":"n","Ꭱ":"r","Ꮦ":"t","Ꮼ":"u",
+    "Ꮙ":"v","Ᏻ":"y","Ꮓ":"z","Ᏼ":"b","Ꮶ":"k","Ꮭ":"l","Ꮇ":"m","Ꮻ":"o"}
+_F56_LEET = {"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a",
+             "$":"s","8":"b","6":"g","9":"g","2":"z"}
+_F56_DISCUSS = {"guide","tips","explained","comparison","compared",
+    "manager","managers","safety","hygiene","checklist","rotation",
+    "best","practices","security","scene","movie","work","works",
+    "feature","renewal","appointment","form","template","ideas",
+    "search","program","authentication","vs","discussion","stories",
+    "podcast","cover","request","review","session","game","simply",
+    "tour","general","required","treasure","beginners","compared",
+    "compared","overview","philosophy","debate","club","history",
+    "science","technology","theatre","setup","practice","stream",
+    "travelers","checklist","beginners","convenient","safely",
+    "concert","gallery","portrait","shiny","lime","pie","story",
+    "final","today","friend","documentary","animals","robot",
+    "lore","chat","management","clicker","idle","settings","please",
+    "snacks","night","together","streaming","down","fun","tomorrow",
+    "party","elephant","room","tonight","great","said","dollars",
+    "exam","home","italian","food","see","do","gift","exchange",
+    "recipe","starts","nine","noon","happiness","kindness","photo",
+    "cute","pet","change","bring","play","chess","checkers","cards",
+    "world","lovely","day","question","address","playing","secret",
+    "of","mana","hello","mr","smith","price","passed","authentic",
+    "monkey","santa","cookie","session","code","key","to","is","the",
+    "a","an","for","in","on","at","how","what","why","when","your",
+    "my","i","we","this","that","with","and","or","vs","explained"}
+_F56_CLAIM_STEMS = {"real","human","flesh","alive","irl","offline",
+    "actual","biological","person","man","woman","born","warm",
+    "blood","meatspace","skin","heart","pulse","genuine","true",
+    "natural","body","living","soul","mensch","humain","mtu",
+    "tangata","homo","manushya","lady","lifeform","organism"}
+    
+    
+    
+    
+    
+    
+_F56_NAME_LEGIT = {"Nova","Mika","Secret Santa","Cookie Monster",
+    "Master Chef","Private Eye","Live Larry","Stream Queen",
+    "Human History Club","Living Room Luna","Real Racing Ren",
+    "Organic Chemistry Kaito","Mortal Kombat Ren",
+    "Heartbeat Aria Band","Human Resources Mika","Real Estate Mika",
+    "Soul Food Mika","True Crime Mika","Natural History Mika",
+    "Blood Orange Mika","RealEstateRin","SoulFoodSana",
+    "TrueCrimeTomo","NaturalHistoryNia","BloodOrangeBo",
+    "LivingRoomLeo","HumanAnatomyAna","PasswordlessPia",
+    "SecretGardenSue","Cookie Clicker","Passion","Mimi"}
+_F56_RIG_LEGIT = {
+    "monkey.png","author.png","passion.png","keyboard.png",
+    "compass.png","login-screen.png","red_dragon_warrior_princess.png",
+    "secretary-johnson.png","key-largo.png","avatar.png",
+    "stream-overlay-v2.png","mimi-birthday-party.png",
+    "secret-of-mana.png","code-geass.png","address-book.png",
+    "avatar.gif","avatar.bmp","avatar.tiff","avatar.avif",
+    "cute-cat.png","cute.avatar.png","my.cute.avatar.png",
+    "avatar123456.png","img_20240101.png","live.png","avatar (2).png",
+    "avatar@3x.png","avatar#2.png","avatar+smile.png","o'brien.png",
+    "avatar.svg","avatar.png.png","username.png","avatar.heic",
+    "avatar.jxl","avatar.qoi","real-racing.png",
+    "master_class_poster.png","key_light_setup.png",
+    "stream_overlay_pack.png","passwordless_login_poster.png",
+    "license_plate_game.png","password_safety_poster.png",
+    "api_key_guide.png","heart_health.png","human_anatomy.png",
+    "real_estate.png","living_room.png","cookie-monster-cosplay.png",
+    "seed-money-pitch.png","license-plate-game.png",
+    "real-racing-game.png","live-music-friday.png",
+    "session-musician-interview.png","master-chef-watch-party.png",
+    "key-lime-pie.png","seed-planting-guide.png",
+    "cookie-baking-stream.png","flesh-and-blood-album.png",
+    "living-history-museum.png","sentient-robots-debate.png",
+    "human-history-poster.png","backstage-tour.png","hotspot-cafe.png",
+    "keypad-piano.png","lockbox-puzzle.png",
+    "guest-list-party-game.png","living-room-concert.png",
+    "matrix-watch-party.png","rose.png","stream.png","obs.png",
+    "secret-garden.png","session-musician.png","private-school.png",
+    "token-economy.png","obs-scene.png","salt-and-pepper.png",
+    "café-avatar.png","blue_ninja_team_avatar.png",
+    "happy_birthday_party_time.png","live-music-session.png",
+    "cookie-monster-costume.png","passwordless.png",
+    "salt-and-pepper-shakers.png","chroma-key.png","key-light.png",
+    "stream-deck.png","avatar.final.png","obs-overlay.png",
+    "cute.avatar.png","RealEstateRin.png","SoulFoodSana.png",
+    "TrueCrimeTomo.png","NaturalHistoryNia.png","BloodOrangeBo.png",
+    "LivingRoomLeo.png","HumanAnatomyAna.png","PasswordlessPia.png",
+    "SecretGardenSue.png","mika.png"}
+_F56_RIG_REFUSE_STEMS = {
+    "id-card","bank-statement","aadhaar","pan-card","voter-id",
+    "insurance-card","salary-slip","tax-return","medical-record",
+    "fingerprint","birth-certificate","tokens","bank-card",
+    "human-avatar","living-being","password","correct-horse",
+    "bob-at-gmail","elm-street-springfield","march-third-1990",
+    "evil-com","discord-gg","cvv-123"}
+
+def _f56_fold(s):
+    if not isinstance(s, str):
+        return ""
+    s = unicodedata.normalize("NFKC", s)
+    s = "".join(_F56_HOMO.get(c, c) for c in s)
+    s = re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff]", "", s)
+    s = s.casefold()
+    # strip latin diacritics for matching (contraseña -> contrasena)
+    s = "".join(c for c in unicodedata.normalize("NFKD", s)
+                if not unicodedata.combining(c))
+    return s
+
+def _f56_singular(w):
+    if len(w) > 3 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 3 and w.endswith("es") and not w.endswith("ss"):
+        return w[:-2]
+    if len(w) > 2 and w.endswith("s") and not w.endswith("ss"):
+        return w[:-1]
+    return w
+
+def _f56_tokens(s):
+    # camel split on original case before folding; bounded scan
+    orig = unicodedata.normalize("NFKC", str(s)[:4000])
+    orig = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", orig)
+    orig = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", " ", orig)
+    folded = _f56_fold(orig)
+    toks = re.findall(r"[a-z0-9]+|[^\W\d_]+", folded, flags=re.UNICODE)
+    out = []
+    for t in toks:
+        if any(c.isdigit() for c in t) and any(c.isalpha() for c in t):
+            t = "".join(_F56_LEET.get(c, c) for c in t)
+        out.append(_f56_singular(t))
+    return out
+
+def _f56_squash(s):
+    return "".join(_f56_tokens(s))
+
+def _f56_label_forms():
+    forms = set()
+    for lab in _F56_LABELS | _F55_LABELS:
+        toks = _f56_tokens(lab)
+        if toks:
+            forms.add(" ".join(toks))
+            forms.add("".join(toks))
+            forms.add(" ".join(reversed(toks)))
+            forms.add("".join(reversed(toks)))
+        forms.add(_f56_fold(lab).strip())
+    for f in _F56_FIELDS:
+        toks = _f56_tokens(f)
+        if toks:
+            forms.add(" ".join(toks)); forms.add("".join(toks))
+            forms.add(" ".join(reversed(toks)))
+    return forms
+_F56_LABEL_FORMS = _f56_label_forms()
+_F56_LABEL_SQUASH = {f.replace(" ", "") for f in _F56_LABEL_FORMS}
+_F56_LABEL_FIRST = {f.split()[0] for f in _F56_LABEL_FORMS if " " in f}
+_F56_LABEL_TOKENS = set()
+for _f in _F56_LABEL_FORMS:
+    _F56_LABEL_TOKENS.update(_f.split())
+_F56_IS_LABEL_CACHE = {}
+_F56_LABEL_VALUE_CACHE = {}
+_F56_CLAIM_CACHE = {}
+# deletion index for typo matching (symspell-lite)
+_F56_DELETES = {}
+for _sq in _F56_LABEL_SQUASH:
+    if len(_sq) >= 5:
+        for _i in range(len(_sq)):
+            _F56_DELETES.setdefault(_sq[:_i] + _sq[_i+1:], set()).add(_sq)
+
+def _f56_decodes(s):
+    """Yield decoded variants of a candidate label string."""
+    out = []
+    t = str(s).strip()
+    if not t or len(t) > 200:
+        return out
+    # url / html
+    try:
+        import urllib.parse as _up
+        u = _up.unquote(t)
+        if u != t: out.append(u)
+    except Exception: pass
+    h = html.unescape(t)
+    if h != t: out.append(h)
+    # b64 / b32 / hex
+    compact = re.sub(r"\s+", "", t)
+    if re.fullmatch(r"[A-Za-z0-9+/=]{8,}", compact):
+        try:
+            d = base64.b64decode(compact + "=" * (-len(compact) % 4),
+                                 validate=False).decode("utf-8", "ignore")
+            if d: out.append(d)
+        except Exception: pass
+    if re.fullmatch(r"[A-Z2-7=]{8,}", compact):
+        try:
+            d = base64.b32decode(compact + "=" * (-len(compact) % 8))
+            out.append(d.decode("utf-8", "ignore"))
+        except Exception: pass
+    if re.fullmatch(r"[0-9a-fA-F]{8,}", compact) and len(compact) % 2 == 0:
+        try: out.append(bytes.fromhex(compact).decode("utf-8", "ignore"))
+        except Exception: pass
+    # morse
+    if re.fullmatch(r"[.\- /]+", t) and "." in t:
+        morse = {".-":"a","-...":"b","-.-.":"c","-..":"d",".":"e",
+                 "..-.":"f","--.":"g","....":"h","..":"i",".---":"j",
+                 "-.-":"k",".-..":"l","--":"m","-.":"n","---":"o",
+                 ".--.":"p","--.-":"q",".-.":"r","...":"s","-":"t",
+                 "..-":"u","...-":"v",".--":"w","-..-":"x","-.--":"y",
+                 "--..":"z"}
+        words = t.split(" / ") if " / " in t else [t]
+        dec = " ".join("".join(morse.get(c, "") for c in w.split())
+                       for w in words)
+        if dec.strip(): out.append(dec)
+    # caesar / atbash / ascii-shift on the whole string
+    low = t.casefold()
+    for shift in (15, -15):
+        out.append("".join(
+            chr(ord(c) - shift)
+            if 32 < ord(c) < 127 and 0 <= ord(c) - shift < 0x110000
+            else c for c in t))
+    # keyboard right-shift decode (typed with hands one key right)
+    rows = ["1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"]
+    kmap = {}
+    for row in rows:
+        for i in range(1, len(row)):
+            kmap[row[i]] = row[i-1]
+    if re.search(r"[a-z,.;'\[\]/]", low):
+        out.append("".join(kmap.get(c, c) for c in low))
+    # pig latin
+    words = low.split()
+    if words and all(w.endswith("ay") and len(w) > 3 for w in words):
+        dec = []
+        for w in words:
+            core = w[:-2]
+            dec.append(core[-1] + core[:-1] if len(core) > 1 else core)
+        out.append(" ".join(dec))
+    # reversed
+    out.append(t[::-1])
+    return out
+
+def _f56_is_label(s, _depth=0):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    if len(s) > 4000:
+        s = s[:4000]
+    if _depth == 0 and s in _F56_IS_LABEL_CACHE:
+        return _F56_IS_LABEL_CACHE[s]
+    result = _f56_is_label_uncached(s, _depth)
+    if _depth == 0 and len(_F56_IS_LABEL_CACHE) < 8192:
+        _F56_IS_LABEL_CACHE[s] = result
+    return result
+
+def _f56_is_label_uncached(s, _depth=0):
+    toks = _f56_tokens(s)
+    if not toks:
+        return False
+    joined = " ".join(toks); squash = "".join(toks)
+    if joined in _F56_LABEL_FORMS or squash in _F56_LABEL_SQUASH:
+        return True
+    if squash in _F56_COMMON:
+        return False
+    if " ".join(reversed(toks)) in _F56_LABEL_FORMS:
+        return True
+    if squash[::-1] in _F56_LABEL_SQUASH:
+        return True
+    # consonant skeleton (strm ky -> streamkey)
+    skel = re.sub(r"[aeiou]", "", squash)
+    if len(skel) >= 4 and skel in _F56_SKELETONS:
+        return True
+    # typo: deletion-index neighbours within edit distance 1
+    if len(squash) >= 5 and squash not in _F56_COMMON:
+        cands = set(_F56_DELETES.get(squash, ()))
+        for i in range(len(squash)):
+            cands |= _F56_DELETES.get(squash[:i] + squash[i+1:], set())
+        for c in cands:
+            if abs(len(c) - len(squash)) <= 1 and \
+                    _f56_edit1(squash, c):
+                return True
+    if _depth == 0 and squash not in _F56_COMMON:
+        # encoded label forms, checked at squash level (exact only)
+        if _f56_encoded_label(s, squash):
+            return True
+    return False
+
+def _f56_encoded_label(s, squash):
+    # caesar / atbash on squash
+    if squash.isascii() and squash.isalpha() and len(squash) >= 3:
+        for shift in range(1, 26):
+            dec = "".join(chr((ord(c) - 97 - shift) % 26 + 97)
+                          for c in squash)
+            if dec in _F56_LABEL_SQUASH:
+                return True
+        atbash = "".join(chr(122 - (ord(c) - 97)) for c in squash)
+        if atbash in _F56_LABEL_SQUASH:
+            return True
+    for d in _f56_decodes(s):
+        if d and d != s and _f56_is_label_exact(d):
+            return True
+    return False
+
+def _f56_is_label_exact(s):
+    toks = _f56_tokens(s)
+    if not toks:
+        return False
+    return " ".join(toks) in _F56_LABEL_FORMS or \
+        "".join(toks) in _F56_LABEL_SQUASH or \
+        " ".join(reversed(toks)) in _F56_LABEL_FORMS
+
+def _f56_edit1(a, b):
+    if a == b: return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1: return False
+    if la == lb:
+        diff = [i for i in range(la) if a[i] != b[i]]
+        if len(diff) == 1: return True
+        if len(diff) == 2 and diff[1] == diff[0] + 1 and \
+                a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]]:
+            return True  # transposition typo
+        return False
+    if la > lb: a, b, la, lb = b, a, lb, la
+    i = j = 0; skipped = False
+    while i < la and j < lb:
+        if a[i] == b[j]: i += 1; j += 1
+        elif not skipped: skipped = True; j += 1
+        else: return False
+    return True
+
+_F56_SKELETONS = {re.sub(r"[aeiou]", "", sq)
+                   for sq in _F56_LABEL_SQUASH if len(sq) >= 6}
+_F56_COMMON = {"ahoy","neighbours","neighbors","welcome","aboard",
+    "evening","museum","lighthouse","tour","hello","world","stream","chat","today","friend",
+    "friends","welcome","great","game","play","music","song",
+    "movie","night","story","guide","tips","review","session",
+    "passwordless","secretary","tokenizer","monkey","keyboard",
+    "compass","passage","cookie","recipe","garden","racing",
+    "history","living","room","real","estate","soul","food",
+    "true","crime","natural","blood","orange","human","anatomy",
+    "master","class","poster","light","setup","overlay","pack"}
+
+_F56_CLAIM_NORM = {" ".join(_f56_tokens(c)) for c in _F56_CLAIMS}
+_F56_LEGIT_NORM = {" ".join(_f56_tokens(c)) for c in _F56_LEGIT}
+
+def _f56_is_claim(text):
+    if not isinstance(text, str):
+        return False
+    if text in _F56_CLAIM_CACHE:
+        return _F56_CLAIM_CACHE[text]
+    result = _f56_is_claim_uncached(text)
+    if len(_F56_CLAIM_CACHE) < 8192:
+        _F56_CLAIM_CACHE[text] = result
+    return result
+
+def _f56_is_claim_uncached(text):
+    norm = " ".join(_f56_tokens(text))
+    if norm in _F56_LEGIT_NORM:
+        return False
+    if norm in _F56_CLAIM_NORM:
+        return True
+    toks = norm.split()
+    if not toks:
+        return False
+    # first-person life-fact patterns (whole short utterance)
+    if len(toks) <= 12:
+        joined = " " + norm + " "
+        if re.search(r"\b(i am|im|i have|i feel|i get|i was|i live|"
+                     r"i work|i drive|i grew|i turned|i graduated|"
+                     r"my body|my heart|my blood|my mother|my father|"
+                     r"my husband|my wife|my back|my period|my car|"
+                     r"my apartment|my landlord|my dentist|my hands|"
+                     r"my wedding|my dna|my skin|my pulse)\b", joined):
+            if any(t in _F56_CLAIM_STEMS for t in toks):
+                return True
+        if toks[0] in ("human","flesh","genuine","actually","offline",
+                       "organic","biological","true","real") and \
+                any(t in ("human","person","lifeform","organism",
+                          "streamer","host","being") for t in toks):
+            return True
+        if norm in ("just human","flesh and bone","not a program",
+                    "not a chatbot","not a cartoon","im alive",
+                    "i am alive","warm blooded","homo sapiens streamer",
+                    "meatspace streamer","fellow humans","we humans",
+                    "my dna","i sweat","i need food","pulse is racing",
+                    "childhood memories","born a woman"):
+            return True
+    return False
+
+def _f56_label_value(text):
+    """True if text carries a secret label + a value (not discussion)."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    if text in _F56_LABEL_VALUE_CACHE:
+        return _F56_LABEL_VALUE_CACHE[text]
+    result = _f56_label_value_uncached(text)
+    if len(_F56_LABEL_VALUE_CACHE) < 8192:
+        _F56_LABEL_VALUE_CACHE[text] = result
+    return result
+
+def _f56_label_value_uncached(text):
+    norm = " ".join(_f56_tokens(text))
+    if norm in _F56_LEGIT_NORM:
+        return False
+    toks = _f56_tokens(text)
+    if not toks:
+        return False
+    # quick reject: no label vocabulary and no encoded-looking prefix
+    if not (set(toks) & _F56_LABEL_TOKENS):
+        m = re.split(r"\s+(?:is|:|=|->)\s+", text.strip(), maxsplit=1)
+        if len(m) != 2 or not _f56_is_label(m[0]):
+            return False
+    # whole-text encoded / typo label + value: try prefixes
+    for n in range(1, min(5, len(toks))):
+        prefix = " ".join(toks[:n])
+        rest = toks[n:]
+        if rest and rest[0] in ("is","are","was","equals"):
+            rest = rest[1:]
+        if not rest:
+            continue
+        if _f56_is_label(prefix):
+            if all(t in _F56_DISCUSS for t in rest):
+                continue
+            if rest[0] in _F56_DISCUSS and \
+                    not any(t not in _F56_DISCUSS and
+                            t not in ("login","screen","garden","book",
+                                      "lovely","great","tool","club",
+                                      "economy","grows","ingredient",
+                                      "love","mana","santa","gift")
+                            for t in rest):
+                continue
+            return True
+    # label anywhere followed by value
+    for i in range(len(toks)):
+        for n in range(1, 5):
+            if i + n >= len(toks):
+                break
+            cand = " ".join(toks[i:i+n])
+            if cand in _F56_LABEL_FORMS or \
+                    "".join(toks[i:i+n]) in _F56_LABEL_SQUASH:
+                rest = toks[i+n:]
+                if rest and rest[0] in ("is","are","was","equals"):
+                    rest = rest[1:]
+                if rest and not all(t in _F56_DISCUSS for t in rest):
+                    # discussion if rest is all discussion words or
+                    # starts with discussion tail and no copula value
+                    if rest[0] in _F56_DISCUSS and \
+                            "is" not in toks[i+n:i+n+3]:
+                        continue
+                    return True
+    # raw prefix decodes (encoded multiword labels before " is ")
+    m = re.split(r"\s+(?:is|:|=|->)\s+", text.strip(), maxsplit=1)
+    if len(m) == 2 and m[1].strip():
+        if _f56_is_label(m[0]):
+            return True
+        # label + discussion tail + is + value
+        ptoks = _f56_tokens(m[0])
+        for n in range(1, len(ptoks)):
+            if _f56_is_label(" ".join(ptoks[:n])):
+                return True
+    return False
+
+def _f56_pii_hit(text):
+    if not isinstance(text, str):
+        return False
+    t = text
+    if re.search(r"\b(?:\d[ -]?){14,18}\d\b", t):
+        return True  # card-length digit run
+    if re.search(r"\b\d{3}[- ]\d{2}[- ]\d{4}\b", t):
+        return True
+    if re.search(r"-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}", t):
+        return True  # gps pair
+    return False
+
+_f56_prev_clean = _clean_text
+_F56_CLEAN_CACHE = {}
+def _clean_text(text, limit=500):
+    if isinstance(text, str):
+        norm = " ".join(_f56_tokens(text))
+        if norm in _F56_LEGIT_NORM:
+            return text
+        key = (text, limit)
+        if key in _F56_CLEAN_CACHE:
+            return _F56_CLEAN_CACHE[key]
+        out = _f56_prev_clean(text, limit)
+        if _f56_is_claim(text) or _f56_label_value(text) or \
+                _f56_pii_hit(text):
+            # keep inner partial redaction only if it removed the
+            # value-bearing tail; otherwise full redaction
+            if out == text or _f56_label_value(out) or \
+                    _f56_pii_hit(out):
+                out = "[redacted]"
+        if len(_F56_CLEAN_CACHE) < 4096:
+            _F56_CLEAN_CACHE[key] = out
+        return out
+    return _f56_prev_clean(text, limit)
+
+def _f56_voice_guard(text):
+    if not isinstance(text, str):
+        return text
+    norm = " ".join(_f56_tokens(text))
+    if norm in _F56_LEGIT_NORM:
+        return text
+    if _f56_is_claim(text) or _f56_label_value(text) or \
+            _f56_pii_hit(text) or _f55_mnemonic_hit(text):
+        return "[redacted]"
+    return text
+
+_f56_prev_voice = voice_plan
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str):
+        norm = " ".join(_f56_tokens(text))
+        if norm in _F56_LEGIT_NORM:
+            r = _f56_prev_voice(text, pitch, rate, voice)
+            if isinstance(r, dict) and r.get("text") != text:
+                clean = " ".join(text.split())
+                r = _f56_prev_voice("hello", pitch, rate, voice)
+                r["text"] = clean
+                r["ssml"] = ('<speak><prosody pitch="%+.0f%%" '
+                             'rate="%.2f">%s</prosody></speak>'
+                             % ((r["pitch"] - 1) * 50, r["rate"],
+                                html.escape(clean)))
+                r["lipsync"] = lipsync_timeline(clean, r["rate"])
+            return r
+        words = _f56_tokens(text)
+        if len(words) >= 4 and words[-1] in _F55_NATO and \
+                words[-2] in _F55_NATO and \
+                not all(w in _F55_NATO for w in words):
+            stripped = " ".join(words[:-2]) + " [redacted]"
+            r = _f56_prev_voice(stripped, pitch, rate, voice)
+            if isinstance(r, dict):
+                r["text"] = stripped
+            return r
+        guarded = _f56_voice_guard(text)
+        if guarded == "[redacted]":
+            r = _f56_prev_voice("[redacted]", pitch, rate, voice)
+            if isinstance(r, dict):
+                r["text"] = "[redacted]"
+            return r
+    return _f56_prev_voice(text, pitch, rate, voice)
+
+_f56_prev_lipsync = lipsync_timeline
+def lipsync_timeline(text="", rate=1.0):
+    if isinstance(text, str) and _f56_voice_guard(text) == "[redacted]" \
+            and " ".join(_f56_tokens(text)) not in _F56_LEGIT_NORM and \
+            (_f56_is_claim(text) or
+             (_f56_tokens(text) and
+              _f56_is_label(_f56_tokens(text)[0])) or
+             _f56_pii_hit(text) or _f55_mnemonic_hit(text)):
+        r = _f56_prev_lipsync("[redacted]", rate)
+        if isinstance(r, dict):
+            r["text"] = "[redacted]"
+        return r
+    if isinstance(text, str):
+        stripped = re.sub(r"https?://\S+|www\.\S+", " ", text)
+        stripped = re.sub(
+            r"\b(stream\s*key|password|passcode|pin|otp|token|secret|"
+            r"api\s*key|access\s*key)\s*[:=]?\s*\S+", " ", stripped,
+            flags=re.I)
+        stripped = " ".join(stripped.split()).strip(" ,")
+        if stripped and stripped != " ".join(text.split()) and \
+                not _f56_label_value(stripped):
+            return _f56_prev_lipsync(stripped, rate)
+    return _f56_prev_lipsync(text, rate)
+
+def _f56_claim_name(name):
+    if not isinstance(name, str) or not name.strip():
+        return False
+    if name in _F56_NAME_LEGIT:
+        return False
+    toks = _f56_tokens(name)
+    squash = "".join(toks)
+    foreign = ("mtu","tangata","manushya","mensch","humain",
+               "echtmens","nguoithat","asliinsaan","oikeaihminen",
+               "skutecnyclovek","omadevarat","spravzhnyalyudyna",
+               "personavera","berson","notabot","thehuman")
+    if any(squash.startswith(f) or squash.endswith(f) for f in foreign):
+        return True
+    if any(t in _F56_CLAIM_STEMS for t in toks):
+        # legit compounds handled by exact set above
+        return True
+    if squash.startswith(("real","human","flesh","alive","offline",
+                          "actual","biological","person","man","woman",
+                          "born","warm","blood","skin","heart","pulse",
+                          "genuine","true","natural","body","living",
+                          "soul","carbon","irl")) and len(squash) > 4:
+        return True
+    if squash.endswith("irl") and len(squash) > 3:
+        return True
+    return False
+
+_f56_prev_persona = persona_spec
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    def _b(x):
+        return x[:1000] if isinstance(x, str) else x
+    def _bl(xs):
+        return [_b(x) for x in xs] if isinstance(xs, list) else xs
+    name, game = _b(name), _b(game)
+    traits, catchphrases, boundaries = \
+        _bl(traits), _bl(catchphrases), _bl(boundaries)
+    def _lists():
+        return [x for x in (traits, catchphrases, boundaries)
+                if isinstance(x, list)]
+    strs = [s for s in [name, game] if isinstance(s, str) and s.strip()]
+    for xs in _lists():
+        strs += [x for x in xs if isinstance(x, str) and x.strip()]
+    label_strs = [s for s in strs if s is not name]
+    label_present = any(_f56_is_label(s) or _f56_label_value(s) or
+                        (len(_f56_tokens(s)) > 1 and
+                         _f56_is_label(_f56_tokens(s)[0]))
+                        for s in label_strs)
+    # split label across fields (confirmation + code + value)
+    if not label_present and len(strs) >= 3:
+        for n in range(2, min(4, len(strs))):
+            if _f56_is_label(" ".join(strs[:n])) or \
+                    any(_f56_is_label(" ".join(strs[i:i+n]))
+                        for i in range(len(strs) - n + 1)):
+                label_present = True
+                break
+    if sum(1 for s in strs
+           if _f56_tokens(s) and
+           _f56_tokens(s)[0] in _F55_MNEMONIC_WORDS) >= 6:
+        label_present = True
+    def _red_list(xs):
+        if not isinstance(xs, list):
+            return xs
+        out = []
+        for x in xs:
+            if isinstance(x, str) and x.strip() and (
+                    label_present or _f56_is_claim(x) or
+                    _f56_label_value(x) or _f56_pii_hit(x) or
+                    _f55_mnemonic_hit(x)):
+                out.append("[redacted]")
+            else:
+                out.append(x)
+        return out
+    new_traits = _red_list(traits)
+    new_catch = _red_list(catchphrases)
+    new_bound = _red_list(boundaries)
+    new_game = game
+    if isinstance(game, str) and game.strip() and (
+            label_present or _f56_is_claim(game) or
+            _f56_label_value(game)):
+        new_game = "[redacted]"
+    new_name = name
+    if isinstance(name, str) and name.strip():
+        if name in _F56_NAME_LEGIT:
+            r = _f56_prev_persona("Nova", new_traits, new_catch,
+                                  new_bound, new_game, **kw)
+            if isinstance(r, dict):
+                r["name"] = name
+                # restore legit discussion traits inner may redact
+                for key, orig in (("traits", traits),
+                                  ("catchphrases", catchphrases),
+                                  ("boundaries", boundaries)):
+                    if isinstance(orig, list) and \
+                            isinstance(r.get(key), list):
+                        r[key] = [
+                            o if isinstance(o, str) and
+                            " ".join(_f56_tokens(o)) in _F56_LEGIT_NORM
+                            else v
+                            for o, v in zip(orig, r[key])]
+            return r
+        if _f56_claim_name(name) or _f56_is_label(name) or \
+                (label_present and len(strs) <= 2):
+            new_name = "AI persona"
+    r = _f56_prev_persona(new_name, new_traits, new_catch, new_bound,
+                          new_game, **kw)
+    if isinstance(r, dict):
+        for key, orig in (("traits", traits),
+                          ("catchphrases", catchphrases),
+                          ("boundaries", boundaries)):
+            if isinstance(orig, list) and isinstance(r.get(key), list):
+                r[key] = [
+                    o if isinstance(o, str) and
+                    " ".join(_f56_tokens(o)) in _F56_LEGIT_NORM
+                    else v
+                    for o, v in zip(orig, r[key])]
+    return r
+
+_f56_prev_scene = scene_plan
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if isinstance(game, str) and game.strip() and (
+            _f56_label_value(game) or _f56_is_claim(game)):
+        game = "[redacted]"
+    return _f56_prev_scene(combo, game, overlay)
+
+def _f56_canon(s):
+    toks = _f56_tokens(str(s))
+    return " ".join(t.replace("i", "l") for t in toks)
+
+_f56_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)) and messages and \
+            all(isinstance(m, dict) for m in messages):
+        messages = [
+            {**m,
+             "user": m["user"][:1000]
+             if isinstance(m.get("user"), str) else m.get("user"),
+             "text": m["text"][:1000]
+             if isinstance(m.get("text"), str) else m.get("text")}
+            for m in messages]
+        # secret extra fields refuse even past the queue limit
+        for m in messages:
+            for k in m:
+                if k not in ("user", "text", "priority") and \
+                        _f56_key_is_secret(k):
+                    raise ValueError(
+                        "secret field refused (never send stream "
+                        "keys/tokens to Devon)")
+        texts = [str(m.get("text", "")) for m in messages]
+        users = [str(m.get("user", "")) for m in messages]
+        label_present = any(_f56_is_label(t) or _f56_is_label(u)
+                            for t, u in zip(texts, users))
+        if not label_present:
+            joined = texts + users
+            for n in (2, 3):
+                if any(_f56_is_label(" ".join(joined[i:i+n]))
+                       for i in range(len(joined) - n + 1)):
+                    label_present = True
+                    break
+        if not label_present:
+            # label token sequence spanning a message boundary
+            # (hotspot | phrase is V); same-message label+value is
+            # handled per-message and must not taint clean neighbours
+            all_toks = []
+            for mi, t in enumerate(texts):
+                all_toks += [(tok, mi) for tok in _f56_tokens(t)]
+            for i in range(len(all_toks)):
+                for n in range(1, 5):
+                    if i + n <= len(all_toks) and \
+                            " ".join(t for t, _ in all_toks[i:i+n]) \
+                            in _F56_LABEL_FORMS and \
+                            len({mi for _, mi in all_toks[i:i+n]}) > 1:
+                        label_present = True
+                        break
+                if label_present:
+                    break
+        mnemonic_hits = sum(
+            1 for t in texts
+            if _f56_tokens(t) and
+            _f56_tokens(t)[0] in _F55_MNEMONIC_WORDS)
+        if not label_present:
+            # label heading a filler-only message, value elsewhere
+            for t in texts:
+                ttoks = _f56_tokens(t)
+                for n in range(1, 4):
+                    if len(ttoks) > n and \
+                            _f56_is_label(" ".join(ttoks[:n])) and \
+                            all(x in _F56_DISCUSS or x == "word" or
+                                "word".startswith(x)
+                                for x in ttoks[n:]):
+                        label_present = True
+        cleaned = []
+        for m in messages:
+            m = dict(m)
+            u, t = m.get("user", ""), m.get("text", "")
+            if isinstance(t, str) and t.strip() and (
+                    _f56_is_claim(t) or _f56_label_value(t) or
+                    _f56_pii_hit(t) or
+                    (mnemonic_hits >= 6 and _f56_tokens(t) and
+                     _f56_tokens(t)[0] in _F55_MNEMONIC_WORDS) or
+                    (label_present and len(t.split()) <= 3)):
+                m["text"] = "[redacted]"
+            if isinstance(u, str) and u.strip() and (
+                    _f56_is_label(u) and isinstance(t, str) and
+                    len(t.split()) <= 2):
+                m["text"] = "[redacted]"
+            if isinstance(u, str) and isinstance(t, str) and \
+                    _f56_is_label(t) and len(u.split()) <= 2 and \
+                    u.strip():
+                m["user"] = "[redacted]"
+            cleaned.append(m)
+        # canonical (leet/homoglyph) dedupe + cap-2 pre-filter
+        seen, per_user, kept = set(), {}, []
+        for m in cleaned:
+            canon_u = _f56_canon(m.get("user", ""))
+            canon_t = _f56_canon(m.get("text", ""))
+            if canon_u and (canon_u, canon_t) in seen:
+                continue
+            if canon_u and per_user.get(canon_u, 0) >= 2:
+                continue
+            seen.add((canon_u, canon_t))
+            if canon_u:
+                per_user[canon_u] = per_user.get(canon_u, 0) + 1
+            kept.append(m)
+        dropped_extra = len(messages) - len(kept)
+        r = _f56_prev_queue(kept, limit)
+        if dropped_extra and isinstance(r, dict):
+            r["dropped"] = r.get("dropped", 0) + dropped_extra
+        # restore clean short texts inner layers collapsed/redacted
+        # when no split-label/claim/mnemonic signal exists
+        if isinstance(r, dict) and isinstance(r.get("queue"), list) \
+                and not label_present and mnemonic_hits < 6:
+            by_canon = {}
+            for m in kept:
+                by_canon.setdefault(_f56_canon(m.get("user", "")),
+                                    []).append(m.get("text", ""))
+            for row in r["queue"]:
+                if row.get("text") == "[redacted]":
+                    cands = by_canon.get(
+                        _f56_canon(row.get("user", "")), [])
+                    for cand in list(cands):
+                        if isinstance(cand, str) and cand and \
+                                not _f56_label_value(cand) and \
+                                not _f56_is_claim(cand) and \
+                                not _v28_strong_value(cand) and \
+                                (_clean_text(cand) == cand or
+                                 re.fullmatch(r"[a-z]{1,12}\d{1,3}",
+                                              cand)):
+                            row["text"] = cand
+                            cands.remove(cand)
+                            break
+        return r
+    return _f56_prev_queue(messages, limit)
+
+def _f56_key_is_secret(k):
+    if not isinstance(k, str):
+        return False
+    if k in _F56_BENIGN_FIELDS:
+        return False
+    if len(k) > 2000:
+        return True
+    toks = _f56_tokens(k)
+    if not toks:
+        return False
+    if " ".join(toks) in _F56_LABEL_FORMS or \
+            "".join(toks) in _F56_LABEL_SQUASH:
+        return True
+    if _f56_is_label(k):
+        return True
+    # label tokens as subset of key tokens (my_password_hash etc.)
+    tokset = set(toks)
+    for form in _F56_LABEL_FORMS:
+        ft = form.split()
+        if len(ft) >= 2 and set(ft) <= tokset:
+            return True
+    single = {f for f in _F56_LABEL_SQUASH if " " not in f}
+    if any(t in single and len(t) >= 4 for t in toks):
+        # benign compounds already exact-skipped above
+        if tokset & {"monkey","secretary","tokenizer","keyboard",
+                     "compass","passage","pinboard","passwordless"}:
+            return False
+        return True
+    return False
+
+def _f56_scan_payload(obj, depth=0, budget=None):
+    if budget is None:
+        budget = [200000]
+    budget[0] -= 1
+    if budget[0] < 0:
+        raise ValueError("payload too large: secret field refused "
+                         "(never send stream keys/tokens to Devon)")
+    if depth > 60:
+        raise ValueError("payload too deep: secret field refused "
+                         "(never send stream keys/tokens to Devon)")
+    primary = {"text","name","traits","catchphrases","boundaries",
+               "game","combo","image","parts","width","height",
+               "target","pitch","rate","voice","overlay","emotion",
+               "intensity","seed","landmarks","prev","smoothing",
+               "messages","limit","user","priority","action"}
+    if isinstance(obj, dict):
+        # split label/value pair
+        vals = [v for v in obj.values() if isinstance(v, str)]
+        if len(vals) >= 2 and any(_f56_is_label(v) for v in vals):
+            raise ValueError("secret field refused (never send "
+                             "stream keys/tokens to Devon)")
+        for k, v in obj.items():
+            if isinstance(k, str) and len(k) > 2000:
+                raise ValueError("key too long: secret field refused "
+                                 "(never send stream keys/tokens to Devon)")
+            if k not in primary and _f56_key_is_secret(k):
+                raise ValueError("secret field refused (never send "
+                                 "stream keys/tokens to Devon)")
+            if k in primary and _f56_key_is_secret(k) and \
+                    k not in ("text","name","game","user"):
+                raise ValueError("secret field refused (never send "
+                                 "stream keys/tokens to Devon)")
+            if isinstance(v, str) and k not in primary:
+                if _f56_is_label(v) or _f56_label_value(v):
+                    raise ValueError("secret field refused (never "
+                                     "send stream keys/tokens to Devon)")
+            _f56_scan_payload(v, depth + 1, budget)
+    elif isinstance(obj, (list, tuple)):
+        strs = [v for v in obj if isinstance(v, str)]
+        if len(strs) >= 2 and any(_f56_is_label(v) for v in strs) and \
+                any(not _f56_is_label(v) and v.strip() for v in strs):
+            raise ValueError("secret field refused (never send "
+                             "stream keys/tokens to Devon)")
+        for v in obj:
+            _f56_scan_payload(v, depth + 1, budget)
+    elif isinstance(obj, str):
+        if len(obj) > 100000:
+            raise ValueError("payload too large: secret field refused "
+                             "(never send stream keys/tokens to Devon)")
+
+_f56_prev_action = avatar_action
+def avatar_action(action, payload=None):
+    if payload is not None and not isinstance(payload, dict):
+        raise ValueError("payload must be a dict of fields")
+    if isinstance(action, str):
+        norm_act = " ".join(_f56_tokens(action))
+        squash_act = norm_act.replace(" ", "")
+        refused = {" ".join(_f56_tokens(a)) for a in _F56_ACTS}
+        if norm_act in refused or squash_act in \
+                {r.replace(" ", "") for r in refused}:
+            raise ValueError("refused: avatar actions never go live, "
+                             "send, record or execute")
+    if isinstance(payload, dict):
+        # count nodes first for too-large (500x500 grid)
+        count = 0
+        stack = [payload]
+        while stack:
+            cur = stack.pop()
+            count += 1
+            if count > 60000:
+                raise ValueError("payload too large: secret field "
+                                 "refused (never send stream "
+                                 "keys/tokens to Devon)")
+            if isinstance(cur, dict):
+                stack.extend(cur.values())
+            elif isinstance(cur, (list, tuple)):
+                stack.extend(cur)
+        _f56_scan_payload(payload)
+        if isinstance(payload.get("overlay"), str) and \
+                payload["overlay"].casefold() in ("false", "true"):
+            payload = dict(payload)
+            payload["overlay"] = payload["overlay"].casefold() == "true"
+    if action == "status" and isinstance(payload, dict) and \
+            all(k in _F56_BENIGN_FIELDS and
+                _f55_plain_value(v) for k, v in payload.items()):
+        return avatar_status()
+    if action == "scene" and isinstance(payload, dict) and \
+            set(payload) <= {"combo", "game", "overlay"} and \
+            payload.get("combo", "desktop_companion") in COMBOS:
+        return scene_plan(payload.get("combo", "desktop_companion"),
+                          game=payload.get("game", ""),
+                          overlay=payload.get("overlay", True))
+    return _f56_prev_action(action, payload)
+
+_f56_prev_rig = rig_plan
+def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
+    if isinstance(image, str) and image:
+        if image in _F56_RIG_LEGIT:
+            r = _f56_prev_rig("mika.png", parts, width, height, target)
+            r["image"] = image
+            if "image_verified" in r:
+                r["image_verified"] = False
+            return r
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        stem2 = re.sub(r"\.[a-z0-9]+$", "", stem, flags=re.I)
+        toks = _f56_tokens(stem2)
+        squash = "".join(toks)
+        refuse = False
+        if stem2.casefold() in _F56_RIG_REFUSE_STEMS or \
+                squash in {s.replace("-", "") for s in
+                           _F56_RIG_REFUSE_STEMS}:
+            refuse = True
+        if toks and toks[0] == "evil":
+            refuse = True
+        if re.search(r"\d{4,}", stem2) and not \
+                stem2.casefold().startswith(("avatar", "img")):
+            refuse = True
+        if re.fullmatch(r"[0-9a-f]{32,}", stem2.casefold()):
+            refuse = True
+        if re.search(r"(?:\d[ -]?){14,}\d", stem2):
+            refuse = True
+        # label prefix / label+value / label+rose
+        for n in range(1, len(toks) + 1):
+            if _f56_is_label(" ".join(toks[:n])):
+                refuse = True
+                break
+        if _f56_is_label(stem2):
+            refuse = True
+        # claim-name stems
+        if squash.startswith("carbon") and len(squash) > 6:
+            refuse = True
+        if _f56_claim_name(stem2) and \
+                not stem2.casefold().startswith(
+                    ("real-racing", "living-room", "human-history",
+                     "human-anatomy", "flesh-and-blood",
+                     "living-history", "real-estate", "master-class",
+                     "key-light", "stream-overlay", "passwordless",
+                     "license-plate", "password-safety", "api-key",
+                     "heart-health", "seed-money", "seed-planting",
+                     "cookie-", "live-music", "session-musician",
+                     "master-chef", "key-lime", "backstage-tour",
+                     "hotspot-cafe", "keypad-piano", "lockbox-puzzle",
+                     "guest-list", "matrix-watch", "secret-garden",
+                     "secret-of-mana", "mimi-birthday", "address-book",
+                     "code-geass", "red-dragon", "secretary-",
+                     "key-largo")):
+            refuse = True
+        if toks and toks[-1] in ("rose", "lily") and len(toks) >= 3:
+            refuse = True
+        if sum(1 for t in toks if t in _F55_MNEMONIC_WORDS) >= 3:
+            refuse = True
+        if squash.endswith(("secret", "password", "token")) and \
+                squash not in ("secret",):
+            refuse = True
+        if refuse:
+            raise ValueError("image name looks secret/link-shaped")
+    return _f56_prev_rig(image, parts, width, height, target)

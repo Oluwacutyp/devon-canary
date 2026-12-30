@@ -38,30 +38,14 @@ MODULES = [
 # fix54: retired 3 entries that now pass (persona/queue guards,
 # queue short handles, rig legit exact-only) after v58 per-field
 # taint + rig exact-only restore; strict XPASS forced removal.
+# fix56: retired remaining 18 entries (breaker2/7/11/12/13/13b/14/
+# 18-23/25-28 + tracking) after fix56 normalized-label layer;
+# strict XPASS forced removal. Registry now empty.
 # fix55: retired 10 entries that now pass (breaker8/9/10/12b/16,
 # legit_restore_v29/v30, lipsync, mizuya NATO, benign compounds)
 # after fix55 split-label/legit/queue layer; wired ZERO mainnav
 # back/owners into MODULES (28 modules, was 26).
-EXPECTED_FAIL = {
-    ('test_avatar_streamer', 'test_breaker11_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker12_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker13_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker13b_incorporated'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker14_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker18_compound_split_trunc_claim_rig_pii_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker19_plural_reversed_claim_pii_rig_extrafield'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker20_plural_reversed_compound_claim_pii_rig_extrafield'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker21_url_typo_biometric_claim_pii_rig_extrafield'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker22_link_config_foreign_claim_pii_rig_extrafield'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker23_referral_seed_family_claim_rig_extrafield'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker25_backstage_foreign_life_name_extra_rig_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker26_venue_payment_contact_foreign_life_name_rig_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker27_medical_travel_contact_discussion_encoded_name_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker28_sequence_private_foreign_variant_claim_name_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker2_secret_link_tracking_audience'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker7_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker_tracking_audience_robustness'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-}
+EXPECTED_FAIL = {}
 
 
 class _MonkeyPatch:
