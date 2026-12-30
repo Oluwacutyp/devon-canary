@@ -1520,3 +1520,15 @@ class Breaker63(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in carbondale city southern illinois coal country border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in dedougou town ouagadougou mossi plateau savanna glowworm grotto dripstone tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon quokka willowmere'))
+
+class Greeting64(unittest.TestCase):
+ def test_greeting64(self):
+  out=app.chat('time in dumbea town noumea lagoon nickel coast',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in dumbea town noumea lagoon nickel coast'); self.assertIn('Pacific/Noumea',out["reply"],'time in dumbea town noumea lagoon nickel coast')
+  self.assertEqual(app._valid_tz('evansville city southwestern indiana wabash river border'),"")
+
+class Breaker64(unittest.TestCase):
+    def test_breaker64(self):
+        self.assertIn('Pacific/Noumea',app.chat('time in dumbea town noumea lagoon nickel coast',tz="Africa/Lagos")["reply"],'time in dumbea town noumea lagoon nickel coast')
+        self.assertIn("ambiguous",app.chat('time in evansville city southwestern indiana wabash river border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in hienghene town noumea lagoon nickel coast basalt column jointing tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon wombat ironbark'))
