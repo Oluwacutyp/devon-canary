@@ -17,7 +17,9 @@ class Web3(unittest.TestCase):
   self.assertIn("control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9",src)
  def test_call_overlay_above_fullscreen_effective(self):
   h=app.HTML; self.assertNotIn("#call{position:fixed;inset:0;z-index:50",h)
-  self.assertIn("#call{position:fixed;inset:0;z-index:70",h)
+  # stale pin refreshed fix48: design-token z-stack, effective z still 70
+  self.assertIn("#call{position:fixed;inset:0;z-index:var(--z-call,70)",h)
+  self.assertIn("--z-call:70",h)
  def test_delete_offsets_and_inflight_guards(self):
   h=app.HTML
   for x in ("notes_offset","reminders_offset","renderDevices(force)","_devSeq",

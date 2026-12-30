@@ -310,7 +310,9 @@ def run_demo(base, expected_build, opener=None, nonce=None):
                 req = urllib.request.Request(base + "/")
                 with opener(req, timeout=30) as r:
                     _guard_final(base + "/", r.geturl() if hasattr(r, "geturl") else base + "/")
-                    html = r.read(2_000_001).decode("utf-8", "replace")
+                    # shell HTML outgrew the old 2MB cap (skip link sits
+                    # at end of body); bounded read with headroom
+                    html = r.read(16_000_001).decode("utf-8", "replace")
             except Exception:
                 html = ""
             return (d["tool"] == "demo.script"
