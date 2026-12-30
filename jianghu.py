@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v25"
+VERSION = "jianghu-v26"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -78,6 +78,17 @@ AWAKEN_GRADE_RELIEF = {"S": -10, "A": -5, "B": 0, "C": 5, "D": 10}
 AWAKEN_XP = {"S": 50, "A": 35, "B": 25, "C": 15, "D": 10}
 BEGIN_STRESS = 5
 FORK_BASE_STRESS = 40
+# Lagos home anchor + story layer (fix31): home district anchors
+# seclusion/temper relief and story scenes; NPC memory + story flags
+# are validated declared state, persisted server-scope by app layer.
+ANCHOR_TRAVEL_PER_DISTRICT = 2
+ANCHOR_SET_STRESS = 15
+_PATH_ARC = {
+ "cultivation": ("Qi Gatekeeper", "purify the anchor shrine"),
+ "vampire": ("Night Registrar", "negotiate the blood ledger"),
+ "werewolf": ("Pack Runner", "hunt the anchor intruder"),
+ "dragon_blood": ("Scale Keeper", "investigate the anchor omen"),
+ "warlock": ("Pact Broker", "gather the anchor tithe")}
 
 
 def combat_power(char):
@@ -158,7 +169,7 @@ def jianghu_status():
     return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
         "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
         "stress-constitution+banked-xp+tempering+equip-stress+combat+" \
-        "awaken-fork-costs+world-quests"
+        "awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory"
 
 
 def _refuse(reason):
@@ -2780,6 +2791,24 @@ def _character(payload):
     district = payload.get("district", "Lekki")
     if type(district) is not str or district not in DISTRICTS:
         return None, "district must be a Lagos district in the world data"
+    home_district = payload.get("home_district", district)
+    if type(home_district) is not str or home_district not in DISTRICTS:
+        return None, "home_district must be a Lagos district in the world data"
+    npc_memory = _plain_snapshot(payload.get("npc_memory", {}))
+    if npc_memory is None or len(npc_memory) > 16:
+        return None, "npc_memory must be an object of <=16 entries"
+    for _k, _v in npc_memory.items():
+        if type(_k) is not str or not 1 <= len(_k) <= 64 \
+                or type(_v) is not str or not 1 <= len(_v) <= 120:
+            return None, "npc_memory entries must be bounded strings"
+        if _guard_text(_v, "npc memory") or _echo_guard(_v, "npc memory"):
+            return None, "npc_memory refused (guard)"
+    story_flags = payload.get("story_flags", [])
+    if type(story_flags) not in (list, tuple) or len(story_flags) > 32 \
+            or any(type(f) is not str or not 1 <= len(f) <= 64
+                   for f in story_flags):
+        return None, "story_flags must be <=32 bounded strings"
+    story_flags = sorted(set(story_flags))
     stress = payload.get("stress", 0)
     if type(stress) is not int or stress < 0 or stress > STRESS_CAP:
         return None, "stress must be an int in [0, 10000]"
@@ -2821,19 +2850,162 @@ def _character(payload):
         equip[slot] = {"name": iname.strip(),
                            "rarity": RARITIES[RARITIES.index(rarity)]}
     constitution = constitution_for(path, level)
-    return {"name": name.strip(), "path": path, "xp": xp, "level": level,
+    _char = {"name": name.strip(), "path": path, "xp": xp, "level": level,
             "stress": min(stress, constitution),
             "constitution": constitution,
             "strained": stress >= constitution * 4 // 5,
             "banked_xp": banked,
             "stage": _stage(path, level), "state": state,
-            "district": district, "vip_declared": vip,
+            "district": district, "home_district": home_district,
+            "home_anchor": _home_anchor(name.strip(), path,
+                                        home_district, level),
+            "npc_memory": dict(npc_memory),
+            "story_flags": story_flags,
+            "vip_declared": vip,
             "vip_effective": "none", "equipment": equip,
             "resource": PATHS[path]["resource"],
             "combat_power": level * 10 + sum(
                 RARITIES.index(i["rarity"]) * 6
                 for i in equip.values()),
-            "provenance": "caller-supplied-unverified"}, None
+            "provenance": "caller-supplied-unverified"}
+    _char["home_anchor"]["at_home"] = district == home_district
+    return _char, None
+
+
+def _home_anchor(name, path, home_district, level):
+    attunement = min(5, 1 + level // 5)
+    return {"city": "Lagos", "district": home_district,
+            "anchor_id": hashlib.sha256("|".join(
+                (name.casefold(), path, home_district)).encode()
+                ).hexdigest()[:16],
+            "attunement": attunement,
+            "relief": 10 + attunement * 5,
+            "at_home": True}
+
+def _anchor_relief(char):
+    return char["home_anchor"]["relief"] \
+        if char["district"] == char["home_district"] else 0
+
+def _refresh_anchor(char):
+    char["home_anchor"] = _home_anchor(
+        char["name"], char["path"], char["home_district"],
+        char["level"])
+    char["home_anchor"]["at_home"] = \
+        char["district"] == char["home_district"]
+    return char
+
+def _story_scene(char):
+    npc, task = _PATH_ARC[char["path"]]
+    arc_stage = min(5, len(char["story_flags"]))
+    sid = hashlib.sha256("|".join(str(x) for x in (
+        char["home_anchor"]["anchor_id"], char["path"], arc_stage,
+        char["level"])).encode()).hexdigest()[:16]
+    remembers = npc in char["npc_memory"]
+    return {"id": sid, "district": char["home_district"],
+            "city": "Lagos", "path_arc": char["path"],
+            "arc_stage": arc_stage,
+            "title": "%s at the %s anchor" % (npc, char["home_district"]),
+            "task": task,
+            "npc": {"name": npc, "remembers": remembers,
+                    "memory": char["npc_memory"].get(npc)},
+            "choices": [
+                {"id": "help", "label": "Help: " + task,
+                 "stress_cost": QUEST_STRESS[_PATH_QUEST[char["path"]]],
+                 "xp_reward": 40 + char["level"] * 10},
+                {"id": "bargain", "label": "Bargain with " + npc,
+                 "stress_cost": QUEST_STRESS["negotiate"],
+                 "xp_reward": 20 + char["level"] * 5},
+                {"id": "withdraw", "label": "Withdraw to the anchor",
+                 "stress_cost": 0, "xp_reward": 0}]}
+
+def _anchor_action(char, action, payload):
+    if action in ("anchor", "home", "return_home", "go_home"):
+        if char["state"] in ("dormant",):
+            return _refuse("anchor requires awakening first")
+        dist = abs(DISTRICTS.index(char["district"])
+                   - DISTRICTS.index(char["home_district"]))
+        travel = dist * ANCHOR_TRAVEL_PER_DISTRICT
+        if char["stress"] + travel > char["constitution"]:
+            return _refuse("constitution gate: anchor travel stress %d "
+                           "exceeds remaining constitution; rest or "
+                           "temper first" % travel)
+        out = dict(char, district=char["home_district"])
+        relief = min(char["stress"] + travel,
+                     out["home_anchor"]["relief"])
+        out["stress"] = char["stress"] + travel - relief
+        out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
+        _refresh_anchor(out)
+        return {"ok": True, "version": VERSION,
+                "anchor": {"district": out["home_district"],
+                           "travel_stress": travel, "relief": relief,
+                           "at_home": True},
+                "character": out}
+    if action in ("set_home", "anchor_home", "move_home"):
+        if char["state"] not in ("seclusion", "torpor"):
+            return _refuse("setting a home anchor requires seclusion "
+                           "or torpor (withdraw, then anchor)")
+        if char["district"] == char["home_district"]:
+            return _refuse("already anchored in %s" % char["district"])
+        if char["stress"] + ANCHOR_SET_STRESS > char["constitution"]:
+            return _refuse("constitution gate: anchor stress %d exceeds "
+                           "remaining constitution; rest or temper first"
+                           % ANCHOR_SET_STRESS)
+        out = dict(char, home_district=char["district"],
+                   stress=char["stress"] + ANCHOR_SET_STRESS)
+        out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
+        _refresh_anchor(out)
+        return {"ok": True, "version": VERSION,
+                "anchor": {"district": out["home_district"],
+                           "stress_cost": ANCHOR_SET_STRESS,
+                           "at_home": True},
+                "character": out}
+    if action in ("story", "scene", "story_scene"):
+        if char["state"] == "dormant":
+            return _refuse("story requires awakening first")
+        return {"ok": True, "version": VERSION,
+                "scene": _story_scene(char), "character": char}
+    # story_choice
+    if char["state"] != "active":
+        return _refuse("story choices require active state")
+    scene = _story_scene(char)
+    sid = payload.get("scene_id")
+    if sid is not None and sid != scene["id"]:
+        return _refuse("scene_id does not match current anchor scene")
+    choice = payload.get("choice", "")
+    if type(choice) is str:
+        choice = _norm(choice).lower().replace(" ", "_")
+    picked = next((c for c in scene["choices"]
+                   if c["id"] == choice), None)
+    if picked is None:
+        return _refuse("unknown story choice")
+    cost = picked["stress_cost"]
+    if char["stress"] + cost > char["constitution"]:
+        return _refuse("constitution gate: story stress %d exceeds "
+                       "remaining constitution; rest or temper first"
+                       % cost)
+    gain = picked["xp_reward"]
+    banked_gain = gain if (gain and char["strained"]) else 0
+    npc = scene["npc"]["name"]
+    memory = dict(char["npc_memory"])
+    memory[npc] = "%s stage %d %s" % (choice, scene["arc_stage"],
+                                char["home_district"])
+    flags = sorted(set(char["story_flags"]) | {
+        "%s:%s:%d" % (char["path"], choice, scene["arc_stage"])})
+    out = dict(char, district=char["home_district"],
+               stress=char["stress"] + cost,
+               xp=min(XP_CAP, char["xp"] + gain - banked_gain),
+               banked_xp=min(XP_CAP, char["banked_xp"] + banked_gain),
+               npc_memory=memory, story_flags=flags)
+    out["level"] = level_for_xp(out["xp"])
+    out["constitution"] = constitution_for(out["path"], out["level"])
+    out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
+    out["stage"] = _stage(out["path"], out["level"])
+    out["combat_power"] = combat_power(out)
+    _refresh_anchor(out)
+    return {"ok": True, "version": VERSION, "scene": scene,
+            "choice": choice, "xp_gained": out["xp"] - char["xp"],
+            "xp_banked": out["banked_xp"] - char["banked_xp"],
+            "character": out}
 
 
 def _awaken(char):
@@ -2954,6 +3126,13 @@ def _world_quests(char):
                                 reward=0, cost=0))
         return out
     out = []
+    if char["district"] != char["home_district"]:
+        out.append(_world_quest(
+            char, "deliver", char["home_district"],
+            "anchor:%s return home" % char["home_district"],
+            reward=15, cost=abs(DISTRICTS.index(char["district"])
+                - DISTRICTS.index(char["home_district"]))
+                * ANCHOR_TRAVEL_PER_DISTRICT))
     if char["strained"]:
         out.append(_world_quest(
             char, "negotiate", home,
@@ -3090,7 +3269,9 @@ def _decide(char, payload):
     out["banked_xp"] = min(XP_CAP, char["banked_xp"] + banked_gain)
     out["xp"] = min(XP_CAP, char["xp"] + gain)
     if choice in ("seclusion", "rest"):
-        out["stress"] = max(0, char["stress"] - 30)
+        shed = 30 + _anchor_relief(char) // 3 \
+            if char["district"] == char["home_district"] else 20
+        out["stress"] = max(0, char["stress"] - shed)
     out["level"] = level_for_xp(out["xp"])
     out["constitution"] = constitution_for(out["path"], out["level"])
     out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
@@ -3301,7 +3482,9 @@ def _dispatch(action, payload=None):
                           "vip_tiers": sorted(VIP_TIERS, key=VIP_TIERS.get),
                           "vip_note": "plan-only; no purchase in this organ",
                           "commerce": dict(COMMERCE_AUDIT),
-                          "states": STATES}}
+                          "states": STATES,
+                          "home_anchor": "Lagos district anchor; "
+                          "return_home/set_home/story"}}
     if _retired_action(action):
         return _refuse("buygold retired: gold/VIP/admin are never sold "
                        "or granted by this organ; VIP is dormant "
@@ -3309,7 +3492,10 @@ def _dispatch(action, payload=None):
     if action in ("awaken", "quest", "quests", "world_quests",
                   "quest_board", "decide", "character", "equip",
                   "unequip", "combat", "duel", "temper", "fork",
-                  "switch_path", "path_switch"):
+                  "switch_path", "path_switch", "anchor", "home",
+                  "return_home", "go_home", "set_home", "anchor_home",
+                  "move_home", "story", "scene", "story_scene",
+                  "story_choice"):
         char, err = _character(payload)
         if err:
             return _refuse(err)
@@ -3323,6 +3509,10 @@ def _dispatch(action, payload=None):
             return _awaken(char)
         if action in ("fork", "switch_path", "path_switch"):
             return _fork(char, payload)
+        if action in ("anchor", "home", "return_home", "go_home",
+                      "set_home", "anchor_home", "move_home",
+                      "story", "scene", "story_scene", "story_choice"):
+            return _anchor_action(char, action, payload)
         if action in ("quests", "world_quests", "quest_board"):
             return {"ok": True, "version": VERSION,
                     "quests": _world_quests(char),
@@ -3341,7 +3531,8 @@ def _dispatch(action, payload=None):
                           XP_CAP - char["xp"])
             out = dict(char, xp=char["xp"] + tranche,
                        banked_xp=char["banked_xp"] - tranche,
-                       stress=max(0, char["stress"] - 40))
+                       stress=max(0, char["stress"] - 40
+                                  - _anchor_relief(char) // 3))
             out["level"] = level_for_xp(out["xp"])
             out["constitution"] = constitution_for(out["path"],
                                                    out["level"])

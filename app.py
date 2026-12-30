@@ -29759,6 +29759,7 @@ def jianghu_api(action, session="", owner_key="", payload=None):
         if isinstance(saved, dict):
             base = {k: saved[k] for k in
                     ("name", "path", "xp", "state", "district",
+                     "home_district", "npc_memory", "story_flags",
                      "equipment", "stress", "banked_xp")
                     if k in saved}
             if "vip_declared" in saved:
@@ -29767,10 +29768,15 @@ def jianghu_api(action, session="", owner_key="", payload=None):
             if act in ("awaken", "character", "decide", "temper",
                        "equip", "unequip", "combat", "duel", "fork",
                        "switch_path", "path_switch", "quest",
-                       "quests", "world_quests", "quest_board"):
+                       "quests", "world_quests", "quest_board",
+                       "anchor", "home", "return_home", "go_home",
+                       "set_home", "anchor_home", "move_home",
+                       "story", "scene", "story_scene",
+                       "story_choice"):
                 # Saved progression wins: caller cannot reset
                 # xp/stress/banked/state/equipment to dodge gates.
                 for k in ("name", "path", "xp", "state", "district",
+                          "home_district", "npc_memory", "story_flags",
                           "equipment", "stress", "banked_xp"):
                     if k in saved:
                         base[k] = saved[k]
@@ -29779,7 +29785,9 @@ def jianghu_api(action, session="", owner_key="", payload=None):
     if act in ("awaken", "character", "decide", "temper", "equip",
                "unequip", "combat", "duel", "fork", "switch_path",
                "path_switch", "quest", "quests", "world_quests",
-               "quest_board") and \
+               "quest_board", "anchor", "home", "return_home",
+               "go_home", "set_home", "anchor_home", "move_home",
+               "story", "scene", "story_scene", "story_choice") and \
             isinstance(result, dict) and result.get("ok") and \
             isinstance(result.get("character"), dict):
         with _home_lock:
@@ -44379,6 +44387,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   if(typeof d.reply!=="string"||!d.reply.trim())throw new Error("Devon returned an empty reply");
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   _timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,dead:true}]));_idemSave();
+  if(_idemChat&&activeChat&&String(_idemChat)!==String(activeChat)){replyPing(d.reply);return d}
   wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card);qClearSent(msg,true);render(d.state);qClearSent(msg,true);
   if(d.state&&((_prevTotal!==null&&typeof d.state.chat_total==="number"
    &&d.state.chat_total>_prevTotal+1)
