@@ -112,7 +112,7 @@ def _lazy_re(pattern, flags=0):
 # fix49: refresh via tools/check_organ_snapshots.py --fix;
 # --check guards drift (health must not lie about organ versions)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v78", "projects_mapped": 20,
+    "version": "avatar-v79", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -139,7 +139,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v73+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v74+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v158: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v73+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v74+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v159: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -47773,15 +47773,25 @@ let _unread=0;
 /* fix59: mid-reply chat switch — inflight turn nodes are captured
    before repaint and restored only in their own chat; a reply for
    another chat pings and routes there, never pollutes this one. */
-let _turnNodes=null;
-function _captureTurnNodes(){if(_turnNodes&&_turnNodes.nodes)_turnNodes.nodes.forEach(n=>{if(n.parentNode===chatEl)n.remove()})}
-function _restoreTurnNodes(st){if(!_turnNodes||!_turnNodes.nodes||!_turnNodes.nodes.length)return;
+let _turnNodes=null;let _turnList=[];
+/* fix63: every turn is captured, not latest only — an away turn
+   that settles while a newer job runs keeps its nodes until its
+   own chat repaints; done+ok turns already in history drop so
+   bubbles never duplicate, failed turns stay visible on return. */
+function _captureTurnNodes(){_turnList.forEach(t=>{if(t&&t.nodes)t.nodes.forEach(n=>{if(n.parentNode===chatEl)n.remove()})})}
+function _restoreTurnNodes(st){if(!_turnList.length)return;
  const target=String((st&&st.active_chat)||activeChat||"");
- if(String(_turnNodes.chat||"")!==target)return;
- const hist=((st&&st.chat)||[]).filter(c=>c&&c.you);
- const last=hist.length?String(hist[hist.length-1].you).trim():"";
- if(last&&last===String(_turnNodes.msg||"").trim()&&!(typeof inflight!=="undefined"&&inflight)){_turnNodes=null;return}
- _turnNodes.nodes.forEach(n=>{if(n.parentNode!==chatEl)chatEl.appendChild(n)})}
+ const hist=((st&&st.chat)||[]).filter(c=>c&&c.you).map(c=>String(c.you).trim());
+ const _seen={};
+ _turnList=_turnList.filter(t=>{
+  if(!t||!t.nodes||!t.nodes.length)return false;
+  if(String(t.chat||"")!==target)return true;
+  const m=String(t.msg||"").trim();
+  if(t.done&&t.ok){_seen[m]=(_seen[m]||0)+1;
+   if(hist.filter(h=>h===m).length>=_seen[m])return false}
+  t.nodes.forEach(n=>{if(n.parentNode!==chatEl)chatEl.appendChild(n)});
+  return true});
+ _turnNodes=_turnList.length?_turnList[_turnList.length-1]:null}
 function _goReplyChat(id){if(id&&String(id)!==String(activeChat||"")&&typeof selectChat==="function"){selectChat(id);scrollToChat(true)}else scrollToChat(true)}
 function _paintUnread(){document.querySelectorAll(".navbadge").forEach(b=>{b.textContent=_unread;b.hidden=!_unread})}
 document.querySelectorAll('#sidebar [data-page="chat"],#tabbar [data-tab="chat"]').forEach(b=>{
@@ -47798,6 +47808,25 @@ function replyPing(text,chatId){const prev=String(text||"Reply ready").replace(/
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
   try{const n=new Notification("Devon replied",{body:prev,tag:"devon-reply"});
    n.onclick=()=>{window.focus();_goReplyChat(chatId);n.close()}}catch(e){}}}
+function _failPing(text,chatId){if(!chatId||String(chatId)===String(activeChat))return;
+ _unread++;_paintUnread();
+ const el=document.getElementById("toast");
+ toast("Devon hit a wall in another chat — tap to open it");
+ el.style.pointerEvents="auto";clearTimeout(el._t);
+ el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000);
+ el.style.cursor="pointer";el.title="Tap to open chat";
+ el.classList.add("clickable");el.onclick=()=>{el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";_goReplyChat(chatId)};
+ if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
+  try{const n=new Notification("Devon hit a wall",{body:String(text||"").replace(/\s+/g," ").slice(0,120),tag:"devon-fail"});
+   n.onclick=()=>{window.focus();_goReplyChat(chatId);n.close()}}catch(e){}}}
+/* fix63: a failed job refills its own chat's draft, never the
+   composer of whatever chat is being viewed when it fails. */
+function _refillForChat(msg,chatId){
+ if(!chatId||String(chatId)===String(activeChat||""))return _refillComposer(msg);
+ try{const cur=localStorage.getItem(_draftKey(chatId))||"";
+  if(!cur.trim()||cur.trim()===String(msg).trim()){
+   localStorage.setItem(_draftKey(chatId),msg);return true}}catch(e){}
+ return false}
 window.addEventListener("unhandledrejection",e=>toast("That didn't work: "+((e.reason&&e.reason.message)||e.reason||"try again")))
 const chatEl=document.getElementById("chat"),q=document.getElementById("q");
 function pinChat(){chatPinned=true;const n=document.getElementById("newmsg");if(n)n.hidden=true;
@@ -48681,11 +48710,12 @@ document.getElementById("newchat").onclick=async()=>{
  await chatsGo("new","","");scrollToChat();q.focus()};
 async function doorSend(msg){
  // A door starts a fresh chat: its job/receipt never appends to
- // whatever thread was open. Mid-reply, queue in place instead of
- // switching chats under a running job.
- if((typeof inflight!=="undefined"&&inflight)||
-    (typeof sendQueue!=="undefined"&&sendQueue.length)){send(msg);return}
- await chatsGo("new","","");send(msg)}
+ // whatever thread was open. Mid-reply too (fix63): create the
+ // fresh chat first, then send queues bound to it while the
+ // running job stays bound to its own thread.
+ if(typeof authBusy!=="undefined"&&authBusy){_refillComposer(msg);
+  toast("Account action running — door kept in your composer, tap Send when it finishes.");return}
+ await chatsGo("new","","");send(msg);scrollToChat()}
 let inflight=false;const sendQueue=[];
 let _queueGen="",_queueGenT=0;
 function _queueGenRead(){try{let _best=null;const _gs=_v=>{const _t=_v.t||0;
@@ -49314,13 +49344,16 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
  inflight=true;_claimBeatId=fromQueue?_qId:"";_inflightMsg=msg;_inflightChat=_qChat||activeChat||"";_inflightMark(true);_stopRequested=false;_queuePaint();if(typeof _pageSeq!=="undefined")_pageSeq++;
  const btns=document.querySelectorAll(".door,.chip,.suggest,#send,#nav-new,#newchat");
  btns.forEach(b=>{b.style.opacity=.75});/* stays tappable: taps queue, never vanish */
- const _preKids=_awayChat?Array.from(chatEl.children):null;
+ const _preKids=Array.from(chatEl.children);
  const _youBubble=add(msg,"you");
- _turnNodes={chat:_qChat||activeChat||"",msg:msg,nodes:[_youBubble]};
+ const _turn={chat:_qChat||activeChat||"",msg:msg,nodes:[_youBubble],done:false,ok:false};
+ _turnNodes=_turn;_turnList.push(_turn);
+ while(_turnList.length>6){const _di=_turnList.findIndex(t=>t.done&&t!==_turn);
+  if(_di<0)break;_turnList.splice(_di,1)}
  if(_awayChat)_youBubble.remove();
  if(!navigator.onLine){try{const local=await offlineBrain(msg);
   if(_stopRequested)add("Stopped. That request was cancelled here — nothing was queued offline.","devon");
-  else if(local)add(local,"devon");
+  else if(local){_turn.ok=true;add(local,"devon")}
   else{const _qo=_stopRequested?null:await queueOp({kind:"chat",text:msg,chat_id:_qChat||activeChat}).catch(()=>null);
    if(_qo&&_stopRequested){try{for(const _k of["devon-outbox","devon-outbox-pending"]){
      const _a=JSON.parse(localStorage.getItem(_k)||"[]");
@@ -49331,16 +49364,16 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
      if(Array.isArray(_a))localStorage.setItem(_k,JSON.stringify(_a.filter(o=>!o||o.op_id!==_qo.op_id)))}}catch(e){}
     add("Account changed — that offline job was not queued here.","devon")}
   else if(_qo)add("Offline — this needs my full brain, so it's queued. It runs automatically on reconnect and I'll notify you.","devon");
-   else{if(_refillComposer(msg)){
+   else{if(_refillForChat(msg,_turn.chat)){
      add("Offline — queueing failed, so your message is back in the composer. Tap Send when you're reconnected.","devon")}
     else{_offlineKeep=true;
      add("Offline — queueing failed and your newer draft is kept; the failed message stays queued and retries on reconnect.","devon")}}}
   if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg||_typedVal!==msg)qClearSent(msg,true);
-  }catch(e){if(_refillComposer(msg))
+  }catch(e){if(_refillForChat(msg,_turn.chat))
    add("Offline handling hit a wall — your message is back in the composer. Tap Send when you're reconnected.","devon");
    else{_offlineKeep=true;
     add("Offline handling hit a wall and your newer draft is kept; the failed message stays queued and retries on reconnect.","devon")}}
-  finally{inflight=false;_inflightMsg="";_inflightChat="";_inflightMark(false);_claimBeatId="";_stopRequested=false;
+  finally{_turn.done=true;inflight=false;_inflightMsg="";_inflightChat="";_inflightMark(false);_claimBeatId="";_stopRequested=false;
    if(_offlineKeep&&_genSend!==_acctGen&&fromQueue&&_qId){const _ghOk=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,hold:1,att:_qAtt||undefined,fx:_qFx||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined});
     add(_ghOk?"Account changed — that queued job is paused here and will not run in this account; edit it to revive it here or cancel it."
      :"Account changed — that queued job could not be paused here (storage full); it may still run in another tab or after reload, so cancel it above the composer if you can.","devon")}
@@ -49351,7 +49384,11 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
     if(!_okq)add("Offline queue could not be saved (storage full or queue full) — that message is only in the chat above; copy it and resend on reconnect.","devon")}
    else if(fromQueue&&_qId)_queueDoneId(_qId);
    btns.forEach(b=>{b.style.opacity=""});_queuePaint();
-   if(_awayChat&&_preKids){Array.from(chatEl.children).forEach(n=>{if(!_preKids.includes(n)){n.remove();if(_turnNodes)_turnNodes.nodes.push(n)}})}
+   if(String(_turn.chat||"")!==String(activeChat||"")){
+    Array.from(chatEl.children).forEach(n=>{if(!_preKids.includes(n)){n.remove();
+     if(!_turn.nodes.includes(n))_turn.nodes.push(n)}});
+    if(_turn.ok)replyPing("Reply ready",_turn.chat);
+    else if(_offlineKeep)_failPing("Offline job failed in another chat",_turn.chat)}
    if(sendQueue.length){if(_offlineKeep)_queueRetry(15000);else _drainQueue()}}return}
  const _idemChat=_qChat||activeChat||"";
  const _exactDead=_timeoutIdem.some(x=>x.dead&&x.msg===msg
@@ -49365,6 +49402,10 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
  const _busyIdem=_qId.indexOf("busy-")===0?_qId.slice(5):"";
  const idem=_qFx?("queue-"+_qId):(_reuseIdem||_busyIdem||(_qId?"queue-"+_qId:(crypto.randomUUID?crypto.randomUUID():"ui-"+Date.now()+"-"+Math.random().toString(36).slice(2))));
  const gen0=_acctGen;const wait=startThinking(idem,msg);if(_turnNodes)_turnNodes.nodes.push(wait.row);if(_awayChat)wait.row.remove();
+ /* fix63: failure while away pings and routes to the job chat
+    instead of silently painting a detached row. */
+ const _fail=message=>{wait.fail(message);_turn.failed=true;
+  if(String(_idemChat||"")!==String(activeChat||"")){_turn.pinged=true;_failPing(message,_idemChat)}};
  const _prevTotal=lastState&&typeof lastState.chat_total==="number"?lastState.chat_total:null;
  const _prevLast=lastState&&Array.isArray(lastState.chat)&&lastState.chat.length
   ?lastState.chat[lastState.chat.length-1]:null;
@@ -49391,19 +49432,20 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   if(typeof d.reply!=="string")d.reply=_coerceReply25(d.reply);
   const _bt28=_b=>_b===true||(typeof _b==="number"&&isFinite(_b)&&_b!==0)||(typeof _b==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_b.trim().normalize("NFKC").toLowerCase())||(_b.trim()!==""&&isFinite(Number(_b.normalize("NFKC")))&&Number(_b.normalize("NFKC"))!==0)))||(Array.isArray(_b)&&_b.some(_bt28))||(_b&&typeof _b==="object"&&!Array.isArray(_b)&&(_bt28(_b.active)||_bt28(_b.value)));const _busy28=_bt28(d.busy);
   if(_busy28&&_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
-   wait.fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending.");return d}
+   _fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending.");return d}
   if(_busy28&&!d.reply.trim()){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
    if(gen0!==_acctGen){if(fromQueue&&_qId){_genHold=true;_busyRequeue=true}
-    wait.fail("Account changed — that job is still running in your original home"+(fromQueue&&_qId?"; the queued copy is paused here and will not run in this account.":" and was not queued here."));return d}
+    _fail("Account changed — that job is still running in your original home"+(fromQueue&&_qId?"; the queued copy is paused here and will not run in this account.":" and was not queued here."));return d}
    _busyRequeue=true;_busyHandled=true;
    const _attB=(_qAtt||0)+1;
    const _bq=_queueUnshift({msg:msg,chat:_idemChat,id:fromQueue&&_qId?_qId:"busy-"+idem,t:fromQueue&&_qT?_qT:Date.now(),nb:_attB>=8?undefined:Date.now()+5000,att:_attB,hold:_attB>=8?1:undefined,fx:_qFx||undefined,fv:Math.max(Date.now(),_qFv+1),v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined},fromQueue?0:QUEUE_CAP);
-   wait.fail(_bq?"Still working on that exact job — it stays queued and will not send twice."
+   _fail(_bq?"Still working on that exact job — it stays queued and will not send twice."
     :"Still working on that exact job, but the queue is full or could not be saved — tap Send again later; it will not send twice.");return d}
   if(d.error&&!(typeof d.reply==="string"&&d.reply.trim()))throw new Error(typeof d.error==="string"&&d.error.trim()&&(()=>{const _w=d.error.normalize("NFKC").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").trim().toLowerCase();return !["false","0","no","off","disabled","none","idle","null","ready","nil","undefined","done","complete","finished"].includes(_w)&&!(_w!==""&&isFinite(Number(_w))&&Number(_w)===0)})()?d.error:"Devon returned an empty reply");
   if(typeof d.reply!=="string"||!d.reply.trim())throw new Error("Devon returned an empty reply");
-  if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
+  if(gen0!==_acctGen){d._genStale=true;_fail("Account changed — that reply landed in your original home.");return d}
   _timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,dead:true}]));_idemSave();
+  _turn.ok=true;
   if(_idemChat&&activeChat&&String(_idemChat)!==String(activeChat)){wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card);replyPing(d.reply,_idemChat);return d}
   wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card);qClearSent(msg,true);render(d.state);qClearSent(msg,true);
   if(d.state&&((_prevTotal!==null&&typeof d.state.chat_total==="number"
@@ -49438,29 +49480,31 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
       if(_pc[_k]>0){_pc[_k]--;return false}return true})})())))_settleExtra=d.state;
   if(curPage==="chat")scrollToChat();else replyPing(d.reply,_idemChat);return d;
  }catch(e){if(_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();qClearSent(msg,true);
-   wait.fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending."
+   _fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending."
     +(sendQueue.length?" The next queued message runs now.":"")
     +(q.value.trim()?" Your fresh draft is kept.":""))}
   else if(_genSend!==_acctGen){if(fromQueue&&_qId){_offlineKeep=true;_genHold=true}
-   wait.fail("Account changed — that job belongs to your original home"+(fromQueue&&_qId?"; the queued copy is paused here and will not run in this account.":" and was not queued or refilled here."))}
+   _fail("Account changed — that job belongs to your original home"+(fromQueue&&_qId?"; the queued copy is paused here and will not run in this account.":" and was not queued or refilled here."))}
   else if(!navigator.onLine&&typeof queueOffline==="function"){
    const _queued=_stopRequested?false:await queueOffline(msg,_qChat||activeChat).catch(()=>false);
-   if(_queued&&_stopRequested)wait.fail("Stopped — that job reached Devon's outbox before the stop landed and may still run on reconnect.");
-   else if(_queued)wait.fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.");
-   else{if(_refillComposer(msg)){
-     wait.fail("You're offline and queueing failed — your message is back in the composer, tap Send to retry.")}
+   if(_queued&&_stopRequested)_fail("Stopped — that job reached Devon's outbox before the stop landed and may still run on reconnect.");
+   else if(_queued)_fail("You're offline — queued in Devon's outbox. Background sync will send it and notify you when she replies.");
+   else{if(_refillForChat(msg,_idemChat)){
+     _fail("You're offline and queueing failed — your message is back in the composer, tap Send to retry.")}
     else{_offlineKeep=true;
-     wait.fail("You're offline and queueing failed — your newer draft is kept; the failed message stays queued and retries on reconnect.")}}}
+     _fail("You're offline and queueing failed — your newer draft is kept; the failed message stays queued and retries on reconnect.")}}}
   else if(/^That took too long/.test(String(e.message||e))||ambigErr(e)){_timeoutIdem=_idemMerge(_timeoutIdem.filter(x=>!(x.msg===msg&&String(x.chat||"")===String(_idemChat)&&!x.dead)).concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
    qClearSent(msg,true);
-   wait.fail("That reply timed out or the connection dropped — it may still have landed. Check the chat above before resending"
+   _fail("That reply timed out or the connection dropped — it may still have landed. Check the chat above before resending"
     +(q.value.trim()?"; your fresh draft is kept.":"; your composer is clear so it won't send twice."))}
-  else if(_refillComposer(msg)){
-   wait.fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
+  else if(_refillForChat(msg,_idemChat)){
+   _fail("I hit a wall: "+e.message+" — your message is back in the composer, tap Send to retry.")}
   else if(fromQueue&&_qId){_offlineKeep=true;
-   wait.fail("I hit a wall: "+e.message+" — your newer draft is kept; the queued message stays queued and will retry.")}
-  else wait.fail("I hit a wall: "+e.message+" — your newer draft is kept; the failed message is in the chat above if you need it.")}
- finally{inflight=false;_inflightMsg="";_inflightChat="";_inflightMark(false);_claimBeatId="";_inflightAbort=null;_stopRequested=false;
+   _fail("I hit a wall: "+e.message+" — your newer draft is kept; the queued message stays queued and will retry.")}
+  else _fail("I hit a wall: "+e.message+" — your newer draft is kept; the failed message is in the chat above if you need it.")}
+ finally{_turn.done=true;
+  if(_turn.failed&&!_turn.pinged&&String(_idemChat||"")!==String(activeChat||""))_failPing("That job failed in another chat",_idemChat);
+  inflight=false;_inflightMsg="";_inflightChat="";_inflightMark(false);_claimBeatId="";_inflightAbort=null;_stopRequested=false;
   if(_busyRequeue&&fromQueue&&_qId){const _attB=(_qAtt||0)+1,_holdB=_genHold||_attB>=8;
    const _bOk=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,nb:_holdB?undefined:Date.now()+5000,hold:_holdB?1:undefined,att:_attB,fv:Math.max(Date.now(),_qFv+1),fx:_qFx||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined});
    if(_genHold&&!_bOk)toast("Account changed — that queued job could not be paused here (storage full); it may still run in another tab or after reload, so cancel it above the composer if you can.");
