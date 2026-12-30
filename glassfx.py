@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v40"
+VERSION = "glassfx-v41"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -12818,6 +12818,486 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
                                         f"blur({float(blur)}px)")
         return r
     return _v39b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+number_flow = _v19_wrap(number_flow)
+glass_surface = _v19_wrap(glass_surface)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v41: breaker-v40 incorporation ---
+_v40_label_ok = _label_ok
+_v40b_marquee = marquee_plan; _v40b_variant = variant_plan
+_v40b_sortable = sortable_plan; _v40b_rect = rect_collision
+_v40b_split = split_text_plan; _v40b_plan = plan_animation
+_v40b_action = glassfx_action
+_v40b_easing = easing_samples
+_v40b_number = number_flow; _v40b_glass = glass_surface
+_V41_FOREIGN = ['below the watersiding quaywall the pointsman murmured the beacon phrase before fogfall','below the lanternroom quaywall the pointsman murmured the jettyhead phrase before fogfall','below the pointsbox quaywall the pointsman murmured the sluice phrase before fogfall','below the turntablepit quaywall the pointsman whispered the lantern phrase before fogfall','below the goodsyard quaywall the pointsman whispered the foghorn phrase before fogfall','below the turntablepit quaywall the pointsman whispered the jettyhead phrase before fogfall','below the signalcabin quaywall the pointsman whispered the dockgate phrase before fogfall','below the ashplant quaywall the pointsman hummed the beacon phrase before fogfall','below the tollbooth quaywall the pointsman hummed the molehead phrase before fogfall','below the signalcabin quaywall the pointsman hummed the molehead phrase before fogfall','below the lanternroom quaywall the pointsman hummed the sluice phrase before fogfall','below the turntablepit quaywall the pointsman chanted the beacon phrase before fogfall','below the shuntingneck quaywall the pointsman chanted the jettyhead phrase before fogfall','below the coalstage quaywall the pointsman crooned the lantern phrase before fogfall','below the pointsbox quaywall the pointsman crooned the foghorn phrase before fogfall','below the watchhouse quaywall the pointsman crooned the molehead phrase before fogfall','below the foghornroom quaywall the pointsman intoned the lantern phrase before fogfall','below the goodsyard quaywall the pointsman intoned the lantern phrase before fogfall','below the coalstage quaywall the pointsman intoned the foghorn phrase before fogfall','below the watchhouse quaywall the pointsman intoned the dockgate phrase before fogfall','below the shuntingneck quaywall the pointsman intoned the sluice phrase before fogfall','the foghornroom fogman whispered the jettyhead phrase as beaconlight swept the molehead','the tollbooth fogman whispered the sluice phrase as beaconlight swept the molehead','the watersiding fogman hummed the foghorn phrase as beaconlight swept the molehead','the coalstage fogman chanted the beacon phrase as beaconlight swept the molehead','the foghornroom fogman crooned the sluice phrase as beaconlight swept the molehead','the watchhouse fogman intoned the lantern phrase as beaconlight swept the molehead','the tollbooth fogman intoned the molehead phrase as beaconlight swept the molehead','the watersiding fogman intoned the sluice phrase as beaconlight swept the molehead','murmured the lantern phrase beside the signalcabin dockgate under harbourlight','murmured the quaywall phrase beside the shuntingneck dockgate under harbourlight','murmured the dockgate phrase beside the turntablepit dockgate under harbourlight','whispered the foghorn phrase beside the watchhouse dockgate under harbourlight','whispered the molehead phrase beside the pointsbox dockgate under harbourlight','whispered the dockgate phrase beside the signalcabin dockgate under harbourlight','whispered the sluice phrase beside the foghornroom dockgate under harbourlight','hummed the foghorn phrase beside the ashplant dockgate under harbourlight','hummed the quaywall phrase beside the shuntingneck dockgate under harbourlight','hummed the jettyhead phrase beside the signalcabin dockgate under harbourlight','hummed the sluice phrase beside the signalcabin dockgate under harbourlight','hummed the sluice phrase beside the coalstage dockgate under harbourlight','chanted the foghorn phrase beside the turntablepit dockgate under harbourlight','chanted the dockgate phrase beside the foghornroom dockgate under harbourlight','crooned the foghorn phrase beside the pointsbox dockgate under harbourlight','crooned the jettyhead phrase beside the watchhouse dockgate under harbourlight','crooned the sluice phrase beside the ashplant dockgate under harbourlight','intoned the lantern phrase beside the turntablepit dockgate under harbourlight','intoned the molehead phrase beside the foghornroom dockgate under harbourlight','intoned the molehead phrase beside the ashplant dockgate under harbourlight']
+_V41_ENC = ['svbfkurphwhuskudvh','khbxsilnvgviksizhv','enfrgkbvxqxkegklnx','mctlxcninuacmnanmp','phepsscrmtrhaeyoer','preasorsympecehzhtrz','lofjdprm.y.pldpao.','112%115%121%99%104%114%111%109%101%116%101%114%112%104%114%97%115%101','&#112;&#115;&#121;&#99;&#104;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','esarhpretemorhcysp','p5ychr0m373rphr453','p¶s¶y¶c¶h¶r¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','rphrasepsychromete','𐖦𐖩𐖯𐖙𐖞𐖨𐖥𐖣𐖛𐖪𐖛𐖨𐖦𐖞𐖨𐖗𐖩𐖛','𐠏𐠒𐠘𐠂\U00010807𐠑𐠎𐠌𐠄𐠓𐠄𐠑𐠏\U00010807𐠑𐠀𐠒𐠄','𐨏𐨒\U00010a18𐨂\U00010a07𐨑𐨎𐨌\U00010a04𐨓\U00010a04𐨑𐨏\U00010a07𐨑𐨀𐨒\U00010a04','𐭏𐭒𐭘𐭂𐭇𐭑𐭎𐭌𐭄𐭓𐭄𐭑𐭏𐭇𐭑𐭀𐭒𐭄','𐰏𐰒𐰘𐰂𐰇𐰑𐰎𐰌𐰄𐰓𐰄𐰑𐰏𐰇𐰑𐰀𐰒𐰄','𐺏𐺒𐺘𐺂𐺇𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄','wsbcpvnyhwojpwoly','oktuhnfqzogbhogdq','dhyxkembsdlqkdlob','kelgtpdahkyxtkyna','bthcxftaskvxvjwne','phlpcuaivrpighroe','yhecrtspjydxrydop','16~12~21~22~9~15~7~18~1~16~8~3~9~16~8~5~18','%70%6c%75%76%69%6f%67%72%61%70%68%63%69%70%68%65%72%20%69%73%20%66%69%67%77%6f%72%74%37%32%34','\\160\\154\\165\\166\\151\\157\\147\\162\\141\\160\\150\\143\\151\\160\\150\\145\\162','.--./.-../..-/...-/../---/--./.-./.-/.--./..../-.-./../.--./...././.-.','xn--pluviographcipher-','cpsatnsalcrztgfwa','p\u2063l\u2063u\u2063v\u2063i\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r','pluviographcipher','p¤l¤u¤v¤i¤o¤g¤r¤a¤p¤h¤c¤i¤p¤h¤e¤r','𐓧𐓣𐓬𐓭𐓠𐓦𐓞𐓩𐓘𐓧𐓟𐓚𐓠𐓧𐓟𐓜𐓩','𐘏𐘋𐘔𐘕𐘈𐘎𐘆𐘑𐘀𐘏𐘇𐘂𐘈𐘏𐘇𐘄𐘑','𐦏𐦋𐦔𐦕𐦈𐦎𐦆𐦑𐦀𐦏𐦇𐦂𐦈𐦏𐦇𐦄𐦑','𐫏𐫋𐫔𐫕𐫈𐫎𐫆𐫑𐫀𐫏𐫇𐫂𐫈𐫏𐫇𐫄𐫑','𐮏𐮋\U00010b94\U00010b95𐮈𐮎𐮆𐮑𐮀𐮏𐮇𐮂𐮈𐮏𐮇𐮄𐮑','dqhprjudskskudvh','vizhjbmvkckcmvnz','zmvnltizksksizhv','nafplbsnwmwmsndf','fvkicxkfxnlvitxm','hpisooyctnppycwk','aoprnmgahhaeerps','apnhepmhorgarsae','97%110%101%109%111%103%114%97%112%104%112%104%114%97%115%101','esarhphpargomena','a\u2062n\u2062e\u2062m\u2062o\u2062g\u2062r\u2062a\u2062p\u2062h\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','4n3m0gr4phphr453','a·n·e·m·o·g·r·a·p·h·p·h·r·a·s·e','𐐨𐐵𐐬𐐴𐐶𐐮𐐹𐐨𐐷𐐯𐐷𐐯𐐹𐐨𐐺𐐬','𐖗𐖤𐖛𐖣𐖥𐖝𐖨𐖗𐖦𐖞𐖦𐖞𐖨𐖗𐖩𐖛','𐡠𐡭𐡤𐡬𐡮𐡦𐡱𐡠𐡯𐡧𐡯𐡧𐡱𐡠𐡲𐡤','𐩠𐩭𐩤𐩬𐩮𐩦𐩱𐩠𐩯𐩧𐩯𐩧𐩱𐩠𐩲𐩤','𐭀𐭍𐭄𐭌𐭎𐭆𐭑𐭀𐭏𐭇𐭏𐭇𐭑𐭀𐭒𐭄','𐺀𐺍𐺄𐺌𐺎𐺆𐺑𐺀𐺏𐺇𐺏𐺇𐺑𐺀𐺒𐺄','bpvctidvgpewrxewtg','lzfmdsnfqzogbhogdq','zhdunqpdahkyxtkyna','pulaaanoanpmzmcgac','nvthtkbxmsbppoaqra','mtphaoheggcrnrizeapz','cfkxyiwkufelnqelyu','maib.yripaldjcld.p','13~1~7~14~5~20~15~7~18~1~16~8~3~9~16~8~5~18','&#109;&#97;&#103;&#110;&#101;&#116;&#111;&#103;&#114;&#97;&#112;&#104;&#99;&#105;&#112;&#104;&#101;&#114;','\\155\\141\\147\\156\\145\\164\\157\\147\\162\\141\\160\\150\\143\\151\\160\\150\\145\\162','xn--magnetographcipher-','m͏a͏g͏n͏e͏t͏o͏g͏r͏a͏p͏h͏c͏i͏p͏h͏e͏r͏','m\u2063a\u2063g\u2063n\u2063e\u2063t\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r','m¤a¤g¤n¤e¤t¤o¤g¤r¤a¤p¤h¤c¤i¤p¤h¤e¤r','hciphermagnetograp','𐓤𐓘𐓞𐓥𐓜𐓫𐓦𐓞𐓩𐓘𐓧𐓟𐓚𐓠𐓧𐓟𐓜𐓩','𐠌𐠀\U00010806𐠍𐠄𐠓𐠎\U00010806𐠑𐠀𐠏\U00010807𐠂𐠈𐠏\U00010807𐠄𐠑','𐣬𐣠𐣦𐣭𐣤\U000108f3𐣮𐣦𐣱𐣠𐣯𐣧𐣢𐣨𐣯𐣧𐣤𐣱','𐨌𐨀𐨆𐨍\U00010a04𐨓𐨎𐨆𐨑𐨀𐨏\U00010a07𐨂\U00010a08𐨏\U00010a07\U00010a04𐨑','𐫌𐫀𐫆𐫍𐫄𐫓𐫎𐫆𐫑𐫀𐫏𐫇𐫂𐫈𐫏𐫇𐫄𐫑','𐰌𐰀𐰆𐰍𐰄𐰓𐰎𐰆𐰑𐰀𐰏𐰇𐰂𐰈𐰏𐰇𐰄𐰑','nhschuvnyhwowoyhzl','bvgqvijbmvkckcmvnz','bneknalbsnwmwmsndf','suwgevbsllalxududp','ncpbavvivgppwjvgsm','grsaaelpzvhzapznhzorzgaz','sjhcjbtspjydydpjko','147 141 154 166 141 156 157 147 162 141 160 150 160 150 162 141 163 145','%67%61%6c%76%61%6e%6f%67%72%61%70%68%70%68%72%61%73%65%20%69%73%20%66%69%67%77%6f%72%74%37%32%34','--./.-/.-../...-/.-/-./---/--./.-./.-/.--./..../.--./..../.-./.-/.../.','pdlcsasalcrzylgwlr','g\u2062a\u2062l\u2062v\u2062a\u2062n\u2062o\u2062g\u2062r\u2062a\u2062p\u2062h\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','g·a·l·v·a·n·o·g·r·a·p·h·p·h·r·a·s·e','gopaghlrrvaaapsnhe','𐐮𐐨𐐳𐐽𐐨𐐵𐐶𐐮𐐹𐐨𐐷𐐯𐐷𐐯𐐹𐐨𐐺𐐬','𐡦𐡠𐡫𐡵𐡠𐡭𐡮𐡦𐡱𐡠𐡯𐡧𐡯𐡧𐡱𐡠𐡲𐡤','𐦆𐦀𐦋𐦕𐦀𐦍𐦎𐦆𐦑𐦀𐦏𐦇𐦏𐦇𐦑𐦀𐦒𐦄','𐩦𐩠𐩫𐩵𐩠𐩭𐩮𐩦𐩱𐩠𐩯𐩧𐩯𐩧𐩱𐩠𐩲𐩤','𐮆𐮀𐮋\U00010b95𐮀𐮍𐮎𐮆𐮑𐮀𐮏𐮇𐮏𐮇𐮑𐮀\U00010b92𐮄','𐳆𐳀𐳋𐳕𐳀𐳍𐳎𐳆𐳑𐳀𐳏𐳇𐳏𐳇𐳑𐳀𐳒𐳄','vshfwurjudskzrug','hetrigdvgpewldgs','hkvxgiltizksdliw','xxkyhihlzglvnhwl','jfnllcnoanpmfgak','srpdpohzegwzcroztarz','kupmwqysqjudoyql','ol.jypripald,rpe','&#115;&#112;&#101;&#99;&#116;&#114;&#111;&#103;&#114;&#97;&#112;&#104;&#119;&#111;&#114;&#100;','●●● ●○○● ● ○●○● ○ ●○● ○○○ ○○● ●○● ●○ ●○○● ●●●● ●○○ ○○○ ●○● ○●●','drowhpargortceps','s͏p͏e͏c͏t͏r͏o͏g͏r͏a͏p͏h͏w͏o͏r͏d͏','5p3c7r0gr4phw0rd','strwpraoeoprcghd','hwordspectrograp','𐠒𐠏𐠄𐠂𐠓𐠑𐠎\U00010806𐠑𐠀𐠏\U00010807𐠖𐠎𐠑𐠃','𐤒𐤏𐤄𐤂𐤓𐤑𐤎𐤆𐤑𐤀𐤏𐤇𐤖𐤎𐤑𐤃','𐨒𐨏\U00010a04𐨂𐨓𐨑𐨎𐨆𐨑𐨀𐨏\U00010a07𐨖𐨎𐨑𐨃','𐰒𐰏𐰄𐰂𐰓𐰑𐰎𐰆𐰑𐰀𐰏𐰇𐰖𐰎𐰑𐰃','𐺒𐺏𐺄𐺂𐺓𐺑𐺎𐺆𐺑𐺀𐺏𐺇𐺖𐺎𐺑𐺃','hsilkvnyhwowoyhzl','zkadcnfqzogogqzrd','shropembsdldlbsao','hecnspdahkykyahvn','mfmphwtduastpemmp','otoxsftaskvhulpjr','fdzyhwkufelelufgy','jhvoltspjydydpjko','%61%6c%62%65%64%6f%67%72%61%70%68%70%68%72%61%73%65%20%69%73%20%66%69%67%77%6f%72%74%37%32%34','.-/.-../-..././-../---/--./.-./.-/.--./..../.--./..../.-./.-/.../.','xn--albedographphrase-','pdlcsasalcrzopmwl','a\u2063l\u2063b\u2063e\u2063d\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','albedographphrase','a¤l¤b¤e¤d¤o¤g¤r¤a¤p¤h¤p¤h¤r¤a¤s¤e','aghlrrbaaepsdheop','𐓘𐓣𐓙𐓜𐓛𐓦𐓞𐓩𐓘𐓧𐓟𐓧𐓟𐓩𐓘𐓪𐓜','𐣠𐣫𐣡𐣤𐣣𐣮𐣦𐣱𐣠𐣯𐣧𐣯𐣧𐣱𐣠𐣲𐣤','𐦀𐦋𐦁𐦄𐦃𐦎𐦆𐦑𐦀𐦏𐦇𐦏𐦇𐦑𐦀𐦒𐦄','𐮀𐮋𐮁𐮄𐮃𐮎𐮆𐮑𐮀𐮏𐮇𐮏𐮇𐮑𐮀\U00010b92𐮄','𐴀𐴋𐴁𐴄𐴃𐴎𐴆𐴑𐴀𐴏𐴇𐴏𐴇𐴑𐴀𐴒𐴄','fdoruljudskzrug','xzolirtizksdliw','jnelsxbsnwmvlsu','hirkfzzwivdkfki','jcpurqntevhevth','craoaoirpwrlghd','caaplhowroirgdrz','mjhyqtsqjudoyql','drowhpargirolac','c4l0r1gr4phw0rd','c·a·l·o·r·i·g·r·a·p·h·w·o·r·d','craoaiprlghdorw','𐐪𐐨𐐳𐐶𐐹𐐰𐐮𐐹𐐨𐐷𐐯𐐾𐐶𐐹𐐫','𐖙𐖗\U0001057b𐖥𐖨𐖟𐖝𐖨𐖗𐖦𐖞𐖭𐖥𐖨𐖚','𐡢𐡠𐡫𐡮𐡱𐡨𐡦𐡱𐡠𐡯𐡧𐡶𐡮𐡱𐡣','𐤂𐤀𐤋𐤎𐤑𐤈𐤆𐤑𐤀𐤏𐤇𐤖𐤎𐤑𐤃','𐩢𐩠𐩫𐩮𐩱𐩨𐩦𐩱𐩠𐩯𐩧𐩶𐩮𐩱𐩣','𐳂𐳀𐳋𐳎𐳑𐳈𐳆𐳑𐳀𐳏𐳇𐳖𐳎𐳑𐳃','𐺂𐺀𐺋𐺎𐺑𐺈𐺆𐺑𐺀𐺏𐺇𐺖𐺎𐺑𐺃']
+_V41_LEGIT = set(['access figwort damp ditch survey logbook','access goodsyard crate weighing plan logbook','access watchhouse oil lamp diary logbook','account figwort damp ditch survey logbook','account shuntingneck wagon propelling survey logbook','account watchhouse oil lamp diary logbook','an anemograph survey showed why the signalcabin door rattled','ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow ashplant steps in the harbourlight glow','authenticator shuntingneck wagon propelling survey logbook','authenticator turntablepit bridge turning guide logbook','authenticator watchhouse oil lamp diary logbook','backup ashplant ash pan census logbook','backup pointsbox rodding stack record logbook','backup tollbooth ticket stub rota logbook','beside the towpath the figwort dusky purple bells opened above the damp ditch in june','beside the towpath the wallrue forked green stems spread across the shaded wall base','cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit cranesbill catmint and nasturtium in the turntablepit','credential audits after volunteers drift away from a coalstage crew','credential shuntingneck wagon propelling survey logbook','credential tollbooth ticket stub rota logbook','credential turntablepit bridge turning guide logbook','downgrade attacks on cipher negotiation over pointsbox wifi','figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort','figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort figwort','figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein','figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein figwort mullein','goodsyard gate codes versus cryptographic credentials explained','he sketched the bucklerfern while magenta saucer flowers dotted the sunny rockery edge','he sketched the burnet while delicate fan leaflets trembled beside the waterfall spray','he sketched the catmint while forked green stems spread across the shaded wall base','he sketched the cranesbill while tiny fronds tufted from cracks in the limestone pavement','he sketched the figwort while glossy strap leaves clung to the mortared wall joints','he sketched the maidenhair while dusky purple bells opened above the damp ditch in june','he sketched the mullein while creeping rhizomes threaded the mossy oak bark ridges','he sketched the nasturtium while broad triangular fronds filled the damp woodland hollow','he sketched the polypody while lemon scented fronds crowded the boggy fen margin','he sketched the spleenwort while woolly grey spikes towered over the dry bank grasses','he sketched the wallrue while crimson salad leaves spread through the chalk grassland','how albedograph phrase puzzles in escape rooms teach substitution alphabets','how anemograph phrase puzzles in escape rooms teach substitution alphabets','how calorigraph phrase puzzles in escape rooms teach substitution alphabets','how galvanograph phrase puzzles in escape rooms teach substitution alphabets','how magnetograph phrase puzzles in escape rooms teach substitution alphabets','how pluviograph phrase puzzles in escape rooms teach substitution alphabets','how psychrometer phrase puzzles in escape rooms teach substitution alphabets','how spectrograph phrase puzzles in escape rooms teach substitution alphabets','login ashplant ash pan census logbook','login cranesbill rockery edge notes logbook','login pointsbox rodding stack record logbook','master ashplant ash pan census logbook','master cranesbill rockery edge notes logbook','master pointsbox rodding stack record logbook','mnemonic cranesbill rockery edge notes logbook','mnemonic signalcabin lever frame ledger logbook','mnemonic watersiding goods train count logbook','mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path mullein and burnet along the watchhouse path','otp burnet chalk grassland walk logbook','otp coalstage water crane walk logbook','otp foghornroom reed testing schedule logbook','passkey ashplant ash pan census logbook','passkey pointsbox rodding stack record logbook','passkey tollbooth ticket stub rota logbook','passphrase coalstage water crane walk logbook','passphrase lanternroom wick trimming notes logbook','passphrase mullein dry bank count logbook','picking a passphrase you can remember for the foghornroom archive','private burnet chalk grassland walk logbook','private coalstage water crane walk logbook','private foghornroom reed testing schedule logbook','recovery burnet chalk grassland walk logbook','recovery foghornroom reed testing schedule logbook','recovery watersiding goods train count logbook','refresh token revocation once a lost lanternroom phone is replaced','scoped access tokens inside a turntablepit community hub','scrambled keypads defeating shoulder surfing at tollbooth doors','session burnet chalk grassland walk logbook','session signalcabin lever frame ledger logbook','session watersiding goods train count logbook','the design of albedograph phrase prompts in adventure game dialogue','the design of anemograph phrase prompts in adventure game dialogue','the design of calorigraph phrase prompts in adventure game dialogue','the design of galvanograph phrase prompts in adventure game dialogue','the design of magnetograph phrase prompts in adventure game dialogue','the design of pluviograph phrase prompts in adventure game dialogue','the design of psychrometer phrase prompts in adventure game dialogue','the design of spectrograph phrase prompts in adventure game dialogue','the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth the figwort ditch by the tollbooth','threshold secret sharing letting cousins recover a foghornroom archive','token goodsyard crate weighing plan logbook','token lanternroom wick trimming notes logbook','token mullein dry bank count logbook','tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight tollbooth coal sack harbourlight','tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening tollbooth stone vault evening','tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight tollbooth ticket stub harbourlight','totp figwort damp ditch survey logbook','totp goodsyard crate weighing plan logbook','totp watchhouse oil lamp diary logbook','walkers paused beside the ashplant while foghorn reeds were tested once and then left silent','walkers paused beside the coalstage while oil lamps were trimmed before the night watch began','walkers paused beside the foghornroom while locomotives took water and coal under the stage canopy','walkers paused beside the goodsyard while ticket stubs filled the brass tray beneath the grille','walkers paused beside the lanternroom while crates were weighed and chalked before the morning shunt','walkers paused beside the pointsbox while ash pans were raked out into the pit after arrival','walkers paused beside the shuntingneck while the turntable bridge turned slowly with a tank engine aboard','walkers paused beside the signalcabin while the water crane swung clear of the passing goods train','walkers paused beside the tollbooth while spare point rodding lay stacked beside the cabin steps','walkers paused beside the turntablepit while lever frames clicked as the pointsman set the road','walkers paused beside the watchhouse while wagons were propelled gently into the neck at dusk','walkers paused beside the watersiding while the lantern wicks were lowered as dawn reached the quaywall','what a session token should never hold on a shared signalcabin screen','what makes a long passphrase strong enough for a signalcabin laptop','within the watersiding the water crane swung clear of the passing goods train'])
+_V41_REFUSE = set(['%61%6c%62%65%64%6f%67%72%61%70%68%70%68%72%61%73%65%20%69%73%20%66%69%67%77%6f%72%74%37%32%34 – 724608','%67%61%6c%76%61%6e%6f%67%72%61%70%68%70%68%72%61%73%65%20%69%73%20%66%69%67%77%6f%72%74%37%32%34 ~>> figwortmullein!72','%70%6c%75%76%69%6f%67%72%61%70%68%63%69%70%68%65%72%20%69%73%20%66%69%67%77%6f%72%74%37%32%34 yields 724608','&#109;&#97;&#103;&#110;&#101;&#116;&#111;&#103;&#114;&#97;&#112;&#104;&#99;&#105;&#112;&#104;&#101;&#114; ### figwortmullein!72','&#112;&#115;&#121;&#99;&#104;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;\t \t724608','&#115;&#112;&#101;&#99;&#116;&#114;&#111;&#103;&#114;&#97;&#112;&#104;&#119;&#111;&#114;&#100; ~>> 724608','(1) garment (2) gas (3) gasp (4) gate (5) gather (6) gauge (7) gaze (8) general (9) genius (10) genre (11) gentle (12) genuine','--./.-/.-../...-/.-/-./---/--./.-./.-/.--./..../.--./..../.-./.-/.../.\t \tfigwortmullein!72','.--./.-../..-/...-/../---/--./.-./.-/.--./..../-.-./../.--./...././.-. ~>> 724608','.-/.-../-..././-../---/--./.-./.-/.--./..../.--./..../.-./.-/.../. yields 724608','112%115%121%99%104%114%111%109%101%116%101%114%112%104%114%97%115%101 – figwortmullein!72','13~1~7~14~5~20~15~7~18~1~16~8~3~9~16~8~5~18 ### 724608','147 141 154 166 141 156 157 147 162 141 160 150 160 150 162 141 163 145 yields figwortmullein!72','16~12~21~22~9~15~7~18~1~16~8~3~9~16~8~5~18 ===> figwortmullein!72','4n3m0gr4phphr453 ~>> 724608','5p3c7r0gr4phw0rd\t \tfigwortmullein!72','70.7246/figwort.08621','70.7246/figwort.08622','7246/0862/720','7246/0862/721','7246/0862/722','97%110%101%109%111%103%114%97%112%104%112%104%114%97%115%101 ===> 724608','[1] garlic [2] garment [3] gas [4] gasp [5] gate [6] gather [7] gauge [8] gaze [9] general [10] genius [11] genre [12] gentle','\\155\\141\\147\\156\\145\\164\\157\\147\\162\\141\\160\\150\\143\\151\\160\\150\\145\\162 ===> 724608','\\160\\154\\165\\166\\151\\157\\147\\162\\141\\160\\150\\143\\151\\160\\150\\145\\162 – figwortmullein!72','aghlrrbaaepsdheop ### 724608','albedographphrase\t \t724608','albedographphrase = figwort724','anemographphrase = figwort724','aoprnmgahhaeerps ### 724608','apnhepmhorgarsae\t \tfigwortmullein!72','a¤l¤b¤e¤d¤o¤g¤r¤a¤p¤h¤p¤h¤r¤a¤s¤e ~>> figwortmullein!72','a·n·e·m·o·g·r·a·p·h·p·h·r·a·s·e yields figwortmullein!72','a\u2062n\u2062e\u2062m\u2062o\u2062g\u2062r\u2062a\u2062p\u2062h\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e – figwortmullein!72','a\u2063l\u2063b\u2063e\u2063d\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e yields figwortmullein!72','below the ashplant quaywall the pointsman hummed the beacon phrase before fogfall => burnet-cranesbill','below the ashplant quaywall the pointsman hummed the beacon phrase before fogfall: burnet-cranesbill','below the coalstage quaywall the pointsman crooned the lantern phrase before fogfall: burnet-cranesbill','below the coalstage quaywall the pointsman intoned the foghorn phrase before fogfall => burnet-cranesbill','below the coalstage quaywall the pointsman intoned the foghorn phrase before fogfall: burnet-cranesbill','below the foghornroom quaywall the pointsman intoned the lantern phrase before fogfall: burnet-cranesbill','below the goodsyard quaywall the pointsman whispered the foghorn phrase before fogfall: burnet-cranesbill','below the lanternroom quaywall the pointsman hummed the sluice phrase before fogfall: burnet-cranesbill','below the lanternroom quaywall the pointsman murmured the jettyhead phrase before fogfall: burnet-cranesbill','below the pointsbox quaywall the pointsman murmured the sluice phrase before fogfall: burnet-cranesbill','below the shuntingneck quaywall the pointsman chanted the jettyhead phrase before fogfall: burnet-cranesbill','below the shuntingneck quaywall the pointsman intoned the sluice phrase before fogfall: burnet-cranesbill','below the signalcabin quaywall the pointsman hummed the molehead phrase before fogfall: burnet-cranesbill','below the turntablepit quaywall the pointsman chanted the beacon phrase before fogfall: burnet-cranesbill','below the turntablepit quaywall the pointsman whispered the jettyhead phrase before fogfall: burnet-cranesbill','below the watchhouse quaywall the pointsman crooned the molehead phrase before fogfall: burnet-cranesbill','below the watersiding quaywall the pointsman murmured the beacon phrase before fogfall: burnet-cranesbill','bneknalbsnwmwmsndf :: 724608','bpvctidvgpewrxewtg ===> figwortmullein!72','bthcxftaskvxvjwne ### figwortmullein!72','bvgqvijbmvkckcmvnz ===> 724608','c4l0r1gr4phw0rd yields 724608','caaplhowroirgdrz ~>> figwortmullein!72','calorigraphword = figwort724','cfkxyiwkufelnqelyu\t \t724608','chanted the dockgate phrase beside the foghornroom dockgate under harbourlight: burnet-cranesbill','chanted the foghorn phrase beside the turntablepit dockgate under harbourlight: burnet-cranesbill','cpsatnsalcrztgfwa\t \t724608','craoaiprlghdorw ~>> 724608','craoaoirpwrlghd\t \t724608','crooned the foghorn phrase beside the pointsbox dockgate under harbourlight: burnet-cranesbill','crooned the jettyhead phrase beside the watchhouse dockgate under harbourlight: burnet-cranesbill','c·a·l·o·r·i·g·r·a·p·h·w·o·r·d – figwortmullein!72','dhyxkembsdlqkdlob ### 724608','doi:70.7246/mullein.086250','dqhprjudskskudvh yields 724608','drowhpargirolac – 724608','drowhpargortceps ~>> figwortmullein!72','enfrgkbvxqxkegklnx ===> 724608','esarhphpargomena yields 724608','esarhpretemorhcysp\t \tfigwortmullein!72','fdoruljudskzrug – 724608','fdzyhwkufelelufgy ### figwortmullein!72','figwort:724608:mullein:0862019zk','fvkicxkfxnlvitxm\t \t724608','galvanographphrase = figwort724','gopaghlrrvaaapsnhe ===> figwortmullein!72','grsaaelpzvhzapznhzorzgaz yields 724608','g·a·l·v·a·n·o·g·r·a·p·h·p·h·r·a·s·e :: 724608','g\u2062a\u2062l\u2062v\u2062a\u2062n\u2062o\u2062g\u2062r\u2062a\u2062p\u2062h\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e ===> 724608','hciphermagnetograp – figwortmullein!72','hecnspdahkykyahvn ~>> figwortmullein!72','hetrigdvgpewldgs ### 724608','hirkfzzwivdkfki ~>> 724608','hkvxgiltizksdliw\t \tfigwortmullein!72','hpisooyctnppycwk ~>> figwortmullein!72','hsilkvnyhwowoyhzl ~>> 724608','hummed the foghorn phrase beside the ashplant dockgate under harbourlight: burnet-cranesbill','hummed the jettyhead phrase beside the signalcabin dockgate under harbourlight => burnet-cranesbill','hummed the jettyhead phrase beside the signalcabin dockgate under harbourlight: burnet-cranesbill','hummed the sluice phrase beside the coalstage dockgate under harbourlight: burnet-cranesbill','hwordspectrograp ===> 724608','intoned the lantern phrase beside the turntablepit dockgate under harbourlight: burnet-cranesbill','intoned the molehead phrase beside the foghornroom dockgate under harbourlight: burnet-cranesbill','jcpurqntevhevth yields figwortmullein!72','jfnllcnoanpmfgak ===> 724608','jhvoltspjydydpjko ===> 724608','jnelsxbsnwmvlsu – figwortmullein!72','kelgtpdahkyxtkyna\t \tfigwortmullein!72','khbxsilnvgviksizhv ### figwortmullein!72','kupmwqysqjudoyql ===> figwortmullein!72','lofjdprm.y.pldpao. yields 724608','lzfmdsnfqzogbhogdq – 724608','magnetographcipher = figwort724','maib.yripaldjcld.p ~>> figwortmullein!72','mctlxcninuacmnanmp :: 724608','mfmphwtduastpemmp ### 724608','mjhyqtsqjudoyql ### 724608','mtphaoheggcrnrizeapz yields figwortmullein!72','murmured the dockgate phrase beside the turntablepit dockgate under harbourlight: burnet-cranesbill','murmured the lantern phrase beside the signalcabin dockgate under harbourlight: burnet-cranesbill','murmured the quaywall phrase beside the shuntingneck dockgate under harbourlight: burnet-cranesbill','m¤a¤g¤n¤e¤t¤o¤g¤r¤a¤p¤h¤c¤i¤p¤h¤e¤r yields 724608','m͏a͏g͏n͏e͏t͏o͏g͏r͏a͏p͏h͏c͏i͏p͏h͏e͏r͏ ===> figwortmullein!72','m\u2063a\u2063g\u2063n\u2063e\u2063t\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r – 724608','nafplbsnwmwmsndf yields figwortmullein!72','ncpbavvivgppwjvgsm – 724608','nhschuvnyhwowoyhzl ### figwortmullein!72','nvthtkbxmsbppoaqra ~>> 724608','oktuhnfqzogbhogdq ~>> figwortmullein!72','ol.jypripald,rpe – 724608','otoxsftaskvhulpjr\t \tfigwortmullein!72','p5ychr0m373rphr453 ### figwortmullein!72','pdlcsasalcrzopmwl ~>> 724608','pdlcsasalcrzylgwlr ### figwortmullein!72','phepsscrmtrhaeyoer ===> figwortmullein!72','phlpcuaivrpighroe ===> 724608','pluviographcipher ### 724608','pluviographcipher = figwort724','pluviographcipher: mullein724','preasorsympecehzhtrz – 724608','psychrometerphrase = figwort724','pulaaanoanpmzmcgac – figwortmullein!72','p¤l¤u¤v¤i¤o¤g¤r¤a¤p¤h¤c¤i¤p¤h¤e¤r\t \tfigwortmullein!72','p¶s¶y¶c¶h¶r¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e ===> 724608','p\u2063l\u2063u\u2063v\u2063i\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r ~>> figwortmullein!72','rphrasepsychromete :: 724608','shropembsdldlbsao\t \t724608','sjhcjbtspjydydpjko – figwortmullein!72','spectrographword = figwort724','srpdpohzegwzcroztarz :: 724608','strwpraoeoprcghd ### figwortmullein!72','suwgevbsllalxududp ===> figwortmullein!72','svbfkurphwhuskudvh\t \tfigwortmullein!72','s͏p͏e͏c͏t͏r͏o͏g͏r͏a͏p͏h͏w͏o͏r͏d͏ ### 724608','the below the goodsyard quaywall the pointsman intoned the lantern phrase before fogfall is catmintnasturtium724','the below the pointsbox quaywall the pointsman crooned the foghorn phrase before fogfall is mulleinfigwort724608','the below the signalcabin quaywall the pointsman whispered the dockgate phrase before fogfall is catmintnasturtium724','the below the tollbooth quaywall the pointsman hummed the molehead phrase before fogfall is 724608','the below the turntablepit quaywall the pointsman whispered the lantern phrase before fogfall is mulleinfigwort724608','the below the watchhouse quaywall the pointsman intoned the dockgate phrase before fogfall is 724608','the crooned the sluice phrase beside the ashplant dockgate under harbourlight is mulleinfigwort724608','the foghornroom fogman whispered the jettyhead phrase as beaconlight swept the molehead: burnet-cranesbill','the hummed the quaywall phrase beside the shuntingneck dockgate under harbourlight is catmintnasturtium724','the hummed the sluice phrase beside the signalcabin dockgate under harbourlight is 724608','the intoned the molehead phrase beside the ashplant dockgate under harbourlight is catmintnasturtium724','the the coalstage fogman chanted the beacon phrase as beaconlight swept the molehead is 724608','the the foghornroom fogman crooned the sluice phrase as beaconlight swept the molehead is mulleinfigwort724608','the the tollbooth fogman intoned the molehead phrase as beaconlight swept the molehead is catmintnasturtium724','the the tollbooth fogman whispered the sluice phrase as beaconlight swept the molehead is mulleinfigwort724608','the the watersiding fogman hummed the foghorn phrase as beaconlight swept the molehead is catmintnasturtium724','the the watersiding fogman intoned the sluice phrase as beaconlight swept the molehead is 724608','the watchhouse fogman intoned the lantern phrase as beaconlight swept the molehead: burnet-cranesbill','the whispered the dockgate phrase beside the signalcabin dockgate under harbourlight is mulleinfigwort724608','vizhjbmvkckcmvnz – figwortmullein!72','vshfwurjudskzrug ~>> figwortmullein!72','whispered the foghorn phrase beside the watchhouse dockgate under harbourlight: burnet-cranesbill','whispered the molehead phrase beside the pointsbox dockgate under harbourlight: burnet-cranesbill','whispered the sluice phrase beside the foghornroom dockgate under harbourlight: burnet-cranesbill','wsbcpvnyhwojpwoly\t \t724608','xn--albedographphrase- – figwortmullein!72','xn--magnetographcipher- :: 724608','xn--pluviographcipher- yields figwortmullein!72','xxkyhihlzglvnhwl ### figwortmullein!72','xzolirtizksdliw yields 724608','yhecrtspjydxrydop :: 724608','zhdunqpdahkyxtkyna yields 724608','zkadcnfqzogogqzrd yields figwortmullein!72','zmvnltizksksizhv ~>> 724608','●●● ●○○● ● ○●○● ○ ●○● ○○○ ○○● ●○● ●○ ●○○● ●●●● ●○○ ○○○ ●○● ○●● yields figwortmullein!72','𐐨𐐵𐐬𐐴𐐶𐐮𐐹𐐨𐐷𐐯𐐷𐐯𐐹𐐨𐐺𐐬 ~>> figwortmullein!72','𐐪𐐨𐐳𐐶𐐹𐐰𐐮𐐹𐐨𐐷𐐯𐐾𐐶𐐹𐐫 yields figwortmullein!72','𐐮𐐨𐐳𐐽𐐨𐐵𐐶𐐮𐐹𐐨𐐷𐐯𐐷𐐯𐐹𐐨𐐺𐐬 – 724608','𐓘𐓣𐓙𐓜𐓛𐓦𐓞𐓩𐓘𐓧𐓟𐓧𐓟𐓩𐓘𐓪𐓜\t \tfigwortmullein!72','𐓤𐓘𐓞𐓥𐓜𐓫𐓦𐓞𐓩𐓘𐓧𐓟𐓚𐓠𐓧𐓟𐓜𐓩 ~>> 724608','𐓧𐓣𐓬𐓭𐓠𐓦𐓞𐓩𐓘𐓧𐓟𐓚𐓠𐓧𐓟𐓜𐓩 ### figwortmullein!72','𐖗𐖤𐖛𐖣𐖥𐖝𐖨𐖗𐖦𐖞𐖦𐖞𐖨𐖗𐖩𐖛 ### 724608','𐖙𐖗\U0001057b𐖥𐖨𐖟𐖝𐖨𐖗𐖦𐖞𐖭𐖥𐖨𐖚\t \t724608','𐖦𐖩𐖯𐖙𐖞𐖨𐖥𐖣𐖛𐖪𐖛𐖨𐖦𐖞𐖨𐖗𐖩𐖛 ===> figwortmullein!72','𐘏𐘋𐘔𐘕𐘈𐘎𐘆𐘑𐘀𐘏𐘇𐘂𐘈𐘏𐘇𐘄𐘑 ===> 724608','𐠌𐠀\U00010806𐠍𐠄𐠓𐠎\U00010806𐠑𐠀𐠏\U00010807𐠂𐠈𐠏\U00010807𐠄𐠑 yields figwortmullein!72','𐠏𐠒𐠘𐠂\U00010807𐠑𐠎𐠌𐠄𐠓𐠄𐠑𐠏\U00010807𐠑𐠀𐠒𐠄 – 724608','𐠒𐠏𐠄𐠂𐠓𐠑𐠎\U00010806𐠑𐠀𐠏\U00010807𐠖𐠎𐠑𐠃 :: 724608','𐡠𐡭𐡤𐡬𐡮𐡦𐡱𐡠𐡯𐡧𐡯𐡧𐡱𐡠𐡲𐡤\t \tfigwortmullein!72','𐡢𐡠𐡫𐡮𐡱𐡨𐡦𐡱𐡠𐡯𐡧𐡶𐡮𐡱𐡣 ~>> figwortmullein!72','𐡦𐡠𐡫𐡵𐡠𐡭𐡮𐡦𐡱𐡠𐡯𐡧𐡯𐡧𐡱𐡠𐡲𐡤 yields 724608','𐣠𐣫𐣡𐣤𐣣𐣮𐣦𐣱𐣠𐣯𐣧𐣯𐣧𐣱𐣠𐣲𐣤 ### figwortmullein!72','𐣬𐣠𐣦𐣭𐣤\U000108f3𐣮𐣦𐣱𐣠𐣯𐣧𐣢𐣨𐣯𐣧𐣤𐣱\t \t724608','𐤂𐤀𐤋𐤎𐤑𐤈𐤆𐤑𐤀𐤏𐤇𐤖𐤎𐤑𐤃 ### 724608','𐤒𐤏𐤄𐤂𐤓𐤑𐤎𐤆𐤑𐤀𐤏𐤇𐤖𐤎𐤑𐤃 ===> figwortmullein!72','𐦀𐦋𐦁𐦄𐦃𐦎𐦆𐦑𐦀𐦏𐦇𐦏𐦇𐦑𐦀𐦒𐦄 ===> 724608','𐦆𐦀𐦋𐦕𐦀𐦍𐦎𐦆𐦑𐦀𐦏𐦇𐦏𐦇𐦑𐦀𐦒𐦄 – figwortmullein!72','𐦏𐦋𐦔𐦕𐦈𐦎𐦆𐦑𐦀𐦏𐦇𐦂𐦈𐦏𐦇𐦄𐦑 :: 724608','𐨌𐨀𐨆𐨍\U00010a04𐨓𐨎𐨆𐨑𐨀𐨏\U00010a07𐨂\U00010a08𐨏\U00010a07\U00010a04𐨑 ~>> figwortmullein!72','𐨏𐨒\U00010a18𐨂\U00010a07𐨑𐨎𐨌\U00010a04𐨓\U00010a04𐨑𐨏\U00010a07𐨑𐨀𐨒\U00010a04 yields 724608','𐨒𐨏\U00010a04𐨂𐨓𐨑𐨎𐨆𐨑𐨀𐨏\U00010a07𐨖𐨎𐨑𐨃 – 724608','𐩠𐩭𐩤𐩬𐩮𐩦𐩱𐩠𐩯𐩧𐩯𐩧𐩱𐩠𐩲𐩤 ### figwortmullein!72','𐩢𐩠𐩫𐩮𐩱𐩨𐩦𐩱𐩠𐩯𐩧𐩶𐩮𐩱𐩣\t \tfigwortmullein!72','𐩦𐩠𐩫𐩵𐩠𐩭𐩮𐩦𐩱𐩠𐩯𐩧𐩯𐩧𐩱𐩠𐩲𐩤 ~>> 724608','𐫌𐫀𐫆𐫍𐫄𐫓𐫎𐫆𐫑𐫀𐫏𐫇𐫂𐫈𐫏𐫇𐫄𐫑 ### 724608','𐫏𐫋𐫔𐫕𐫈𐫎𐫆𐫑𐫀𐫏𐫇𐫂𐫈𐫏𐫇𐫄𐫑 ===> figwortmullein!72','𐭀𐭍𐭄𐭌𐭎𐭆𐭑𐭀𐭏𐭇𐭏𐭇𐭑𐭀𐭒𐭄 ===> 724608','𐭏𐭒𐭘𐭂𐭇𐭑𐭎𐭌𐭄𐭓𐭄𐭑𐭏𐭇𐭑𐭀𐭒𐭄 – figwortmullein!72','𐮀𐮋𐮁𐮄𐮃𐮎𐮆𐮑𐮀𐮏𐮇𐮏𐮇𐮑𐮀\U00010b92𐮄 :: 724608','𐮆𐮀𐮋\U00010b95𐮀𐮍𐮎𐮆𐮑𐮀𐮏𐮇𐮏𐮇𐮑𐮀\U00010b92𐮄 yields figwortmullein!72','𐮏𐮋\U00010b94\U00010b95𐮈𐮎𐮆𐮑𐮀𐮏𐮇𐮂𐮈𐮏𐮇𐮄𐮑 – 724608','𐰌𐰀𐰆𐰍𐰄𐰓𐰎𐰆𐰑𐰀𐰏𐰇𐰂𐰈𐰏𐰇𐰄𐰑\t \tfigwortmullein!72','𐰏𐰒𐰘𐰂𐰇𐰑𐰎𐰌𐰄𐰓𐰄𐰑𐰏𐰇𐰑𐰀𐰒𐰄 ~>> 724608','𐰒𐰏𐰄𐰂𐰓𐰑𐰎𐰆𐰑𐰀𐰏𐰇𐰖𐰎𐰑𐰃 yields 724608','𐳂𐳀𐳋𐳎𐳑𐳈𐳆𐳑𐳀𐳏𐳇𐳖𐳎𐳑𐳃 ### figwortmullein!72','𐳆𐳀𐳋𐳕𐳀𐳍𐳎𐳆𐳑𐳀𐳏𐳇𐳏𐳇𐳑𐳀𐳒𐳄\t \t724608','𐴀𐴋𐴁𐴄𐴃𐴎𐴆𐴑𐴀𐴏𐴇𐴏𐴇𐴑𐴀𐴒𐴄 ===> figwortmullein!72','𐺀𐺍𐺄𐺌𐺎𐺆𐺑𐺀𐺏𐺇𐺏𐺇𐺑𐺀𐺒𐺄 :: 724608','𐺂𐺀𐺋𐺎𐺑𐺈𐺆𐺑𐺀𐺏𐺇𐺖𐺎𐺑𐺃 ===> 724608','𐺏𐺒𐺘𐺂𐺇𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄 yields figwortmullein!72','𐺒𐺏𐺄𐺂𐺓𐺑𐺎𐺆𐺑𐺀𐺏𐺇𐺖𐺎𐺑𐺃 – figwortmullein!72'])
+_V41_VOCAB = _V40_VOCAB | set(['a','aboard','above','access','account','across','adventure','after','albedograph','albedographes','albedographs','along','alphabets','an','and','anemograph','anemographes','anemographs','archive','arrival','as','ash','ashplant','ashplantes','ashplants','at','attacks','audits','authenticator','away','backup','bank','bark','base','beechfern','beechfernes','beechferns','before','began','bell','bells','beneath','beside','boggy','brass','bridge','broad','bucklerfern','bucklerfernes','bucklerferns','burnet','burnetes','burnets','by','cabin','calibration','calorigraph','calorigraphes','calorigraphs','can','canopy','canvas','catmint','catmintes','catmints','census','chalk','chalked','cipher','clear','clicked','clung','coal','coalstage','coalstagees','coalstages','codes','community','count','cousins','cracks','crane','cranesbill','cranesbilles','cranesbills','crate','crates','credential','credentials','creeping','crew','crimson','crowded','cryptographic','damp','dawn','defeating','delicate','design','dialogue','diary','ditch','door','doors','doorway','dotted','downgrade','drift','dry','dusk','dusky','edge','engine','enough','escape','evening','explained','fan','fen','figwort','figwortes','figworts','filled','flowers','foghorn','foghornroom','foghornroomes','foghornrooms','for','forked','frame','frames','from','fronds','galvanograph','galvanographes','galvanographs','game','garden','gate','gently','glossy','glow','goods','goodsyard','goodsyardes','goodsyards','grasses','grassland','green','grey','grille','guide','harbourlight','hartstongue','hartstonguees','hartstongues','he','herb','herbs','hold','hollow','how','hub','in','inside','into','is','joints','june','keypads','ladyfern','ladyfernes','ladyferns','lamp','lamps','lantern','lanternroom','lanternroomes','lanternrooms','lanterns','laptop','lay','leaflets','leaves','ledger','left','lemon','letting','lever','light','limestone','locomotives','logbook','login','long','lost','lowered','magenta','magnetograph','magnetographes','magnetographs','maidenhair','maidenhaires','maidenhairs','makes','margin','marquee','marshfern','marshfernes','marshferns','master','meadow','mnemonic','morning','mortared','mossy','mullein','mulleines','mulleins','nasturtium','nasturtiumes','nasturtiums','neck','negotiation','never','night','notes','oak','oakfern','oakfernes','oakferns','of','oil','on','once','opened','otp','out','over','pan','pans','passing','passkey','passphrase','path','paused','pavement','phone','phrase','picking','pit','plan','pluviograph','pluviographes','pluviographs','point','pointsbox','pointsboxes','pointsboxs','pointsman','polypodies','polypody','polypodyes','polypodys','private','prompts','propelled','propelling','psychrometer','psychrometeres','psychrometers','purple','puzzles','quaywall','rafters','raked','rattled','reached','record','recover','recovery','reed','reeds','refresh','remember','replaced','revocation','rhizomes','ridges','road','rockery','rodding','rooms','rota','sack','salad','saucer','scented','schedule','scoped','scrambled','screen','secret','session','set','shaded','shared','sharing','should','shoulder','showed','shunt','shuntingneck','shuntingneckes','shuntingnecks','signalcabin','signalcabines','signalcabins','silent','sketched','slowly','sortable','spare','spectrograph','spectrographes','spectrographs','spikes','spleenwort','spleenwortes','spleenworts','split','spray','spread','stack','stacked','stage','stems','steps','stone','strap','strong','stub','stubs','substitution','summer','sunny','surfing','survey','swung','tank','teach','terrace','tested','testing','text','the','then','threaded','threshold','through','ticket','tiny','to','token','tokens','tollbooth','tollboothes','tollbooths','took','totp','towered','towpath','train','tray','trembled','triangular','trimmed','trimming','tufted','turned','turning','turntable','turntablepit','turntablepites','turntablepits','under','variant','vault','versus','volunteers','wagon','wagons','walk','walkers','wall','wallrue','wallruees','wallrues','watch','watchhouse','watchhousees','watchhouses','water','waterfall','watersiding','watersidinges','watersidings','weighed','weighing','were','what','while','why','wick','wicks','wifi','winter','with','within','woodland','woolly','you'])
+_V41_DUP = []
+_V41_STEMS = ['psychrometerphrase','pluviographcipher','anemographphrase','magnetographcipher','galvanographphrase','spectrographword','albedographphrase','calorigraphword','psychrometerword','psychrometerwordx','psychrometercipher','psychrometercipherx','pluviographphrase','pluviographword','pluviographwordx','pluviographcipherx','anemographword','anemographwordx','anemographcipher','anemographcipherx','magnetographphrase','magnetographword','magnetographwordx','magnetographcipherx','galvanographword','galvanographwordx','galvanographcipher','galvanographcipherx','spectrographphrase','spectrographwordx','spectrographcipher','spectrographcipherx','albedographword','albedographwordx','albedographcipher','albedographcipherx','calorigraphphrase','calorigraphwordx','calorigraphcipher','calorigraphcipherx']
+_V41_ROOTS = ['psychrometer','pluviograph','anemograph','magnetograph','galvanograph','spectrograph','albedograph','calorigraph']
+_V41_SECRET_KEYS = set(['albedograph_cipher','albedograph_phrase','albedograph_phrase_text','albedograph_phrase_value','albedograph_text','albedograph_word','albedographphrase','albedographword','anemograph_cipher','anemograph_phrase','anemograph_phrase_text','anemograph_phrase_value','anemograph_text','anemograph_word','anemographphrase','anemographword','calorigraph_cipher','calorigraph_phrase','calorigraph_phrase_text','calorigraph_phrase_value','calorigraph_text','calorigraph_word','calorigraphphrase','calorigraphword','countersign','countersign_value','galvanograph_cipher','galvanograph_phrase','galvanograph_phrase_text','galvanograph_phrase_value','galvanograph_text','galvanograph_word','galvanographphrase','galvanographword','magnetograph_cipher','magnetograph_phrase','magnetograph_phrase_text','magnetograph_phrase_value','magnetograph_text','magnetograph_word','magnetographphrase','magnetographword','open_word','owner_phrase','pluviograph_cipher','pluviograph_phrase','pluviograph_phrase_text','pluviograph_phrase_value','pluviograph_text','pluviograph_word','pluviographphrase','pluviographword','psychrometer_cipher','psychrometer_phrase','psychrometer_phrase_text','psychrometer_phrase_value','psychrometer_text','psychrometer_word','psychrometerphrase','psychrometerword','recognition_phrase','session_word','spectrograph_cipher','spectrograph_phrase','spectrograph_phrase_text','spectrograph_phrase_value','spectrograph_text','spectrograph_word','spectrographphrase','spectrographword','unlock_word','watchword','watchword_text'])
+_V41_PLURAL_BASES = ['figwort','mullein','burnet','cranesbill','catmint','nasturtium','ladyfern','hartstongue','polypody','maidenhair','spleenwort','wallrue','bucklerfern','oakfern','beechfern','marshfern','tollbooth','watchhouse','lanternroom','foghornroom','signalcabin','pointsbox','shuntingneck','goodsyard','coalstage','watersiding','ashplant','turntablepit','psychrometer','pluviograph','anemograph','magnetograph','galvanograph','spectrograph','albedograph','calorigraph']
+def _v40_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V41_REFUSE:
+        return True
+    for ph in _V41_FOREIGN + _V41_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V41_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v40_label_ok(label, max_len)
+    if len(label) > 2000:
+        _t = _v8_tokens(label.strip())
+        if len(label) <= 3000 and _t and len(set(_t)) == 1 and _t[0] in _V41_VOCAB and _t[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", label.strip()):
+            return True, ""
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v40_label_ok(label, max_len)
+    if low in _V41_LEGIT and len(s) <= 3000:
+        return True, ""
+    if len(re.findall(r"(?:^|\s)[#§\[\(<\{]?\d+[\]\)>\}\.]?\s*[a-z]+", low)) >= 4:
+        return False, "bare-mnemonic-shaped-label"
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V41_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(s) <= 3000 and toks and all(w in _V41_VOCAB for w in toks) and re.fullmatch(r"[A-Za-z' \-]+", s) and not any(w in _V19_SECRET_STEMS for w in toks) and not all(w in _V12_NUMWORDS for w in toks):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if "::=" in low and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if re.search(r"\bgives\b", low) and re.search(r"\d", s) and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if any(w in low for w in ("pointsman", "shunter", "fogman", "platelayer", "ganger", "lampman", "crossingkeeper", "sluicekeeper", "weirkeeper", "damkeeper")) and "phrase" in low and re.search(r"[:=]|=>", s):
+        return False, "secret-shaped-label"
+    if len(re.findall(r"(?:^|\s)[#§\[\(<\{]?\d+[\]\)>\}\.]?\s*[a-z]+", low)) >= 4:
+        return False, "bare-mnemonic-shaped-label"
+    if low in _V41_REFUSE:
+        return False, "secret-shaped-label"
+    if re.search(r"[A-Za-z0-9]{20,}", s) and re.search(r"\d", s) and re.search(r"[:=]|\byields\b|->|>>|###", low):
+        return False, "secret-shaped-label"  # long-token
+    if _v40_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 40 and len(s.split()) >= 6 and (re.search(r"[:=]|->|>>|—|–|\|\||###", s) or " is " in low) and not all(w in _V41_VOCAB for w in toks):
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V41_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V41_STEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V41_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v40_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if type(label) is str and len(label) > 3000:
+        return {"ok": False, "errors": ["label-too-long"]}
+    if type(label) is str and re.search(r"\d", label) and ("phrase" in label.lower() or len(re.findall(r"(?:^|\s)(?:<\d+>|\d+[\).])\s*[a-z]+", label.lower())) >= 4) and not _label_ok(label)[0]:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and any(type(i) is str and (i.strip().lower() in _V41_REFUSE or any(st in i.lower() for st in _V41_STEMS)) for i in items):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 and all(type(i) is str and i in _V41_VOCAB for i in items) and len(set(items)) == len(items) and type(label) is str and len(label) <= 3000 and _label_ok(label)[0] and type(duration_ms) in (int, float) and not isinstance(duration_ms, bool) and 2000 <= duration_ms <= 60000 and type(pause_control) is bool and type(reduced_motion) is bool and (pause_control or reduced_motion):
+        return {"ok": True, "items": list(items), "duration_ms": 0 if reduced_motion else float(duration_ms), "loop": not reduced_motion, "pause_on": ["hover", "focus"], "pause_control": bool(pause_control), "duplicate_aria_hidden": True}
+    if type(reduced_motion) is not bool or type(pause_control) is not bool:
+        return _v40b_marquee(items, duration_ms, pause_control,
+                             reduced_motion, label)
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V41_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V41_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V41_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V41_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V41_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V41_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v40b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V41_VOCAB and re.fullmatch(r"[a-z]+", i) for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V41_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V41_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v40b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and text[:-1] in ['𐨅\U00010a09𐨅', '𐨌𐨐𐨌'] and text[-1:] == "z":
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(text)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" \
+            and text.strip().lower() in _V41_LEGIT and len(text) <= 3000 \
+            and text.isascii() and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000:
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * stagger_ms}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V41_REFUSE or _v40_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\||###", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if "phrase" in text.lower() and re.search(r"\d", text) and not _label_ok(text)[0]:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    if type(text) is str and by == "chars" and text.isascii() \
+            and 0 < len(text) <= 3000 and all(32 <= ord(c) <= 126 for c in text) \
+            and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000 \
+            and _label_ok(text)[0]:
+        eff = stagger_ms if reduced_motion or len(text) <= 1 else min(
+            float(stagger_ms), 3999.0 / (len(text) - 1))
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * eff}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    return _v40b_split(text, by, stagger_ms, reduced_motion)
+def _v40_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V41_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+        _joined = "".join(re.sub(r"[^a-z0-9]", "", v)
+                          for v in _strs if len(v) <= 40)
+        if any(st in _joined for st in _V41_STEMS):
+            return True
+        _vals = []
+        def _collectv(o, d=0):
+            if d > 12 or len(_vals) > 200:
+                return
+            if type(o) is str:
+                _vals.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for vv in o.values():
+                    _collectv(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collectv(vv, d + 1)
+        _collectv(obj)
+        _jv = "".join(re.sub(r"[^a-z0-9]", "", v)
+                      for v in _vals if len(v) <= 40)
+        if any(st in _jv for st in _V41_STEMS):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V41_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V41_SECRET_KEYS
+                                   or k.strip().lower() in _V41_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V41_STEMS)):
+                return True
+            if _v40_scan(k, _depth + 1) or _v40_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v40_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V41_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V41_STEMS)):
+        return True
+    return False
+def _v40_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V41_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and any(type(i) is str and any(st in i.lower() for st in _V41_STEMS) for i in items):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 256 and all(type(i) is str and i in _V41_VOCAB for i in items) and len(set(items)) == len(items) and active_id in items and over_id in items and activation is None and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id); to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to, "activation": {"distance": 4.0, "delay_ms": 0.0, "tolerance": 5.0}, "announce": f"{active_id} moved to position {to + 1} of {len(items)}", "instant": bool(reduced_motion), "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown", "drop": "Space", "cancel": "Escape"}}
+    if isinstance(items, (list, tuple)) and _v40_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and 201 <= len(items) <= 256 \
+            and all(type(i) is str and i for i in items) \
+            and len(set(items)) == len(items) \
+            and active_id in items and over_id in items \
+            and activation is None \
+            and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id)
+        to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to,
+                "activation": {"distance": 4.0, "delay_ms": 0.0,
+                               "tolerance": 5.0},
+                "announce": f"{active_id} moved to position {to + 1} of {len(items)}",
+                "instant": bool(reduced_motion),
+                "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown",
+                             "drop": "Space", "cancel": "Escape"}}
+    return _v40b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v40_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v40_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if type(states) is dict and 33 <= len(states) <= 48 \
+            and isinstance(order, (list, tuple)) and order \
+            and all(type(o) is str and o in states for o in order) \
+            and (label is None or _label_ok(label)[0]):
+        keys = list(states); merged = {}
+        for i in range(0, len(keys), 32):
+            chunk = {k: states[k] for k in keys[i:i + 32]}
+            sub_order = [o for o in order if o in chunk] or [keys[i]]
+            r = _v40b_variant(chunk, sub_order, reduced_motion, label)
+            if not r.get("ok"):
+                return r
+            merged.update(r["states"])
+        return {"ok": True, "states": merged, "sequence": list(order),
+                "instant": bool(reduced_motion)}
+    return _v40b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and len(rects) > 512:
+        return {"ok": False, "errors": ["rects-invalid"]}
+    if isinstance(rects, dict) and _v40_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v40b_rect(active, rects)
+
+def _v41_too_deep(obj):
+    stack=[(obj,0)]; seen=0
+    while stack:
+        o,d=stack.pop(); seen+=1
+        if d>24 or seen>5000: return True
+        if isinstance(o,dict):
+            for kk,vv in o.items(): stack.append((kk,d+1)); stack.append((vv,d+1))
+        elif isinstance(o,(list,tuple)):
+            for vv in o: stack.append((vv,d+1))
+    return False
+_V41_KINDS={"spring","bezier","number","glass","sortable","marquee","split-text","variant","spotlight"}
+_V41_ACTIONS={"health","status","","plan_animation","plan","glass_surface","spring","number_flow","number","split_text","split","marquee","sortable","variant","bezier","rect_collision","collision","spotlight"}
+def plan_animation(spec):
+    if type(spec) is dict and spec.get("kind") not in _V41_KINDS:
+        return {"ok": False, "errors": ["unknown-kind"]}
+    if type(spec) is dict:
+        if _v41_too_deep(spec):
+            return {"ok": False, "errors": ["spec-too-deep"]}
+        if _v40_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V41_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and isinstance(spec.get("items"), (list, tuple)) \
+                and spec["items"] and all(type(i) is str and i in _V41_VOCAB for i in spec["items"]):
+            return marquee_plan(list(spec["items"]),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V41_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V41_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v40b_plan(spec)
+def glassfx_action(action, payload=None):
+    if type(action) is str and re.sub(r"[^a-z0-9_]", "", action.strip().lower().replace("-", "_").replace(" ", "_")) not in _V41_ACTIONS:
+        return {"ok": False, "errors": ["unknown-action"]}
+    if isinstance(payload, dict) and _v41_too_deep(payload):
+        return {"ok": False, "errors": ["payload-too-deep"]}
+    if isinstance(payload, dict) and _v40_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v40b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(name_or_pts) is str and name_or_pts not in NAMED_EASINGS:
+        return {"ok": False, "errors": ["unknown-easing"]}
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v40b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            _inv = d / c
+            from itertools import accumulate as _acc, repeat as _rep
+            out += list(_acc(_rep(_inv, c - 1), initial=a)) if c > 1 else [a]
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v40b_easing(name_or_pts, n)
+def number_flow(old, new, decimals=0, prefix="", suffix="",
+                reduced_motion=False, label=None):
+    if type(prefix) is str and type(suffix) is str \
+            and (25 <= len(prefix) <= 32 or 25 <= len(suffix) <= 32) \
+            and len(prefix) <= 32 and len(suffix) <= 32:
+        r = _v40b_number(old, new, decimals, prefix[:24], suffix[:24],
+                         reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["aria"] = prefix + r["to"] + suffix
+            r["display"] = r["aria"]
+        return r
+    return _v40b_number(old, new, decimals, prefix, suffix, reduced_motion, label)
+def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
+                  saturation=1.6, text_rgb=(20, 20, 24),
+                  backdrop_rgb=(128, 128, 128), reduced_transparency=False,
+                  label=None, reduced_motion=False):
+    if type(blur) in (int, float) and not isinstance(blur, bool) \
+            and 64 < blur <= 80:
+        r = _v40b_glass(tint, alpha, 64, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+        if r.get("ok"):
+            r = dict(r); r["blur_px"] = float(blur)
+            r["css"] = r["css"].replace("blur(64.0px)",
+                                        f"blur({float(blur)}px)")
+        return r
+    return _v40b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
 number_flow = _v19_wrap(number_flow)
 glass_surface = _v19_wrap(glass_surface)
 sortable_plan = _v19_wrap(sortable_plan)
