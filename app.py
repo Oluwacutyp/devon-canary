@@ -44504,7 +44504,7 @@ const acctRel=(name0,sid0,home0,scope0,scopeId0)=>scopeId0&&scopeId0!==_scopeId?
 const origHome=name0=>name0?"the original account":"your original guest home";
 let curPage="landing";let chatPinned=true;
 const PAGE_TITLES={landing:"Home",chat:"Chat",search:"Search",artifacts:"Artifacts",
- tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors",media:"Media studio",office:"Devon Home",home:"Devon Home",charts:"Charts"};
+ tasks:"Tasks & reminders",memory:"Memory & journal",notes:"Notes",settings:"Settings",account:"Account",browser:"Devon browser",support:"Support",files:"Files",schedules:"Schedules",goals:"Goals",calendar:"Calendar",activity:"Activity",connectors:"Connectors",media:"Media studio",office:"Devon Home",home:"Devon Home",charts:"Charts",developer:"Developer",toolkit:"Toolkit",game:"Arcade"};
 let lastFocus=null;
 function closeDrawer(){const wasOpen=document.getElementById("sidebar").classList.contains("open");
  document.getElementById("sidebar").classList.remove("open");
@@ -44518,13 +44518,16 @@ function openDrawer(){lastFocus=document.activeElement;
  document.getElementById("menubtn").setAttribute("aria-expanded","true");
  const tm=document.getElementById("tab-more");if(tm)tm.setAttribute("aria-expanded","true");
  const first=document.querySelector("#sidebar .navbtn");if(first)first.focus({preventScroll:true})}
+const NAV_PARENT={search:"chat",home:"office"};
 function paintNav(name){
+ const parent=NAV_PARENT[name]||name;
  document.querySelectorAll("#sidebar [data-page],#tabbar [data-tab]").forEach(b=>{
-  const on=(b.dataset.page||b.dataset.tab)===name;
+  const key=b.dataset.page||b.dataset.tab;
+  const on=key===name||(b.dataset.page&&key===parent);
   b.classList.toggle("active",on);
-  if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  if(key===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  const more=document.getElementById("tab-more");
- if(more)more.classList.toggle("active",["artifacts","memory","notes","settings","account"].includes(name));
+ if(more)more.classList.toggle("active",!["landing","chat","search","tasks"].includes(name));
  const cp=document.getElementById("crumbpage");
  if(cp)cp.textContent=PAGE_TITLES[name]||name;
  document.title="Devon — "+(PAGE_TITLES[name]||name)}
@@ -44544,9 +44547,17 @@ function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;const el=docu
  el._t=setTimeout(()=>{if(g!==_toastGen)return;el.classList.remove("show");el.textContent=""},3400)}
 function toastClear(){_toastGen++;const el=document.getElementById("toast");
  if(el){clearTimeout(el._t);el.classList.remove("show");el.textContent=""}}
+let _unread=0;
+function _paintUnread(){document.querySelectorAll(".navbadge").forEach(b=>{b.textContent=_unread;b.hidden=!_unread})}
+document.querySelectorAll('#sidebar [data-page="chat"],#tabbar [data-tab="chat"]').forEach(b=>{
+ if(!b.querySelector(".navbadge")){const sp=document.createElement("span");sp.className="navbadge";sp.hidden=true;b.appendChild(sp)}});
+(window._onShowPageHooks=window._onShowPageHooks||[]).push(function(name){if(name==="chat"){_unread=0;_paintUnread()}});
 function replyPing(text){const prev=String(text||"Reply ready").replace(/\s+/g," ").slice(0,120);
  if(curPage==="chat"&&!document.hidden)return;
+ _unread++;_paintUnread();
  const el=document.getElementById("toast");toast("Devon replied: "+prev);
+ el.style.pointerEvents="auto";clearTimeout(el._t);
+ el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000);
  el.style.cursor="pointer";el.title="Tap to open chat";
  el.classList.add("clickable");el.onclick=()=>{el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";scrollToChat(true)};
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
@@ -45401,10 +45412,21 @@ let chatsBusy=false;async function chatsGo(action,chatId,title){
   if(action==="delete")toast("Chat deleted ✓");
   render(st);showStateChat(st,["pin","rename","archive"].includes(action));return st;
  }catch(e){return null}finally{chatsBusy=false;if(typeof sendQueue!=="undefined"&&sendQueue.length)_drainQueue()}}
-async function selectChat(id){if((typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)){toast("Wait for Devon to finish this reply before switching chats.");return}if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;activeChat=id;localStorage.setItem("devon-chat",id);
+const _draftKey=id=>"devon-draft:"+(id||"");
+async function selectChat(id){if((typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)){toast("Wait for Devon to finish this reply before switching chats.");return}if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;
+ try{if(prev&&prev!==id){if(q.value)localStorage.setItem(_draftKey(prev),q.value);
+  else localStorage.removeItem(_draftKey(prev))}}catch(e){}
+ activeChat=id;localStorage.setItem("devon-chat",id);
  scrollToChat();
  const st=await chatsGo("select",id,"");if(st)scrollToChat();
- else{activeChat=(lastState&&lastState.active_chat)||prev;localStorage.setItem("devon-chat",activeChat)}}
+ else{activeChat=(lastState&&lastState.active_chat)||prev;localStorage.setItem("devon-chat",activeChat)}
+ if(activeChat===id){
+  if(prev!==id){let v="";try{v=localStorage.getItem(_draftKey(id))||""}catch(e){}
+   q.value=v;try{if(v)localStorage.setItem("devon-draft",v);
+    else localStorage.removeItem("devon-draft")}catch(e){}
+   if(typeof qPaint==="function")qPaint()}
+  if(!window._routeFromHistory&&location.hash!=="#/chat/"+id)
+   history.pushState({devonDepth:(history.state&&history.state.devonDepth)||0},"","#/chat/"+id)}}
 document.getElementById("chatsbtn").onclick=()=>{
  if(window.innerWidth<=900)openDrawer();
  else{const ts=document.getElementById("threadsearch");if(ts)ts.focus()}};
@@ -45441,9 +45463,13 @@ try{_queueGenRead()}catch(e){}
 let _queuePersisted=true,_queueTimer=0;const _queueDoneMem=new Map();
 const QUEUE_CAP=3;let _queueEditing="",_inflightAbort=null,_stopRequested=false,_queueSeq=0,_queueQuotaToasted=false;
 function _queueRunning(x){return !!(x&&x.claim&&(Date.now()-(x.claimT||0)<=100000||(typeof inflight!=="undefined"&&inflight&&x.claim===_instId)))}
+let _qPrev=0;
 function _queuePaint(){const bar=document.getElementById("queuebar");const _qe0=document.getElementById("qedit");const _qDraft=(_qe0&&_queueEditing)?_qe0.value:null;
  const stop=document.getElementById("stopbtn");if(stop)stop.hidden=!inflight;
- if(!bar)return;bar.hidden=!sendQueue.length;if(!sendQueue.length){bar.innerHTML="";return}
+ if(!bar){_qPrev=sendQueue.length;return}
+ bar.hidden=!sendQueue.length;
+ if(!sendQueue.length){bar.innerHTML="";_qPrev=0;return}
+ const _qGrew=sendQueue.length>_qPrev;_qPrev=sendQueue.length;
  bar.innerHTML='<div class="qhead">Queued '+sendQueue.length+"/"+QUEUE_CAP+(sendQueue.some(x=>x.hold)?' — paused job held; ready jobs still run':(sendQueue.some(x=>x.nb&&x.nb>Date.now())&&sendQueue.some(x=>!x.nb||x.nb<=Date.now())?' — ready jobs run ahead of waiting retries':' — runs next, in order'))+'</div>'
   +sendQueue.map((x,i)=>{const id=esc(String(x.id));
    if(_queueEditing===String(x.id))return '<div class="qchip"><span class="qpos">'+(i+1)
@@ -45467,7 +45493,8 @@ function _queuePaint(){const bar=document.getElementById("queuebar");const _qe0=
  bar.querySelectorAll("[data-qcancel-edit]").forEach(b=>b.onclick=()=>{_queueEditing="";_queuePaint()});
  const inp=document.getElementById("qedit");
  if(inp)inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();_queueEditSave(_queueEditing)}
-  if(e.key==="Escape"){_queueEditing="";_queuePaint()}}}
+  if(e.key==="Escape"){_queueEditing="";_queuePaint()}}
+ if(_qGrew&&!bar.hidden)bar.scrollIntoView({block:"nearest"})}
 function _queueFind(id){return sendQueue.findIndex(x=>String(x.id)===String(id))}
 function _queueMove(id,dir){_queueMerge();const i=_queueFind(id),j=i+dir;
  if(i<0||j<0||j>=sendQueue.length)return;
@@ -48260,9 +48287,7 @@ function hashRoute(){const raw=(location.hash||"#/landing").replace(/^#\//,"");
 // (seamless showPage wrapper merged into the single renderer below)
 chatEl.addEventListener("scroll",()=>{pageScroll.chatChat=chatEl.scrollTop},{passive:true});
 document.querySelectorAll(".page").forEach(pg=>pg.addEventListener("scroll",()=>{if(pg.classList.contains("active"))pageScroll[pg.id.replace("page-","")]=pg.scrollTop},{passive:true}));
-const _selectChatSeamless=selectChat;
-selectChat=async function(id){await _selectChatSeamless(id);
- if(!window._routeFromHistory&&location.hash!=="#/chat/"+id)history.pushState({devonDepth:(history.state&&history.state.devonDepth)||0},"","#/chat/"+id)};
+// (selectChat hash sync merged into the single owner above)
 
 // --- Route renders pane v2 (stale-pane root-fix) ---
 // Root cause: boot-attr CSS pinned the reload pane visible and
@@ -49313,40 +49338,18 @@ document.getElementById("chart-reset").onclick=async()=>{
   toast("Theme reset to aurora glass");renderCharts()}catch(e){toast(e.message)}};
 
 
-// --- p0stress-v1: badge ping, home back, per-chat draft, reload bottom ---
+// --- p0stress-v1: home logo, per-chat draft input, reload bottom ---
+// (badge ping merged into replyPing owner; draft save/restore + hash
+// sync merged into selectChat owner; queue growth scroll merged into
+// _queuePaint owner — mainnav5 single owners, no wrappers)
 (function(){
- let _unread=0;
- function badge(){document.querySelectorAll(".navbadge").forEach(b=>{b.textContent=_unread;b.hidden=!_unread})}
- document.querySelectorAll('#sidebar [data-page="chat"],#tabbar [data-tab="chat"]').forEach(b=>{
-  if(!b.querySelector(".navbadge")){const sp=document.createElement("span");sp.className="navbadge";sp.hidden=true;b.appendChild(sp)}});
- const _rp=replyPing;
- replyPing=function(text){const away=curPage!=="chat"||document.hidden;_rp(text);
-  if(away){_unread++;badge();const el=document.getElementById("toast");
-   el.style.pointerEvents="auto";clearTimeout(el._t);
-   el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000)}};
- (window._onShowPageHooks=window._onShowPageHooks||[]).push(function(name){if(name==="chat"){_unread=0;badge()}});
  document.querySelectorAll("#crumb .logo,#sidebar .logo").forEach(l=>{
   l.style.cursor="pointer";l.title="Devon home";
   l.onclick=e=>{e.preventDefault();e.stopPropagation();showPage("landing");
    const pg=document.getElementById("page-landing");if(pg)pg.scrollTo({top:0,behavior:"instant"});
    window.scrollTo(0,0)}});
- const dkey=id=>"devon-draft:"+(id||"");
- q.addEventListener("input",()=>{try{if(q.value)localStorage.setItem(dkey(activeChat),q.value);
-  else localStorage.removeItem(dkey(activeChat))}catch(e){}});
- const _sel=selectChat;
- selectChat=async function(id){const prev=activeChat;
-  try{if(prev&&prev!==id){if(q.value)localStorage.setItem(dkey(prev),q.value);
-   else localStorage.removeItem(dkey(prev))}}catch(e){}
-  const r=await _sel(id);
-  if(id&&activeChat===id&&prev!==id){let v="";try{v=localStorage.getItem(dkey(id))||""}catch(e){}
-   q.value=v;try{if(v)localStorage.setItem("devon-draft",v);
-    else localStorage.removeItem("devon-draft")}catch(e){}
-   if(typeof qPaint==="function")qPaint()}
-  return r};
- let _qPrev=0;const _qp=_queuePaint;
- _queuePaint=function(){_qp();const n=sendQueue.length;
-  if(n>_qPrev){const bar=document.getElementById("queuebar");
-   if(bar&&!bar.hidden)bar.scrollIntoView({block:"nearest"})}_qPrev=n};
+ q.addEventListener("input",()=>{try{if(q.value)localStorage.setItem(_draftKey(activeChat),q.value);
+  else localStorage.removeItem(_draftKey(activeChat))}catch(e){}});
  try{const away=JSON.parse(localStorage.getItem("devon-away")||"null");
   if(away&&Date.now()-away.t<1800000){[300,1200,3000].forEach(ms=>setTimeout(()=>{
    if(curPage==="chat")pinChat()},ms))}}catch(e){}
