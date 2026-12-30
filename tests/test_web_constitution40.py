@@ -229,6 +229,7 @@ async function swReady(){return{active:_w}}
  _handlers.message({data:{type:"session",session:"B",seq:_seq4},source:{postMessage:()=>{}},waitUntil:p=>_wg=p});await _wg;
  assert(!_idbStore.outboxblocked&&_idbStore.outbox[0].op_id==="b-legit","same-session ok spends guard");
  console.log("web40 ok")})().catch(e=>{console.error(e);process.exit(1)})"""
-  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as _f:_f.write(js);_p=_f.name
+  r=subprocess.run([node,_p],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr+r.stdout);self.assertIn("web40 ok",r.stdout)
 if __name__=="__main__":unittest.main()

@@ -217,11 +217,15 @@ def chat(me, msg, low, stamp):
             me["coding"] = []
             me["doors_receipts"] = [r for r in me["doors_receipts"]
                                     if not r["action"].startswith("coding.")]
+            me["receipts"] = [r for r in me.get("receipts", [])
+                              if not str(r.get("action", "")).startswith("coding.")]
             me["doors_undo"].pop("coding", None)
         if what in ("design", "everything", "everything about me"):
             me["design"] = []
             me["doors_receipts"] = [r for r in me["doors_receipts"]
                                     if not r["action"].startswith("design.")]
+            me["receipts"] = [r for r in me.get("receipts", [])
+                              if not str(r.get("action", "")).startswith("design.")]
             me["doors_undo"].pop("design", None)
         if what in ("everything", "everything about me"):
             # Doors part cleared above; fall through so the main

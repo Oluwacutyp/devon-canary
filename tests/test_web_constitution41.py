@@ -144,6 +144,7 @@ async function swReady(){return{active:_w}}
  assert(store["devon-outbox"]==="[]"&&store["devon-outbox-pending"]==='[{"op_id":"dup"}]',"quar main legit pend retained "+store["devon-outbox-pending"]);
  console.log("web41 ok")})().catch(e=>{console.error(e);process.exit(1)})
 """
-  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as _f:_f.write(js);_p=_f.name
+  r=subprocess.run([node,_p],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr+r.stdout);self.assertIn("web41 ok",r.stdout)
 if __name__=="__main__":unittest.main()

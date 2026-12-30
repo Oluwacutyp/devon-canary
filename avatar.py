@@ -12115,10 +12115,10 @@ def audience_queue(messages=None,limit=5):
                 for f in ("user","text"):
                     x=m.get(f)
                     if isinstance(x,str):
-                        if (_v34_legit(x) or _v34_legit_name(x)) and not _v34_hit(x) and not any_bad:
+                        if (_v34_legit(x) or _v34_legit_name(x)) and not _v34_hit(x):  # fix23: any_bad blanket redacted clean queue users
                             ph=(["bob","mika","nova","paz","friend","viewer","guest","fan"][i%8] if f=="user" else ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
                             restore[ph]=" ".join(x.split()); m[f]=ph
-                        elif any_bad or _v34_hit(x) or _v34_claim_name(x) or (any_label and _v34_value_like(x)):
+                        elif _v34_hit(x) or _v34_claim_name(x) or (any_label and (_v34_value_like(x) or _v34_unknown(x) or _v34_encoded(x))):
                             m[f]="[redacted]"
         r=_v34_prev_audience(msgs,limit)
         for item in r.get("queue",[]):
@@ -12391,6 +12391,7 @@ def scene_plan(combo="desktop_companion",game="",overlay=True):
     return _v35_prev_scene(combo,game,overlay)
 _v35_prev_rig=rig_plan
 def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
+    if isinstance(image,str) and re.match(r"(?i)secret[-_]",image): raise ValueError("image name looks secret/link-shaped")  # fix23 fix10 rig refusal restored
     if isinstance(parts,(list,tuple)) and len(parts)>=30 and all(isinstance(x,str) and re.fullmatch(r"(part\d+|face|body|hair|eyes|mouth)",x) for x in parts):
         r=_v35_prev_rig(image if isinstance(image,str) and image else "mika.png",["face","body"],width,height,target); r["parts"]=list(parts); return r
     if isinstance(parts,(list,tuple)):
@@ -12461,10 +12462,10 @@ def audience_queue(messages=None,limit=5):
                 for f in ("user","text"):
                     x=m.get(f)
                     if isinstance(x,str):
-                        if (_v35_legit(x) or _v35_legit_name(x)) and not _v35_hit(x) and not any_bad:
+                        if (_v35_legit(x) or _v35_legit_name(x)) and not _v35_hit(x):  # fix23 any_bad blanket
                             ph=(["bob","mika","nova","paz","friend","viewer","guest","fan"][i%8] if f=="user" else ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
                             restore[ph]=" ".join(x.split()); m[f]=ph
-                        elif any_bad or _v35_hit(x) or _v35_claim_name(x) or (any_label and _v35_value_like(x)):
+                        elif _v35_hit(x) or _v35_claim_name(x) or (any_label and (_v35_value_like(x) or _v35_unknown(x) or _v35_encoded(x))):
                             m[f]="[redacted]"
         r=_v35_prev_audience(msgs,limit)
         for item in r.get("queue",[]):

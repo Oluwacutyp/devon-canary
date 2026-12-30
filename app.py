@@ -110,7 +110,7 @@ class _LazyRe:
 def _lazy_re(pattern, flags=0):
     return _LazyRe(pattern, flags)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v30", "projects_mapped": 20,
+    "version": "avatar-v35", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -137,7 +137,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v15+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v11+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering', 'motion': 'motion-v36: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v22+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v19+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering', 'motion': 'motion-v53: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -2764,6 +2764,10 @@ def _safe_text(text):
         if _k and _k in _t: _t = _t.replace(_k, "[redacted]")
     if "cron-key-" in _t and _CRON_KEY_RE.search(_t):
         _t = _CRON_KEY_SUB.sub("[redacted]", _t)
+    # fix23: secret-shaped values (gsk_/AIza/sk-/...) leaked whole:
+    # _safe_text had narrowed to exact-key-only, _safe_text_orig dead.
+    if _secret_shaped(_t):
+        return "[redacted]"
     return _t
 def _safe_text_orig(text):
     """Redact secret-shaped text whole; safe text passes through."""
@@ -25568,6 +25572,10 @@ def _receipt_for_tool(me, tool, msg, reply):
             _add_receipt(me, "game.slots", str(reply)[:120])
         elif tool == "game.quests":
             _add_receipt(me, "wallet.daily", "daily quests viewed")
+        elif tool in ("coding.artifact", "design.spec"):
+            # fix23: doors receipts lived only in doors_receipts;
+            # signed receipt strip never saw coding/design mutations.
+            _add_receipt(me, tool, str(reply)[:120])
     except Exception:
         pass
 
@@ -25646,8 +25654,12 @@ def _day_route(me, msg, low, scope, is_owner, username):
     if low.startswith("confirm "):
         confirmed = low[8:]; body, body_low = msg[8:], low[8:]
         t = body_low.strip().rstrip(".!")
-    # image generation is not a design-spec door
+    # image generation is not a design-spec door; but poster/logo
+    # image asks are the design door's named refusal (fix15 spec),
+    # not game image generation (fix19 route preempted it).
     if re.match(r"(?i)(?:/image|generate image|create image|draw|paint|make (?:me )?an? image)\b", body):
+        if re.search(r"(?i)\b(poster|logo|flyer|banner design|brand(?:ing)?)\b", body):
+            return _cd.chat(me, body, body_low, _stamp()) or _game_command(me, body, body_low)
         return _game_command(me, body, body_low)
     if t in ("run my morning now", "run my morning", "morning wake",
              "proactive wake"):
@@ -37859,6 +37871,21 @@ def _desplit_redact(text):
     except KeyError:
         pass
     out = _desplit_redact_uncached(t)
+    if out == "[redacted]" and "\n" not in t:
+        # fix23 FP: page prose ("Gold prices spot gold rising Gold
+        # detail Search Pay now", "spot price rising today") reads
+        # as a mnemonic run. Repeated content word or -ing verb +
+        # deictic, with no secret cue/digit/long token, is prose;
+        # bare distinct-noun mnemonics still redact.
+        _w = re.findall(r"[a-z]{3,}", t.lower())
+        _rep = len(_w) != len(set(_w))
+        _ing = any(w.endswith("ing") for w in _w)
+        _dei = bool(set(_w) & {"today", "now", "here", "rising",
+                                "falling", "latest", "current"})
+        if (_rep or (_ing and _dei)) and not re.search(
+                r"(?i)secret|password|token|key|seed|mnemonic|\d|"
+                r"[A-Za-z0-9_\-]{20,}", t):
+            out = t
     if out == "[redacted]":
         # fix22: a secret line must not eat legit neighbouring lines
         # (diff/recall), and the cue label survives for recall.
@@ -47050,7 +47077,7 @@ document.getElementById("chart-reset").onclick=async()=>{
 })();
 
 </script>
-<button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">Receipt strip</button><button class="chip day-chip" type="button">run my morning now</button><button class="chip day-chip" type="button">never comment without asking</button><a class="skip" href="#chat">Skip to chat</a><div role="log" aria-live="polite"></div><style>@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}</style></body></html>
+<button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">Receipt strip</button><button class="chip day-chip" type="button">run my morning now</button><button class="chip day-chip" type="button">never comment without asking</button><a class="skip" href="#chat">Skip to chat</a><div role="log" aria-live="polite"></div></body></html>
 """
 
 # motion-v1 splice: isolated CSS/studio/JS, merges clean over union work.
@@ -47078,10 +47105,10 @@ def _html_bundle():
                                  _motion.MOTION_HTML
                                  + _glassfx.GLASSFX_HTML
                                  + "<h3>Gallery</h3>", 1)
-                        .replace("</script>\n</body>",
+                        .replace("</script>\n<button class=\"chip day-chip\"",
                                  _motion.MOTION_JS + _gamefx.GAMEFX_JS
                                  + _glassfx.GLASSFX_JS
-                                 + "</script>\n</body>", 1))
+                                 + "</script>\n<button class=\"chip day-chip\"", 1))
                 raw = page.encode()
                 bundle = (page, gzip.compress(raw, 6),
                           '"' + hashlib.sha256(raw).hexdigest()[:16] + '"')
