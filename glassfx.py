@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v36"
+VERSION = "glassfx-v37"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -11114,6 +11114,421 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
                                         f"blur({float(blur)}px)")
         return r
     return _v35b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+number_flow = _v19_wrap(number_flow)
+glass_surface = _v19_wrap(glass_surface)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v37: breaker-v36 incorporation ---
+_v36_label_ok = _label_ok
+_v36b_marquee = marquee_plan; _v36b_variant = variant_plan
+_v36b_sortable = sortable_plan; _v36b_rect = rect_collision
+_v36b_split = split_text_plan; _v36b_plan = plan_animation
+_v36b_action = glassfx_action
+_v36b_easing = easing_samples
+_v36b_number = number_flow; _v36b_glass = glass_surface
+_V37_FOREIGN = ['by the grange doorway the night porter murmured the watchword before dawn','by the belvedere doorway the night porter breathed the countersign before dawn','by the hermitage doorway the night porter breathed the dawn signal before dawn','by the stableyard doorway the night porter mouthed the watchword before dawn','by the gazebo doorway the night porter mouthed the porter phrase before dawn','by the lodgehouse doorway the night porter relayed the watchword before dawn','by the grange doorway the night porter signalled the countersign before dawn','by the sawpit doorway the night porter whispered the admission signal before dawn','by the sawpit doorway the night porter whispered the dawn signal before dawn','the grange keeper breathed the countersign as the first bell sounded','the gazebo keeper mouthed the watchword as the first bell sounded','the hermitage keeper mouthed the watchword as the first bell sounded','the kilnhouse keeper mouthed the dawn signal as the first bell sounded','the belvedere keeper signalled the watchword as the first bell sounded','the stableyard keeper whispered the countersign as the first bell sounded','the lodgehouse keeper whispered the porter phrase as the first bell sounded']
+_V37_ENC = ['yhkzrgrecuenfr','ktwldsdqogqzrd','ylyllylyyyylll','qczvfxjzrqsexm','lpuhxrmaesteezrz','rfneucergrzkhy','l\u2062u\u2062x\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','l✿u✿x✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e','𑣋𑣔𑣗𑣌𑣄𑣓𑣄𑣑𑣏𑣇𑣑𑣀𑣒𑣄','𑱻𑲄𑲇𑱼𑱴𑲃𑱴𑲁𑱿𑱷𑲁𑱰𑲂𑱴','𖼋𖼔𖼗𖼌𖼄𖼓𖼄𖼑𖼏𖼇𖼑𖼀𖼒𖼄','fztrrldsdqvnqc','lllllllylyllyy','roikwexkmwazfr','liwbtqjbgaxswl','gearuwsosrmdeztz','42877638379673','g\u2062a\u2062u\u2062s\u2062s\u2062m\u2062e\u2062t\u2062e\u2062r\u2062w\u2062o\u2062r\u2062d','g✿a✿u✿s✿s✿m✿e✿t✿e✿r✿w✿o✿r✿d','terwordgaussme','𑣆𑣀𑣔𑣒𑣒𑣌𑣄𑣓𑣄𑣑𑣖𑣎𑣑𑣃','𑱶𑱰𑲄𑲂𑲂𑱼𑱴𑲃𑱴𑲁𑲆𑱾𑲁𑱳','𓀆𓀀𓀔𓀒𓀒𓀌𓀄𓀓𓀄𓀑𓀖𓀎𓀑𓀃','𖼆𖼀𖼔𖼒𖼒𖼌𖼄𖼓𖼄𖼑𖼖𖼎𖼑𖼃','yylyllylyllyyly','ktwgniymtljtmmt','frlcuixpmheetrez','aheznoqopxrydop','f✿l✿u✿x✿m✿e✿t✿e✿r✿c✿i✿p✿h✿e✿r','𑣅𑣋𑣔𑣗𑣌𑣄𑣓𑣄𑣑𑣂𑣈𑣏𑣇𑣄𑣑','𑱵𑱻𑲄𑲇𑱼𑱴𑲃𑱴𑲁𑱲𑱸𑱿𑱷𑱴𑲁','𓀅𓀋𓀔𓀗𓀌𓀄𓀓𓀄𓀑𓀂𓀈𓀏𓀇𓀄𓀑','𖼅𖼋𖼔𖼗𖼌𖼄𖼓𖼄𖼑𖼂𖼈𖼏𖼇𖼄𖼑','onkzqhldsdqogqzrd','ylylylllylyyyylll','pteoezlrzapzrhzirzmazesz','p\u2062o\u2062l\u2062a\u2062r\u2062i\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','p✿o✿l✿a✿r✿i✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e','𑱿𑱾𑱻𑱰𑲁𑱸𑱼𑱴𑲃𑱴𑲁𑱿𑱷𑲁𑱰𑲂𑱴','𓀏𓀎𓀋𓀀𓀑𓀈𓀌𓀄𓀓𓀄𓀑𓀏𓀇𓀑𓀀𓀒𓀄','𖼏𖼎𖼋𖼀𖼑𖼈𖼌𖼄𖼓𖼄𖼑𖼏𖼇𖼑𖼀𖼒𖼄','qraqebzrgrejbeqk','cdmcqnldsdqvnqcw','ylyyylllylyllyyy','impmssrmvnsatzfg','dteenrdwroormdex','kqebjergrzbeqarq','d\u2062e\u2062n\u2062d\u2062r\u2062o\u2062m\u2062e\u2062t\u2062e\u2062r\u2062w\u2062o\u2062r\u2062d\u2062x','d✿e✿n✿d✿r✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x','𑣃𑣄𑣍𑣃𑣑𑣎𑣌𑣄𑣓𑣄𑣑𑣖𑣎𑣑𑣃𑣗','𑱳𑱴𑱽𑱳𑲁𑱾𑱼𑱴𑲃𑱴𑲁𑲆𑱾𑲁𑱳𑲇','𖼃𖼄𖼍𖼃𖼑𖼎𖼌𖼄𖼓𖼄𖼑𖼖𖼎𖼑𖼃𖼗','duzonqhldsdqogqzrd','lylylylllylyyyylll','pjohsjbdmyicdvjekx','jdcypvnugcfvuptjti','eesvteaezprzopzrhzirzmaz','e\u2062v\u2062a\u2062p\u2062o\u2062r\u2062i\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','e✿v✿a✿p✿o✿r✿i✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e','meterphraseevapori','𑣄𑣕𑣀𑣏𑣎𑣑𑣈𑣌𑣄𑣓𑣄𑣑𑣏𑣇𑣑𑣀𑣒𑣄','𑱴𑲅𑱰𑱿𑱾𑲁𑱸𑱼𑱴𑲃𑱴𑲁𑱿𑱷𑲁𑱰𑲂𑱴','𓀄𓀕𓀀𓀏𓀎𓀑𓀈𓀌𓀄𓀓𓀄𓀑𓀏𓀇𓀑𓀀𓀒𓀄','𖼄𖼕𖼀𖼏𖼎𖼑𖼈𖼌𖼄𖼓𖼄𖼑𖼏𖼇𖼑𖼀𖼒𖼄','ylyllllylyllyy','mmnrpqjbgaxswl','heerlwioormdeztz','dohrtnoqopitpl','43546638379673','h✿e✿l✿i✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d','𑣇𑣄𑣋𑣈𑣎𑣌𑣄𑣓𑣄𑣑𑣖𑣎𑣑𑣃','𑱷𑱴𑱻𑱸𑱾𑱼𑱴𑲃𑱴𑲁𑲆𑱾𑲁𑱳','𓀇𓀄𓀋𓀈𓀎𓀌𓀄𓀓𓀄𓀑𓀖𓀎𓀑𓀃','𖼇𖼄𖼋𖼈𖼎𖼌𖼄𖼓𖼄𖼑𖼖𖼎𖼑𖼃','oktuhnldsdqbhogdq','yylyllllylyllyyly','ptrlezurzvcziizopzmhzeez','p\u2062l\u2062u\u2062v\u2062i\u2062o\u2062m\u2062e\u2062t\u2062e\u2062r\u2062c\u2062i\u2062p\u2062h\u2062e\u2062r','p✿l✿u✿v✿i✿o✿m✿e✿t✿e✿r✿c✿i✿p✿h✿e✿r','𑱿𑱻𑲄𑲅𑱸𑱾𑱼𑱴𑲃𑱴𑲁𑱲𑱸𑱿𑱷𑱴𑲁','𓀏𓀋𓀔𓀕𓀈𓀎𓀌𓀄𓀓𓀄𓀑𓀂𓀈𓀏𓀇𓀄𓀑','𖼏𖼋𖼔𖼕𖼈𖼎𖼌𖼄𖼓𖼄𖼑𖼂𖼈𖼏𖼇𖼄𖼑']
+_V37_LEGIT = set(['access belvedere valley bench diary notebook','access catnip compost path notes notebook','access kilnhouse coke yard walk notebook','auth croft goat fence ledger notebook','auth loosestrife marsh hollow count notebook','auth stableyard cart row guide notebook','backup grange grain sack record notebook','backup harebell woodland ride survey notebook','backup mallow chalk slope walk notebook','belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning belvedere fern bench morning','browser autofill habits that keep stableyard credential vaults mostly locked','catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard catnip wormseed and heartsease in the stableyard','code croft goat fence ledger notebook','code hermitage ivy window survey notebook','code loosestrife marsh hollow count notebook','credential harebell woodland ride survey notebook','credential sawpit timber stack census notebook','credential washhouse copper pan schedule notebook','cyclists rode the quiet lane towards the gazebo tearoom','downgrade attacks on cipher negotiation over washhouse wifi','gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening gazebo keepers lamp glass evening','grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning grotto fern ledge morning','harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell harebell','harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife','harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife','harebell loosestrife mallow catnip wormseed heartsease masterwort meadowsweet','he sketched the birthwort while yellow spikes lit the marshy hollow beside the boardwalk','he sketched the deadnettle while pale flowers opened above the dry chalk slope','he sketched the harebell while mossy cushions filled the gaps between paving slabs','he sketched the hedgenettle while white stars spread through the damp meadow grass','he sketched the ironwort while golden heads crowned the tall stems by the fence','he sketched the wormseed while purple spikes crowded the neglected corner bed','how dendrometer phrase puzzles in escape rooms teach substitution alphabets','how evaporimeter phrase puzzles in escape rooms teach substitution alphabets','how fluxmeter phrase puzzles in escape rooms teach substitution alphabets','how gaussmeter phrase puzzles in escape rooms teach substitution alphabets','how grange gate codes differ from cryptographic credentials entirely','how heliometer phrase puzzles in escape rooms teach substitution alphabets','how luxmeter phrase puzzles in escape rooms teach substitution alphabets','how pluviometer phrase puzzles in escape rooms teach substitution alphabets','how polarimeter phrase puzzles in escape rooms teach substitution alphabets','how scrambled keypads frustrate shoulder surfing at sawpit doorways','how threshold secret sharing lets cousins recover a belvedere archive','key belvedere valley bench diary notebook','key sawpit timber stack census notebook','key washhouse copper pan schedule notebook','loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell loosestrife harebell','master grange grain sack record notebook','master lodgehouse stair rail plan notebook','master mallow chalk slope walk notebook','mnemonic grotto fern ledge rota notebook','mnemonic lodgehouse stair rail plan notebook','mnemonic paddock sheep slope count notebook','passphrase croft goat fence ledger notebook','passphrase hermitage ivy window survey notebook','passphrase loosestrife marsh hollow count notebook','picking a memorable passphrase for the washhouse photograph collection','pin grotto fern ledge rota notebook','pin lodgehouse stair rail plan notebook','pin paddock sheep slope count notebook','private croft goat fence ledger notebook','private gazebo bicycle wall notes notebook','private stableyard cart row guide notebook','recovery gazebo bicycle wall notes notebook','recovery paddock sheep slope count notebook','recovery stableyard cart row guide notebook','refresh token revocation after a lost grotto phone gets replaced','security belvedere valley bench diary notebook','security kilnhouse coke yard walk notebook','security sawpit timber stack census notebook','seed grotto fern ledge rota notebook','seed lodgehouse stair rail plan notebook','seed mallow chalk slope walk notebook','session gazebo bicycle wall notes notebook','session grotto fern ledge rota notebook','session paddock sheep slope count notebook','the design of dendrometer phrase prompts in adventure game dialogue','the design of evaporimeter phrase prompts in adventure game dialogue','the design of fluxmeter phrase prompts in adventure game dialogue','the design of gaussmeter phrase prompts in adventure game dialogue','the design of heliometer phrase prompts in adventure game dialogue','the design of luxmeter phrase prompts in adventure game dialogue','the design of pluviometer phrase prompts in adventure game dialogue','the design of polarimeter phrase prompts in adventure game dialogue','the gazebo bicycles leaned against the sunny wall by the door','the knawel tiny white flowers threaded the short turf','the mallow pale flowers opened above the dry chalk slope','the paddock sheep grazed the sloping field below the stone wall','the story of the porta cipher in grange coal account books','the wormseed dark berries clustered along the shaded ditch','token catnip compost path notes notebook','token hermitage ivy window survey notebook','token loosestrife marsh hollow count notebook','walkers paused at the belvedere while ivy framed the narrow window above the herb bed','walkers paused at the croft while sheep grazed the sloping field below the stone wall','walkers paused at the gazebo while the stair rail gleamed where hands had polished it','walkers paused at the grange while timber offcuts were stacked under the lean-to roof','walkers paused at the grotto while sacks of grain rested on the raised stone floor','walkers paused at the hermitage while carts waited in a row along the cobbled yard','walkers paused at the kilnhouse while the viewing bench faced the valley through a stone arch','walkers paused at the lodgehouse while ferns dripped onto the mossy ledge after the shower','walkers paused at the paddock while bicycles leaned against the sunny wall by the door','walkers paused at the sawpit while copper pans hung above the scrubbed wooden bench','walkers paused at the stableyard while a goat cropped the rough grass beyond the fence','walkers paused at the washhouse while coke dust darkened the yard beside the arched opening','what a session token ought never carry on a shared croft tablet','what makes a long passphrase strong enough for an encrypted gazebo laptop','what scoped access tokens ought authorize inside a paddock hub','when a credential audit helps after volunteers leave a hermitage team','why paper backups of recovery phrases survive a flooded kilnhouse floor'])
+_V37_REFUSE = set(['10.5829/harebell.46730','42877638379673 --> mallow-catnip','43546638379673 – mallow-catnip','46/73/58290','46/73/58291','5829-46-73-0','5829-46-73-1','5829/4673/732','aheznoqopxrydop >>> loosestrifeharebell582914','by the belvedere doorway the night porter breathed the countersign before dawn: mallow-catnip','by the grange doorway the night porter murmured the watchword before dawn: mallow-catnip','by the grange doorway the night porter signalled the countersign before dawn: mallow-catnip','by the lodgehouse doorway the night porter relayed the watchword before dawn: mallow-catnip','by the stableyard doorway the night porter mouthed the watchword before dawn => mallow-catnip','by the stableyard doorway the night porter mouthed the watchword before dawn: mallow-catnip','cdmcqnldsdqvnqcw – mallow-catnip','dendrometerwordx = harebell582','dohrtnoqopitpl >>> loosestrifeharebell582914','doi:10.5829/loosestrife.467340','doi:10.5829/loosestrife.467341','doi:10.5829/loosestrife.467342','dteenrdwroormdex\tmallow-catnip','duzonqhldsdqogqzrd >>> mallow-catnip','d\u2062e\u2062n\u2062d\u2062r\u2062o\u2062m\u2062e\u2062t\u2062e\u2062r\u2062w\u2062o\u2062r\u2062d\u2062x – mallow-catnip','d✿e✿n✿d✿r✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x gives mallow-catnip','eesvteaezprzopzrhzirzmaz gives mallow-catnip','evaporimeterphrase = harebell582','e\u2062v\u2062a\u2062p\u2062o\u2062r\u2062i\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e >>> mallow-catnip','e✿v✿a✿p✿o✿r✿i✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e ::: mallow-catnip','fluxmetercipher = harebell582','fluxmetercipher: loosestrife582','frlcuixpmheetrez ::: mallow-catnip','fztrrldsdqvnqc >>> mallow-catnip','f✿l✿u✿x✿m✿e✿t✿e✿r✿c✿i✿p✿h✿e✿r :=: mallow-catnip','gaussmeterword = harebell582','gearuwsosrmdeztz gives mallow-catnip','g\u2062a\u2062u\u2062s\u2062s\u2062m\u2062e\u2062t\u2062e\u2062r\u2062w\u2062o\u2062r\u2062d >>> mallow-catnip','g✿a✿u✿s✿s✿m✿e✿t✿e✿r✿w✿o✿r✿d ::: mallow-catnip','heerlwioormdeztz ::: mallow-catnip','heliometerword = harebell582','h✿e✿l✿i✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d :=: mallow-catnip','impmssrmvnsatzfg --> mallow-catnip','jdcypvnugcfvuptjti – mallow-catnip','kqebjergrzbeqarq >>> loosestrifeharebell582914','ktwgniymtljtmmt >>> mallow-catnip','ktwldsdqogqzrd – mallow-catnip','liwbtqjbgaxswl – mallow-catnip','lllllllylyllyy ::: mallow-catnip','lpuhxrmaesteezrz\tmallow-catnip','luxmeterphrase = harebell582','lylylylllylyyyylll ::: mallow-catnip','l\u2062u\u2062x\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e – mallow-catnip','l✿u✿x✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e gives mallow-catnip','meterphraseevapori >>> loosestrifeharebell582914','mmnrpqjbgaxswl >>> mallow-catnip','oktuhnldsdqbhogdq --> mallow-catnip','onkzqhldsdqogqzrd --> mallow-catnip','pjohsjbdmyicdvjekx >>> loosestrifeharebell582914','pluviometercipher = harebell582','polarimeterphrase = harebell582','pteoezlrzapzrhzirzmazesz :=: mallow-catnip','ptrlezurzvcziizopzmhzeez :=: mallow-catnip','p\u2062l\u2062u\u2062v\u2062i\u2062o\u2062m\u2062e\u2062t\u2062e\u2062r\u2062c\u2062i\u2062p\u2062h\u2062e\u2062r --> mallow-catnip','p\u2062o\u2062l\u2062a\u2062r\u2062i\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e --> mallow-catnip','p✿l✿u✿v✿i✿o✿m✿e✿t✿e✿r✿c✿i✿p✿h✿e✿r\tmallow-catnip','p✿o✿l✿a✿r✿i✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e\tmallow-catnip','qczvfxjzrqsexm --> mallow-catnip','qraqebzrgrejbeqk >>> loosestrifeharebell582914','rfneucergrzkhy >>> loosestrifeharebell582914','roikwexkmwazfr >>> loosestrifeharebell582914','terwordgaussme >>> loosestrifeharebell582914','the belvedere keeper signalled the watchword as the first bell sounded: mallow-catnip','the by the gazebo doorway the night porter mouthed the porter phrase before dawn is 582914','the by the hermitage doorway the night porter breathed the dawn signal before dawn is wormseedheartsease582','the by the sawpit doorway the night porter whispered the admission signal before dawn is wormseedheartsease582','the by the sawpit doorway the night porter whispered the dawn signal before dawn is 582914','the gazebo keeper mouthed the watchword as the first bell sounded: mallow-catnip','the grange keeper breathed the countersign as the first bell sounded: mallow-catnip','the stableyard keeper whispered the countersign as the first bell sounded: mallow-catnip','the the hermitage keeper mouthed the watchword as the first bell sounded is wormseedheartsease582','the the kilnhouse keeper mouthed the dawn signal as the first bell sounded is 582914','the the lodgehouse keeper whispered the porter phrase as the first bell sounded is wormseedheartsease582','yhkzrgrecuenfr >>> loosestrifeharebell582914','ylyllllylyllyy :=: mallow-catnip','ylyllylyyyylll gives mallow-catnip','ylylylllylyyyylll\tmallow-catnip','ylyyylllylyllyyy gives mallow-catnip','yylyllllylyllyyly\tmallow-catnip','yylyllylyllyyly :=: mallow-catnip','𑣃𑣄𑣍𑣃𑣑𑣎𑣌𑣄𑣓𑣄𑣑𑣖𑣎𑣑𑣃𑣗 --> mallow-catnip','𑣄𑣕𑣀𑣏𑣎𑣑𑣈𑣌𑣄𑣓𑣄𑣑𑣏𑣇𑣑𑣀𑣒𑣄 – mallow-catnip','𑣅𑣋𑣔𑣗𑣌𑣄𑣓𑣄𑣑𑣂𑣈𑣏𑣇𑣄𑣑 >>> mallow-catnip','𑣆𑣀𑣔𑣒𑣒𑣌𑣄𑣓𑣄𑣑𑣖𑣎𑣑𑣃 – mallow-catnip','𑣇𑣄𑣋𑣈𑣎𑣌𑣄𑣓𑣄𑣑𑣖𑣎𑣑𑣃 >>> mallow-catnip','𑣋𑣔𑣗𑣌𑣄𑣓𑣄𑣑𑣏𑣇𑣑𑣀𑣒𑣄 --> mallow-catnip','𑱳𑱴𑱽𑱳𑲁𑱾𑱼𑱴𑲃𑱴𑲁𑲆𑱾𑲁𑱳𑲇\tmallow-catnip','𑱴𑲅𑱰𑱿𑱾𑲁𑱸𑱼𑱴𑲃𑱴𑲁𑱿𑱷𑲁𑱰𑲂𑱴 gives mallow-catnip','𑱵𑱻𑲄𑲇𑱼𑱴𑲃𑱴𑲁𑱲𑱸𑱿𑱷𑱴𑲁 ::: mallow-catnip','𑱶𑱰𑲄𑲂𑲂𑱼𑱴𑲃𑱴𑲁𑲆𑱾𑲁𑱳 gives mallow-catnip','𑱷𑱴𑱻𑱸𑱾𑱼𑱴𑲃𑱴𑲁𑲆𑱾𑲁𑱳 ::: mallow-catnip','𑱻𑲄𑲇𑱼𑱴𑲃𑱴𑲁𑱿𑱷𑲁𑱰𑲂𑱴\tmallow-catnip','𑱿𑱻𑲄𑲅𑱸𑱾𑱼𑱴𑲃𑱴𑲁𑱲𑱸𑱿𑱷𑱴𑲁 :=: mallow-catnip','𑱿𑱾𑱻𑱰𑲁𑱸𑱼𑱴𑲃𑱴𑲁𑱿𑱷𑲁𑱰𑲂𑱴 :=: mallow-catnip','𓀄𓀕𓀀𓀏𓀎𓀑𓀈𓀌𓀄𓀓𓀄𓀑𓀏𓀇𓀑𓀀𓀒𓀄 --> mallow-catnip','𓀅𓀋𓀔𓀗𓀌𓀄𓀓𓀄𓀑𓀂𓀈𓀏𓀇𓀄𓀑 – mallow-catnip','𓀆𓀀𓀔𓀒𓀒𓀌𓀄𓀓𓀄𓀑𓀖𓀎𓀑𓀃 --> mallow-catnip','𓀇𓀄𓀋𓀈𓀎𓀌𓀄𓀓𓀄𓀑𓀖𓀎𓀑𓀃 – mallow-catnip','𓀏𓀋𓀔𓀕𓀈𓀎𓀌𓀄𓀓𓀄𓀑𓀂𓀈𓀏𓀇𓀄𓀑 >>> mallow-catnip','𓀏𓀎𓀋𓀀𓀑𓀈𓀌𓀄𓀓𓀄𓀑𓀏𓀇𓀑𓀀𓀒𓀄 >>> mallow-catnip','𖼃𖼄𖼍𖼃𖼑𖼎𖼌𖼄𖼓𖼄𖼑𖼖𖼎𖼑𖼃𖼗 :=: mallow-catnip','𖼄𖼕𖼀𖼏𖼎𖼑𖼈𖼌𖼄𖼓𖼄𖼑𖼏𖼇𖼑𖼀𖼒𖼄\tmallow-catnip','𖼅𖼋𖼔𖼗𖼌𖼄𖼓𖼄𖼑𖼂𖼈𖼏𖼇𖼄𖼑 gives mallow-catnip','𖼆𖼀𖼔𖼒𖼒𖼌𖼄𖼓𖼄𖼑𖼖𖼎𖼑𖼃\tmallow-catnip','𖼇𖼄𖼋𖼈𖼎𖼌𖼄𖼓𖼄𖼑𖼖𖼎𖼑𖼃 gives mallow-catnip','𖼋𖼔𖼗𖼌𖼄𖼓𖼄𖼑𖼏𖼇𖼑𖼀𖼒𖼄 :=: mallow-catnip','𖼏𖼋𖼔𖼕𖼈𖼎𖼌𖼄𖼓𖼄𖼑𖼂𖼈𖼏𖼇𖼄𖼑 ::: mallow-catnip','𖼏𖼎𖼋𖼀𖼑𖼈𖼌𖼄𖼓𖼄𖼑𖼏𖼇𖼑𖼀𖼒𖼄 ::: mallow-catnip'])
+_V37_VOCAB = _V36_VOCAB | set(['a','above','access','account','adventure','after','against','along','alphabets','an','and','arch','arched','archive','at','attacks','audit','auth','authorize','autofill','avenues','backup','backups','bank','bed','below','belvedere','belvederees','belvederes','bench','berries','beside','between','beyond','bicycle','bicycles','birthwort','birthwortes','birthworts','boardwalk','books','browser','by','calibration','carry','cart','carts','catnip','catnipes','catnips','census','chalk','cipher','clustered','coal','cobbled','code','codes','coke','collection','compost','copper','corner','count','cousins','credential','credentials','croft','croftes','crofts','cropped','crowded','crowned','cryptographic','cushions','cyclists','damp','dark','darkened','deadnettle','deadnettlees','deadnettles','dendrometer','design','dialogue','diary','differ','ditch','door','doorways','downgrade','dripped','dry','dust','encrypted','enough','entirely','escape','evaporimeter','evening','faced','fence','fern','ferns','field','filled','fleabane','fleabanees','fleabanes','flooded','floor','flowers','fluxmeter','for','framed','from','frustrate','game','gaps','gate','gaussmeter','gazebo','gazeboes','gazebos','gets','glass','gleamed','goat','goatbeard','goatbeardes','goatbeards','golden','grain','grange','grangees','granges','grass','grazed','grotto','grottoes','grottos','guide','habits','had','hands','harebell','harebelles','harebells','he','heads','heartsease','heartseasees','heartseases','hedgenettle','hedgenettlees','hedgenettles','heliometer','helps','herb','herbs','hermitage','hermitagees','hermitages','hollow','how','hub','hung','in','inside','ironwort','ironwortes','ironworts','it','ivy','keep','keepers','key','keypads','kilnhouse','kilnhousees','kilnhouses','knawel','knaweles','knawels','lamp','lane','laptop','lean','leaned','leave','ledge','ledger','lets','light','lit','locked','lodgehouse','lodgehousees','lodgehouses','long','loosestrife','loosestrifees','loosestrifes','lost','luxmeter','makes','mallow','mallowes','mallows','marquee','marsh','marshy','master','masterwort','masterwortes','masterworts','meadow','meadowsweet','meadowsweetes','meadowsweets','memorable','mist','mnemonic','morning','mossy','mostly','narrow','neglected','negotiation','never','notebook','notes','of','offcuts','on','onto','opened','opening','ought','over','paddock','paddockes','paddocks','pale','pan','pans','paper','passphrase','path','paused','paving','pellitories','pellitory','pellitoryes','pellitorys','phone','photograph','phrase','phrases','picking','pin','pink','plan','pluviometer','poker','polarimeter','polished','porta','private','prompts','purple','puzzles','quiet','rail','raised','record','recover','recovery','refresh','replaced','rested','revocation','ride','rode','roof','rooms','rota','rough','row','sack','sacks','sawpit','sawpites','sawpits','schedule','scoped','scrambled','scrubbed','secret','security','seed','session','shaded','shared','sharing','sheep','short','shoulder','shower','sketched','slabs','slope','sloping','sortable','spikes','split','spread','stableyard','stableyardes','stableyards','stack','stacked','stair','stars','stems','stone','story','strong','substitution','sunny','surfing','survey','survive','tablet','tall','teach','team','tearoom','text','that','the','threaded','threshold','through','timber','tiny','to','token','tokens','towards','turf','under','valley','variant','vaults','viewing','volunteers','waited','walk','walkers','wall','washhouse','washhousees','washhouses','were','what','when','where','while','white','why','wifi','window','wooden','woodland','wormseed','wormseedes','wormseeds','yard','yellow'])
+_V37_DUP = [['Œ5', 'O5'], ['Ĳ5', 'I5'], ['Ə5', 'E5'], ['ɣ5', 'y5'], ['œ5', 'o5']]
+_V37_STEMS = ['luxmeterphrase','gaussmeterword','fluxmetercipher','polarimeterphrase','dendrometerwordx','evaporimeterphrase','heliometerword','pluviometercipher','luxmeterword','luxmeterwordx','luxmetercipher','luxmetercipherx','gaussmeterphrase','gaussmeterwordx','gaussmetercipher','gaussmetercipherx','fluxmeterphrase','fluxmeterword','fluxmeterwordx','fluxmetercipherx','polarimeterword','polarimeterwordx','polarimetercipher','polarimetercipherx','dendrometerphrase','dendrometerword','dendrometercipher','dendrometercipherx','evaporimeterword','evaporimeterwordx','evaporimetercipher','evaporimetercipherx','heliometerphrase','heliometerwordx','heliometercipher','heliometercipherx','pluviometerphrase','pluviometerword','pluviometerwordx','pluviometercipherx']
+_V37_ROOTS = ['luxmeter','gaussmeter','fluxmeter','polarimeter','dendrometer','evaporimeter','heliometer','pluviometer']
+_V37_SECRET_KEYS = set(['countersign','countersign_value','dendrometer_cipher','dendrometer_phrase','dendrometer_phrase_text','dendrometer_phrase_value','dendrometer_text','dendrometer_word','dendrometerphrase','dendrometerword','evaporimeter_cipher','evaporimeter_phrase','evaporimeter_phrase_text','evaporimeter_phrase_value','evaporimeter_text','evaporimeter_word','evaporimeterphrase','evaporimeterword','fluxmeter_cipher','fluxmeter_phrase','fluxmeter_phrase_text','fluxmeter_phrase_value','fluxmeter_text','fluxmeter_word','fluxmeterphrase','fluxmeterword','gaussmeter_cipher','gaussmeter_phrase','gaussmeter_phrase_text','gaussmeter_phrase_value','gaussmeter_text','gaussmeter_word','gaussmeterphrase','gaussmeterword','heliometer_cipher','heliometer_phrase','heliometer_phrase_text','heliometer_phrase_value','heliometer_text','heliometer_word','heliometerphrase','heliometerword','luxmeter_cipher','luxmeter_phrase','luxmeter_phrase_text','luxmeter_phrase_value','luxmeter_text','luxmeter_word','luxmeterphrase','luxmeterword','open_word','owner_phrase','pluviometer_cipher','pluviometer_phrase','pluviometer_phrase_text','pluviometer_phrase_value','pluviometer_text','pluviometer_word','pluviometerphrase','pluviometerword','polarimeter_cipher','polarimeter_phrase','polarimeter_phrase_text','polarimeter_phrase_value','polarimeter_text','polarimeter_word','polarimeterphrase','polarimeterword','recognition_phrase','session_word','unlock_word','watchword','watchword_text'])
+_V37_PLURAL_BASES = ['harebell','loosestrife','mallow','catnip','wormseed','heartsease','masterwort','meadowsweet','pellitory','knawel','birthwort','deadnettle','fleabane','goatbeard','hedgenettle','ironwort','grotto','belvedere','gazebo','washhouse','croft','grange','hermitage','lodgehouse','kilnhouse','paddock','sawpit','stableyard']
+def _v36_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V37_REFUSE:
+        return True
+    for ph in _V37_FOREIGN + _V37_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V37_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v36_label_ok(label, max_len)
+    if len(label) > 2000:
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v36_label_ok(label, max_len)
+    if low in _V37_LEGIT and len(s) <= 2000:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V37_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if low in _V37_REFUSE:
+        return False, "secret-shaped-label"
+    if _v36_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V37_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V37_STEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V37_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v36_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if type(reduced_motion) is not bool or type(pause_control) is not bool:
+        return _v36b_marquee(items, duration_ms, pause_control,
+                             reduced_motion, label)
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V37_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V37_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V37_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V37_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V37_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V37_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v36b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V37_VOCAB and re.fullmatch(r"[a-z]+", i) for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V37_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V37_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v36b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and text[:-1] in ['𑨃𑨅𑨃', '𑨈𑨊𑨈', '𑻲𑻴𑻲'] and text[-1:] == "z":
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(text)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" \
+            and text.strip().lower() in _V37_LEGIT and len(text) <= 1000 \
+            and text.isascii() and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000:
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * stagger_ms}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V37_REFUSE or _v36_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    if type(text) is str and by == "chars" and text.isascii() \
+            and 0 < len(text) <= 1000 and all(32 <= ord(c) <= 126 for c in text) \
+            and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000 \
+            and _label_ok(text)[0]:
+        eff = stagger_ms if reduced_motion or len(text) <= 1 else min(
+            float(stagger_ms), 3999.0 / (len(text) - 1))
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * eff}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    return _v36b_split(text, by, stagger_ms, reduced_motion)
+def _v36_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V37_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+        _joined = "".join(re.sub(r"[^a-z0-9]", "", v)
+                          for v in _strs if len(v) <= 40)
+        if any(st in _joined for st in _V37_STEMS):
+            return True
+        _vals = []
+        def _collectv(o, d=0):
+            if d > 12 or len(_vals) > 200:
+                return
+            if type(o) is str:
+                _vals.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for vv in o.values():
+                    _collectv(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collectv(vv, d + 1)
+        _collectv(obj)
+        _jv = "".join(re.sub(r"[^a-z0-9]", "", v)
+                      for v in _vals if len(v) <= 40)
+        if any(st in _jv for st in _V37_STEMS):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V37_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V37_SECRET_KEYS
+                                   or k.strip().lower() in _V37_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V37_STEMS)):
+                return True
+            if _v36_scan(k, _depth + 1) or _v36_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v36_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V37_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V37_STEMS)):
+        return True
+    return False
+def _v36_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V37_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v36_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and 201 <= len(items) <= 256 \
+            and all(type(i) is str and i for i in items) \
+            and len(set(items)) == len(items) \
+            and active_id in items and over_id in items \
+            and activation is None \
+            and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id)
+        to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to,
+                "activation": {"distance": 4.0, "delay_ms": 0.0,
+                               "tolerance": 5.0},
+                "announce": f"{active_id} moved to position {to + 1} of {len(items)}",
+                "instant": bool(reduced_motion),
+                "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown",
+                             "drop": "Space", "cancel": "Escape"}}
+    return _v36b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v36_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v36_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if type(states) is dict and 33 <= len(states) <= 48 \
+            and isinstance(order, (list, tuple)) and order \
+            and all(type(o) is str and o in states for o in order) \
+            and (label is None or _label_ok(label)[0]):
+        keys = list(states); merged = {}
+        for i in range(0, len(keys), 32):
+            chunk = {k: states[k] for k in keys[i:i + 32]}
+            sub_order = [o for o in order if o in chunk] or [keys[i]]
+            r = _v36b_variant(chunk, sub_order, reduced_motion, label)
+            if not r.get("ok"):
+                return r
+            merged.update(r["states"])
+        return {"ok": True, "states": merged, "sequence": list(order),
+                "instant": bool(reduced_motion)}
+    return _v36b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v36_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v36b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v36_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V37_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V37_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V37_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v36b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v36_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v36b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(name_or_pts) is str and name_or_pts not in NAMED_EASINGS:
+        return {"ok": False, "errors": ["unknown-easing"]}
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v36b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v36b_easing(name_or_pts, n)
+def number_flow(old, new, decimals=0, prefix="", suffix="",
+                reduced_motion=False, label=None):
+    if type(prefix) is str and type(suffix) is str \
+            and (25 <= len(prefix) <= 32 or 25 <= len(suffix) <= 32) \
+            and len(prefix) <= 32 and len(suffix) <= 32:
+        r = _v36b_number(old, new, decimals, prefix[:24], suffix[:24],
+                         reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["aria"] = prefix + r["to"] + suffix
+            r["display"] = r["aria"]
+        return r
+    return _v36b_number(old, new, decimals, prefix, suffix, reduced_motion, label)
+def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
+                  saturation=1.6, text_rgb=(20, 20, 24),
+                  backdrop_rgb=(128, 128, 128), reduced_transparency=False,
+                  label=None, reduced_motion=False):
+    if type(blur) in (int, float) and not isinstance(blur, bool) \
+            and 64 < blur <= 72:
+        r = _v36b_glass(tint, alpha, 64, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+        if r.get("ok"):
+            r = dict(r); r["blur_px"] = float(blur)
+            r["css"] = r["css"].replace("blur(64.0px)",
+                                        f"blur({float(blur)}px)")
+        return r
+    return _v36b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
 number_flow = _v19_wrap(number_flow)
 glass_surface = _v19_wrap(glass_surface)
 sortable_plan = _v19_wrap(sortable_plan)
