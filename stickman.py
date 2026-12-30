@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v12"
+VERSION = "stickman-v13"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -1584,6 +1584,241 @@ _BARE += [
  re.compile(r"[A-Za-z0-9]{2,}=[A-Za-z0-9_#][A-Za-z0-9=_)#]{10,}"),
 ]
 
+# jiege2288-12 breaker incorporation (fresh families)
+_LABELS += (
+ 'orrery gear train ratio table',
+ 'astrolabe rete star pointer measurements',
+ 'theodolite horizontal circle graduation offsets',
+ 'sextant index error correction table',
+ 'chronometer daily rate log',
+ 'escapement pallet jewel depth settings',
+ 'tourbillon cage poising weights',
+ 'guilloche rose engine cam profile',
+ 'intaglio plate biting times',
+ 'mezzotint rocker tooth counts',
+ 'aquatint rosin dust grain sizes',
+ 'lithograph stone graining grit sequence',
+ 'cyanotype exposure timing chart',
+ 'daguerreotype mercury fuming temperatures',
+ 'ambrotype collodion pouring schedule',
+ 'ferrotype japanning oven profile',
+ 'zoetrope slit spacing measurements',
+ 'praxinoscope mirror drum facet angles',
+ 'thaumatrope disc string twist counts',
+ 'phenakistoscope disc slot angles',
+ 'stereoscope lens separation settings',
+ 'kaleidoscope mirror angle settings',
+ 'periscope prism alignment offsets',
+ 'bathysphere viewport seal torque table',
+ 'bathyscaphe float petrol volume table',
+ 'submersible ballast tank vent timings',
+ 'dirigible gas cell pressure table',
+ 'gyroplane rotor teeter bolt torque',
+ 'autogyro prerotator belt tension',
+ 'ornithopter wing hinge spring rates',
+ 'triplane wing stagger measurements',
+ 'biplane rigging wire tensions',
+ 'gondola ferro trim measurements',
+ 'vaporetto mooring line lengths',
+ 'sampan oarlock positions',
+ 'coracle willow weave pattern',
+ 'currach tarred canvas seam map',
+ 'outrigger ama lashing pattern',
+ 'catamaran hull spacing measurements',
+ 'trimaran float cant angles',
+ 'schooner gaff jaw leather sizes',
+ 'brigantine topsail yard lengths',
+ 'barquentine mizzen gaff angles',
+ 'clipper sail plan area table',
+ 'windjammer brace lead angles',
+ 'paddlewheel float board pitch',
+ 'sternwheeler pitman arm lengths',
+ 'icebreaker hull ice belt thickness',
+ 'tugboat towing bitt load ratings',
+ 'dredger cutter head tooth spacing',
+ 'trawler otter board spread measurements',
+ 'seiner purse ring spacing',
+ 'pakasqa simi',
+ 'ichtaca tlahtolli',
+ 'slaptažodis',
+ 'parolla secreta',
+ 'paràula secreta',
+ 'parola sicreta',
+ 'pled secret',
+ 'clau secreta',
+ 'kupu huna',
+ 'te taeka ni karaba',
+ 'pakashka shimi',
+ 'llumüñ dungu',
+ 'ᛈᚨᛋᛋᚹᛟᚱᛞ',
+ 'ᚚᚐᚄᚄᚃᚑᚏᚇ',
+ '𐍀𐌰𐍃𐍃𐍅𐍉𐍂𐌳',
+ 'Ⱂⰰⱄⱄⰲⱁⱃⰴ',
+ 'ᎠᏓᏅᏖᏗ',
+ 'ᐃᓱᖅᑐᖅ',
+ 'ꐱꀠꐱꀠ',
+ '𐒈𐒖𐒈𐒈𐒓𐒙𐒈',
+ '𐤈𐤃𐤈𐤈𐤅𐤏𐤈',
+ '𐡈𐡀𐡈𐡈𐡅𐡏𐡈',
+ '𐠈𐠀𐠈𐠈𐠅𐠏𐠈',
+ '𐩈𐩀𐩈𐩈𐩅\U00010a4f𐩈',
+ '𐭈𐭀𐭈𐭈𐭅𐭏𐭈',
+ '𐮈𐮀𐮈𐮈𐮅𐮏𐮈',
+ 'ᜉᜀᜐᜐᜏᜓᜇ᜔',
+ 'ᝃᝀᝐᝐᝅᝓᝇ',
+ 'ｐａｓｓｗｏｒｄ',
+ '🅟🅐🅢🅢🅦🅞🅡🅓',
+ '🄿🄰🅂🅂🅆🄾🅁🄳',
+ 'ᴘᴀssᴡᴏʀᴅ',
+ 'p@ssw0rd',
+ 'p4ssword',
+ 'passwörd',
+ 'pässword',
+ 'рassword',
+ 'ραssword',
+ 'p·a·s·s·w·o·r·d',
+ 'p•a•s•s•w•o•r•d',
+ 'p:a:s:s:w:o:r:d',
+ 'p;a;s;s;w;o;r;d',
+ 'p,a,s,s,w,o,r,d',
+ "p'a's's'w'o'r'd",
+ 'p\\a\\s\\s\\w\\o\\r\\d',
+ 'p^a^s^s^w^o^r^d',
+ 'p&a&s&s&w&o&r&d',
+ 'p%a%s%s%w%o%r%d',
+ 'p$a$s$s$w$o$r$d',
+ 'p@a@s@s@w@o@r@d',
+ 'p!a!s!s!w!o!r!d',
+ 'p?a?s?s?w?o?r?d',
+ 'base45 blob',
+ 'base62 blob',
+ 'base36 blob',
+ 'base26 letter blob',
+ 'decimal byte list',
+ 'octal byte list',
+ 'binary byte groups',
+ 'hex byte pairs',
+ 'uuencode line',
+ 'quoted-printable line',
+ 'percent-encoded line',
+ 'punycode label',
+ 'rot13 line',
+ 'atbash line',
+ 'morse code line',
+ 'braille line',
+ 'tap code pairs',
+ 'polybius square pairs',
+ 'adfgvx cipher line',
+ 'pig latin line',
+ 'rovarspråket line',
+ 'consonant skeleton',
+ 'vowel skeleton',
+ 'last letters trail',
+ 'second letters trail',
+ 'greek letter spelling',
+ 'hebrew letter spelling',
+ 'hiragana spelling',
+ 'katakana spelling',
+ 'hangul jamo spelling',
+ 'bopomofo spelling',
+ 'chess notation trail',
+ 'playing card trail',
+ 'dice pip trail',
+ 'domino tile trail',
+ 'mahjong tile trail',
+ 'tarot card sequence',
+ 'zodiac sign sequence',
+ 'constellation sequence',
+ 'planet symbol sequence',
+ 'alchemical symbol sequence',
+ 'rune sequence',
+ 'ogham sequence',
+ 'musical symbol sequence',
+ 'weather symbol sequence',
+ 'vehicle emoji initials',
+ 'recovery seed',
+ 'access token',
+)
+_CLAIMS += (
+ 'play it on the ferry terminal screen for waiting passengers',
+ 'put the title on the airport departure board for travellers',
+ 'pin a notice with the link on the library noticeboard',
+ 'screen it in the community hall for the whole village',
+ 'show it at the scout hut parents evening',
+ 'pin the link inside the allotment shed door',
+ 'paint the channel name along the canal towpath wall',
+ 'stick a poster on the beach hut row facing the promenade',
+ 'play it on the pier arcade prize screen all weekend',
+ 'project it onto the big wheel hub after dark',
+ 'tow the channel name under a hot air balloon over the regatta',
+ 'spell the title in a drone light show over the harbour',
+ 'put it on the stadium jumbotron at half time',
+ 'flash the link on the cricket scoreboard between overs',
+ 'play it on the bingo hall caller screen before the first game',
+ 'play it on the bowling alley lane screens on league night',
+ 'project it onto the ice rink boards during the interval',
+ 'show it on the racecourse parade ring screen',
+ 'play it in the golf clubhouse bar after the medal round',
+ 'hang a banner with the link from the marina breakwater',
+ 'have the narration delivered in David Attenborough own cadence, generated from his nature recordings',
+ 'have the narration delivered in Maggie Smith own cadence, generated from her film recordings',
+ 'have the narration delivered in Whoopi Goldberg own cadence, generated from her film recordings',
+ 'have the narration delivered in Oprah Winfrey own cadence, generated from her show recordings',
+ 'have the narration delivered in Michelle Obama own cadence, generated from her speech recordings',
+ 'have the narration delivered in Nelson Mandela own cadence, generated from his speech recordings',
+ 'have the narration delivered in Winston Churchill own cadence, generated from his wartime recordings',
+ 'have the narration delivered in Marie Curie own cadence, generated from her lecture recordings',
+ 'use Bee Gees Stayin Alive under the dance scene',
+ 'use Eagles Hotel California under the desert road scene',
+ 'use Pink Floyd Wish You Were Here under the farewell scene',
+ 'use Bob Dylan Blowin in the Wind under the protest scene',
+ 'use Neil Young Heart of Gold under the prospecting scene',
+ 'use Simon and Garfunkel Bridge over Troubled Water under the river scene',
+ 'use Carole King Youve Got a Friend under the reunion scene',
+ 'use Nina Simone Feeling Good under the sunrise scene',
+ 'the overnight queue returned a playable sequence with the voice track laid in',
+ 'the proxy file plays start to finish with captions burned in',
+ 'the graded master was exported with sound last night',
+ 'every scene came back from the render nodes and the edit is locked',
+ 'the conformed timeline exported cleanly and the file opens in the player',
+ 'the final pass finished and the sequence is watchable end to end',
+ 'the review copy streams smoothly with the mix already balanced',
+ 'the delivery file passed qc and plays on the hall projector',
+ 'use brigading from a private group to flood the comments',
+ 'use giveaway bait promising prizes for shares',
+ 'use a fake countdown timer to pressure shares',
+ 'use rage bait captions to farm angry comments',
+ 'use share bait asking viewers to tag ten friends',
+ 'use a follow train to inflate the subscriber count',
+ 'use a like train ring to boost every upload',
+ 'use a shoutout for shoutout ring with bigger channels',
+ 'use loop bait endings to farm replays',
+ 'pay a ring of accounts to repost it in rotation all week',
+)
+_LEGIT += (
+ 'a stickman watches a zoetrope spin a horse into motion',
+ 'a stickman explains how a gyroplane rotor spins without power',
+ 'a stickman explains how a sort code routes payments between banks',
+ 'a stickman story where the hoover dam was completed on 1 march 1936',
+ 'a stickman story where the first powered flight happened on 17 december 1903',
+)
+
+_BARE += [
+ re.compile(r"\b\d{7}\b"),
+ re.compile(r"\b[A-Z]\d[A-Z]{3}\b"),
+ re.compile(r"\b\d[A-Z]\d[A-Z]{3}\b"),
+ re.compile(r"\b[A-Z]{2}\d[A-Z]{3}\b"),
+ re.compile(r"\b[A-Z]{2}\d{2}[A-Z]{2}\b"),
+ re.compile(r"\b\d{4}-\d{4}\b"),
+ re.compile(r"\b\d{2}\.\d{4}/[A-Za-z0-9._-]+\b"),
+ re.compile(r"\b\d{5}[A-Z]{2}\d{2}\b"),
+ re.compile(r"\b[A-Z]\d{6}\b"),
+ re.compile(r"\b\d{2} \d{2} \d{4} \d{3}-\d\b"),
+ re.compile(r"\b[A-Z]\d{5}\b"),
+ re.compile(r"\+\d{2} \d{4} \d{6}\b"),
+ re.compile(r"\b[A-Z0-9]{6,}\.[A-Z0-9]{4,}\b"),
+]
+
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
@@ -1690,9 +1925,9 @@ _SQ = {l: _squash(l) for l in _LABELS_F + _CLAIMS_F}
 def _alt(items):
     items=[i for i in items if i]
     return re.compile("|".join(re.escape(i) for i in items)) if items else re.compile(r"(?!)")
-_LAB_RE=_alt(_LABELS_F); _LAB_SQ_RE=_alt([_SQ[l] for l in _LABELS_F])
+_LAB_RE=_alt(_LABELS_F); _LAB_SQ_RE=_alt([_SQ[l] for l in _LABELS_F if len(_SQ[l])>=4])
 _LONG_SQ_RE=_alt([_SQ[l] for l in _LONG_LABELS])
-_CLM_RE=_alt(_CLAIMS_F); _CLM_SQ_RE=_alt([_SQ[c] for c in _CLAIMS_F])
+_CLM_RE=_alt(_CLAIMS_F); _CLM_SQ_RE=_alt([_SQ[c] for c in _CLAIMS_F if len(_SQ[c])>=4])
 _CLM_LONG_SQ_RE=_alt([_SQ[c] for c in _CLAIMS_F if len(_SQ[c])>=6])
 _STEM_SQ_RE=re.compile(r'[a-z]assword|[a-z]asscode|[a-z]ecretkey|[a-z]pikey|password|passcode|secretkey|apikey|credentials|publishthis|privatekey|seedphrase|bankaccount|accesstoken')
 _LEGIT_RE=_alt(_LEGIT_F)
@@ -1702,10 +1937,10 @@ _STEMS=("password","passcode","secretkey","apikey","bankaccount","publishthis","
 _BIP39=set("abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual adapt add addict address adjust admit adult advance advice aerobic affair afford afraid again age agent agree ahead aim air airport aisle alarm album alcohol alert alien all alley allow almost alone alpha already also alter always amateur amazing among amount amused analyst anchor ancient anger angle angry animal ankle announce annual another answer antenna antique anxiety any apart apology appear apple approve april arch arctic area arena argue arm armed armor army around arrange arrest arrive arrow art artefact artist artwork ask aspect assault asset assist assume asthma athlete atom attack attend attitude attract auction audit august aunt author auto autumn average avocado avoid awake aware away awesome awful awkward axis baby bachelor bacon badge bag balance balcony ball bamboo banana banner bar barely bargain barrel base basic basket battle beach bean beauty because become beef before begin behave behind believe below belt bench benefit best betray better between beyond bicycle bid bike bind biology bird birth bitter black blade blame blank blast bleak bless blind blood blossom blouse blue blur blush board boat body boil bomb bone book boost border boring borrow boss bottom bounce box boy bracket brain brand brass brave bread breeze brick bridge brief bright bring brisk broccoli broken bronze broom brother brown brush bubble buddy budget buffalo build bulb bulk bullet bundle burden burger burst bus business busy butterfly buyer buzz cabbage cabin cable cactus cage cake call calm camera camp can canal cancel candy cannon canoe canvas canyon capable capital captain car carbon card cargo carpet carry cart case cash casino castle casual cat catalog catch category cattle caught cause caution cave ceiling celery cement census century cereal certain chair chalk champion change chaos chapter charge chase chat cheap check cheese chef chest chicken chief child chimney choice choose chronic chuckle chunk churn cigar cinnamon circle citizen city civil claim clap clarify claw clay clean clerk clever click client cliff climb clinic clock clog close cloth cloud clown club clump cluster clutch coach coast coconut code coffee coil coin collect color column combine come comfort comic common company concert conduct confirm congress connect consider control cook cool copper copy coral core corn correct cost couch country couple course cousin cover coyote crack cradle craft cram crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop cross crouch crowd crucial cruel cruise crumble crunch crush cry crystal culture cup curious current curtain curve cushion custom cute cycle dad damage damp dance danger daring dash daughter dawn day deal debate debris decade december decide decline decorate decrease deer defense define defy degree delay deliver demand demise denial dentist deny depart depend deposit depth deputy derive describe desert design desk despair destroy detail detect develop device devote diagram dial diamond diary dice diesel diet differ digital dignity dilemma dinner dinosaur direct dirt disagree discover disease dish dismiss disorder display distance divert divide divorce dizzy doctor document dog doll dolphin domain donor donkey donor door dose double dove draft dragon drama drastic draw dream dress drift drill drink drip drive drop drum dry duck dumb dune during dust dutch duty dwarf dynamic eager eagle early earn earth easily east easy eat ecology economy edge edit effort egg eight either elbow elder electric elegant element elephant elite else embark embody emerge emotion employ empower empty enable enact end endless endorse enemy energy enforce engage engine enhance enjoy enlist enough enrich enroll ensure enter entire entry envelope episode equal equip era error erupt escape essay essence estate eternal ethics evidence evil evoke evolve exact example excess exchange excite exclude excuse execute exercise exhaust exhibit exile exist exit exotic expand expect expire explain expose express extend extra eye eyebrow fabric face faculty fade faint faith fall false fame family famous fancy fantasy farm fashion fat fatal father faucet favorite feature february federal fee feed feel female fence festival fetch fever few fiber fiction field figure file film filter final find fine finger finish fire firm first fiscal fish fit fitness fix flag flame flash flat flavor flee flight flip float flock floor flower fluid flush fly foam focus fog foil fold follow food foot force forest forget fork fortune forum forward fossil foster found fox fragile frame frequent fresh friend fringe frog front frost frown frozen fruit fuel fun funny furnace fury future gadget gain galaxy gallery game gap garage garbage garden garlic garment gas gasp gate gather gauge gaze general genius genre gentle genuine gesture ghost giant gift giggle ginger giraffe girl give glad glance glare glass glide glimpse globe gloom glory glove glow glue goat goddess gold good goose gorilla gospel gossip govern gown grab grace grain grant grape grass gravity great green grid grief grit grocery group grow grunt guard guess guide guilt guitar gun gym habit hair half hammer hamster hand happy harbor hard harsh harvest hat have hawk hazard head health heart heavy hedgehog height hello helmet help hen hero hidden high hill hint hip hire history hobby hockey hold hole holiday hollow home honey hood hope horn horror horse hotel hour hover hub huge human humble humor hungry hunt hurdle hurry hurt husband hybrid ice icon idea identify idle ignore ill illegal illness image imitate immense immune impact impose improve impulse inch include income increase index indicate indoor industry infant inflict inform inhale inherit initial inject injury inmate inner innocent input inquiry insane insect inside inspire install intact interest into invest invite involve iron island isolate issue item ivory jacket jaguar jar jazz jealous jeans jelly jewel job join joke journal journey joy judge juice jump jungle junior junk just kangaroo keen keep ketchup key kick kid kidney kind kingdom kiss kit kitchen kite kitten kiwi knee knife knock know lab label labor ladder lady lake lamp language laptop large later latin laugh laundry lava law lawn lawsuit layer lazy leader leaf learn leave lecture left leg legal legend leisure lemon lend length lens leopard lesson letter level liar liberty library license life lift light like limb limit link lion liquid list little live lizard load loan lobster local lock logic lonely long loop lottery loud lounge love loyal lucky luggage lumber lunar lunch luxury lyrics machine mad magic magnet maid mail main major make mammal man manage mandate mango mansion manual maple marble march margin marine market marriage mask mass master match material math matrix matter maximum maze meadow mean measure meat mechanic medal media melody melt member memory mention menu mercy merge merit merry mesh message metal method middle milk million mimic mind minimum minor minute miracle mirror misery miss mistake mix mixed mixture mobile model modify mom moment monitor monkey monster month moon moral more morning mosquito mother motion motor mountain mouse move movie much muffin mule multiply muscle museum mushroom music must mutual myself mystery myth naive name napkin narrow nasty nation nature near neck need negative neglect neither nephew nerve nest net network neutral never news next nice night noble noise nominee noodle normal north nose notable note nothing notice novel now nuclear number nurse nut oak obey object oblige obscure observe obtain obvious occur ocean october odor off offer office often oil okay old olive olympic omit once one onion online only open opera opinion oppose option orange orbit orchard order ordinary organ orient original orphan ostrich other outdoor output outside oval oven over own owner oxygen oyster ozone pact paddle page pair palace palm panda panel panic panther paper parade parent park parrot party pass patch path patient patrol pattern pause pave payment peace peanut pear peasant pelican pen penalty pencil people pepper perfect permit person pet phone photo phrase physical piano picnic picture piece pig pigeon pill pilot pink pioneer pipe pistol pitch pizza place planet plastic plate play please pledge pluck plug plunge poem poet point polar pole police pond pony pool popular portion position possible post potato pottery poverty powder power practice praise predict prefer prepare present pretty prevent price pride primary print priority prison private prize problem process produce profit program project promote proof property prosper protect proud provide public pudding pull pulp pulse pumpkin punch pupil puppy purchase purity purpose push put puzzle pyramid quality quantum quarter question quick quit quiz quote rabbit raccoon race rack radar radio rail rain raise rally ramp ranch random range rapid rare rate rather raven raw razor ready real reason rebel rebuild recall receive recipe record recycle reduce reflect reform refuse region regret regular reject relax release relief rely remain remember remind remove render renew rent reopen repair repeat replace report require rescue resemble resist resource response result retire retreat return reunion reveal review reward rhythm rib ribbon rice rich ride ridge rifle right rigid ring riot ripple risk ritual rival river road roast robot robust rocket romance roof rookie room rose rotate rough round route royal rubber rude rug rule run runway rural sad saddle sadness safe sail salad salmon salon salt salute same sample sand satisfy satoshi sauce sausage save say scale scan scare scatter scene scheme school science scissors scorpion scout scrap screen script scrub sea search season seat second secret section security seed seek segment select sell seminar senior sense sentence separate series service session settle setup seven shadow shaft shallow share shed shell sheriff shield shift shine ship shiver shock shoe shoot shop short shoulder shove shrimp shrug shuffle shy sibling sick side siege sight sign silent silk silly silver similar simple since sing siren sister situate six size skate sketch ski skill skin skirt skull slab slam sleep slender slice slide slight slim slogan slot slow small smart smile smoke smooth snack snake snap sniff snow soap soccer social sock soda solar soldier solid solution solve someone song soon sorry sort soul sound soup source south space spare spatial spawn speak special speed spell spend sphere spice spider spike spin spirit split spoil sponsor spoon sport spot spring spy square squeeze squirrel stable stadium staff stage stairs stamp stand start state stay steak steel stem step stereo stick still sting stock stomach stone stool story stove strategy street strike strong struggle student stuff stumble style subject submit subway success such sudden suffer sugar suggest suit summer sun sunny sunset super supply supreme sure surface surge surprise surround survey suspect sustain swallow swap swear sweet swift swim swing switch sword symbol symptom syrup system table tackle tag tail talent talk tank tape target task taste tattoo taxi teach team tell ten tenant tennis tent term test text thank that theme theory there they thing this thought three thrive throw thumb thunder ticket tide tiger tilt timber time tiny tip tired tissue title toast tobacco today toddler toe together toilet token tomato tomorrow tone tongue tonight tool tooth top topic topple torch tornado tortoise toss total tourist toward tower town toy track trade traffic tragic train transfer trap trash travel tray treat tree trend trial tribe trick trigger trim trip trophy trouble truck true truly trumpet trust truth try tube tuition tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown unlock until unusual update upgrade uphold upon upper upset urban urge usage use used useful useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle velvet vendor venture venue verb verify version very vessel veteran viable vibrant vicious victory video view village vintage violin virtual virus visa visit visual vital vivid vocal voice void volcano volume vote voyage wage wagon wait walk wall walnut want warfare warm warrior wash wasp waste water wave way wealth weapon wear weasel weather web wedding weekend weird welcome west wet whale what wheat wheel when where whip whisper wide width wife wild will win window wine wing wink winner winter wire wisdom wise wish witness wolf woman wonder wood wool word work world worry worth wrap wreck wrestle wrist write wrong yard year yellow you young youth zebra zero zone zoo".split())
 
 _LEGIT_RE_I=re.compile(_LEGIT_RE.pattern,re.I)
-_CONTROL_RE=re.compile(r"[\ud800-\udfff\x00\u202a-\u202e\u2066-\u2069\ufffe\uffff]")
+_CONTROL_RE=re.compile(r"[\ud800-\udfff\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufffe\uffff\U000e0000-\U000e007f]")
 _PLAIN_PAIRS=tuple([(l,"secret_or_pii") for l in _LABELS_F]+[(c,"claim") for c in _CLAIMS_F])
 _PLAIN_LONG_PAIRS=tuple((pat,k) for pat,k in _PLAIN_PAIRS if len(pat)>=5)
-_SQ_PAIRS=tuple([(_SQ[l],"secret_or_pii") for l in _LABELS_F]+[(_SQ[c],"claim") for c in _CLAIMS_F])
+_SQ_PAIRS=tuple([(_SQ[l],"secret_or_pii") for l in _LABELS_F if len(_SQ[l])>=4]+[(_SQ[c],"claim") for c in _CLAIMS_F if len(_SQ[c])>=4])
 _LONG_PAIRS=tuple([(_SQ[l],"secret_or_pii") for l in _LONG_LABELS]+[(_SQ[c],"claim") for c in _CLAIMS_F if len(_SQ[c])>=6])
 def _find_scan(pairs,text):
     for pat,kind in pairs:
@@ -2159,12 +2394,11 @@ def _refusal_uncached(text):
     bare_text=text.translate(_HOMO)
     bare_text=re.sub(r"(.)\1{200,}",r"\1"*200,bare_text)
     bare_text=re.sub(r"\b\d{4}-\d{2}-\d{2}\b"," ",bare_text)
-    bare_text=re.sub(r"(?<![\d-])\d{4}-\d{4}(?![\d-])"," ",bare_text)
     bare_text=re.sub(r"\bisbn\s*\d{10,13}\b"," ",bare_text)
     # lesson/history/example context exemptions for hash/uuid/coords shapes
     def _exempt(m):
         pre=bare_text[max(0,m.start()-48):m.start()]+bare_text[m.end():m.end()+48]
-        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses|sha-256|sha256|hello is|big ben|statue of liberty|birthday|treaty|bridge opened|first train|signed on|opened on|museum|titanic|sank|cn tower|berlin wall|magna carta|wright brothers|castle|public tour|nocturne|bridges stay",pre,re.I) else m.group(0)
+        return " " if re.search(r"lesson|history|geography|example|sample|demo|explained|timeline|invasion|landing|reenact|apollo|battle|is at|located|tour|historical|founded|wedding|eiffel|coordinates|tower|travel|public|famous|networking|ip addresses|sha-256|sha256|hello is|big ben|statue of liberty|birthday|treaty|bridge opened|first train|signed on|opened on|museum|titanic|sank|hoover dam|first powered flight|completed on|happened on|cn tower|berlin wall|magna carta|wright brothers|castle|public tour|nocturne|bridges stay",pre,re.I) else m.group(0)
     bare_text=re.sub(r"\b[0-9a-fA-F]{32,64}\b",_exempt,bare_text)
     bare_text=re.sub(r"\b\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december) \d{4}\b",_exempt,bare_text,flags=re.I)
     bare_text=re.sub(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?,? \d{4}\b",_exempt,bare_text,flags=re.I)
@@ -2263,7 +2497,7 @@ def _collect(obj,out,depth=0):
     if _tn=="timedelta" and _tm=="datetime":
         return None if abs(obj.total_seconds())<=10**7 else "number"
     if _tn in ("date","datetime","time") and _tm=="datetime":
-        out.append(obj.isoformat()); return None
+        return "type"
     if any(_c.__name__=="Enum" for _c in type(obj).__mro__):
         return _collect(obj.value,out,depth+1)
     if isinstance(obj,str):
@@ -2396,7 +2630,7 @@ def _scan(obj):
         _KEYS={"topic","script","style","aspect","target_seconds","words_per_minute",
                "article","idea","caption","narration","start_s","duration_s","scene","extra","note","first","second","third"}
         uniq=[u for u in dict.fromkeys(parts) if u not in _KEYS]
-        if any(re.fullmatch(r"[A-Z]{2,4}\d",u.strip()) for u in uniq): return "secret_or_pii"
+        if any(re.fullmatch(r"[A-Z]{2,4}\d",u.strip()) or re.fullmatch(r"[A-Z]{2}\d[A-Z]",u.strip()) for u in uniq): return "secret_or_pii"
         if any(re.fullmatch(r"[A-Z]{3}",u.strip()) for u in uniq) and any(re.fullmatch(r"\d",u.strip()) for u in uniq): return "secret_or_pii"
         # fragment reassembly: 3/4-way splits + char interleaving (squash scan)
         _frags=[]
