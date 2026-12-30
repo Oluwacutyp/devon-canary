@@ -1412,3 +1412,15 @@ class Breaker54(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in bonners ferry idaho panhandle',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in peterson island casey station wilkes land estuary mudflat core samples'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon wombat fairholme'))
+
+class Greeting55(unittest.TestCase):
+ def test_greeting55(self):
+  out=app.chat('time in lake vostok north shore vostok station princess elizabeth land',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in lake vostok north shore vostok station princess elizabeth land'); self.assertIn('Antarctica/Vostok',out["reply"],'time in lake vostok north shore vostok station princess elizabeth land')
+  self.assertEqual(app._valid_tz('gary city indiana northwest'),"")
+
+class Breaker55(unittest.TestCase):
+    def test_breaker55(self):
+        self.assertIn('Antarctica/Vostok',app.chat('time in lake vostok north shore vostok station princess elizabeth land',tz="Africa/Lagos")["reply"],'time in lake vostok north shore vostok station princess elizabeth land')
+        self.assertIn("ambiguous",app.chat('time in gary city indiana northwest',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in vostok weather mast vostok station princess elizabeth land glacial moraine boulder counts'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon quokka hartfield'))
