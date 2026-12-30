@@ -1484,3 +1484,15 @@ class Breaker60(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in miles city city southeast montana powder river border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in ellenbrook city perth swan river coastal plain mudflat lugworm cast counts'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pangolin aldermere'))
+
+class Greeting61(unittest.TestCase):
+ def test_greeting61(self):
+  out=app.chat('time in abovyan town yerevan hrazdan gorge plateau',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in abovyan town yerevan hrazdan gorge plateau'); self.assertIn('Asia/Yerevan',out["reply"],'time in abovyan town yerevan hrazdan gorge plateau')
+  self.assertEqual(app._valid_tz('valentine city north central nebraska loess hills border'),"")
+
+class Breaker61(unittest.TestCase):
+    def test_breaker61(self):
+        self.assertIn('Asia/Yerevan',app.chat('time in abovyan town yerevan hrazdan gorge plateau',tz="Africa/Lagos")["reply"],'time in abovyan town yerevan hrazdan gorge plateau')
+        self.assertIn("ambiguous",app.chat('time in valentine city north central nebraska loess hills border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in byureghavan town yerevan hrazdan gorge plateau heathland adder basking tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon kinkajou hazelcombe'))
