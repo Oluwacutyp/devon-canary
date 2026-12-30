@@ -959,6 +959,7 @@ Jackmudr avatar guards v45: breaker47 basketweavingstakeframeboard/basketweaving
 
 
 
-Jianghu living world (jianghu-v48): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v47 incorporated (own+independent: titles/claims/waiver/secret-labels/fraud/encoded/split/FP) over v47. Wired /api/jianghu + health. Landed != live.
 
 Avery YouTube pilot organ (avery-v47): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v46 fresh families (bobbinlace/zardozi/mizuhiki/mezzotint/mokumegane/stanstore) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
+
+Jianghu living world (jianghu-v49): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v48 incorporated (own+independent: titles/claims/waiver/secret-labels/fraud/encoded/split/FP) over v48. Wired /api/jianghu + health. Landed != live.
