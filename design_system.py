@@ -55,6 +55,14 @@ COMPONENT = {
     "breakpoints": {"mobile": 760, "tablet": 900, "desktop": 901},
     "motion": {"dur": "180ms", "dur-slow": "320ms",
                "ease": "cubic-bezier(.22,.9,.28,1)"},
+    "grid": {"gap": 16, "gap-mobile": 8, "doors-mobile-cols": 2,
+             "composer-cols-mobile": 4, "minmax-guard": "min(100%,Npx)"},
+    "form": {"font-size": "16px", "field-min-height": "48px",
+             "label": "visible-or-aria", "invalid": "user-invalid+aria-invalid"},
+    "gradient": {"primary": ["#6d28d9", "#be185d"],
+                 "primary-white-contrast-min": 6.04,
+                 "forced-colors": "CanvasText solid",
+                 "prefers-contrast": "solid ink"},
 }
 
 PRINCIPLES = [
@@ -127,6 +135,27 @@ def audit_css(css):
         r"@media\(max-width:760px\)[^}]*#q[^{]*\{[^}]*font-size:16px", css, re.S))
         or "input-no-zoom" in css)
     add("disabled-state", ":disabled" in css and "state-disabled" in css)
+    # grids/forms/gradients v2 closure (fix37): final-cascade law,
+    # not first-block intent — later blocks had undone all of these
+    v2 = css[css.find("grids-forms-gradients-v2"):]
+    add("tap-targets-44-final",
+        ".msgactions .mini{min-height:44px}" in v2
+        and ".suggest{min-height:44px!important}" in v2
+        and ".thread .iconbtn{flex:0 0 44px" in v2)
+    add("composer-grid-phone",
+        '"stop stop send send"' in v2
+        and "repeat(4,minmax(44px,1fr))" in v2)
+    add("doors-grid-phone",
+        "@media(max-width:760px){.doors{grid-template-columns:"
+        "repeat(2,minmax(0,1fr))}}" in v2)
+    add("form-font-16-all", "input,select,textarea{font-size:16px}" in v2)
+    add("validation-state",
+        ":user-invalid" in v2 and '[aria-invalid="true"]' in v2)
+    add("gradient-forced-colors",
+        "@media(forced-colors:active){.grad{background:none;"
+        "color:CanvasText" in v2
+        and "button:hover{background-image:linear-gradient("
+            "135deg,#6d28d9,#be185d)" in v2)
     # theme parity: every semantic role present in a body.light block
     # (fix34: counting occurrences anywhere passed with light --ink
     # deleted, aurora/midnight blocks masked the hole)

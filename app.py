@@ -137,7 +137,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v35+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v39+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates', 'motion': 'motion-v78: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v38+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v43+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates', 'motion': 'motion-v84: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -350,7 +350,14 @@ def _word_set(words):
 def _alt_set(alt):
     v = getattr(alt, "_set", None)
     if v is None:
-        v = _word_set(alt._real()); v = v - {'gala'}; alt._set = v
+        # fix37 doors alt-set memory: build directly (not _word_set,
+        # whose id-cache retained the string) and drop the
+        # materialized alternation — D67-D80 strings total 650MB /
+        # 35.8M words if every deck builds; the set is the truth and
+        # _real() re-decompresses on the rare string caller.
+        v = frozenset(alt._real().split("|")) - {'gala'}
+        alt._set = v
+        alt._val = None
     return v
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 _SMALL_RE = {}
@@ -43874,6 +43881,37 @@ body.rail .navbtn{position:relative}body.rail .navbadge{position:absolute;top:2p
 .door em{margin-top:auto;padding-top:10px}
 .arc{align-items:stretch}.arc button{max-width:100%;overflow-wrap:anywhere;line-height:1.35}
 h1,h2,h3{overflow-wrap:anywhere}
+/* grids-forms-gradients-v2: system-wide closure. Later blocks had
+   silently undone forms-gradients-v1/design-v2: greeting-p0 shrank
+   msg actions + think summary to 32px (specificity beat the 44px
+   law), suggests to 36px !important, thread icon buttons to 36px,
+   file-selector to 40px — health tap_targets_min_px:44 was false.
+   Composer grid overflowed a 360px phone once Stop appeared
+   (44px x4 + stop + send + gaps > card inner width); shotwalk's
+   200px doors grid overrode the mobile 2-column rule (equal
+   specificity, later); design-v1 font:inherit undid the 16px form
+   font so select/password/number/date inputs zoomed on iOS;
+   validation had no invalid state; tokens-v3 hover state layer
+   replaced the primary button gradient; gradient text vanished
+   in forced-colors. */
+.msgactions .mini{min-height:44px}
+details.think summary{min-height:44px;display:inline-flex;align-items:center}
+.thread .iconbtn{flex:0 0 44px;width:44px;height:44px;min-height:44px;min-width:44px}
+.suggest{min-height:44px!important}
+input[type=file]::file-selector-button{min-height:44px}
+input,select,textarea{font-size:16px}
+input:user-invalid,select:user-invalid,textarea:user-invalid,
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 22%,transparent)}
+button:hover{background-image:linear-gradient(135deg,#6d28d9,#be185d);filter:brightness(1.05)}
+@media(max-width:760px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ #page-chat .bar{grid-template-columns:repeat(4,minmax(44px,1fr));grid-template-areas:"q q q q" "attach mic call tts" "stop stop send send";gap:6px}
+ #page-chat .bar .vbtn{justify-self:center}
+ #stopbtn{width:100%;min-width:0}
+ #send{width:100%;min-width:0}
+}
+@media(forced-colors:active){.grad{background:none;color:CanvasText;-webkit-text-fill-color:CanvasText}button,.tabbtn.active,.chip.on{border:1px solid ButtonText}}
+@media(prefers-contrast:more){.grad{background:none;color:var(--ink);-webkit-text-fill-color:var(--ink)}}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -44930,11 +44968,11 @@ function renderAccount(){const el=document.getElementById("acct");
   +'<button class="smallbtn" type="button" id="logout">Log out</button>'
   +'<span class="muted" id="acctmsg"></span>';
   document.getElementById("logout").onclick=()=>authGo("logout");return}
- el.innerHTML='<input id="au" placeholder="username" autocomplete="username">'
-  +'<input id="ap" type="password" placeholder="password (8+)" autocomplete="current-password">'
+ el.innerHTML='<input id="au" placeholder="username" autocomplete="username" aria-label="Username" aria-describedby="acctmsg">'
+  +'<input id="ap" type="password" placeholder="password (8+)" autocomplete="current-password" aria-label="Password" aria-describedby="acctmsg">'
   +'<button class="smallbtn" type="button" id="login">Log in</button>'
   +'<button class="smallbtn" type="button" id="register">Create account</button>'
-  +'<span class="muted" id="acctmsg">Guest now — create an account and this home + chats become yours everywhere.</span>';
+  +'<span class="muted" id="acctmsg" role="alert">Guest now — create an account and this home + chats become yours everywhere.</span>';
  if(keepAu)document.getElementById("au").value=keepAu;
  if(keepAp)document.getElementById("ap").value=keepAp;
  if(focusA){const n=document.getElementById(focusA);n.focus();
@@ -44973,6 +45011,12 @@ async function authGoInner(action){_recSeq++;const draft0=q.value,prevAcct=accou
  const body={action,session:sid};let devBindWarn=false;
  if(action!=="logout"&&action!=="logout_all"){body.username=document.getElementById("au").value.trim();
   body.password=document.getElementById("ap").value;
+  const _bad=!body.username?"au":(action==="register"&&body.password.length<8?"ap":(!body.password?"ap":""));
+  if(_bad){const _el=document.getElementById(_bad);_el.setAttribute("aria-invalid","true");_el.focus();
+   if(msg)msg.textContent=_bad==="au"?"Enter a username first.":(action==="register"?"Password needs 8+ characters.":"Enter your password first.");
+   return}
+  document.getElementById("au").removeAttribute("aria-invalid");
+  document.getElementById("ap").removeAttribute("aria-invalid");
   try{body.device_pub=await Promise.race([devicePub(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("device timeout")),8000))]);body.device_name="";if(!_devPersisted)devBindWarn=true}catch(e){devBindWarn=true}}
  try{const d=await fetchJsonTimeout("/api/auth",{method:"POST",
    headers:{"content-type":"application/json"},body:JSON.stringify(body)},20000);
