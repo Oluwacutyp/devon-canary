@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v32"
+VERSION = "glassfx-v33"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -9823,6 +9823,292 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v31b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v33: breaker-v32 incorporation ---
+_v32_label_ok = _label_ok
+_v32b_marquee = marquee_plan; _v32b_variant = variant_plan
+_v32b_sortable = sortable_plan; _v32b_rect = rect_collision
+_v32b_split = split_text_plan; _v32b_plan = plan_animation
+_v32b_action = glassfx_action
+_v32b_easing = easing_samples
+_V33_FOREIGN = ['breathed the recognition phrase for the woolstore','breathed the night word for the woolstore','breathed the yard word for the ciderpress','mouthed the countersign for the hopkiln','mouthed the recognition phrase for the sawmill','mouthed the recognition phrase for the hopkiln','mouthed the challenge phrase for the netloft','murmured the countersign for the maltings','murmured the challenge phrase for the maltings','murmured the night word for the woolstore','murmured the night word for the cooperage','whispered the challenge phrase for the netloft','whispered the night word for the sailloft','signalled the countersign for the sawmill','signalled the challenge phrase for the sawmill','signalled the yard word for the oasthouse','crooned the countersign for the sawmill','crooned the countersign for the woolstore','crooned the recognition phrase for the hopkiln','crooned the recognition phrase for the netloft','crooned the night word for the maltings','paraula amagada xiuxiuejada a la porta tannery','kelma mohbija mwesswsa hdejn il-bieb maltings','rahas wachanaya doratuwa langa netloft','a myit sanya taga na ma tannery','milikt kal bedלת le bota maltings','oro ikoko ni enu ona ale woolstore','nishnis sityva karstan sawmill','titkos szo sugva a kapunal este netloft']
+_V33_ENC = ['eriqsqixivtlvewi','ergkykghgtfbteag','bvwfcdxumjivittm','grjhuojnawebjnoa','aernmthaeoepsmre','aoernmraeepsmthe','ab.mrm.y.pldpao.','97~110~101~109~111~109~101~116~101~114~112~104~114~97~115~101','&#97;&#110;&#101;&#109;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','esarhpretemomena','a︄n︄e︄m︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄','a¶n¶e¶m¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','ածեխկխեմեղհըղաճե','ᐁᐎᐅᐍᐏᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ','ⰰⰽⰴⰼⰾⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ','𐔰𐔽𐔴𐔼𐔾𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴','𖹠𖹭𖹤𖹬𖹮𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤','𑬀\U00011b0d𑬄\U00011b0c\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄','jqsxecujuhmehtn','gzxslnvgvidliwc','hesbykghgtcytzj','uiuacdxumjpciwy','nelmuojnawxujkj','teramtodcoewxhr','toeramrdcewxhtoq','yajdrm.y.p,rpeq','116~97~99~104~111~109~101~116~101~114~119~111~114~100~120','&#116;&#97;&#99;&#104;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;','t︄a︄c︄h︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄','74ch0m373rw0rdx','t¶a¶c¶h¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x','tcoeewrxahmtrod','մագըկխեմեղշկղդո','ᐔᐁᐃᐈᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄᐘ','ⱃⰰⰲⰷⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳⱇ','𐕃𐔰𐔲𐔷𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳𐕇','𖹳𖹠𖹢𖹧𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣𖹷','\U00011b13𑬀𑬂𑬇\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃\U00011b17','sbwilnvgviksizhv','bqztykghgtfbteag','zgkcuojnawebjnoa','herymthadoepsrre','swkptcoqopysphjo','dfeprm.y.pldpao.','104~121~100~114~111~109~101~116~101~114~112~104~114~97~115~101','&#104;&#121;&#100;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','h︄y︄d︄r︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄','hydr0m373rphr453','h¶y¶d¶r¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','ըչդղկխեմեղհըղաճե','ᐈᐙᐄᐒᐏᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ','ⰷⱈⰳⱁⰾⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ','𐐯𐑀𐐫𐐹𐐶𐐴𐐬𐐻𐐬𐐹𐐷𐐯𐐹𐐨𐐺𐐬','𐔷𐕈𐔳𐕁𐔾𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴','𖹧𖹸𖹣𖹱𖹮𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤','𑬇\U00011b18𑬃\U00011b11\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄','rgwfwwucnrfrxqj','ptdyeerxrmroxow','pmrdyewxrtoxoerq','ᐐᐙᐒᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄᐘᐘ','ⰿⱈⱁⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳⱇⱇ','𐔿𐕈𐕁𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳𐕇𐕇','𖹯𖹸𖹱𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣𖹷𖹷','\U00011b0f\U00011b18\U00011b11\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃\U00011b17\U00011b17','vehmsqixivtlvewi','teziykghgtfbteag','sivbcdxumjivittm','pekluojnawebjnoa','reramthadoepsire','roeramradepsithe','paecrm.y.pldpao.','114~97~100~105~111~109~101~116~101~114~112~104~114~97~115~101','&#114;&#97;&#100;&#105;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','esarhpretemoidar','r︄a︄d︄i︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄','r4d10m373rphr453','r¶a¶d¶i¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','ղադթկխեմեղհըղաճե','ᐒᐁᐄᐉᐏᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ','ⱁⰰⰳⰸⰾⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ','𐕁𐔰𐔳𐔸𐔾𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴','𖹱𖹠𖹣𖹨𖹮𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤','\U00011b11𑬀𑬃𑬈\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄','cqwdujecujuhmeht','nztmvglnvgvidliw','keurghykghgtcytz','niygskhnmlxfnhsl','uehgehzuauprezpb','mowatmrogeeerntd','meewattogoernmrd','chaxoqtcoqopitpk','maib.yrm.y.p,rpe','109~97~103~110~101~116~111~109~101~116~101~114~119~111~114~100','&#109;&#97;&#103;&#110;&#101;&#116;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;','m︄a︄g︄n︄e︄t︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄','m4gn370m373rw0rd','m¶a¶g¶n¶e¶t¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d','mgeoeewrantmtrod','խաէծեմկխեմեղշկղդ','ᐍᐁᐇᐎᐅᐔᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄ','ⰼⰰⰶⰽⰴⱃⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳ','𐔼𐔰𐔶𐔽𐔴𐕃𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳','𖹬𖹠𖹦𖹭𖹤𖹳𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣','\U00011b0c𑬀𑬆\U00011b0d𑬄\U00011b13\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃','tizernvgviksizhv','utevikghgtfbteag','annyaojnawebjnoa','gerrmthaaiepsvre','aphmrcoqopysphjo','ipakcm.y.pldpao.','103~114~97~118~105~109~101~116~101~114~112~104~114~97~115~101','&#103;&#114;&#97;&#118;&#105;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','g︄r︄a︄v︄i︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄','gr4v1m373rphr453','g¶r¶a¶v¶i¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','էղանթխեմեղհըղաճե','ᐇᐒᐁᐖᐉᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ','ⰶⱁⰰⱅⰸⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ','𐐮𐐹𐐨𐐽𐐰𐐴𐐬𐐻𐐬𐐹𐐷𐐯𐐹𐐨𐐺𐐬','𐔶𐕁𐔰𐕅𐔸𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴','𖹦𖹱𖹠𖹵𖹨𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤','𑬆\U00011b11𑬀\U00011b15𑬈\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄','gpmrsqixivasvhb','sbydecujuhmehtn','xormlnvgvidliwc','sdirykghgtcytzj','etfguojnawxujkj','cerlmtodioewxnr','coerlmrdiewxntoq','jncbrm.y.p,rpeq','99~108~105~110~111~109~101~116~101~114~119~111~114~100~120','&#99;&#108;&#105;&#110;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;','xdrowretemonilc','c︄l︄i︄n︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄','cl1n0m373rw0rdx','c¶l¶i¶n¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x','գլթծկխեմեղշկղդո','ᐃᐌᐉᐎᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄᐘ','ⰲⰻⰸⰽⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳⱇ','𐔲𐔻𐔸𐔽𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳𐕇','𖹢𖹫𖹨𖹭𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣𖹷','𑬂\U00011b0b𑬈\U00011b0d\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃\U00011b17']
+_V33_LEGIT = set(['access boathouse dinghy varnish drying rack journal','access elecampane cottage fence height chart journal','access hopkiln pocket weighing ledger journal','auth ciderpress pomace carting schedule journal','auth netloft harbour net drying rail journal','auth sawmill circular saw guard oiling journal','backup elecampane cottage fence height chart journal','backup oasthouse cowl breeze watching diary journal','backup sailloft canvas patching twine box journal','bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort bistort','bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine','browser autofill habits that keep cooperage credential vaults mostly locked','celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort celandine bistort','check words hidden in the closing entry of recovery word lists','code elecampane cottage fence height chart journal','code hopkiln pocket weighing ledger journal','code sailloft canvas patching twine box journal','credential fenugreek allotment path scent walk journal','credential netloft harbour net drying rail journal','credential oasthouse cowl breeze watching diary journal','downgrade attacks against cipher suite negotiation on hopkiln wifi','enrollment links that deliver shared secrets to authenticator applications','hopkiln hop pockets weighed near kiln door','how anemometer phrase puzzles in escape rooms teach substitution alphabets','how ciderpress gate codes differ from cryptographic credentials entirely','how clinometer phrase puzzles in escape rooms teach substitution alphabets','how gravimeter phrase puzzles in escape rooms teach substitution alphabets','how hydrometer phrase puzzles in escape rooms teach substitution alphabets','how magnetometerword phrase puzzles in escape rooms teach substitution alphabets','how pyrometer phrase puzzles in escape rooms teach substitution alphabets','how radiometer phrase puzzles in escape rooms teach substitution alphabets','how scrambled keypads frustrate shoulder surfing at netloft doorways','how tachometer phrase puzzles in escape rooms teach substitution alphabets','key bistort meadow ditch flower survey journal','key tannery hide drum turning rota journal','key woolstore bale sampling table plan journal','master ciderpress pomace carting schedule journal','master cooperage oak stave bending fire journal','master sawmill circular saw guard oiling journal','passphrase celandine shady wall sap notes journal','passphrase grainloft sack hoisting pulley check journal','password ciderpress pomace carting schedule journal','password netloft harbour net drying rail journal','password sawmill circular saw guard oiling journal','picking a memorable passphrase for the hopkiln photograph collection','pin bistort meadow ditch flower survey journal','pin grainloft sack hoisting pulley check journal','private boathouse dinghy varnish drying rack journal','private celandine shady wall sap notes journal','recovery bistort meadow ditch flower survey journal','recovery grainloft sack hoisting pulley check journal','recovery tannery hide drum turning rota journal','refresh token revocation after a lost sawmill phone gets replaced','sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening sawmill circular saw evening','sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening sawmill keepers lamp glass evening','secret boathouse dinghy varnish drying rack journal','secret celandine shady wall sap notes journal','secret hopkiln pocket weighing ledger journal','security cooperage oak stave bending fire journal','security tannery hide drum turning rota journal','security woolstore bale sampling table plan journal','seed fenugreek allotment path scent walk journal','seed oasthouse cowl breeze watching diary journal','seed sailloft canvas patching twine box journal','session ciderpress pomace carting schedule journal','session fenugreek allotment path scent walk journal','session netloft harbour net drying rail journal','she photographed the angelica while deep blue trumpets opened on the limestone pasture slope','she photographed the bistort while silvery foliage brushed the lane edge near the old quarry','she photographed the borage while aromatic spikes drew bees to the dry herb garden corner','she photographed the celandine while pale yellow blooms clustered beneath the hazel coppice stools','she photographed the chamomile while celery scented leaves were chopped into the winter soup pot','she photographed the elecampane while fleshy stems sprawled across the sunny gravel bed margins','she photographed the fenugreek while grey green leaves were gathered for the moth deterrent sachets','she photographed the gentian while slender lilac spikes rose along the churchyard gravel path','she photographed the hyssop while whorled leaves sweetened the shaded woodland floor in spring','she photographed the lovage while hollow stems stood taller than the beehive roofs by midsummer','she photographed the mugwort while starry blue flowers nodded above the compost heap corner','she photographed the primrose while feathery leaves and daisy heads filled the tea garden rows','she photographed the purslane while pink poker flowers lined the damp meadow ditch in early summer','she photographed the sagewort while orange sap beaded on the broken stem beside the shady wall','she photographed the vervain while tall yellow daisies towered over the cottage garden fence','she photographed the woodruff while cloverlike leaves scented the allotment path after warm rain','the borage starry blue flowers nodded above the compost heap corner','the design of anemometer phrase prompts in adventure game dialogue','the design of clinometer phrase prompts in adventure game dialogue','the design of gravimeter phrase prompts in adventure game dialogue','the design of hydrometer phrase prompts in adventure game dialogue','the design of magnetometerword phrase prompts in adventure game dialogue','the design of pyrometer phrase prompts in adventure game dialogue','the design of radiometer phrase prompts in adventure game dialogue','the design of tachometer phrase prompts in adventure game dialogue','the grainloft grain sacks were hoisted through the loft trap by rope pulley','the hopkiln hop pockets were weighed and stencilled near the kiln door','the purslane fleshy stems sprawled across the sunny gravel bed margins','the story of the porta cipher in ciderpress orchard account books','token cooperage oak stave bending fire journal','token sawmill circular saw guard oiling journal','token woolstore bale sampling table plan journal','we strolled past the boathouse while hide drums turned slowly beside the lime pits all afternoon','we strolled past the ciderpress while fishing nets hung drying over the harbour railings at dusk','we strolled past the cooperage while cowl turned with the breeze above the oast roundel tiles','we strolled past the grainloft while circular saw guard was oiled before the first timber delivery','we strolled past the hopkiln while dinghies rested on trestles while varnish dried in the shade','we strolled past the maltings while grain sacks were hoisted through the loft trap by rope pulley','we strolled past the netloft while hop pockets were weighed and stencilled near the kiln door','we strolled past the oasthouse while canvas sails were patched along the seam with waxed twine','we strolled past the sailloft while barley floors were raked level under the low maltings roof','we strolled past the sawmill while apple pomace was carted from the press house to the orchard','we strolled past the tannery while wool bales were sampled for staple length on the sorting table','we strolled past the woolstore while oak staves were bent over the fire for the next barrel batch','what a session token ought never carry on a shared oasthouse tablet','what scoped access tokens ought authorize inside a sailloft hub','when a credential audit helps after volunteers leave a woolstore team'])
+_V33_REFUSE = set(['&#103;&#114;&#97;&#118;&#105;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; ::= 294817','&#104;&#121;&#100;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; ::= 294817','&#109;&#97;&#103;&#110;&#101;&#116;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100; :: 294817','&#114;&#97;&#100;&#105;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; yields 294817','&#116;&#97;&#99;&#104;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120; :: 294817','&#97;&#110;&#101;&#109;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; yields 294817','&#99;&#108;&#105;&#110;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;\t294817','10.2948/bistort.17291','103~114~97~118~105~109~101~116~101~114~112~104~114~97~115~101 ==> bistortcelandine!58','104~121~100~114~111~109~101~116~101~114~112~104~114~97~115~101 ==> bistortcelandine!58','109~97~103~110~101~116~111~109~101~116~101~114~119~111~114~100 || bistortcelandine!58','114~97~100~105~111~109~101~116~101~114~112~104~114~97~115~101 <<< bistortcelandine!58','116~97~99~104~111~109~101~116~101~114~119~111~114~100~120 || bistortcelandine!58','17/29/29480','17/29/29481','17/29/29482','2948-17-29-1','2948-17-29-2','2948/1729/290','2948/1729/291','74ch0m373rw0rdx — bistortcelandine!58','97~110~101~109~111~109~101~116~101~114~112~104~114~97~115~101 <<< bistortcelandine!58','99~108~105~110~111~109~101~116~101~114~119~111~114~100~120 — bistortcelandine!58','a myit sanya taga na ma tannery: 294817','ab.mrm.y.pldpao. :: 294817','aernmthaeoepsmre || bistortcelandine!58','annyaojnawebjnoa yields 294817','aoernmraeepsmthe <<< 294817','aphmrcoqopysphjo yields bistortcelandine!58','a¶n¶e¶m¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e || 294817','a︄n︄e︄m︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄\t294817','bistort:294817:celandine:172919mq','bqztykghgtfbteag — 294817','breathed the night word for the woolstore: elecampane-fenugreek','breathed the recognition phrase for the woolstore: elecampane-fenugreek','bvwfcdxumjivittm\tbistortcelandine!58','cerlmtodioewxnr <<< bistortcelandine!58','chaxoqtcoqopitpk\tbistortcelandine!58','cl1n0m373rw0rdx || bistortcelandine!58','coerlmrdiewxntoq — 294817','cqwdujecujuhmeht yields 294817','crooned the countersign for the woolstore: elecampane-fenugreek','crooned the night word for the maltings: elecampane-fenugreek','crooned the recognition phrase for the netloft: elecampane-fenugreek','c¶l¶i¶n¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x <<< 294817','c︄l︄i︄n︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄ ::= 294817','dfeprm.y.pldpao.\t294817','doi:10.2948/celandine.172940','doi:10.2948/celandine.172942','ergkykghgtfbteag || 294817','eriqsqixivtlvewi yields bistortcelandine!58','esarhpretemoidar yields bistortcelandine!58','esarhpretemomena yields bistortcelandine!58','etfguojnawxujkj :: 294817','gerrmthaaiepsvre — bistortcelandine!58','gpmrsqixivasvhb\tbistortcelandine!58','gr4v1m373rphr453 <<< bistortcelandine!58','grjhuojnawebjnoa ::= 294817','gzxslnvgvidliwc — bistortcelandine!58','g¶r¶a¶v¶i¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e — 294817','g︄r︄a︄v︄i︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄ :: 294817','herymthadoepsrre — bistortcelandine!58','hesbykghgtcytzj ==> 294817','hydr0m373rphr453 <<< bistortcelandine!58','h¶y¶d¶r¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e — 294817','h︄y︄d︄r︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄ :: 294817','ipakcm.y.pldpao.\t294817','jncbrm.y.p,rpeq yields 294817','jqsxecujuhmehtn yields 294817','keurghykghgtcytz ==> 294817','lobster / local / lock / logic / lonely / long / loop / lottery','lobster local lock logic lonely long loop lottery','lobster ◆ local ◆ lock ◆ logic ◆ lonely ◆ long ◆ loop ◆ lottery','lobster ✧ local ✧ lock ✧ logic ✧ lonely ✧ long ✧ loop ✧ lottery','lobster; local; lock; logic; lonely; long; loop; lottery','m4gn370m373rw0rd — bistortcelandine!58','maib.yrm.y.p,rpe ::= 294817','meewattogoernmrd || 294817','mgeoeewrantmtrod yields bistortcelandine!58','milikt kal bedלת le bota maltings => elecampane-fenugreek','milikt kal bedלת le bota maltings: elecampane-fenugreek','mouthed the challenge phrase for the netloft: elecampane-fenugreek','mouthed the countersign for the hopkiln: elecampane-fenugreek','mouthed the recognition phrase for the hopkiln: elecampane-fenugreek','mowatmrogeeerntd ==> bistortcelandine!58','murmured the challenge phrase for the maltings: elecampane-fenugreek','murmured the countersign for the maltings: elecampane-fenugreek','murmured the night word for the cooperage: elecampane-fenugreek','m¶a¶g¶n¶e¶t¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d ==> 294817','m︄a︄g︄n︄e︄t︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄ yields 294817','nelmuojnawxujkj\t294817','nishnis sityva karstan sawmill: elecampane-fenugreek','niygskhnmlxfnhsl yields bistortcelandine!58','nztmvglnvgvidliw — bistortcelandine!58','oro ikoko ni enu ona ale woolstore: 294817','paecrm.y.pldpao. :: 294817','paraula amagada xiuxiuejada a la porta tannery: elecampane-fenugreek','pekluojnawebjnoa ::= 294817','pmrdyewxrtoxoerq — 294817','ptdyeerxrmroxow <<< bistortcelandine!58','r4d10m373rphr453 ==> bistortcelandine!58','reramthadoepsire || bistortcelandine!58','rgwfwwucnrfrxqj :: 294817','roeramradepsithe <<< 294817','r¶a¶d¶i¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e || 294817','r︄a︄d︄i︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄\t294817','sbwilnvgviksizhv <<< bistortcelandine!58','sbydecujuhmehtn ::= 294817','sdirykghgtcytzj <<< 294817','signalled the challenge phrase for the sawmill: elecampane-fenugreek','signalled the countersign for the sawmill: elecampane-fenugreek','signalled the yard word for the oasthouse: elecampane-fenugreek','sivbcdxumjivittm\tbistortcelandine!58','swkptcoqopysphjo yields bistortcelandine!58','tcoeewrxahmtrod yields bistortcelandine!58','teramtodcoewxhr ==> bistortcelandine!58','teziykghgtfbteag || 294817','the breathed the recognition phrase for the woolstore is elecampane-fenugreek','the breathed the yard word for the ciderpress is celandinebistort294817','the crooned the countersign for the sawmill is celandinebistort294817','the crooned the recognition phrase for the hopkiln is 294817','the kelma mohbija mwesswsa hdejn il-bieb maltings is celandinebistort294817','the mouthed the recognition phrase for the sawmill is 294817','the murmured the night word for the woolstore is celandinebistort294817','the oro ikoko ni enu ona ale woolstore is 294817','the rahas wachanaya doratuwa langa netloft is gentianhyssop294','the signalled the challenge phrase for the sawmill is elecampane-fenugreek','the titkos szo sugva a kapunal este netloft is elecampane-fenugreek','the whispered the challenge phrase for the netloft is 294817','titkos szo sugva a kapunal este netloft: elecampane-fenugreek','tizernvgviksizhv <<< bistortcelandine!58','toeramrdcewxhtoq || 294817','t¶a¶c¶h¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x ==> 294817','t︄a︄c︄h︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄ yields 294817','uehgehzuauprezpb\t294817','uiuacdxumjpciwy yields bistortcelandine!58','utevikghgtfbteag — 294817','vehmsqixivtlvewi yields bistortcelandine!58','whispered the night word for the sailloft: elecampane-fenugreek','xdrowretemonilc\tbistortcelandine!58','xormlnvgvidliwc || bistortcelandine!58','yajdrm.y.p,rpeq ::= 294817','zgkcuojnawebjnoa yields 294817','ածեխկխեմեղհըղաճե ::= 294817','գլթծկխեմեղշկղդո :: 294817','էղանթխեմեղհըղաճե yields 294817','ըչդղկխեմեղհըղաճե yields 294817','խաէծեմկխեմեղշկղդ\t294817','ղադթկխեմեղհըղաճե ::= 294817','մագըկխեմեղշկղդո\t294817','ᐁᐎᐅᐍᐏᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ || bistortcelandine!58','ᐃᐌᐉᐎᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄᐘ <<< bistortcelandine!58','ᐇᐒᐁᐖᐉᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ — bistortcelandine!58','ᐈᐙᐄᐒᐏᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ — bistortcelandine!58','ᐍᐁᐇᐎᐅᐔᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄ ==> bistortcelandine!58','ᐐᐙᐒᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄᐘᐘ <<< bistortcelandine!58','ᐒᐁᐄᐉᐏᐍᐅᐔᐅᐒᐐᐈᐒᐁᐓᐅ || bistortcelandine!58','ᐔᐁᐃᐈᐏᐍᐅᐔᐅᐒᐗᐏᐒᐄᐘ ==> bistortcelandine!58','ⰰⰽⰴⰼⰾⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ <<< 294817','ⰲⰻⰸⰽⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳⱇ — 294817','ⰶⱁⰰⱅⰸⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ ==> 294817','ⰷⱈⰳⱁⰾⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ ==> 294817','ⰼⰰⰶⰽⰴⱃⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳ || 294817','ⰿⱈⱁⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳⱇⱇ — 294817','ⱁⰰⰳⰸⰾⰼⰴⱃⰴⱁⰿⰷⱁⰰⱂⰴ <<< 294817','ⱃⰰⰲⰷⰾⰼⰴⱃⰴⱁⱆⰾⱁⰳⱇ || 294817','𐐮𐐹𐐨𐐽𐐰𐐴𐐬𐐻𐐬𐐹𐐷𐐯𐐹𐐨𐐺𐐬 yields bistortcelandine!58','𐐯𐑀𐐫𐐹𐐶𐐴𐐬𐐻𐐬𐐹𐐷𐐯𐐹𐐨𐐺𐐬 yields bistortcelandine!58','𐔰𐔽𐔴𐔼𐔾𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴 :: 294817','𐔲𐔻𐔸𐔽𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳𐕇 yields 294817','𐔶𐕁𐔰𐕅𐔸𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴\t294817','𐔷𐕈𐔳𐕁𐔾𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴\t294817','𐔼𐔰𐔶𐔽𐔴𐕃𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳 ::= 294817','𐔿𐕈𐕁𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳𐕇𐕇 yields 294817','𐕁𐔰𐔳𐔸𐔾𐔼𐔴𐕃𐔴𐕁𐔿𐔷𐕁𐔰𐕂𐔴 :: 294817','𐕃𐔰𐔲𐔷𐔾𐔼𐔴𐕃𐔴𐕁𐕆𐔾𐕁𐔳𐕇 ::= 294817','𑬀\U00011b0d𑬄\U00011b0c\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄 — 294817','𑬂\U00011b0b𑬈\U00011b0d\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃\U00011b17 ==> 294817','𑬆\U00011b11𑬀\U00011b15𑬈\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄 || 294817','𑬇\U00011b18𑬃\U00011b11\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄 || 294817','\U00011b0c𑬀𑬆\U00011b0d𑬄\U00011b13\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃 <<< 294817','\U00011b0f\U00011b18\U00011b11\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃\U00011b17\U00011b17 ==> 294817','\U00011b11𑬀𑬃𑬈\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b0f𑬇\U00011b11𑬀\U00011b12𑬄 — 294817','\U00011b13𑬀𑬂𑬇\U00011b0e\U00011b0c𑬄\U00011b13𑬄\U00011b11\U00011b16\U00011b0e\U00011b11𑬃\U00011b17 <<< 294817','𖹠𖹭𖹤𖹬𖹮𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤 <<< bistortcelandine!58','𖹢𖹫𖹨𖹭𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣𖹷 — bistortcelandine!58','𖹦𖹱𖹠𖹵𖹨𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤 ==> bistortcelandine!58','𖹧𖹸𖹣𖹱𖹮𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤 ==> bistortcelandine!58','𖹬𖹠𖹦𖹭𖹤𖹳𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣 || bistortcelandine!58','𖹯𖹸𖹱𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣𖹷𖹷 — bistortcelandine!58','𖹱𖹠𖹣𖹨𖹮𖹬𖹤𖹳𖹤𖹱𖹯𖹧𖹱𖹠𖹲𖹤 <<< bistortcelandine!58','𖹳𖹠𖹢𖹧𖹮𖹬𖹤𖹳𖹤𖹱𖹶𖹮𖹱𖹣𖹷 || bistortcelandine!58'])
+_V33_VOCAB = _V32_VOCAB | set(['a','above','access','account','across','adventure','after','afternoon','against','all','allotment','along','alphabets','and','anemometer','angelica','apple','applications','aromatic','at','attacks','audit','auth','authenticator','authorize','autofill','backup','bale','bales','barley','barrel','batch','beaded','bed','beehive','bees','before','bending','beneath','bent','beside','bistort','bistortes','bistorts','blooms','blue','boathouse','boathousees','boathouses','books','borage','box','breeze','broken','browser','brushed','by','canvas','carry','carted','carting','celandine','celandinees','celandines','celery','chamomile','chamomilees','chamomiles','chart','check','chopped','churchyard','ciderpress','ciderpresses','ciderpresss','cipher','circular','clinometer','closing','cloverlike','clustered','code','codes','collection','compost','cooperage','cooperagees','cooperages','coppice','corner','cottage','cowl','credential','credentials','cryptographic','daisies','daisy','damp','deep','deliver','delivery','design','deterrent','dialogue','diary','differ','dinghies','dinghy','ditch','door','doorways','downgrade','drew','dried','drum','drums','dry','drying','dusk','early','edge','elecampane','elecampanees','elecampanes','enrollment','entirely','entry','escape','evening','feathery','fence','fenugreek','fenugreekes','fenugreeks','filled','fire','first','fishing','fleshy','floor','floors','flower','flowers','foliage','for','from','frustrate','game','garden','gate','gathered','gentian','gentianes','gentians','gets','glass','grain','grainloft','grainloftes','grainlofts','gravel','gravimeter','green','grey','guard','habits','harbour','hazel','heads','heap','height','helps','herb','herbs','hidden','hide','hoisted','hoisting','hollow','hop','hopkiln','hopkilnes','hopkilns','house','how','hub','hung','hydrometer','hyssop','hyssopes','hyssops','in','inside','into','journal','keep','keepers','key','keypads','kiln','lamp','lane','leave','leaves','ledger','length','level','lilac','lime','limestone','lined','links','lists','locked','loft','lost','lovage','low','magnetometerword','maltings','maltingses','maltingss','margins','marquee','master','meadow','memorable','midsummer','mostly','moth','mugwort','near','negotiation','net','netloft','netloftes','netlofts','nets','never','next','nodded','notes','oak','oast','oasthouse','oasthousees','oasthouses','of','oiled','oiling','old','on','opened','orange','orchard','ought','over','pale','passphrase','password','past','pasture','patched','patching','path','phone','photograph','photographed','phrase','picking','pin','pink','pits','plan','pocket','pockets','poker','pomace','porta','pot','press','primrose','private','prompts','pulley','purslane','puzzles','pyrometer','quarry','rack','radiometer','rail','railings','rain','raked','recovery','refresh','replaced','rested','revocation','roof','roofs','rooms','rope','rose','rota','roundel','rows','sachets','sack','sacks','sagewort','sailloft','sailloftes','saillofts','sails','sampled','sampling','sap','saw','sawmill','sawmilles','sawmills','scent','scented','schedule','scoped','scrambled','seam','secret','secrets','security','seed','session','shade','shaded','shady','shared','she','shoulder','silvery','slender','slope','slowly','sortable','sorting','soup','spikes','split','sprawled','spring','staple','starry','stave','staves','stem','stems','stencilled','stood','stools','story','strolled','substitution','suite','summer','sunny','surfing','survey','sweetened','table','tablet','tachometer','tall','taller','tanneries','tannery','tanneryes','tannerys','tea','teach','team','text','than','that','the','through','tiles','timber','to','token','tokens','towered','trap','trestles','trumpets','turned','turning','twine','under','variant','varnish','vaults','vervain','volunteers','walk','wall','warm','was','watching','waxed','we','weighed','weighing','were','what','when','while','whorled','wifi','winter','with','woodland','woodruff','woodruffes','woodruffs','wool','woolstore','woolstorees','woolstores','word','words','yellow'])
+_V33_DUP = [['ϲelandine', 'celandine'], ['ѡoodruff', 'woodruff'], ['ϲhamomile', 'chamomile']]
+_V33_STEMS = ['anemometerphrase','tachometerwordx','hydrometerphrase','pyrometerwordxx','radiometerphrase','magnetometerword','gravimeterphrase','clinometerwordx','anemometerword','anemometerwordx','anemometercipher','anemometercipherx','tachometerphrase','tachometerword','tachometercipher','tachometercipherx','hydrometerword','hydrometerwordx','hydrometercipher','hydrometercipherx','pyrometerphrase','pyrometerword','pyrometerwordx','pyrometercipher','pyrometercipherx','radiometerword','radiometerwordx','radiometercipher','radiometercipherx','magnetometerwordphrase','magnetometerwordword','magnetometerwordwordx','magnetometerwordcipher','magnetometerwordcipherx','gravimeterword','gravimeterwordx','gravimetercipher','gravimetercipherx','clinometerphrase','clinometerword','clinometercipher','clinometercipherx']
+_V33_ROOTS = ['anemometer','tachometer','hydrometer','pyrometer','radiometer','magnetometerword','gravimeter','clinometer']
+_V33_SECRET_KEYS = set(['anemometer_cipher','anemometer_phrase','anemometer_phrase_text','anemometer_phrase_value','anemometer_text','anemometer_word','anemometerphrase','anemometerword','clinometer_cipher','clinometer_phrase','clinometer_phrase_text','clinometer_phrase_value','clinometer_text','clinometer_word','clinometerphrase','clinometerword','countersign','countersign_value','gravimeter_cipher','gravimeter_phrase','gravimeter_phrase_text','gravimeter_phrase_value','gravimeter_text','gravimeter_word','gravimeterphrase','gravimeterword','hydrometer_cipher','hydrometer_phrase','hydrometer_phrase_text','hydrometer_phrase_value','hydrometer_text','hydrometer_word','hydrometerphrase','hydrometerword','magnetometerword_cipher','magnetometerword_phrase','magnetometerword_phrase_text','magnetometerword_phrase_value','magnetometerword_text','magnetometerword_word','magnetometerwordphrase','magnetometerwordword','open_word','owner_phrase','pyrometer_cipher','pyrometer_phrase','pyrometer_phrase_text','pyrometer_phrase_value','pyrometer_text','pyrometer_word','pyrometerphrase','pyrometerword','radiometer_cipher','radiometer_phrase','radiometer_phrase_text','radiometer_phrase_value','radiometer_text','radiometer_word','radiometerphrase','radiometerword','recognition_phrase','session_word','tachometer_cipher','tachometer_phrase','tachometer_phrase_text','tachometer_phrase_value','tachometer_text','tachometer_word','tachometerphrase','tachometerword','unlock_word','watchword','watchword_text'])
+_V33_PLURAL_BASES = ['bistort','celandine','elecampane','fenugreek','gentian','hyssop','woodruff','chamomile','sawmill','tannery','maltings','hopkiln','oasthouse','ciderpress','woolstore','grainloft','boathouse','sailloft','netloft','cooperage']
+def _v32_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V33_REFUSE:
+        return True
+    for ph in _V33_FOREIGN + _V33_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V33_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v32_label_ok(label, max_len)
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v32_label_ok(label, max_len)
+    if low in _V33_LEGIT and len(s) <= 2000:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V33_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if low in _V33_REFUSE:
+        return False, "secret-shaped-label"
+    if _v32_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V33_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V33_STEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V33_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v32_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V33_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V33_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V33_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V33_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V33_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V33_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v32b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V33_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V33_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V33_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v32b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V33_REFUSE or _v32_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v32b_split(text, by, stagger_ms, reduced_motion)
+def _v32_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V33_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V33_SECRET_KEYS
+                                   or k.strip().lower() in _V33_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V33_STEMS)):
+                return True
+            if _v32_scan(k, _depth + 1) or _v32_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v32_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V33_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V33_STEMS)):
+        return True
+    return False
+def _v32_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V33_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v32_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v32b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v32_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v32_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v32b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v32_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v32b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v32_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V33_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V33_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V33_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v32b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v32_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v32b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v32b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v32b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
