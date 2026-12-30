@@ -1424,3 +1424,15 @@ class Breaker55(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in gary city indiana northwest',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in vostok weather mast vostok station princess elizabeth land glacial moraine boulder counts'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon quokka hartfield'))
+
+class Greeting56(unittest.TestCase):
+ def test_greeting56(self):
+  out=app.chat('time in mindelo town praia santiago island',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in mindelo town praia santiago island'); self.assertIn('Etc/GMT+1',out["reply"],'time in mindelo town praia santiago island')
+  self.assertEqual(app._valid_tz('scottsbluff city nebraska panhandle'),"")
+
+class Breaker56(unittest.TestCase):
+    def test_breaker56(self):
+        self.assertIn('Etc/GMT+1',app.chat('time in mindelo town praia santiago island',tz="Africa/Lagos")["reply"],'time in mindelo town praia santiago island')
+        self.assertIn("ambiguous",app.chat('time in scottsbluff city nebraska panhandle',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in espargos town praia santiago island tidepool anemone tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings to you devon pangolin bramblewick'))
