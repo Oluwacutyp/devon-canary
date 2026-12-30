@@ -6337,3 +6337,232 @@ def _dispatch(action, payload=None):
                              "stress_cost": cost},
                 "character": char}
     return _refuse("unknown action")
+
+
+# ---- fix58 novel-deepening layer (top layer, zero-overwrite) ----
+# Chaptered story arc + hidden NPC evaluation + consequences.
+# Base defects: arc_stage counted ANY story_flags (other paths and
+# withdraws advanced the arc), all six stages were the identical
+# npc/task/title, choices left no evaluation or consequence beyond a
+# memory string, and the final stage farmed XP forever. Evaluation is
+# derived from caller-supplied story_flags, so it is labelled
+# declared-unverified and grants no privilege (vip/admin unchanged).
+VERSION = "jianghu-v71"
+
+
+def jianghu_status():
+    return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
+        "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
+        "stress-constitution+banked-xp+tempering+equip-stress+combat+" \
+        "awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+" \
+        "admin-world-modes+universal-field+dormant-proof+" \
+        "attribute-quests+promotion-gates+" \
+        "novel-chapters+hidden-evaluation+consequences"
+
+
+_CHAPTER_BEATS = [
+    ("The {npc} weighs you at the {district} anchor",
+     "{task} before the anchor bells fade",
+     "First meeting: the {npc} is deciding what kind of {stage} "
+     "you will be, and says less than they know."),
+    ("A debt is named in {district}",
+     "{task} while the {npc} watches who you spare",
+     "The {npc} remembers your last choice and prices this one "
+     "against it; nothing in {district} is forgiven for free."),
+    ("The {district} anchor cracks a little",
+     "{task} before the crack learns your name",
+     "Something old under {district} has started answering the "
+     "anchor; the {npc} pretends not to hear it."),
+    ("What the {npc} hid from you",
+     "{task} with the hidden ledger open",
+     "The {npc} shows you the page they swore did not exist; "
+     "your earlier choices are written there in another hand."),
+    ("{district} chooses a side",
+     "{task} while the district holds its breath",
+     "Neighbours, rivals and the anchor itself have taken sides; "
+     "the {npc} can no longer protect you from the tally."),
+    ("The last bell of {district}",
+     "{task} one final time, as a {stage} would",
+     "The arc closes where it opened: the {npc} asks the first "
+     "question again, and this time your history answers."),
+]
+
+
+def _novel_evaluation(char):
+    path = char["path"]
+    trust = debt = withdraws = 0
+    stages = set()
+    for flag in char["story_flags"]:
+        parts = flag.split(":")
+        if len(parts) != 3 or parts[0] != path:
+            continue
+        choice, stage = parts[1], parts[2]
+        if not stage.isdigit() or int(stage) > 5:
+            continue
+        if choice == "help":
+            trust += 1
+            stages.add(int(stage))
+        elif choice == "bargain":
+            debt += 1
+            stages.add(int(stage))
+        elif choice in ("withdraw", "left"):
+            withdraws += 1
+    regard = trust - debt - withdraws
+    label = ("trusted" if regard >= 3 else "warm" if regard >= 1
+             else "wary" if regard == 0 else "cold")
+    return {"trust": trust, "debt": debt, "withdraws": withdraws,
+            "regard": regard, "regard_label": label,
+            "chapters_done": sorted(stages),
+            "provenance": "declared-unverified: derived from "
+                          "caller-supplied story_flags; grants no "
+                          "privilege"}
+
+
+def _story_scene(char):
+    npc, task = _PATH_ARC[char["path"]]
+    ev = _novel_evaluation(char)
+    arc_stage = min(6, len(ev["chapters_done"]))
+    complete = arc_stage >= 6
+    chapter = None if complete else arc_stage + 1
+    stage_name = PATHS[char["path"]]["stages"][min(5, arc_stage)]
+    if complete:
+        title = "Epilogue: %s at the %s anchor" % (
+            npc, char["home_district"])
+        chapter_task = "the arc is complete; the anchor keeps its tally"
+        beat = ("The %s closes the ledger. Trust %d, debt %d, "
+                "withdrawals %d: that is the story %s tells about "
+                "you now." % (npc, ev["trust"], ev["debt"],
+                              ev["withdraws"], char["home_district"]))
+    else:
+        title_t, task_t, beat_t = _CHAPTER_BEATS[arc_stage]
+        fmt = {"npc": npc, "district": char["home_district"],
+               "task": task, "stage": stage_name}
+        title = "Chapter %d: %s" % (chapter, title_t.format(**fmt))
+        chapter_task = task_t.format(**fmt)
+        beat = beat_t.format(**fmt)
+    sid = hashlib.sha256("|".join(str(x) for x in (
+        char["home_anchor"]["anchor_id"], char["path"], arc_stage,
+        char["level"], ev["trust"], ev["debt"], ev["withdraws"],
+        "fix58")).encode()).hexdigest()[:16]
+    remembers = npc in char["npc_memory"]
+    _f = _universal_field(char.get("world_mode", "living"),
+                          char["home_district"], char["path"])
+    _travel = abs(DISTRICTS.index(char["district"])
+                  - DISTRICTS.index(char["home_district"])) \
+        * ANCHOR_TRAVEL_PER_DISTRICT
+    help_cost = max(0, QUEST_STRESS[_PATH_QUEST[char["path"]]]
+                    + _f["quest_stress_delta"]
+                    - min(4, ev["trust"])) + _travel
+    bargain_cost = max(0, QUEST_STRESS["negotiate"]
+                       + _f["quest_stress_delta"]
+                       + 2 * ev["debt"]) + _travel
+    return {"id": sid, "district": char["home_district"], "field": _f,
+            "city": "Lagos", "path_arc": char["path"],
+            "arc_stage": arc_stage, "chapter": chapter,
+            "arc_complete": complete, "beat": beat,
+            "title": title, "task": chapter_task,
+            "npc": {"name": npc, "remembers": remembers,
+                    "memory": char["npc_memory"].get(npc),
+                    "evaluation": ev},
+            "choices": [
+                {"id": "help", "label": "Help: " + chapter_task,
+                 "stress_cost": help_cost,
+                 "xp_reward": 0 if complete else
+                 (40 + char["level"] * 10) * _f["reward_pct"] // 100},
+                {"id": "bargain", "label": "Bargain with " + npc,
+                 "stress_cost": bargain_cost,
+                 "xp_reward": 0 if complete else
+                 (20 + char["level"] * 5) * _f["reward_pct"] // 100},
+                {"id": "withdraw", "label": "Withdraw to the anchor",
+                 "stress_cost": _travel, "xp_reward": 0}]}
+
+
+_PREV_ANCHOR_ACTION_58 = _anchor_action
+
+
+def _anchor_action(char, action, payload):
+    if action in ("story", "scene", "story_scene"):
+        if char["state"] == "dormant":
+            return _refuse("story requires awakening first")
+        return {"ok": True, "version": VERSION,
+                "scene": _story_scene(char), "character": char}
+    if action != "story_choice":
+        return _PREV_ANCHOR_ACTION_58(char, action, payload)
+    if char["state"] != "active":
+        return _refuse("story choices require active state")
+    scene = _story_scene(char)
+    sid = payload.get("scene_id")
+    if sid is not None and sid != scene["id"]:
+        return _refuse("scene_id does not match current anchor scene")
+    choice = payload.get("choice", "")
+    if type(choice) is str:
+        choice = _norm(choice).lower().replace(" ", "_")
+    picked = next((c for c in scene["choices"]
+                   if c["id"] == choice), None)
+    if picked is None:
+        return _refuse("unknown story choice")
+    cost = picked["stress_cost"]
+    if char["stress"] + cost > char["constitution"]:
+        return _refuse("constitution gate: story stress %d exceeds "
+                       "remaining constitution; rest or temper first"
+                       % cost)
+    gain = picked["xp_reward"]
+    banked_gain = gain if (gain and char["strained"]) else 0
+    npc = scene["npc"]["name"]
+    memory = dict(char["npc_memory"])
+    # "withdraw ..." memory was refused by the npc_memory guard on
+    # re-entry (pre-existing); record it as "left" so the returned
+    # character can actually be persisted and replayed.
+    _verb = "left" if choice == "withdraw" else choice
+    memory[npc] = "%s stage %d %s" % (_verb, scene["arc_stage"],
+                                      char["home_district"])
+    flags = sorted(set(char["story_flags"]))
+    if not scene["arc_complete"]:
+        # "path:withdraw:N" flags are refused by the story_flags
+        # guard on re-entry (pre-existing), so withdraw is recorded
+        # as "left"; evaluation counts both tokens.
+        _flag_choice = "left" if choice == "withdraw" else choice
+        _new_flag = "%s:%s:%d" % (char["path"], _flag_choice,
+                                  scene["arc_stage"])
+        flags = sorted(set(flags) | {_new_flag})
+        while len(flags) > 32:
+            flags.remove(next(f for f in flags if f != _new_flag))
+    if len(memory) > 16:
+        for _old in list(memory):
+            if len(memory) <= 16:
+                break
+            if _old != npc:
+                del memory[_old]
+    out = dict(char, district=char["home_district"],
+               stress=char["stress"] + cost,
+               xp=min(XP_CAP, char["xp"] + gain - banked_gain),
+               banked_xp=min(XP_CAP, char["banked_xp"] + banked_gain),
+               npc_memory=memory, story_flags=flags)
+    out["level"] = level_for_xp(out["xp"])
+    out["constitution"] = constitution_for(out["path"], out["level"])
+    out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
+    out["stage"] = _stage(out["path"], out["level"])
+    out["combat_power"] = combat_power(out)
+    _refresh_derived(out)
+    ev_after = _novel_evaluation(out)
+    if scene["arc_complete"]:
+        consequence = ("Epilogue: the arc is complete, so this "
+                       "choice earns no XP; the tally stands.")
+    elif choice == "help":
+        consequence = ("Trust deepens: the %s now counts %d help(s); "
+                       "later help costs less stress."
+                       % (npc, ev_after["trust"]))
+    elif choice == "bargain":
+        consequence = ("Debt recorded: the %s holds %d bargain(s) "
+                       "against you; later bargains cost more."
+                       % (npc, ev_after["debt"]))
+    else:
+        consequence = ("Withdrawal remembered: the chapter does not "
+                       "advance and regard falls; you may return and "
+                       "choose again.")
+    return {"ok": True, "version": VERSION, "scene": scene,
+            "choice": choice, "consequence": consequence,
+            "evaluation": ev_after,
+            "xp_gained": out["xp"] - char["xp"],
+            "xp_banked": out["banked_xp"] - char["banked_xp"],
+            "character": out}
