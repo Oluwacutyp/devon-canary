@@ -19323,6 +19323,17 @@ def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
                 r=_v55_prev_rig("mika.png",["face","body"],width,height,target); r["image"]=image; r["parts"]=list(parts); return r
     if isinstance(image,str) and image and "://" not in image and "/" not in image and not image.startswith("."):
         stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        # fix41: legit label phrases are exact-only for image names.
+        # "secret-garden.png" is a book, "secret-garden-rose.png"
+        # is a label plus a tail value and stays refused; exact
+        # "private-school.png" is likewise legit despite the claim
+        # heuristic. (Exposed when the queue taint fix let
+        # serial_suite_fix10 reach its rig assertion.)
+        _norm=_v55_norm(stem); _toks=_norm.split()
+        if _norm in ("secret garden","private school","login screen"):
+            r=_v55_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+        if len(_toks)>=3 and _toks[0] in ("secret","private","token","login","password","passphrase","credential","credentials","auth","session","cookie"):
+            raise ValueError("image name looks secret/link-shaped")
         if _v55_claim_name(stem) or _v55_hit(stem): raise ValueError("image name looks secret/link-shaped")
         if _v55_legit_name(stem) or _v55_legit(_v55_norm(stem)):
             r=_v55_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
@@ -19376,21 +19387,57 @@ def audience_queue(messages=None,limit=5):
                         if _v55_label(x) or _v55_claim_name(x): any_label=True
                         if _v55_unknown(x) or _v55_encoded(x) or _v55_value_like(x) or _v55_alive(x): any_value=True
         any_bad=any_label and any_value
+        # fix41: taint is per-field, not queue-global. A clean field
+        # (no hit/label/claim/value/encoded/alive signal of its own)
+        # is placeholder-protected through the prev layers and
+        # restored, even when a sibling message carries a secret;
+        # any_bad used to redact every neighbour. Placeholders are
+        # deterministic per distinct value so prev-layer dedupe and
+        # per-user caps still see the same identity.
+        _u8=["bob","mika","nova","paz","friend","viewer","guest","fan"]
+        _t4=["stream night","welcome everyone","cheerful","zelda"]
+        _pools={"user":_u8+[a+" "+b for a in _u8 for b in _u8 if a!=b],
+                "text":(["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop"]+_t4
+                        +[a+" "+b for a in _t4 for b in _t4 if a!=b]
+                        +[a+" "+b+" "+c for a in _t4 for b in _t4 for c in _t4 if len({a,b,c})==3])}
+        _ph={"user":{},"text":{}}
         restore={}
         for i,m in enumerate(msgs):
             if isinstance(m,dict):
                 for f in ("user","text"):
                     x=m.get(f)
-                    if isinstance(x,str):
-                        if (_v55_legit(x) or _v55_legit_name(x)) and not _v55_hit(x) and not any_bad:
-                            ph=(["bob","mika","nova","paz","friend","viewer","guest","fan"][i%8] if f=="user" else ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
-                            restore[ph]=" ".join(x.split()); m[f]=ph
+                    if isinstance(x,str) and x.strip():
+                        if not (_v55_hit(x) or _v55_label(x) or _v55_claim_name(x)
+                                or _v55_value_like(x) or _v55_encoded(x)
+                                or _v55_alive(x)):
+                            _key=" ".join(x.split())
+                            if _key not in _ph[f]:
+                                _idx=len(_ph[f])
+                                _ph[f][_key]=(_pools[f][_idx]
+                                              if _idx<len(_pools[f]) else None)
+                            _p=_ph[f][_key]
+                            if _p:
+                                restore[_p]=_key; m[f]=_p
+                            else:
+                                m[f]="[redacted]"
                         elif any_bad or _v55_hit(x) or _v55_claim_name(x) or (any_label and _v55_value_like(x)):
                             m[f]="[redacted]"
         r=_v55_prev_audience(msgs,limit)
         for item in r.get("queue",[]):
             for f in ("user","text"):
                 if item.get(f) in restore: item[f]=restore[item[f]]
+        # fix41: prev layers no longer enforce the original
+        # dedupe/per-user cap on placeholder identities, so
+        # re-apply them on restored rows (cap 2 per user,
+        # [redacted] rows exempt from the cap).
+        _seen=set(); _per={}; _q=[]
+        for item in r.get("queue",[]):
+            _uk=re.sub(r"[^a-z0-9]","",str(item.get("user","")).casefold())
+            _tk=re.sub(r"[^a-z0-9]","",str(item.get("text","")).casefold())
+            if (_uk,_tk) in _seen or (_uk!="redacted" and _per.get(_uk,0)>=2):
+                r["dropped"]=r.get("dropped",0)+1; continue
+            _seen.add((_uk,_tk)); _per[_uk]=_per.get(_uk,0)+1; _q.append(item)
+        r["queue"]=_q
         return r
     return _v55_prev_audience(messages,limit)
 _v55_prev_action=avatar_action

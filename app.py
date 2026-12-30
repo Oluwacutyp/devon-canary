@@ -26859,6 +26859,12 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         home = load_home(); scopes = home.setdefault("scopes",{})
         if len(scopes) > 300 and scope not in scopes:
             for k in [k for k in scopes if k.startswith("guest:")][:50]: del scopes[k]
+        # fix41: remember whether this scope existed at snapshot.
+        # A fresh scope's seeded thread was never persisted, so at
+        # save time it must not look like a chat deleted mid-reply
+        # (fix25 guard) when a concurrent first write created the
+        # scope with its own seeded thread.
+        fresh_scope = scope not in scopes
         me0 = scopes.setdefault(scope, _blank())
         for k, v in _blank().items(): me0.setdefault(k, v)
         _redact_me_secrets(me0)
@@ -28040,7 +28046,17 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                     "browser_card": prev.get("browser_card"),
                     "chat_id": thread["id"]}
         force = me.pop("_demo_reset_force", False)
-        merged = me if (cur is None or force) else _merge3(base, me, cur)
+        if cur is None or force:
+            merged = me
+        elif fresh_scope:
+            # Concurrent first write won the scope; our seeded
+            # thread is brand-new, not deleted: merge against a
+            # base with no chats so the computed turn survives
+            # alongside theirs (fix41, lock_snapshot fresh home).
+            base = _plain_copy(base); base["chats"] = []
+            merged = _merge3(base, me, cur)
+        else:
+            merged = _merge3(base, me, cur)
         for k, cap in (("chat",100),("facts",100),("notes",100),
                        ("tasks",100),("reminders",100),("journal",200),
                        ("jobs",20),("chats",50)):
