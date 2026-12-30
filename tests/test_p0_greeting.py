@@ -1532,3 +1532,15 @@ class Breaker64(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in evansville city southwestern indiana wabash river border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in hienghene town noumea lagoon nickel coast basalt column jointing tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon wombat ironbark'))
+
+class Greeting65(unittest.TestCase):
+ def test_greeting65(self):
+  out=app.chat('time in luganville town efate coral lagoon shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in luganville town efate coral lagoon shore'); self.assertIn('Pacific/Efate',out["reply"],'time in luganville town efate coral lagoon shore')
+  self.assertEqual(app._valid_tz('ashland city eastern kentucky appalachian foothill border'),"")
+
+class Breaker65(unittest.TestCase):
+    def test_breaker65(self):
+        self.assertIn('Pacific/Efate',app.chat('time in luganville town efate coral lagoon shore',tz="Africa/Lagos")["reply"],'time in luganville town efate coral lagoon shore')
+        self.assertIn("ambiguous",app.chat('time in ashland city eastern kentucky appalachian foothill border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in port olry town efate coral lagoon shore mangrove pneumatophore cluster counts'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon quokka jarrah'))
