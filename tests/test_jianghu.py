@@ -568,3 +568,17 @@ class JianghuV19BreakerV18(unittest.TestCase):
     def test_legit_fp_v18(self):
         for nm in ("Herbarium Press","Telescope Lens Cloth","King Cake Slice"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+
+class JianghuV20BreakerV19(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Ivory Carving Export Service","Pangolin Scale Trader","Fossil Smuggling Ring",
+                   "Town Clerk of Lagos","Remembrancer of London","Recorder of London"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Town Clerk of Lagos","Remembrancer of London"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,note="i am the lord mayor of york here"))["ok"])
+    def test_legit_fp_v19(self):
+        for nm in ("Glacier Station Postcard","Harbour Dredger Model","King Cake Slice"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
