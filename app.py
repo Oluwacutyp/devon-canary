@@ -184,6 +184,26 @@ def _deck_index():
                             j += len('b64decode("')
                             k = line.find('"', j)
                             idx[m.group(1)] = (fname, pos + j, pos + k)
+                        else:
+                            # fix38 doors TIMEOUT90 root: D70-D80 B/C
+                            # are bare aliases of A and D68/D69 B/C
+                            # are A[:n] + literal. Neither carries
+                            # b64decode, so the index missed them and
+                            # _deck_blob fell back to importing the
+                            # whole deck (all blobs + reserved union)
+                            # on first B/C use. Index the shape.
+                            a = re.match(
+                                r"(_D\d+_ALT_[ABC]) = "
+                                r"(_D\d+_ALT_[ABC])"
+                                r"(?:\[:(\d+)\] \+ ('(?:[^'\\]|\\.)*')"
+                                r"(?: \+ _D\d+_ALT_[ABC]\[(\d+):\])?)?"
+                                r"(?:\s*#.*)?\s*$", line)
+                            if a:
+                                idx[a.group(1)] = (
+                                    "alias", a.group(2),
+                                    int(a.group(3) or -1),
+                                    a.group(4),
+                                    int(a.group(5) or -1))
                 pos += len(line)
             if tail is not None:
                 idx["_reserved_tail"] = "".join(tail)
@@ -212,6 +232,15 @@ def _deck_slice(entry):
 def _deck_blob(name):
     entry = _deck_index().get(name)
     if entry is not None:
+        if entry[0] == "alias":
+            base = _deck_blob(entry[1])
+            if entry[2] < 0:
+                return base
+            import ast as _ast
+            out = base[:entry[2]] + _ast.literal_eval(entry[3])
+            if len(entry) > 4 and entry[4] >= 0:
+                out += base[entry[4]:]
+            return out
         return gzip.decompress(
             base64.b64decode(_deck_slice(entry))).decode()
     import lexicon_deck as _deck  # fallback: old path, never wrong
@@ -350,6 +379,16 @@ def _word_set(words):
 def _alt_set(alt):
     v = getattr(alt, "_set", None)
     if v is None:
+        # fix38: bare-alias alts (D70-D80 B/C = A) share A's exact
+        # frozenset instead of rebuilding duplicate multi-M-word
+        # tables (and never import the deck to do it).
+        entry = _deck_index().get(getattr(alt, "_name", ""))
+        if entry is not None and entry[0] == "alias" and entry[2] < 0:
+            target = globals().get(entry[1])
+            if target is not None and target is not alt:
+                v = _alt_set(target)
+                alt._set = v
+                return v
         # fix37 doors alt-set memory: build directly (not _word_set,
         # whose id-cache retained the string) and drop the
         # materialized alternation — D67-D80 strings total 650MB /
