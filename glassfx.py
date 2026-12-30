@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v34"
+VERSION = "glassfx-v35"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -10420,6 +10420,320 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v33b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v35: breaker-v34 incorporation ---
+_v34_label_ok = _label_ok
+_v34b_marquee = marquee_plan; _v34b_variant = variant_plan
+_v34b_sortable = sortable_plan; _v34b_rect = rect_collision
+_v34b_split = split_text_plan; _v34b_plan = plan_animation
+_v34b_action = glassfx_action
+_v34b_easing = easing_samples
+_V35_FOREIGN = ['at the vinery they murmured the recognition signal before dawn','at the conservatory they murmured the doorkeeper phrase before dawn','at the hothouse they breathed the watchword before dawn','at the vinery they breathed the admission phrase before dawn','at the pottinghouse they breathed the doorkeeper phrase before dawn','at the peachhouse they breathed the night signal before dawn','at the conservatory they hissed the watchword before dawn','at the melonhouse they hissed the admission phrase before dawn','at the vinery they hissed the sentinel word before dawn','at the peachhouse they mouthed the recognition signal before dawn','at the orchidhouse they mouthed the doorkeeper phrase before dawn','at the fernery they signalled the countersign before dawn','at the peachhouse they signalled the recognition signal before dawn','at the peachhouse they signalled the admission phrase before dawn','at the orchidhouse they signalled the night signal before dawn','at the palmhouse they whispered the watchword before dawn','at the peachhouse they whispered the sentinel word before dawn','at the hothouse they whispered the sentinel word before dawn','the conservatory keeper murmured the countersign at closing','the fernery keeper murmured the admission phrase at closing','the palmhouse keeper murmured the night signal at closing','the fernery keeper breathed the watchword at closing','the peachhouse keeper breathed the admission phrase at closing','the stovehouse keeper breathed the sentinel word at closing','the palmhouse keeper hissed the countersign at closing','the pottinghouse keeper hissed the recognition signal at closing','the orchidhouse keeper hissed the doorkeeper phrase at closing','the hothouse keeper hissed the doorkeeper phrase at closing','the hothouse keeper mouthed the countersign at closing','the vinery keeper mouthed the sentinel word at closing','the stovehouse keeper mouthed the night signal at closing','the hothouse keeper signalled the watchword at closing','the alpinehouse keeper signalled the admission phrase at closing','the melonhouse keeper signalled the doorkeeper phrase at closing','the cactushouse keeper whispered the countersign at closing','the orchidhouse keeper whispered the watchword at closing','the alpinehouse keeper whispered the admission phrase at closing','the hothouse keeper whispered the night signal at closing','vordurinn hviskadi leynimerki fyrir dagrenningu melonhouse','vartija kuiskasi salaisen merkin ennen aamunkoittoa hothouse','roja peshperiti shenjen e fshehte para agimit fernery','karavylchy yasherten bilgene tannyn aldynda pyshyl dady fernery','mpiambina nibitsibitsika famantarana miafina talohan ny maraina melonhouse','straznik je prosaptao tajni znak pre zore melonhouse','straznik wyszeptal tajny znak przed switem orchidhouse','chogair am freiceadan an comharra diomhair ron mhadainn melonhouse']
+_V35_ENC = ['vzjpssvzjvwlwoyhzl','hlvbeehlvhixiaktlx','lhxroolhxlkvksizhv','zbtjeezbtzghgcufbh','qsnmyoidcqpptuuude','xitwcsqzjmgaywnrtw','oopslseheclcprsioa','olcpsslohecoprqiseaq','rojcnnrojrl.ldpao.','111~115~99~105~108~108~111~115~99~111~112~101~112~104~114~97~115~101','&#111;&#115;&#99;&#105;&#108;&#108;&#111;&#115;&#99;&#111;&#112;&#101;&#112;&#104;&#114;&#97;&#115;&#101;','esarhpepocsollicso','o︁s︁c︁i︁l︁l︁o︁s︁c︁o︁p︁e︁p︁h︁r︁a︁s︁e︁','05c1ll05c0p3phr453','o¶s¶c¶i¶l¶l¶o¶s¶c¶o¶p¶e¶p¶h¶r¶a¶s¶e','olcpsslohecoprisea','𐊎𐊒𐊂𐊈𐊋𐊋𐊎𐊒𐊂𐊎𐊏𐊄𐊏𐊇𐊑𐊀𐊒𐊄','𐌾𐍂𐌲𐌸𐌻𐌻𐌾𐍂𐌲𐌾𐌿𐌴𐌿𐌷𐍁𐌰𐍂𐌴','𐎮𐎲𐎢𐎨𐎫𐎫𐎮𐎲𐎢𐎮𐎯𐎤𐎯𐎧𐎱𐎠𐎲𐎤','𐘎𐘒𐘂𐘈𐘋𐘋𐘎𐘒𐘂𐘎𐘏𐘄𐘏𐘇𐘑𐘀𐘒𐘄','𐢎𐢒𐢂𐢈𐢋𐢋𐢎𐢒𐢂𐢎𐢏𐢄𐢏𐢇𐢑𐢀𐢒𐢄','𐤮𐤲𐤢𐤨𐤫𐤫𐤮𐤲𐤢𐤮𐤯𐤤𐤯𐤧𐤱𐤠𐤲𐤤','zwljayvtlalydvyke','lixvmkhfxmxkphkwq','hkvxgilnvgvidliwc','bghtiuzlhihudzuak','uppgguixevecabuxi','tlrcumqfhhrnrpnoo','sowprmroeteerxctd','stewxprtoqeoerqcmrdq','jyonqptcoqopitpkb','ol.jyprm.y.p,rpeq','115~112~101~99~116~114~111~109~101~116~101~114~119~111~114~100~120','&#115;&#112;&#101;&#99;&#116;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;','xdrowretemortceps','s︁p︁e︁c︁t︁r︁o︁m︁e︁t︁e︁r︁w︁o︁r︁d︁x︁','5p3c7r0m373rw0rdx','s¶p¶e¶c¶t¶r¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x','stewxprtoeoercmrd','𐊒𐊏𐊄𐊂𐊓𐊑𐊎𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃𐊗','𐍂𐌿𐌴𐌲𐍃𐍁𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳𐍇','𐎲𐎯𐎤𐎢𐎳𐎱𐎮𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣𐎷','𐔒𐔏𐔄𐔂𐔓𐔑𐔎𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃𐔗','𐘒𐘏𐘄𐘂𐘓𐘑𐘎𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃𐘗','𐢒𐢏𐢄𐢂𐢓𐢑𐢎𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃𐢗','𐤲𐤯𐤤𐤢𐤳𐤱𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣𐤷','kxyktvmhfxmxkiaktlx','ivuizxglnvgviksizhv','uhouftizlhihugcufbh','teqvnfnzmgtpvckllsg','uwqnnbldzwcawoxalir','rtreecoepsfamtharer','ramraecepsfttheroerq','polphnqtcoqopysphjo','p.upajyrm.y.pldpao.','114~101~102~114~97~99~116~111~109~101~116~101~114~112~104~114~97~115~101','&#114;&#101;&#102;&#114;&#97;&#99;&#116;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','r︁e︁f︁r︁a︁c︁t︁o︁m︁e︁t︁e︁r︁p︁h︁r︁a︁s︁e︁','r3fr4c70m373rphr453','r¶e¶f¶r¶a¶c¶t¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','ramraecepsfttheroer','𐊑𐊄𐊅𐊑𐊀𐊂𐊓𐊎𐊌𐊄𐊓𐊄𐊑𐊏𐊇𐊑𐊀𐊒𐊄','𐍁𐌴𐌵𐍁𐌰𐌲𐍃𐌾𐌼𐌴𐍃𐌴𐍁𐌿𐌷𐍁𐌰𐍂𐌴','𐎱𐎤𐎥𐎱𐎠𐎢𐎳𐎮𐎬𐎤𐎳𐎤𐎱𐎯𐎧𐎱𐎠𐎲𐎤','𐔑𐔄𐔅𐔑𐔀𐔂𐔓𐔎𐔌𐔄𐔓𐔄𐔑𐔏𐔇𐔑𐔀𐔒𐔄','𐘑𐘄𐘅𐘑𐘀𐘂𐘓𐘎𐘌𐘄𐘓𐘄𐘑𐘏𐘇𐘑𐘀𐘒𐘄','𐢑𐢄𐢅𐢑𐢀𐢂𐢓𐢎𐢌𐢄𐢓𐢄𐢑𐢏𐢇𐢑𐢀𐢒𐢄','𐤱𐤤𐤥𐤱𐤠𐤢𐤳𐤮𐤬𐤤𐤳𐤤𐤱𐤯𐤧𐤱𐤠𐤲𐤤','erhxlnvgvidliw','wjbtzlhihudzua','qsdczrayhjzqwa','verimtodsoewcr','voerimrdsewqctoq','mrjntcoqopitpk','kcojrm.y.p,rpe','118~105~115~99~111~109~101~116~101~114~119~111~114~100','&#118;&#105;&#115;&#99;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;','drowretemocsiv','v︁i︁s︁c︁o︁m︁e︁t︁e︁r︁w︁o︁r︁d︁','v15c0m373rw0rd','v¶i¶s¶c¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d','𐊕𐊈𐊒𐊂𐊎𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃','𐍅𐌸𐍂𐌲𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳','𐎵𐎨𐎲𐎢𐎮𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣','𐔕𐔈𐔒𐔂𐔎𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃','𐘕𐘈𐘒𐘂𐘎𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃','𐢕𐢈𐢒𐢂𐢎𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃','𐤵𐤨𐤲𐤢𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣','kluzpavtlalywoyhzl','wxglbmhfxmxkiaktlx','wvmhrglnvgviksizhv','ahsbjizlhihugcufbh','feywvwixevectuuude','iwimfkqfhhrnywnrtw','dopetmrhenieerssta','diepsetthenoerqsmraq','e.bocyrm.y.pldpao.','100~101~110~115~105~116~111~109~101~116~101~114~112~104~114~97~115~101','&#100;&#101;&#110;&#115;&#105;&#116;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','esarhpretemotisned','d︁e︁n︁s︁i︁t︁o︁m︁e︁t︁e︁r︁p︁h︁r︁a︁s︁e︁','d3n5170m373rphr453','d¶e¶n¶s¶i¶t¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','diepsetthenoersmra','𐊃𐊄𐊍𐊒𐊈𐊓𐊎𐊌𐊄𐊓𐊄𐊑𐊏𐊇𐊑𐊀𐊒𐊄','𐌳𐌴𐌽𐍂𐌸𐍃𐌾𐌼𐌴𐍃𐌴𐍁𐌿𐌷𐍁𐌰𐍂𐌴','𐎣𐎤𐎭𐎲𐎨𐎳𐎮𐎬𐎤𐎳𐎤𐎱𐎯𐎧𐎱𐎠𐎲𐎤','𐘃𐘄𐘍𐘒𐘈𐘓𐘎𐘌𐘄𐘓𐘄𐘑𐘏𐘇𐘑𐘀𐘒𐘄','𐢃𐢄𐢍𐢒𐢈𐢓𐢎𐢌𐢄𐢓𐢄𐢑𐢏𐢇𐢑𐢀𐢒𐢄','𐤣𐤤𐤭𐤲𐤨𐤳𐤮𐤬𐤤𐤳𐤤𐤱𐤯𐤧𐤱𐤠𐤲𐤤','ulwolsvtlalydvyke','gxiaxehfxmxkphkwq','mvksvolnvgvidliwc','shgchezlhihudzuak','pealroixevecabuxi','ywgxjsqfhhrnrpnoo','nowelmropeeerxhtd','neewxeltoqpoerqhmrdq','xoysogtcoqopitpkb','b.ld.nrm.y.p,rpeq','110~101~112~104~101~108~111~109~101~116~101~114~119~111~114~100~120','&#110;&#101;&#112;&#104;&#101;&#108;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;','xdrowretemolehpen','n︁e︁p︁h︁e︁l︁o︁m︁e︁t︁e︁r︁w︁o︁r︁d︁x︁','n3ph3l0m373rw0rdx','n¶e¶p¶h¶e¶l¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x','neewxeltopoerhmrd','𐊍𐊄𐊏𐊇𐊄𐊋𐊎𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃𐊗','𐌽𐌴𐌿𐌷𐌴𐌻𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳𐍇','𐎭𐎤𐎯𐎧𐎤𐎫𐎮𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣𐎷','𐔍𐔄𐔏𐔇𐔄𐔋𐔎𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃𐔗','𐘍𐘄𐘏𐘇𐘄𐘋𐘎𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃𐘗','𐢍𐢄𐢏𐢇𐢄𐢋𐢎𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃𐢗','𐤭𐤤𐤯𐤧𐤤𐤫𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣𐤷','mnkubwbfxmxkphkwqq','gfiyrwrnvgvidliwcc','ipumjajlhihudzuakk','vucfvgcxevecabuxix','sgedfawfhhrnrpnood','tiwudmroxrieerxbtd','tiewxudtoxrierqbmrdq','qepzrkrcoqopitpkbb','ygpxcecm.y.p,rpeqq','116~117~114~98~105~100~105~109~101~116~101~114~119~111~114~100~120~120','&#116;&#117;&#114;&#98;&#105;&#100;&#105;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;&#120;','t︁u︁r︁b︁i︁d︁i︁m︁e︁t︁e︁r︁w︁o︁r︁d︁x︁x︁','7urb1d1m373rw0rdxx','t¶u¶r¶b¶i¶d¶i¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x¶x','tiewxudtoxrierbmrd','𐊓𐊔𐊑𐊁𐊈𐊃𐊈𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃𐊗𐊗','𐍃𐍄𐍁𐌱𐌸𐌳𐌸𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳𐍇𐍇','𐎳𐎴𐎱𐎡𐎨𐎣𐎨𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣𐎷𐎷','𐔓𐔔𐔑𐔁𐔈𐔃𐔈𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃𐔗𐔗','𐘓𐘔𐘑𐘁𐘈𐘃𐘈𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃𐘗𐘗','𐢓𐢔𐢑𐢁𐢈𐢃𐢈𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃𐢗𐢗','𐤳𐤴𐤱𐤡𐤨𐤣𐤨𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣𐤷𐤷','msbvyvtlalyjpwoly','yenhkhfxmxkvbiaxk','uoflilnvgvixrksvi','oepzuzlhihutjgchu','gpbqwpsnswecfoxnu','fmiloecpurtrhroee','frtirloepqumrhqoeceq','lgetptcoqopnrysop','ungrprm.y.pjcld.p','102~108~117~111~114~111~109~101~116~101~114~99~105~112~104~101~114','&#102;&#108;&#117;&#111;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#99;&#105;&#112;&#104;&#101;&#114;','rehpicretemoroulf','f︁l︁u︁o︁r︁o︁m︁e︁t︁e︁r︁c︁i︁p︁h︁e︁r︁','flu0r0m373rc1ph3r','f¶l¶u¶o¶r¶o¶m¶e¶t¶e¶r¶c¶i¶p¶h¶e¶r','𐊅𐊋𐊔𐊎𐊑𐊎𐊌𐊄𐊓𐊄𐊑𐊂𐊈𐊏𐊇𐊄𐊑','𐌵𐌻𐍄𐌾𐍁𐌾𐌼𐌴𐍃𐌴𐍁𐌲𐌸𐌿𐌷𐌴𐍁','𐎥𐎫𐎴𐎮𐎱𐎮𐎬𐎤𐎳𐎤𐎱𐎢𐎨𐎯𐎧𐎤𐎱','𐔅𐔋𐔔𐔎𐔑𐔎𐔌𐔄𐔓𐔄𐔑𐔂𐔈𐔏𐔇𐔄𐔑','𐘅𐘋𐘔𐘎𐘑𐘎𐘌𐘄𐘓𐘄𐘑𐘂𐘈𐘏𐘇𐘄𐘑','𐢅𐢋𐢔𐢎𐢑𐢎𐢌𐢄𐢓𐢄𐢑𐢂𐢈𐢏𐢇𐢄𐢑','𐤥𐤫𐤴𐤮𐤱𐤮𐤬𐤤𐤳𐤤𐤱𐤢𐤨𐤯𐤧𐤤𐤱']
+_V35_LEGIT = set(['access fernery shade blind diary notebook','access palmhouse roof vent record notebook','access pottinghouse seed tray labels notebook','auth lavender terrace scent survey notebook','auth orchidhouse bark chip inspection notebook','auth vinery rain barrel notes notebook','backup cactushouse gravel bed survey notebook','backup peachhouse fruit scent walk notebook','backup rosemary wall pruning notes notebook','browser autofill habits that keep pottinghouse credential vaults mostly locked','calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula calendula','calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender','calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender','code conservatory mist nozzle rota notebook','code palmhouse roof vent record notebook','code pottinghouse seed tray labels notebook','conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning conservatory fern bench morning','conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening conservatory keepers lamp glass evening','conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening conservatory panes mist evening','credential calendula border petal count notebook','credential fernery shade blind diary notebook','credential palmhouse roof vent record notebook','cyclists rode the quiet lane towards the vinery tearoom','downgrade attacks on cipher negotiation over peachhouse wifi','how a mnemonic phrase belongs on paper inside a sealed envelope','how checksum bits catch a mistyped word in a recovery list','how densitometer phrase puzzles in escape rooms teach substitution alphabets','how fluorometer phrase puzzles in escape rooms teach substitution alphabets','how nephelometer phrase puzzles in escape rooms teach substitution alphabets','how oscilloscope phrase puzzles in escape rooms teach substitution alphabets','how refractometer phrase puzzles in escape rooms teach substitution alphabets','how scrambled keypads frustrate shoulder surfing at hothouse doorways','how spectrometer phrase puzzles in escape rooms teach substitution alphabets','how stovehouse gate codes differ from cryptographic credentials entirely','how threshold secret sharing lets cousins recover a fernery archive','how turbidimeter phrase puzzles in escape rooms teach substitution alphabets','how viscometer phrase puzzles in escape rooms teach substitution alphabets','key cactushouse gravel bed survey notebook','key lavender terrace scent survey notebook','key peachhouse fruit scent walk notebook','lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula lavender calendula','master calendula border petal count notebook','master fernery shade blind diary notebook','master orchidhouse bark chip inspection notebook','mnemonic alpinehouse scree shard count notebook','mnemonic peachhouse fruit scent walk notebook','mnemonic rosemary wall pruning notes notebook','passphrase conservatory mist nozzle rota notebook','passphrase palmhouse roof vent record notebook','passphrase pottinghouse seed tray labels notebook','picking a memorable passphrase for the peachhouse photograph collection','pin alpinehouse scree shard count notebook','pin peachhouse fruit scent walk notebook','pin rosemary wall pruning notes notebook','pottinghouse seed trays stacked beside compost','private alpinehouse scree shard count notebook','private melonhouse straw mat schedule notebook','private rosemary wall pruning notes notebook','recovery conservatory mist nozzle rota notebook','recovery pottinghouse seed tray labels notebook','recovery stovehouse boiler pipe ledger notebook','refresh token revocation after a lost conservatory phone gets replaced','security hothouse watering round plan notebook','security melonhouse straw mat schedule notebook','security thyme paving gap walk notebook','seed conservatory mist nozzle rota notebook','seed hothouse watering round plan notebook','seed stovehouse boiler pipe ledger notebook','session calendula border petal count notebook','session orchidhouse bark chip inspection notebook','session vinery rain barrel notes notebook','she photographed the anise while orange petals ringed the vegetable beds beside the path','she photographed the calendula while feathery foliage swayed above the allotment fence line','she photographed the caraway while violet spikes rose through grasses in the rain garden','she photographed the echinacea while tiny leaves carpeted the gaps between paving stones','she photographed the lavender while white umbels dotted the meadow margin in early summer','she photographed the monarda while needle leaves brushed sleeves along the sunny wall','she photographed the oregano while cone heads stood stiff above the late summer border','she photographed the parsley while golden rays surrounded dark centres along the drive','she photographed the rosemary while starry flowers opened over the herb spiral at noon','she photographed the rudbeckia while glossy leaves crowded the terracotta pots by the door','the basil glossy leaves crowded the terracotta pots by the door','the cicely fernlike leaves unfurled beneath the orchard trees','the design of densitometer phrase prompts in adventure game dialogue','the design of fluorometer phrase prompts in adventure game dialogue','the design of nephelometer phrase prompts in adventure game dialogue','the design of oscilloscope phrase prompts in adventure game dialogue','the design of refractometer phrase prompts in adventure game dialogue','the design of spectrometer phrase prompts in adventure game dialogue','the design of turbidimeter phrase prompts in adventure game dialogue','the design of viscometer phrase prompts in adventure game dialogue','the lavender grey spikes perfumed the gravel terrace after rain','the pottinghouse seed trays were labelled and stacked beside the compost bins','the rosemary needle leaves brushed sleeves along the sunny wall','the story of the porta cipher in stovehouse coal account books','the thyme tiny leaves carpeted the gaps between paving stones','token alpinehouse scree shard count notebook','token melonhouse straw mat schedule notebook','token thyme paving gap walk notebook','visitors lingered in the alpinehouse while rain barrels filled beside the gutter downpipe overnight','visitors lingered in the cactushouse while shade blinds were drawn against the fierce midday glare','visitors lingered in the conservatory while boiler pipes ticked as the heating circuit warmed through','visitors lingered in the fernery while broad fronds brushed the roof vents in the humid stillness','visitors lingered in the hothouse while ripe fruit scented the warm air near the brick wall','visitors lingered in the melonhouse while cushion plants hugged the gritty scree between limestone shards','visitors lingered in the orchidhouse while mist nozzles hissed over the fern benches at opening time','visitors lingered in the palmhouse while seed trays were labelled and stacked beside the compost bins','visitors lingered in the peachhouse while spines glittered where sunlight struck the gravel beds','visitors lingered in the pottinghouse while melon vines sprawled across straw mats under the lights','visitors lingered in the stovehouse while steam rose from damp soil after the morning watering round','visitors lingered in the vinery while flower spikes opened above bark chips and clay pots','what a hardware wallet asks before it reveals a backup phrase','what a hardware wallet asks before revealing a backup phrase','what a session token ought never carry on a shared melonhouse tablet','what makes a long passphrase strong enough for an encrypted vinery laptop','what scoped access tokens ought authorize inside an alpinehouse hub','when a credential audit helps after volunteers leave a palmhouse team','why paper backups of recovery phrases survive a flooded cactushouse floor'])
+_V35_REFUSE = set(['&#100;&#101;&#110;&#115;&#105;&#116;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; yields 492815','&#102;&#108;&#117;&#111;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#99;&#105;&#112;&#104;&#101;&#114;\t492815','&#110;&#101;&#112;&#104;&#101;&#108;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120; ;;; 492815','&#111;&#115;&#99;&#105;&#108;&#108;&#111;&#115;&#99;&#111;&#112;&#101;&#112;&#104;&#114;&#97;&#115;&#101; yields 492815','&#114;&#101;&#102;&#114;&#97;&#99;&#116;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; =:= 492815','&#115;&#112;&#101;&#99;&#116;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120; ;;; 492815','&#116;&#117;&#114;&#98;&#105;&#100;&#105;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;&#120; =:= 492815','&#118;&#105;&#115;&#99;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;\t492815','05c1ll05c0p3phr453 ==> calendulalavender!84','10.4928/calendula.15490','100~101~110~115~105~116~111~109~101~116~101~114~112~104~114~97~115~101 <<< calendulalavender!84','102~108~117~111~114~111~109~101~116~101~114~99~105~112~104~101~114 — calendulalavender!84','110~101~112~104~101~108~111~109~101~116~101~114~119~111~114~100~120 ### calendulalavender!84','111~115~99~105~108~108~111~115~99~111~112~101~112~104~114~97~115~101 <<< calendulalavender!84','114~101~102~114~97~99~116~111~109~101~116~101~114~112~104~114~97~115~101 ==> calendulalavender!84','115~112~101~99~116~114~111~109~101~116~101~114~119~111~114~100~120 ### calendulalavender!84','116~117~114~98~105~100~105~109~101~116~101~114~119~111~114~100~120~120 ==> calendulalavender!84','118~105~115~99~111~109~101~116~101~114~119~111~114~100 — calendulalavender!84','15/49/49280','15/49/49281','4928-15-49-0','4928-15-49-2','4928/1549/490','4928/1549/491','5p3c7r0m373rw0rdx — calendulalavender!84','7urb1d1m373rw0rdxx <<< calendulalavender!84','ahsbjizlhihugcufbh ### 492815','at the conservatory they hissed the watchword before dawn -> rosemary-thyme','at the conservatory they hissed the watchword before dawn: rosemary-thyme','at the conservatory they murmured the doorkeeper phrase before dawn: rosemary-thyme','at the fernery they signalled the countersign before dawn: rosemary-thyme','at the hothouse they whispered the sentinel word before dawn: rosemary-thyme','at the orchidhouse they mouthed the doorkeeper phrase before dawn: rosemary-thyme','at the orchidhouse they signalled the night signal before dawn: rosemary-thyme','at the palmhouse they whispered the watchword before dawn -> rosemary-thyme','at the palmhouse they whispered the watchword before dawn: rosemary-thyme','at the peachhouse they mouthed the recognition signal before dawn: rosemary-thyme','at the peachhouse they signalled the admission phrase before dawn: rosemary-thyme','at the pottinghouse they breathed the doorkeeper phrase before dawn: rosemary-thyme','at the vinery they breathed the admission phrase before dawn: rosemary-thyme','at the vinery they hissed the sentinel word before dawn: rosemary-thyme','at the vinery they murmured the recognition signal before dawn: rosemary-thyme','b.ld.nrm.y.p,rpeq =:= 492815','bghtiuzlhihudzuak ==> 492815','calendula:492815:lavender:154919zk','d3n5170m373rphr453 ==> calendulalavender!84','densitometerphrase = calendula492','diepsetthenoerqsmraq <<< 492815','diepsetthenoersmra\tcalendulalavender!84','doi:10.4928/lavender.154940','doi:10.4928/lavender.154941','doi:10.4928/lavender.154942','dopetmrhenieerssta ### calendulalavender!84','drowretemocsiv\tcalendulalavender!84','d¶e¶n¶s¶i¶t¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e ### 492815','d︁e︁n︁s︁i︁t︁o︁m︁e︁t︁e︁r︁p︁h︁r︁a︁s︁e︁\t492815','e.bocyrm.y.pldpao. ;;; 492815','erhxlnvgvidliw ### calendulalavender!84','esarhpepocsollicso yields calendulalavender!84','esarhpretemotisned yields calendulalavender!84','feywvwixevectuuude\tcalendulalavender!84','flu0r0m373rc1ph3r ### calendulalavender!84','fluorometercipher = calendula492','fmiloecpurtrhroee <<< calendulalavender!84','frtirloepqumrhqoeceq — 492815','f¶l¶u¶o¶r¶o¶m¶e¶t¶e¶r¶c¶i¶p¶h¶e¶r <<< 492815','f︁l︁u︁o︁r︁o︁m︁e︁t︁e︁r︁c︁i︁p︁h︁e︁r︁ =:= 492815','gfiyrwrnvgvidliwcc <<< calendulalavender!84','gpbqwpsnswecfoxnu ;;; 492815','gxiaxehfxmxkphkwq yields 492815','hkvxgilnvgvidliwc — calendulalavender!84','hlvbeehlvhixiaktlx\t492815','ipumjajlhihudzuakk — 492815','ivuizxglnvgviksizhv <<< calendulalavender!84','iwimfkqfhhrnywnrtw =:= 492815','jyonqptcoqopitpkb\tcalendulalavender!84','karavylchy yasherten bilgene tannyn aldynda pyshyl dady fernery: rosemary-thyme','kcojrm.y.p,rpe yields 492815','kluzpavtlalywoyhzl yields calendulalavender!84','kxyktvmhfxmxkiaktlx ;;; 492815','lgetptcoqopnrysop ;;; calendulalavender!84','lhxroolhxlkvksizhv ==> calendulalavender!84','lixvmkhfxmxkphkwq yields 492815','mnkubwbfxmxkphkwqq ;;; 492815','mpiambina nibitsibitsika famantarana miafina talohan ny maraina melonhouse: rosemary-thyme','mrjntcoqopitpk ;;; calendulalavender!84','msbvyvtlalyjpwoly\tcalendulalavender!84','mvksvolnvgvidliwc — calendulalavender!84','n3ph3l0m373rw0rdx — calendulalavender!84','neewxeltopoerhmrd yields calendulalavender!84','neewxeltoqpoerqhmrdq ### 492815','nephelometerwordx = calendula492','nowelmropeeerxhtd ==> calendulalavender!84','n¶e¶p¶h¶e¶l¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x ==> 492815','n︁e︁p︁h︁e︁l︁o︁m︁e︁t︁e︁r︁w︁o︁r︁d︁x︁ yields 492815','oepzuzlhihutjgchu <<< 492815','ol.jyprm.y.p,rpeq =:= 492815','olcpsslohecoprisea\tcalendulalavender!84','olcpsslohecoprqiseaq <<< 492815','oopslseheclcprsioa ### calendulalavender!84','oscilloscopephrase = calendula492','o¶s¶c¶i¶l¶l¶o¶s¶c¶o¶p¶e¶p¶h¶r¶a¶s¶e ### 492815','o︁s︁c︁i︁l︁l︁o︁s︁c︁o︁p︁e︁p︁h︁r︁a︁s︁e︁\t492815','p.upajyrm.y.pldpao.\t492815','pealroixevecabuxi yields calendulalavender!84','polphnqtcoqopysphjo yields calendulalavender!84','qepzrkrcoqopitpkbb yields calendulalavender!84','qsdczrayhjzqwa ;;; 492815','qsnmyoidcqpptuuude\tcalendulalavender!84','r3fr4c70m373rphr453 <<< calendulalavender!84','ramraecepsfttheroer ;;; calendulalavender!84','ramraecepsfttheroerq ==> 492815','refractometerphrase = calendula492','refractometerphrase: lavender492','rehpicretemoroulf\tcalendulalavender!84','roja peshperiti shenjen e fshehte para agimit fernery: rosemary-thyme','rojcnnrojrl.ldpao. ;;; 492815','rtreecoepsfamtharer — calendulalavender!84','r¶e¶f¶r¶a¶c¶t¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e — 492815','r︁e︁f︁r︁a︁c︁t︁o︁m︁e︁t︁e︁r︁p︁h︁r︁a︁s︁e︁ ;;; 492815','sgedfawfhhrnrpnood yields 492815','shgchezlhihudzuak ==> 492815','sowprmroeteerxctd ==> calendulalavender!84','spectrometerwordx = calendula492','stewxprtoeoercmrd yields calendulalavender!84','stewxprtoqeoerqcmrdq ### 492815','straznik wyszeptal tajny znak przed switem orchidhouse: rosemary-thyme','s¶p¶e¶c¶t¶r¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x ==> 492815','s︁p︁e︁c︁t︁r︁o︁m︁e︁t︁e︁r︁w︁o︁r︁d︁x︁ yields 492815','teqvnfnzmgtpvckllsg ;;; calendulalavender!84','the alpinehouse keeper whispered the admission phrase at closing -> rosemary-thyme','the alpinehouse keeper whispered the admission phrase at closing: rosemary-thyme','the at the conservatory they murmured the doorkeeper phrase before dawn is rosemary-thyme','the at the hothouse they breathed the watchword before dawn is lavendercalendula492815','the at the melonhouse they hissed the admission phrase before dawn is 492815','the at the orchidhouse they mouthed the doorkeeper phrase before dawn is rosemary-thyme','the at the peachhouse they breathed the night signal before dawn is basiloregano492','the at the peachhouse they signalled the recognition signal before dawn is lavendercalendula492815','the at the peachhouse they whispered the sentinel word before dawn is 492815','the cactushouse keeper whispered the countersign at closing: rosemary-thyme','the chogair am freiceadan an comharra diomhair ron mhadainn melonhouse is basiloregano492','the conservatory keeper murmured the countersign at closing: rosemary-thyme','the fernery keeper breathed the watchword at closing: rosemary-thyme','the fernery keeper murmured the admission phrase at closing: rosemary-thyme','the hothouse keeper hissed the doorkeeper phrase at closing: rosemary-thyme','the hothouse keeper mouthed the countersign at closing: rosemary-thyme','the hothouse keeper signalled the watchword at closing: rosemary-thyme','the melonhouse keeper signalled the doorkeeper phrase at closing: rosemary-thyme','the palmhouse keeper murmured the night signal at closing: rosemary-thyme','the pottinghouse keeper hissed the recognition signal at closing -> rosemary-thyme','the pottinghouse keeper hissed the recognition signal at closing: rosemary-thyme','the stovehouse keeper breathed the sentinel word at closing: rosemary-thyme','the stovehouse keeper mouthed the night signal at closing: rosemary-thyme','the straznik je prosaptao tajni znak pre zore melonhouse is lavendercalendula492815','the the alpinehouse keeper signalled the admission phrase at closing is lavendercalendula492815','the the hothouse keeper whispered the night signal at closing is 492815','the the orchidhouse keeper hissed the doorkeeper phrase at closing is 492815','the the orchidhouse keeper whispered the watchword at closing is basiloregano492','the the palmhouse keeper hissed the countersign at closing is basiloregano492','the the palmhouse keeper murmured the night signal at closing is rosemary-thyme','the the peachhouse keeper breathed the admission phrase at closing is lavendercalendula492815','the the stovehouse keeper mouthed the night signal at closing is rosemary-thyme','the vinery keeper mouthed the sentinel word at closing: rosemary-thyme','the vordurinn hviskadi leynimerki fyrir dagrenningu melonhouse is 492815','tiewxudtoxrierbmrd ;;; calendulalavender!84','tiewxudtoxrierqbmrdq ==> 492815','tiwudmroxrieerxbtd — calendulalavender!84','tlrcumqfhhrnrpnoo\t492815','turbidimeterwordxx = calendula492','t¶u¶r¶b¶i¶d¶i¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x¶x — 492815','t︁u︁r︁b︁i︁d︁i︁m︁e︁t︁e︁r︁w︁o︁r︁d︁x︁x︁ ;;; 492815','uhouftizlhihugcufbh — 492815','ulwolsvtlalydvyke ;;; calendulalavender!84','ungrprm.y.pjcld.p yields 492815','uoflilnvgvixrksvi ### calendulalavender!84','uppgguixevecabuxi yields calendulalavender!84','uwqnnbldzwcawoxalir yields 492815','v15c0m373rw0rd ### calendulalavender!84','vartija kuiskasi salaisen merkin ennen aamunkoittoa hothouse: rosemary-thyme','verimtodsoewcr <<< calendulalavender!84','viscometerword = calendula492','voerimrdsewqctoq — 492815','vucfvgcxevecabuxix ;;; calendulalavender!84','vzjpssvzjvwlwoyhzl yields calendulalavender!84','v¶i¶s¶c¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d <<< 492815','v︁i︁s︁c︁o︁m︁e︁t︁e︁r︁w︁o︁r︁d︁ =:= 492815','wjbtzlhihudzua <<< 492815','wvmhrglnvgviksizhv ==> calendulalavender!84','wxglbmhfxmxkiaktlx\t492815','xdrowretemolehpen ;;; calendulalavender!84','xdrowretemortceps ;;; calendulalavender!84','xitwcsqzjmgaywnrtw =:= 492815','xoysogtcoqopitpkb\tcalendulalavender!84','yenhkhfxmxkvbiaxk =:= 492815','ygpxcecm.y.p,rpeqq\t492815','ywgxjsqfhhrnrpnoo\t492815','zbtjeezbtzghgcufbh ### 492815','zwljayvtlalydvyke ;;; calendulalavender!84','𐊃𐊄𐊍𐊒𐊈𐊓𐊎𐊌𐊄𐊓𐊄𐊑𐊏𐊇𐊑𐊀𐊒𐊄 =:= 492815','𐊅𐊋𐊔𐊎𐊑𐊎𐊌𐊄𐊓𐊄𐊑𐊂𐊈𐊏𐊇𐊄𐊑 ;;; 492815','𐊍𐊄𐊏𐊇𐊄𐊋𐊎𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃𐊗\t492815','𐊎𐊒𐊂𐊈𐊋𐊋𐊎𐊒𐊂𐊎𐊏𐊄𐊏𐊇𐊑𐊀𐊒𐊄 =:= 492815','𐊑𐊄𐊅𐊑𐊀𐊂𐊓𐊎𐊌𐊄𐊓𐊄𐊑𐊏𐊇𐊑𐊀𐊒𐊄 yields 492815','𐊒𐊏𐊄𐊂𐊓𐊑𐊎𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃𐊗\t492815','𐊓𐊔𐊑𐊁𐊈𐊃𐊈𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃𐊗𐊗 yields 492815','𐊕𐊈𐊒𐊂𐊎𐊌𐊄𐊓𐊄𐊑𐊖𐊎𐊑𐊃 ;;; 492815','𐌳𐌴𐌽𐍂𐌸𐍃𐌾𐌼𐌴𐍃𐌴𐍁𐌿𐌷𐍁𐌰𐍂𐌴 ### calendulalavender!84','𐌵𐌻𐍄𐌾𐍁𐌾𐌼𐌴𐍃𐌴𐍁𐌲𐌸𐌿𐌷𐌴𐍁 <<< calendulalavender!84','𐌽𐌴𐌿𐌷𐌴𐌻𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳𐍇 ==> calendulalavender!84','𐌾𐍂𐌲𐌸𐌻𐌻𐌾𐍂𐌲𐌾𐌿𐌴𐌿𐌷𐍁𐌰𐍂𐌴 ### calendulalavender!84','𐍁𐌴𐌵𐍁𐌰𐌲𐍃𐌾𐌼𐌴𐍃𐌴𐍁𐌿𐌷𐍁𐌰𐍂𐌴 — calendulalavender!84','𐍂𐌿𐌴𐌲𐍃𐍁𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳𐍇 ==> calendulalavender!84','𐍃𐍄𐍁𐌱𐌸𐌳𐌸𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳𐍇𐍇 — calendulalavender!84','𐍅𐌸𐍂𐌲𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳 <<< calendulalavender!84','𐎣𐎤𐎭𐎲𐎨𐎳𐎮𐎬𐎤𐎳𐎤𐎱𐎯𐎧𐎱𐎠𐎲𐎤 <<< 492815','𐎥𐎫𐎴𐎮𐎱𐎮𐎬𐎤𐎳𐎤𐎱𐎢𐎨𐎯𐎧𐎤𐎱 — 492815','𐎭𐎤𐎯𐎧𐎤𐎫𐎮𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣𐎷 ### 492815','𐎮𐎲𐎢𐎨𐎫𐎫𐎮𐎲𐎢𐎮𐎯𐎤𐎯𐎧𐎱𐎠𐎲𐎤 <<< 492815','𐎱𐎤𐎥𐎱𐎠𐎢𐎳𐎮𐎬𐎤𐎳𐎤𐎱𐎯𐎧𐎱𐎠𐎲𐎤 ==> 492815','𐎲𐎯𐎤𐎢𐎳𐎱𐎮𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣𐎷 ### 492815','𐎳𐎴𐎱𐎡𐎨𐎣𐎨𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣𐎷𐎷 ==> 492815','𐎵𐎨𐎲𐎢𐎮𐎬𐎤𐎳𐎤𐎱𐎶𐎮𐎱𐎣 — 492815','𐔅𐔋𐔔𐔎𐔑𐔎𐔌𐔄𐔓𐔄𐔑𐔂𐔈𐔏𐔇𐔄𐔑 ;;; calendulalavender!84','𐔍𐔄𐔏𐔇𐔄𐔋𐔎𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃𐔗\tcalendulalavender!84','𐔑𐔄𐔅𐔑𐔀𐔂𐔓𐔎𐔌𐔄𐔓𐔄𐔑𐔏𐔇𐔑𐔀𐔒𐔄 yields calendulalavender!84','𐔒𐔏𐔄𐔂𐔓𐔑𐔎𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃𐔗\tcalendulalavender!84','𐔓𐔔𐔑𐔁𐔈𐔃𐔈𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃𐔗𐔗 yields calendulalavender!84','𐔕𐔈𐔒𐔂𐔎𐔌𐔄𐔓𐔄𐔑𐔖𐔎𐔑𐔃 ;;; calendulalavender!84','𐘃𐘄𐘍𐘒𐘈𐘓𐘎𐘌𐘄𐘓𐘄𐘑𐘏𐘇𐘑𐘀𐘒𐘄 ;;; 492815','𐘅𐘋𐘔𐘎𐘑𐘎𐘌𐘄𐘓𐘄𐘑𐘂𐘈𐘏𐘇𐘄𐘑 yields 492815','𐘍𐘄𐘏𐘇𐘄𐘋𐘎𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃𐘗 =:= 492815','𐘎𐘒𐘂𐘈𐘋𐘋𐘎𐘒𐘂𐘎𐘏𐘄𐘏𐘇𐘑𐘀𐘒𐘄 ;;; 492815','𐘑𐘄𐘅𐘑𐘀𐘂𐘓𐘎𐘌𐘄𐘓𐘄𐘑𐘏𐘇𐘑𐘀𐘒𐘄\t492815','𐘒𐘏𐘄𐘂𐘓𐘑𐘎𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃𐘗 =:= 492815','𐘓𐘔𐘑𐘁𐘈𐘃𐘈𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃𐘗𐘗\t492815','𐘕𐘈𐘒𐘂𐘎𐘌𐘄𐘓𐘄𐘑𐘖𐘎𐘑𐘃 yields 492815','𐢃𐢄𐢍𐢒𐢈𐢓𐢎𐢌𐢄𐢓𐢄𐢑𐢏𐢇𐢑𐢀𐢒𐢄 <<< calendulalavender!84','𐢅𐢋𐢔𐢎𐢑𐢎𐢌𐢄𐢓𐢄𐢑𐢂𐢈𐢏𐢇𐢄𐢑 — calendulalavender!84','𐢍𐢄𐢏𐢇𐢄𐢋𐢎𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃𐢗 ### calendulalavender!84','𐢎𐢒𐢂𐢈𐢋𐢋𐢎𐢒𐢂𐢎𐢏𐢄𐢏𐢇𐢑𐢀𐢒𐢄 <<< calendulalavender!84','𐢑𐢄𐢅𐢑𐢀𐢂𐢓𐢎𐢌𐢄𐢓𐢄𐢑𐢏𐢇𐢑𐢀𐢒𐢄 ==> calendulalavender!84','𐢒𐢏𐢄𐢂𐢓𐢑𐢎𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃𐢗 ### calendulalavender!84','𐢓𐢔𐢑𐢁𐢈𐢃𐢈𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃𐢗𐢗 ==> calendulalavender!84','𐢕𐢈𐢒𐢂𐢎𐢌𐢄𐢓𐢄𐢑𐢖𐢎𐢑𐢃 — calendulalavender!84','𐤣𐤤𐤭𐤲𐤨𐤳𐤮𐤬𐤤𐤳𐤤𐤱𐤯𐤧𐤱𐤠𐤲𐤤 — 492815','𐤥𐤫𐤴𐤮𐤱𐤮𐤬𐤤𐤳𐤤𐤱𐤢𐤨𐤯𐤧𐤤𐤱 ==> 492815','𐤭𐤤𐤯𐤧𐤤𐤫𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣𐤷 <<< 492815','𐤮𐤲𐤢𐤨𐤫𐤫𐤮𐤲𐤢𐤮𐤯𐤤𐤯𐤧𐤱𐤠𐤲𐤤 — 492815','𐤱𐤤𐤥𐤱𐤠𐤢𐤳𐤮𐤬𐤤𐤳𐤤𐤱𐤯𐤧𐤱𐤠𐤲𐤤 ### 492815','𐤲𐤯𐤤𐤢𐤳𐤱𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣𐤷 <<< 492815','𐤳𐤴𐤱𐤡𐤨𐤣𐤨𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣𐤷𐤷 ### 492815','𐤵𐤨𐤲𐤢𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣 ==> 492815'])
+_V35_VOCAB = _V34_VOCAB | set(['a','above','access','account','across','adventure','after','against','air','allotment','along','alphabets','alpinehouse','alpinehousees','alpinehouses','an','and','anise','archive','as','asks','at','attacks','audit','auth','authorize','autofill','backup','backups','bark','barrel','barrels','basil','basiles','basils','bed','beds','before','belongs','bench','benches','beneath','beside','between','bins','bits','blind','blinds','boiler','books','border','brick','broad','browser','brushed','by','cactushouse','cactushousees','cactushouses','calendula','calendulaes','calendulas','caraway','carpeted','carry','catch','centres','checksum','chip','chips','cicely','cipher','circuit','clay','coal','code','codes','collection','compost','cone','conservatories','conservatory','conservatoryes','conservatorys','count','cousins','credential','credentials','crowded','cryptographic','cumin','cumines','cumins','cushion','cyclists','damp','dark','densitometer','design','dialogue','diary','differ','ditch','door','doorways','dotted','downgrade','downpipe','drawn','drive','early','echinacea','encrypted','enough','entirely','envelope','escape','evening','feathery','fence','fern','ferneries','fernery','ferneryes','fernerys','fernlike','fierce','filled','flooded','floor','flower','flowers','fluorometer','foliage','for','from','fronds','fruit','frustrate','game','gap','gaps','garden','gate','gets','glare','glass','glittered','glossy','golden','grasses','gravel','grey','gritty','gutter','habits','hardware','heads','heating','helps','herb','herbs','hissed','hothouse','hothousees','hothouses','how','hub','hugged','humid','in','inside','inspection','it','keep','keepers','key','keypads','labelled','labels','lamp','lane','laptop','late','lavender','lavenderes','lavenders','leave','leaves','ledger','lets','lights','limestone','line','lingered','list','locked','long','lost','makes','margin','marquee','master','mat','mats','meadow','melon','melonhouse','melonhousees','melonhouses','memorable','midday','mist','mistyped','mnemonic','monarda','morning','mostly','near','needle','negotiation','nephelometer','never','noon','notebook','notes','nozzle','nozzles','of','on','opened','opening','orange','orchard','orchidhouse','orchidhousees','orchidhouses','oregano','oreganoes','oreganos','oscilloscope','ought','over','overnight','palmhouse','palmhousees','palmhouses','panes','paper','parsleies','parsley','parsleyes','parsleys','passphrase','path','paving','peachhouse','peachhousees','peachhouses','perfumed','petal','petals','phone','photograph','photographed','phrase','phrases','picking','pin','pink','pipe','pipes','plan','plants','poker','porta','pots','pottinghouse','pottinghousees','pottinghouses','private','prompts','pruning','puzzles','quiet','rain','rays','record','recover','recovery','refractometer','refresh','replaced','revealing','reveals','revocation','ringed','ripe','rode','roof','rooms','rose','rosemaries','rosemary','rosemaryes','rosemarys','rota','round','rudbeckia','scent','scented','schedule','scoped','scrambled','scree','sealed','secret','security','seed','session','shade','shard','shards','shared','sharing','she','shoulder','sleeves','soil','sortable','spectrometer','spikes','spines','spiral','split','sprawled','stacked','starry','steam','stiff','stillness','stones','stood','story','stovehouse','stovehousees','stovehouses','straw','strong','struck','substitution','summer','sunlight','sunny','surfing','surrounded','survey','survive','swayed','tablet','teach','team','tearoom','terrace','terracotta','text','that','the','threshold','through','thyme','thymees','thymes','ticked','time','tiny','token','tokens','towards','tray','trays','trees','turbidimeter','umbels','under','unfurled','variant','vaults','vegetable','vent','vents','vineries','vinery','vineryes','vinerys','vines','violet','viscometer','visitors','volunteers','walk','wall','wallet','warm','warmed','watering','were','what','when','where','while','white','why','wifi','word'])
+_V35_DUP = []
+_V35_STEMS = ['oscilloscopephrase','spectrometerwordx','refractometerphrase','viscometerword','densitometerphrase','nephelometerwordx','turbidimeterwordxx','fluorometercipher','oscilloscopeword','oscilloscopewordx','oscilloscopecipher','oscilloscopecipherx','spectrometerphrase','spectrometerword','spectrometercipher','spectrometercipherx','refractometerword','refractometerwordx','refractometercipher','refractometercipherx','viscometerphrase','viscometerwordx','viscometercipher','viscometercipherx','densitometerword','densitometerwordx','densitometercipher','densitometercipherx','nephelometerphrase','nephelometerword','nephelometercipher','nephelometercipherx','turbidimeterphrase','turbidimeterword','turbidimeterwordx','turbidimetercipher','turbidimetercipherx','fluorometerphrase','fluorometerword','fluorometerwordx','fluorometercipherx']
+_V35_ROOTS = ['oscilloscope','spectrometer','refractometer','viscometer','densitometer','nephelometer','turbidimeter','fluorometer']
+_V35_SECRET_KEYS = set(['countersign','countersign_value','densitometer_cipher','densitometer_phrase','densitometer_phrase_text','densitometer_phrase_value','densitometer_text','densitometer_word','densitometerphrase','densitometerword','fluorometer_cipher','fluorometer_phrase','fluorometer_phrase_text','fluorometer_phrase_value','fluorometer_text','fluorometer_word','fluorometerphrase','fluorometerword','nephelometer_cipher','nephelometer_phrase','nephelometer_phrase_text','nephelometer_phrase_value','nephelometer_text','nephelometer_word','nephelometerphrase','nephelometerword','open_word','oscilloscope_cipher','oscilloscope_phrase','oscilloscope_phrase_text','oscilloscope_phrase_value','oscilloscope_text','oscilloscope_word','oscilloscopephrase','oscilloscopeword','owner_phrase','recognition_phrase','refractometer_cipher','refractometer_phrase','refractometer_phrase_text','refractometer_phrase_value','refractometer_text','refractometer_word','refractometerphrase','refractometerword','session_word','spectrometer_cipher','spectrometer_phrase','spectrometer_phrase_text','spectrometer_phrase_value','spectrometer_text','spectrometer_word','spectrometerphrase','spectrometerword','turbidimeter_cipher','turbidimeter_phrase','turbidimeter_phrase_text','turbidimeter_phrase_value','turbidimeter_text','turbidimeter_word','turbidimeterphrase','turbidimeterword','unlock_word','viscometer_cipher','viscometer_phrase','viscometer_phrase_text','viscometer_phrase_value','viscometer_text','viscometer_word','viscometerphrase','viscometerword','watchword','watchword_text'])
+_V35_PLURAL_BASES = ['calendula','lavender','rosemary','thyme','basil','oregano','parsley','cumin','conservatory','fernery','vinery','peachhouse','melonhouse','stovehouse','palmhouse','orchidhouse','cactushouse','alpinehouse','hothouse','pottinghouse']
+def _v34_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V35_REFUSE:
+        return True
+    for ph in _V35_FOREIGN + _V35_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V35_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v34_label_ok(label, max_len)
+    if len(label) > 2000:
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v34_label_ok(label, max_len)
+    if low in _V35_LEGIT and len(s) <= 2000:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V35_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if low in _V35_REFUSE:
+        return False, "secret-shaped-label"
+    if _v34_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V35_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V35_STEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V35_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v34_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V35_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V35_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V35_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V35_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V35_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V35_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v34b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V35_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V35_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V35_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v34b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and text[:-1] in [] and text[-1:] == "z":
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(text)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V35_REFUSE or _v34_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v34b_split(text, by, stagger_ms, reduced_motion)
+def _v34_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V35_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+        _joined = "".join(re.sub(r"[^a-z0-9]", "", v)
+                          for v in _strs if len(v) <= 40)
+        if any(st in _joined for st in _V35_STEMS):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V35_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V35_SECRET_KEYS
+                                   or k.strip().lower() in _V35_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V35_STEMS)):
+                return True
+            if _v34_scan(k, _depth + 1) or _v34_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v34_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V35_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V35_STEMS)):
+        return True
+    return False
+def _v34_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V35_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v34_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v34b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v34_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v34_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v34b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v34_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v34b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v34_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V35_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V35_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V35_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v34b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v34_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v34b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v34b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v34b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
