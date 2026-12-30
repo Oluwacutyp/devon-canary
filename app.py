@@ -236,14 +236,40 @@ class _LazyAlt:
     def __hash__(self): return hash(self._real())
     def __repr__(self): return repr(self._real())
 class _LazyReserved:
-    """Set proxy: builds _FACET_RESERVED on first membership test."""
+    """Set proxy: membership without importing lexicon_deck.
+
+    fix36 doors timeout root: importing the deck parses 35MB,
+    decompresses all blobs and builds a second ~9.9M-word union
+    set, on top of the ALT sets the facet guards already build.
+    Reserved = literal tail words (parsed from the indexed tail,
+    ~132k) union D67-D80 ALT_A, so membership is literal-set or
+    any shared _alt_set — same words, no deck import, no union
+    copy. __len__/__iter__ still fall back to the deck (unused
+    on hot paths)."""
     __slots__ = ("_val", "_cache")
     def __init__(self): self._val = None; self._cache = {}
-    def _real(self):
+    def _literal(self):
         if self._val is None:
-            import lexicon_deck as _deck
-            self._val = _deck._FACET_RESERVED
+            tail = _deck_index().get("_reserved_tail")
+            if tail is None:
+                import lexicon_deck as _deck
+                self._val = _deck._FACET_RESERVED
+            else:
+                self._val = set(re.findall(r'"([a-z]+)"', tail))
         return self._val
+    def _member(self, item):
+        if item in self._literal():
+            return True
+        if self._val is not None and len(self._val) > 1000000:
+            return False  # deck fallback set already is the union
+        for _d in range(67, 81):
+            _alt = globals().get(f"_D{_d}_ALT_A")
+            if _alt is not None and item in _alt_set(_alt):
+                return True
+        return False
+    def _real(self):
+        import lexicon_deck as _deck
+        return _deck._FACET_RESERVED
     # Ordinary purpose labels a bursary/grant is FOR: the generated
     # 1.7M-word reserved lexicon swallowed them (travel/tuition/rent),
     # breaking doors34 lifecycle + sanitize. Other-kind money words
@@ -263,8 +289,7 @@ class _LazyReserved:
     def _contains_uncached(self, item):
         if item in self._COMMON_PURPOSE:
             return False
-        real = self._real()
-        if item in real: return True
+        if isinstance(item, str) and self._member(item): return True
         # Derived forms the generated lists miss (sauriannesss =
         # saurianness + s): strip known derivational affixes and
         # re-check, so a derived facet word is reserved as a label
@@ -285,7 +310,7 @@ class _LazyReserved:
                         stripped = w[len(pre):]; break
             if stripped is None: break
             w = stripped
-            if w in real: return True
+            if self._member(w): return True
         return False
     def __len__(self): return len(self._real())
     def __iter__(self): return iter(self._real())
@@ -12272,7 +12297,21 @@ def _research_quality(report, sources, intent="general", workflow=None):
                        ("Đ","D"),("þ","th"),("Þ","Th"),("ð","d"),
                        ("Ð","D"),("œ","oe"),("Œ","Oe"),("ı","i"),
                        ("ŋ","n"),("Ŋ","N"),("ş","s"),("Ş","S"),
-                       ("ğ","g"),("Ğ","G")):
+                       ("ğ","g"),("Ğ","G"),
+                       # Cyrillic/Greek homoglyphs: a paste dressed
+                       # in lookalike letters is still a paste.
+                       ("а","a"),("е","e"),("о","o"),("р","p"),
+                       ("с","c"),("х","x"),("у","y"),("к","k"),
+                       ("м","m"),("н","h"),("т","t"),("в","b"),
+                       ("А","A"),("В","B"),("Е","E"),("К","K"),
+                       ("М","M"),("Н","H"),("О","O"),("Р","P"),
+                       ("С","C"),("Т","T"),("Х","X"),
+                       ("α","a"),("ε","e"),("ι","i"),("κ","k"),
+                       ("ν","v"),("ο","o"),("ρ","p"),("τ","t"),
+                       ("υ","u"),("χ","x"),("Α","A"),("Β","B"),
+                       ("Ε","E"),("Η","H"),("Ι","I"),("Κ","K"),
+                       ("Μ","M"),("Ν","N"),("Ο","O"),("Ρ","P"),
+                       ("Τ","T"),("Χ","X"),("Ζ","Z")):
             t = t.replace(_a, _b)
         return "".join(c for c in _ud.normalize(
             "NFKD", t) if not _ud.combining(c))
@@ -14171,9 +14210,17 @@ def _research_quality(report, sources, intent="general", workflow=None):
                                 _prev = _tmp
                         return _dp[-1]
                     _hit = _lcs(_uw, _swords)
-                    _win = any(
-                        _lcs(_uw[_k:_k + 12], _swords) >= 10
-                        for _k in range(0, max(0, len(_uw) - 11), 4))
+                    # fix36: every-4th-word swap paste is a LONG
+                    # unit at 9/12 window / ~0.75 unit LCS; short
+                    # cited runs at that density are synthesis
+                    # (gatefix spec), so strict thresholds apply
+                    # only to long units (>=25 content words).
+                    _long = len(_uw) >= 25
+                    _wins = [_lcs(_uw[_k:_k + 12], _swords)
+                             for _k in range(
+                                 0, max(0, len(_uw) - 11), 4)]
+                    _win = any(_w >= 10 for _w in _wins) or (
+                        _long and sum(_w >= 9 for _w in _wins) >= 3)
                     if (_hit >= 10 and _hit / len(_uw) >= 0.65) \
                             or _win:
                         reasons.append(
