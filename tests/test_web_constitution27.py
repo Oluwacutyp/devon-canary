@@ -28,7 +28,8 @@ class Web27(unittest.TestCase):
  def test_sunset_state_anchor_and_off(self):
   old_home=app.HOME_FILE;old_cut=app._LEGACY_SIG_CUTOFF
   old_anchor=os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
-  old_xdg=os.environ.get("XDG_STATE_HOME")
+  old_xdg=os.environ.get("XDG_STATE_HOME");old_home_env=os.environ.get("HOME")
+  os.environ["HOME"]="/home/devon-anchor-test"  # fix24: sandbox HOME=/tmp is tmp-twin
   base=tempfile.mkdtemp();state=os.path.join(base,"state")
   # home NOT under tmp check bypass: HOME_FILE under base (tmp) would
   # skip anchors; point HOME at a non-tmp path via monkeypatched tmp
@@ -53,7 +54,7 @@ class Web27(unittest.TestCase):
    self.assertIsNone(app._sunset_anchor(fake))
   finally:
    app.HOME_FILE=old_home;app._LEGACY_SIG_CUTOFF=old_cut
-   for k,v in (("DEVON_SUNSET_ANCHOR_DIR",old_anchor),("XDG_STATE_HOME",old_xdg)):
+   for k,v in (("DEVON_SUNSET_ANCHOR_DIR",old_anchor),("XDG_STATE_HOME",old_xdg),("HOME",old_home_env)):
     if v is None:os.environ.pop(k,None)
     else:os.environ[k]=v
    shutil.rmtree(base,ignore_errors=True);shutil.rmtree(d,ignore_errors=True)

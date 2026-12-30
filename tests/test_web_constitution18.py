@@ -40,8 +40,8 @@ class Web18(unittest.TestCase):
    app.HOME_FILE,app._HOME_KEY_CACHE=old_file,old_cache
    app._RECEIPT_KEY_ENV=old or ""
  def test_stale_render_gen_guards(self):
-  self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}acctSwitchClear(prevAcct&&prevAcct===d.username,prevAcct&&prevAcct===d.username,draft0);render(d.state)',SRC)  # recognize (web19 clear)
-  self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache")}catch(e){}acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username),action==="register"||(prevAcct&&prevAcct===d.username),draft0);render(d.state)',SRC)  # auth
+  self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache");cacheBkClear()}catch(e){}acctSwitchClear(prevAcct&&prevAcct===d.username,prevAcct&&prevAcct===d.username,draft0);render(d.state)',SRC)  # recognize (fix24 cacheBkClear respelling)
+  self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache");cacheBkClear()}catch(e){}acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username),action==="register"||(prevAcct&&prevAcct===d.username),draft0);render(d.state)',SRC)  # auth
   self.assertEqual(SRC.count("d._genStale=gen0!==_acctGen"),2)  # apiPost+postVoice
   self.assertEqual(SRC.count("if(!d._genStale)render(d.state)"),3)  # media x3
   self.assertIn('if(d._genStale){note.childNodes[0]',SRC)
@@ -49,16 +49,19 @@ class Web18(unittest.TestCase):
   self.assertIn("if(gen0!==_acctGen)return null;",SRC)  # chatsGo
   self.assertIn('wait.fail("Account changed',SRC)  # send
  def test_cache_identity_strip_and_empty_capture(self):
-  self.assertIn("wallet:st.wallet,tasks:(st.tasks||[]).slice(-50)",SRC)  # web20 expiry/bind supersedes allowlist format
+  self.assertIn("_cw=st.wallet,_ct=(st.tasks||[]).slice(-50)",SRC)  # fix24 mac-format respelling
   self.assertEqual(SRC.count("if(!home0&&!scopeId0)await refreshState();"),2)
   self.assertIn("identity-key-decoupled+stale-render-gen+cache-identity-strip-v18",SRC)
-  self.assertEqual(SRC.count("renderFresh(await"),12)
+  self.assertEqual(SRC.count("renderFresh(await"),9)  # fix24: composer slices consolidated render paths
   self.assertNotIn("render(await",SRC)
   self.assertIn("if(d&&d._genStale){callState(",SRC)
   self.assertIn("session:sid0,chat_id:chat0",SRC)
   self.assertIn("if(gen0!==_acctGen)return;",SRC)
  def test_legacy_guest_session_migrates(self):
-  old=app._RECEIPT_KEY_ENV
+  old=app._RECEIPT_KEY_ENV;old_cut=app._LEGACY_SIG_CUTOFF
+  app._LEGACY_SIG_CUTOFF=9999999999  # fix24: cutoff 2026-12-30 passed; pin pre-sunset
+  _old_home=app.HOME_FILE;app.HOME_FILE=tempfile.mktemp(suffix=".json")
+  _old_anchor=os.environ.get("DEVON_SUNSET_ANCHOR_DIR");os.environ["DEVON_SUNSET_ANCHOR_DIR"]=tempfile.mkdtemp()
   try:
    app._RECEIPT_KEY_ENV="hunter2"
    g=app.personal_state();token=g["session"].rpartition(".")[0]
@@ -69,5 +72,8 @@ class Web18(unittest.TestCase):
    # unknown token with legacy sig: no existing home, refused
    scope2,_=app.scope_of("A"*24+"."+hmac.new(b"hunter2",b"guest-session:"+b"A"*24,hashlib.sha256).hexdigest()[:32],"")
    self.assertNotEqual(scope2,"guest:"+"A"*24)
-  finally:app._RECEIPT_KEY_ENV=old
+  finally:
+   app._RECEIPT_KEY_ENV=old;app._LEGACY_SIG_CUTOFF=old_cut;app.HOME_FILE=_old_home
+   if _old_anchor is None:os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
+   else:os.environ["DEVON_SUNSET_ANCHOR_DIR"]=_old_anchor
 if __name__=="__main__":unittest.main()

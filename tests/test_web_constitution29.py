@@ -21,7 +21,8 @@ class Web29(unittest.TestCase):
   self.assertIn("stored-current repairs shape-corrupt intent",SRC)
   self.assertIn("sunset dir swapped",SRC)
  def test_explicit_real_twin_anchors(self):
-  old=os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
+  old=os.environ.get("DEVON_SUNSET_ANCHOR_DIR");old_home_env=os.environ.get("HOME")
+  os.environ["HOME"]="/home/devon-anchor-test"  # fix24 sandbox HOME=/tmp
   try:
    os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
    self.assertFalse(app._sunset_explicit_real())
@@ -37,6 +38,8 @@ class Web29(unittest.TestCase):
   finally:
    if old is None:os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
    else:os.environ["DEVON_SUNSET_ANCHOR_DIR"]=old
+   if old_home_env is None:os.environ.pop("HOME",None)
+   else:os.environ["HOME"]=old_home_env
  def test_bakery_lease_and_clear_dedupe(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")

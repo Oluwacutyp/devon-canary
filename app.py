@@ -2748,7 +2748,7 @@ def _blank():
             "settings":{"theme":"aurora","style":"balanced","voice":True,
                         "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
-            "coding":[],"design":[],"doors_receipts":[],"doors_undo":{},"receipts":[],"receipt_seq":0,"receipt_pruned_seqs":[],"receipt_pruned_sig":"","rules":[],"day":{"last_wake":"","wakes":0,"snapshot":{},"automation_wakes":0,"last_automation_wake":"","last_automation_seq":0,"last_automation_at":0,"automation_nonces":[]},"tools":[],"scope_id":"","design_prefs":{},"born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False}
+            "coding":[],"design":[],"doors_receipts":[],"doors_undo":{},"receipts":[],"receipt_seq":0,"receipt_pruned_seqs":[],"receipt_pruned_sig":"","rules":[],"day":{"last_wake":"","wakes":0,"snapshot":{},"automation_wakes":0,"last_automation_wake":"","last_automation_seq":0,"last_automation_at":0,"automation_nonces":[]},"tools":[],"scope_id":"","design_prefs":{},"born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False,"game":{}}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
                         r"\s*(?:[:=]|is)\s*\S+|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}"
                         r"|gsk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{20,}|dvk_[A-Za-z0-9_-]{16,}"
@@ -25805,12 +25805,19 @@ def _day_route(me, msg, low, scope, is_owner, username):
         if pf["receipts"]["chain_valid"] and pf["receipts"]["count"] \
                 and "proof" not in ev:
             ev.append("proof")
+        _jobs = [j for j in me.get("jobs") or []
+                 if isinstance(j, dict) and j.get("receipt")]
+        _latest = (f" Latest job receipt {_jobs[-1]['receipt']} — "
+                   "Verify it any time; the deliverable is in "
+                   "Artifacts." if _jobs else
+                   " No job receipt yet — run a job, then Verify "
+                   "here; deliverables land in Artifacts.")
         return (f"🧾 Proof drawer ({pf['version']}): receipts "
                 f"{pf['receipts']['count']}, chain_valid="
                 f"{pf['receipts']['chain_valid']}, demo_ready="
                 f"{pf['demo_ready']}, blockers: "
-                f"{', '.join(pf['blockers']) or 'none'}. "
-                "Keys are never shown."), "proof.drawer"
+                f"{', '.join(pf['blockers']) or 'none'}."
+                + _latest + " Keys are never shown."), "proof.drawer"
     if t in ("tamper test", "tamper demo"):
         d = _proof_tamper_demo(me)
         return (f"Tamper demo: caught={d['caught']} — flipped copy "
@@ -27615,7 +27622,15 @@ def automation_status():
         _ome["scope_id"] = _scope_id_of("owner")
         _surf = _automation_surface(_ome)
         if _surf["recorded_signed_receipt"]:
-            return {**_surf, "blocker": None
+            # fix24: honesty keys must exist on every path, not only
+            # the no-receipt path (cron_recorded KeyError).
+            return {**_surf,
+                    "cron_recorded": bool(_surf["fresh_within_36h"]),
+                    "first_wake_owed": bool(_surf["configured"]
+                                            and not _surf["fresh_within_36h"]),
+                    "last_wake_at": _surf.get("last_wake") or None,
+                    "seq": _surf.get("last_seq", 0),
+                    "blocker": None
                     if _surf["fresh_within_36h"]
                     else "proactive_automation_stale"}
     except Exception: pass

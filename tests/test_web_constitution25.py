@@ -76,7 +76,8 @@ global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeI
  await cacheWrite(sid,e,8,[],[],[]);
  console.assert(_cacheBkMem&&_cacheBkMem!==bk1&&cachedState().wallet===8,"bk rotated");
  console.log("cache-idbbk ok")})().catch(e=>{console.error(e);process.exit(1)})"""
-  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  _tf=tempfile.NamedTemporaryFile("w",suffix=".js",delete=False);_tf.write(js);_tf.close()
+  r=subprocess.run([node,_tf.name],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-idbbk ok",r.stdout)
  def test_sw_applied_once_seq_window_node(self):
   node=shutil.which("node")
@@ -121,7 +122,8 @@ global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
  await msg({type:'outbox',outbox:[{op_id:'y'}],seq:Date.now()*1000+5});
  console.assert(_idbStore.session==='D',"sessionless dropped, no pending claim");
  console.log("sw-applied ok")})().catch(e=>{console.error(e);process.exit(1)})"""
-  r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
+  _tf=tempfile.NamedTemporaryFile("w",suffix=".js",delete=False);_tf.write(js);_tf.close()
+  r=subprocess.run([node,_tf.name],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("sw-applied ok",r.stdout)
  def test_health_v25(self):
   self.assertIn("cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25",SRC)
@@ -130,6 +132,6 @@ global.caches={open:async()=>({addAll:async()=>{},put:async()=>{}}),
   self.assertIn("_cur.seq<=_t+10000000",SRC)  # intent seq poison
   self.assertIn("if(typeof d.session!=='string')return;",SRC)
   self.assertIn("corrupt/deleted applied at floor: fail closed",SRC)
-  self.assertIn("if not keyed_ok or not outside_ok: return 0",SRC)
+  self.assertIn("if not keyed_ok or not outside_ok: return (0, tuple(check), len(ok_paths))",SRC)  # fix24 tuple-return respelling
   self.assertIn("/^[0-9a-f]{64}$/",SRC)
 if __name__=="__main__":unittest.main()

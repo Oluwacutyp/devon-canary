@@ -22,7 +22,8 @@ class Web30(unittest.TestCase):
   self.assertIn("_sunset_cache_anchor",SRC)
   self.assertIn("_sunset_tmp_anchor",SRC)
  def test_cache_twin_anchor(self):
-  old=os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
+  old=os.environ.get("DEVON_SUNSET_ANCHOR_DIR");old_home_env=os.environ.get("HOME")
+  os.environ["HOME"]="/home/devon-anchor-test"  # fix24 sandbox HOME=/tmp
   try:
    os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
    self.assertIsNone(app._sunset_cache_anchor())  # tmp home, no explicit
@@ -34,6 +35,8 @@ class Web30(unittest.TestCase):
   finally:
    if old is None:os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
    else:os.environ["DEVON_SUNSET_ANCHOR_DIR"]=old
+   if old_home_env is None:os.environ.pop("HOME",None)
+   else:os.environ["HOME"]=old_home_env
  def test_explicit_tmp_anchor_env_removed(self):
   # tmp home + explicit tmp anchor: deterministic tmp twin written,
   # env removal still finds the marker (tmp clean = named residual).

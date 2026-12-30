@@ -38,15 +38,22 @@ console.log("cache-bind ok")"""
  def test_tombstone_prune_after_cutoff_and_cap(self):
   self.assertIn("disk.pop(\"legacy_sig_migrated\", None)",SRC)
   self.assertIn("if len(mig) >= 10000:",SRC)
-  old=app._LEGACY_SIG_CUTOFF;app._home_key()
+  old=app._LEGACY_SIG_CUTOFF
+  _old_home=app.HOME_FILE;app.HOME_FILE=tempfile.mktemp(suffix=".json")
+  _old_anchor=os.environ.get("DEVON_SUNSET_ANCHOR_DIR");os.environ["DEVON_SUNSET_ANCHOR_DIR"]=tempfile.mkdtemp()
+  app._LEGACY_SIG_CUTOFF=9999999999  # fix24: cutoff passed; pin pre-sunset
+  app._home_key()
   try:
-   home=app.load_home();home["legacy_sig_migrated"]={"ab"*32:time.time()-99999}
+   home=app.load_home();home.pop("legacy_sig_sunset",None);home["legacy_sig_migrated"]={"ab"*32:time.time()-99999}
    app.save_home(home);self.assertIn("legacy_sig_migrated",app.load_home())
    app._LEGACY_SIG_CUTOFF=time.time()-10  # sunset passed
    stale={"scopes":{}};app.save_home(stale)
    self.assertNotIn("legacy_sig_migrated",app.load_home())
    self.assertTrue(app.load_home().get("home_key"))  # key still preserved
-  finally:app._LEGACY_SIG_CUTOFF=old
+  finally:
+   app._LEGACY_SIG_CUTOFF=old;app.HOME_FILE=_old_home
+   if _old_anchor is None:os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
+   else:os.environ["DEVON_SUNSET_ANCHOR_DIR"]=_old_anchor
  def test_sw_flush_mutex(self):
   self.assertIn("function kvLock(fn){const run=_kvChain.then(fn,fn);_kvChain=run.catch(()=>{});return run}",SRC)
   self.assertIn("function flushOutbox(){return kvLock(_flushOutbox)}",SRC)

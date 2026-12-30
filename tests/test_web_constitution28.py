@@ -24,7 +24,8 @@ class Web28(unittest.TestCase):
  def test_sunset_default_anchor_and_prune_gate(self):
   old_home=app.HOME_FILE;old_cut=app._LEGACY_SIG_CUTOFF
   old_anchor=os.environ.get("DEVON_SUNSET_ANCHOR_DIR")
-  old_xdg=os.environ.get("XDG_STATE_HOME")
+  old_xdg=os.environ.get("XDG_STATE_HOME");old_home_env=os.environ.get("HOME")
+  os.environ["HOME"]="/home/devon-anchor-test"  # fix24: sandbox HOME=/tmp is tmp-twin
   base=tempfile.mkdtemp();anchor=os.path.join(base,"anchor")
   os.makedirs(anchor);d=tempfile.mkdtemp()
   app.HOME_FILE=os.path.join(d,"home.json")
@@ -55,7 +56,7 @@ class Web28(unittest.TestCase):
   finally:
    app.HOME_FILE=old_home;app._LEGACY_SIG_CUTOFF=old_cut
    for k,v in (("DEVON_SUNSET_ANCHOR_DIR",old_anchor),
-               ("XDG_STATE_HOME",old_xdg)):
+               ("XDG_STATE_HOME",old_xdg),("HOME",old_home_env)):
     if v is None:os.environ.pop(k,None)
     else:os.environ[k]=v
    shutil.rmtree(base,ignore_errors=True);shutil.rmtree(d,ignore_errors=True)

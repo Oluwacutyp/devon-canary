@@ -7,7 +7,10 @@ class Web19(unittest.TestCase):
  def _legacy(self,token,key="hunter2"):
   return token+"."+hmac.new(key.encode(),("guest-session:"+token).encode(),hashlib.sha256).hexdigest()[:32]
  def test_legacy_sig_sunset_after_grace(self):
-  old=app._RECEIPT_KEY_ENV
+  old=app._RECEIPT_KEY_ENV;old_cut=app._LEGACY_SIG_CUTOFF
+  app._LEGACY_SIG_CUTOFF=9999999999  # fix24: cutoff passed; pin pre-sunset
+  _old_home=app.HOME_FILE;app.HOME_FILE=tempfile.mktemp(suffix=".json")
+  _old_anchor=os.environ.get("DEVON_SUNSET_ANCHOR_DIR");os.environ["DEVON_SUNSET_ANCHOR_DIR"]=tempfile.mkdtemp()
   try:
    app._RECEIPT_KEY_ENV="hunter2"
    g=app.personal_state();token=g["session"].rpartition(".")[0]
@@ -23,7 +26,10 @@ class Web19(unittest.TestCase):
    scope,_=app.scope_of(self._legacy(token),"");self.assertNotEqual(scope,"guest:"+token)
    # new-sig session unaffected by sunset
    scope,_=app.scope_of(g["session"],"");self.assertEqual(scope,"guest:"+token)
-  finally:app._RECEIPT_KEY_ENV=old
+  finally:
+   app._RECEIPT_KEY_ENV=old;app._LEGACY_SIG_CUTOFF=old_cut;app.HOME_FILE=_old_home
+   if _old_anchor is None:os.environ.pop("DEVON_SUNSET_ANCHOR_DIR",None)
+   else:os.environ["DEVON_SUNSET_ANCHOR_DIR"]=_old_anchor
  def test_home_key_flock_mint(self):
   self.assertIn('os.open(HOME_FILE + ".keylock"',SRC)
   self.assertIn("fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)",SRC)

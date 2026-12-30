@@ -82,7 +82,7 @@ console.log("cache-v26 ok")"""
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("cache-v26 ok",r.stdout)
  def test_swseq_sessionlock_health(self):
   self.assertIn("kvGetE('switchsession')",SRC)
-  self.assertIn("else if(_lss!==null&&_ds!==_lss)return;",SRC)
+  self.assertIn("else if(_lss!==null&&_ds!==_lss){if(!_hasR(d.seq,d.type,_ds))return;",SRC)  # fix24 floorverify respelling
   self.assertIn("kvGetE('switchsession')",SRC)
   self.assertIn('w.postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq})',SRC)
   self.assertIn("const C='devon-v99';",SRC)

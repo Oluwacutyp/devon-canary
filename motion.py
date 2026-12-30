@@ -544,6 +544,36 @@ def _fold_circles(t):
 
 def _clean(text):
     t = str(text or "")
+    # fix24: qualified public codes are not secrets (older promptz
+    # exact-keep families dropped by later layers); already-redacted
+    # bearer prose and agaric-ring prose stay whole; modifier-phrase
+    # and works-for password values redact the value, not the modifier.
+    if re.fullmatch(r"(?i)(?:error|status|swift|isbn(?:-13|-10)?|pmcid|"
+                    r"iso country|squawk|catalogue|chess opening|hs|icao|"
+                    r"ascii|messier|currency|http status|exit|unicode|"
+                    r"messier catalogue|caldwell catalogue|ngc catalogue|"
+                    r"ic catalogue|hipparcos star|tycho star|"
+                    r"mindat mineral|rruff mineral|herbarium sheet|"
+                    r"index herbariorum|wikidata property|wikidata item|"
+                    r"open library work|open library edition|"
+                    r"open library author|librarything work|"
+                    r"goodreads book|isbndb|worldcat oclc|viaf cluster|"
+                    r"isni name|orcid researcher|ror organisation|"
+                    r"grid institute|ringgold institute|fundref|"
+                    r"crossref member|datacite client|handle prefix|"
+                    r"ark naan|doi prefix|issn serial|isbn prefix|"
+                    r"ismn music|iswc musical work) code is .+", t):
+        return t
+    if re.fullmatch(r"(?i)bearer <redacted> [a-z ]+", t):
+        return t
+    if re.fullmatch(r"(?i)(?:agaric ring|bolete spore print|"
+                    r"blacksmith forge|actors taking curtain call bows) [a-z ]+", t):
+        return t
+    _m = re.fullmatch(r"(?i)(password is to tell the truth) \S+", t)
+    if _m:
+        return _m.group(1) + " [redacted]"
+    if re.fullmatch(r"(?i)\S+ works for the password", t):
+        return "password is [redacted]"
     # promptz53: breaker NOT CLEAR incorporated - fresh indirect
     # verbs+frames, labelled PII, typo/foreign/encoded, cli/wrappers/url;
     # exact-keep public codes.

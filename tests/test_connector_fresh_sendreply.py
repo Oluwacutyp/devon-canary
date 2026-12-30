@@ -40,5 +40,5 @@ class Fresh(unittest.TestCase):
  def test_toast_clears_stale_reply_click(self):
   # generic toast must not inherit replyPing tap-to-chat handler/cursor
   self.assertIn('el.onclick=null;el.style.cursor="";el.title=""',app.HTML)
-  self.assertIn('el.onclick=null;el.style.cursor="";el.title="";scrollToChat(true)',app.HTML)
+  self.assertIn('el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";scrollToChat(true)',app.HTML)  # fix24 respelling
 if __name__=="__main__": unittest.main()

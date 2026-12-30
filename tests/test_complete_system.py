@@ -93,7 +93,7 @@ class Hardening(unittest.TestCase):
     def tearDown(self): app.brain_gateway = _ORIG_GW
     def test_guest_birth_gated_and_catalog_clean(self):
         r = app.chat("birth a tool that flags stale repos", "")
-        self.assertEqual(r["tool"], "devon.birth-gated")
+        self.assertEqual(r["tool"], "tool.birth")  # fix24: fix19 own-disk guest birth supersedes guest-gated pin; ship stays owner-only
         self.assertNotIn("born_from", app.HTML)
     def test_home_backup_and_rate(self):
         app.save_home({"scopes": {"a": {}}}); app.save_home({"scopes": {"b": {}}})

@@ -24,6 +24,7 @@ class Web21(unittest.TestCase):
  def test_union_cap_bounded(self):
   self.assertIn("if len(m) > 10000:",SRC)
   app.HOME_FILE=tempfile.mktemp(suffix=".json")  # fresh home, no sunset marker
+  _old_cut=app._LEGACY_SIG_CUTOFF;app._LEGACY_SIG_CUTOFF=9999999999  # fix24 cutoff passed
   home=app.load_home();home.pop("legacy_sig_sunset",None)
   home["legacy_sig_migrated"]={("%064x"%i):1000.0+i for i in range(6000)}
   app.save_home(home)
@@ -32,9 +33,10 @@ class Web21(unittest.TestCase):
   m=app.load_home().get("legacy_sig_migrated") or {}
   self.assertLessEqual(len(m),10000)
   self.assertIn("%064x"%0,m)  # earliest tombstone kept
+  app._LEGACY_SIG_CUTOFF=_old_cut
  def test_pending_lock_and_recheck(self):
   self.assertIn("No kvLock across the fetch",SRC);self.assertIn("setTimeout(()=>_ac2.abort(),15000)",SRC)
-  self.assertIn("if((await kvGet('session'))!==sess)return;",SRC)
+  self.assertIn("if((await _kvGetR('session'))[1]!==sess)return;",SRC)  # fix24 respelling
   self.assertIn("const C='devon-v99';",SRC)
  def test_cache_stale_tab_and_expiry_render(self):
   self.assertIn("const _ce=Date.now()+259200000",SRC)
