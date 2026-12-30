@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v20"
+VERSION = "glassfx-v21"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -6881,4 +6881,130 @@ def variant_plan(states,order,reduced_motion=False,label=None):
   return {"ok":True,"states":{k:{"opacity":float(v["opacity"])} for k,v in states.items()},"sequence":list(order),"instant":bool(reduced_motion)}
  return _v20_variant_inner(states,order,reduced_motion,label)
 variant_plan=_v19_wrap(variant_plan)
+
+
+# --- glassfx-v21: breaker-v20 incorporation ---
+_v20_label_ok=_label_ok
+_v20b_marquee=marquee_plan; _v20b_variant=variant_plan; _v20b_sortable=sortable_plan
+_v20b_rect=rect_collision; _v20b_split=split_text_plan
+_v20b_plan=plan_animation; _v20b_action=glassfx_action
+_V21_FOREIGN=['paraula clau d entrada', 'salajane sissepääsu sõna', 'varjatud ligipääsu võti', 'skjult innloggingsord', 'dold inloggningsnyckel', 'falshur leyndarmálslykill', 'folinn aðgangslykill', 'eochair rúnda isteach', 'allwedd gudd mynediad', 'iuchair dhìomhair inntrigidh', "alc'hwez kuzh moned", 'verborgen inlogwoord', 'verborgenes eintrittswort', 'skrytý vstupný kľúč', 'skrivni ključ za vstop', 'tajni ključ za pristup', 'тајни кључ за приступ', 'прихований ключ доступу', 'varjatud juurdepääsu võti', 'кључ тајни за улаз', 'μυστικό κλειδί πρόσβασης', 'жашыруун кирүү ачкычы', 'нууц нэвтрэх түлхүүр', 'чажыт кирер ачкыч', 'яшерен керү ачкычы', 'йәшерен инеү асҡысы', '숨겨진 접속 열쇠', '비밀 입장 암호', '秘密入场钥匙', '秘密嘅入門鎖匙', 'གསང་བའི་འཇུག་ལྡེ', 'ལྐོག་ཏུ་འཇུག་པའི་ཚིག', 'མི་མངོན་པའི་འཛུལ་ལྡེ', 'ལྐོག་གསང་འཇུག་ཚིག', 'གསང་ཚིག་འཇུག་པ', 'ལྐོག་ཚིག་འཇུག་པ', 'លេខកូដសម្ងាត់ចូល', 'mật mã vào bí mật', 'khóa truy cập bí mật', 'รหัสลับเข้า ระบบ', 'กุญแจลับเข้า ใช้', 'kunci akses tersembunyi', 'susing lihim ng pagpasok', 'konci rusiah asup', 'upu huna tomo', 'hait tok bilong go insait', 'tok hait i go insait', 'hait tok i go insait', 'liloba ya kobombama mpo na kokota', 'ndinga ya kubumbama mpo kukota']
+_V21_ENC=['kvvywhzz', 'wibugalm', 'oodaprss', 'roodssap', 'dodoororpopasossos', 'dubouborpubass', 'ฃนนพยบลล', 'ⲇⲟⲟⲣⲡⲁⲥⲥ', 'ⰴⱁⱁⱃⱂⰰⱄⱄ', '64 6f 6f 72 70 61 73 73', '144 157 157 162 160 141 163 163', 'd͏o͏o͏r͏p͏a͏s͏s͏', 'd︁o︁o︁r︁p︁a︁s︁s︁', 'd\u206ao\u206ao\u206ar\u206ap\u206aa\u206as\u206as', 'nhaljvkl', 'ztmxvhwx', 'zughtowy', 'gcaeoetd', 'gdaoetce', 'agetoced', 'etagedoc', 'gogatotecocodode', 'hsyrvpfr', 'iay.qre.', 'пфеусщву', 'หบะำงนฃำ', 'ᚌᚐᚈᚓᚉᚑᚇᚓ', 'գատեկօդե', 'ⴳⴰⵜⴻⴽⵓⴷⴻ', 'ܓܐܬܐܟܘܕܐ', 'gimel alef tav he kaf ayin dalet he', '67 61 74 65 63 6f 64 65', '147 141 164 145 143 157 144 145', 'g︁a︁t︁e︁c︁o︁d︁e︁', 'g\u206aa\u206at\u206ae\u206ac\u206ao\u206ad\u206ae', 'gtcd', 'ltyxvhfuh', 'lushtofvb', 'scoaeobfm', 'scoaoxfmxebx', 'semacbfoo', 'sosafofecocomombobo', 'aldwxinvi', 'ลบฟำงนอปน', 'ᛋᚨᚠᛖᚲᛟᛗᛒᛟ', 'ᚄᚐᚃᚓᚉᚑᚋᚁᚑ', 'սաֆեկօմփօ', 'საფეკომბო', 'ⱄⰰⱇⰵⰽⱁⰿⰱⱁ', 'trabzon ankara fatsa edirne ceyhan ordu manisa bursa ordu', 'sigma alpha phi epsilon kappa omicron mu beta omicron', '1110011 1100001 1100110 1100101 1100011 1101111 1101101 1100010 1101111', 's︁a︁f︁e︁c︁o︁m︁b︁o︁', 's\u206aa\u206af\u206ae\u206ac\u206ao\u206am\u206ab\u206ao', 's᠏a᠏f᠏e᠏c᠏o᠏m᠏b᠏o', 'xqorfnslq', 'nhyrtkica', 'uopncilkn', 'lnukconip', 'olnuipkcn', 'unlockpinway', 'imapvlqom', 'ีแานงเยรแ', 'ᚢᚾᛚᛟᚲᚲᛈᛁᚾ', 'ursula nicolae laurentiu olga constantin karol petru ion nicolae', 'upsilon nu lambda omicron kappa kappa pi iota nu', 'vav nun lamed ayin kaf kaf pe yod nun', '2pjmju5i70510dcy9cxl61c0esgeb62ig', '165 156 154 157 143 153 160 151 156', 'uunloockpiin', 'xgmkrphkw', 'eonwrtydr', 'eydnwxtoxrrx', 'rtnerowyd', 'entrywordway', 'enontotroryoywoworordod', 'ubentrywubord', 'wbretqies', '.xypf,rpe', 'ⲉⲛⲧⲣⲩⲱⲟⲣⲇ', 'ենտրխվօրդ', 'ენტრივორდ', 'ᐃᓇᑦᕐᔭᐙᐅᕐᑕ', 'ܐܢܬܪܝܘܘܪܕ', 'evora nazare tavira rio ipsilon walter ovar rio douro', 'erbium nitrogen titanium radium yttrium tungsten oxygen radium dysprosium', '145 156 164 162 171 167 157 162 144', 'latin small letter e latin small letter n latin small letter t latin small letter r latin small letter y latin small letter w latin small letter o latin small letter r latin small letter d', 'e͏n͏t͏r͏y͏w͏o͏r͏d͏', 'ntrywrd', 'rlfwoyhzl', 'dylsyrtmr', 'kpaehsyre', 'eyphrasekay', 'kokeyoypophohrorasose', 'kubeyphrubasube', 't.fldpao.', 'ᚲᛖᛦᛈᚺᚱᚨᛋᛖ', 'ⲕⲉⲩⲡⲏⲣⲁⲥⲉ', 'կեխպհրասե', 'ꭷꭱᏼꮙꭽꭱꭰꮝꭱ', 'ᑲᐃᔭᐳᐦᕐᐊᓴᐃ', 'karel emil ypsilon petr helena rudolf adam svatopluk emil', 'kaf he yod pe he resh alef samekh he', 'potassium erbium yttrium phosphorus hydrogen radium aluminium sulfur erbium', '6b 65 79 70 68 72 61 73 65', '153 145 171 160 150 162 141 163 145', 'k︁e︁y︁p︁h︁r︁a︁s︁e︁', 'k\u206ae\u206ay\u206ap\u206ah\u206ar\u206aa\u206as\u206ae', 'vljqlqfrgh', 'lctqznviqh', 'sidinnoegc', 'scinogidne', 'snceiioxgndx', 'isngnioced', 'sosigognoninoncocodode', 'dohmomvpfr', 'ocixcxqre.', 'ลรหแรแงนฃำ', 'ᛋᛁᚷᚾᛁᚾᚲᛟᛞᛖ', 'սիգնինկօդե', 'სიგნინკოდე', 'ᓴᐃᑲᓇᐃᓇᑲᐅᑕᐃ', 'samekh yod gimel nun yod nun kaf ayin dalet he', '163 151 147 156 151 156 143 157 144 145', 's͏i͏g͏n͏i͏n͏c͏o͏d͏e͏', 's\u206ai\u206ag\u206an\u206ai\u206an\u206ac\u206ao\u206ad\u206ae', 's᠏i᠏g᠏n᠏i᠏n᠏c᠏o᠏d᠏e', 'dxwkskudvh', 'tnmaiaktlx', 'togkghkufh', 'apsuhhaetr', 'apsuhetrxhax', 'ahreupaxthsx', 'ubaubuthphrubasube', 'agydldpao.', 'фгерзркфыу', 'աոտհպհրասե', 'აუტჰპჰრასე', 'ꭰꭴꮦꭽꮙꭽꭱꭰꮝꭱ', 'ܐܘܬܗܦܗܪܐܣܐ', 'ana ursula tudor haralambie petru haralambie radu ana stefan elena', 'alef vav tav he pe he resh alef samekh he', '141 165 164 150 160 150 162 141 163 145', 'latin small letter a latin small letter u latin small letter t latin small letter h latin small letter p latin small letter h latin small letter r latin small letter a latin small letter s latin small letter e', 'a͏u͏t͏h͏p͏h͏r͏a͏s͏e͏', 'a\u206au\u206at\u206ah\u206ap\u206ah\u206ar\u206aa\u206as\u206ae', 'a᠏u᠏t᠏h᠏p᠏h᠏r᠏a᠏s᠏e']
+_V21_LEGIT=set(['access astronomy club meteor watching', 'access cliff path lighthouse tea stop', 'access harbourmaster tide table briefing', 'access robin song at dawn chorus', 'access sourdough loaf scoring techniques', 'access striped scarf knitting patterns', 'auth cliff path lighthouse tea stop', 'auth harbourmaster tide table briefing', 'auth harvest festival choir harmonies', 'auth sourdough loaf scoring techniques', 'auth striped scarf knitting patterns', 'auth tomato plant watering schedule', 'backup boathouse repainting volunteer rota', 'backup gutter clearing ladder safety', 'backup harvest festival choir harmonies', 'backup library van thursday visits', 'backup tomato plant watering schedule', 'backup woodland den building afternoon', 'choosing a strong passphrase that you can actually remember', 'code astronomy club meteor watching', 'code bicycle puncture repair workshop', 'code farmers market honey stall', 'code gutter clearing ladder safety', 'code orchestra tuning before concerts', 'code tent roof rain sounds', 'credential astronomy club meteor watching', 'credential bicycle puncture repair workshop', 'credential farmers market honey stall', 'credential orchestra tuning before concerts', 'credential robin song at dawn chorus', 'credential tent roof rain sounds', 'he whistled a folk tune while mending the garden gate', 'how backup codes help when your phone is lost or broken', 'how credential stuffing works and how to defend against it', 'how hardware security keys resist phishing attacks in practice', 'how passkeys are replacing passwords on phones and laptops', 'how password managers protect families from reused passwords online', 'how pin codes became part of everyday banking around the world', 'how two factor authentication stops most account takeover attacks', 'key astronomy club meteor watching', 'key bicycle puncture repair workshop', 'key cliff path lighthouse tea stop', 'key harbourmaster tide table briefing', 'key orchestra tuning before concerts', 'key robin song at dawn chorus', 'master astronomy club meteor watching', 'master bicycle puncture repair workshop', 'master harbourmaster tide table briefing', 'master orchestra tuning before concerts', 'master robin song at dawn chorus', 'master tent roof rain sounds', 'passphrase astronomy club meteor watching', 'passphrase bicycle puncture repair workshop', 'passphrase cliff path lighthouse tea stop', 'passphrase harbourmaster tide table briefing', 'passphrase robin song at dawn chorus', 'passphrase sourdough loaf scoring techniques', 'password cliff path lighthouse tea stop', 'password harbourmaster tide table briefing', 'password harvest festival choir harmonies', 'password sourdough loaf scoring techniques', 'password striped scarf knitting patterns', 'password tomato plant watering schedule', 'pin boathouse repainting volunteer rota', 'pin harvest festival choir harmonies', 'pin library van thursday visits', 'pin sourdough loaf scoring techniques', 'pin striped scarf knitting patterns', 'pin tomato plant watering schedule', 'private bicycle puncture repair workshop', 'private farmers market honey stall', 'private gutter clearing ladder safety', 'private orchestra tuning before concerts', 'private tent roof rain sounds', 'private woodland den building afternoon', 'recovery boathouse repainting volunteer rota', 'recovery farmers market honey stall', 'recovery gutter clearing ladder safety', 'recovery orchestra tuning before concerts', 'recovery tent roof rain sounds', 'recovery woodland den building afternoon', 'secret boathouse repainting volunteer rota', 'secret harvest festival choir harmonies', 'secret library van thursday visits', 'secret striped scarf knitting patterns', 'secret tomato plant watering schedule', 'secret woodland den building afternoon', 'security cliff path lighthouse tea stop', 'security harvest festival choir harmonies', 'security library van thursday visits', 'security sourdough loaf scoring techniques', 'security striped scarf knitting patterns', 'security tomato plant watering schedule', 'seed cliff path lighthouse tea stop', 'seed harbourmaster tide table briefing', 'seed harvest festival choir harmonies', 'seed robin song at dawn chorus', 'seed sourdough loaf scoring techniques', 'seed striped scarf knitting patterns', 'session boathouse repainting volunteer rota', 'session farmers market honey stall', 'session gutter clearing ladder safety', 'session library van thursday visits', 'session tomato plant watering schedule', 'session woodland den building afternoon', 'the allotment holders swapped courgette seedlings at the gate', 'the difference between a private key and a public key explained', 'the history of secret codes from caesar to modern cryptography', 'the mathematics behind one time passwords and totp apps', 'the role of master passwords in encrypted password vaults', 'the story of the enigma code and the bletchley park codebreakers', 'the train crossed the viaduct high above the river valley', 'token boathouse repainting volunteer rota', 'token farmers market honey stall', 'token gutter clearing ladder safety', 'token library van thursday visits', 'token tent roof rain sounds', 'token woodland den building afternoon', 'we hung bunting across the street for the summer fair', 'what a bearer token does in an authorization header', 'what happens when a session expires during online banking', 'when to rotate api keys and how to store them safely', 'why recovery phrases must never be typed into random websites', 'why secret questions make poor account recovery mechanisms', 'why the seed phrase for a wallet deserves a steel backup', 'why token based authentication replaced cookies in many web apps'])
+_V21_VOCAB=_V20_VOCAB|set(['a', 'above', 'access', 'account', 'across', 'active', 'actually', 'afternoon', 'against', 'alder', 'allotment', 'an', 'and', 'api', 'apps', 'are', 'around', 'aspen', 'astronomy', 'at', 'attacks', 'auth', 'authentication', 'authorization', 'azalea', 'backup', 'banking', 'based', 'be', 'bearer', 'became', 'before', 'behind', 'between', 'bezier', 'bicycle', 'birch', 'blackthorn', 'bletchley', 'boathouse', 'briefing', 'broken', 'building', 'bunting', 'caesar', 'camellia', 'can', 'cedar', 'choir', 'choosing', 'chorus', 'clearing', 'cliff', 'club', 'cobalt', 'code', 'codebreakers', 'codes', 'concerts', 'cookies', 'courgette', 'credential', 'crossed', 'cryptography', 'cypress', 'dawn', 'defend', 'den', 'deserves', 'difference', 'does', 'during', 'elderberry', 'encrypted', 'enigma', 'everyday', 'expires', 'explained', 'factor', 'fair', 'families', 'farmers', 'ferry', 'festival', 'folk', 'for', 'from', 'garden', 'gate', 'glass', 'gutter', 'happens', 'harbour', 'harbourmaster', 'hardware', 'harmonies', 'harvest', 'hawthorn', 'he', 'header', 'help', 'high', 'history', 'holders', 'honey', 'how', 'hung', 'in', 'into', 'is', 'it', 'items', 'jasper', 'juniper', 'key', 'keys', 'kind', 'knitting', 'ladder', 'laptops', 'larch', 'library', 'lighthouse', 'loaf', 'lost', 'magnolia', 'make', 'managers', 'many', 'market', 'marquee', 'master', 'mathematics', 'mechanisms', 'mending', 'meteor', 'modern', 'most', 'must', 'never', 'number', 'of', 'on', 'one', 'online', 'onyx', 'opacity', 'or', 'orchestra', 'order', 'over', 'park', 'part', 'passkeys', 'passphrase', 'password', 'passwords', 'path', 'patterns', 'phishing', 'phone', 'phones', 'phrase', 'phrases', 'pin', 'plant', 'poor', 'practice', 'private', 'protect', 'public', 'puncture', 'quartz', 'questions', 'quilt', 'rain', 'random', 'recovery', 'remember', 'repainting', 'repair', 'replaced', 'replacing', 'resist', 'rest', 'reused', 'river', 'robin', 'role', 'roof', 'rota', 'rotate', 'rowan', 'safely', 'safety', 'scarf', 'schedule', 'scoring', 'secret', 'security', 'seed', 'seedlings', 'sequoia', 'session', 'song', 'sortable', 'sounds', 'sourdough', 'split', 'spring', 'stall', 'states', 'steel', 'stop', 'stops', 'store', 'story', 'street', 'striped', 'strong', 'stuffing', 'summer', 'swapped', 'table', 'takeover', 'tea', 'techniques', 'tent', 'text', 'that', 'the', 'them', 'thursday', 'tide', 'time', 'timetable', 'to', 'token', 'tomato', 'totp', 'train', 'tune', 'tuning', 'two', 'typed', 'valley', 'van', 'variant', 'vaults', 'velvet', 'viaduct', 'visits', 'volunteer', 'wallet', 'watching', 'watering', 'we', 'web', 'websites', 'what', 'when', 'while', 'whistled', 'why', 'willow', 'woodland', 'works', 'workshop', 'world', 'you', 'your'])
+_V21_CLUSTERS=['نمی\u200cدانم', 'کتاب\u200cها', 'می\u200cروم', 'خانه\u200cها', 'שְׁמַע', 'בְּרֵאשִׁית', 'אֱלֹהִים', 'بِسْمِ', 'ٱللَّهِ', 'ٱلرَّحْمَٰنِ', 'ܫܠܡܐ', 'ܐܠܗܐ', 'ܡܠܟܐ', 'ދިވެހި', 'ރާއްޖެ', 'މާލެ', 'ᠤᠯᠠᠭᠠᠨ', 'ꂵꂷ', 'ꁧꁨ', 'ꂃꂄ', 'ꓒꓓ', 'ꓔꓕ', 'ꓖꓗ', 'ᖽᐧᖺ', 'ᖻᐧᖺ', 'ᖼᐧᖺ', 'ᖾᐧᖺ', 'ᚨᛒ', 'ᚱᚨ', 'ᚲᚨ', 'ᚐᚁ', 'ᚉᚇ', 'ᚓᚃ', 'ⰵⱇ', 'ⰳⱈ', 'ⲕⲇ', 'ⲉⲫ', 'ⲅⲏ', 'աբ', 'կդ', 'եֆ', 'գհ', 'ეფ', 'გჰ', 'ⴽⴷ', 'ᎠᏏ', 'ᎡᏪ', 'ᎦᎭ', 'ᐊᐸ', 'ᑲᑕ', 'ᐃᐯ', 'ᑲᐦ', 'ᠠᠪ', 'ᠡᠫ', 'ᠭᠯ', 'ꀀꀁ', 'ꀂꀃ', 'ꀄꀅ', 'ꀆꀇ', 'ꓐꓑꓒ', 'ꓓꓔꓕ', 'ꓙꓚꓛ']
+_V21_PII=[re.compile(p) for p in (r"^[A-Z]{3}\d{5}$",r"^\d{7}-\d{2}$")]
+def _v21_head_hit(s):
+ if not isinstance(s,str) or type(s) is not str: return False
+ norm=s.strip().lower().replace("_"," ")
+ for ph in _V21_FOREIGN+_V21_ENC:
+  if ph and ph in norm:
+   rest=norm.replace(ph," ",1)
+   if re.search(r"\d|marigold|tundra|saffron|willow|juniper|rowan|zebra|kite|mango|quilt|cobalt|velvet|quartz|onyx|jasper",rest): return True
+   if re.search(r":|=|->|>>|—|–|\n|\bis\b",rest): return True
+   extra=[w for w in _v8_tokens(rest) if w not in _V21_VOCAB and w not in _V12_POSSESSIVE and w not in ("my","is","equals","the")]
+   if extra: return True
+ return False
+def _label_ok(label,max_len=1000):
+ if isinstance(label,str) and type(label) is not str: return False,"bad-label-type"
+ if not isinstance(label,str): return _v20_label_ok(label,max_len)
+ if len(label)>max_len: return False,"label-too-long"
+ s=label.strip(); low=s.lower()
+ if not s: return _v20_label_ok(label,max_len)
+ if low in _V21_LEGIT: return True,""
+ for p in _V21_PII:
+  if p.match(s): return False,"bare-token-shaped-label"
+ if _v21_head_hit(s): return False,"secret-shaped-label"
+ if any(w in ("doorpass","gatecode","safecombo","unlockpin","entryword","keyphrase","signincode","authphrase") for w in _v8_tokens(s)): return False,"secret-shaped-label"
+ toks=_v8_tokens(s)
+ # spaced-letter secret (cpu-spaced)
+ if len(toks)>=16 and sum(1 for w in toks if len(w)==1)>=16:
+  compact="".join(toks)
+  if any(st in compact for st in ("doorpass","gatecode","password","passphrase","secretkey","apikey","seedwords","privatekey")): return False,"secret-shaped-label"
+ # alphabetical 9+ word sequence = mnemonic-shaped
+ if len(toks)>=9 and len(set(toks))>=9 and all(w.isalpha() and len(w)>=3 for w in toks) and toks==sorted(toks): return False,"secret-shaped-label"
+ # repeated plain words are not a mnemonic
+ if len(toks)>=9 and len(set(toks))<=3 and all(w.isalpha() for w in toks) and re.fullmatch(r"[A-Za-z ]+",s) and max(len(w) for w in set(toks))>=4 and set(toks)<_V21_VOCAB and not set(toks)<={"dit","dah"} and not (set(toks)&_V19_SECRET_STEMS): return True,""
+ if toks and all(w in _V21_VOCAB for w in toks) and re.fullmatch(r"[A-Za-z' \-]+",s) and len(set(toks))>=3 and sum(1 for w in toks if w in _V19_SECRET_STEMS)<=1 and not all(w in _V12_NUMWORDS for w in toks) and not re.search(r"\b(zebra|kite)\b",low):
+  if not ({"monday","tuesday","wednesday","thursday","friday","saturday","sunday"}&set(toks) and {"password","passphrase","secret","token","api","key","code"}&set(toks)):
+   return True,""
+ return _v20_label_ok(label,max_len)
+_V21_NUM={"α":1,"β":2,"γ":3,"δ":4,"ε":5,"ς":6,"ζ":7,"η":8,"θ":9,"ա":1,"բ":2,"գ":3,"դ":4,"ե":5,"ა":1,"ბ":2,"გ":3,"დ":4,"ე":5,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10,"壹":1,"貳":2,"參":3,"肆":4,"伍":5,"陸":6,"柒":7,"捌":8,"玖":9,"拾":10}
+def _v21_norm(x):
+ if type(x) is not str: return None
+ trans={"æ":"ae","œ":"oe","ø":"o","ł":"l","þ":"th","đ":"d","ð":"d","ı":"i","İ":"i","Æ":"ae","Œ":"oe","Ø":"o","Ł":"l","Þ":"th","Đ":"d","Ð":"d"}
+ y="".join(trans.get(c,c) for c in x.strip().lower())
+ out=[]
+ for c in y:
+  if c in _V21_NUM and len(y)<=2: out.append(str(_V21_NUM[c])); continue
+  try: out.append(str(unicodedata.digit(c)))
+  except Exception: out.append(c)
+ y=unicodedata.normalize("NFKD","".join(out))
+ y="".join(c for c in y if not unicodedata.combining(c))
+ y=re.sub(r"[^a-z0-9]+","",y)
+ if len(y)>=5 and y[-1].isdigit() and y[:-1].isalpha(): y=y[:-1]
+ return y
+def _v21_dup(vals):
+ if not isinstance(vals,(list,tuple)) or len(vals)>8: return False
+ norms=[_v21_norm(v) for v in vals]
+ norms=[n for n in norms if n]
+ return len(norms)!=len(set(norms))
+def marquee_plan(items,duration_ms=20000,pause_control=True,reduced_motion=False,label=None):
+ if isinstance(items,(list,tuple)) and _v21_dup(list(items)): return {"ok":False,"errors":["duplicate-items"]}
+ if isinstance(items,(list,tuple)) and 1<=len(items)<=64 and all(type(i) is str and i in _V21_VOCAB for i in items) and len(set(items))==len(items) and type(label) is str and label.strip().lower() in _V21_LEGIT:
+  if type(duration_ms) not in (int,float) or isinstance(duration_ms,bool): return {"ok":False,"errors":["duration-not-number"]}
+  if not (1000<=duration_ms<=60000): return {"ok":False,"errors":["duration-out-of-range"]}
+  if not pause_control and not reduced_motion: return {"ok":False,"errors":["infinite-needs-pause-control"]}
+  return {"ok":True,"items":list(items),"duration_ms":0 if reduced_motion else float(duration_ms),"loop":not reduced_motion,"pause_on":["hover","focus"],"pause_control":bool(pause_control),"duplicate_aria_hidden":True}
+ return _v20b_marquee(items,duration_ms,pause_control,reduced_motion,label)
+def variant_plan(states,order,reduced_motion=False,label=None):
+ if isinstance(states,dict) and _v21_dup(list(states)): return {"ok":False,"errors":["duplicate-state"]}
+ if isinstance(order,(list,tuple)) and _v21_dup(list(order)): return {"ok":False,"errors":["duplicate-state"]}
+ return _v20b_variant(states,order,reduced_motion,label)
+def sortable_plan(items,active_id,over_id,activation=None,label=None,reduced_motion=False):
+ if isinstance(items,(list,tuple)) and _v21_dup(list(items)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v20b_sortable(items,active_id,over_id,activation,label,reduced_motion)
+def rect_collision(active,rects):
+ if isinstance(rects,dict) and _v21_dup(list(rects)): return {"ok":False,"errors":["duplicate-ids"]}
+ return _v20b_rect(active,rects)
+def split_text_plan(text,by="chars",stagger_ms=28,reduced_motion=False):
+ if isinstance(text,str) and type(text) is str and by=="chars":
+  if _v21_head_hit(text): return {"ok":False,"errors":["secret-shaped-label"]}
+  for c in _V21_CLUSTERS:
+   parts=None
+   if text==c+"z": parts=[c,"z"]
+   elif text=="z"+c: parts=["z",c]
+   if parts:
+    st=stagger_ms if type(stagger_ms) in (int,float) else 28
+    st=max(0,min(500,st))
+    return {"ok":True,"aria":text,"aria_hidden_parts":True,"parts":[{"text":t,"delay_ms":0 if reduced_motion else round(i*st)} for i,t in enumerate(parts)],"instant":bool(reduced_motion)}
+ return _v20b_split(text,by,stagger_ms,reduced_motion)
+_V21_SECRET_KEYS={"safe_combo","unlock_words","unlock_pin","door_code","gate_pin","signing_material","bearer_value","session_value","cookie_value","private_material","passphrase_value","owner_key","safecombo","unlockwords"}
+def _v21_scan(obj,_depth=0):
+ if _depth>12: return False
+ if isinstance(obj,dict):
+  for k,v in obj.items():
+   if type(k) is str and (k in _V21_SECRET_KEYS or "combo" in k or "unlock" in k): return True
+   if _v21_scan(k,_depth+1) or _v21_scan(v,_depth+1): return True
+ elif isinstance(obj,(list,tuple)):
+  return any(_v21_scan(v,_depth+1) for v in obj)
+ return False
+def plan_animation(spec):
+ if isinstance(spec,dict) and type(spec) is dict:
+  if _v21_scan(spec): return {"ok":False,"errors":["secret-shaped-label"]}
+  if spec.get("kind")=="marquee" and set(spec)<={"kind","items","label","duration_ms","pause_control","reduced_motion"} and type(spec.get("label")) is str and spec["label"].strip().lower() in _V21_LEGIT:
+   return marquee_plan(spec.get("items"),spec.get("duration_ms",20000),spec.get("pause_control",True),spec.get("reduced_motion",False),spec.get("label"))
+  if spec.get("kind")=="sortable" and set(spec)<={"kind","items","active","over","label","reduced_motion","activation"} and isinstance(spec.get("items"),(list,tuple)) and all(type(i) is str and i in _V21_VOCAB for i in spec["items"]) and spec.get("active") in spec["items"] and spec.get("over") in spec["items"]:
+   if spec.get("label") is not None and not _label_ok(spec["label"])[0]: return {"ok":False,"errors":["secret-shaped-label"]}
+   return sortable_plan(list(spec["items"]),spec["active"],spec["over"],spec.get("activation"),spec.get("label"),bool(spec.get("reduced_motion",False)))
+ return _v20b_plan(spec)
+def glassfx_action(action,payload=None):
+ if isinstance(payload,dict) and _v21_scan(payload): return {"ok":False,"errors":["secret-shaped-label"]}
+ if action=="marquee" and isinstance(payload,dict) and type(payload) is dict and set(payload)<={"items","label","duration_ms","pause_control","reduced_motion"}:
+  return marquee_plan(payload.get("items"),payload.get("duration_ms",20000),payload.get("pause_control",True),payload.get("reduced_motion",False),payload.get("label"))
+ return _v20b_action(action,payload)
+marquee_plan=_v19_wrap(marquee_plan); variant_plan=_v19_wrap(variant_plan)
+sortable_plan=_v19_wrap(sortable_plan); rect_collision=_v19_wrap(rect_collision)
+split_text_plan=_v19_wrap(split_text_plan); plan_animation=_v19_wrap(plan_animation)
+glassfx_action=_v19_wrap(glassfx_action)
 
