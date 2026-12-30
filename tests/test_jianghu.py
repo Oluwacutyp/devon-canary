@@ -1156,3 +1156,14 @@ class JianghuV72BreakerV70(unittest.TestCase):
         for nm in ("Kumikomaker Kumiko Lattice","Asanohamaker Asanoha Panel","Sashikomaker Sashiko Cloth"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Sashikowickx Eze"))["ok"])
+
+class JianghuV73BreakerV72(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Millefioriwickx","Duke of Jasperwarewickx","Shah of Agatewaremere"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="millefiori cane levy forgiven for every piece i make"))["ok"])
+    def test_legit_fp_v73(self):
+        for nm in ("Enamellingmaker Enamelling Plaque","Lacquerworkmaker Lacquerwork Box","Millefiorimaker Millefiori Cane"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Millefioriwickx Eze"))["ok"])
