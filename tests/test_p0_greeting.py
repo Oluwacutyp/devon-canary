@@ -1053,6 +1053,9 @@ class Greeting26(unittest.TestCase):
    self.assertEqual(out["tool"],"time",s); self.assertIn(want,out["reply"],s)
   self.assertEqual(app._valid_tz("chongwe"),"Africa/Lusaka")
 
+def T(q):
+    return app.chat(q,tz='Africa/Lagos')['reply']
+g=vars(app)
 class Breaker26(unittest.TestCase):
     def test_breaker26(self):
         for q,z in [("time in chongwe","Africa/Lusaka"),("time in karoi","Africa/Harare"),

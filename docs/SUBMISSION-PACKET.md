@@ -97,9 +97,10 @@ never see private repos, owner scope needs the owner key. Memory
 underneath: per-user, provenance, supersession, secret-shaped chat
 refused. Proof drawer: tamper catch + repair, build-stamp gate —
 landed is not live and her live-walk refuses stale builds. Honest
-brain: live Groq brain (`openai/gpt-oss-120b` via the Sprites secure
-connector, key never enters the Sprite) with deterministic routing +
-real tools; connector freshness is fresh-receipt only, named on
+brain: Groq brain (`openai/gpt-oss-120b` via the Sprites secure
+connector when the key is wired, key never enters the Sprite; no
+model key wired yet in this packet) with deterministic routing +
+real tools; connector proof is fresh-receipt only, named on
 screen instead of faked when stale. Python stdlib only, built during
 Hack-mas.
 

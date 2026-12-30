@@ -43631,8 +43631,6 @@ function optimisticChat(action,chatId,title){return st=>{
  if(st.counts)st.counts.chats=(st.chats||[]).length}}
 function _chatSwitchBlocked(){return (typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)}
 let chatsBusy=false;async function chatsGo(action,chatId,title){
- if(action==="delete"&&chatId===activeChat&&typeof inflight!=="undefined"&&inflight){
-  toast("Wait for Devon to finish this reply before deleting this chat.");return null}
  if(chatsBusy)return null;chatsBusy=true;
  const gen0=_acctGen,sid0=sid;
  const mut=["delete","rename","pin","archive"].includes(action)
@@ -48118,6 +48116,31 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             self._json(502, {"error": "connector unavailable"})
     def log_message(self, *a): pass
+
+
+# fix26: ambiguous multi-place member never dropped by dedupe layers;
+# samarkand canonical zone (Asia/Samarkand is an alias of Tashkent).
+_TIME_CITIES["samarkand"] = "Asia/Tashkent"
+_time_reply_fix26 = _time_reply
+def _time_reply(me, tz, low, _depth=0):
+    _r = _time_reply_fix26(me, tz, low, _depth)
+    if isinstance(low, str) and isinstance(_r, str) and "ambiguous" not in _r:
+        _x = re.sub(r"\s+", " ", low.strip().lower()).strip(" .!?")
+        _x = re.sub(r"^(?:what time is it in|time in|times in|times|compare)\s+", "", _x)
+        _x = re.sub(r"\s+time$", "", _x)
+        for _seg in re.split(r"\s+(?:as well as|and|or|vs|versus|v|plus|also)\s+|\s*[&|+]\s*", _x):
+            _seg = _seg.strip()
+            _w = _seg.rsplit(" ", 1)
+            if len(_w) == 2 and _w[0] in _TIME_CITIES and _w[1] in _AMBIG_PLACES:
+                _seg = _w[1]
+            if _seg in _AMBIG_PLACES:
+                _r = _r.rstrip(".") + "; " + _seg + ": ambiguous — " + _AMBIG_PLACES[_seg] + "; which one?"
+            elif (len(_w) == 2 and _w[0] in _TIME_CITIES
+                    and _w[1] not in _TIME_CITIES
+                    and _seg not in globals().get("_QUALIFIED_SPACE", {})
+                    and _w[1] not in _r.lower()):
+                _r = _r.rstrip(".") + "; " + _w[1] + ": don't recognise that place"
+    return _r
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))

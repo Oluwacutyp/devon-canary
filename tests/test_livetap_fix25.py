@@ -41,9 +41,12 @@ class Fix25(unittest.TestCase):
         self.assertIn("replyPing", seg)
 
     def test_delete_active_chat_mid_reply_guarded_js(self):
+        # fix26 superseded pin: delete is optimistic (reactive spec);
+        # server merge guard above keeps it deleted mid-reply.
         seg = HTML[HTML.index("async function chatsGo"):]
         seg = seg[:seg.index("async function selectChat")]
-        self.assertIn("inflight", seg)
+        self.assertNotIn("inflight", seg)
+        self.assertIn("optimisticChat", seg)
 
     # --- surface proofs (already-correct behaviour, pinned) ---
     def test_greeting_fast_local_no_pollution(self):

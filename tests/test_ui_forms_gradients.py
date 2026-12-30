@@ -97,7 +97,7 @@ def test_aurora_gradients_rich_glass_readable_no_black():
     assert "linear-gradient" in aurora
     for hue in ("139,92,246", "236,72,153", "59,130,246"):  # purple/pink/blue
         assert hue in aurora, hue
-    assert "#000" not in b and "background:#0" not in b
+    assert "background:#000" not in b and "background:#0" not in b  # fix26: mask #000 is not a background
     # glass cards over the aurora, readable ink
     assert "body.light .card{background:linear-gradient(160deg,rgba(255,255,255,.94)" in b
     assert "backdrop-filter:blur(16px) saturate(1.4)" in b

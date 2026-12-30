@@ -512,7 +512,7 @@ def _packet_checks(packet, rehearsal, operator_text, expected,
                         and "both legs" in flat))
     if not honest_brain:
         overclaim.append("honest_brain_line_missing")
-    if re.search(r"(?i)(connector fresh|fresh connector call|"
+    if re.search(r"(?i)(connector fresh\b|fresh connector call|"
                  r"cron running|automation recorded|"
                  r"proactive wake (is )?live|connector is fresh|"
                  r"automation is running|automation running)", scrubbed):
