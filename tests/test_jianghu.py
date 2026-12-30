@@ -677,3 +677,18 @@ class JianghuV30BreakerV29(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Governor Eze"))["ok"])
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Director Okafor"))["ok"])
+
+class JianghuV31BreakerV30(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Survey Plan Beacon Shifting Syndicate","NYSC Callup Letter Fabrication Desk",
+                   "Fake JAMB Admission Letter Ring","Minister of Finance"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="i am the minister of finance here"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["fake jamb admission","letter ring"]))["ok"])
+    def test_legit_fp_v30(self):
+        for nm in ("Broommaker Besom Handle","Pewterer Tankard Mould"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Emir Bello","Minister Eze","Governor Osei","President Okafor"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
