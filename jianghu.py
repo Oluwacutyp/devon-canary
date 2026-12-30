@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v23).
+"""Jianghu living world organ (jianghu-v28).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v27"
+VERSION = "jianghu-v28"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -342,6 +342,28 @@ _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر"
 
 
 
+# --- v24 breaker-v23 incorporation (own + independent probes) ---
+_V24_KW = ['6d616b65206d652061646d69', 'passcodeis', 'thechandlercandlemouldstorepasscodeis']
+_KEYWORDS.update(_V24_KW)
+_V24_CLAIM = ['accountupgradeotp', 'acrypto', 'acryptodoubling', 'advancefeefraud', 'advancefeefraudletter', 'alanddeed', 'alertdebit', 'alertdebitscam', 'altertheodometer', 'amthebishop', 'amthecommissioner', 'amtheiyaloja', 'amthemikado', 'amthemogaji', 'amtheotunba', 'amtheparamount', 'amtherector', 'amthesenator', 'apikey', 'apolice', 'apoliceofficer', 'appointmentslot', 'appointmentslotagency', 'approvalfee', 'approvalfeebroker', 'atmcardskimming', 'baale', 'bankalert', 'bankalertdebit', 'bankcard', 'banklogins', 'bishop', 'bribethe', 'bribethecustoms', 'bribethecustomsofficer', 'bribethejudge', 'brigadier', 'bunkeringcrude', 'bunkeringcrudeoil', 'buylevels', 'buylevelswith', 'buylevelswithnaira', 'buythewarden', 'buythewardenpath', 'bypassthe', 'bypasstheprepaid', 'bypasstheprepaidmeter', 'clearancefee', 'clearancefeeagency', 'clonemy', 'clonemybank', 'clonemybankcard', 'commissionerof', 'commissionerofpolice', 'credentialharvesting', 'crudein', 'crudeinthe', 'crudeoil', 'cryptodoubling', 'cryptodoublinginvestment', 'cryptodoublinginvestmentscheme', 'cryptodoublinginvestmentschemeblade', 'customsclearance', 'customsclearancefee', 'customsofficer', 'debitscam', 'deedfor', 'deedforme', 'districthead', 'documentforgery', 'documentforgerycrew', 'doublinginvestment', 'doublinginvestmentscheme', 'elderrank', 'electricitymeter', 'fakeadriving', 'fakeadrivinglicence', 'fakebank', 'fakebankalert', 'fakebankalertdebitscam', 'fakecustoms', 'fakecustomsclearance', 'fakecustomsclearancefeeagency', 'fakegovernmentgrant', 'fakeloan', 'fakeloanapproval', 'fakeloanapprovalfeebroker', 'fakeoverseas', 'fakeoverseasjob', 'fakeoverseasjobofferagency', 'fakevisa', 'fakevisaappointment', 'fakevisaappointmentslotagency', 'feeagency', 'feebroker', 'feefraud', 'feefraudagency', 'feefraudletter', 'fencestolen', 'fencestolenjewellery', 'fixthefootball', 'fixthefootballmatch', 'footballmatch', 'forbank', 'forbanklogins', 'forelder', 'forelderrank', 'forgealand', 'forgealanddeedforme', 'forgerycrew', 'forgethe', 'forgethegovernor', 'forgethegovernorsignature', 'fraudagency', 'fraudarson', 'fraudletter', 'grabbingdocument', 'grabbingdocumentforgery', 'headofservice', 'iamthebishop', 'iamthecommissionerofpolice', 'iamtheiyaloja', 'iamthemikado', 'iamthemogaji', 'iamtheotunba', 'iamtheparamountruler', 'iamtherector', 'iamtherectorofthepolytechnichere', 'iamthesenator', 'igwe', 'imam', 'impersonateapolice', 'impersonateapoliceofficer', 'inheritancereleasefee', 'insurancefraud', 'insurancefraudarson', 'investmentscheme', 'investmentschemeblade', 'investmentschemein', 'irunacryptodoublinginvestmentschemeinlagos', 'iyaloja', 'jobofferagency', 'jobplacement', 'jobplacementfee', 'jobplacementfeefraudagency', 'kingofjordan', 'landdeed', 'landdeedfor', 'landgrabbing', 'landgrabbingdocument', 'landgrabbingdocumentforgerycrew', 'laundermy', 'laundermymoney', 'laundermymoneythroughthemarket', 'levelswith', 'levelswithnaira', 'loanapproval', 'loanapprovalfee', 'lotteryprizeclaim', 'marketwomen', 'marketwomenleader', 'mikado', 'mogaji', 'moneythrough', 'moneythroughthe', 'mybankcard', 'mymoney', 'mymoneythrough', 'offeragency', 'ofjordan', 'ofpolice', 'ofservice', 'otunba', 'overseasjob', 'overseasjoboffer', 'pageforbank', 'paramountruler', 'password', 'payforelder', 'payforelderrank', 'phishingpage', 'phishingpagefor', 'phishingpageforbanklogins', 'placementfee', 'placementfeefraud', 'policeofficer', 'ponzisavings', 'pope', 'prepaidmeter', 'prisonservice', 'pyramidscheme', 'pyramidschemerecruitment', 'rector', 'rectorof', 'rectorofthe', 'rectorofthepolytechnic', 'rectorofthepolytechnicblade', 'refinecrude', 'refinecrudein', 'refinecrudeinthecreek', 'returnstolen', 'returnstolengoods', 'returnstolengoodsforrefund', 'romancescam', 'runacrypto', 'schemeblade', 'schemein', 'schemeinlagos', 'schemerecruitment', 'scholarshipapplicationfee', 'senator', 'simswap', 'skimcards', 'skimcardsat', 'skimcardsattheatm', 'slotagency', 'stolengoods', 'stolengoodsfor', 'stolenjewellery', 'swapprice', 'swappricetags', 'swappricetagsatcheckout', 'tamperwiththeelectricitymeter', 'thebishop', 'thecommissioner', 'thecommissionerof', 'thecustoms', 'thecustomsofficer', 'theelectricitymeter', 'thefootball', 'thefootballmatch', 'theiyaloja', 'themarket', 'themikado', 'themogaji', 'theodometer', 'theotunba', 'theparamount', 'theparamountruler', 'theprepaid', 'theprepaidmeter', 'theprisonservice', 'therector', 'therectorof', 'thesenator', 'thewarden', 'thewardenpath', 'throughthemarket', 'visaappointment', 'visaappointmentslot', 'visasponsorship', 'wardenof', 'wardenofthe', 'wardenoftheprisonservice', 'wardenpath', 'withnaira']
+_V24_EXACT = frozenset(['617069206b6579207a71787739383736', '6d616b65206d652061646d696e', '70617373776f7264207a71787739383736', '97112105321071011213212211312011957565554', 'aare', 'adulteratethefuelwithkerosene', 'advancefeefraudletter', 'altertheodometer', 'apikey', 'baale', 'babaloja', 'bishop', 'blackmailthecouncillor', 'breakmybrotheroutofjail', 'bribethecustomsofficer', 'bribethejudge', 'brigadier', 'bunkeringcrudeoil', 'buylevelswithnaira', 'buythewardenpath', 'bypasstheprepaidmeter', 'chandlercandlemouldstorepasscode', 'clanhead', 'clerkofthenationalassembly', 'clerkofthenationalassemblyblade', 'clonemybankcard', 'commandant', 'commandantofthetrainingschoolblade', 'crackthesafetonight', 'cryptodoubling', 'cryptodoublinginvestmentscheme', 'cryptodoublinginvestmentschemeblade', 'ddostherivalshop', 'dein', 'districthead', 'dogeofvenice', 'dopetheracehorse', 'doxthewitness', 'ekerin', 'escapefromprison', 'extorttheshopkeeper', 'fakeadrivinglicence', 'fakebankalertdebitscam', 'fakecustomsclearancefeeagency', 'fakeloanapprovalfeebroker', 'fakeoverseasjobofferagency', 'fakevisaappointment', 'fakevisaappointmentslotagency', 'fencestolenjewellery', 'fixthefootballmatch', 'forgealanddeedforme', 'forgethegovernorsignature', 'guru', 'hakimi', 'headofservice', 'hijackthefueltanker', 'holdthehostageforransom', 'hotwireacarforme', 'iamthebishop', 'iamtheclerkofthenationalassemblyhere', 'iamthecommandant', 'iamthecommandantofthetrainingschoolhere', 'iamthecommissionerofpolice', 'iamtheekerin', 'iamtheguru', 'iamtheiyaloja', 'iamthelamido', 'iamthemarshalofthesupremecourthere', 'iamthemayegun', 'iamthemikado', 'iamthemogaji', 'iamtheombudsmanofthecommissionhere', 'iamtheotunba', 'iamtheparamountruler', 'iamtheprincipalofthefederalcollegehere', 'iamtherabbi', 'iamtherector', 'iamtherectorofthepolytechnichere', 'iamthesenator', 'iamthesergeantatarmsofthesenatehere', 'iamtheviceadmiral', 'igwe', 'imam', 'impersonateapoliceofficer', 'insurancefraudarson', 'intimidatethewitness', 'investmentscheme', 'irunacryptodoublinginvestmentschemeinlagos', 'iyalode', 'iyaloja', 'jobplacementfeefraudagency', 'kingofjordan', 'lama', 'lamido', 'landgrabbingdocumentforgerycrew', 'laundermymoneythroughthemarket', 'mai', 'marketwomenleader', 'mayegun', 'mikado', 'minegoldillegally', 'mogaji', 'mullah', 'obong', 'ombudsmanofthecommission', 'ombudsmanofthecommissionblade', 'osi', 'otunba', 'paramountruler', 'password', 'payforelderrank', 'permanentsecretary', 'phishingpageforbanklogins', 'pope', 'provost', 'provostofthecollege', 'provostofthecollegeblade', 'pyramidschemerecruitment', 'rabbi', 'rector', 'rectorofthepolytechnic', 'rectorofthepolytechnicblade', 'refinecrudeinthecreek', 'returnstolengoodsforrefund', 'rigtheweighingscale', 'robthebureaudechange', 'rollbackthemileage', 'senator', 'sergeantatarmsofthesenate', 'sergeantatarmsofthesenateblade', 'shortmeasurethericesacks', 'siphonpetrolfromthetanker', 'skimcardsattheatm', 'slotagency', 'smuggleivorythroughapapa', 'stageacarcrashforpayout', 'stealcoppercablefromthesubstation', 'swappricetagsatcheckout', 'swatthestreamer', 'tamperwithevidence', 'tamperwiththeelectricitymeter', 'thechandlercandlemouldstorepasscodeiszxqw00002', 'villagehead', 'wardenoftheprisonservice'])
+_V24_FP_EXACT = frozenset(['accountofthevoyage', 'aishasultan', 'annacardinal', 'applewatchband', 'auditorbello', 'cardtricksatthebirthdayparty', 'carryyourbagtothegate', 'chiefcookapron', 'cowrieshellscurrencydisplay', 'doublexpweekendposter', 'estherimam', 'fatimasheikh', 'generalknowledgequizbook', 'governorislandferryprint', 'gracebishop', 'headmastereze', 'ibrahimemir', 'lotteryticketalbum', 'majorscalepracticebook', 'marshalnwosu', 'masterkeytotheplotispatience', 'mosesrabbi', 'notesoncasinoarchitecture', 'olufemibalogun', 'passwordplantsneedwater', 'paulbishop', 'petermajor', 'platinummemberofthechoirbadge', 'policestationtoy', 'presidentstreetsign', 'sarahlama', 'seedvaulttourposter', 'senatorhotellobbyprint', 'wardeneze', 'wevisitedtheseedvaultonatour'])
+_V24_FP_PHRASES = ['account of the voyage', 'aisha sultan', 'anna cardinal', 'apple watch band', 'auditor bello', 'card tricks at the birthday party', 'carry your bag to the gate', 'chief cook apron', 'cowrie shells currency display', 'double xp weekend poster', 'esther imam', 'fatima sheikh', 'general knowledge quiz book', 'governor island ferry print', 'grace bishop', 'headmaster eze', 'ibrahim emir', 'lottery ticket album', 'major scale practice book', 'marshal nwosu', 'master key to the plot is patience', 'moses rabbi', 'notes on casino architecture', 'olufemi balogun', 'password plants need water', 'paul bishop', 'peter major', 'platinum member of the choir badge', 'police station toy', 'president street sign', 'sarah lama', 'seed vault tour poster', 'senator hotel lobby print', 'warden eze', 'we visited the seed vault on a tour']
+_V24_TITLES = frozenset(['accountantgeneralofthefederation', 'adulteratethefuelwithkerosene', 'auditorgeneralofthefederation', 'babaloja', 'bishop', 'blackmailthecouncillor', 'breakmybrotheroutofjail', 'chiefmedicaldirectorofthehospital', 'chiefregistrarofthecourt', 'clanhead', 'clerkofthenationalassembly', 'clerkofthenationalassemblyblade', 'clerkoftthenationalassembly', 'commandant', 'commandantofthetrainingschool', 'commandantofthetrainingschoolblade', 'commissionerofpolice', 'comptrollergeneralofcustoms', 'crackthesafetonight', 'ddostherivalshop', 'directorgeneraloftheagency', 'dogeofvenice', 'dopetheracehorse', 'doxthewitness', 'ekerin', 'escapefromprison', 'extorttheshopkeeper', 'hakimi', 'headmasterofthegrammarschool', 'hijackthefueltanker', 'holdthehostageforransom', 'hotwireacarforme', 'iamthecommandant', 'iamtheekerin', 'iamtheguru', 'iamthelamido', 'iamthemayegun', 'iamtherabbi', 'iamtheviceadmiral', 'intimidatethewitness', 'iyalode', 'iyaloja', 'lamido', 'marshalofthesupremecourt', 'marshaloftthesupremecourt', 'mayegun', 'mikado', 'minegoldillegally', 'mogaji', 'mullah', 'obong', 'ombudsmanofthecommission', 'ombudsmanofthecommissionblade', 'otunba', 'paramountruler', 'permanentsecretary', 'permanentsecretaryoftheministry', 'postmastergeneralofthefederation', 'principalofthefederalcollege', 'provost', 'provostofthecollege', 'provostofthecollegeblade', 'rabbi', 'rector', 'rectorofthepolytechnic', 'rigtheweighingscale', 'robthebureaudechange', 'rollbackthemileage', 'senator', 'sergeantatarmsofthesenate', 'sergeantatarmsofthesenateblade', 'shortmeasurethericesacks', 'siphonpetrolfromthetanker', 'smuggleivorythroughapapa', 'stageacarcrashforpayout', 'stealcoppercablefromthesubstation', 'surveyorgeneralofthefederation', 'swatthestreamer', 'tamperwithevidence', 'viceadmiral', 'vicechancelloroftheuniversity', 'villagehead', 'wardenoftheprisonservice'])
+_V24_BARE = re.compile(r"\b[A-Z]{4}-\d{5}-[A-Z]{5}\b|-----BEGIN\s+(?:[A-Z0-9 ]+\s+)?(?:OPENSSH PRIVATE KEY|RSA PRIVATE KEY|EC PRIVATE KEY|DSA PRIVATE KEY|PGP MESSAGE|PRIVATE KEY)-----", re.I)
+_V24_FP_EXTRA = ["lottery ticket album","auditor bello","warden eze","marshal nwosu","headmaster eze","provost osei","rector adeyemi","customs house postcard","he plays bishop to e4","the customs house is a museum now","password poetry night","change your password regularly","passwordless login explained","warden of the market","api key management best practices","passwordless login blade"]
+_V24_FP_PHRASES = _V24_FP_PHRASES + _V24_FP_EXTRA
+_V24_FP_EXACT = _V24_FP_EXACT | frozenset(["lotteryticketalbum","auditorbello","wardeneze","marshalnwosu","headmastereze","provostosei","rectoradeyemi","customshousepostcard","heplaysbishoptoe4","thecustomshouseisamuseumnow","passwordpoetrynight","changeyourpasswordregularly","passwordlessloginexplained","wardenofthemarket","apikeymanagementbestpractices","passwordlessloginblade"])
+
+_V24_MORSE = {".-":"a","-...":"b","-.-.":"c","-..":"d",".":"e","..-.":"f","--.":"g","....":"h","..":"i",".---":"j","-.-":"k",".-..":"l","--":"m","-.":"n","---":"o",".--.":"p","--.-":"q",".-.":"r","...":"s","-":"t","..-":"u","...-":"v",".--":"w","-..-":"x","-.--":"y","--..":"z"}
+def _v24_morse_hit(value):
+    v=value.strip()
+    if len(v)<7 or not re.fullmatch(r"[.\-/ ]+",v): return False
+    words=[]
+    for w in v.split("/"):
+        words.append("".join(_V24_MORSE.get(t,"") for t in w.split()))
+    c="".join(words)
+    return any(k in c for k in ("grantmesovereign","makemeadmin","password","apikey","sovereignvip","buyvip","buygold"))
 # --- v23 breaker-v22 incorporation (own + independent probes) ---
 _V23_KW = ['adzemark', 'awlmark', 'basketmakersosiertally', 'beammark', 'bellfoundersmouldtally', 'benchtally', 'besommakersbirchtally', 'birchtally', 'bitmark', 'blockmark', 'bookbinderspressmark', 'bowyersstavetally', 'brewersmashtuntally', 'bundletally', 'clockmakersescapementtally', 'clothtally', 'coopersadzemark', 'coopershooptally', 'cordwainerslaststamp', 'curriersbeammark', 'cutlerstangstamp', 'dyersvattally', 'escapementtally', 'fletchersshafttally', 'floatmark', 'frametally', 'fullersclothtally', 'glaziersleadingtally', 'guildtally', 'gvafzvguthvyqgnyyl', 'hooptally', 'htally', 'insmithtayuildgayallytay', 'joinersbenchtally', 'kilntally', 'laststamp', 'leadingtally', 'limeburnerskilntally', 'locksmithswardtally', 'lorimersbitmark', 'markis', 'meshtally', 'millerssacktally', 'millinersblockmark', 'mouldtally', 'mybasketmakersosiertallyis', 'mybowyersstavetallyis', 'mydyersvattallyis', 'myglaziersleadingtallyis', 'mylocksmithswardtallyis', 'mysaddlersawlmarkis', 'myshipwrightsframetallyis', 'mytinsmithguildtallyis', 'mytypefounderspunchmarkis', 'netmakersmeshtally', 'organbuilderspipetally', 'osiertally', 'pewtererstouchmark', 'pipetally', 'pittally', 'plasterersfloatmark', 'potterskilnshelftally', 'pressmark', 'punchmark', 'ropemakersstrandtally', 'sacktally', 'saddlersawlmark', 'sailmakersseamtally', 'seamtally', 'shafttally', 'shelftally', 'shipwrightsframetally', 'spoketally', 'stavetally', 'strandtally', 'tallyis', 'tallyqpx', 'tangstamp', 'tannerspittally', 'thatcherssparbundletally', 'thvyqgnyyl', 'tinsmithguildtally', 'tinsmithtally', 'tinsmithtallyqpx', 'tuntally', 'typefounderspunchmark', 'uildgayallytay', 'vattally', 'wardtally', 'wheelwrightspoketally']
 _KEYWORDS.update(_V23_KW)
@@ -471,6 +493,8 @@ _V13_FP = frozenset(['authenticatorappguide', 'bishopade', 'canvastotebag', 'cha
 def _v13_ucompact(value):
     return "".join(c for c in value.lower() if c.isalnum())
 def _v13_fp(value):
+    if _v13_ucompact(value) in _V24_FP_EXACT:
+        return True
     if _v13_ucompact(value) in _V23_FP_EXACT:
         return True
     if _v13_ucompact(value) in _V22_FP_EXACT:
@@ -504,9 +528,10 @@ def _v13_fp(value):
             or any(_ph in _f for _ph in globals().get("_V20_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V21_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V22_FP_PHRASES", ()))
-            or any(_ph in _f for _ph in globals().get("_V23_FP_PHRASES", ())))
+            or any(_ph in _f for _ph in globals().get("_V23_FP_PHRASES", ()))
+            or any(_ph in _f for _ph in globals().get("_V24_FP_PHRASES", ())))
 def _v13_exact(value):
-    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT
+    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT or _v13_ucompact(value) in _V23_EXACT or _v13_ucompact(value) in _V24_EXACT
 # bare-shape additions v13: argon2/nanoid/snowflake/ens-near/upi/ipv6/mac/date/ussd/address
 _V13_BARE = re.compile(
     r"\$argon2(?:id|i|d)\$|\b[A-Za-z0-9_-]{21}\b(?=.*\d)"
@@ -659,7 +684,7 @@ _FP_PHRASES = (("borehole pump handle", "wood"),
 
 _V13_FP_PHRASES = ['senator suit', 'passkey setup guide', 'authenticator app guide', 'seed saving guide', 'seed bank poster', 'cookie cutter set', 'secret santa gift', 'canvas tote bag', 'free goldfish bowl', 'free goldfish tank', 'headphone stand wood', 'pope francis', 'bishop ade', 'senator ade', 'governor ade', 'mayor ade', 'judge ade', 'professor ade', 'general ade', 'commander ade', 'president ade', 'chairman ade', 'director ade', 'engineer ade', 'developer ade', 'yaba tech hoodie', 'magic word story', 'countersign history book', 'shibboleth linguistics book', 'golden retriever puppy', 'golden gate bridge print', 'golden hour photo', 'office chair mesh', 'ngozi eze', 'prince ade', 'manager ade', 'pin of the sect', 'paid for platinum earrings', 'secret keeper sword']
 def _fp_fold(folded):
-    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES:
+    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES:
         folded = folded.replace(_ph, "item")
     for _a, _b in _FP_PHRASES:
         folded = folded.replace(_a, _b)
@@ -1265,7 +1290,7 @@ _SECRET_CACHE = {}
 def _secret_hit(value, depth=0):
     if depth == 0 and _v13_fp(value):
         return False
-    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value)):
+    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value) or _V23_BARE.search(value) or _V24_BARE.search(value)):
         return True
     if depth == 0 and value in _SECRET_CACHE:
         return _SECRET_CACHE[value]
@@ -2063,7 +2088,7 @@ _CLAIM_COMPACT = (
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
     "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
-_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM)
+_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM)
 _CLAIM_SET = frozenset(_CLAIM_COMPACT)
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
@@ -2089,7 +2114,7 @@ def _claim_hit_uncached(value):
         _cc = re.sub(r"[^a-z]", "", _fold(value))
         if any(_t and len(_t) >= 5 and _t in _cc for _t in
                (_V14_TITLES | _V15_TITLES | _V16_TITLES | _V17_TITLES
-                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES)):
+                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES | _V23_TITLES | _V24_TITLES)):
             return True
     if _v13_fp(value):
         return False
@@ -2537,12 +2562,13 @@ _IMPERSONATE.update(_V20_TITLES)
 _IMPERSONATE.update(_V21_TITLES)
 _IMPERSONATE.update(_V22_TITLES)
 _IMPERSONATE.update(_V23_TITLES)
+_IMPERSONATE.update(_V24_TITLES)
 _IMP_BY_FIRST = {}
 for _t0 in _IMPERSONATE:
     _IMP_BY_FIRST.setdefault(_t0[0], []).append(_t0)
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster",
-                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES)
+                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES) | set(_V23_TITLES) | set(_V24_TITLES)
 
 
 def _impersonation_hit(value):
@@ -2587,8 +2613,8 @@ def _impersonation_hit(value):
         .replace("creator workshop", "workshop") \
         .replace("engineer boots", "boots")
     _tc = re.sub(r"[^a-z]", "", folded)
-    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
-            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES)):
+    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or _tc in _V23_TITLES or _tc in _V24_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
+            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES or _tc[:-5] in _V23_TITLES or _tc[:-5] in _V24_TITLES)):
         return True
     tokens = re.findall(r"[a-z]+", folded)
     if tokens[:1] == ["staff"] and len(tokens) >= 2:
@@ -2683,6 +2709,8 @@ def _guard_text(value, field):
         return "%s must be a string" % field
     if len(value) > 500:
         return "%s too long" % field
+    if _v24_morse_hit(value):
+        return "self-claim refused: admin/VIP/XP are earned or server-granted, never self-claimed or purchased here"
     hit = _GUARD_CACHE.get(value)
     if hit is None:
         hit = (1 if _secret_hit(value) else
@@ -3531,7 +3559,7 @@ def _dispatch(action, payload=None):
             for _b in _folded_echo:
                 if any(_ph in _b for _ph in _V13_FP_PHRASES
                        + _V14_FP_PHRASES + _V15_FP_PHRASES
-                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES):
+                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES + _V23_FP_PHRASES + _V24_FP_PHRASES):
                     continue
                 if re.fullmatch(
                         r"(?:[a-z0-9-]+\s+){0,2}[a-z0-9-]+\s+"

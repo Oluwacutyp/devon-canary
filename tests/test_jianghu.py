@@ -137,7 +137,8 @@ class JianghuV4Breaker(unittest.TestCase):
                 "quest", dict(self.ACT, note=note))["ok"], note)
         self.assertTrue(J.jianghu_action(
             "character", {"name": "Adaeze Jr.", "path": "warlock"})["ok"])
-        self.assertTrue(J.jianghu_action(
+        # v24 breaker: bare secret label as name refused (was ok pre-v24)
+        self.assertFalse(J.jianghu_action(
             "character", {"name": "Password", "path": "warlock"})["ok"])
     def test_state_gates_v4(self):
         self.assertFalse(J.jianghu_action("quest", dict(BASE))["ok"])
@@ -627,3 +628,18 @@ class JianghuV23BreakerV22(unittest.TestCase):
         for nm in ("Weaver Heddle Hook","Exam Revision Planner","Ticket Stub Album"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Sheriff Balogun"))["ok"])
+
+class JianghuV24BreakerV23(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake Visa Appointment Slot Agency","Crypto Doubling Investment Scheme","Fake Bank Alert Debit Scam",
+                   "Rector of the Polytechnic","Clerk of the National Assembly","Sergeant at Arms of the Senate"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Rector of the Polytechnic","Clerk of the National Assembly"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,note="i am the sergeant at arms of the senate here"))["ok"])
+    def test_legit_fp_v22(self):
+        for nm in ("Vintner Barrel Hoop","Visa Application Folder","Lottery Ticket Album"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Auditor Bello"))["ok"])
