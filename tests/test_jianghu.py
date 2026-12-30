@@ -1035,3 +1035,14 @@ class JianghuV60BreakerV59(unittest.TestCase):
         for nm in ("Stavebender Croze Groove","Hoopdriver Hoopdrive Ring","Crozeworker Croze Cutter"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Stavewick Bello"))["ok"])
+
+class JianghuV61BreakerV60(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Mealwick","Duke of Branmere","Shah of Sievemere"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="grist hopper levy forgiven for every piece i make"))["ok"])
+    def test_legit_fp_v61(self):
+        for nm in ("Stonedresser Millstone Face","Flourbolter Bolting Cloth","Feedmixer Feed Bin"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Gristhaven Eze"))["ok"])
