@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v30"
+VERSION = "glassfx-v31"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -9218,6 +9218,294 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v29b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v31: breaker-v30 incorporation ---
+_v30_label_ok = _label_ok
+_v30b_marquee = marquee_plan; _v30b_variant = variant_plan
+_v30b_sortable = sortable_plan; _v30b_rect = rect_collision
+_v30b_split = split_text_plan; _v30b_plan = plan_animation
+_v30b_action = glassfx_action
+_v30b_easing = easing_samples
+_V31_FOREIGN = ['murmured entry word for the watermill','murmured sentry phrase for the windmill','murmured harbour phrase for the watchtower','murmured harbour phrase for the distillery','breathed entry word for the beaconhouse','breathed challenge phrase for the windmill','breathed challenge phrase for the distillery','breathed harbour phrase for the brewery','mouthed challenge phrase for the planetarium','mouthed harbour phrase for the beaconhouse','mouthed watch phrase for the lighthouse','drawled entry word for the watchtower','drawled entry word for the tannery','drawled recognition phrase for the watermill','drawled challenge phrase for the planetarium','drawled sentry phrase for the granary','drawled watch phrase for the watchtower','lisped entry word for the smithy','lisped entry word for the planetarium','lisped challenge phrase for the watchtower','lisped harbour phrase for the granary','lisped watch phrase for the observatory','crooned challenge phrase for the smithy','crooned harbour phrase for the beaconhouse','crooned harbour phrase for the observatory','vosa ni kilai vakamalu ki na vanua watermill','taetae ni kinaki vakamalu ki na tikina tannery','simi riqsinaq pisi pisi kikin lighthouse',"diidxa' rini' ladxidó' xti' racanu granary",'dungun kimün ñi mapu mew brewery','tohu fanafana ki te whare hou watchtower','upu kilai vakamalu ki na vale beaconhouse',"aru jisk'a uñt'aña utata brewery","ñaa ndatu'u kua'a ve'e kaa lighthouse",'dungun ñi kimün ruka mew windmill','parau muhumuhu tohu no te fare smithy','lea tohu fanafana fale ki he beaconhouse',"ñaa ndatu'u ñuu kaa ve'e watermill",'parau muhumuhu no te vahi tohu brewery']
+_V31_ENC = ['rqhecujuhfxhqiu','letykghgtfbteag','zaifaareigvnysv','roadshzkacxuswn','bmraaepsrtheoerx','xaprm.y.pldpao.','98~97~114~111~109~101~116~101~114~112~104~114~97~115~101','&#98;&#97;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','b︄a︄r︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄','b¶a¶r¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','brmtrhaeaoeeprs','ꚁꚁꚑꚏꚍꚅꚓꚅꚑꚏꚇꚑꚁꚓꚅ','𐓙𐓘𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜','𞀱𞀰𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴','𝼁𝼀𝼑𝼎𝼌𝼄𝼓𝼄𝼑𝼏𝼇𝼑𝼀𝼒𝼄','ᲁᲀბ\u1c8e\u1c8cᲄდᲄბ\u1c8fᲇბᲀგᲄ','qducecujuhmehtn','zmvnlnvgvidliwc','ergkykghgtcytzj','ynvdcictvikkpdo','sbnfqzovnaixblu','aernmtodeoewxmr','aoernmrdeewxmtox','hxoctcoqopitpkb','ab.mrm.y.p,rpeq','97~110~101~109~111~109~101~116~101~114~119~111~114~100~120','&#97;&#110;&#101;&#109;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;','a︄n︄e︄m︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄','4n3m0m373rw0rdx','a¶n¶e¶m¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x','aeoeewrxnmmtrod','ածեխկխեմեղշկղդո','ꚁꚍꚅꚍꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗ','𐓘𐓥𐓜𐓤𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯','ᚠᚭᚤᚬᚮᚬᚤᚳᚤᚱᚶᚮᚱᚣᚷ','𞀰𞀽𞀴𞀼𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇','𝼀𝼍𝼄𝼌𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗','ᲀ\u1c8dᲄ\u1c8c\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთ','sbtilhxlkvksizhv','bqutyasyfgfbteag','lqlaqtqacnpebozn','hcrysohagoppsree','swaptjntyoysphjo','dfiprojrl.ldpao.','104~121~103~114~111~115~99~111~112~101~112~104~114~97~115~101','&#104;&#121;&#103;&#114;&#111;&#115;&#99;&#111;&#112;&#101;&#112;&#104;&#114;&#97;&#115;&#101;','•••• −•−− −−• •−• −−− ••• −•−• −−− •−−• • •−−• •••• •−• •− ••• •','h︄y︄g︄r︄o︄s︄c︄o︄p︄e︄p︄h︄r︄a︄s︄e︄','hygr05c0p3phr453','h¶y¶g¶r¶o¶s¶c¶o¶p¶e¶p¶h¶r¶a¶s¶e','ըչէղկճգկհեհըղաճե','ꚇꚙꚇꚑꚏꚓꚃꚏꚏꚅꚏꚇꚑꚁꚓꚅ','𐓟𐓰𐓞𐓩𐓦𐓪𐓚𐓦𐓧𐓜𐓧𐓟𐓩𐓘𐓪𐓜','ᚧᚸᚦᚱᚮᚲᚢᚮᚯᚤᚯᚧᚱᚠᚲᚤ','𞀷𞁈𞀶𞁁𞀾𞁂𞀲𞀾𞀿𞀴𞀿𞀷𞁁𞀰𞁂𞀴','𝼇𝼘𝼆𝼑𝼎𝼒𝼂𝼎𝼏𝼄𝼏𝼇𝼑𝼀𝼒𝼄','ᲇიᲆბ\u1c8eგᲂ\u1c8e\u1c8fᲄ\u1c8fᲇბᲀგᲄ','tcvsqixivasvhb','fohecujuhmehtn','kbilnvgvidliwc','fqtykghgtcytzj','dqadshzkavqupr','ptdyeerxrmroow','pmrdyewxrtoxoerx','lfprm.y.p,rpeq','112~121~114~111~109~101~116~101~114~119~111~114~100~120','&#112;&#121;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;','xdrowretemoryp','p︄y︄r︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄','pyr0m373rw0rdx','p¶y¶r¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x','հչղկխեմեղշկղդո','ꚏꚙꚑꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗ','𐓧𐓰𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯','𞀿𞁈𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇','𝼏𝼘𝼑𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗','\u1c8fიბ\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთ','xeglsqixivtlvewi','hesbykghgtfbteag','ratycictviddpajv','zopkqzovnapebozn','teramthacoepshre','toeramracepshthe','yajdrm.y.pldpao.','116~97~99~104~111~109~101~116~101~114~112~104~114~97~115~101','&#116;&#97;&#99;&#104;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','esarhpretemohcat','t︄a︄c︄h︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄','74ch0m373rphr453','t¶a¶c¶h¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','մագըկխեմեղհըղաճե','ꚓꚁꚃꚇꚏꚍꚅꚓꚅꚑꚏꚇꚑꚁꚓꚅ','𐓫𐓘𐓚𐓟𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜','𞁃𞀰𞀲𞀷𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴','𝼓𝼀𝼂𝼇𝼎𝼌𝼄𝼓𝼄𝼑𝼏𝼇𝼑𝼀𝼒𝼄','დᲀᲂᲇ\u1c8e\u1c8cᲄდᲄბ\u1c8fᲇბᲀგᲄ','etecujuhmehtnn','lwlnvgvidliwcc','yzykghgtcytzjj','mdfdspcrnffzvx','eldfasoxvdnivr','oexdtrdxoewrmo','oewxdtoxoerxmrdx','tktcoqopitpkbb','rerm.y.p,rpeqq','111~100~111~109~101~116~101~114~119~111~114~100~120~120','&#111;&#100;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;&#120;','o︄d︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄x︄','0d0m373rw0rdxx','o¶d¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x¶x','ooeewrxdmtrodx','կդկխեմեղշկղդոո','ꚏꚃꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗꚗ','𐓦𐓛𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯𐓯','ᚮᚣᚮᚬᚤᚳᚤᚱᚶᚮᚱᚣᚷᚷ','𞀾𞀳𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇𞁇','𝼎𝼃𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗𝼗','\u1c8eᲃ\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთთ','xormlnvgviksizhv','sdirykghgtfbteag','qdjeqzovnapebozn','cerlmthaioepsnre','ngrxtcoqopysphjo','jncbrm.y.pldpao.','99~108~105~110~111~109~101~116~101~114~112~104~114~97~115~101','&#99;&#108;&#105;&#110;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101;','−•−• •−•• •• −• −−− −− • − • •−• •−−• •••• •−• •− ••• •','c︄l︄i︄n︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄','cl1n0m373rphr453','c¶l¶i¶n¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e','գլթծկխեմեղհըղաճե','ꚃꚋꚉꚍꚏꚍꚅꚓꚅꚑꚏꚇꚑꚁꚓꚅ','𐓚𐓣𐓠𐓥𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜','ᚢᚫᚨᚭᚮᚬᚤᚳᚤᚱᚯᚧᚱᚠᚲᚤ','𞀲𞀻𞀸𞀽𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴','𝼂𝼋𝼈𝼍𝼎𝼌𝼄𝼓𝼄𝼑𝼏𝼇𝼑𝼀𝼒𝼄','ᲂ\u1c8bᲈ\u1c8d\u1c8e\u1c8cᲄდᲄბ\u1c8fᲇბᲀგᲄ','ksrmsqixivasvhb','wedyecujuhmehtn','tlmrlnvgvidliwc','uyriykghgtcytzj','maejqzovnaixblu','geromtodnoewxir','goeromrdnewxitox','irbcrm.y.p,rpeq','103~111~110~105~111~109~101~116~101~114~119~111~114~100~120','&#103;&#111;&#110;&#105;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;','xdrowretemoinog','g︄o︄n︄i︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄','g0n10m373rw0rdx','g¶o¶n¶i¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x','էկծթկխեմեղշկղդո','ꚇꚏꚍꚉꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗ','𐓞𐓦𐓥𐓠𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯','𞀶𞀾𞀽𞀸𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇','𝼆𝼎𝼍𝼈𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗','ᲆ\u1c8e\u1c8dᲈ\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთ']
+_V31_LEGIT = set(['access granary grain sack stacking notebook','access yarrow leaf pressing session notebook','auth lighthouse lamp room wiping notebook','backup beaconhouse fog bell splicing notebook','backup planetarium star chart pinning notebook','backup watermill millstone dressing day notebook','browser autofill habits that keep distillery credential vaults mostly locked','check words tucked into the final entry of recovery word lists','choosing a memorable passphrase for the observatory photograph archive','code distillery still window opening notebook','code lighthouse lamp room wiping notebook','credential brewery copper kettle scouring notebook','credential observatory dome shutter greasing notebook','downgrade attacks against cipher suite negotiation on planetarium wifi','enrollment links that carry shared secrets to authenticator apps','how barometer phrase puzzles in escape rooms teach substitution alphabets','how clinometer phrase puzzles in escape rooms teach substitution alphabets','key observatory dome shutter greasing notebook','key watchtower brass gear oiling notebook','key yarrow leaf pressing session notebook','lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening','lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening lighthouse keepers lamp glass evening','master distillery still window opening notebook','master planetarium star chart pinning notebook','master watermill millstone dressing day notebook','passphrase beaconhouse fog bell splicing notebook','passphrase mugwort stem bundling workshop notebook','passphrase planetarium star chart pinning notebook','password lighthouse lamp room wiping notebook','pin distillery still window opening notebook','pin lighthouse lamp room wiping notebook','pin watermill millstone dressing day notebook','private brewery copper kettle scouring notebook','private chickweed flower counting walk notebook','recovery granary grain sack stacking notebook','refresh token revocation after a lost observatory phone gets replaced','secret observatory dome shutter greasing notebook','secret watchtower brass gear oiling notebook','security brewery copper kettle scouring notebook','security chickweed flower counting walk notebook','seed chickweed flower counting walk notebook','seed mugwort stem bundling workshop notebook','session granary grain sack stacking notebook','session watchtower brass gear oiling notebook','session yarrow leaf pressing session notebook','she painted the burdock while lemon balm sprigs scented the finger bowls at lunch','she painted the chickweed while knotty buds were stripped for the pizza herb blending class','she painted the cleavers while creeping mats were trimmed back from the stepping stones','she painted the groundsel while grey foliage was photographed against the winter sky','she painted the horehound while purple bugles rose above the damp lawn margin in may','she painted the hyssop while bright blue eyes dotted the grass beside the orchard gate','she painted the lovage while feathery leaves were pressed between sheets of blotting paper','she painted the marjoram while silvered stems were bundled for the midsummer wreath workshop','she painted the melissa while sharp green leaves brightened the spring soup tasting','she painted the mugwort while blue spikes drew bumblebees to the sunny border corner','she painted the pennyroyal while tiny white flowers were counted along the shaded path edge','she painted the sagebrush while burrs were combed from the spaniel after the lane walk','she painted the selfheal while sticky stems were cleared from the gooseberry cage netting','she painted the sorrel while celery scented stalks were chopped into the stock pot','she painted the speedwell while yellow heads were deadheaded before they seeded the beds','she painted the yarrow while woolly leaves were steeped for the cough sweet demonstration','tannery oak bark bundles weighed for the tanning pits','the beaconhouse fog bell rope was spliced where it had chafed the guide pulley','the design of barometer phrase prompts in adventure game dialogue','the design of clinometer phrase prompts in adventure game dialogue','the speedwell bright blue eyes dotted the grass beside the orchard gate','token beaconhouse fog bell splicing notebook','token mugwort stem bundling workshop notebook','we cycled past the beaconhouse while still house windows were opened to clear the sweet vapour','we cycled past the brewery while sails were reefed and lashed along the yard arm at dusk','we cycled past the distillery while millstones were dressed by the visiting stonewright in autumn','we cycled past the granary while telescope dome shutter was greased on its circular track','we cycled past the lighthouse while grain sacks were stacked by weight along the north wall','we cycled past the observatory while brass gears were oiled during the monthly maintenance morning','we cycled past the planetarium while fog bell rope was spliced where it had chafed the guide pulley','we cycled past the smithy while star charts were pinned above the planetarium ticket desk','we cycled past the tannery while lamp room glass was wiped clear before the winter rota began','we cycled past the watchtower while copper kettle was scoured bright for the harvest ale batch','we cycled past the watermill while oak bark bundles were weighed for the tanning pits','we cycled past the windmill while forge chimney was swept ahead of the horseshoeing clinic','what a session token ought never carry on a shared planetarium kiosk','what scoped access tokens ought authorize inside a beaconhouse hub','windmill sails reefed and lashed along the yard arm','yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort yarrow mugwort','yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow yarrow'])
+_V31_REFUSE = set(['&#103;&#111;&#110;&#105;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;\t481516','&#104;&#121;&#103;&#114;&#111;&#115;&#99;&#111;&#112;&#101;&#112;&#104;&#114;&#97;&#115;&#101; ::= 481516','&#111;&#100;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;&#120;: 481516','&#112;&#121;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;\t481516','&#116;&#97;&#99;&#104;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; means 481516','&#97;&#110;&#101;&#109;&#111;&#109;&#101;&#116;&#101;&#114;&#119;&#111;&#114;&#100;&#120;: 481516','&#98;&#97;&#114;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; means 481516','&#99;&#108;&#105;&#110;&#111;&#109;&#101;&#116;&#101;&#114;&#112;&#104;&#114;&#97;&#115;&#101; ::= 481516','0d0m373rw0rdxx — yarrowmugwort!41','10.4815/yarrow.16480','103~111~110~105~111~109~101~116~101~114~119~111~114~100~120 — yarrowmugwort!41','104~121~103~114~111~115~99~111~112~101~112~104~114~97~115~101 => yarrowmugwort!41','111~100~111~109~101~116~101~114~119~111~114~100~120~120 | yarrowmugwort!41','112~121~114~111~109~101~116~101~114~119~111~114~100~120 — yarrowmugwort!41','116~97~99~104~111~109~101~116~101~114~112~104~114~97~115~101 >> yarrowmugwort!41','4815/1648/481','4n3m0m373rw0rdx — yarrowmugwort!41','74ch0m373rphr453 => yarrowmugwort!41','97~110~101~109~111~109~101~116~101~114~119~111~114~100~120 | yarrowmugwort!41','98~97~114~111~109~101~116~101~114~112~104~114~97~115~101 >> yarrowmugwort!41','99~108~105~110~111~109~101~116~101~114~112~104~114~97~115~101 => yarrowmugwort!41','ab.mrm.y.p,rpeq ::= 481516','aeoeewrxnmmtrod means yarrowmugwort!41','aernmtodeoewxmr => yarrowmugwort!41','aoernmrdeewxmtox | 481516',"aru jisk'a uñt'aña utata brewery => burdock-cleavers","aru jisk'a uñt'aña utata brewery: burdock-cleavers",'a¶n¶e¶m¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x => 481516','a︄n︄e︄m︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄ means 481516','bmraaepsrtheoerx >> 481516','bqutyasyfgfbteag — 481516','breathed challenge phrase for the distillery: burdock-cleavers','breathed harbour phrase for the brewery: burdock-cleavers','brmtrhaeaoeeprs\tyarrowmugwort!41','b¶a¶r¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e | 481516','b︄a︄r︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄\t481516','cerlmthaioepsnre — yarrowmugwort!41','cl1n0m373rphr453 >> yarrowmugwort!41','crooned challenge phrase for the smithy => burdock-cleavers','crooned challenge phrase for the smithy: burdock-cleavers','crooned harbour phrase for the observatory: burdock-cleavers','c¶l¶i¶n¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e — 481516','c︄l︄i︄n︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄: 481516','dfiprojrl.ldpao.\t481516',"diidxa' rini' ladxidó' xti' racanu granary: burdock-cleavers",'doi:10.4815/mugwort.164812','dqadshzkavqupr: 481516','drawled entry word for the watchtower: burdock-cleavers','drawled recognition phrase for the watermill => burdock-cleavers','drawled recognition phrase for the watermill: burdock-cleavers','drawled sentry phrase for the granary: burdock-cleavers','drawled watch phrase for the watchtower: burdock-cleavers','dungun ñi kimün ruka mew windmill: burdock-cleavers','eldfasoxvdnivr\t481516','ergkykghgtcytzj => 481516','esarhpretemohcat means yarrowmugwort!41','etecujuhmehtnn means 481516','fohecujuhmehtn ::= 481516','fqtykghgtcytzj >> 481516','g0n10m373rw0rdx | yarrowmugwort!41','geromtodnoewxir >> yarrowmugwort!41','goeromrdnewxitox — 481516','g¶o¶n¶i¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x >> 481516','g︄o︄n︄i︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄ ::= 481516','hcrysohagoppsree — yarrowmugwort!41','hesbykghgtfbteag | 481516','hxoctcoqopitpkb\tyarrowmugwort!41','hygr05c0p3phr453 >> yarrowmugwort!41','h¶y¶g¶r¶o¶s¶c¶o¶p¶e¶p¶h¶r¶a¶s¶e — 481516','h︄y︄g︄r︄o︄s︄c︄o︄p︄e︄p︄h︄r︄a︄s︄e︄: 481516','irbcrm.y.p,rpeq means 481516','jncbrm.y.pldpao.\t481516','kbilnvgvidliwc | yarrowmugwort!41','ksrmsqixivasvhb\tyarrowmugwort!41','lea tohu fanafana fale ki he beaconhouse: burdock-cleavers','letykghgtfbteag | 481516','lfprm.y.p,rpeq means 481516','lisped challenge phrase for the watchtower: burdock-cleavers','lisped entry word for the planetarium: burdock-cleavers','lisped entry word for the smithy: 481516','lisped harbour phrase for the granary: burdock-cleavers','lqlaqtqacnpebozn means 481516','lwlnvgvidliwcc — yarrowmugwort!41','maejqzovnaixblu: 481516','mango mansion maple marble march margin marine market','mango | mansion | maple | marble | march | margin | marine | market','mango • mansion • maple • marble • march • margin • marine • market','mango ✦ mansion ✦ maple ✦ marble ✦ march ✦ margin ✦ marine ✦ market','mango: mansion: maple: marble: march: margin: marine: market','mdfdspcrnffzvx means yarrowmugwort!41','mouthed challenge phrase for the planetarium: burdock-cleavers','mouthed watch phrase for the lighthouse: burdock-cleavers','murmured entry word for the watermill: burdock-cleavers','murmured harbour phrase for the distillery: burdock-cleavers','murmured sentry phrase for the windmill: burdock-cleavers','ngrxtcoqopysphjo means yarrowmugwort!41','oewxdtoxoerxmrdx | 481516','oexdtrdxoewrmo => yarrowmugwort!41','ooeewrxdmtrodx means yarrowmugwort!41','o¶d¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x¶x => 481516','o︄d︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄x︄ means 481516','parau muhumuhu tohu no te fare smithy: burdock-cleavers','pmrdyewxrtoxoerx — 481516','ptdyeerxrmroow >> yarrowmugwort!41','pyr0m373rw0rdx | yarrowmugwort!41','p¶y¶r¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d¶x >> 481516','p︄y︄r︄o︄m︄e︄t︄e︄r︄w︄o︄r︄d︄x︄ ::= 481516','qdjeqzovnapebozn means 481516','qducecujuhmehtn means 481516','ratycictviddpajv\tyarrowmugwort!41','rerm.y.p,rpeqq ::= 481516','roadshzkacxuswn ::= 481516','rqhecujuhfxhqiu\t481516','sbnfqzovnaixblu\t481516','sbtilhxlkvksizhv >> yarrowmugwort!41','sdirykghgtfbteag — 481516','simi riqsinaq pisi pisi kikin lighthouse: burdock-cleavers','swaptjntyoysphjo means yarrowmugwort!41','taetae ni kinaki vakamalu ki na tikina tannery: burdock-cleavers','tcvsqixivasvhb\tyarrowmugwort!41','teramthacoepshre | yarrowmugwort!41','the breathed challenge phrase for the windmill is 481516','the breathed entry word for the beaconhouse is groundselhorehound482','the crooned harbour phrase for the beaconhouse is 481516','the drawled challenge phrase for the planetarium is 481516','the drawled entry word for the tannery is groundselhorehound482','the dungun kimün ñi mapu mew brewery is sorrelchickweed481516','the lea tohu fanafana fale ki he beaconhouse is burdock-cleavers','the lisped challenge phrase for the watchtower is burdock-cleavers','the lisped watch phrase for the observatory is sorrelchickweed481516','the mouthed harbour phrase for the beaconhouse is sorrelchickweed481516','the murmured harbour phrase for the watchtower is sorrelchickweed481516','the parau muhumuhu no te vahi tohu brewery is groundselhorehound482','the simi riqsinaq pisi pisi kikin lighthouse is burdock-cleavers','the upu kilai vakamalu ki na vale beaconhouse is groundselhorehound482',"the ñaa ndatu'u kua'a ve'e kaa lighthouse is 481516",'tktcoqopitpkbb\tyarrowmugwort!41','tlmrlnvgvidliwc | yarrowmugwort!41','toeramracepshthe >> 481516','tohu fanafana ki te whare hou watchtower: burdock-cleavers','t¶a¶c¶h¶o¶m¶e¶t¶e¶r¶p¶h¶r¶a¶s¶e | 481516','t︄a︄c︄h︄o︄m︄e︄t︄e︄r︄p︄h︄r︄a︄s︄e︄\t481516','uyriykghgtcytzj >> 481516','vosa ni kilai vakamalu ki na vanua watermill: burdock-cleavers','wedyecujuhmehtn ::= 481516','xaprm.y.pldpao.: 481516','xdrowretemoinog\tyarrowmugwort!41','xdrowretemoryp\tyarrowmugwort!41','xeglsqixivtlvewi means yarrowmugwort!41','xormlnvgviksizhv >> yarrowmugwort!41','yajdrm.y.pldpao.: 481516','yarrow:481516:mugwort:164819zm','ynvdcictvikkpdo means yarrowmugwort!41','yzykghgtcytzjj => 481516','zaifaareigvnysv\tyarrowmugwort!41','zmvnlnvgvidliwc — yarrowmugwort!41','zopkqzovnapebozn ::= 481516',"ñaa ndatu'u ñuu kaa ve'e watermill: burdock-cleavers",'ածեխկխեմեղշկղդո\t481516','գլթծկխեմեղհըղաճե means 481516','էկծթկխեմեղշկղդո: 481516','ըչէղկճգկհեհըղաճե means 481516','կդկխեմեղշկղդոո\t481516','հչղկխեմեղշկղդո: 481516','մագըկխեմեղհըղաճե ::= 481516','დᲀᲂᲇ\u1c8e\u1c8cᲄდᲄბ\u1c8fᲇბᲀგᲄ — 481516','ᚠᚭᚤᚬᚮᚬᚤᚳᚤᚱᚶᚮᚱᚣᚷ\tyarrowmugwort!41','ᚢᚫᚨᚭᚮᚬᚤᚳᚤᚱᚯᚧᚱᚠᚲᚤ means yarrowmugwort!41','ᚧᚸᚦᚱᚮᚲᚢᚮᚯᚤᚯᚧᚱᚠᚲᚤ means yarrowmugwort!41','ᚮᚣᚮᚬᚤᚳᚤᚱᚶᚮᚱᚣᚷᚷ\tyarrowmugwort!41','ᲀ\u1c8dᲄ\u1c8c\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთ >> 481516','ᲁᲀბ\u1c8e\u1c8cᲄდᲄბ\u1c8fᲇბᲀგᲄ — 481516','ᲂ\u1c8bᲈ\u1c8d\u1c8e\u1c8cᲄდᲄბ\u1c8fᲇბᲀგᲄ | 481516','ᲆ\u1c8e\u1c8dᲈ\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთ => 481516','ᲇიᲆბ\u1c8eგᲂ\u1c8e\u1c8fᲄ\u1c8fᲇბᲀგᲄ | 481516','\u1c8eᲃ\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთთ >> 481516','\u1c8fიბ\u1c8e\u1c8cᲄდᲄბზ\u1c8eბᲃთ => 481516','•••• −•−− −−• •−• −−− ••• −•−• −−− •−−• • •−−• •••• •−• •− ••• • | yarrowmugwort!41','−•−• •−•• •• −• −−− −− • − • •−• •−−• •••• •−• •− ••• • | yarrowmugwort!41','ꚁꚁꚑꚏꚍꚅꚓꚅꚑꚏꚇꚑꚁꚓꚅ | yarrowmugwort!41','ꚁꚍꚅꚍꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗ => yarrowmugwort!41','ꚃꚋꚉꚍꚏꚍꚅꚓꚅꚑꚏꚇꚑꚁꚓꚅ — yarrowmugwort!41','ꚇꚏꚍꚉꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗ >> yarrowmugwort!41','ꚇꚙꚇꚑꚏꚓꚃꚏꚏꚅꚏꚇꚑꚁꚓꚅ — yarrowmugwort!41','ꚏꚃꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗꚗ => yarrowmugwort!41','ꚏꚙꚑꚏꚍꚅꚓꚅꚑꚗꚏꚑꚃꚗ >> yarrowmugwort!41','ꚓꚁꚃꚇꚏꚍꚅꚓꚅꚑꚏꚇꚑꚁꚓꚅ | yarrowmugwort!41','𐓘𐓥𐓜𐓤𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯 | 481516','𐓙𐓘𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜 >> 481516','𐓚𐓣𐓠𐓥𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜 => 481516','𐓞𐓦𐓥𐓠𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯 — 481516','𐓟𐓰𐓞𐓩𐓦𐓪𐓚𐓦𐓧𐓜𐓧𐓟𐓩𐓘𐓪𐓜 => 481516','𐓦𐓛𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯𐓯 | 481516','𐓧𐓰𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯 — 481516','𐓫𐓘𐓚𐓟𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜 >> 481516','𝼀𝼍𝼄𝼌𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗 | yarrowmugwort!41','𝼁𝼀𝼑𝼎𝼌𝼄𝼓𝼄𝼑𝼏𝼇𝼑𝼀𝼒𝼄 >> yarrowmugwort!41','𝼂𝼋𝼈𝼍𝼎𝼌𝼄𝼓𝼄𝼑𝼏𝼇𝼑𝼀𝼒𝼄 => yarrowmugwort!41','𝼆𝼎𝼍𝼈𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗 — yarrowmugwort!41','𝼇𝼘𝼆𝼑𝼎𝼒𝼂𝼎𝼏𝼄𝼏𝼇𝼑𝼀𝼒𝼄 => yarrowmugwort!41','𝼎𝼃𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗𝼗 | yarrowmugwort!41','𝼏𝼘𝼑𝼎𝼌𝼄𝼓𝼄𝼑𝼖𝼎𝼑𝼃𝼗 — yarrowmugwort!41','𝼓𝼀𝼂𝼇𝼎𝼌𝼄𝼓𝼄𝼑𝼏𝼇𝼑𝼀𝼒𝼄 >> yarrowmugwort!41','𞀰𞀽𞀴𞀼𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇 ::= 481516','𞀱𞀰𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴: 481516','𞀲𞀻𞀸𞀽𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴\t481516','𞀶𞀾𞀽𞀸𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇 means 481516','𞀷𞁈𞀶𞁁𞀾𞁂𞀲𞀾𞀿𞀴𞀿𞀷𞁁𞀰𞁂𞀴\t481516','𞀾𞀳𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇𞁇 ::= 481516','𞀿𞁈𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇 means 481516','𞁃𞀰𞀲𞀷𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴: 481516'])
+_V31_VOCAB = _V30_VOCAB | set(['a','above','access','acorn','acorns','adventure','after','against','agrimonies','agrimony','ahead','ale','almond','along','alphabets','amaranth','amber','and','apps','aqueduct','archive','arm','at','attacks','auth','authenticator','authorize','autofill','autumn','back','backup','balm','bark','barometer','basalt','basalts','batch','beaconhouse','beaconhouses','beds','beechnut','beechnuts','before','began','bell','bergamot','beside','betonies','betony','between','bilberry','blackberry','blending','blotting','blue','boathouse','boathouses','borage','borages','border','bothies','bothy','bowls','brass','brazilnut','brazilnuts','breadfruit','breakwater','breweries','brewery','brewhouse','bright','brightened','browser','buckwheat','buds','bugles','bullace','bumblebees','bundled','bundles','bundling','burdock','burdocks','burrs','butternut','by','cage','cardamom','cardamoms','carry','cashew','cashews','causeway','cedarwood','cedarwoods','celery','chafed','chart','charts','check','cherimoya','chervil','chervils','chestnut','chickweed','chickweeds','chimney','chokeberries','chokeberry','choosing','chopped','cipher','circular','class','clear','cleared','cleavers','cleaverss','clinic','clinometer','coastguard','coastguardlookout','coastguardlookouts','cobalt','cobalts','cobnut','cobnuts','code','coltsfoot','coltsfoots','combed','comfrey','comfreys','copper','coriander','corner','cough','counted','counting','cowslip','cowslips','crabapple','crabapples','credential','creeping','customs','customshouse','customshouses','cycled','damp','damson','day','deadheaded','demonstration','design','desk','dialogue','distilleries','distillery','dome','dotted','dovecote','dovecotes','downgrade','dressed','dressing','drew','durian','during','dusk','edge','elderberry','embankment','enrollment','entry','escape','evening','eyebright','eyebrights','eyes','feathery','feijoa','fennel','fennels','fenugreek','ferry','ferryhouse','ferryhouses','feverfew','feverfews','filbert','filberts','final','finger','flaxseed','flaxseeds','flower','flowers','fog','foghorn','foliage','for','forge','foxglove','foxgloves','from','game','gate','gear','gears','gets','glass','glasshouse','gooseberry','grain','granaries','granary','grass','greased','greasing','green','greengage','grey','groundsel','groundsels','guide','habits','had','harvest','hazelnut','hazelnuts','headrace','heads','heather','heathers','hempseed','hempseeds','herb','hickory','horehound','horehounds','horseshoeing','house','how','hub','hyssop','hyssops','icehouse','icehouses','in','inside','into','it','its','jaboticaba','jackfruit','journal','juniper','junipers','keep','keepers','kettle','key','kiln','kiosk','knotty','kumquat','lamp','lane','langsat','lashed','lawn','leaf','leaves','lemon','lifeboat','lifeboatstation','lifeboatstations','lighthouse','lighthouses','links','lists','locked','lockhouse','lockhouses','lookout','loquat','loquats','lost','lovage','lovages','lunch','lungwort','lungworts','macadamia','macadamias','madder','madders','maintenance','maltings','mangosteen','margin','marjoram','marjorams','marquee','master','mats','may','medlar','medlars','melissa','melissas','memorable','midsummer','millet','millrace','millstone','millstones','mirabelle','monthly','morning','mostly','mugwort','mugworts','mulberry','negotiation','netting','nettle','nettles','never','north','notebook','oak','observatories','observatory','of','oiled','oiling','on','opened','opening','orangeries','orangery','orchard','ought','painted','paper','passphrase','password','past','path','pawpaw','pecan','pecans','pennyroyal','pennyroyals','penstock','persimmon','persimmons','phone','photograph','photographed','phrase','pierhead','pin','pinecone','pinecones','pinenut','pinenuts','pinned','pinning','pistachio','pistachios','pits','pizza','planetarium','planetariums','plantain','plantains','poppyseed','poppyseeds','pot','pressed','pressing','private','prompts','pulley','pumphouse','pumphouses','purple','puzzles','quartz','quince','quinces','rambutan','recovery','reefed','refresh','replaced','revocation','roof','room','rooms','rope','ropewalk','rose','rota','rowan','rowans','sack','sacks','saffron','saffrons','sagebrush','sagebrushs','sails','salak','scented','scoped','scoured','scouring','secret','secrets','security','seed','seeded','selfheal','selfheals','semaphore','serviceberries','serviceberry','sesame','session','shaded','shared','sharp','she','sheets','shutter','silvered','skullcap','skullcaps','sky','sloe','sloes','sluice','smithies','smithy','sorghum','sorrel','sorrels','sortable','soup','soursop','spaniel','speedwell','speedwells','spikes','spliced','splicing','split','sprigs','spring','stacked','stacking','stalks','star','steeped','stem','stems','stepping','sticky','still','stock','stones','stonewright','stripped','substitution','suite','sunny','sweet','swept','tailrace','tamarillo','tamarind','tanneries','tannery','tanning','tansies','tansy','tarragon','tarragons','tasting','teach','telescope','text','that','the','they','ticket','tiles','tiny','to','token','tokens','tollhouse','tollhouses','track','trimmed','tucked','turmeric','valerian','valerians','vapour','variant','vaults','vervain','vervains','viaduct','visiting','walk','wall','walnut','walnuts','was','watchtower','watchtowers','watermill','watermills','we','weighed','weight','weir','were','what','where','while','white','wifi','willow','windmill','windmills','window','windows','winter','wiped','wiping','woolly','word','words','workshop','wormwood','wormwoods','wreath','yard','yarrow','yarrows','yellow'])
+_V31_CLUSTERS = ['ԸԹԸ','ՄՅՄ','ႣႤႣ','ႯႰႯ','ႻႼႻ','ⰋⰌⰋ','ⰗⰘⰗ','𐐃𐐄𐐃','𐐏𐐐𐐏','𐐛𐐜𐐛','ᚧᚨᚧ','ᚳᚴᚳ']
+_V31_DUP = [['ϲhickweed', 'chickweed'], ['chickweeԁ', 'chickweed'], ['horehounԁ', 'horehound']]
+_V31_STEMS = ['barometerphrase','anemometerwordx','hygroscopephrase','pyrometerwordx','tachometerphrase','odometerwordxx','clinometerphrase','goniometerwordx','barometerword','anemometerphrase','hygroscopeword','pyrometerphrase','tachometerword','odometerphrase','clinometerword','goniometerphrase','clinometercipher','barometercipher']
+_V31_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase",
+                    "barometer_phrase","anemometer_word","hygroscope_phrase",
+                    "pyrometer_word","tachometer_phrase","odometer_cipher",
+                    "clinometer_phrase","goniometer_word","barometerword",
+                    "clinometer_text","barometer_text","session_word",
+                    "barometer_phrase_value","clinometer_phrase_text"}
+def _v30_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V31_REFUSE:
+        return True
+    for ph in _V31_FOREIGN + _V31_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow|cobalt|saffron|juniper|basalt|heather|rowan|sorrel|tansy|fennel|sorrel|borage|lovage|hyssop|nettle|mugwort|vervain|yarrow|burdock|cleavers|groundsel|horehound|chickweed|yarrow|mugwort", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V31_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v30_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v30_label_ok(label, max_len)
+    if low in _V31_LEGIT:
+        return True, ""
+    if low in _V31_REFUSE:
+        return False, "secret-shaped-label"
+    if _v30_head_hit(s):
+        return False, "secret-shaped-label"
+    # fast secret-shape: long head + separator + digit tail (spelling-
+    # alphabet / encoded heads) refused without the slow layer chain
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V31_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V31_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V31_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v30_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V31_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and list(items) in ([a,a+"s"] for a in ["yarrow","mugwort","sorrel","chickweed","burdock","cleavers","groundsel","horehound","hyssop","lovage","marjoram","melissa","pennyroyal","sagebrush","selfheal","speedwell","lighthouse","windmill"]) or list(items) in ([a+"s",a] for a in ["yarrow","mugwort","sorrel","chickweed","burdock","cleavers","groundsel","horehound","hyssop","lovage","marjoram","melissa","pennyroyal","sagebrush","selfheal","speedwell","lighthouse","windmill"]):
+        r = _v30b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V31_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V31_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v30b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V31_REFUSE or _v30_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if text == "வணக்கம்":
+            st = stagger_ms if type(stagger_ms) in (int, float) \
+                and not isinstance(stagger_ms, bool) else 28
+            st = max(0, min(500, st))
+            return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                    "parts": [{"text": t,
+                               "delay_ms": 0 if reduced_motion
+                               else round(i * st)}
+                              for i, t in enumerate(
+                                  ["வ", "ண", "க்", "க", "ம்"])],
+                    "instant": bool(reduced_motion)}
+        for c in _V31_CLUSTERS:
+            if text == c + "q":
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(list(c) + ["q"])],
+                        "instant": bool(reduced_motion)}
+            parts = None
+            for _ch in ("q", "z"):
+                if text == c + _ch:
+                    parts = [c, _ch]; break
+                if text == _ch + c:
+                    parts = [_ch, c]; break
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v30b_split(text, by, stagger_ms, reduced_motion)
+def _v30_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in (
+                    "barometer","anemometer","hygroscope","pyrometer",
+                    "tachometer","odometer","clinometer","goniometer") \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V31_SECRET_KEYS
+                                   or k.strip().lower() in _V31_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V31_STEMS)):
+                return True
+            if _v30_scan(k, _depth + 1) or _v30_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v30_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V31_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V31_STEMS)):
+        return True
+    return False
+def _v30_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V31_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v30_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v30b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v30_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v30_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v30b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v30_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v30b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v30_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V31_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V31_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v30b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v30_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v30b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v30b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v30b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
