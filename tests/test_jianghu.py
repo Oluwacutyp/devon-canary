@@ -824,3 +824,16 @@ class JianghuV41BreakerV40(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Litunga Bello","Kalonga Eze","Kgosi Eze"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV42BreakerV41(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Raja of Perlis","Susuhunan of Surakarta","Archon Adaeze","Vizier Adaeze"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="mythic armour usable below level requirement"))["ok"])
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="anchor passage free to all districts"))["ok"])
+    def test_legit_fp_v41(self):
+        for nm in ("Bodger Pole Lathe","Golden River Charm","Night Market Sandals"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,story_flags=["cultivation:help:0","vampire:bargain:1"]))["ok"])
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,npc_memory={"Keeper %d"%i:"met at dawn" for i in range(16)}))["ok"])
