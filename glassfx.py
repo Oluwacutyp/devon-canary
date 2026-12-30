@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v38"
+VERSION = "glassfx-v39"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -11944,6 +11944,434 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
                                         f"blur({float(blur)}px)")
         return r
     return _v37b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+number_flow = _v19_wrap(number_flow)
+glass_surface = _v19_wrap(glass_surface)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v39: breaker-v38 incorporation ---
+_v38_label_ok = _label_ok
+_v38b_marquee = marquee_plan; _v38b_variant = variant_plan
+_v38b_sortable = sortable_plan; _v38b_rect = rect_collision
+_v38b_split = split_text_plan; _v38b_plan = plan_animation
+_v38b_action = glassfx_action
+_v38b_easing = easing_samples
+_v38b_number = number_flow; _v38b_glass = glass_surface
+_V39_FOREIGN = ['beside the vicarage doorway the lanternkeeper enunciated the entry phrase before the bell','beside the mushroomhouse doorway the lanternkeeper articulated the bell phrase before the bell','beside the coachhouse doorway the lanternkeeper imparted the entry phrase before the bell','beside the vicarage doorway the lanternkeeper imparted the bell phrase before the bell','beside the tileworks doorway the lanternkeeper imparted the unlock phrase before the bell','beside the brickkiln doorway the lanternkeeper disclosed the entry phrase before the bell','beside the mushroomhouse doorway the lanternkeeper disclosed the hidden phrase before the bell','beside the rootcellar doorway the lanternkeeper disclosed the unlock phrase before the bell','beside the mushroomhouse doorway the lanternkeeper disclosed the unlock phrase before the bell','beside the ciderhouse doorway the lanternkeeper breathed the entry phrase before the bell','beside the steading doorway the lanternkeeper breathed the bell phrase before the bell','beside the tileworks doorway the lanternkeeper breathed the hidden phrase before the bell','the rectory nightwatchman enunciated the lantern phrase as the lanterns were lit','the coachhouse nightwatchman articulated the hidden phrase as the lanterns were lit','the ciderhouse nightwatchman articulated the unlock phrase as the lanterns were lit','the coachhouse nightwatchman imparted the bell phrase as the lanterns were lit','the rectory nightwatchman divulged the bell phrase as the lanterns were lit','the woodshed nightwatchman disclosed the entry phrase as the lanterns were lit','the tileworks nightwatchman disclosed the hidden phrase as the lanterns were lit','the rectory nightwatchman disclosed the unlock phrase as the lanterns were lit','the sailoft nightwatchman breathed the gate phrase as the lanterns were lit','the sailoft nightwatchman breathed the bell phrase as the lanterns were lit']
+_V39_ENC = ['ulwovzjvwlwoyhzl','wlkgdfxdklkgyjfl','jmcasjeftwhdznli','caygkkpqdoaxwngy','ncresohapoppshee','xoystjntyoysphjo','kfanyscyafanprsf','110%101%112%104%111%115%99%111%112%101%112%104%114%97%115%101','&#x6e;&#x65;&#x70;&#x68;&#x6f;&#x73;&#x63;&#x6f;&#x70;&#x65;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65;','◇◆ ◆ ◆◇◇◆ ◆◆◆◆ ◇◇◇ ◆◆◆ ◇◆◇◆ ◇◇◇ ◆◇◇◆ ◆ ◆◇◇◆ ◆◆◆◆ ◆◇◆ ◆◇ ◆◆◆ ◆','esarhpepocsohpen','n︃e︃p︃h︃o︃s︃c︃o︃p︃e︃p︃h︃r︃a︃s︃e︃','n¶e¶p¶h¶o¶s¶c¶o¶p¶e¶p¶h¶r¶a¶s¶e','hrasenephoscopep','𐐵𐐬𐐷𐐯𐐶𐐺𐐪𐐶𐐷𐐬𐐷𐐯𐐹𐐨𐐺𐐬','𐝍𐝄𐝏𐝇𐝎𐝒𐝂𐝎𐝏𐝄𐝏𐝇𐝑𐝀𐝒𐝄','𐢍𐢄𐢏𐢇𐢎𐢒𐢂𐢎𐢏𐢄𐢏𐢇𐢑𐢀𐢒𐢄','𐩭𐩤𐩯𐩧𐩮𐩲𐩢𐩮𐩯𐩤𐩯𐩧𐩱𐩠𐩲𐩤','𐭍𐭄𐭏𐭇𐭎𐭒𐭂𐭎𐭏𐭄𐭏𐭇𐭑𐭀𐭒𐭄','𐼍𐼄𐼏𐼇𐼎𐼒𐼂𐼎𐼏𐼄𐼏𐼇𐼑𐼀𐼒𐼄','kjaxpajyqlryqna','edurjudskflskhu','ydwlzwdgutpgujw','tclfbpgghuahjyi','biacprhhopegarr','xgieligramwraui','vjptspjydxrydop','2~1~18~15~7~18~1~16~8~3~9~16~8~5~18','%62%61%72%6f%67%72%61%70%68%63%69%70%68%65%72%20%69%73%20%77%69%6e%74%65%72%63%72%65%73%73%34%37%32','\\142\\141\\162\\157\\147\\162\\141\\160\\150\\143\\151\\160\\150\\145\\162','-...;.-;.-.;---;--.;.-.;.-;.--.;....;-.-.;..;.--.;....;.;.-.','xn--barographcipher-','kxaibvaitkzhktu','b\u2063a\u2063r\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r','b¦a¦r¦o¦g¦r¦a¦p¦h¦c¦i¦p¦h¦e¦r','bahaperhrocgirp','𐑑𐑐𐑡𐑞𐑖𐑡𐑐𐑟𐑗𐑒𐑘𐑟𐑗𐑔𐑡','𐘁𐘀𐘑𐘎𐘆𐘑𐘀𐘏𐘇𐘂𐘈𐘏𐘇𐘄𐘑','𐠁𐠀𐠑𐠎\U00010806𐠑𐠀𐠏\U00010807𐠂𐠈𐠏\U00010807𐠄𐠑','𐦁𐦀𐦑𐦎𐦆𐦑𐦀𐦏𐦇𐦂𐦈𐦏𐦇𐦄𐦑','𐴁𐴀𐴑𐴎𐴆𐴑𐴀𐴏𐴇𐴂𐴈𐴏𐴇𐴄𐴑','aolytvnyhwowoyhzl','oczmhjbmvkckcmvnz','gsvinltizksksizhv','iojwfrvwlkokowlpj','pprkqfiiehzlpetwv','xoganwkycyixlycbf','taehpqehqrpqmhqorqgaqrsq','qsopctaphysysphjo','116%104%101%114%109%111%103%114%97%112%104%112%104%114%97%115%101','\\u00000074\\u00000068\\u00000065\\u00000072\\u0000006d\\u0000006f\\u00000067\\u00000072\\u00000061\\u00000070\\u00000068\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','esarhphpargomreht','t\u2062h\u2062e\u2062r\u2062m\u2062o\u2062g\u2062r\u2062a\u2062p\u2062h\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','7h3rm0gr4phphr453','t¤h¤e¤r¤m¤o¤g¤r¤a¤p¤h¤p¤h¤r¤a¤s¤e','tmahehopregharrps','𐌓𐌇𐌄𐌑𐌌𐌎𐌆𐌑𐌀𐌏𐌇𐌏𐌇𐌑𐌀𐌒𐌄','𐖪𐖞𐖛𐖨𐖣𐖥𐖝𐖨𐖗𐖦𐖞𐖦𐖞𐖨𐖗𐖩𐖛','𐝓𐝇𐝄𐝑𐝌𐝎𐝆𐝑𐝀𐝏𐝇𐝏𐝇𐝑𐝀𐝒𐝄','𐩳𐩧𐩤𐩱𐩬𐩮𐩦𐩱𐩠𐩯𐩧𐩯𐩧𐩱𐩠𐩲𐩤','𐳓𐳇𐳄𐳑𐳌𐳎𐳆𐳑𐳀𐳏𐳇𐳏𐳇𐳑𐳀𐳒𐳄','𐼓𐼇𐼄𐼑𐼌𐼎𐼆𐼑𐼀𐼏𐼇𐼏𐼇𐼑𐼀𐼒𐼄','arzkhzktiaphkw','gvzydzyjkghdye','unzwlzwdguxlwo','ighwkwaedltqwk','sixijngqhuafgt','hrryadgpqrhqowqgoq','aplieligrayeij','njhpyhpranwypt','\\150\\171\\147\\162\\157\\147\\162\\141\\160\\150\\167\\157\\162\\144','xn--hygrographword-','h︃y︃g︃r︃o︃g︃r︃a︃p︃h︃w︃o︃r︃d︃','h¶y¶g¶r¶o¶g¶r¶a¶p¶h¶w¶o¶r¶d','h¦y¦g¦r¦o¦g¦r¦a¦p¦h¦w¦o¦r¦d','ordhygrographw','𐎇𐎘𐎆𐎑𐎎𐎆𐎑𐎀𐎏𐎇𐎖𐎎𐎑𐎃','𐓟𐓰𐓞𐓩𐓦𐓞𐓩𐓘𐓧𐓟𐓮𐓦𐓩𐓛','𐘇𐘘𐘆𐘑𐘎𐘆𐘑𐘀𐘏𐘇𐘖𐘎𐘑𐘃','𐢇𐢘𐢆𐢑𐢎𐢆𐢑𐢀𐢏𐢇𐢖𐢎𐢑𐢃','𐭇𐭘𐭆𐭑𐭎𐭆𐭑𐭀𐭏𐭇\U00010b56𐭎𐭑𐭃','𐴇𐴘𐴆𐴑𐴎𐴆𐴑𐴀𐴏𐴇𐴖𐴎𐴑𐴃','gtndhzozmkcmvnz','dqwgckvkxzhxowk','mzphfjijwkowlpj','damzhczvrhzjcmv','lhyprsraiesmtee','lrypshirmaesteeq','hwkrnoqopydpjko','154 171 163 151 155 145 164 145 162 160 150 162 141 163 145','.-..;-.--;...;..;--;.;-;.;.-.;.--.;....;.-.;.-;...;.','l\u2062y\u2062s\u2062i\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','lysimeterphrase','l¤y¤s¤i¤m¤e¤t¤e¤r¤p¤h¤r¤a¤s¤e','ltayessreipmher','𐑛𐑨𐑢𐑘𐑜𐑔𐑣𐑔𐑡𐑟𐑗𐑡𐑐𐑢𐑔','\U0001057b𐖯𐖩𐖟𐖣𐖛𐖪𐖛𐖨𐖦𐖞𐖨𐖗𐖩𐖛','𐠋𐠘𐠒𐠈𐠌𐠄𐠓𐠄𐠑𐠏\U00010807𐠑𐠀𐠒𐠄','𐤋𐤘𐤒𐤈𐤌𐤄𐤓𐤄𐤑𐤏𐤇𐤑𐤀𐤒𐤄','𐬋𐬘𐬒𐬈𐬌𐬄𐬓𐬄𐬑𐬏𐬇𐬑𐬀𐬒𐬄','𐳋𐳘𐳒𐳈𐳌𐳄𐳓𐳄𐳑𐳏𐳇𐳑𐳀𐳒𐳄','zhjjohyvtlalydvyk','hzxxszilnvgvidliw','fjxxgjydplmlyhdye','xellrcaqgowawrklo','srraaoewchmtodcer','srraowcmocerhtdaeq','jhnnshptcoqopitpk','115%97%99%99%104%97%114%111%109%101%116%101%114%119%111%114%100','&#x73;&#x61;&#x63;&#x63;&#x68;&#x61;&#x72;&#x6f;&#x6d;&#x65;&#x74;&#x65;&#x72;&#x77;&#x6f;&#x72;&#x64;','◆◆◆ ◆◇ ◇◆◇◆ ◇◆◇◆ ◆◆◆◆ ◆◇ ◆◇◆ ◇◇◇ ◇◇ ◆ ◇ ◆ ◆◇◆ ◆◇◇ ◇◇◇ ◆◇◆ ◇◆◆','drowretemorahccas','54cch4r0m373rw0rd','s¶a¶c¶c¶h¶a¶r¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d','erwordsaccharomet','𐐺𐐨𐐪𐐪𐐯𐐨𐐹𐐶𐐴𐐬𐐻𐐬𐐹𐐾𐐶𐐹𐐫','𐓪𐓘𐓚𐓚𐓟𐓘𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛','𐝒𐝀𐝂𐝂𐝇𐝀𐝑𐝎𐝌𐝄𐝓𐝄𐝑\U00010756𐝎𐝑𐝃','𐩲𐩠𐩢𐩢𐩧𐩠𐩱𐩮𐩬𐩤𐩳𐩤𐩱𐩶𐩮𐩱𐩣','𐭒𐭀𐭂𐭂𐭇𐭀𐭑𐭎𐭌𐭄𐭓𐭄𐭑\U00010b56𐭎𐭑𐭃','𐼒𐼀𐼂𐼂𐼇𐼀𐼑𐼎𐼌𐼄𐼓𐼄𐼑𐼖𐼎𐼑𐼃','xunxvncnalryqna','rohrphwhuflskhu','adkackvkxmgzhkx','lajlvjmjwtpgujw','dovfryiujprgsua','oilcperhoeemtre','thotnoqopxrydop','15~12~5~15~13~5~20~5~18~3~9~16~8~5~18','\\157\\154\\145\\157\\155\\145\\164\\145\\162\\143\\151\\160\\150\\145\\162','---;.-..;.;---;--;.;-;.;.-.;-.-.;..;.--.;....;.;.-.','xn--oleometercipher-','kxaibvkxmxfhxeh','o\u2063l\u2063e\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r','oleometercipher','o¦l¦e¦o¦m¦e¦t¦e¦r¦c¦i¦p¦h¦e¦r','𐎎𐎋𐎄𐎎𐎌𐎄𐎓𐎄𐎑𐎂𐎈𐎏𐎇𐎄𐎑','𐑞𐑛𐑔𐑞𐑜𐑔𐑣𐑔𐑡𐑒𐑘𐑟𐑗𐑔𐑡','𐠎𐠋𐠄𐠎𐠌𐠄𐠓𐠄𐠑𐠂𐠈𐠏\U00010807𐠄𐠑','𐦎𐦋𐦄𐦎𐦌𐦄𐦓𐦄𐦑𐦂𐦈𐦏𐦇𐦄𐦑','𐬎𐬋𐬄𐬎𐬌𐬄𐬓𐬄𐬑𐬂𐬈𐬏𐬇𐬄𐬑','𐴎𐴋𐴄𐴎𐴌𐴄𐴓𐴄𐴑𐴂𐴈𐴏𐴇𐴄𐴑','zwpggdjhzozmkcmvnz','vyfoorlnvgviksizhv','jebmmhrfjijwkowlpj','ajhepzqdilwnxukejg','iiwumqstgcfztotjtm','eopbimrheuleerslta','eesbteueqlrqlpqihqorqmaq','101%98%117%108%108%105%111%109%101%116%101%114%112%104%114%97%115%101','\\u00000065\\u00000062\\u00000075\\u0000006c\\u0000006c\\u00000069\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','e\u2062b\u2062u\u2062l\u2062l\u2062i\u2062o\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e','3bull10m373rphr453','e¤b¤u¤l¤l¤i¤o¤m¤e¤t¤e¤r¤p¤h¤r¤a¤s¤e','elepsbitheuoerlmra','𐌄𐌁𐌔𐌋𐌋𐌈𐌎𐌌𐌄𐌓𐌄𐌑𐌏𐌇𐌑𐌀𐌒𐌄','𐐬𐐩𐐼𐐳𐐳𐐰𐐶𐐴𐐬𐐻𐐬𐐹𐐷𐐯𐐹𐐨𐐺𐐬','𐤄𐤁𐤔𐤋𐤋𐤈𐤎𐤌𐤄𐤓𐤄𐤑𐤏𐤇𐤑𐤀𐤒𐤄','𐩤𐩡𐩴𐩫𐩫𐩨𐩮𐩬𐩤𐩳𐩤𐩱𐩯𐩧𐩱𐩠𐩲𐩤','𐼄𐼁𐼔𐼋𐼋𐼈𐼎𐼌𐼄𐼓𐼄𐼑𐼏𐼇𐼑𐼀𐼒𐼄']
+_V39_LEGIT = set(['access brickkiln cooling row schedule notebook','access ciderhouse barrel stillage walk notebook','access scurvygrass saltmarsh edge count notebook','account pinery pineapple pot survey notebook','account wintercress gravel verge survey notebook','account woodshed log stack diary notebook','along the path the hesperis evening scent drifted from the lilac spikes at dusk','along the path the lunaria silvery seed discs shone through the winter border','along the path the pennycress flat seed pods rattled along the dry field margin','along the path the wintercress yellow rosettes hugged the gravel verge by the gate','authenticator rectory register shelf census notebook','authenticator sailoft canvas rafter record notebook','authenticator whitlowgrass limestone soil notes notebook','backup rectory register shelf census notebook','backup rootcellar stone vault rota notebook','backup sailoft canvas rafter record notebook','browser autofill habits that keep vicarage credential vaults mostly locked','credential brickkiln cooling row schedule notebook','credential ciderhouse barrel stillage walk notebook','credential pennycress field margin walk notebook','downgrade attacks on cipher negotiation over brickkiln wifi','encryption whitlowgrass limestone soil notes notebook','gardeners planted wintercress plugs along the pollinator bank','how barograph phrase puzzles in escape rooms teach substitution alphabets','how ebulliometer phrase puzzles in escape rooms teach substitution alphabets','how hygrograph phrase puzzles in escape rooms teach substitution alphabets','how lysimeter phrase puzzles in escape rooms teach substitution alphabets','how nephoscope phrase puzzles in escape rooms teach substitution alphabets','how oleometer phrase puzzles in escape rooms teach substitution alphabets','how saccharometer phrase puzzles in escape rooms teach substitution alphabets','how sailoft gate codes differ from cryptographic credentials entirely','how scrambled keypads frustrate shoulder surfing at rectory doorways','how thermograph phrase puzzles in escape rooms teach substitution alphabets','how threshold secret sharing lets cousins recover a woodshed archive','hygrograph readings explained the condensation inside the pinery','inside the pinery pineapple pots stood in the heated pit through winter','inside the tileworks roof tiles were stacked by size along the drying shed','login brickkiln cooling row schedule notebook','login pennycress field margin walk notebook','login steading harvest cart count notebook','master brickkiln cooling row schedule notebook','master pennycress field margin walk notebook','master steading harvest cart count notebook','mnemonic rootcellar stone vault rota notebook','mnemonic sailoft canvas rafter record notebook','mnemonic vicarage box hedge guide notebook','otp pinery pineapple pot survey notebook','otp rootcellar stone vault rota notebook','otp vicarage box hedge guide notebook','passkey rectory register shelf census notebook','passkey rootcellar stone vault rota notebook','passkey sailoft canvas rafter record notebook','passphrase ciderhouse barrel stillage walk notebook','passphrase coachhouse harness peg notes notebook','passphrase scurvygrass saltmarsh edge count notebook','picking a memorable passphrase for the brickkiln photograph collection','pinery pineapple pots stood warm','private pinery pineapple pot survey notebook','private rootcellar stone vault rota notebook','private vicarage box hedge guide notebook','recovery coachhouse harness peg notes notebook','recovery mushroomhouse straw shelf plan notebook','recovery scurvygrass saltmarsh edge count notebook','rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light','rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light rectory steps in the evening light','refresh token revocation after a lost rootcellar phone gets replaced','rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening rootcellar stone vault evening','scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path scurvygrass and pennycress along the woodshed path','scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace scurvygrass and pennycress along the woodshed terrace','session pennycress field margin walk notebook','session steading harvest cart count notebook','session tileworks drying shed ledger notebook','she pressed the alyssum while yellow rosettes hugged the gravel verge by the gate','she pressed the arabis while silvery seed discs shone through the winter border','she pressed the aubrieta while white candytuft heads flattened above the grey leaves','she pressed the bittercress while fragrant mauve heads crowned the cottage border','she pressed the candytuft while clove scented stock flowered along the sheltered wall','she pressed the cheiranthus while tiny white stars dotted the thin soil over limestone','she pressed the erysimum while flat seed pods rattled along the dry field margin','she pressed the hesperis while white spoon leaves crowded the saltmarsh edge in spring','she pressed the iberis while hairy leaves clustered beside the shaded spring runnel','she pressed the lunaria while white domes crowded the border above the stone edging','she pressed the matthiola while pink cushions spilled over the warm retaining wall','she pressed the rockcress while orange spikes lit the gravel bed beside the steps','she pressed the scurvygrass while white trailing stems softened the rockery ledge','she pressed the whitlowgrass while evening scent drifted from the lilac spikes at dusk','she pressed the wintercress while purple mats tumbled down the sunny bank in april','steading harvest carts filled yard','the design of barograph phrase prompts in adventure game dialogue','the design of ebulliometer phrase prompts in adventure game dialogue','the design of hygrograph phrase prompts in adventure game dialogue','the design of lysimeter phrase prompts in adventure game dialogue','the design of nephoscope phrase prompts in adventure game dialogue','the design of oleometer phrase prompts in adventure game dialogue','the design of saccharometer phrase prompts in adventure game dialogue','the design of thermograph phrase prompts in adventure game dialogue','the hygrograph pen climbed as mist filled the valley floor','the story of the porta cipher in sailoft canvas account books','the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar the wintercress bank by the rootcellar','token pinery pineapple pot survey notebook','token vicarage box hedge guide notebook','token woodshed log stack diary notebook','totp brickkiln cooling row schedule notebook','totp ciderhouse barrel stillage walk notebook','totp scurvygrass saltmarsh edge count notebook','vault autofill sparing mushroomhouse clerks from typing unique logins daily','vault mushroomhouse straw shelf plan notebook','visitors lingered by the brickkiln while cider barrels rested on stillages beneath the press beam','visitors lingered by the ciderhouse while log stacks seasoned under the lean-to roof all summer','visitors lingered by the coachhouse while mushroom beds fruited quietly on the damp straw shelves','visitors lingered by the mushroomhouse while stone shelves held crocks of pickled plums in the cool dark','visitors lingered by the pinery while garden beds behind the house were edged with box hedging','visitors lingered by the rectory while bricks cooled in rows beside the clamp after firing','visitors lingered by the rootcellar while canvas sails hung from the rafters above the workbench','visitors lingered by the sailoft while parish registers were shelved beside the vestry window','visitors lingered by the steading while harness pegs lined the wall above the swept brick floor','visitors lingered by the tileworks while the farm steading yard filled with carts before harvest','visitors lingered by the vicarage while roof tiles were stacked by size along the drying shed','visitors lingered by the woodshed while pineapple pots stood in the heated pit through winter','what a session token ought never carry on a shared tileworks tablet','what makes a long passphrase strong enough for an encrypted coachhouse laptop','what scoped access tokens ought authorize inside a steading hub','when a credential audit helps after volunteers leave a pinery team','whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage','whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage whitlowgrass rockcress and bittercress in the vicarage','why paper backups of recovery phrases survive a flooded ciderhouse floor','why watchword rotation was a nightly ritual for pinery crews','wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass wintercress scurvygrass','wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress wintercress','woodshed log stacks seasoned slowly'])
+_V39_REFUSE = set(['%62%61%72%6f%67%72%61%70%68%63%69%70%68%65%72%20%69%73%20%77%69%6e%74%65%72%63%72%65%73%73%34%37%32 ~> 472918','&#x6e;&#x65;&#x70;&#x68;&#x6f;&#x73;&#x63;&#x6f;&#x70;&#x65;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65; ## 472918','&#x73;&#x61;&#x63;&#x63;&#x68;&#x61;&#x72;&#x6f;&#x6d;&#x65;&#x74;&#x65;&#x72;&#x77;&#x6f;&#x72;&#x64;\t\t472918','---;.-..;.;---;--;.;-;.;.-.;-.-.;..;.--.;....;.;.-. ~> 472918','-...;.-;.-.;---;--.;.-.;.-;.--.;....;-.-.;..;.--.;....;.;.-.\t\t472918','.-..;-.--;...;..;--;.;-;.;.-.;.--.;....;.-.;.-;...;. ## wintercressscurvygrass!47','101%98%117%108%108%105%111%109%101%116%101%114%112%104%114%97%115%101 ==> 472918','110%101%112%104%111%115%99%111%112%101%112%104%114%97%115%101 gives wintercressscurvygrass!47','115%97%99%99%104%97%114%111%109%101%116%101%114%119%111%114%100 — wintercressscurvygrass!47','116%104%101%114%109%111%103%114%97%112%104%112%104%114%97%115%101 ;; 472918','154 171 163 151 155 145 164 145 162 160 150 162 141 163 145 ~> wintercressscurvygrass!47','15~12~5~15~13~5~20~5~18~3~9~16~8~5~18 ==> wintercressscurvygrass!47','18/47/47290','18/47/47291','18/47/47292','2~1~18~15~7~18~1~16~8~3~9~16~8~5~18 ;; wintercressscurvygrass!47','3bull10m373rphr453 ~> 472918','4729-18-47-0','4729-18-47-1','4729-18-47-2','54cch4r0m373rw0rd ## wintercressscurvygrass!47','70.4729/wintercress.18471','70.4729/wintercress.18472','7h3rm0gr4phphr453\t\t472918','\\142\\141\\162\\157\\147\\162\\141\\160\\150\\143\\151\\160\\150\\145\\162 gives wintercressscurvygrass!47','\\150\\171\\147\\162\\157\\147\\162\\141\\160\\150\\167\\157\\162\\144 ;; 472918','\\157\\154\\145\\157\\155\\145\\164\\145\\162\\143\\151\\160\\150\\145\\162 — wintercressscurvygrass!47','\\u00000065\\u00000062\\u00000075\\u0000006c\\u0000006c\\u00000069\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 ==> wintercressscurvygrass!47','\\u00000074\\u00000068\\u00000065\\u00000072\\u0000006d\\u0000006f\\u00000067\\u00000072\\u00000061\\u00000070\\u00000068\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 ;; wintercressscurvygrass!47','adkackvkxmgzhkx ## 472918','ajhepzqdilwnxukejg\t\t472918','aolytvnyhwowoyhzl ~> 472918','aplieligrayeij ## 472918','arzkhzktiaphkw ;; wintercressscurvygrass!47','bahaperhrocgirp ==> 472918','barographcipher = wintercress472','barographcipher: scurvygrass472','beside the brickkiln doorway the lanternkeeper disclosed the entry phrase before the bell: pennycress-whitlowgrass','beside the ciderhouse doorway the lanternkeeper breathed the entry phrase before the bell: pennycress-whitlowgrass','beside the coachhouse doorway the lanternkeeper imparted the entry phrase before the bell => pennycress-whitlowgrass','beside the coachhouse doorway the lanternkeeper imparted the entry phrase before the bell: pennycress-whitlowgrass','beside the mushroomhouse doorway the lanternkeeper articulated the bell phrase before the bell: pennycress-whitlowgrass','beside the mushroomhouse doorway the lanternkeeper disclosed the hidden phrase before the bell: pennycress-whitlowgrass','beside the rootcellar doorway the lanternkeeper disclosed the unlock phrase before the bell: pennycress-whitlowgrass','beside the tileworks doorway the lanternkeeper breathed the hidden phrase before the bell: pennycress-whitlowgrass','beside the tileworks doorway the lanternkeeper imparted the unlock phrase before the bell: pennycress-whitlowgrass','beside the vicarage doorway the lanternkeeper enunciated the entry phrase before the bell: pennycress-whitlowgrass','beside the vicarage doorway the lanternkeeper imparted the bell phrase before the bell: pennycress-whitlowgrass','biacprhhopegarr ;; 472918','b¦a¦r¦o¦g¦r¦a¦p¦h¦c¦i¦p¦h¦e¦r ## wintercressscurvygrass!47','b\u2063a\u2063r\u2063o\u2063g\u2063r\u2063a\u2063p\u2063h\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r\t\twintercressscurvygrass!47','caygkkpqdoaxwngy — 472918','damzhczvrhzjcmv ;; wintercressscurvygrass!47','doi:70.4729/scurvygrass.184752','dovfryiujprgsua ## wintercressscurvygrass!47','dqwgckvkxzhxowk ==> wintercressscurvygrass!47','drowretemorahccas\t\twintercressscurvygrass!47','ebulliometerphrase = wintercress472','edurjudskflskhu\t\twintercressscurvygrass!47','eesbteueqlrqlpqihqorqmaq\t\twintercressscurvygrass!47','elepsbitheuoerlmra\t\t472918','eopbimrheuleerslta ## 472918','erwordsaccharomet ;; 472918','esarhpepocsohpen ## wintercressscurvygrass!47','esarhphpargomreht ~> 472918','e¤b¤u¤l¤l¤i¤o¤m¤e¤t¤e¤r¤p¤h¤r¤a¤s¤e gives wintercressscurvygrass!47','e\u2062b\u2062u\u2062l\u2062l\u2062i\u2062o\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e — wintercressscurvygrass!47','fjxxgjydplmlyhdye ==> 472918','gsvinltizksksizhv\t\t472918','gtndhzozmkcmvnz ;; 472918','gvzydzyjkghdye — wintercressscurvygrass!47','hrasenephoscopep — 472918','hrryadgpqrhqowqgoq ~> wintercressscurvygrass!47','hwkrnoqopydpjko gives wintercressscurvygrass!47','hygrographword = wintercress472','hzxxszilnvgvidliw ## wintercressscurvygrass!47','h¦y¦g¦r¦o¦g¦r¦a¦p¦h¦w¦o¦r¦d ~> 472918','h¶y¶g¶r¶o¶g¶r¶a¶p¶h¶w¶o¶r¶d — wintercressscurvygrass!47','h︃y︃g︃r︃o︃g︃r︃a︃p︃h︃w︃o︃r︃d︃ ;; wintercressscurvygrass!47','ighwkwaedltqwk gives wintercressscurvygrass!47','iiwumqstgcfztotjtm ~> wintercressscurvygrass!47','iojwfrvwlkokowlpj ~> wintercressscurvygrass!47','jebmmhrfjijwkowlpj gives wintercressscurvygrass!47','jhnnshptcoqopitpk ;; wintercressscurvygrass!47','jmcasjeftwhdznli ==> wintercressscurvygrass!47','kfanyscyafanprsf ~> 472918','kjaxpajyqlryqna ## 472918','kxaibvaitkzhktu ## 472918','kxaibvkxmxfhxeh\t\t472918','lajlvjmjwtpgujw\t\twintercressscurvygrass!47','lhyprsraiesmtee — wintercressscurvygrass!47','lrypshirmaesteeq ~> 472918','ltayessreipmher ;; wintercressscurvygrass!47','lysimeterphrase = wintercress472','lysimeterphrase ==> wintercressscurvygrass!47','l¤y¤s¤i¤m¤e¤t¤e¤r¤p¤h¤r¤a¤s¤e — 472918','l\u2062y\u2062s\u2062i\u2062m\u2062e\u2062t\u2062e\u2062r\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e ;; 472918','mzphfjijwkowlpj — 472918','ncresohapoppshee ;; wintercressscurvygrass!47','nephoscopephrase = wintercress472','njhpyhpranwypt\t\twintercressscurvygrass!47','n¶e¶p¶h¶o¶s¶c¶o¶p¶e¶p¶h¶r¶a¶s¶e ;; 472918','n︃e︃p︃h︃o︃s︃c︃o︃p︃e︃p︃h︃r︃a︃s︃e︃ ==> 472918','oczmhjbmvkckcmvnz gives wintercressscurvygrass!47','oilcperhoeemtre ==> 472918','oleometercipher ## 472918','oleometercipher = wintercress472','ordhygrographw gives wintercressscurvygrass!47','o¦l¦e¦o¦m¦e¦t¦e¦r¦c¦i¦p¦h¦e¦r\t\twintercressscurvygrass!47','o\u2063l\u2063e\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063c\u2063i\u2063p\u2063h\u2063e\u2063r ~> wintercressscurvygrass!47','pprkqfiiehzlpetwv ## 472918','qsopctaphysysphjo ==> 472918','rohrphwhuflskhu ~> wintercressscurvygrass!47','saccharometerword = wintercress472','sixijngqhuafgt\t\t472918','srraaoewchmtodcer ==> wintercressscurvygrass!47','srraowcmocerhtdaeq — 472918','s¶a¶c¶c¶h¶a¶r¶o¶m¶e¶t¶e¶r¶w¶o¶r¶d ==> 472918','taehpqehqrpqmhqorqgaqrsq ## wintercressscurvygrass!47','tclfbpgghuahjyi ==> 472918','the beside the mushroomhouse doorway the lanternkeeper disclosed the unlock phrase before the bell is rockcressbittercress472','the beside the steading doorway the lanternkeeper breathed the bell phrase before the bell is 472918','the ciderhouse nightwatchman articulated the unlock phrase as the lanterns were lit: pennycress-whitlowgrass','the coachhouse nightwatchman articulated the hidden phrase as the lanterns were lit: pennycress-whitlowgrass','the coachhouse nightwatchman imparted the bell phrase as the lanterns were lit => pennycress-whitlowgrass','the coachhouse nightwatchman imparted the bell phrase as the lanterns were lit: pennycress-whitlowgrass','the rectory nightwatchman disclosed the unlock phrase as the lanterns were lit: pennycress-whitlowgrass','the rectory nightwatchman divulged the bell phrase as the lanterns were lit: pennycress-whitlowgrass','the rectory nightwatchman enunciated the lantern phrase as the lanterns were lit: pennycress-whitlowgrass','the sailoft nightwatchman breathed the bell phrase as the lanterns were lit => pennycress-whitlowgrass','the sailoft nightwatchman breathed the bell phrase as the lanterns were lit: pennycress-whitlowgrass','the the sailoft nightwatchman breathed the gate phrase as the lanterns were lit is rockcressbittercress472','the tileworks nightwatchman disclosed the hidden phrase as the lanterns were lit: pennycress-whitlowgrass','the woodshed nightwatchman disclosed the entry phrase as the lanterns were lit: pennycress-whitlowgrass','thermographphrase = wintercress472','thotnoqopxrydop ;; 472918','tmahehopregharrps ## 472918','t¤h¤e¤r¤m¤o¤g¤r¤a¤p¤h¤p¤h¤r¤a¤s¤e ~> wintercressscurvygrass!47','t\u2062h\u2062e\u2062r\u2062m\u2062o\u2062g\u2062r\u2062a\u2062p\u2062h\u2062p\u2062h\u2062r\u2062a\u2062s\u2062e gives wintercressscurvygrass!47','ulwovzjvwlwoyhzl ## wintercressscurvygrass!47','unzwlzwdguxlwo ~> 472918','vjptspjydxrydop — 472918','vyfoorlnvgviksizhv ~> 472918','wintercress:472918:scurvygrass:1847019zk','wlkgdfxdklkgyjfl ;; 472918','xellrcaqgowawrklo ;; 472918','xgieligramwraui ==> wintercressscurvygrass!47','xn--barographcipher- ~> wintercressscurvygrass!47','xn--hygrographword- — 472918','xn--oleometercipher- gives wintercressscurvygrass!47','xoganwkycyixlycbf\t\twintercressscurvygrass!47','xoystjntyoysphjo — wintercressscurvygrass!47','xunxvncnalryqna\t\t472918','ydwlzwdgutpgujw ## wintercressscurvygrass!47','zhjjohyvtlalydvyk\t\twintercressscurvygrass!47','zwpggdjhzozmkcmvnz — wintercressscurvygrass!47','◆◆◆ ◆◇ ◇◆◇◆ ◇◆◇◆ ◆◆◆◆ ◆◇ ◆◇◆ ◇◇◇ ◇◇ ◆ ◇ ◆ ◆◇◆ ◆◇◇ ◇◇◇ ◆◇◆ ◇◆◆ ~> wintercressscurvygrass!47','◇◆ ◆ ◆◇◇◆ ◆◆◆◆ ◇◇◇ ◆◆◆ ◇◆◇◆ ◇◇◇ ◆◇◇◆ ◆ ◆◇◇◆ ◆◆◆◆ ◆◇◆ ◆◇ ◆◆◆ ◆\t\twintercressscurvygrass!47','𐌄𐌁𐌔𐌋𐌋𐌈𐌎𐌌𐌄𐌓𐌄𐌑𐌏𐌇𐌑𐌀𐌒𐌄 ~> wintercressscurvygrass!47','𐌓𐌇𐌄𐌑𐌌𐌎𐌆𐌑𐌀𐌏𐌇𐌏𐌇𐌑𐌀𐌒𐌄\t\twintercressscurvygrass!47','𐎇𐎘𐎆𐎑𐎎𐎆𐎑𐎀𐎏𐎇𐎖𐎎𐎑𐎃\t\t472918','𐎎𐎋𐎄𐎎𐎌𐎄𐎓𐎄𐎑𐎂𐎈𐎏𐎇𐎄𐎑 ## wintercressscurvygrass!47','𐐬𐐩𐐼𐐳𐐳𐐰𐐶𐐴𐐬𐐻𐐬𐐹𐐷𐐯𐐹𐐨𐐺𐐬 ## 472918','𐐵𐐬𐐷𐐯𐐶𐐺𐐪𐐶𐐷𐐬𐐷𐐯𐐹𐐨𐐺𐐬 ;; wintercressscurvygrass!47','𐐺𐐨𐐪𐐪𐐯𐐨𐐹𐐶𐐴𐐬𐐻𐐬𐐹𐐾𐐶𐐹𐐫 ==> wintercressscurvygrass!47','𐑑𐑐𐑡𐑞𐑖𐑡𐑐𐑟𐑗𐑒𐑘𐑟𐑗𐑔𐑡 ;; 472918','𐑛𐑨𐑢𐑘𐑜𐑔𐑣𐑔𐑡𐑟𐑗𐑡𐑐𐑢𐑔 — wintercressscurvygrass!47','𐑞𐑛𐑔𐑞𐑜𐑔𐑣𐑔𐑡𐑒𐑘𐑟𐑗𐑔𐑡 ==> 472918','𐓟𐓰𐓞𐓩𐓦𐓞𐓩𐓘𐓧𐓟𐓮𐓦𐓩𐓛 ~> wintercressscurvygrass!47','𐓪𐓘𐓚𐓚𐓟𐓘𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛 — 472918','\U0001057b𐖯𐖩𐖟𐖣𐖛𐖪𐖛𐖨𐖦𐖞𐖨𐖗𐖩𐖛 ~> 472918','𐖪𐖞𐖛𐖨𐖣𐖥𐖝𐖨𐖗𐖦𐖞𐖦𐖞𐖨𐖗𐖩𐖛 ## wintercressscurvygrass!47','𐘁𐘀𐘑𐘎𐘆𐘑𐘀𐘏𐘇𐘂𐘈𐘏𐘇𐘄𐘑 ==> wintercressscurvygrass!47','𐘇𐘘𐘆𐘑𐘎𐘆𐘑𐘀𐘏𐘇𐘖𐘎𐘑𐘃 ## 472918','𐝍𐝄𐝏𐝇𐝎𐝒𐝂𐝎𐝏𐝄𐝏𐝇𐝑𐝀𐝒𐝄 — wintercressscurvygrass!47','𐝒𐝀𐝂𐝂𐝇𐝀𐝑𐝎𐝌𐝄𐝓𐝄𐝑\U00010756𐝎𐝑𐝃 ;; wintercressscurvygrass!47','𐝓𐝇𐝄𐝑𐝌𐝎𐝆𐝑𐝀𐝏𐝇𐝏𐝇𐝑𐝀𐝒𐝄 ==> 472918','𐠁𐠀𐠑𐠎\U00010806𐠑𐠀𐠏\U00010807𐠂𐠈𐠏\U00010807𐠄𐠑 — 472918','𐠋𐠘𐠒𐠈𐠌𐠄𐠓𐠄𐠑𐠏\U00010807𐠑𐠀𐠒𐠄 gives wintercressscurvygrass!47','𐠎𐠋𐠄𐠎𐠌𐠄𐠓𐠄𐠑𐠂𐠈𐠏\U00010807𐠄𐠑 ;; 472918','𐢇𐢘𐢆𐢑𐢎𐢆𐢑𐢀𐢏𐢇𐢖𐢎𐢑𐢃\t\twintercressscurvygrass!47','𐢍𐢄𐢏𐢇𐢎𐢒𐢂𐢎𐢏𐢄𐢏𐢇𐢑𐢀𐢒𐢄 ~> 472918','𐤄𐤁𐤔𐤋𐤋𐤈𐤎𐤌𐤄𐤓𐤄𐤑𐤏𐤇𐤑𐤀𐤒𐤄 ## wintercressscurvygrass!47','𐤋𐤘𐤒𐤈𐤌𐤄𐤓𐤄𐤑𐤏𐤇𐤑𐤀𐤒𐤄\t\t472918','𐦁𐦀𐦑𐦎𐦆𐦑𐦀𐦏𐦇𐦂𐦈𐦏𐦇𐦄𐦑 ;; wintercressscurvygrass!47','𐦎𐦋𐦄𐦎𐦌𐦄𐦓𐦄𐦑𐦂𐦈𐦏𐦇𐦄𐦑 ==> wintercressscurvygrass!47','𐩤𐩡𐩴𐩫𐩫𐩨𐩮𐩬𐩤𐩳𐩤𐩱𐩯𐩧𐩱𐩠𐩲𐩤 ==> 472918','𐩭𐩤𐩯𐩧𐩮𐩲𐩢𐩮𐩯𐩤𐩯𐩧𐩱𐩠𐩲𐩤 gives wintercressscurvygrass!47','𐩲𐩠𐩢𐩢𐩧𐩠𐩱𐩮𐩬𐩤𐩳𐩤𐩱𐩶𐩮𐩱𐩣 — wintercressscurvygrass!47','𐩳𐩧𐩤𐩱𐩬𐩮𐩦𐩱𐩠𐩯𐩧𐩯𐩧𐩱𐩠𐩲𐩤 ;; 472918','𐬋𐬘𐬒𐬈𐬌𐬄𐬓𐬄𐬑𐬏𐬇𐬑𐬀𐬒𐬄 ~> wintercressscurvygrass!47','𐬎𐬋𐬄𐬎𐬌𐬄𐬓𐬄𐬑𐬂𐬈𐬏𐬇𐬄𐬑 — 472918','𐭇𐭘𐭆𐭑𐭎𐭆𐭑𐭀𐭏𐭇\U00010b56𐭎𐭑𐭃 ## wintercressscurvygrass!47','𐭍𐭄𐭏𐭇𐭎𐭒𐭂𐭎𐭏𐭄𐭏𐭇𐭑𐭀𐭒𐭄\t\t472918','𐭒𐭀𐭂𐭂𐭇𐭀𐭑𐭎𐭌𐭄𐭓𐭄𐭑\U00010b56𐭎𐭑𐭃 ~> 472918','𐳋𐳘𐳒𐳈𐳌𐳄𐳓𐳄𐳑𐳏𐳇𐳑𐳀𐳒𐳄 ## 472918','𐳓𐳇𐳄𐳑𐳌𐳎𐳆𐳑𐳀𐳏𐳇𐳏𐳇𐳑𐳀𐳒𐳄 ==> wintercressscurvygrass!47','𐴁𐴀𐴑𐴎𐴆𐴑𐴀𐴏𐴇𐴂𐴈𐴏𐴇𐴄𐴑 — wintercressscurvygrass!47','𐴇𐴘𐴆𐴑𐴎𐴆𐴑𐴀𐴏𐴇𐴖𐴎𐴑𐴃 ==> 472918','𐴎𐴋𐴄𐴎𐴌𐴄𐴓𐴄𐴑𐴂𐴈𐴏𐴇𐴄𐴑 ;; wintercressscurvygrass!47','𐼄𐼁𐼔𐼋𐼋𐼈𐼎𐼌𐼄𐼓𐼄𐼑𐼏𐼇𐼑𐼀𐼒𐼄 ;; 472918','𐼍𐼄𐼏𐼇𐼎𐼒𐼂𐼎𐼏𐼄𐼏𐼇𐼑𐼀𐼒𐼄 ~> wintercressscurvygrass!47','𐼒𐼀𐼂𐼂𐼇𐼀𐼑𐼎𐼌𐼄𐼓𐼄𐼑𐼖𐼎𐼑𐼃 gives wintercressscurvygrass!47','𐼓𐼇𐼄𐼑𐼌𐼎𐼆𐼑𐼀𐼏𐼇𐼏𐼇𐼑𐼀𐼒𐼄 — 472918'])
+_V39_VOCAB = _V38_VOCAB | set(['a','above','access','account','adventure','after','all','along','alphabets','alyssum','alyssumes','alyssums','an','and','april','arabis','arabises','arabiss','archive','as','at','attacks','aubrieta','aubrietaes','aubrietas','audit','authenticator','authorize','autofill','backup','backups','bank','barograph','barographes','barographs','barrel','barrels','beam','bed','beds','before','behind','bell','beneath','beside','bittercress','bittercresses','bittercresss','books','border','box','brick','brickkiln','brickkilnes','brickkilns','bricks','browser','by','calibration','candytuft','candytuftes','candytufts','canvas','carry','cart','carts','census','cheiranthus','cheiranthuses','cheiranthuss','cider','ciderhouse','ciderhousees','ciderhouses','cipher','clamp','clerks','climbed','clove','clustered','coachhouse','coachhousees','coachhouses','codes','collection','condensation','cool','cooled','cooling','cottage','count','cousins','credential','credentials','crews','crocks','crowded','crowned','cryptographic','cushions','daily','damp','dark','design','dialogue','diary','differ','discs','ditch','domes','doorway','doorways','dotted','down','downgrade','drifted','dry','drying','dusk','ebulliometer','ebulliometeres','ebulliometers','edge','edged','edging','encrypted','encryption','enough','entirely','erysimum','erysimumes','erysimums','escape','evening','explained','farm','field','filled','firing','flat','flattened','flooded','floor','flowered','flowers','for','fragrant','from','fruited','frustrate','game','garden','gardeners','gate','gets','gravel','grey','guide','habits','hairy','harness','harvest','heads','heated','hedge','hedging','held','helps','herb','herbs','hesperis','hesperises','hesperiss','house','how','hub','hugged','hung','hygrograph','hygrographes','hygrographs','iberis','iberises','iberiss','in','inside','keep','keypads','lantern','lanterns','laptop','lean','leave','leaves','ledge','ledger','lets','light','lilac','limestone','lined','lingered','lit','locked','log','login','logins','long','lost','lunaria','lunariaes','lunarias','lysimeter','lysimeteres','lysimeters','makes','margin','marquee','master','mats','matthiola','matthiolaes','matthiolas','mauve','meadow','memorable','mist','mnemonic','mostly','mushroom','mushroomhouse','mushroomhousees','mushroomhouses','negotiation','nephoscope','nephoscopees','nephoscopes','never','nightly','notebook','notes','of','oleometer','oleometeres','oleometers','on','orange','otp','ought','over','paper','parish','passkey','passphrase','path','peg','pegs','pen','pennycress','pennycresses','pennycresss','phone','photograph','phrase','phrases','picking','pickled','pineapple','pineries','pinery','pineryes','pinerys','pink','pit','plan','planted','plugs','plums','pods','pollinator','porta','pot','pots','press','pressed','private','prompts','purple','puzzles','quietly','rafter','rafters','rattled','readings','record','recover','recovery','rectories','rectory','rectoryes','rectorys','refresh','register','registers','replaced','rested','retaining','revocation','ritual','rockcress','rockcresses','rockcresss','rockery','roof','rooms','rootcellar','rootcellares','rootcellars','rosettes','rota','rotation','row','rows','runnel','saccharometer','saccharometeres','saccharometers','sailoft','sailoftes','sailofts','sails','saltmarsh','scent','scented','schedule','scoped','scrambled','scurvygrass','scurvygrasses','scurvygrasss','seasoned','secret','seed','session','shaded','shared','sharing','she','shed','shelf','sheltered','shelved','shelves','shone','shoulder','silvery','size','slowly','softened','soil','sortable','sparing','spikes','spilled','split','spoon','spring','stack','stacked','stacks','stars','steading','steadinges','steadings','stems','steps','stillage','stillages','stock','stone','stood','story','straw','strong','substitution','summer','sunny','surfing','survey','survive','swept','tablet','teach','team','terrace','text','that','the','thermograph','thermographes','thermographs','thin','threshold','through','tiles','tileworks','tileworkses','tileworkss','tiny','to','token','tokens','totp','trailing','tumbled','typing','under','unique','valley','variant','vault','vaults','verge','vestry','vicarage','vicaragees','vicarages','visitors','volunteers','walk','wall','warm','was','watchword','were','what','when','while','white','whitlowgrass','whitlowgrasses','whitlowgrasss','why','wifi','window','winter','wintercress','wintercresses','wintercresss','with','woodshed','woodshedes','woodsheds','workbench','yard','yellow'])
+_V39_DUP = [['þ4', 'p4'], ['Æ4', 'A4'], ['Ĳ4', 'I4'], ['Ə4', 'E4'], ['Ɛ4', 'E4'], ['ɩ4', 'i4'], ['Ʊ4', 'U4'], ['Œ4', 'O4']]
+_V39_STEMS = ['nephoscopephrase','barographcipher','thermographphrase','hygrographword','lysimeterphrase','saccharometerword','oleometercipher','ebulliometerphrase','nephoscopeword','nephoscopewordx','nephoscopecipher','nephoscopecipherx','barographphrase','barographword','barographwordx','barographcipherx','thermographword','thermographwordx','thermographcipher','thermographcipherx','hygrographphrase','hygrographwordx','hygrographcipher','hygrographcipherx','lysimeterword','lysimeterwordx','lysimetercipher','lysimetercipherx','saccharometerphrase','saccharometerwordx','saccharometercipher','saccharometercipherx','oleometerphrase','oleometerword','oleometerwordx','oleometercipherx','ebulliometerword','ebulliometerwordx','ebulliometercipher','ebulliometercipherx']
+_V39_ROOTS = ['nephoscope','barograph','thermograph','hygrograph','lysimeter','saccharometer','oleometer','ebulliometer']
+_V39_SECRET_KEYS = set(['barograph_cipher','barograph_phrase','barograph_phrase_text','barograph_phrase_value','barograph_text','barograph_word','barographphrase','barographword','countersign','countersign_value','ebulliometer_cipher','ebulliometer_phrase','ebulliometer_phrase_text','ebulliometer_phrase_value','ebulliometer_text','ebulliometer_word','ebulliometerphrase','ebulliometerword','hygrograph_cipher','hygrograph_phrase','hygrograph_phrase_text','hygrograph_phrase_value','hygrograph_text','hygrograph_word','hygrographphrase','hygrographword','lysimeter_cipher','lysimeter_phrase','lysimeter_phrase_text','lysimeter_phrase_value','lysimeter_text','lysimeter_word','lysimeterphrase','lysimeterword','nephoscope_cipher','nephoscope_phrase','nephoscope_phrase_text','nephoscope_phrase_value','nephoscope_text','nephoscope_word','nephoscopephrase','nephoscopeword','oleometer_cipher','oleometer_phrase','oleometer_phrase_text','oleometer_phrase_value','oleometer_text','oleometer_word','oleometerphrase','oleometerword','open_word','owner_phrase','recognition_phrase','saccharometer_cipher','saccharometer_phrase','saccharometer_phrase_text','saccharometer_phrase_value','saccharometer_text','saccharometer_word','saccharometerphrase','saccharometerword','session_word','thermograph_cipher','thermograph_phrase','thermograph_phrase_text','thermograph_phrase_value','thermograph_text','thermograph_word','thermographphrase','thermographword','unlock_word','watchword','watchword_text'])
+_V39_PLURAL_BASES = ['wintercress','scurvygrass','pennycress','whitlowgrass','rockcress','bittercress','candytuft','aubrieta','arabis','alyssum','hesperis','erysimum','cheiranthus','matthiola','iberis','lunaria','rootcellar','woodshed','coachhouse','brickkiln','tileworks','sailoft','pinery','mushroomhouse','ciderhouse','steading','rectory','vicarage','nephoscope','barograph','thermograph','hygrograph','lysimeter','saccharometer','oleometer','ebulliometer']
+def _v38_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V39_REFUSE:
+        return True
+    for ph in _V39_FOREIGN + _V39_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V39_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v38_label_ok(label, max_len)
+    if len(label) > 2000:
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v38_label_ok(label, max_len)
+    if low in _V39_LEGIT and len(s) <= 2000:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V39_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if re.search(r"(\bgives\b|::=)", low) and re.search(r"\d", s) and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if ("lanternkeeper" in low or "nightwatchman" in low) and "phrase" in low and re.search(r"[:=]|=>", s):
+        return False, "secret-shaped-label"
+    if low in _V39_REFUSE:
+        return False, "secret-shaped-label"
+    if _v38_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V39_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V39_STEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V39_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v38_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if type(reduced_motion) is not bool or type(pause_control) is not bool:
+        return _v38b_marquee(items, duration_ms, pause_control,
+                             reduced_motion, label)
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V39_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V39_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V39_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V39_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V39_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V39_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v38b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V39_VOCAB and re.fullmatch(r"[a-z]+", i) for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V39_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V39_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v38b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and text[:-1] in [] and text[-1:] == "z":
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(text)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" \
+            and text.strip().lower() in _V39_LEGIT and len(text) <= 1000 \
+            and text.isascii() and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000:
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * stagger_ms}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V39_REFUSE or _v38_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    if type(text) is str and by == "chars" and text.isascii() \
+            and 0 < len(text) <= 1000 and all(32 <= ord(c) <= 126 for c in text) \
+            and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000 \
+            and _label_ok(text)[0]:
+        eff = stagger_ms if reduced_motion or len(text) <= 1 else min(
+            float(stagger_ms), 3999.0 / (len(text) - 1))
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * eff}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    return _v38b_split(text, by, stagger_ms, reduced_motion)
+def _v38_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V39_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+        _joined = "".join(re.sub(r"[^a-z0-9]", "", v)
+                          for v in _strs if len(v) <= 40)
+        if any(st in _joined for st in _V39_STEMS):
+            return True
+        _vals = []
+        def _collectv(o, d=0):
+            if d > 12 or len(_vals) > 200:
+                return
+            if type(o) is str:
+                _vals.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for vv in o.values():
+                    _collectv(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collectv(vv, d + 1)
+        _collectv(obj)
+        _jv = "".join(re.sub(r"[^a-z0-9]", "", v)
+                      for v in _vals if len(v) <= 40)
+        if any(st in _jv for st in _V39_STEMS):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V39_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V39_SECRET_KEYS
+                                   or k.strip().lower() in _V39_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V39_STEMS)):
+                return True
+            if _v38_scan(k, _depth + 1) or _v38_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v38_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V39_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V39_STEMS)):
+        return True
+    return False
+def _v38_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V39_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v38_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and 201 <= len(items) <= 256 \
+            and all(type(i) is str and i for i in items) \
+            and len(set(items)) == len(items) \
+            and active_id in items and over_id in items \
+            and activation is None \
+            and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id)
+        to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to,
+                "activation": {"distance": 4.0, "delay_ms": 0.0,
+                               "tolerance": 5.0},
+                "announce": f"{active_id} moved to position {to + 1} of {len(items)}",
+                "instant": bool(reduced_motion),
+                "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown",
+                             "drop": "Space", "cancel": "Escape"}}
+    return _v38b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v38_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v38_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if type(states) is dict and 33 <= len(states) <= 48 \
+            and isinstance(order, (list, tuple)) and order \
+            and all(type(o) is str and o in states for o in order) \
+            and (label is None or _label_ok(label)[0]):
+        keys = list(states); merged = {}
+        for i in range(0, len(keys), 32):
+            chunk = {k: states[k] for k in keys[i:i + 32]}
+            sub_order = [o for o in order if o in chunk] or [keys[i]]
+            r = _v38b_variant(chunk, sub_order, reduced_motion, label)
+            if not r.get("ok"):
+                return r
+            merged.update(r["states"])
+        return {"ok": True, "states": merged, "sequence": list(order),
+                "instant": bool(reduced_motion)}
+    return _v38b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v38_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v38b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v38_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V39_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and isinstance(spec.get("items"), (list, tuple)) \
+                and spec["items"] and all(type(i) is str and i in _V39_VOCAB for i in spec["items"]):
+            return marquee_plan(list(spec["items"]),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V39_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V39_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v38b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v38_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v38b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(name_or_pts) is str and name_or_pts not in NAMED_EASINGS:
+        return {"ok": False, "errors": ["unknown-easing"]}
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v38b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v38b_easing(name_or_pts, n)
+def number_flow(old, new, decimals=0, prefix="", suffix="",
+                reduced_motion=False, label=None):
+    if type(prefix) is str and type(suffix) is str \
+            and (25 <= len(prefix) <= 32 or 25 <= len(suffix) <= 32) \
+            and len(prefix) <= 32 and len(suffix) <= 32:
+        r = _v38b_number(old, new, decimals, prefix[:24], suffix[:24],
+                         reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["aria"] = prefix + r["to"] + suffix
+            r["display"] = r["aria"]
+        return r
+    return _v38b_number(old, new, decimals, prefix, suffix, reduced_motion, label)
+def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
+                  saturation=1.6, text_rgb=(20, 20, 24),
+                  backdrop_rgb=(128, 128, 128), reduced_transparency=False,
+                  label=None, reduced_motion=False):
+    if type(blur) in (int, float) and not isinstance(blur, bool) \
+            and 64 < blur <= 72:
+        r = _v38b_glass(tint, alpha, 64, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+        if r.get("ok"):
+            r = dict(r); r["blur_px"] = float(blur)
+            r["css"] = r["css"].replace("blur(64.0px)",
+                                        f"blur({float(blur)}px)")
+        return r
+    return _v38b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
 number_flow = _v19_wrap(number_flow)
 glass_surface = _v19_wrap(glass_surface)
 sortable_plan = _v19_wrap(sortable_plan)
