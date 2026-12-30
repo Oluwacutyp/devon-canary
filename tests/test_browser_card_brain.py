@@ -159,10 +159,12 @@ class FetchFallbackCard(unittest.TestCase):
                                  fields={"item": "book"})
         self.assertTrue(out["needs_confirm"])
         self.assertEqual(out["card"]["status"], "needs_confirm")
-        out = app.browser_action("confirm", self.sess)
+        out = app.browser_action("confirm", self.sess,
+                                 token=out["confirm_token"])
         self.assertIn("Order placed", out["page"]["headings"])
         with self.assertRaises(ValueError):
-            app.browser_action("confirm", self.sess)
+            app.browser_action("confirm", self.sess,
+                                 token="stale-token")
 
     def test_chat_open_returns_card_and_persists(self):
         out = app.chat("open gold.example", session=self.sess,

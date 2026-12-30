@@ -141,7 +141,8 @@ class FetchSuccessor(unittest.TestCase):
         out = app.browser_action("submit", self.sess, form=0,
                                  fields={})
         self.assertTrue(out["needs_confirm"])
-        out = app.browser_action("confirm", self.sess)
+        out = app.browser_action("confirm", self.sess,
+                                 token=out["confirm_token"])
         body = self.posts[-1][1].decode()
         self.assertIn("city=abj", body)
         self.assertIn("agree=on", body)
@@ -153,7 +154,8 @@ class FetchSuccessor(unittest.TestCase):
                     "content_b64": base64.b64encode(b"PDF!").decode()})
         self.assertTrue(out["needs_confirm"])
         self.assertIn("upload r.pdf", out["confirm_label"])
-        out = app.browser_action("confirm", self.sess)
+        out = app.browser_action("confirm", self.sess,
+                                 token=out["confirm_token"])
         self.assertIn("confirmed upload r.pdf",
                       out["steps"][0]["detail"])
         self.assertIn(b"PDF!", self.posts[-1][1])

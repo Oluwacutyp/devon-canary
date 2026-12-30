@@ -149,14 +149,84 @@ def _organ_status(proxy, name, func):
 # Values live in lexicon_deck.py / facet_patterns.py and materialize on
 # first use only; import app no longer decompresses blobs or parses
 # ~32MB of inline regex alternations. Behavior is identical.
+_DECK_INDEX = None
+def _deck_path(fname):
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        fname)
+def _deck_index():
+    # fix35 doors timeout root: importing lexicon_deck decompresses
+    # all 40 blobs and builds the 1.4M-entry reserved set (~19s cold
+    # first facet chat; doors60/61 TIMEOUT90). Index blob offsets
+    # once, streaming line by line (whole-deck text in memory OOMed
+    # doors60), extract only the blob asked for.
+    global _DECK_INDEX
+    if _DECK_INDEX is not None:
+        return _DECK_INDEX
+    idx = {}
+    for fname in ("lexicon_deck.py", "lexicon_deck80.py"):
+        try:
+            f = open(_deck_path(fname), encoding="utf-8")
+        except OSError:
+            continue
+        with f:
+            pos = 0
+            tail = None
+            for line in f:
+                if tail is not None:
+                    tail.append(line)
+                elif line.startswith("_FACET_RESERVED ="):
+                    tail = [line]
+                else:
+                    m = re.match(r"(_D\d+_ALT_[ABC]) = ", line)
+                    if m:
+                        j = line.find('b64decode("')
+                        if j >= 0:
+                            j += len('b64decode("')
+                            k = line.find('"', j)
+                            idx[m.group(1)] = (fname, pos + j, pos + k)
+                pos += len(line)
+            if tail is not None:
+                idx["_reserved_tail"] = "".join(tail)
+    try:
+        with open(_deck_path("facet_patterns.py"),
+                  encoding="utf-8") as f:
+            pos = 0
+            for line in f:
+                m = re.search(r'"(p\d+)":\s*"', line)
+                if m:
+                    j = m.end()
+                    k = line.find('"', j)
+                    if k > j:
+                        idx["pat:" + m.group(1)] = (
+                            "facet_patterns.py", pos + j, pos + k)
+                pos += len(line)
+    except OSError:
+        pass
+    _DECK_INDEX = idx
+    return idx
+def _deck_slice(entry):
+    fname, j, k = entry
+    with open(_deck_path(fname), encoding="utf-8") as f:
+        f.seek(j)
+        return f.read(k - j)
+def _deck_blob(name):
+    entry = _deck_index().get(name)
+    if entry is not None:
+        return gzip.decompress(
+            base64.b64decode(_deck_slice(entry))).decode()
+    import lexicon_deck as _deck  # fallback: old path, never wrong
+    return getattr(_deck, name)
 class _LazyAlt:
     """Str proxy: materializes the real alternation on first use."""
     __slots__ = ("_name", "_val", "_set")
     def __init__(self, name): self._name, self._val, self._set = name, None, None
     def _real(self):
         if self._val is None:
-            import lexicon_deck as _deck
-            self._val = getattr(_deck, self._name)
+            _deck = sys.modules.get("lexicon_deck")
+            if _deck is not None and hasattr(_deck, self._name):
+                self._val = getattr(_deck, self._name)
+            else:
+                self._val = _deck_blob(self._name)
         return self._val
     def __add__(self, other): return self._real() + other
     def __radd__(self, other): return other + self._real()
@@ -224,8 +294,12 @@ def _pat(key):
     """Decode one extracted facet regex pattern, cached after first use."""
     v = _PAT_CACHE.get(key)
     if v is None:
-        import facet_patterns as _fp
-        v = gzip.decompress(base64.b64decode(_fp.PATTERNS[key])).decode()
+        entry = _deck_index().get("pat:" + key)
+        blob = _deck_slice(entry) if entry is not None else None
+        if blob is None:
+            import facet_patterns as _fp
+            blob = _fp.PATTERNS[key]
+        v = gzip.decompress(base64.b64decode(blob)).decode()
         _PAT_CACHE[key] = v
     return v
 # Facet guards are giant word-list alternations: the 119 patterns
@@ -25148,6 +25222,18 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             elif _act == "submit":
                 _out = browser_action("submit", owner_key=owner_key,
                                       form=0, fields={}, _scope=scope)
+            elif _act == "confirm":
+                # Typed confirm in the owner's own chat is the
+                # explicit confirmation; supply the pending token
+                # server-side (card confirms must present it).
+                _pend = (_browser_profile(me).get("card_pending")
+                         or {})
+                _sess = _BROWSER_SESSIONS.get(scope)
+                _tok = _pend.get("token") or (
+                    _sess.pending.get("token")
+                    if _sess and _sess.pending else "")
+                _out = browser_action("confirm", owner_key=owner_key,
+                                      token=_tok, _scope=scope)
             else:
                 _out = browser_action(_act, owner_key=owner_key,
                                       _scope=scope)
@@ -29136,12 +29222,31 @@ class _BrowserDone(Exception): pass
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
 _browser_net = threading.local()  # DevTools-style network receipts
-def _browser_fetch(url, cookies=None, data=None):
+def _decode_page(raw_b, hdrs):
+    # Header charset wins; else meta charset in the first bytes
+    # (fix35: meta-only iso-8859-1 pages decoded as utf-8 mojibake,
+    # and the HTTPError path ignored charset entirely).
+    cs = None
+    try:
+        cs = hdrs.get_content_charset()
+    except Exception:
+        cs = None
+    if not cs:
+        m = re.search(rb"charset=[\"']?([A-Za-z0-9_\-]+)",
+                      raw_b[:2048], re.I)
+        if m:
+            cs = m.group(1).decode("ascii", "replace")
+    try:
+        return raw_b.decode(cs or "utf-8", "replace")
+    except (LookupError, UnicodeError):
+        return raw_b.decode("utf-8", "replace")
+def _browser_fetch(url, cookies=None, data=None, _raw=False):
     """Fetch with manual redirects (SSRF re-checked every hop), cookie
-    jar in/out. Returns (final_url, html, set_cookies, status)."""
+    jar in/out. Returns (final_url, html, set_cookies, status).
+    _raw returns exact bytes (download; fix35 binary corruption)."""
     url = _browser_guard(url)
-    jar = dict(cookies or {})
     jar_host = urllib.parse.urlsplit(url).hostname
+    jars = {jar_host: dict(cookies or {})}
     _browser_net.log = []
     for _hop in range(6):
         _t0 = time.time()
@@ -29149,7 +29254,9 @@ def _browser_fetch(url, cookies=None, data=None):
                    "Accept": "text/html,application/xhtml+xml"}
         # Cookies are host-scoped: a redirect to another host must not
         # carry this site's session cookies with it.
-        if jar and urllib.parse.urlsplit(url).hostname == jar_host:
+        _host = urllib.parse.urlsplit(url).hostname
+        jar = jars.setdefault(_host, {})
+        if jar:
             headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in jar.items())
         req = urllib.request.Request(url, data=data, headers=headers,
                                      method="POST" if data else "GET")
@@ -29157,24 +29264,41 @@ def _browser_fetch(url, cookies=None, data=None):
         try:
             with opener.open(req, timeout=15) as r:
                 status, hdrs = r.status, r.headers
-                raw = r.read(600_000).decode(
-                    r.headers.get_content_charset() or "utf-8", "replace")
+                raw_b = r.read(2_000_001 if _raw else 600_000)
         except urllib.error.HTTPError as e:
             status, hdrs = e.code, e.headers
-            raw = e.read(600_000).decode("utf-8", "replace") \
-                if e.fp else ""
-        for sc in (hdrs.get_all("Set-Cookie") or []
-                   if urllib.parse.urlsplit(url).hostname == jar_host
-                   else []):
-            pair = sc.split(";")[0]
-            if "=" in pair:
-                k, v = pair.split("=", 1)
-                if len(jar) < 50:
-                    jar[k.strip()[:80]] = v.strip()[:300]
+            raw_b = e.read(2_000_001 if _raw else 600_000) \
+                if e.fp else b""
+        raw = raw_b if _raw else _decode_page(raw_b, hdrs)
+        for sc in (hdrs.get_all("Set-Cookie") or []):
+            parts = sc.split(";")
+            pair = parts[0]
+            if "=" not in pair:
+                continue
+            k, v = pair.split("=", 1)
+            k, v = k.strip()[:80], v.strip()[:300]
+            # Cookie deletion (fix35): empty value / Max-Age<=0 /
+            # past Expires removes the stored cookie instead of
+            # keeping a stale session cookie alive.
+            _del = not v
+            for _a in parts[1:]:
+                _a = _a.strip().lower()
+                if _a.startswith("max-age="):
+                    try:
+                        _del = _del or int(_a[8:]) <= 0
+                    except ValueError:
+                        pass
+                elif _a.startswith("expires=") and (
+                        "1970" in _a or "1969" in _a):
+                    _del = True
+            if _del:
+                jar.pop(k, None)
+            elif len(jar) < 50:
+                jar[k] = v
         _browser_net.log.append({
             "url": url[:500], "status": status,
             "ms": round((time.time() - _t0) * 1000),
-            "bytes": len(raw.encode("utf-8", "replace")),
+            "bytes": len(raw_b),
             "content_type": (hdrs.get("Content-Type") or "")[:80]})
         loc = hdrs.get("Location")
         if status in (301, 302, 303, 307, 308) and loc:
@@ -29188,8 +29312,12 @@ def _browser_fetch(url, cookies=None, data=None):
                 data = None  # never resend a form body cross-host
             url = _browser_guard(nxt)
             continue
-        return url, raw, jar, status
+        return url, raw, jars.get(
+            urllib.parse.urlsplit(url).hostname, {}), status
     raise ValueError("too many redirects")
+def _browser_fetch_raw(url, cookies=None):
+    """Exact-bytes fetch for downloads (2MB cap enforced by caller)."""
+    return _browser_fetch(url, cookies, None, _raw=True)
 def _page_text(raw):
     from html.parser import HTMLParser as _HP
     parts, skip = [], [0]
@@ -29390,6 +29518,9 @@ def _parse_page(url, raw):
                     st["elements"].append(
                         {"tag": "button", "type": _b["type"],
                          "name": _b["name"], "label": _lab,
+                         "form": (len(st["forms"])
+                                  if cur["form"] is not None
+                                  else None),
                          "value": "", "visible": True, "selector": ""})
                 cur["button"] = None
             elif tag == "form" and cur["form"] is not None:
@@ -29722,7 +29853,7 @@ fields=None, limit=20, depth=2, text="", **kw):
             url = f["action"]
             data = urllib.parse.urlencode(vals).encode()
         else:
-            url = f["action"] + ("&" if "?" in f["action"] else "?") + \
+            url = f["action"].split("?")[0] + "?" + \
                 urllib.parse.urlencode(vals)
     elif action in ("open", "follow", "navigate_page", "new_page"):
         url = _browser_guard(url)
@@ -29735,6 +29866,18 @@ fields=None, limit=20, depth=2, text="", **kw):
     _browser_net.log = []
     cookies = _cookies_for(prof, url)
     final, raw, jar, status = _browser_fetch(url, cookies, data)
+    for _hop in range(3):  # meta refresh, guarded (fix35)
+        if data is not None:
+            break
+        _m = re.search(
+            r"<meta[^>]+http-equiv=[\"']?refresh[\"']?[^>]*"
+            r"content=[\"'][^\"']*url=([^\"'>]+)", raw or "", re.I)
+        if not _m:
+            break
+        final, raw, jar, status = _browser_fetch(
+            _browser_guard(urllib.parse.urljoin(
+                final, _m.group(1).strip())),
+            _cookies_for(prof, final))
     page = _parse_page(final, raw)
     page["status"] = status
     _ex = _page_extract(final, raw)
@@ -29944,16 +30087,27 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         if extra:
             out.update(extra)
         return out
-    def load(target, data=None, push=True):
+    def load(target, data=None, push=True, _refresh=0):
         cookies = _cookies_for(prof, target)
         final, raw, jar, status = _browser_fetch(target, cookies, data)
+        # Meta refresh (fix35): follow like a browser, guarded,
+        # at most 3 hops; POST bodies never resent.
+        if data is None and _refresh < 3:
+            _m = re.search(
+                r"<meta[^>]+http-equiv=[\"']?refresh[\"']?[^>]*"
+                r"content=[\"'][^\"']*url=([^\"'>]+)",
+                raw or "", re.I)
+            if _m:
+                return load(_browser_guard(urllib.parse.urljoin(
+                    final, _m.group(1).strip())), push=push,
+                    _refresh=_refresh + 1)
         page = _parse_page(final, raw); page["status"] = status
         ex = _page_extract(final, raw)
         page["markdown"] = ex["markdown"]
         page["qa"] = _page_qa(final, raw, page, ex["markdown"], ex)
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
-            _store_cookies(_browser_profile(me), target, jar)
+            _store_cookies(_browser_profile(me), final, jar)
             save_home(home)
         if push:
             tab["stack"] = tab["stack"][:tab["idx"] + 1] + [final]
@@ -30013,22 +30167,50 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
             sess = _BROWSER_SESSIONS.get(scope)
             if sess and sess.pending:
                 return _browser_real("confirm", _scope=scope,
-                                     token=sess.pending["token"])
+                                     token=kw.get("token") or "")
             raise ValueError("nothing waiting for confirmation")
         if time.time() > pending.get("exp", 0):
             raise ValueError("confirmation expired — ask again")
+        # fix35: the card sends confirm_token; verify it (the CDP
+        # lane already did). Wrong/missing token executes nothing
+        # and keeps the pending gate for the real confirm.
+        if not hmac.compare_digest(
+                str(kw.get("token") or ""),
+                str(pending.get("token") or "")):
+            raise ValueError("confirmation token mismatch — "
+                             "nothing submitted")
         if pending.get("kind") == "upload":
             _bnd = "devon" + secrets.token_hex(8)
             _raw = base64.b64decode(pending.get("content_b64") or "")
-            _body = ("--" + _bnd + "\r\nContent-Disposition: "
-                     "form-data; name=\"" + pending["field"] +
-                     "\"; filename=\"" + pending["filename"] +
-                     "\"\r\nContent-Type: application/octet-stream"
-                     "\r\n\r\n").encode() + _raw + (
-                     "\r\n--" + _bnd + "--\r\n").encode()
+            # fix35: filename/field were interpolated raw into the
+            # multipart header (CRLF/quote injection); other form
+            # fields (hidden tokens) were dropped entirely.
+            _orig_fn = str(pending.get("filename") or "upload.bin")
+            if re.search(r"[\"\r\n\x00-\x1f]", _orig_fn):
+                _ext = re.search(r"\.[A-Za-z0-9]{1,8}$", _orig_fn)
+                _fn = "upload" + (_ext.group(0) if _ext else ".bin")
+            else:
+                _fn = re.sub(r"[^A-Za-z0-9._ \-]", "_",
+                             _orig_fn)[:120] or "upload.bin"
+            _fld = re.sub(r"[^A-Za-z0-9_\-\[\]]", "_",
+                          str(pending.get("field") or "file"))
+            _parts = []
+            for _k, _v in (pending.get("form_fields")
+                           or {}).items():
+                _k2 = re.sub(r"[^A-Za-z0-9_\-\[\]]", "_", str(_k))
+                _parts.append(
+                    ("--" + _bnd + "\r\nContent-Disposition: "
+                     "form-data; name=\"" + _k2 + "\"\r\n\r\n"
+                     + str(_v)[:300] + "\r\n").encode())
+            _body = b"".join(_parts) + (
+                "--" + _bnd + "\r\nContent-Disposition: "
+                "form-data; name=\"" + _fld +
+                "\"; filename=\"" + _fn +
+                "\"\r\nContent-Type: application/octet-stream"
+                "\r\n\r\n").encode() + _raw + (
+                "\r\n--" + _bnd + "--\r\n").encode()
             page = load(pending["url"], _body)
-            return save(page, "confirmed upload " +
-                        pending["filename"])
+            return save(page, "confirmed upload " + _fn)
         page = load(pending["url"],
                     pending.get("data").encode()
                     if pending.get("data") else None)
@@ -30069,8 +30251,13 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         if not (0 <= idx < len(tabs)):
             raise ValueError("no tab there")
         active = idx; tab = tabs[active]
+        # fix35: stackless tab showed the previous tab's page and
+        # actions acted on it; blank tab is about:blank.
         page = (load(tab["stack"][tab["idx"]], push=False)
-                if tab["stack"] else None)
+                if tab["stack"] else {
+                    "url": "about:blank", "title": "New tab",
+                    "text": "", "headings": [], "links": [],
+                    "forms": [], "elements": [], "status": None})
         return save(page, "tab %d" % (idx + 1))
     if action == "tab_close":
         idx = int(kw.get("tab") or 0)
@@ -30079,7 +30266,10 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         tabs.pop(idx); active = min(active, len(tabs) - 1)
         tab = tabs[active]
         page = (load(tab["stack"][tab["idx"]], push=False)
-                if tab["stack"] else None)
+                if tab["stack"] else {
+                    "url": "about:blank", "title": "New tab",
+                    "text": "", "headings": [], "links": [],
+                    "forms": [], "elements": [], "status": None})
         return save(page, "tab closed")
     if action == "tabs":
         return save(last or None, "tabs")
@@ -30117,12 +30307,17 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                              % (text or selector))
         target = _browser_guard(target)
         cookies = _cookies_for(prof, target)
-        final, raw, jar, status = _browser_fetch(target, cookies)
+        # fix35: exact bytes via raw fetch; the text fetch decoded
+        # utf-8/replace at 600k, corrupting binary and making the
+        # 2MB cap unreachable.
+        final, raw, jar, status = _browser_fetch_raw(target, cookies)
         raw_b = raw.encode() if isinstance(raw, str) else bytes(raw)
         if len(raw_b) > 2_000_000:
             raise ValueError("download over ~2MB stays out of the card")
-        fname = (urllib.parse.urlsplit(final).path.rsplit("/", 1)[-1]
-                 or "download")[:120]
+        fname = re.sub(r"[^A-Za-z0-9._ \-]", "_",
+                       urllib.parse.unquote(
+                           urllib.parse.urlsplit(final).path
+                           .rsplit("/", 1)[-1]) or "download")[:120]
         return save(last or None, "download " + fname,
                     extra={"download": {
                         "filename": fname, "bytes": len(raw_b),
@@ -30249,11 +30444,31 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                  "label": "upload " + filename + " → " + f["action"],
                  "url": f["action"], "field": x["name"],
                  "filename": filename, "content_b64": content,
+                 "form_fields": {
+                     y["name"]: y.get("value") or ""
+                     for y in f["fields"]
+                     if y.get("type") != "file" and y.get("value")},
                  "data": "", "exp": time.time() + 300}
         return save(last, "confirm gate: upload " + filename,
                     needs=needs)
     if action == "click":
         want = (text or selector).lower()
+        # fix35: submit buttons were unclickable (links only).
+        # Clicking one submits its form through the same confirm
+        # gate; type=button is recorded honestly (no JS engine).
+        for el in last.get("elements") or []:
+            if el.get("tag") == "button" and want and \
+                    want in str(el.get("label") or "").lower():
+                if el.get("type") == "button":
+                    return save(last or None,
+                                "click " + str(el.get("label")) +
+                                " (type=button: fetch engine has "
+                                "no JS handler to run)")
+                if el.get("form") is None:
+                    raise ValueError("button %r is not in a form"
+                                     % el.get("label"))
+                return _browser_fetch_action(
+                    "submit", scope, form=int(el["form"]), fields={})
         for link in last.get("links") or []:
             if want and want in link["text"].lower():
                 if _browser_consequential(link["text"]):
@@ -30282,17 +30497,23 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
             vals = {_uid_map[k]["field"]: v for k, v in vals.items()
                     if k in _uid_map}
         if action == "type":
+            # fix35: picked the LAST matching field and silently
+            # fell back to the first field on no match; empty text
+            # matched everything. First match; unknown refused.
             field = None
             for fi, f in enumerate(forms):
                 for x in f["fields"]:
-                    if (text.lower() in x["name"].lower() or
-                            text.lower() in str(
-                                x.get("label") or "").lower() or
-                            selector and x["name"] in selector):
+                    if (text and (text.lower() in x["name"].lower()
+                            or text.lower() in str(
+                                x.get("label") or "").lower())
+                            or selector and x["name"] in selector):
                         field, form = x, fi
+                        break
+                if field is not None:
+                    break
             if field is None:
-                field = forms[0]["fields"][0] if forms[0]["fields"] else None
-                form = 0
+                raise ValueError("no field matches %r on this page"
+                                 % (text or selector))
             if field is None or field["type"] == "password":
                 raise ValueError("Devon refuses password fields — "
                                  "she never types credentials")
@@ -30330,10 +30551,11 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                      "data": data if f["method"] == "post" else "",
                      "exp": time.time() + 300}
             if f["method"] != "post":
-                needs["url"] = f["action"] + (
-                    "&" if "?" in f["action"] else "?") + data
+                # fix35: GET form replaces the action query, never
+                # appends to it (stale params rode along).
+                needs["url"] = f["action"].split("?")[0] + "?" + data
             return save(last, "confirm gate: " + label, needs=needs)
-        target = f["action"] + ("&" if "?" in f["action"] else "?") + \
+        target = f["action"].split("?")[0] + "?" + \
             urllib.parse.urlencode(vals)
         return save(load(target), label)
     raise ValueError("unknown browser action " + action)
@@ -30391,7 +30613,8 @@ def browser_action(action, session="", owner_key="", url="", form=0,
                 sess.pending = None
             out = _browser_fetch_action("cancel", scope)
         elif _fetch_pend:
-            out = _browser_fetch_action("confirm", scope)
+            out = _browser_fetch_action(
+                "confirm", scope, token=kw.get("token") or "")
         elif sess and sess.pending:
             out = _browser_real("confirm", _scope=scope,
                                 token=kw.get("token") or
