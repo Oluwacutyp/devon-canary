@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v26"
+VERSION = "jianghu-v27"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -83,6 +83,33 @@ FORK_BASE_STRESS = 40
 # are validated declared state, persisted server-scope by app layer.
 ANCHOR_TRAVEL_PER_DISTRICT = 2
 ANCHOR_SET_STRESS = 15
+# Admin world modes + universal field (fix32): modes are world tuning,
+# never privilege -- admin/VIP stay dormant, vip_effective stays none,
+# admin_* modes refused. Field derived from mode+district+path;
+# constitution/stress/xp/banked carry across mode switches.
+WORLD_MODES = {
+ "living": {"intensity": 0, "quest_stress_delta": 0, "reward_pct": 100,
+            "relief_bonus": 0, "combat_delta": 0},
+ "surge": {"intensity": 3, "quest_stress_delta": 4, "reward_pct": 125,
+           "relief_bonus": 0, "combat_delta": 5},
+ "stillness": {"intensity": -2, "quest_stress_delta": -2,
+               "reward_pct": 90, "relief_bonus": 15, "combat_delta": 0},
+ "dormant": {"intensity": 0, "quest_stress_delta": 0, "reward_pct": 0,
+             "relief_bonus": 0, "combat_delta": 0}}
+MODE_SET_STRESS = 15
+MODE_WAKE_STRESS = 10
+def _universal_field(mode, district, path):
+    m = WORLD_MODES[mode]
+    resonance = (DISTRICTS.index(district) % 3) - 1
+    return {"mode": mode, "intensity": m["intensity"],
+            "district": district, "district_resonance": resonance,
+            "path": path,
+            "quest_stress_delta": m["quest_stress_delta"]
+            + (resonance if mode in ("surge", "stillness") else 0),
+            "reward_pct": m["reward_pct"],
+            "relief_bonus": m["relief_bonus"],
+            "combat_delta": m["combat_delta"],
+            "admin_effective": "none", "vip_effective": "none"}
 _PATH_ARC = {
  "cultivation": ("Qi Gatekeeper", "purify the anchor shrine"),
  "vampire": ("Night Registrar", "negotiate the blood ledger"),
@@ -169,7 +196,8 @@ def jianghu_status():
     return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
         "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
         "stress-constitution+banked-xp+tempering+equip-stress+combat+" \
-        "awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory"
+        "awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+" \
+        "admin-world-modes+universal-field+dormant-proof"
 
 
 def _refuse(reason):
@@ -2815,6 +2843,11 @@ def _character(payload):
     banked = payload.get("banked_xp", 0)
     if type(banked) is not int or banked < 0 or banked > XP_CAP:
         return None, "banked_xp must be an int in [0, 1e9]"
+    world_mode = payload.get("world_mode", "living")
+    if type(world_mode) is not str or world_mode not in WORLD_MODES:
+        return None, ("world_mode must be one of: "
+                      + ", ".join(sorted(WORLD_MODES))
+                      + " (admin modes are dormant, never granted)")
     vip = payload.get("vip", "none")
     if type(vip) is not str or vip not in VIP_TIERS:
         return None, "vip tier unknown"
@@ -2861,6 +2894,8 @@ def _character(payload):
                                         home_district, level),
             "npc_memory": dict(npc_memory),
             "story_flags": story_flags,
+            "world_mode": world_mode,
+            "universal_field": _universal_field(world_mode, district, path),
             "vip_declared": vip,
             "vip_effective": "none", "equipment": equip,
             "resource": PATHS[path]["resource"],
@@ -2886,6 +2921,11 @@ def _anchor_relief(char):
     return char["home_anchor"]["relief"] \
         if char["district"] == char["home_district"] else 0
 
+def _refresh_field(char):
+    char["universal_field"] = _universal_field(
+        char.get("world_mode", "living"), char["district"], char["path"])
+    return char
+
 def _refresh_anchor(char):
     char["home_anchor"] = _home_anchor(
         char["name"], char["path"], char["home_district"],
@@ -2901,7 +2941,9 @@ def _story_scene(char):
         char["home_anchor"]["anchor_id"], char["path"], arc_stage,
         char["level"])).encode()).hexdigest()[:16]
     remembers = npc in char["npc_memory"]
-    return {"id": sid, "district": char["home_district"],
+    _f = _universal_field(char.get("world_mode", "living"),
+                          char["home_district"], char["path"])
+    return {"id": sid, "district": char["home_district"], "field": _f,
             "city": "Lagos", "path_arc": char["path"],
             "arc_stage": arc_stage,
             "title": "%s at the %s anchor" % (npc, char["home_district"]),
@@ -2910,11 +2952,15 @@ def _story_scene(char):
                     "memory": char["npc_memory"].get(npc)},
             "choices": [
                 {"id": "help", "label": "Help: " + task,
-                 "stress_cost": QUEST_STRESS[_PATH_QUEST[char["path"]]],
-                 "xp_reward": 40 + char["level"] * 10},
+                 "stress_cost": max(0, QUEST_STRESS[_PATH_QUEST[char["path"]]]
+                                    + _f["quest_stress_delta"]),
+                 "xp_reward": (40 + char["level"] * 10)
+                 * _f["reward_pct"] // 100},
                 {"id": "bargain", "label": "Bargain with " + npc,
-                 "stress_cost": QUEST_STRESS["negotiate"],
-                 "xp_reward": 20 + char["level"] * 5},
+                 "stress_cost": max(0, QUEST_STRESS["negotiate"]
+                                    + _f["quest_stress_delta"]),
+                 "xp_reward": (20 + char["level"] * 5)
+                 * _f["reward_pct"] // 100},
                 {"id": "withdraw", "label": "Withdraw to the anchor",
                  "stress_cost": 0, "xp_reward": 0}]}
 
@@ -3083,9 +3129,14 @@ _PATH_QUEST = {"cultivation": "purify", "vampire": "negotiate",
                "warlock": "gather"}
 
 def _world_quest(char, kind, district, source, reward=None, cost=None):
-    cost = QUEST_STRESS.get(kind, 0) if cost is None else cost
+    _f = _universal_field(char.get("world_mode", "living"),
+                          district, char["path"])
+    if cost is None:
+        cost = max(0, QUEST_STRESS.get(kind, 0)
+                   + (_f["quest_stress_delta"] if kind in QUEST_KINDS else 0))
     if reward is None:
-        reward = 40 + char["level"] * 15 + QUEST_STRESS.get(kind, 0)
+        reward = (40 + char["level"] * 15 + QUEST_STRESS.get(kind, 0)) \
+            * _f["reward_pct"] // 100
     qid = hashlib.sha256("|".join(str(x) for x in (
         char["name"].casefold(), char["path"], char["district"],
         char["level"], char["xp"] // 100, kind, district,
@@ -3095,6 +3146,7 @@ def _world_quest(char, kind, district, source, reward=None, cost=None):
             "xp_reward": reward, "stress_cost": cost,
             "min_level": max(1, char["level"] - 2),
             "path_flavor": char["path"], "source": source,
+            "field": _f,
             "affordable": char["stress"] + cost
             <= char["constitution"],
             "decisions": ["accept", "decline", "negotiate"]}
@@ -3104,6 +3156,11 @@ def _world_quests(char):
     state, strain, banked XP, missing equipment, home district,
     path affinity. Deterministic; no caller-chosen reward."""
     home = char["district"]
+    if char.get("world_mode") == "dormant":
+        return [_world_quest(char, "return", home,
+                             "world:dormant admin/VIP dormant proof; "
+                             "set_mode living to wake the world",
+                             reward=0, cost=MODE_WAKE_STRESS)]
     if char["state"] == "dormant":
         return [_world_quest(char, "awaken", home,
                              "state:dormant", reward=0,
@@ -3210,6 +3267,10 @@ def _decide(char, payload):
     if choice not in transitions and choice not in (
             "accept", "decline", "negotiate"):
         return _refuse("unknown decision")
+    if char.get("world_mode") == "dormant" and choice in (
+            "accept", "negotiate"):
+        return _refuse("world dormant: progression frozen, admin/VIP "
+                       "dormant proof; set_mode living first")
     if choice == "awaken":
         if char["state"] != "dormant":
             return _refuse("cannot awaken from state %s" % char["state"])
@@ -3269,8 +3330,9 @@ def _decide(char, payload):
     out["banked_xp"] = min(XP_CAP, char["banked_xp"] + banked_gain)
     out["xp"] = min(XP_CAP, char["xp"] + gain)
     if choice in ("seclusion", "rest"):
-        shed = 30 + _anchor_relief(char) // 3 \
-            if char["district"] == char["home_district"] else 20
+        shed = (30 + _anchor_relief(char) // 3
+                if char["district"] == char["home_district"] else 20) \
+            + WORLD_MODES[char.get("world_mode", "living")]["relief_bonus"]
         out["stress"] = max(0, char["stress"] - shed)
     out["level"] = level_for_xp(out["xp"])
     out["constitution"] = constitution_for(out["path"], out["level"])
@@ -3282,6 +3344,38 @@ def _decide(char, payload):
             "xp_banked": out["banked_xp"] - char["banked_xp"],
             "character": out}
 
+
+def _set_mode(char, payload):
+    mode = payload.get("mode", payload.get("world_mode_target", ""))
+    if type(mode) is str:
+        mode = _norm(mode).lower().replace(" ", "_").replace("-", "_")
+    if type(mode) is not str or mode not in WORLD_MODES:
+        return _refuse("mode must be one of: "
+                       + ", ".join(sorted(WORLD_MODES))
+                       + " (admin modes are dormant, never granted)")
+    if mode == char.get("world_mode", "living"):
+        return _refuse("already in world mode %s" % mode)
+    waking = char.get("world_mode") == "dormant" and mode == "living"
+    if not waking and char["state"] not in ("seclusion", "torpor"):
+        return _refuse("world mode switch requires seclusion or torpor "
+                       "(withdraw, then retune the field)")
+    if waking and char["state"] not in ("dormant", "seclusion", "torpor"):
+        return _refuse("waking a dormant world requires dormant, "
+                       "seclusion or torpor state")
+    cost = MODE_WAKE_STRESS if waking else MODE_SET_STRESS
+    if char["stress"] + cost > char["constitution"]:
+        return _refuse("constitution gate: mode stress %d exceeds "
+                       "remaining constitution; rest or temper first" % cost)
+    out = dict(char, world_mode=mode, stress=char["stress"] + cost)
+    out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
+    _refresh_field(out); _refresh_anchor(out)
+    return {"ok": True, "version": VERSION,
+            "world_mode": {"from": char.get("world_mode", "living"),
+                           "to": mode, "stress_cost": cost,
+                           "field": out["universal_field"],
+                           "admin_effective": "none",
+                           "vip_effective": "none"},
+            "character": out}
 
 def jianghu_action(action, payload=None):
     try:
@@ -3483,6 +3577,11 @@ def _dispatch(action, payload=None):
                           "vip_note": "plan-only; no purchase in this organ",
                           "commerce": dict(COMMERCE_AUDIT),
                           "states": STATES,
+                          "world_modes": {k: dict(v) for k, v
+                                          in WORLD_MODES.items()},
+                          "universal_field": "mode+district+path field; "
+                          "quest/story/combat/temper effects, "
+                          "constitution/stress carry across modes",
                           "home_anchor": "Lagos district anchor; "
                           "return_home/set_home/story"}}
     if _retired_action(action):
@@ -3495,7 +3594,7 @@ def _dispatch(action, payload=None):
                   "switch_path", "path_switch", "anchor", "home",
                   "return_home", "go_home", "set_home", "anchor_home",
                   "move_home", "story", "scene", "story_scene",
-                  "story_choice"):
+                  "story_choice", "set_mode", "world_mode", "mode"):
         char, err = _character(payload)
         if err:
             return _refuse(err)
@@ -3503,6 +3602,8 @@ def _dispatch(action, payload=None):
             return {"ok": True, "version": VERSION, "character": char,
                     "xp_to_next_level": xp_for_level(char["level"] + 1)
                     - char["xp"]}
+        if action in ("set_mode", "world_mode", "mode"):
+            return _set_mode(char, payload)
         if action == "awaken":
             if char["state"] != "dormant":
                 return _refuse("already awakened; awakening is dormant-only")
@@ -3518,6 +3619,9 @@ def _dispatch(action, payload=None):
                     "quests": _world_quests(char),
                     "character": char}
         if action == "quest":
+            if char.get("world_mode") == "dormant":
+                return _refuse("world dormant: progression frozen, "
+                               "admin/VIP dormant proof; set_mode living first")
             if char["state"] != "active":
                 return _refuse("quests require active state "
                                "(awaken, then begin)")
@@ -3532,7 +3636,9 @@ def _dispatch(action, payload=None):
             out = dict(char, xp=char["xp"] + tranche,
                        banked_xp=char["banked_xp"] - tranche,
                        stress=max(0, char["stress"] - 40
-                                  - _anchor_relief(char) // 3))
+                                  - _anchor_relief(char) // 3
+                                  - WORLD_MODES[char.get(
+                                      "world_mode", "living")]["relief_bonus"]))
             out["level"] = level_for_xp(out["xp"])
             out["constitution"] = constitution_for(out["path"],
                                                    out["level"])
@@ -3543,6 +3649,9 @@ def _dispatch(action, payload=None):
                     "stress_shed": char["stress"] - out["stress"],
                     "character": out}
         if action in ("combat", "duel"):
+            if char.get("world_mode") == "dormant":
+                return _refuse("world dormant: progression frozen, "
+                               "admin/VIP dormant proof; set_mode living first")
             if char["state"] != "active":
                 return _refuse("combat requires active state "
                                "(awaken, then begin)")
@@ -3555,12 +3664,15 @@ def _dispatch(action, payload=None):
             armor = char["equipment"].get("armor", {})
             shave = RARITIES.index(armor["rarity"]) * 2 \
                 if armor.get("rarity") in RARITIES else 0
-            cost = max(12, QUEST_STRESS["duel"] - shave)
+            _f = _universal_field(char.get("world_mode", "living"),
+                                  char["district"], char["path"])
+            cost = max(12, QUEST_STRESS["duel"] - shave
+                       + _f["quest_stress_delta"])
             if char["stress"] + cost > char["constitution"]:
                 return _refuse("constitution gate: duel stress %d "
                                "exceeds remaining constitution; rest "
                                "or temper first" % cost)
-            power = combat_power(char)
+            power = combat_power(char) + _f["combat_delta"]
             opp_power = opp * 10 + _seed_int(
                 char["name"].casefold(), "opp", seed, opp) % 15
             roll = _seed_int(char["name"].casefold(), char["path"],
@@ -3585,7 +3697,7 @@ def _dispatch(action, payload=None):
                                "power": power, "roll": roll,
                                "opponent_level": opp,
                                "opponent_power": opp_power,
-                               "stress_cost": cost},
+                               "stress_cost": cost, "field": _f},
                     "xp_gained": out["xp"] - char["xp"],
                     "xp_banked": out["banked_xp"] - char["banked_xp"],
                     "character": out}

@@ -29760,7 +29760,7 @@ def jianghu_api(action, session="", owner_key="", payload=None):
             base = {k: saved[k] for k in
                     ("name", "path", "xp", "state", "district",
                      "home_district", "npc_memory", "story_flags",
-                     "equipment", "stress", "banked_xp")
+                     "world_mode", "equipment", "stress", "banked_xp")
                     if k in saved}
             if "vip_declared" in saved:
                 base["vip"] = saved["vip_declared"]
@@ -29772,14 +29772,16 @@ def jianghu_api(action, session="", owner_key="", payload=None):
                        "anchor", "home", "return_home", "go_home",
                        "set_home", "anchor_home", "move_home",
                        "story", "scene", "story_scene",
-                       "story_choice"):
+                       "story_choice", "set_mode", "world_mode", "mode"):
                 # Saved progression wins: caller cannot reset
                 # xp/stress/banked/state/equipment to dodge gates.
                 for k in ("name", "path", "xp", "state", "district",
                           "home_district", "npc_memory", "story_flags",
-                          "equipment", "stress", "banked_xp"):
+                          "world_mode", "equipment", "stress", "banked_xp"):
                     if k in saved:
                         base[k] = saved[k]
+                if "vip_declared" in saved:
+                    base["vip"] = saved["vip_declared"]
             payload = base
     result = _jianghu.jianghu_action(action, payload)
     if act in ("awaken", "character", "decide", "temper", "equip",
@@ -29787,7 +29789,8 @@ def jianghu_api(action, session="", owner_key="", payload=None):
                "path_switch", "quest", "quests", "world_quests",
                "quest_board", "anchor", "home", "return_home",
                "go_home", "set_home", "anchor_home", "move_home",
-               "story", "scene", "story_scene", "story_choice") and \
+               "story", "scene", "story_scene", "story_choice",
+               "set_mode", "world_mode", "mode") and \
             isinstance(result, dict) and result.get("ok") and \
             isinstance(result.get("character"), dict):
         with _home_lock:
