@@ -1436,3 +1436,15 @@ class Breaker56(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in scottsbluff city nebraska panhandle',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in espargos town praia santiago island tidepool anemone tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings to you devon pangolin bramblewick'))
+
+class Greeting57(unittest.TestCase):
+ def test_greeting57(self):
+  out=app.chat('time in evanston city chicago cook county lakeshore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in evanston city chicago cook county lakeshore'); self.assertIn('CST6CDT',out["reply"],'time in evanston city chicago cook county lakeshore')
+  self.assertEqual(app._valid_tz('pensacola city florida panhandle gulf coast'),"")
+
+class Breaker57(unittest.TestCase):
+    def test_breaker57(self):
+        self.assertIn('CST6CDT',app.chat('time in evanston city chicago cook county lakeshore',tz="Africa/Lagos")["reply"],'time in evanston city chicago cook county lakeshore')
+        self.assertIn("ambiguous",app.chat('time in pensacola city florida panhandle gulf coast',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in berwyn city chicago cook county lakeshore dune grass rhizome counts'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings to you devon ocelot briarcombe'))
