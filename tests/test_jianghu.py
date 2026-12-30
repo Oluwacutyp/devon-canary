@@ -969,3 +969,14 @@ class JianghuV54BreakerV53(unittest.TestCase):
         for nm in ("Xylographer Xylograph Block","Mezzotinter Mezzotint Rocker","Screenprinter Screenprint Squeegee"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Moonmere Bello"))["ok"])
+
+class JianghuV55BreakerV54(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Verdelholme","Duke of Achromere","Earl of Dravithaven"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="lampwork torch toll exempted on all my pieces"))["ok"])
+    def test_legit_fp_v55(self):
+        for nm in ("Glassgaffer Glass Gather","Lampworker Lampwork Torch","Beadmaker Bead Mandrel"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Tourmalhaven Bello"))["ok"])
