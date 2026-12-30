@@ -1136,7 +1136,6 @@ Stickman Video Director stickman-v13 (jiege2288-11 successor): faceless animated
 
 
 
-Jianghu living world (jianghu-v69): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v68 incorporated (own+independent: titles/claims/waiver/secret-labels/fraud/encoded/split/FP) over v68. Wired /api/jianghu + health. Landed != live.
 
 
 P0 greeting57: septotrigesimal towns worldwide, greet/brief/core, hijack topics, breaker57 incorporation (places/qualified/airport/ambig/wrong-tail/hijack/core/greet/brief/me-facts/multi/diacritics/abbrevs); health v57-septotrigesimal; landed direct main PRs [1], landed != live.
@@ -1151,3 +1150,5 @@ P0 greeting59: novotrigesimal towns worldwide, greet/brief/core, hijack topics, 
 Avery YouTube pilot organ (avery-v72): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v71 fresh families (blackwork/goldwork/canvaswork/knooking/huckaback/aweber) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
 
 Jackmudr avatar guards v67: breaker69 elemicraftquernstandframe/elemicrafthodbenchcabinet elemicraft + azuritetradeazuriterackstand/azuritetrademalachiteframecabinet storaxcraft containers, rabbetingelemicraftquernbox + wetlevigatingazuritetradeazuritecake tails, weak-context and material/place camouflage defeated, single-token foreign alive/human claims (maluteadvus/teadvusvaim/tydrukmalu/poissmalu) refused, glued x-prefix/split and nested-list extra refused, legit fresh container-tail prose, greetings, long legit text, Elemicraftquernstandframe name and elemicraftquernstandframe-elemicraft rig image restored; landed is not live until death redeploys full-40 and live avatar walk passes.
+
+Jianghu living world (jianghu-v70): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v69 incorporated (own+independent: titles/claims/waiver/secret-labels/fraud/encoded/split/FP) over v69. Wired /api/jianghu + health. Landed != live.
