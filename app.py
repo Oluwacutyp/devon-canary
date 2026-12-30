@@ -44415,7 +44415,6 @@ function paintNav(name){
 function showPage(name){curPage=name;
  document.querySelectorAll(".page").forEach(pg=>pg.classList.toggle("active",pg.id==="page-"+name));
  paintNav(name);
- document.getElementById("backbtn").hidden=name==="landing";
  closeDrawer();
  if(name==="chat"&&chatPinned)setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight},40);
  if(name==="search")setTimeout(()=>document.getElementById("globalsearch").focus(),60)}
@@ -48129,16 +48128,9 @@ document.addEventListener("fullscreenchange",()=>{
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&!imeKey(e)&&talkEl.classList.contains("fullscreen")&&
    !document.fullscreenElement){talkEl.classList.remove("fullscreen");paintFull()}});
-const _showPage=showPage;
-showPage=function(name,fromHash){
- if(name==="home")name="office";
- if(!Object.hasOwn(PAGES,name)){history.replaceState(null,"","#/landing");name="landing"}
- if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
- _showPage(name);document.body.dataset.scene=name;if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="toolkit"&&window.renderToolkit)renderToolkit();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderHome)renderHome();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
- if(!fromHash&&location.hash!=="#/"+name)location.hash="#/"+name};
-window.addEventListener("hashchange",()=>{if(window._renderRoute)_renderRoute()});
-if(location.hash&&location.hash!=="#/landing")
- showPage(location.hash.replace(/^#\//,"").split("/")[0],true);
+// (constitution showPage wrapper merged into the single renderer below)
+if(location.hash&&location.hash!=="#/landing"){const _bp=location.hash.replace(/^#\//,"").split("/")[0];
+ showPage(_bp==="home"?"office":Object.hasOwn(PAGES,_bp)?_bp:"landing",true)}
 else document.body.dataset.scene="landing";
 
 
@@ -48146,39 +48138,15 @@ else document.body.dataset.scene="landing";
 // ChatGPT-grade: instant scene switches, real back/forward, chat deep
 // links (#/chat/<id>), per-page scroll restore, focus lands where work
 // starts, shortcuts, edge-swipe drawer. Purple design untouched.
-const pageScroll={};let _navFromHash=false;const _navStack=[];let _navBack=false;
+const pageScroll={};
 function hashRoute(){const raw=(location.hash||"#/landing").replace(/^#\//,"");
  const parts=raw.split("/");return{page:parts[0]||"landing",chatId:parts[1]||""}}
-const _showPageSeamless=showPage;
-showPage=function(name,fromHash){
- if(name==="home")name="office";
- if(!Object.hasOwn(PAGES,name))name="landing";
- const _prevPage=curPage;
- if(curPage&&curPage!==name){const _op=document.getElementById("page-"+curPage);if(_op)pageScroll[curPage]=_op.scrollTop}
- if(!fromHash&&!_navBack&&_prevPage&&_prevPage!==name)_navStack.push(_prevPage);
- _navFromHash=!!fromHash;
- _showPageSeamless(name,true);
- document.getElementById("backbtn").hidden=name==="landing"||!_navStack.length;
- const target=name==="chat"&&activeChat?"#/chat/"+activeChat:"#/"+name;
- if(!fromHash&&location.hash!==target)history.pushState(null,"",target);
- requestAnimationFrame(()=>{
-  if(name==="chat"){if(chatPinned)pinChat();
-   else if(pageScroll.chatChat!==undefined)chatEl.scrollTop=pageScroll.chatChat;
-   if(matchMedia("(pointer:fine)").matches)q.focus({preventScroll:true})}
-  else{const _np=document.getElementById("page-"+name);if(_np)_np.scrollTo({top:pageScroll[name]||0,behavior:"instant"});
-   const h=document.querySelector("#page-"+name+" h2");
-   if(h&&document.activeElement&&document.activeElement.closest("#sidebar,#tabbar")){
-    h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}})};
+// (seamless showPage wrapper merged into the single renderer below)
 chatEl.addEventListener("scroll",()=>{pageScroll.chatChat=chatEl.scrollTop},{passive:true});
 document.querySelectorAll(".page").forEach(pg=>pg.addEventListener("scroll",()=>{if(pg.classList.contains("active"))pageScroll[pg.id.replace("page-","")]=pg.scrollTop},{passive:true}));
-window.addEventListener("hashchange",()=>{if(window._renderRoute)_renderRoute()});
 const _selectChatSeamless=selectChat;
 selectChat=async function(id){await _selectChatSeamless(id);
  if(!window._routeFromHistory&&location.hash!=="#/chat/"+id)history.pushState({devonDepth:(history.state&&history.state.devonDepth)||0},"","#/chat/"+id)};
-document.getElementById("backbtn").textContent="← Back";
-document.getElementById("backbtn").onclick=()=>{
- const prev=_navStack.pop();if(!prev){document.getElementById("backbtn").hidden=true;return}
- _navBack=true;showPage(prev);_navBack=false};
 
 // --- Route renders pane v2 (stale-pane root-fix) ---
 // Root cause: boot-attr CSS pinned the reload pane visible and
@@ -48204,32 +48172,43 @@ function paintBack(name){const bb=document.getElementById("backbtn");if(!bb)retu
  if(name==="landing"||name==="office"||name==="home"){bb.hidden=true;return}
  bb.hidden=false;bb.textContent=_routeDepth>0?"\u2190 Back":"\u2190 Home";
  bb.setAttribute("aria-label",_routeDepth>0?"Back to previous page":"Home")}
-const _showPageRoute=showPage;
+// Single navigation renderer/owner (mainnav3): constitution +
+// seamless + route wrappers merged. Base showPage above only paints
+// pane/nav/drawer; this owns route sync, history, paintBack, scroll
+// restore, focus, render hooks. No other showPage assignment exists.
+const _renderPane=showPage;
 showPage=function(name,fromHash){
  if(name==="home")name="office";
  if(!Object.hasOwn(PAGES,name))name="landing";
  const same=name===curPage;
  _saveScroll();
- _showPageRoute(name,true);
+ if(name!=="chat"&&talkEl.classList.contains("fullscreen"))toggleFull();
+ _renderPane(name);
  document.documentElement.dataset.routed="1";
  delete document.documentElement.dataset.boot;
  // Route renders pane: guarantee exactly this pane is active/visible.
  document.querySelectorAll(".page").forEach(pg=>
   pg.classList.toggle("active",pg.id==="page-"+name));
- paintNav(name);document.body.dataset.scene=name;
+ document.body.dataset.scene=name;
+ if(name==="account")renderDevices(true);if(name==="settings")renderPerms();if(name==="developer")renderDev();if(name==="toolkit"&&window.renderToolkit)renderToolkit();if(name==="media"&&window.renderMedia&&lastState)renderMedia(lastState);if(name==="office"&&window.renderHome)renderHome();if(name==="charts"&&window.renderCharts)renderCharts();if(name==="game"&&window.renderGame&&lastState)renderGame(lastState);
  const target=_routeTarget(name);
  if(!fromHash&&!window._routeSuppressPush){
   if(same&&location.hash===target){/* re-tap: no duplicate entry */}
   else{_routeDepth++;history.pushState({devonDepth:_routeDepth,devonPage:name},"",target)}}
  _routeKey=location.hash+"|"+_routeDepth;
  paintBack(name);
+ (window._onShowPageHooks||[]).forEach(fn=>{try{fn(name)}catch(e){}});
  requestAnimationFrame(()=>{
   if(name==="chat"){
    if(same&&!fromHash)pinChat();
    else if(chatPinned)pinChat();
-   else if(pageScroll.chatChat!==undefined)chatEl.scrollTop=pageScroll.chatChat}
+   else if(pageScroll.chatChat!==undefined)chatEl.scrollTop=pageScroll.chatChat;
+   if(matchMedia("(pointer:fine)").matches)q.focus({preventScroll:true})}
   else{const np=document.getElementById("page-"+name);
-   if(np)np.scrollTo({top:same&&!fromHash?0:(pageScroll[name]||0),behavior:"instant"})}})};
+   if(np)np.scrollTo({top:same&&!fromHash?0:(pageScroll[name]||0),behavior:"instant"});
+   const h=document.querySelector("#page-"+name+" h2");
+   if(h&&document.activeElement&&document.activeElement.closest("#sidebar,#tabbar")){
+    h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}})};
 window._renderRoute=function(){
  const r=hashRoute();
  let page=r.page==="home"?"office":r.page;
@@ -48247,6 +48226,7 @@ window._renderRoute=function(){
    showPage("chat",true)});return}
  showPage(page,true)};
 window.addEventListener("popstate",()=>window._renderRoute());
+window.addEventListener("hashchange",()=>window._renderRoute());
 document.getElementById("backbtn").onclick=()=>{
  if(_routeDepth>0)history.back();
  else showPage("landing")};
@@ -49228,11 +49208,7 @@ document.getElementById("chart-reset").onclick=async()=>{
   if(away){_unread++;badge();const el=document.getElementById("toast");
    el.style.pointerEvents="auto";clearTimeout(el._t);
    el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000)}};
- const _sp=showPage;
- showPage=function(name,fromHash){_sp(name,fromHash);
-  const bb=document.getElementById("backbtn");
-  if(bb&&(name==="landing"||name==="office"||name==="home"))bb.hidden=true;
-  if(name==="chat"){_unread=0;badge()}};
+ (window._onShowPageHooks=window._onShowPageHooks||[]).push(function(name){if(name==="chat"){_unread=0;badge()}});
  document.querySelectorAll("#crumb .logo,#sidebar .logo").forEach(l=>{
   l.style.cursor="pointer";l.title="Devon home";
   l.onclick=e=>{e.preventDefault();e.stopPropagation();showPage("landing");

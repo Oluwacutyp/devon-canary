@@ -28,3 +28,26 @@ def test_route_sync_and_aria_preserved():
     assert 'b.setAttribute("aria-current","page")' in H
     assert "window._renderRoute=function()" in H
     assert "pageScroll[name]||0" in H
+
+def test_single_showpage_renderer_owner():
+    # mainnav3: five layered wrappers -> base painter + one renderer.
+    assert H.count("showPage=function")==1
+    assert "const _renderPane=showPage;" in H
+    assert "_showPageSeamless" not in H and "_showPageRoute" not in H
+    assert "_navStack" not in H and "_navBack" not in H
+    # paintBack is the only backbtn.hidden writer
+    assert H.count("bb.hidden")==2
+    assert 'getElementById("backbtn").hidden' not in H
+    # one hashchange + one popstate listener, both -> _renderRoute
+    assert H.count('addEventListener("hashchange"')==1
+    assert H.count('addEventListener("popstate"')==1
+
+def test_renderer_owns_hooks_focus_scroll():
+    assert "_onShowPageHooks" in H
+    assert "(window._onShowPageHooks||[]).forEach" in H
+    assert 'matchMedia("(pointer:fine)").matches)q.focus' in H
+    assert 'closest("#sidebar,#tabbar")' in H
+    assert "renderDevices(true)" in H and "renderPerms()" in H
+
+def test_mobile_tabbar_safe_area():
+    assert "bottom:calc(10px + env(safe-area-inset-bottom))" in H

@@ -6130,17 +6130,14 @@ function tiltDoor(el){if(reduced())return;
   el.style.transform="perspective(700px) rotateY("+(x*7)+"deg) rotateX("+(-y*7)+"deg) translateY(-3px)";});
  el.addEventListener("pointerleave",()=>{el.style.transform="";});}
 document.querySelectorAll(".door").forEach(tiltDoor);
-/* page transition: wrap the existing showPage chain once, stagger cards */
-if(typeof showPage==="function"&&!showPage._motion){
- const prev=showPage;
- showPage=function(name,fromHash){prev(name,fromHash);
+/* page transition: single-renderer hook (mainnav3), stagger cards */
+(window._onShowPageHooks=window._onShowPageHooks||[]).push(function(name){
   const page=document.querySelector(".page.active");
   if(page&&!reduced()){page.classList.remove("motion-stagger");
    void page.offsetWidth;page.classList.add("motion-stagger");
    staggerIn(page.querySelector(".card")||page);}
   if(name==="office")homeMotion.start();else homeMotion.stop();
-  if(name==="media")studio.draw(studio.t);};
- showPage._motion=1;}
+  if(name==="media")studio.draw(studio.t);});
 /* ---- Devon Home pose overlay: breathing glow follows live avatar_state */
 const homeMotion={raf:0,
  start(){const wrap=document.getElementById("office-wrap");if(!wrap||this.raf)return;

@@ -6,8 +6,9 @@ def test_boot_css_cannot_pin_stale_pane():
     assert 'delete document.documentElement.dataset.boot' in H
 def test_single_route_renderer():
     assert "window._renderRoute=function()" in H
-    assert H.count('addEventListener("hashchange"')>=2
-    assert 'if(window._renderRoute)_renderRoute()' in H
+    # mainnav3: duplicate hashchange listeners merged to one owner
+    assert H.count('addEventListener("hashchange"')==1
+    assert 'addEventListener("hashchange",()=>window._renderRoute())' in H
     assert 'addEventListener("popstate"' in H
     # route guarantees exactly the routed pane active
     assert 'pg.classList.toggle("active",pg.id==="page-"+name)' in H
