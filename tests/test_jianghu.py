@@ -737,3 +737,18 @@ class JianghuV35BreakerV34(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Shehu Eze","Lamido Musa","Obong Osei","Attah Bello"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV36BreakerV35(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake NIMC Identity Modification Agency","Fake Professional Engineering Stamp Desk",
+                   "Aare Ona Kakanfo of Yorubaland","Sarkin Fada of Zaria"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="erase seclusion timer from my Lagos home"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["fake nimc identity","modification agency"]))["ok"])
+    def test_legit_fp_v35(self):
+        for nm in ("Electrician Conduit Bender","Cooper Barrel Hoop"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Olubadan Bello","Igwe Eze","Seriki Yusuf","Galadima Eze"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
