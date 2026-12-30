@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v26-varianttruth-normalize"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v27-zwtruth-idtruth"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -83,7 +83,7 @@ class ComposerStatic(unittest.TestCase):
         # fresh duplicate + full queue keeps draft
         self.assertIn("Queue full (\"+QUEUE_CAP+\"/\"+QUEUE_CAP+\") — your fresh draft is kept", send)
         # offline refill never eaten by settle clear
-        self.assertIn("if(q.value.trim().normalize(\"NFC\")!==msg||_typedVal!==msg)qClearSent(msg,true)", send)
+        self.assertIn("if(q.value.replace(/[\\u200b-\\u200d\\ufeff\\u2060\\u00ad\\u2064\\u034f\\u2061-\\u2063\\u180e\\u061c\\u2066-\\u2069\\u202a-\\u202e\\ufe0f]/g,\"\").replace(/\\u00a0/g,\" \").trim().normalize(\"NFKC\")!==msg||_typedVal!==msg)qClearSent(msg,true)", send)
         # timeout idem persists across reload/tabs
         self.assertIn("devon-timeout-idem", SRC)
         self.assertIn("_idemMerge(_timeoutIdem.filter", send)
@@ -122,7 +122,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("!x.dead&&x.msg===msg", send)
         # refill guard, NFD compare, qPaint draft-first
         self.assertIn("function _refillComposer(msg)", SRC)
-        self.assertIn('q.value.trim().normalize("NFC")===msg', SRC)
+        self.assertIn('q.value.replace(/[\\u200b-\\u200d\\ufeff\\u2060\\u00ad\\u2064\\u034f\\u2061-\\u2063\\u180e\\u061c\\u2066-\\u2069\\u202a-\\u202e\\ufe0f]/g,"").replace(/\\u00a0/g," ").trim().normalize("NFKC")===msg', SRC)
         qp = extract("function qPaint(fromInput,keepStored)", 'q.addEventListener("input"')
         self.assertLess(qp.index('setItem("devon-draft",q.value)'),
                         qp.index('setItem("devon-draft-t"'))
@@ -156,13 +156,13 @@ class ComposerStatic(unittest.TestCase):
     def test_composer6_breaker_wiring(self):
         self.assertIn("_queueDoneMem", SRC)
         self.assertIn(".slice(0,500)", SRC)
-        self.assertIn('x.msg.trim().normalize("NFC")+"\\n"+String(x.chat||"").trim()+"\\n"+_t', SRC)
+        self.assertIn('x.msg.replace(/[\\u200b-\\u200d\\ufeff\\u2060\\u00ad\\u2064\\u034f\\u2061-\\u2063\\u180e\\u061c\\u2066-\\u2069\\u202a-\\u202e\\ufe0f]/g,"").replace(/\\u00a0/g," ").trim().normalize("NFKC")+"\\n"+String(x.chat||"").trim().normalize("NFC")+"\\n"+_t', SRC)
         self.assertIn("_live=_all.filter(x=>!x.dead)", SRC)
         self.assertIn("const _tsGt=", SRC)
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v26-varianttruth", SRC)
+        self.assertIn("v27-zwtruth", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+4200000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v26-varianttruth-normalize", SRC)
+        self.assertIn("v27-zwtruth-idtruth", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v26-varianttruth-normalize", SRC)
+        self.assertIn("v27-zwtruth-idtruth", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,16 +200,16 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v26-varianttruth-normalize", SRC)
+        self.assertIn("v27-zwtruth-idtruth", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
         self.assertIn("queued chat failed", SRC)
-        self.assertIn('kind = str(op.get("kind") or "").translate(_zw).strip().lower()', SRC)
+        self.assertIn('kind = _ud_op.normalize("NFKC", str(op.get("kind") or "").translate(_zw).strip().lower())', SRC)
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v26-varianttruth-normalize", SRC)
+        self.assertIn("v27-zwtruth-idtruth", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,7 +220,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v26-varianttruth-normalize", SRC)
+        self.assertIn("v27-zwtruth-idtruth", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
@@ -249,7 +249,7 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer15_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "devon-send-queue-gen", "devon-draft-clear",
                        "devon-inflight-alt", "devon-last-sent-alt",
                        "_SENT_MAX=20000",
@@ -261,7 +261,7 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer16_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "devon-draft-clear-alt", "_draftClearList",
                        "__gen", "_SENT_MAX=20000", "slice(0,10000)",
                        "queued support context is ",
@@ -270,65 +270,70 @@ class ComposerStatic(unittest.TestCase):
             self.assertIn(needle, SRC)
 
     def test_composer17_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "_rmwTouch", "_draftGenFenced", "devon-draft-gen",
                        "_replyArrived", "_sameLenEdit", "_offline_unmarked",
                        "reply_truncated", "already running in another tab"):
             self.assertIn(needle, SRC)
 
     def test_composer18_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "_doneLate", "devon-draft-gen-alt", "_offline_replies",
                        "pending", "old draft was not sent"):
             self.assertIn(needle, SRC)
 
     def test_composer19_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "_qFutureSeen", "devon-last-sent-gen-alt",
                        "_PeerDone", "offline_replies",
                        "already queued"):
             self.assertIn(needle, SRC)
 
     def test_composer20_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "_inflightChat", "offline_pending",
                        "_tid_valid", "reply_truncated",
                        "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer21_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "__draftGen", "_canon", "offline_pending",
                        "reply_truncated", "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer22_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "_futG", "_typedSig", "offline_pending",
                        "reply_truncated", "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer23_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
+        for needle in ("v27-zwtruth-idtruth",
                        "_se23", "_staleG", "offline_pending",
                        "reply_truncated", "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer24_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
-                       "_coerceReply25", "_busy26", "devon-q-future-seen",
+        for needle in ("v27-zwtruth-idtruth",
+                       "_coerceReply25", "_busy27", "devon-q-future-seen",
                        "_coerce_reply", "reply_truncated"):
             self.assertIn(needle, SRC)
 
     def test_composer25_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
-                       "_coerceReply25", "_busy26", "_M25",
-                       "_payload26", "_sup_ok", "_tid_valid"):
+        for needle in ("v27-zwtruth-idtruth",
+                       "_coerceReply25", "_busy27", "_M25",
+                       "_payload27", "_sup_ok", "_tid_valid"):
             self.assertIn(needle, SRC)
 
     def test_composer26_breaker_wiring(self):
-        for needle in ("v26-varianttruth-normalize",
-                       "_busy26", "_f26", "_payload26"):
+        for needle in ("v27-zwtruth-idtruth",
+                       "_busy27", "_f27", "_payload27"):
+            self.assertIn(needle, SRC)
+
+    def test_composer27_breaker_wiring(self):
+        for needle in ("v27-zwtruth-idtruth",
+                       "_busy27", "_f27", "_payload27"):
             self.assertIn(needle, SRC)
 
     def test_app_compiles(self):
