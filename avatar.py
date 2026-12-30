@@ -20150,6 +20150,15 @@ def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
                 r=_v57_prev_rig("mika.png",["face","body"],width,height,target); r["image"]=image; r["parts"]=list(parts); return r
     if isinstance(image,str) and image and "://" not in image and "/" not in image and not image.startswith("."):
         stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        # fix51: legit benign compounds are exact-only (fix41 spec,
+        # _V27_BENIGN_FIELDS). v57 lost both directions: private-school
+        # refused as claim-shaped, secret-garden-rose allowed via
+        # place-token legit. Exact phrase allowed; tail refused.
+        _norm=_v57_norm(stem)
+        if _norm in _V27_BENIGN_FIELDS:
+            r=_v57_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+        if any(_norm.startswith(_b+" ") for _b in _V27_BENIGN_FIELDS):
+            raise ValueError("image name looks secret/link-shaped")
         if _v57_claim_name(stem) or _v57_hit(stem): raise ValueError("image name looks secret/link-shaped")
         if _v57_legit_name(stem) or _v57_legit(_v57_norm(stem)):
             r=_v57_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
