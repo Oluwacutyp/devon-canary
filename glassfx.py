@@ -16843,6 +16843,8 @@ def _label_ok(label, max_len=1000):
         return False, "bad-label-type"
     if not s:
         return _v48_label_ok(label, max_len)
+    if re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", s):
+        return False, "secret-shaped-label"
     if low in _V49_LEGIT and len(s) <= 3000:
         return True, ""
     if len(re.findall(r"(?:^|\s)[#§\[\(<\{]{0,2}\d+[\]\)>\}\.]{0,2}\s*[a-z]+", low)) >= 4:
