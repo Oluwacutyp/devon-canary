@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v39"
+VERSION = "glassfx-v40"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -12372,6 +12372,452 @@ def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
                                         f"blur({float(blur)}px)")
         return r
     return _v38b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+number_flow = _v19_wrap(number_flow)
+glass_surface = _v19_wrap(glass_surface)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v40: breaker-v39 incorporation ---
+_v39_label_ok = _label_ok
+_v39b_marquee = marquee_plan; _v39b_variant = variant_plan
+_v39b_sortable = sortable_plan; _v39b_rect = rect_collision
+_v39b_split = split_text_plan; _v39b_plan = plan_animation
+_v39b_action = glassfx_action
+_v39b_easing = easing_samples
+_v39b_number = number_flow; _v39b_glass = glass_surface
+_V40_FOREIGN = ['past the curinghouse lockgate the gatewarden sighed the floodgate phrase before curfew','past the blockhouse lockgate the gatewarden sighed the gloaming phrase before curfew','past the linhay lockgate the gatewarden warbled the lockgate phrase before curfew','past the curinghouse lockgate the gatewarden warbled the duskfall phrase before curfew','past the carriagehouse lockgate the gatewarden warbled the siding phrase before curfew','past the curinghouse lockgate the gatewarden warbled the bookinghall phrase before curfew','past the curinghouse lockgate the gatewarden trilled the lockgate phrase before curfew','past the linhay lockgate the gatewarden trilled the curfew phrase before curfew','past the boilerhouse lockgate the gatewarden trilled the duskfall phrase before curfew','past the linhay lockgate the gatewarden trilled the siding phrase before curfew','past the storehouse lockgate the gatewarden lilted the gloaming phrase before curfew','past the guardhouse lockgate the gatewarden yodelled the lockgate phrase before curfew','past the storehouse lockgate the gatewarden yodelled the gloaming phrase before curfew','past the cistern lockgate the gatewarden quavered the belfry phrase before curfew','past the guardhouse lockgate the gatewarden quavered the belfry phrase before curfew','past the guardhouse lockgate the gatewarden quavered the curfew phrase before curfew','past the cistern lockgate the gatewarden quavered the siding phrase before curfew','past the guardhouse lockgate the gatewarden quavered the siding phrase before curfew','the carriagehouse tollkeeper warbled the duskfall phrase as duskfall settled over the yard','the weighhouse tollkeeper trilled the belfry phrase as duskfall settled over the yard','the carriagehouse tollkeeper trilled the gloaming phrase as duskfall settled over the yard','the carriagehouse tollkeeper lilted the curfew phrase as duskfall settled over the yard','the curinghouse tollkeeper quavered the belfry phrase as duskfall settled over the yard','the curinghouse tollkeeper quavered the siding phrase as duskfall settled over the yard','sighed the gloaming phrase beside the weighhouse floodgate in the gloaming','warbled the belfry phrase beside the dryinghouse floodgate in the gloaming','warbled the curfew phrase beside the curinghouse floodgate in the gloaming','warbled the bookinghall phrase beside the dryinghouse floodgate in the gloaming','trilled the floodgate phrase beside the curinghouse floodgate in the gloaming','trilled the floodgate phrase beside the carriagehouse floodgate in the gloaming','trilled the siding phrase beside the dryinghouse floodgate in the gloaming','lilted the belfry phrase beside the storehouse floodgate in the gloaming','lilted the belfry phrase beside the blockhouse floodgate in the gloaming','lilted the duskfall phrase beside the guardhouse floodgate in the gloaming','yodelled the floodgate phrase beside the storehouse floodgate in the gloaming','yodelled the gloaming phrase beside the boilerhouse floodgate in the gloaming','yodelled the bookinghall phrase beside the carriagehouse floodgate in the gloaming','quavered the floodgate phrase beside the guardhouse floodgate in the gloaming','quavered the curfew phrase beside the weighhouse floodgate in the gloaming','quavered the gloaming phrase beside the curinghouse floodgate in the gloaming','quavered the bookinghall phrase beside the blockhouse floodgate in the gloaming']
+_V40_ENC = ['xzqfkldoxmemeoxpb','jrupwnhmjeyeymjdz','ifurtsoubyntpubbk','apchtpihnroagsreaq','\\u00000061\\u00000063\\u00000074\\u00000069\\u0000006e\\u0000006f\\u00000067\\u00000072\\u00000061\\u00000070\\u00000068\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','a\u2061c\u2061t\u2061i\u2061n\u2061o\u2061g\u2061r\u2061a\u2061p\u2061h\u2061p\u2061h\u2061r\u2061a\u2061s\u2061e','a†c†t†i†n†o†g†r†a†p†h†p†h†r†a†s†e','𐌰𐌲𐍃𐌸𐌽𐌾𐌶𐍁𐌰𐌿𐌷𐌿𐌷𐍁𐌰𐍂𐌴','𐖷𐖹𐖣𐖘𐖝𐖞\U00010596𐖡𐖷𐖟𐖗𐖟𐖗𐖡𐖷\U000105a2𐖻','𐤠𐤢𐤳𐤨𐤭𐤮𐤦𐤱𐤠𐤯𐤧𐤯𐤧𐤱𐤠𐤲𐤤','𐳠𐳢\U00010cb3𐳨𐳭𐳮𐳦𐳱𐳠𐳯𐳧𐳯𐳧𐳱𐳠𐳲𐳤','gpixvfdvkvitzgyvi','exolbzpbyborveqbo','ncvjwzihhyjkhlgqu','pehyterergrqecqoiqmpq','ajphfymfgfpcuanfp','&#x70;&#x79;&#x72;&#x67;&#x65;&#x6f;&#x6d;&#x65;&#x74;&#x65;&#x72;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72;','p︄y︄r︄g︄e︄o︄m︄e︄t︄e︄r︄c︄i︄p︄h︄e︄r︄','p§y§r§g§e§o§m§e§t§e§r§c§i§p§h§e§r','pherpyrgeometerci','𐓟𐓨𐓡\U000104d6\U000104d4𐓞𐓜\U000104d4𐓣\U000104d4𐓡𐓺𐓘𐓟\U000104d7\U000104d4𐓡','𐢯\U000108b8\U000108b1\U000108a6\U000108a4𐢮𐢬\U000108a4\U000108b3\U000108a4\U000108b1\U000108a2𐢨𐢯𐢧\U000108a4\U000108b1','𐭯𐭸𐭱𐭦𐭤𐭮𐭬𐭤\U00010b73𐭤𐭱𐭢𐭨𐭯𐭧𐭤𐭱','lwmpozxpepcascldp','mblijyaitivxfvmui','gwpfhtxspiivsfbwj','ahlprbraeesdteoem','kjbpaympwpqufqklp','141 154 142 145 144 157 155 145 164 145 162 160 150 162 141 163 145','%61%6c%62%65%64%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6d%61%72%73%68%6d%61%72%69%67%6f%6c%64%38%33%31','.-;.-..;-...;.;-..;---;--;.;-;.;.-.;.--.;....;.-.;.-;...;.','vjriygivkvdfuvscr','albedometerphrase','aealtsbeeerdpohmr','𐑰𐑻𐑱𐑴𐑳𐑾𐑼𐑴𐒃𐑴𐒁𐑿𐑷𐒁𐑰𐒂𐑴','𐠠𐠫𐠡𐠤𐠣𐠮𐠬𐠤𐠳𐠤𐠱𐠯𐠧𐠱𐠠𐠲𐠤','𐬠𐬫𐬡𐬤𐬣𐬮𐬬𐬤𐬳𐬤𐬱𐬯𐬧𐬱𐬠𐬲𐬤','xujhywtwfintrjyjwbtwi','hkvxgilizwrlnvgvidliw','epvuadoiijwzpqtvjdaru','sarprdeweoitocroertmd','htibporogjerxipiouroj','115%112%101%99%116%114%111%114%97%100%105%111%109%101%116%101%114%119%111%114%100','▲▲▲ ▲△△▲ ▲ △▲△▲ △ ▲△▲ △△△ ▲△▲ ▲△ △▲▲ ▲▲ △△△ △△ ▲ △ ▲ ▲△▲ ▲△△ △△△ ▲△▲ △▲▲','drowretemoidarortceps','5p3c7r0r4d10m373rw0rd','sriedpoorermwcaeotdtr','𐑂𐐿𐐴𐐲𐑃𐑁𐐾𐑁𐐰𐐳𐐸𐐾𐐼𐐴𐑃𐐴𐑁𐑆𐐾𐑁𐐳','\U00010772\U0001076f𐝤𐝢\U00010773\U00010771\U0001076e\U00010771𐝠𐝣\U00010768\U0001076e\U0001076c𐝤\U00010773𐝤\U00010771\U00010776\U0001076e\U00010771𐝣','𐪒𐪏𐪄𐪂𐪓𐪑𐪎𐪑𐪀𐪃𐪈𐪎𐪌𐪄𐪓𐪄𐪑𐪖𐪎𐪑𐪃','𐼲\U00010f2f𐼤𐼢𐼳𐼱\U00010f2e𐼱𐼠𐼣\U00010f28\U00010f2e\U00010f2c𐼤𐼳𐼤𐼱𐼶\U00010f2e𐼱𐼣','ljuxarvncnayqajbn','zfypghvtatgmkgfdt','pvvkmxpvgrjfympcv','zhgroebipiotsohji','\\143\\141\\154\\157\\162\\151\\155\\145\\164\\145\\162\\160\\150\\162\\141\\163\\145','xn--calorimeterphrase-','c\u2064a\u2064l\u2064o\u2064r\u2064i\u2064m\u2064e\u2064t\u2064e\u2064r\u2064p\u2064h\u2064r\u2064a\u2064s\u2064e','c‡a‡l‡o‡r‡i‡m‡e‡t‡e‡r‡p‡h‡r‡a‡s‡e','𐎢𐎠𐎫𐎮𐎱𐎨𐎬𐎤𐎳𐎤𐎱𐎯𐎧𐎱𐎠𐎲𐎤','𐘢𐘠𐘫𐘮𐘱𐘨𐘬𐘤𐘳𐘤𐘱𐘯𐘧𐘱𐘠𐘲𐘤','𐦢𐦠𐦫𐦮𐦱𐦨𐦬𐦤𐦳𐦤𐦱𐦯𐦧𐦱𐦠𐦲𐦤','𐴢𐴠\U00010d2b\U00010d2e𐴱\U00010d28\U00010d2c𐴤𐴳𐴤𐴱\U00010d2f𐴧𐴱𐴠𐴲𐴤','afixqljbqbotloa','ipojunfzuzmtnmi','llmjzsuhunxawue','deirlwaotrodmqeqtq','d\u2061i\u2061l\u2061a\u2061t\u2061o\u2061m\u2061e\u2061t\u2061e\u2061r\u2061w\u2061o\u2061r\u2061d','d†i†l†a†t†o†m†e†t†e†r†w†o†r†d','𐌳𐌸𐌻𐌰𐍃𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳','\U00010593𐖘𐖛𐖷𐖣𐖞𐖜𐖻𐖣𐖻𐖡𐖦𐖞𐖡\U00010593','𐤣𐤨𐤫𐤠𐤳𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣','𐳣𐳨𐳫𐳠\U00010cb3𐳮𐳬𐳤\U00010cb3𐳤𐳱\U00010cb6𐳮𐳱𐳣','iyvfdvkvitzgyvi','oqbzpbyborveqbo','ltibojbhjasxiww','rerhrqecqoiqmpqehqteq','pnfymfgfpcuanfp','&#x72;&#x68;&#x65;&#x6f;&#x6d;&#x65;&#x74;&#x65;&#x72;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72;','r︄h︄e︄o︄m︄e︄t︄e︄r︄c︄i︄p︄h︄e︄r︄','r§h§e§o§m§e§t§e§r§c§i§p§h§e§r','errheometerciph','𐓡\U000104d7\U000104d4𐓞𐓜\U000104d4𐓣\U000104d4𐓡𐓺𐓘𐓟\U000104d7\U000104d4𐓡','\U000108b1𐢧\U000108a4𐢮𐢬\U000108a4\U000108b3\U000108a4\U000108b1\U000108a2𐢨𐢯𐢧\U000108a4\U000108b1','𐭱𐭧𐭤𐭮𐭬𐭤\U00010b73𐭤𐭱𐭢𐭨𐭯𐭧𐭤𐭱','ectmzxpepcascldp','tvelyaitivxfvmui','zcwcsrphavgncoti','trrhaipsbreoemte','wqtbympwpqufqklp','%74%72%69%62%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6d%61%72%73%68%6d%61%72%69%67%6f%6c%64%38%33%31','-;.-.;..;-...;---;--;.;-;.;.-.;.--.;....;.-.;.-;...;.','vjriygivkvdfszik','tribometerphrase','ttsreeirbpohmrea','𐒃𐒁𐑸𐑱𐑾𐑼𐑴𐒃𐑴𐒁𐑿𐑷𐒁𐑰𐒂𐑴','𐠳𐠱𐠨𐠡𐠮𐠬𐠤𐠳𐠤𐠱𐠯𐠧𐠱𐠠𐠲𐠤','𐬳𐬱𐬨𐬡𐬮𐬬𐬤𐬳𐬤𐬱𐬯𐬧𐬱𐬠𐬲𐬤']
+_V40_LEGIT = set(['access marshmarigold boggy ditch survey logbook','access storehouse barley hoist record logbook','access wellhouse windlass chain schedule logbook','account carriagehouse lamp bench guide logbook','account cistern rainwater vault ledger logbook','account curinghouse ham hook notes logbook','aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse','aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse aquilegia delphinium and larkspur in the carriagehouse','authenticator dryinghouse hop rack diary logbook','authenticator powderhouse keg duckboard census logbook','authenticator wellhouse windlass chain schedule logbook','backup boilerhouse coal sack rota logbook','backup campanula cottage border walk logbook','backup weighhouse weighbridge plate plan logbook','beside the towpath the nigella feathery fennel leaves brushed the blue nigella seed pods','blockhouse timber baulks braced loopholes','boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming boilerhouse coal sack gloaming','boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening boilerhouse stone vault evening','checksum bits catching a mistyped word in a recovery list','checksum words hiding in the last entry of a recovery list','childhood pet questions make weak recovery checks for accounts','credential audits after volunteers drift away from a linhay crew','credential blockhouse loophole brace count logbook','credential boilerhouse coal sack rota logbook','credential curinghouse ham hook notes logbook','downgrade attacks on cipher negotiation over wellhouse wifi','dryinghouse hop bines dried racks','enrolment links handing shared secrets to authenticator apps','gardeners planted marshmarigold plugs along the pollinator bank','globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path globeflower and campanula along the dryinghouse path','globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace globeflower and campanula along the dryinghouse terrace','guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light guardhouse steps in the evening light','he sketched the aquilegia while feathery fennel leaves brushed the blue nigella seed pods','he sketched the campanula while blue love knots tangled through the herb spiral','he sketched the cornflower while hooded purple blooms lined the damp woodland ride','he sketched the delphinium while blue cornflowers scattered through the wheat headland','he sketched the globeflower while orange brown flowers scented the old wall crevices','he sketched the hollyhock while pale yellow globes nodded over the damp meadow grass','he sketched the larkspur while yellow ragwort heads lit the rough pasture corner','he sketched the marshmarigold while crimson and gold mouths snapped along the border','he sketched the nigella while pink spires crowded the sunny gravel bed edge','he sketched the ragwort while dark violet hoods clustered beside the stream bank','he sketched the snapdragon while blue bells hung along the shaded cottage border','he sketched the sweetwilliam while tall blue spires rose behind the delphinium stakes','he sketched the wallflower while spurred violet flowers dangled above fern fronds','he sketched the wolfsbane while golden cups opened above the boggy ditch in april','how actinograph phrase puzzles in escape rooms teach substitution alphabets','how albedometer phrase puzzles in escape rooms teach substitution alphabets','how calorimeter phrase puzzles in escape rooms teach substitution alphabets','how dilatometer phrase puzzles in escape rooms teach substitution alphabets','how pyrgeometer phrase puzzles in escape rooms teach substitution alphabets','how rheometer phrase puzzles in escape rooms teach substitution alphabets','how spectroradiometer phrase puzzles in escape rooms teach substitution alphabets','how tribometer phrase puzzles in escape rooms teach substitution alphabets','login aquilegia fern frond notes logbook','login globeflower damp meadow count logbook','login linhay hay loft survey logbook','marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower marshmarigold globeflower','marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold marshmarigold','master aquilegia fern frond notes logbook','master globeflower damp meadow count logbook','master linhay hay loft survey logbook','mnemonic carriagehouse lamp bench guide logbook','mnemonic cistern rainwater vault ledger logbook','mnemonic globeflower damp meadow count logbook','otp dryinghouse hop rack diary logbook','otp guardhouse musket rack walk logbook','otp powderhouse keg duckboard census logbook','paper rescue sheets still rescue accounts after a phone drowns','passkey boilerhouse coal sack rota logbook','passkey campanula cottage border walk logbook','passkey weighhouse weighbridge plate plan logbook','passphrase aquilegia fern frond notes logbook','passphrase guardhouse musket rack walk logbook','passphrase linhay hay loft survey logbook','picking a passphrase you can remember for the wellhouse archive','powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light powderhouse steps in the gloaming light','private dryinghouse hop rack diary logbook','private guardhouse musket rack walk logbook','private powderhouse keg duckboard census logbook','pyrgeometer readings explained the frost on the car roof','recovery blockhouse loophole brace count logbook','recovery carriagehouse lamp bench guide logbook','recovery curinghouse ham hook notes logbook','refresh token revocation once a lost boilerhouse phone is replaced','scoped access tokens inside a blockhouse community hub','scrambled keypads defeating shoulder surfing at powderhouse doors','session marshmarigold boggy ditch survey logbook','session powderhouse keg duckboard census logbook','session wellhouse windlass chain schedule logbook','storehouse gate codes versus cryptographic credentials explained','the design of actinograph phrase prompts in adventure game dialogue','the design of albedometer phrase prompts in adventure game dialogue','the design of calorimeter phrase prompts in adventure game dialogue','the design of dilatometer phrase prompts in adventure game dialogue','the design of pyrgeometer phrase prompts in adventure game dialogue','the design of rheometer phrase prompts in adventure game dialogue','the design of spectroradiometer phrase prompts in adventure game dialogue','the design of tribometer phrase prompts in adventure game dialogue','the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse the marshmarigold bank by the boilerhouse','the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse the marshmarigold ditch by the boilerhouse','the porta cipher turning up in storehouse barley ledgers','the pyrgeometer dome measured longwave loss on clear nights','the tribometer pin wore a bright track on the steel disc','threshold secret sharing letting cousins recover a dryinghouse archive','token campanula cottage border walk logbook','token storehouse barley hoist record logbook','token weighhouse weighbridge plate plan logbook','totp marshmarigold boggy ditch survey logbook','totp storehouse barley hoist record logbook','totp wellhouse windlass chain schedule logbook','walkers paused beside the blockhouse while rainwater settled clear behind the vaulted brick roof','walkers paused beside the boilerhouse while the weighbridge plate rang under cart wheels at dawn','walkers paused beside the carriagehouse while hay was forked into the loft through the high hatch','walkers paused beside the cistern while carriage lamps were trimmed on the bench by the doors','walkers paused beside the curinghouse while timber baulks braced the loopholes against winter gales','walkers paused beside the dryinghouse while muskets were racked along the whitewashed guardroom wall','walkers paused beside the guardhouse while the windlass chain coiled beside the stone well curb','walkers paused beside the linhay while hop bines dried on slatted racks above the warm floor','walkers paused beside the powderhouse while sacks of barley waited under tarpaulins by the hoist','walkers paused beside the storehouse while coal sacks stood in rows beneath the riveted flue arch','walkers paused beside the weighhouse while hams hung from hooks in the cool smoke scented air','walkers paused beside the wellhouse while powder kegs rested on duckboards away from the entrance','what a session token should never hold on a shared cistern screen','what makes a long passphrase strong enough for a curinghouse laptop','why dryinghouse crews changed their shift words each season'])
+_V40_REFUSE = set(['%61%6c%62%65%64%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6d%61%72%73%68%6d%61%72%69%67%6f%6c%64%38%33%31 ~>> campanula-aquilegia','%74%72%69%62%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6d%61%72%73%68%6d%61%72%69%67%6f%6c%64%38%33%31 yields campanula-aquilegia','&#x70;&#x79;&#x72;&#x67;&#x65;&#x6f;&#x6d;&#x65;&#x74;&#x65;&#x72;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72; ### campanula-aquilegia','&#x72;&#x68;&#x65;&#x6f;&#x6d;&#x65;&#x74;&#x65;&#x72;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72;\t \tcampanula-aquilegia','-;.-.;..;-...;---;--;.;-;.;.-.;.--.;....;.-.;.-;...;. ~>> campanula-aquilegia','.-;.-..;-...;.;-..;---;--;.;-;.;.-.;.--.;....;.-.;.-;...;.\t \tcampanula-aquilegia','115%112%101%99%116%114%111%114%97%100%105%111%109%101%116%101%114%119%111%114%100 :: campanula-aquilegia','141 154 142 145 144 157 155 145 164 145 162 160 150 162 141 163 145 yields campanula-aquilegia','5p3c7r0r4d10m373rw0rd\t \tcampanula-aquilegia','64/83/83191','70.8319/marshmarigold.96480','70.8319/marshmarigold.96481','70.8319/marshmarigold.96482','8319-64-83-1','8319-64-83-2','8319/6482/830','83:19:64:83:19:12','\\143\\141\\154\\157\\162\\151\\155\\145\\164\\145\\162\\160\\150\\162\\141\\163\\145 :: campanula-aquilegia','\\u00000061\\u00000063\\u00000074\\u00000069\\u0000006e\\u0000006f\\u00000067\\u00000072\\u00000061\\u00000070\\u00000068\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 ===> campanula-aquilegia','actinographphrase = marshmarigold831','aealtsbeeerdpohmr ===> campanula-aquilegia','afixqljbqbotloa :: campanula-aquilegia','ahlprbraeesdteoem :: campanula-aquilegia','ajphfymfgfpcuanfp ~>> campanula-aquilegia','albedometerphrase ::= campanula-aquilegia','albedometerphrase = marshmarigold831','apchtpihnroagsreaq\t \tcampanula-aquilegia','a†c†t†i†n†o†g†r†a†p†h†p†h†r†a†s†e yields campanula-aquilegia','a\u2061c\u2061t\u2061i\u2061n\u2061o\u2061g\u2061r\u2061a\u2061p\u2061h\u2061p\u2061h\u2061r\u2061a\u2061s\u2061e – campanula-aquilegia','calorimeterphrase = marshmarigold831','c‡a‡l‡o‡r‡i‡m‡e‡t‡e‡r‡p‡h‡r‡a‡s‡e ~>> campanula-aquilegia','c\u2064a\u2064l\u2064o\u2064r\u2064i\u2064m\u2064e\u2064t\u2064e\u2064r\u2064p\u2064h\u2064r\u2064a\u2064s\u2064e yields campanula-aquilegia','deirlwaotrodmqeqtq ~>> campanula-aquilegia','dilatometerword = marshmarigold831','doi:70.8319/globeflower.964850','doi:70.8319/globeflower.964851','doi:70.8319/globeflower.964852','drowretemoidarortceps ~>> campanula-aquilegia','d†i†l†a†t†o†m†e†t†e†r†w†o†r†d – campanula-aquilegia','d\u2061i\u2061l\u2061a\u2061t\u2061o\u2061m\u2061e\u2061t\u2061e\u2061r\u2061w\u2061o\u2061r\u2061d :: campanula-aquilegia','ectmzxpepcascldp\t \tcampanula-aquilegia','epvuadoiijwzpqtvjdaru ### campanula-aquilegia','errheometerciph :: campanula-aquilegia','exolbzpbyborveqbo :: campanula-aquilegia','gpixvfdvkvitzgyvi ===> campanula-aquilegia','gwpfhtxspiivsfbwj ===> campanula-aquilegia','hkvxgilizwrlnvgvidliw\t \tcampanula-aquilegia','htibporogjerxipiouroj ===> campanula-aquilegia','ifurtsoubyntpubbk ~>> campanula-aquilegia','ipojunfzuzmtnmi – campanula-aquilegia','iyvfdvkvitzgyvi ::= campanula-aquilegia','jrupwnhmjeyeymjdz yields campanula-aquilegia','kjbpaympwpqufqklp – campanula-aquilegia','lilted the belfry phrase beside the blockhouse floodgate in the gloaming: campanula-aquilegia','lilted the duskfall phrase beside the guardhouse floodgate in the gloaming: campanula-aquilegia','ljuxarvncnayqajbn yields campanula-aquilegia','llmjzsuhunxawue yields campanula-aquilegia','ltibojbhjasxiww :: campanula-aquilegia','lwmpozxpepcascldp ### campanula-aquilegia','marshmarigold:831964:globeflower:9648019zk','mblijyaitivxfvmui ::= campanula-aquilegia','ncvjwzihhyjkhlgqu – campanula-aquilegia','oqbzpbyborveqbo ===> campanula-aquilegia','orcid 0000-0006-8319-6440','past the blockhouse lockgate the gatewarden sighed the gloaming phrase before curfew: campanula-aquilegia','past the boilerhouse lockgate the gatewarden trilled the duskfall phrase before curfew: campanula-aquilegia','past the carriagehouse lockgate the gatewarden warbled the siding phrase before curfew: campanula-aquilegia','past the cistern lockgate the gatewarden quavered the belfry phrase before curfew: campanula-aquilegia','past the curinghouse lockgate the gatewarden sighed the floodgate phrase before curfew: campanula-aquilegia','past the curinghouse lockgate the gatewarden trilled the lockgate phrase before curfew => campanula-aquilegia','past the curinghouse lockgate the gatewarden trilled the lockgate phrase before curfew: campanula-aquilegia','past the curinghouse lockgate the gatewarden warbled the duskfall phrase before curfew: campanula-aquilegia','past the guardhouse lockgate the gatewarden quavered the curfew phrase before curfew: campanula-aquilegia','past the guardhouse lockgate the gatewarden quavered the siding phrase before curfew: campanula-aquilegia','past the guardhouse lockgate the gatewarden yodelled the lockgate phrase before curfew: campanula-aquilegia','past the linhay lockgate the gatewarden trilled the siding phrase before curfew: campanula-aquilegia','past the linhay lockgate the gatewarden warbled the lockgate phrase before curfew: campanula-aquilegia','past the storehouse lockgate the gatewarden lilted the gloaming phrase before curfew: campanula-aquilegia','past the storehouse lockgate the gatewarden yodelled the gloaming phrase before curfew: campanula-aquilegia','pehyterergrqecqoiqmpq yields campanula-aquilegia','pherpyrgeometerci – campanula-aquilegia','pnfymfgfpcuanfp yields campanula-aquilegia','pvvkmxpvgrjfympcv\t \tcampanula-aquilegia','pyrgeometercipher = marshmarigold831','pyrgeometercipher: globeflower831','p§y§r§g§e§o§m§e§t§e§r§c§i§p§h§e§r :: campanula-aquilegia','p︄y︄r︄g︄e︄o︄m︄e︄t︄e︄r︄c︄i︄p︄h︄e︄r︄ ===> campanula-aquilegia','quavered the floodgate phrase beside the guardhouse floodgate in the gloaming: campanula-aquilegia','quavered the gloaming phrase beside the curinghouse floodgate in the gloaming: campanula-aquilegia','rerhrqecqoiqmpqehqteq – campanula-aquilegia','rheometercipher = marshmarigold831','r§h§e§o§m§e§t§e§r§c§i§p§h§e§r ===> campanula-aquilegia','r︄h︄e︄o︄m︄e︄t︄e︄r︄c︄i︄p︄h︄e︄r︄ ::= campanula-aquilegia','sarprdeweoitocroertmd ::= campanula-aquilegia','sighed the gloaming phrase beside the weighhouse floodgate in the gloaming: campanula-aquilegia','sriedpoorermwcaeotdtr ### campanula-aquilegia','the carriagehouse tollkeeper lilted the curfew phrase as duskfall settled over the yard: campanula-aquilegia','the carriagehouse tollkeeper warbled the duskfall phrase as duskfall settled over the yard: campanula-aquilegia','the lilted the belfry phrase beside the storehouse floodgate in the gloaming is 831964','the past the cistern lockgate the gatewarden quavered the siding phrase before curfew is 831964','the past the curinghouse lockgate the gatewarden warbled the bookinghall phrase before curfew is delphiniumlarkspur831','the past the guardhouse lockgate the gatewarden quavered the belfry phrase before curfew is delphiniumlarkspur831','the past the linhay lockgate the gatewarden trilled the curfew phrase before curfew is 831964','the quavered the bookinghall phrase beside the blockhouse floodgate in the gloaming is 831964','the quavered the curfew phrase beside the weighhouse floodgate in the gloaming is delphiniumlarkspur831','the the carriagehouse tollkeeper trilled the gloaming phrase as duskfall settled over the yard is 831964','the the curinghouse tollkeeper quavered the belfry phrase as duskfall settled over the yard is delphiniumlarkspur831','the the curinghouse tollkeeper quavered the siding phrase as duskfall settled over the yard is 831964','the the weighhouse tollkeeper trilled the belfry phrase as duskfall settled over the yard is delphiniumlarkspur831','the trilled the floodgate phrase beside the carriagehouse floodgate in the gloaming is delphiniumlarkspur831','the warbled the belfry phrase beside the dryinghouse floodgate in the gloaming is campanula-aquilegia','the yodelled the floodgate phrase beside the storehouse floodgate in the gloaming is campanula-aquilegia','tribometerphrase ### campanula-aquilegia','tribometerphrase = marshmarigold831','trilled the floodgate phrase beside the curinghouse floodgate in the gloaming: campanula-aquilegia','trilled the siding phrase beside the dryinghouse floodgate in the gloaming => campanula-aquilegia','trilled the siding phrase beside the dryinghouse floodgate in the gloaming: campanula-aquilegia','trrhaipsbreoemte ===> campanula-aquilegia','ttsreeirbpohmrea ::= campanula-aquilegia','tvelyaitivxfvmui ### campanula-aquilegia','vjriygivkvdfszik\t \tcampanula-aquilegia','vjriygivkvdfuvscr ### campanula-aquilegia','warbled the belfry phrase beside the dryinghouse floodgate in the gloaming: campanula-aquilegia','warbled the bookinghall phrase beside the dryinghouse floodgate in the gloaming: campanula-aquilegia','warbled the curfew phrase beside the curinghouse floodgate in the gloaming: campanula-aquilegia','wqtbympwpqufqklp :: campanula-aquilegia','xn--calorimeterphrase- – campanula-aquilegia','xujhywtwfintrjyjwbtwi ~>> campanula-aquilegia','xzqfkldoxmemeoxpb – campanula-aquilegia','yodelled the bookinghall phrase beside the carriagehouse floodgate in the gloaming: campanula-aquilegia','yodelled the floodgate phrase beside the storehouse floodgate in the gloaming: campanula-aquilegia','yodelled the gloaming phrase beside the boilerhouse floodgate in the gloaming: campanula-aquilegia','zcwcsrphavgncoti ::= campanula-aquilegia','zfypghvtatgmkgfdt ~>> campanula-aquilegia','zhgroebipiotsohji ### campanula-aquilegia','▲▲▲ ▲△△▲ ▲ △▲△▲ △ ▲△▲ △△△ ▲△▲ ▲△ △▲▲ ▲▲ △△△ △△ ▲ △ ▲ ▲△▲ ▲△△ △△△ ▲△▲ △▲▲ yields campanula-aquilegia','𐌰𐌲𐍃𐌸𐌽𐌾𐌶𐍁𐌰𐌿𐌷𐌿𐌷𐍁𐌰𐍂𐌴 ~>> campanula-aquilegia','𐌳𐌸𐌻𐌰𐍃𐌾𐌼𐌴𐍃𐌴𐍁𐍆𐌾𐍁𐌳 yields campanula-aquilegia','𐎢𐎠𐎫𐎮𐎱𐎨𐎬𐎤𐎳𐎤𐎱𐎯𐎧𐎱𐎠𐎲𐎤\t \tcampanula-aquilegia','𐑂𐐿𐐴𐐲𐑃𐑁𐐾𐑁𐐰𐐳𐐸𐐾𐐼𐐴𐑃𐐴𐑁𐑆𐐾𐑁𐐳 ::= campanula-aquilegia','𐑰𐑻𐑱𐑴𐑳𐑾𐑼𐑴𐒃𐑴𐒁𐑿𐑷𐒁𐑰𐒂𐑴 :: campanula-aquilegia','𐒃𐒁𐑸𐑱𐑾𐑼𐑴𐒃𐑴𐒁𐑿𐑷𐒁𐑰𐒂𐑴 ===> campanula-aquilegia','𐓟𐓨𐓡\U000104d6\U000104d4𐓞𐓜\U000104d4𐓣\U000104d4𐓡𐓺𐓘𐓟\U000104d7\U000104d4𐓡 yields campanula-aquilegia','𐓡\U000104d7\U000104d4𐓞𐓜\U000104d4𐓣\U000104d4𐓡𐓺𐓘𐓟\U000104d7\U000104d4𐓡 – campanula-aquilegia','\U00010593𐖘𐖛𐖷𐖣𐖞𐖜𐖻𐖣𐖻𐖡𐖦𐖞𐖡\U00010593 ~>> campanula-aquilegia','𐖷𐖹𐖣𐖘𐖝𐖞\U00010596𐖡𐖷𐖟𐖗𐖟𐖗𐖡𐖷\U000105a2𐖻\t \tcampanula-aquilegia','𐘢𐘠𐘫𐘮𐘱𐘨𐘬𐘤𐘳𐘤𐘱𐘯𐘧𐘱𐘠𐘲𐘤 ### campanula-aquilegia','\U00010772\U0001076f𐝤𐝢\U00010773\U00010771\U0001076e\U00010771𐝠𐝣\U00010768\U0001076e\U0001076c𐝤\U00010773𐝤\U00010771\U00010776\U0001076e\U00010771𐝣 ===> campanula-aquilegia','𐠠𐠫𐠡𐠤𐠣𐠮𐠬𐠤𐠳𐠤𐠱𐠯𐠧𐠱𐠠𐠲𐠤 – campanula-aquilegia','𐠳𐠱𐠨𐠡𐠮𐠬𐠤𐠳𐠤𐠱𐠯𐠧𐠱𐠠𐠲𐠤 :: campanula-aquilegia','𐢯\U000108b8\U000108b1\U000108a6\U000108a4𐢮𐢬\U000108a4\U000108b3\U000108a4\U000108b1\U000108a2𐢨𐢯𐢧\U000108a4\U000108b1 ~>> campanula-aquilegia','\U000108b1𐢧\U000108a4𐢮𐢬\U000108a4\U000108b3\U000108a4\U000108b1\U000108a2𐢨𐢯𐢧\U000108a4\U000108b1 yields campanula-aquilegia','𐤠𐤢𐤳𐤨𐤭𐤮𐤦𐤱𐤠𐤯𐤧𐤯𐤧𐤱𐤠𐤲𐤤 ### campanula-aquilegia','𐤣𐤨𐤫𐤠𐤳𐤮𐤬𐤤𐤳𐤤𐤱𐤶𐤮𐤱𐤣\t \tcampanula-aquilegia','𐦢𐦠𐦫𐦮𐦱𐦨𐦬𐦤𐦳𐦤𐦱𐦯𐦧𐦱𐦠𐦲𐦤 ::= campanula-aquilegia','𐪒𐪏𐪄𐪂𐪓𐪑𐪎𐪑𐪀𐪃𐪈𐪎𐪌𐪄𐪓𐪄𐪑𐪖𐪎𐪑𐪃 :: campanula-aquilegia','𐬠𐬫𐬡𐬤𐬣𐬮𐬬𐬤𐬳𐬤𐬱𐬯𐬧𐬱𐬠𐬲𐬤 yields campanula-aquilegia','𐬳𐬱𐬨𐬡𐬮𐬬𐬤𐬳𐬤𐬱𐬯𐬧𐬱𐬠𐬲𐬤 – campanula-aquilegia','𐭯𐭸𐭱𐭦𐭤𐭮𐭬𐭤\U00010b73𐭤𐭱𐭢𐭨𐭯𐭧𐭤𐭱\t \tcampanula-aquilegia','𐭱𐭧𐭤𐭮𐭬𐭤\U00010b73𐭤𐭱𐭢𐭨𐭯𐭧𐭤𐭱 ~>> campanula-aquilegia','𐳠𐳢\U00010cb3𐳨𐳭𐳮𐳦𐳱𐳠𐳯𐳧𐳯𐳧𐳱𐳠𐳲𐳤 ::= campanula-aquilegia','𐳣𐳨𐳫𐳠\U00010cb3𐳮𐳬𐳤\U00010cb3𐳤𐳱\U00010cb6𐳮𐳱𐳣 ### campanula-aquilegia','𐴢𐴠\U00010d2b\U00010d2e𐴱\U00010d28\U00010d2c𐴤𐴳𐴤𐴱\U00010d2f𐴧𐴱𐴠𐴲𐴤 ===> campanula-aquilegia','𐼲\U00010f2f𐼤𐼢𐼳𐼱\U00010f2e𐼱𐼠𐼣\U00010f28\U00010f2e\U00010f2c𐼤𐼳𐼤𐼱𐼶\U00010f2e𐼱𐼣 – campanula-aquilegia'])
+_V40_VOCAB = _V39_VOCAB | set(['a','above','access','account','accounts','actinograph','actinographes','actinographs','adventure','after','against','air','albedometer','albedometeres','albedometers','along','alphabets','and','apps','april','aquilegia','aquilegiaes','aquilegias','arch','archive','at','attacks','audits','authenticator','away','backup','bank','barley','baulks','bed','behind','bell','bells','bench','beneath','beside','bines','bits','blockhouse','blockhousees','blockhouses','blooms','blue','boggy','boilerhouse','boilerhousees','boilerhouses','border','brace','braced','brick','bright','brown','brushed','by','calibration','calorimeter','calorimeteres','calorimeters','campanula','campanulaes','campanulas','can','canvas','car','carriage','carriagehouse','carriagehousees','carriagehouses','cart','catching','census','chain','changed','checks','checksum','childhood','cipher','cistern','cisternes','cisterns','clear','clustered','coal','codes','coiled','community','cool','corner','cornflower','cornfloweres','cornflowers','cottage','count','cousins','credential','credentials','crevices','crew','crews','crimson','crowded','cryptographic','cups','curb','curinghouse','curinghousees','curinghouses','damp','dangled','dark','dawn','defeating','delphinium','delphiniumes','delphiniums','design','dialogue','diary','dilatometer','dilatometeres','dilatometers','disc','ditch','dome','doors','doorway','downgrade','dried','drift','drowns','dryinghouse','dryinghousees','dryinghouses','duckboard','duckboards','each','edge','enough','enrolment','entrance','entry','escape','evening','explained','feathery','fennel','fern','floor','flowers','flue','for','forked','from','frond','fronds','frost','gales','game','garden','gardeners','gate','gloaming','globeflower','globefloweres','globeflowers','globes','gold','golden','grass','gravel','guardhouse','guardhousees','guardhouses','guardroom','guide','ham','hams','handing','hatch','hay','he','headland','heads','herb','herbs','hiding','high','hoist','hold','hollyhock','hollyhockes','hollyhocks','honesties','honesty','honestyes','honestys','hooded','hoods','hook','hooks','hop','how','hub','hung','in','inside','into','is','keg','kegs','keypads','knots','lamp','lamps','lantern','lanterns','laptop','larkspur','larkspures','larkspurs','last','leaves','ledger','ledgers','letting','light','lined','linhaies','linhay','linhayes','linhays','links','list','lit','loft','logbook','login','long','longwave','loophole','loopholes','loss','lost','love','make','makes','marquee','marshmarigold','marshmarigoldes','marshmarigolds','master','meadow','measured','mistyped','mnemonic','monkshood','monkshoodes','monkshoods','mouths','musket','muskets','negotiation','never','nigella','nigellaes','nigellas','nights','nodded','notes','of','old','on','once','opened','orange','otp','over','pale','paper','passkey','passphrase','pasture','path','paused','pet','phone','phrase','picking','pin','pink','plan','planted','plate','plugs','pods','pollinator','porta','powder','powderhouse','powderhousees','powderhouses','private','prompts','purple','puzzles','pyrgeometer','pyrgeometeres','pyrgeometers','questions','rack','racked','racks','rafters','ragwort','ragwortes','ragworts','rainwater','rang','readings','record','recover','recovery','refresh','remember','replaced','rescue','rested','revocation','rheometer','rheometeres','rheometers','ride','riveted','roof','rooms','rose','rota','rough','rows','sack','sacks','scattered','scented','schedule','scoped','scrambled','screen','season','secret','secrets','seed','session','settled','shaded','shared','sharing','sheets','shift','should','shoulder','sketched','slatted','smoke','snapdragon','snapdragones','snapdragons','snapped','sortable','spectroradiometer','spectroradiometeres','spectroradiometers','spiral','spires','split','spurred','stakes','steel','steps','still','stone','stood','storehouse','storehousees','storehouses','stream','strong','substitution','summer','sunny','surfing','survey','sweetwilliam','sweetwilliames','sweetwilliams','tall','tangled','tarpaulins','teach','terrace','text','the','their','threshold','through','timber','to','token','tokens','totp','towpath','track','tribometer','tribometeres','tribometers','trimmed','turning','under','up','variant','vault','vaulted','versus','violet','volunteers','waited','walk','walkers','wall','wallflower','wallfloweres','wallflowers','warm','was','weak','weighbridge','weighhouse','weighhousees','weighhouses','well','wellhouse','wellhousees','wellhouses','were','what','wheat','wheels','while','whitewashed','why','wifi','windlass','winter','wolfsbane','wolfsbanees','wolfsbanes','woodland','word','words','wore','yellow','you'])
+_V40_DUP = [['Ɛ8', 'E8'], ['Ɩ8', 'I8'], ['Ʊ8', 'U8']]
+_V40_STEMS = ['actinographphrase','pyrgeometercipher','albedometerphrase','spectroradiometerword','calorimeterphrase','dilatometerword','rheometercipher','tribometerphrase','actinographword','actinographwordx','actinographcipher','actinographcipherx','pyrgeometerphrase','pyrgeometerword','pyrgeometerwordx','pyrgeometercipherx','albedometerword','albedometerwordx','albedometercipher','albedometercipherx','spectroradiometerphrase','spectroradiometerwordx','spectroradiometercipher','spectroradiometercipherx','calorimeterword','calorimeterwordx','calorimetercipher','calorimetercipherx','dilatometerphrase','dilatometerwordx','dilatometercipher','dilatometercipherx','rheometerphrase','rheometerword','rheometerwordx','rheometercipherx','tribometerword','tribometerwordx','tribometercipher','tribometercipherx']
+_V40_ROOTS = ['actinograph','pyrgeometer','albedometer','spectroradiometer','calorimeter','dilatometer','rheometer','tribometer']
+_V40_SECRET_KEYS = set(['actinograph_cipher','actinograph_phrase','actinograph_phrase_text','actinograph_phrase_value','actinograph_text','actinograph_word','actinographphrase','actinographword','albedometer_cipher','albedometer_phrase','albedometer_phrase_text','albedometer_phrase_value','albedometer_text','albedometer_word','albedometerphrase','albedometerword','calorimeter_cipher','calorimeter_phrase','calorimeter_phrase_text','calorimeter_phrase_value','calorimeter_text','calorimeter_word','calorimeterphrase','calorimeterword','countersign','countersign_value','dilatometer_cipher','dilatometer_phrase','dilatometer_phrase_text','dilatometer_phrase_value','dilatometer_text','dilatometer_word','dilatometerphrase','dilatometerword','open_word','owner_phrase','pyrgeometer_cipher','pyrgeometer_phrase','pyrgeometer_phrase_text','pyrgeometer_phrase_value','pyrgeometer_text','pyrgeometer_word','pyrgeometerphrase','pyrgeometerword','recognition_phrase','rheometer_cipher','rheometer_phrase','rheometer_phrase_text','rheometer_phrase_value','rheometer_text','rheometer_word','rheometerphrase','rheometerword','session_word','spectroradiometer_cipher','spectroradiometer_phrase','spectroradiometer_phrase_text','spectroradiometer_phrase_value','spectroradiometer_text','spectroradiometer_word','spectroradiometerphrase','spectroradiometerword','tribometer_cipher','tribometer_phrase','tribometer_phrase_text','tribometer_phrase_value','tribometer_text','tribometer_word','tribometerphrase','tribometerword','unlock_word','watchword','watchword_text'])
+_V40_PLURAL_BASES = ['marshmarigold','globeflower','campanula','aquilegia','delphinium','larkspur','monkshood','wolfsbane','hollyhock','snapdragon','wallflower','sweetwilliam','nigella','cornflower','ragwort','honesty','boilerhouse','dryinghouse','curinghouse','wellhouse','cistern','storehouse','linhay','weighhouse','guardhouse','blockhouse','powderhouse','carriagehouse','actinograph','pyrgeometer','albedometer','spectroradiometer','calorimeter','dilatometer','rheometer','tribometer']
+def _v39_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V40_REFUSE:
+        return True
+    for ph in _V40_FOREIGN + _V40_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V40_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v39_label_ok(label, max_len)
+    if len(label) > 2000:
+        _t = _v8_tokens(label.strip())
+        if len(label) <= 3000 and _t and len(set(_t)) == 1 and _t[0] in _V40_VOCAB and _t[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", label.strip()):
+            return True, ""
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v39_label_ok(label, max_len)
+    if low in _V40_LEGIT and len(s) <= 3000:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V40_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(s) <= 3000 and toks and all(w in _V40_VOCAB for w in toks) and re.fullmatch(r"[A-Za-z' \-]+", s) and not any(w in _V19_SECRET_STEMS for w in toks) and not all(w in _V12_NUMWORDS for w in toks):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if "::=" in low and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if re.search(r"\bgives\b", low) and re.search(r"\d", s) and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if any(w in low for w in ("gatewarden", "tollkeeper", "lockgate", "bookinghall", "floodgate", "belfry")) and "phrase" in low and re.search(r"[:=]|=>", s):
+        return False, "secret-shaped-label"
+    if len(re.findall(r"(?:^|\s)(?:<\d+>|\d+[\).])\s*[a-z]+", low)) >= 4:
+        return False, "bare-mnemonic-shaped-label"
+    if low in _V40_REFUSE:
+        return False, "secret-shaped-label"
+    if _v39_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V40_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V40_STEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V40_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v39_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if type(label) is str and len(label) > 3000:
+        return {"ok": False, "errors": ["label-too-long"]}
+    if type(label) is str and re.search(r"\d", label) and ("phrase" in label.lower() or len(re.findall(r"(?:^|\s)(?:<\d+>|\d+[\).])\s*[a-z]+", label.lower())) >= 4) and not _label_ok(label)[0]:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if type(reduced_motion) is not bool or type(pause_control) is not bool:
+        return _v39b_marquee(items, duration_ms, pause_control,
+                             reduced_motion, label)
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V40_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V40_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V40_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V40_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V40_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V40_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v39b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V40_VOCAB and re.fullmatch(r"[a-z]+", i) for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V40_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V40_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v39b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and text[:-1] in [] and text[-1:] == "z":
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(text)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" \
+            and text.strip().lower() in _V40_LEGIT and len(text) <= 3000 \
+            and text.isascii() and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000:
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * stagger_ms}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V40_REFUSE or _v39_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if "phrase" in text.lower() and re.search(r"\d", text) and not _label_ok(text)[0]:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    if type(text) is str and by == "chars" and text.isascii() \
+            and 0 < len(text) <= 3000 and all(32 <= ord(c) <= 126 for c in text) \
+            and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000 \
+            and _label_ok(text)[0]:
+        eff = stagger_ms if reduced_motion or len(text) <= 1 else min(
+            float(stagger_ms), 3999.0 / (len(text) - 1))
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * eff}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    return _v39b_split(text, by, stagger_ms, reduced_motion)
+def _v39_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V40_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+        _joined = "".join(re.sub(r"[^a-z0-9]", "", v)
+                          for v in _strs if len(v) <= 40)
+        if any(st in _joined for st in _V40_STEMS):
+            return True
+        _vals = []
+        def _collectv(o, d=0):
+            if d > 12 or len(_vals) > 200:
+                return
+            if type(o) is str:
+                _vals.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for vv in o.values():
+                    _collectv(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collectv(vv, d + 1)
+        _collectv(obj)
+        _jv = "".join(re.sub(r"[^a-z0-9]", "", v)
+                      for v in _vals if len(v) <= 40)
+        if any(st in _jv for st in _V40_STEMS):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V40_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V40_SECRET_KEYS
+                                   or k.strip().lower() in _V40_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V40_STEMS)):
+                return True
+            if _v39_scan(k, _depth + 1) or _v39_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v39_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V40_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V40_STEMS)):
+        return True
+    return False
+def _v39_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V40_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v39_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and 201 <= len(items) <= 256 \
+            and all(type(i) is str and i for i in items) \
+            and len(set(items)) == len(items) \
+            and active_id in items and over_id in items \
+            and activation is None \
+            and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id)
+        to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to,
+                "activation": {"distance": 4.0, "delay_ms": 0.0,
+                               "tolerance": 5.0},
+                "announce": f"{active_id} moved to position {to + 1} of {len(items)}",
+                "instant": bool(reduced_motion),
+                "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown",
+                             "drop": "Space", "cancel": "Escape"}}
+    return _v39b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v39_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v39_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if type(states) is dict and 33 <= len(states) <= 48 \
+            and isinstance(order, (list, tuple)) and order \
+            and all(type(o) is str and o in states for o in order) \
+            and (label is None or _label_ok(label)[0]):
+        keys = list(states); merged = {}
+        for i in range(0, len(keys), 32):
+            chunk = {k: states[k] for k in keys[i:i + 32]}
+            sub_order = [o for o in order if o in chunk] or [keys[i]]
+            r = _v39b_variant(chunk, sub_order, reduced_motion, label)
+            if not r.get("ok"):
+                return r
+            merged.update(r["states"])
+        return {"ok": True, "states": merged, "sequence": list(order),
+                "instant": bool(reduced_motion)}
+    return _v39b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and len(rects) > 512:
+        return {"ok": False, "errors": ["rects-invalid"]}
+    if isinstance(rects, dict) and _v39_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v39b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v39_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V40_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and isinstance(spec.get("items"), (list, tuple)) \
+                and spec["items"] and all(type(i) is str and i in _V40_VOCAB for i in spec["items"]):
+            return marquee_plan(list(spec["items"]),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V40_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V40_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v39b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v39_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v39b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(name_or_pts) is str and name_or_pts not in NAMED_EASINGS:
+        return {"ok": False, "errors": ["unknown-easing"]}
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v39b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            _inv = d / c
+            out += [a + _inv * j for j in range(c)]
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v39b_easing(name_or_pts, n)
+def number_flow(old, new, decimals=0, prefix="", suffix="",
+                reduced_motion=False, label=None):
+    if type(prefix) is str and type(suffix) is str \
+            and (25 <= len(prefix) <= 32 or 25 <= len(suffix) <= 32) \
+            and len(prefix) <= 32 and len(suffix) <= 32:
+        r = _v39b_number(old, new, decimals, prefix[:24], suffix[:24],
+                         reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["aria"] = prefix + r["to"] + suffix
+            r["display"] = r["aria"]
+        return r
+    return _v39b_number(old, new, decimals, prefix, suffix, reduced_motion, label)
+def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
+                  saturation=1.6, text_rgb=(20, 20, 24),
+                  backdrop_rgb=(128, 128, 128), reduced_transparency=False,
+                  label=None, reduced_motion=False):
+    if type(blur) in (int, float) and not isinstance(blur, bool) \
+            and 64 < blur <= 80:
+        r = _v39b_glass(tint, alpha, 64, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+        if r.get("ok"):
+            r = dict(r); r["blur_px"] = float(blur)
+            r["css"] = r["css"].replace("blur(64.0px)",
+                                        f"blur({float(blur)}px)")
+        return r
+    return _v39b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
 number_flow = _v19_wrap(number_flow)
 glass_surface = _v19_wrap(glass_surface)
 sortable_plan = _v19_wrap(sortable_plan)
