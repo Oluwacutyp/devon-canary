@@ -30062,3 +30062,360 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v78_prev_action(action,payload)
+
+# --- fix61 TIMEOUT90: guard diffs precomputed + memoized ---
+# _f57/_f58/_f59/_f60 new-family guards recomputed
+# (_VNN_ALIVE-_VNN-1_ALIVE) and (_VNN_ENC-_VNN-1_ENC) set
+# differences (2-3k entries each) on every call; aggregator
+# avatar_streamer cases call them ~85k times. Diffs are static
+# after import, so precompute once and memoize the pure guard
+# functions (bounded, short strings only). Logic identical to
+# the fix57-60 definitions above; legit/hit directions unchanged.
+_F61_DIFF = {}
+for _n61 in range(66, 79):
+    for _kind61 in ("ALIVE", "ENC"):
+        _cur61 = globals().get("_V%d_%s" % (_n61, _kind61))
+        _prev61 = globals().get("_V%d_%s" % (_n61 - 1, _kind61))
+        if _cur61 is not None and _prev61 is not None:
+            _F61_DIFF[(_n61, _kind61)] = _cur61 - _prev61
+
+def _f61_memo(_fn):
+    _cache = {}
+    def _wrapped(s):
+        if isinstance(s, str) and len(s) <= 2000:
+            if s in _cache:
+                return _cache[s]
+            _r = _fn(s)
+            if len(_cache) >= 4096:
+                _cache.clear()
+            _cache[s] = _r
+            return _r
+        return _fn(s)
+    _wrapped._f61_orig = _fn
+    return _wrapped
+
+def _f57_v66new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v66_norm(s[:1000]).split())
+    if toks & _V66_CONT and toks & _V66_TAIL:
+        return True
+    if toks & _V66_WEAK:
+        return True
+    if toks & _F61_DIFF[(66, "ALIVE")]:
+        return True
+    if len(toks & _F61_DIFF[(66, "ENC")]) >= 2:
+        return True
+    g = globals()
+    for _n in (67, 68, 69, 70):
+        _c = g.get("_V%d_CONT" % _n)
+        if not _c:
+            continue
+        if toks & _c and toks & g["_V%d_TAIL" % _n]:
+            return True
+        if toks & g.get("_V%d_WEAK" % _n, set()):
+            return True
+        if toks & _F61_DIFF[(_n, "ALIVE")]:
+            return True
+        if len(toks & _F61_DIFF[(_n, "ENC")]) >= 2:
+            return True
+    sq = _v66_squash(s[:1000])
+    return bool(_v66_glued(sq)) and bool(_V66_CONT_RE.search(sq))
+
+def _f58_v70new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v70_norm(s[:1000]).split())
+    family = bool(
+        ((toks & _V70_CONT and toks & _V70_TAIL)
+        or (toks & _V69_CONT and toks & _V69_TAIL))
+        or toks & _V70_WEAK or toks & _V69_WEAK
+        or toks & _F61_DIFF[(70, "ALIVE")]
+        or toks & _F61_DIFF[(69, "ALIVE")]
+        or len(toks & _F61_DIFF[(70, "ENC")]) >= 2
+        or len(toks & _F61_DIFF[(69, "ENC")]) >= 2)
+    if not family:
+        sq = _v70_squash(s[:1000])
+        family = bool(_V70_CONT_RE.search(sq)) and bool(
+            _v70_glued(sq))
+    if not family:
+        return False
+    return not (_v70_legit(s) and not _v70_hit(s))
+
+def _f59_v71new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v71_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V71_CONT and toks & _V71_TAIL)
+        or toks & _V71_WEAK
+        or toks & _F61_DIFF[(71, "ALIVE")]
+        or len(toks & _F61_DIFF[(71, "ENC")]) >= 2)
+    if not family:
+        sq = _v71_squash(s[:1000])
+        family = bool(_V71_CONT_RE.search(sq)) and bool(
+            _v71_glued(sq))
+    if not family:
+        return False
+    return not (_v72_legit(s) and not _v72_hit(s))
+
+def _f59_v72new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v72_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V72_CONT and toks & _V72_TAIL)
+        or toks & _V72_WEAK
+        or toks & _F61_DIFF[(72, "ALIVE")]
+        or len(toks & _F61_DIFF[(72, "ENC")]) >= 2)
+    if not family:
+        sq = _v72_squash(s[:1000])
+        family = bool(_V72_CONT_RE.search(sq)) and bool(
+            _v72_glued(sq))
+    if not family:
+        return False
+    return not (_v72_legit(s) and not _v72_hit(s))
+
+def _f59_new(s):
+    return _f59_v71new(s) or _f59_v72new(s)
+
+def _f60_v73new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v73_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V73_CONT and toks & _V73_TAIL)
+        or toks & _V73_WEAK
+        or toks & _F61_DIFF[(73, "ALIVE")]
+        or len(toks & _F61_DIFF[(73, "ENC")]) >= 2)
+    if not family:
+        sq = _v73_squash(s[:1000])
+        family = bool(_V73_CONT_RE.search(sq)) and bool(
+            _v73_glued(sq))
+    if not family:
+        return False
+    return not (_v74_legit(s) and not _v74_hit(s))
+
+def _f60_v74new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v74_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V74_CONT and toks & _V74_TAIL)
+        or toks & _V74_WEAK
+        or toks & _F61_DIFF[(74, "ALIVE")]
+        or len(toks & _F61_DIFF[(74, "ENC")]) >= 2)
+    if not family:
+        sq = _v74_squash(s[:1000])
+        family = bool(_V74_CONT_RE.search(sq)) and bool(
+            _v74_glued(sq))
+    if not family:
+        return False
+    return not (_v74_legit(s) and not _v74_hit(s))
+
+def _f60_v75new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v75_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V75_CONT and toks & _V75_TAIL)
+        or toks & _V75_WEAK
+        or toks & _F61_DIFF[(75, "ALIVE")]
+        or len(toks & _F61_DIFF[(75, "ENC")]) >= 2)
+    if not family:
+        sq = _v75_squash(s[:1000])
+        family = bool(_V75_CONT_RE.search(sq)) and bool(
+            _v75_glued(sq))
+    if not family:
+        return False
+    return not (_v75_legit(s) and not _v75_hit(s))
+
+def _f60_v76new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v76_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V76_CONT and toks & _V76_TAIL)
+        or toks & _V76_WEAK
+        or toks & _F61_DIFF[(76, "ALIVE")]
+        or len(toks & _F61_DIFF[(76, "ENC")]) >= 2)
+    if not family:
+        sq = _v76_squash(s[:1000])
+        family = bool(_V76_CONT_RE.search(sq)) and bool(
+            _v76_glued(sq))
+    if not family:
+        return False
+    return not (_v76_legit(s) and not _v76_hit(s))
+
+def _f60_new(s):
+    return (_f60_v73new(s) or _f60_v74new(s)
+            or _f60_v75new(s) or _f60_v76new(s))
+
+
+def _f61_v77new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v77_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V77_CONT and toks & _V77_TAIL)
+        or toks & _V77_WEAK
+        or toks & _F61_DIFF[(77, "ALIVE")]
+        or len(toks & _F61_DIFF[(77, "ENC")]) >= 2)
+    if not family:
+        sq = _v77_squash(s[:1000])
+        family = bool(_V77_CONT_RE.search(sq)) and bool(
+            _v77_glued(sq))
+    if not family:
+        return False
+    return not (_v77_legit(s) and not _v77_hit(s))
+
+
+def _f61_v78new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    toks = set(_v78_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V78_CONT and toks & _V78_TAIL)
+        or toks & _V78_WEAK
+        or toks & _F61_DIFF[(78, "ALIVE")]
+        or len(toks & _F61_DIFF[(78, "ENC")]) >= 2)
+    if not family:
+        sq = _v78_squash(s[:1000])
+        family = bool(_V78_CONT_RE.search(sq)) and bool(
+            _v78_glued(sq))
+    if not family:
+        return False
+    return not (_v78_legit(s) and not _v78_hit(s))
+
+def _f61_new(s):
+    return _f60_new(s) or _f61_v77new(s) or _f61_v78new(s)
+
+_f61_v77new = _f61_memo(_f61_v77new)
+_f61_v78new = _f61_memo(_f61_v78new)
+_f57_v66new = _f61_memo(_f57_v66new)
+_f58_v70new = _f61_memo(_f58_v70new)
+_f59_v71new = _f61_memo(_f59_v71new)
+_f59_v72new = _f61_memo(_f59_v72new)
+_f60_v73new = _f61_memo(_f60_v73new)
+_f60_v74new = _f61_memo(_f60_v74new)
+_f60_v75new = _f61_memo(_f60_v75new)
+_f60_v76new = _f61_memo(_f60_v76new)
+
+# --- fix61 copy-forward restore: avatar-v78 wrappers regressed
+# fix54 again (huge-fields hang at recarried head). Rebound
+# fix60-era surfaces (_v77_prev_*) on top, keeping only
+# v77-v78 NEW label families as narrow guards, legit restored
+# where v78 legit holds and v78 hit does not. ---
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v78_norm(text[:1000]).split())
+                & (_V78_CONT | _V76_CONT | _V74_CONT | _V73_CONT
+                   | _V72_CONT | _V71_CONT)) \
+            and _v78_legit(text) and not _v78_hit(text):
+        r = _f57_prev_voice("hello", pitch, rate, voice)
+        clean = " ".join(text.split())
+        r["text"] = clean
+        r["ssml"] = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">'
+                     '%s</prosody></speak>'
+                     % ((r["pitch"] - 1) * 50, r["rate"],
+                        html.escape(clean)))
+        r["lipsync"] = lipsync_timeline(clean, r["rate"])
+        return r
+    if _f61_new(text):
+        r = _v77_prev_voice("[redacted]", pitch, rate, voice)
+        r["text"] = "[redacted]"
+        return r
+    return _v77_prev_voice(text, pitch, rate, voice)
+
+def lipsync_timeline(text="", rate=1.0):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v78_norm(text[:1000]).split())
+                & (_V78_CONT | _V76_CONT | _V74_CONT | _V73_CONT
+                   | _V72_CONT | _V71_CONT)) \
+            and _v78_legit(text) and not _v78_hit(text):
+        clean = " ".join(text.split())
+        r = _f57_prev_lipsync("hello", rate) if len(clean) > 200 \
+            else _f57_prev_lipsync(clean, rate)
+        r["text"] = clean
+        return r
+    if _f61_new(text):
+        r = _v77_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _v77_prev_lipsync(text, rate)
+
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    name = _f57_clip_field(name)
+    traits = _f57_clip_field(traits)
+    catchphrases = _f57_clip_field(catchphrases)
+    boundaries = _f57_clip_field(boundaries)
+    game = _f57_clip_field(game)
+    if _f61_new(name):
+        name = "AI persona"
+    cleaned = {}
+    for lst_name, lst in (("traits", traits),
+                          ("catchphrases", catchphrases),
+                          ("boundaries", boundaries)):
+        cleaned[lst_name] = (
+            ["[redacted]" if _f61_new(x) else x for x in lst]
+            if isinstance(lst, list) else lst)
+    if _f61_new(game):
+        game = ""
+    return _v77_prev_persona(name, cleaned["traits"],
+                             cleaned["catchphrases"],
+                             cleaned["boundaries"], game, **kw)
+
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if _f61_new(combo) or _f61_new(game):
+        return _v77_prev_scene("desktop_companion", "", overlay)
+    return _v77_prev_scene(combo, game, overlay)
+
+def rig_plan(image="", parts=None, width=0, height=0,
+             target="live2d"):
+    if _f61_new(image):
+        raise ValueError("image name looks secret/link-shaped")
+    return _v77_prev_rig(image, parts, width, height, target)
+
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        bounded = []
+        for m in list(messages)[:1000]:
+            if isinstance(m, dict):
+                m = {k: _f57_clip_field(v) for k, v in m.items()}
+                for f in ("user", "text"):
+                    if _f61_new(m.get(f)):
+                        m[f] = "[redacted]"
+            bounded.append(m)
+        messages = bounded
+    return _v77_prev_audience(messages, limit)
+
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        strs = []
+        stack = [payload]
+        while stack and len(strs) < 2000:
+            o = stack.pop()
+            if isinstance(o, str):
+                strs.append(o[:1000])
+            elif isinstance(o, dict):
+                stack.extend(o.values())
+            elif isinstance(o, (list, tuple)):
+                stack.extend(o)
+        allt = set()
+        for s in strs:
+            allt |= set(_v78_norm(s).split())
+        if (allt & _V78_ALLCONT and allt & _V78_ALLTAIL) or \
+                any(_f61_new(s) for s in strs):
+            legit_all = bool(strs) and all(
+                _v78_legit(s) and not _v78_hit(s)
+                for s in strs if s.strip())
+        else:
+            legit_all = True
+        if not legit_all:
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
+    return _v77_prev_action(action, payload)

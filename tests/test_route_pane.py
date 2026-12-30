@@ -24,5 +24,5 @@ def test_reload_bottom_away_marker():
     assert "Completed while you were away" in H
     assert '"devon-away"' in H and "_bootRestorePending" in H
 def test_reply_ping_and_design_preserved():
-    assert "function replyPing(text)" in H
+    assert "function replyPing(text,chatId)" in H  # fix61: stale pin, fix59 routed ping to reply chat
     assert "devon-design-system-v1" in H
