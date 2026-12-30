@@ -855,6 +855,7 @@ Jackmudr avatar guards v39: breaker41 thatchreed/combedwheat thatching + pleachh
 
 
 
-Avery YouTube pilot organ (avery-v34): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v33 fresh families (millinery/farriery/tinsmithing/wheelwrighting/parchmentmaking/whatnot) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
 
 Jianghu living world (jianghu-v33): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v31 incorporated (own+independent: labels/claims/titles/encoded/split/story-flags/npc-keys/FP) over v31. Wired /api/jianghu + health. Landed != live.
+
+Avery YouTube pilot organ (avery-v35): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v34 fresh families (pewtersmithing/glassblowing/woodturning/papermaking/cordwaining/kofi) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
