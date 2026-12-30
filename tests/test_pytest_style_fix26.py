@@ -34,6 +34,9 @@ MODULES = [
 ]
 
 # (module, test) -> named reason. Strict: unexpected success fails.
+# fix54: retired 3 entries that now pass (persona/queue guards,
+# queue short handles, rig legit exact-only) after v58 per-field
+# taint + rig exact-only restore; strict XPASS forced removal.
 EXPECTED_FAIL = {
     ('test_avatar_streamer', 'test_breaker10_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker11_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
@@ -62,10 +65,7 @@ EXPECTED_FAIL = {
     ('test_avatar_streamer', 'test_legit_restore_v30'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_lipsync_strips_secrets_and_links'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_mizuya_nato_encoded'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_persona_and_audience_queue_guards'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_v27_regressions', 'test_benign_compound_fields_not_refused'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_v27_regressions', 'test_queue_short_handles_survive_label_elsewhere'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_v27_regressions', 'test_rig_legit_exact_only_tail_is_secret_shaped'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
 }
 
 

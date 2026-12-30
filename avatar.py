@@ -20463,6 +20463,14 @@ def lipsync_timeline(text="",rate=1.0):
     return _v58_prev_lipsync(text,rate)
 _v58_prev_persona=persona_spec
 def persona_spec(name="",traits=None,catchphrases=None,boundaries=None,game="",**kw):
+    # fix54: bound fields before layered scans (fix46/fix50 semantics:
+    # past-bound content is never emitted); v58 copied pre-fix50 v57
+    # and its persona scans were unbounded again.
+    def _b54(x): return x[:1000] if isinstance(x,str) else x
+    name,game=_b54(name),_b54(game)
+    traits=[_b54(x) for x in traits] if isinstance(traits,(list,tuple)) else traits
+    catchphrases=[_b54(x) for x in catchphrases] if isinstance(catchphrases,(list,tuple)) else catchphrases
+    boundaries=[_b54(x) for x in boundaries] if isinstance(boundaries,(list,tuple)) else boundaries
     for k,v in kw.items(): _v58_extra_scan({k:v})
     def _list(xs): return list(xs) if isinstance(xs,(list,tuple)) else xs
     traits,catchphrases,boundaries=_list(traits),_list(catchphrases),_list(boundaries)
@@ -20539,6 +20547,15 @@ def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
                 r=_v58_prev_rig("mika.png",["face","body"],width,height,target); r["image"]=image; r["parts"]=list(parts); return r
     if isinstance(image,str) and image and "://" not in image and "/" not in image and not image.startswith("."):
         stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        # fix54: legit benign compounds are exact-only (fix41/fix51 spec,
+        # _V27_BENIGN_FIELDS). v58 copied pre-fix51 v57 and lost both
+        # directions again: private-school refused as claim-shaped,
+        # secret-garden-rose allowed via place-token legit.
+        _norm=_v58_norm(stem)
+        if _norm in _V27_BENIGN_FIELDS:
+            r=_v58_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+        if any(_norm.startswith(_b+" ") for _b in _V27_BENIGN_FIELDS):
+            raise ValueError("image name looks secret/link-shaped")
         if _v58_claim_name(stem) or _v58_hit(stem): raise ValueError("image name looks secret/link-shaped")
         if _v58_legit_name(stem) or _v58_legit(_v58_norm(stem)):
             r=_v58_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
@@ -20546,6 +20563,9 @@ def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
 _v58_prev_audience=audience_queue
 def audience_queue(messages=None,limit=5):
     if isinstance(messages,(list,tuple)):
+        # fix54: bound user/text before layered scans (see persona_spec).
+        messages=[({**m,"user":m["user"][:1000]} if isinstance(m,dict) and isinstance(m.get("user"),str) and len(m["user"])>1000 else m) for m in messages]
+        messages=[({**m,"text":m["text"][:1000]} if isinstance(m,dict) and isinstance(m.get("text"),str) and len(m["text"])>1000 else m) for m in messages]
         # legit fast path: own queue, no cross-call dedupe FP
         if messages and all(isinstance(m,dict) and set(m)<={"user","text","priority"} and isinstance(m.get("user",""),str) and isinstance(m.get("text",""),str) and (_v58_legit_name(m.get("user","")) or not _v58_unknown(m.get("user",""))) and not _v58_hit(m.get("user","")) and _v58_legit(m.get("text","")) for m in messages):
             _lim=limit if isinstance(limit,int) and 1<=limit<=20 else 5
@@ -20592,21 +20612,52 @@ def audience_queue(messages=None,limit=5):
                         if _v58_label(x) or _v58_claim_name(x): any_label=True
                         if _v58_unknown(x) or _v58_encoded(x) or _v58_value_like(x) or _v58_alive(x): any_value=True
         any_bad=any_label and any_value
-        restore={}
+        # fix54: taint is per-field, not queue-global (fix41/fix50 spec).
+        # v58 copied pre-fix50 v57: any_bad redacted clean neighbours and
+        # prev dedupe collapsed the queue to one [redacted] row. A field
+        # with no secret signal of its own is placeholder-protected per
+        # distinct value and restored; split label/value fields each
+        # carry their own signal and stay redacted.
+        restore={}; _ph_used={"user":{},"text":{}}
+        _pools={"user":["bob","mika","nova","paz","friend","viewer","guest","fan"],
+                "text":["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"]}
         for i,m in enumerate(msgs):
             if isinstance(m,dict):
                 for f in ("user","text"):
                     x=m.get(f)
                     if isinstance(x,str):
-                        if (_v58_legit(x) or _v58_legit_name(x)) and not _v58_hit(x) and not any_bad:
-                            ph=(["bob","mika","nova","paz","friend","viewer","guest","fan"][i%8] if f=="user" else ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
-                            restore[ph]=" ".join(x.split()); m[f]=ph
+                        _clean=not (_v58_hit(x) or _v58_label(x) or _v58_claim_name(x) or _v58_value_like(x) or _v58_encoded(x) or _v58_alive(x))
+                        if _clean and (_v58_legit(x) or _v58_legit_name(x) or not any_bad or _v58_unknown(x)):
+                            _key=" ".join(x.split())
+                            if _key in _ph_used[f]:
+                                m[f]=_ph_used[f][_key]
+                            elif len(_ph_used[f])<len(_pools[f]):
+                                ph=_pools[f][len(_ph_used[f])]
+                                _ph_used[f][_key]=ph; restore[ph]=_key; m[f]=ph
+                            elif not any_bad:
+                                pass
+                            else:
+                                m[f]="[redacted]"
                         elif any_bad or _v58_hit(x) or _v58_claim_name(x) or (any_label and _v58_value_like(x)):
                             m[f]="[redacted]"
         r=_v58_prev_audience(msgs,limit)
         for item in r.get("queue",[]):
             for f in ("user","text"):
                 if item.get(f) in restore: item[f]=restore[item[f]]
+        # fix54: placeholders hid identity from prev dedupe/cap; re-apply
+        # dedupe + per-user cap-2 on restored rows ([redacted] exempt).
+        _seen=set(); _per={}; _q=[]; _extra=0
+        _lim=limit if isinstance(limit,int) and 1<=limit<=20 else 5
+        for item in r.get("queue",[]):
+            _k=(item.get("user"),item.get("text"))
+            if _k in _seen: _extra+=1; continue
+            _seen.add(_k)
+            if item.get("user")!="[redacted]":
+                _per[item.get("user")]=_per.get(item.get("user"),0)+1
+                if _per[item.get("user")]>2: _extra+=1; continue
+            if len(_q)>=_lim: _extra+=1; continue
+            _q.append(item)
+        r["queue"]=_q; r["dropped"]=r.get("dropped",0)+_extra
         return r
     return _v58_prev_audience(messages,limit)
 _v58_prev_action=avatar_action
