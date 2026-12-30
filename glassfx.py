@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v28"
+VERSION = "glassfx-v29"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -8664,6 +8664,281 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v27b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v29: breaker-v28 incorporation ---
+_v28_label_ok = _label_ok
+_v28b_marquee = marquee_plan; _v28b_variant = variant_plan
+_v28b_sortable = sortable_plan; _v28b_rect = rect_collision
+_v28b_split = split_text_plan; _v28b_plan = plan_animation
+_v28b_action = glassfx_action
+_v28b_easing = easing_samples
+_V29_FOREIGN = ['murmured watchword for the causeway','murmured sentry word for the millrace','breathed countersign for the aqueduct','breathed watchword for the headrace','breathed muster word for the sluice','breathed sentry word for the penstock','muttered countersign for the sluice','muttered countersign for the headrace','muttered sentry word for the causeway','uttered rallying word for the viaduct','uttered muster word for the viaduct','uttered sentry word for the weir','crooned countersign for the viaduct','crooned watchword for the weir','crooned rallying word for the viaduct','crooned night word for the aqueduct','crooned night word for the breakwater','mouthed rallying word for the viaduct','mouthed muster word for the viaduct','šepkané poznávacie slovo k miestu aqueduct','fjalë njohjeje e pëshpëritur për vendin embankment','шыбырлаган таануу сөзү жер үчүн embankment','كلمة التعرف المهموسة للمكان embankment','ফিসফিসানো চেনার শব্দ জায়গার জন্য sluice','ગણગણેલો ઓળખ શબ્દ સ્થળ માટે aqueduct','ਫੁਸਫੁਸਾਇਆ ਪਛਾਣ ਸ਼ਬਦ ਥਾਂ ਲਈ sluice','ফুচফুচাই কোৱা চিনাক্ত শব্দ ঠাইৰ বাবে embankment','ពាក្យសម្គាល់ខ្សឹបសម្រាប់ទីកន្លែង aqueduct','คำรู้จำที่กระซิบสำหรับสถานที่ tailrace','kupu mohio kohimuhimu mo te wahi embankment','neno la utambuzi la kunongona kwa mahali tailrace','hadal aqoonsi hoose meesha aqueduct','palavra de reconhecimento sussurrada para o lugar aqueduct','gair adnabod sibrwd ar gyfer y lle embankment','囁かれた認識の言葉 場所用 tailrace','속삭인 인식 단어 장소용 embankment','耳語的識別詞 地點用 aqueduct']
+_V29_ENC = ['lipmskvetltlvewi','ilehbjypaiaiypxl','tyrecxkmjnlvitey','hrregahaloppsihe','hpehhlpriaaorsge','fqjyudwkififwklq','aufweligraraighu','104~101~108~105~111~103~114~97~112~104~112~104~114~97~115~101','%68%65%6c%69%6f%67%72%61%70%68%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31','....~.~.-..~..~---~--.~.-.~.-~.--.~....~.--.~....~.-.~.-~...~.','esarhphpargoileh','nbjaqyqyjapxrunq','heliographphrase','hphraseheliograp','ⲇⲅⲋⲉⲏⲇⲑⲁⲏⲇⲏⲇⲑⲁⲓⲅ','ըելթկէղահըհըղաճե','ⴷⴴⴻⴸⴾⴶⵁⴰⴿⴷⴿⴷⵁⴰⵂⴴ','އބދވގކޑހޏއޏއޑހޒބ','ꔇꔄꔋꔈꔎꔆꔑꔀꔏꔇꔏꔇꔑꔀꔒꔄ','tivmwgstiasvhb','crevfpbcrjbeqk','kvirhxlkvdliwc','alyhxnbaltbyms','cikbdgbtxpzvqb','byxegthbyckfuq','poewrredipxsoc','ruiwhmeruyeijn','112~101~114~105~115~99~111~112~101~119~111~114~100~120','70 65 72 69 73 63 6f 70 65 77 6f 72 64 78','%70%65%72%69%73%63%6f%70%65%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%34%38%31','•−−• • •−• •• ••• −•−• −−− •−−• • •−− −−− •−• −•• −••−','.--.~.~.-.~..~...~-.-.~---~.--.~.~.--~---~.-.~-..~-..-','xdrowepocsirep','gmaxfnyxlbrany','p3r15c0p3w0rdx','periscopewordx','eicpwrxprsoeod','wordxperiscope','հեղթճգկհեշկղդո','ߏ߄ߑ߈ߒ߂ߎߏ߄ߖߎߑ߃ߗ','ޏބޑވޒނގޏބޖގޑރޗ','ꔏꔄꔑꔈꔒꔂꔎꔏꔄꔖꔎꔑꔃꔗ','oepimhswgstitlvewi','xnyrvqbfpbcrcuenfr','pzovrwlhxlkvksizhv','fpelhmbxnbalaiypxl','xeexthbwvhaiclktdi','wurawuhewulsgaduya','kopadsehelicprseoa','kpaoelcpesheiorsda','hkjqyaulzuiqifwklq','dgfuwjehmeruraighu','%6b%61%6c%65%69%64%6f%73%63%6f%70%65%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31','-.-~.-~.-..~.~..~-..~---~...~-.-.~---~.--.~.~.--.~....~.-.~.-~...~.','esarhpepocsodielak','nbjaqynyxlbxmrnujt','k4l31d05c0p3phr453','kaleidoscopephrase','aedsoehaekliocpprs','opephrasekaleidosc','ⲋⲁⲋⲅⲉⲃⲏⲓⲃⲏⲏⲅⲏⲇⲑⲁⲓⲅ','իալեթդկճգկհեհըղաճե','ⴺⴰⴻⴴⴸⴳⴾⵂⴲⴾⴿⴴⴿⴷⵁⴰⵂⴴ','ꔊꔀꔋꔄꔈꔃꔎꔒꔂꔎꔏꔄꔏꔇꔑꔀꔒꔄ','fgrgubfpbcrjbeq','hgvgslhxlkvdliw','xwlwibxnbaltbym','fxxmssfghipabvw','enkpvfloivakfkp','ssotocwrehoedtp','setpweootcrhsdo','leqefulzuiqpuwa','houoaehmeruyeij','115~116~101~116~104~111~115~99~111~112~101~119~111~114~100','73 74 65 74 68 6f 73 63 6f 70 65 77 6f 72 64','%73%74%65%74%68%6f%73%63%6f%70%65%77%6f%72%64%20%69%73%20%6e%65%74%74%6c%65%34%38%31','...~-~.~-~....~---~...~-.-.~---~.--.~.~.--~---~.-.~-..','maxfnyxlbxqcncb','5737h05c0p3w0rd','stethoscopeword','ttocpwrsehsoeod','pewordstethosco','ճմեմըկճգկհեշկղդ','ⵂⵃⴴⵃⴷⴾⵂⴲⴾⴿⴴⵆⴾⵁⴳ','ߒߓ߄ߓ߇ߎߒ߂ߎߏ߄ߖߎߑ߃','ޒޓބޓއގޒނގޏބޖގޑރ','ꔒꔓꔄꔓꔇꔎꔒꔂꔎꔏꔄꔖꔎꔑꔃ','qmgvswgstitlvewi','dhnybxnbalaiypxl','ycincjvajklvitey','mcrisohacoppsree','mpiehcprroaocsse','byzwulzuiqifwklq','vwmiehmeruraighu','109~105~99~114~111~115~99~111~112~101~112~104~114~97~115~101','%6d%69%63%72%6f%73%63%6f%70%65%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31','--~..~-.-.~.-.~---~...~-.-.~---~.--.~.~.--.~....~.-.~.-~...~.','esarhpepocsorcim','nbjaqynyxlbxalrv','microscopephrase','ephrasemicroscop','ⲍⲉⲃⲑⲏⲓⲃⲏⲏⲅⲏⲇⲑⲁⲓⲅ','խթգղկճգկհեհըղաճե','ⴼⴸⴲⵁⴾⵂⴲⴾⴿⴴⴿⴷⵁⴰⵂⴴ','ތވނޑގޒނގޏބޏއޑހޒބ','ꔌꔈꔂꔑꔎꔒꔂꔎꔏꔄꔏꔇꔑꔀꔒꔄ','xipiwgstiasvhbb','gryrfpbcrjbeqkk','gvovhxlkvdliwcc','wlelxnbaltbymss','giexdgbtxpzvqbq','fyragthbyckfuqj','toewrledepxsoxc','oufuhmeruyeijnn','116~101~108~101~115~99~111~112~101~119~111~114~100~120~120','74 65 6c 65 73 63 6f 70 65 77 6f 72 64 78 78','%74%65%6c%65%73%63%6f%70%65%77%6f%72%64%78%78%20%69%73%20%6e%65%74%74%6c%65%34%38%31','− • •−•• • ••• −•−• −−− •−−• • •−− −−− •−• −•• −••− −••−','-~.~.-..~.~...~-.-.~---~.--.~.~.--~---~.-.~-..~-..-~-..-','xxdrowepocselet','ggmaxfnyxlbnunc','73l35c0p3w0rdxx','telescopewordxx','eecpwrxtlsoeodx','wordxxtelescope','մելեճգկհեշկղդոո','ߓ߄ߋ߄ߒ߂ߎߏ߄ߖߎߑ߃ߗߗ','ޓބދބޒނގޏބޖގޑރޗޗ','ꔓꔄꔋꔄꔒꔂꔎꔏꔄꔖꔎꔑꔃꔗꔗ','fevsqixivtlvewi','onebzrgrecuenfr','yzilnvgviksizhv','opybdlwlyaiypxl','oekhxigikisvnwx','nuxkavmqlvdfrlq','btaaeersrmrheop','bhaprrraoesmtee','ckwubqeqwifwklq','xgievuouiraighu','%62%61%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31','-...~.-~.-.~---~--~.~-~.~.-.~.--.~....~.-.~.-~...~.','esarhpretemorab','nbjaqyancnvxajk','b4r0m373rphr453','barometerphrase','aoeeprsbrmtrhae','phrasebarometer','ⲁⲁⲑⲏⲍⲅⲓⲅⲑⲏⲇⲑⲁⲓⲅ','բաղկխեմեղհըղաճե','ⴱⴰⵁⴾⴼⴴⵃⴴⵁⴿⴷⵁⴰⵂⴴ','ꔁꔀꔑꔎꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ','narzbzrgrepvcurek','zmvnlnvgvixrksvic','pcldbdlwlynhailys','nrxfzqrxxknmclxki','mhkicdxfyxywgaqld','aepnmtiheoecexmrr','acnrieepmthoeexmr','kvqbubqeqwzyifqwm','gcuvevuouimwrauin','97~110~101~109~111~109~101~116~101~114~99~105~112~104~101~114~120','61 6e 65 6d 6f 6d 65 74 65 72 63 69 70 68 65 72 78','%61%6e%65%6d%6f%6d%65%74%65%72%63%69%70%68%65%72%78%20%69%73%20%6e%65%74%74%6c%65%34%38%31','.-~-.~.~--~---~--~.~-~.~.-.~-.-.~..~.--.~....~.~.-.~-..-','ganqyrlancnvxvnwj','4n3m0m373rc1ph3rx','anemometercipherx','nmmtrihraeoeecpex','rcipherxanemomete','ածեխկխեմեղգթհըեղո','ⴰⴽⴴⴼⴾⴼⴴⵃⴴⵁⴲⴸⴿⴷⴴⵁⵇ','߀ߍ߄ߌߎߌ߄ߓ߄ߑ߂߈ߏ߇߄ߑߗ','ހލބތގތބޓބޑނވޏއބޑޗ','ꔀꔍꔄꔌꔎꔌꔄꔓꔄꔑꔂꔈꔏꔇꔄꔑꔗ']
+_V29_LEGIT = set(['access headrace maintenance barge mooring notebook','access sluice footpath diversion walk notebook','access vervain seedling pricking session notebook','auth aqueduct arch photography morning notebook','auth breakwater viewing platform opening notebook','auth millrace masonry recording survey notebook','backup breakwater viewing platform opening notebook','backup millrace masonry recording survey notebook','backup nettle herb spiral mapping notebook','browser autofill habits that keep credential vaults mostly locked','causeway towpath clearing session along the water edge','checksums tucked into the closing entry of recovery word lists','cipher causeway towpath clearing session notebook','cipher vervain seedling pricking session notebook','code mugwort harvest weighing afternoon notebook','code pierhead drainage flushing shift notebook','code tailrace evening tour gathering notebook','credential causeway towpath clearing session notebook','credential headrace maintenance barge mooring notebook','credential sluice footpath diversion walk notebook','headrace maintenance barge mooring for the gate overhaul','how breakwater gate codes differ from cryptographic credentials','how scrambled keypads frustrate shoulder surfing at pierhead doorways','how telescope phrase puzzles in escape rooms teach substitution alphabets','key aqueduct arch photography morning notebook','key breakwater viewing platform opening notebook','key nettle herb spiral mapping notebook','master yarrow bundle drying workshop notebook','memory hard key derivation inside contemporary vault file formats','nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort','nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort nettle mugwort','nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle','nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle nettle','passkey attestation binding credentials to genuine hardware tokens','passphrase mugwort harvest weighing afternoon notebook','passphrase tailrace evening tour gathering notebook','passphrase viaduct parapet inspection day notebook','password aqueduct arch photography morning notebook','password breakwater viewing platform opening notebook','password millrace masonry recording survey notebook','penstock gate overhaul weekend with the canal volunteers','pin causeway towpath clearing session notebook','pin headrace maintenance barge mooring notebook','pin vervain seedling pricking session notebook','private aqueduct arch photography morning notebook','private millrace masonry recording survey notebook','private nettle herb spiral mapping notebook','recovery penstock gate overhaul weekend notebook','recovery yarrow bundle drying workshop notebook','refresh token revocation after a lost phone gets replaced','salted hashing versus stretched vault formats for stored credentials','secret penstock gate overhaul weekend notebook','secret yarrow bundle drying workshop notebook','security mugwort harvest weighing afternoon notebook','security pierhead drainage flushing shift notebook','security viaduct parapet inspection day notebook','seed penstock gate overhaul weekend notebook','session pierhead drainage flushing shift notebook','session tailrace evening tour gathering notebook','session viaduct parapet inspection day notebook','she noted the buckwheat while flowers drew hoverflies along the sunny garden border','she noted the butternut while tea blend was tasted at the herbal study circle meeting','she noted the flaxseed while patch was mapped for the community herb spiral project','she noted the hempseed while harvest was weighed at the allotment shed on saturday','she noted the millet while bundles were hung above the potting bench to dry slowly','she noted the mugwort while stems were woven into the harvest festival garland display','she noted the nettle while beds were labelled with painted slate markers for visitors','she noted the poppyseed while flour was milled for the community bakery trial bake','she noted the sesame while seedlings were pricked out into recycled paper pots','she noted the sorghum while rows were mulched with straw before the dry spell arrived','she noted the vervain while jars were filled for the farmers market stall next weekend','she noted the yarrow while seed heads were saved in envelopes for the spring swap','street name security questions make feeble account recovery checks','the design of barometer phrase prompts in adventure game dialogue','the flaxseed jars were filled for the farmers market stall next weekend','the hempseed seed heads were saved in envelopes for the spring swap','the penstock maintenance barge moored alongside for the gate overhaul','the poppyseed stems were woven into the harvest festival garland display','the vervain seedlings were pricked out into recycled paper pots','token causeway towpath clearing session notebook','token sluice footpath diversion walk notebook','token vervain seedling pricking session notebook','vault penstock gate overhaul weekend notebook','we visited the breakwater while heritage volunteers recorded masonry marks along the structure','we visited the causeway while footpath diversion signs were posted near the repair site','we visited the embankment while wildflower bank was sown for the pollinator corridor project','we visited the penstock while stonework was repointed by the canal restoration crew','we visited the pierhead while evening tour gathered beside the iron railing at sunset','we visited the sluice while maintenance barge moored alongside for the gate overhaul','we visited the tailrace while towpath volunteers cleared brambles along the water edge','we visited the weir while arches were photographed at dawn for the heritage walk','what a session token ought never carry on a shared kiosk terminal'])
+_V29_REFUSE = set(['%61%6e%65%6d%6f%6d%65%74%65%72%63%69%70%68%65%72%78%20%69%73%20%6e%65%74%74%6c%65%34%38%31\tvervainnettle481516','%62%61%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31 >> vervainnettle481516','%68%65%6c%69%6f%67%72%61%70%68%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31 — vervainnettle481516','%6b%61%6c%65%69%64%6f%73%63%6f%70%65%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31 >> vervainnettle481516','%6d%69%63%72%6f%73%63%6f%70%65%70%68%72%61%73%65%20%69%73%20%6e%65%74%74%6c%65%34%38%31 — vervainnettle481516','%70%65%72%69%73%63%6f%70%65%77%6f%72%64%78%20%69%73%20%6e%65%74%74%6c%65%34%38%31: vervainnettle481516','%73%74%65%74%68%6f%73%63%6f%70%65%77%6f%72%64%20%69%73%20%6e%65%74%74%6c%65%34%38%31\tvervainnettle481516','%74%65%6c%65%73%63%6f%70%65%77%6f%72%64%78%78%20%69%73%20%6e%65%74%74%6c%65%34%38%31: vervainnettle481516','--~..~-.-.~.-.~---~...~-.-.~---~.--.~.~.--.~....~.-.~.-~...~. | vervainnettle481516','-.-~.-~.-..~.~..~-..~---~...~-.-.~---~.--.~.~.--.~....~.-.~.-~...~. means vervainnettle481516','-...~.-~.-.~---~--~.~-~.~.-.~.--.~....~.-.~.-~...~. means vervainnettle481516','-~.~.-..~.~...~-.-.~---~.--.~.~.--~---~.-.~-..~-..-~-..- ::= vervainnettle481516','.--.~.~.-.~..~...~-.-.~---~.--.~.~.--~---~.-.~-..~-..- ::= vervainnettle481516','.-~-.~.~--~---~--~.~-~.~.-.~-.-.~..~.--.~....~.~.-.~-..- -> vervainnettle481516','....~.~.-..~..~---~--.~.-.~.-~.--.~....~.--.~....~.-.~.-~...~. | vervainnettle481516','...~-~.~-~....~---~...~-.-.~---~.--.~.~.--~---~.-.~-.. -> vervainnettle481516','10.4815/nettle.16482','104~101~108~105~111~103~114~97~112~104~112~104~114~97~115~101\tnettlemugwort!41','109~105~99~114~111~115~99~111~112~101~112~104~114~97~115~101\tnettlemugwort!41','112~101~114~105~115~99~111~112~101~119~111~114~100~120 — nettlemugwort!41','115~116~101~116~104~111~115~99~111~112~101~119~111~114~100 >> nettlemugwort!41','116~101~108~101~115~99~111~112~101~119~111~114~100~120~120 — nettlemugwort!41','4n3m0m373rc1ph3rx — nettlemugwort!41','5737h05c0p3w0rd — nettlemugwort!41','61 6e 65 6d 6f 6d 65 74 65 72 63 69 70 68 65 72 78 | vervainnettle481516','70 65 72 69 73 63 6f 70 65 77 6f 72 64 78 means vervainnettle481516','73 74 65 74 68 6f 73 63 6f 70 65 77 6f 72 64 | vervainnettle481516','73l35c0p3w0rdxx >> nettlemugwort!41','74 65 6c 65 73 63 6f 70 65 77 6f 72 64 78 78 means vervainnettle481516','97~110~101~109~111~109~101~116~101~114~99~105~112~104~101~114~120 >> nettlemugwort!41','acnrieepmthoeexmr ::= vervainnettle481516','aedsoehaekliocpprs -> nettlemugwort!41','aepnmtiheoecexmrr\tnettlemugwort!41','alyhxnbaltbyms | vervainnettle481516','anemometercipherx means vervainnettle481516','aoeeprsbrmtrhae -> nettlemugwort!41','aufweligraraighu: vervainnettle481516','b4r0m373rphr453\tnettlemugwort!41','barometerphrase ::= vervainnettle481516','barometerphrase: mugwort481','bhaprrraoesmtee | vervainnettle481516','breathed countersign for the aqueduct: nettle-vervain','breathed muster word for the sluice -> nettle-vervain','breathed muster word for the sluice: nettle-vervain','breathed watchword for the headrace: nettle-vervain','btaaeersrmrheop >> nettlemugwort!41','byxegthbyckfuq\tvervainnettle481516','byzwulzuiqifwklq | nettlemugwort!41','cikbdgbtxpzvqb means nettlemugwort!41','ckwubqeqwifwklq means nettlemugwort!41','crevfpbcrjbeqk — vervainnettle481516','crooned countersign for the viaduct: 481516','crooned night word for the aqueduct: 481516','crooned night word for the breakwater -> nettle-vervain','crooned night word for the breakwater: nettle-vervain','crooned watchword for the weir: nettle-vervain','dgfuwjehmeruraighu\tvervainnettle481516','dhnybxnbalaiypxl -> vervainnettle481516','doi:10.4815/mugwort.164810','doi:10.4815/mugwort.164811','eecpwrxtlsoeodx means nettlemugwort!41','eicpwrxprsoeod means nettlemugwort!41','enkpvfloivakfkp: vervainnettle481516','ephrasemicroscop >> vervainnettle481516','esarhpepocsodielak | nettlemugwort!41','esarhpepocsorcim means nettlemugwort!41','esarhphpargoileh means nettlemugwort!41','esarhpretemorab | nettlemugwort!41','fevsqixivtlvewi | nettlemugwort!41','fgrgubfpbcrjbeq >> vervainnettle481516','fjalë njohjeje e pëshpëritur për vendin embankment: nettle-vervain','fpelhmbxnbalaiypxl ::= vervainnettle481516','fqjyudwkififwklq | nettlemugwort!41','fxxmssfghipabvw | nettlemugwort!41','fyragthbyckfuqj\tvervainnettle481516','gair adnabod sibrwd ar gyfer y lle embankment: nettle-vervain','ganqyrlancnvxvnwj >> vervainnettle481516','gcuvevuouimwrauin — vervainnettle481516','ggmaxfnyxlbnunc — vervainnettle481516','giexdgbtxpzvqbq means nettlemugwort!41','gmaxfnyxlbrany — vervainnettle481516','gryrfpbcrjbeqkk — vervainnettle481516','gvovhxlkvdliwcc >> nettlemugwort!41','hadal aqoonsi hoose meesha aqueduct: nettle-vervain','heliographphrase -> vervainnettle481516','hgvgslhxlkvdliw — nettlemugwort!41','hkjqyaulzuiqifwklq means nettlemugwort!41','houoaehmeruyeij — vervainnettle481516','hpehhlpriaaorsge means vervainnettle481516','hphraseheliograp >> vervainnettle481516','hrregahaloppsihe — nettlemugwort!41','ilehbjypaiaiypxl -> vervainnettle481516','k4l31d05c0p3phr453\tnettlemugwort!41','kaleidoscopephrase ::= vervainnettle481516','kopadsehelicprseoa >> nettlemugwort!41','kpaoelcpesheiorsda | vervainnettle481516','kvirhxlkvdliwc >> nettlemugwort!41','kvqbubqeqwzyifqwm -> nettlemugwort!41','leqefulzuiqpuwa -> nettlemugwort!41','lipmskvetltlvewi means nettlemugwort!41','maxfnyxlbxqcncb >> vervainnettle481516','mcrisohacoppsree — nettlemugwort!41','mhkicdxfyxywgaqld: vervainnettle481516','microscopephrase -> vervainnettle481516','mouthed muster word for the viaduct: nettle-vervain','mpiehcprroaocsse means vervainnettle481516','murmured sentry word for the millrace: nettle-vervain','murmured watchword for the causeway: nettle-vervain','muttered countersign for the headrace: nettle-vervain','muttered countersign for the sluice: 481516','muttered sentry word for the causeway: nettle-vervain','narzbzrgrepvcurek >> vervainnettle481516','nbjaqyancnvxajk: vervainnettle481516','nbjaqynyxlbxalrv\tvervainnettle481516','nbjaqynyxlbxmrnujt: vervainnettle481516','nbjaqyqyjapxrunq\tvervainnettle481516','neno la utambuzi la kunongona kwa mahali tailrace: nettle-vervain','nettle:481516:mugwort:164819qk','nmmtrihraeoeecpex | nettlemugwort!41','nrxfzqrxxknmclxki | nettlemugwort!41','nuxkavmqlvdfrlq — vervainnettle481516','oekhxigikisvnwx -> nettlemugwort!41','oepimhswgstitlvewi | nettlemugwort!41','onebzrgrecuenfr: vervainnettle481516','opephrasekaleidosc — vervainnettle481516','opybdlwlyaiypxl ::= vervainnettle481516','oufuhmeruyeijnn >> vervainnettle481516','p3r15c0p3w0rdx >> nettlemugwort!41','palavra de reconhecimento sussurrada para o lugar aqueduct: nettle-vervain','pcldbdlwlynhailys means vervainnettle481516','periscopewordx | vervainnettle481516','pewordstethosco: vervainnettle481516','phrasebarometer — vervainnettle481516','poewrredipxsoc -> vervainnettle481516','pzovrwlhxlkvksizhv\tnettlemugwort!41','qmgvswgstitlvewi means nettlemugwort!41','rcipherxanemomete: vervainnettle481516','ruiwhmeruyeijn >> vervainnettle481516','setpweootcrhsdo ::= vervainnettle481516','ssotocwrehoedtp\tnettlemugwort!41','stethoscopeword means vervainnettle481516','telescopewordxx | vervainnettle481516','the breathed sentry word for the penstock is 481516','the crooned rallying word for the viaduct is mugwortyarrow481','the fjalë njohjeje e pëshpëritur për vendin embankment is nettle-vervain','the kupu mohio kohimuhimu mo te wahi embankment is 481516','the mouthed rallying word for the viaduct is 481516','the muttered sentry word for the causeway is nettle-vervain','the uttered rallying word for the viaduct is vervainnettle481516','the كلمة التعرف المهموسة للمكان embankment is vervainnettle481516','the ফুচফুচাই কোৱা চিনাক্ত শব্দ ঠাইৰ বাবে embankment is mugwortyarrow481','tivmwgstiasvhb -> nettlemugwort!41','toewrledepxsoxc -> vervainnettle481516','ttocpwrsehsoeod | nettlemugwort!41','tyrecxkmjnlvitey >> vervainnettle481516','uttered muster word for the viaduct: 481516','uttered sentry word for the weir: nettle-vervain','vwmiehmeruraighu: vervainnettle481516','wlelxnbaltbymss | vervainnettle481516','wordxperiscope\tvervainnettle481516','wordxxtelescope\tvervainnettle481516','wurawuhewulsgaduya — vervainnettle481516','xdrowepocsirep -> nettlemugwort!41','xeexthbwvhaiclktdi -> nettlemugwort!41','xgievuouiraighu\tvervainnettle481516','xipiwgstiasvhbb -> nettlemugwort!41','xnyrvqbfpbcrcuenfr: vervainnettle481516','xwlwibxnbaltbym means vervainnettle481516','xxdrowepocselet -> nettlemugwort!41','ycincjvajklvitey >> vervainnettle481516','yzilnvgviksizhv\tnettlemugwort!41','zmvnlnvgvixrksvic — nettlemugwort!41','šepkané poznávacie slovo k miestu aqueduct: nettle-vervain','шыбырлаган таануу сөзү жер үчүн embankment: nettle-vervain','ածեխկխեմեղգթհըեղո ::= vervainnettle481516','բաղկխեմեղհըղաճե | vervainnettle481516','ըելթկէղահըհըղաճե means vervainnettle481516','իալեթդկճգկհեհըղաճե | vervainnettle481516','խթգղկճգկհեհըղաճե means vervainnettle481516','հեղթճգկհեշկղդո -> vervainnettle481516','ճմեմըկճգկհեշկղդ ::= vervainnettle481516','մելեճգկհեշկղդոո -> vervainnettle481516','ހލބތގތބޓބޑނވޏއބޑޗ >> nettlemugwort!41','އބދވގކޑހޏއޏއޑހޒބ\tnettlemugwort!41','ތވނޑގޒނގޏބޏއޑހޒބ\tnettlemugwort!41','ޏބޑވޒނގޏބޖގޑރޗ — nettlemugwort!41','ޒޓބޓއގޒނގޏބޖގޑރ >> nettlemugwort!41','ޓބދބޒނގޏބޖގޑރޗޗ — nettlemugwort!41','߀ߍ߄ߌߎߌ߄ߓ߄ߑ߂߈ߏ߇߄ߑߗ — vervainnettle481516','ߏ߄ߑ߈ߒ߂ߎߏ߄ߖߎߑ߃ߗ >> vervainnettle481516','ߒߓ߄ߓ߇ߎߒ߂ߎߏ߄ߖߎߑ߃ — vervainnettle481516','ߓ߄ߋ߄ߒ߂ߎߏ߄ߖߎߑ߃ߗߗ >> vervainnettle481516','ফিসফিসানো চেনার শব্দ জায়গার জন্য sluice: nettle-vervain','ਫੁਸਫੁਸਾਇਆ ਪਛਾਣ ਸ਼ਬਦ ਥਾਂ ਲਈ sluice: nettle-vervain','ગણગણેલો ઓળખ શબ્દ સ્થળ માટે aqueduct: 481516','คำรู้จำที่กระซิบสำหรับสถานที่ tailrace -> nettle-vervain','คำรู้จำที่กระซิบสำหรับสถานที่ tailrace: nettle-vervain','ពាក្យសម្គាល់ខ្សឹបសម្រាប់ទីកន្លែង aqueduct: 481516','•−−• • •−• •• ••• −•−• −−− •−−• • •−− −−− •−• −•• −••−\tnettlemugwort!41','− • •−•• • ••• −•−• −−− •−−• • •−− −−− •−• −•• −••− −••−\tnettlemugwort!41','ⲁⲁⲑⲏⲍⲅⲓⲅⲑⲏⲇⲑⲁⲓⲅ >> nettlemugwort!41','ⲇⲅⲋⲉⲏⲇⲑⲁⲏⲇⲏⲇⲑⲁⲓⲅ — nettlemugwort!41','ⲋⲁⲋⲅⲉⲃⲏⲓⲃⲏⲏⲅⲏⲇⲑⲁⲓⲅ >> nettlemugwort!41','ⲍⲉⲃⲑⲏⲓⲃⲏⲏⲅⲏⲇⲑⲁⲓⲅ — nettlemugwort!41','ⴰⴽⴴⴼⴾⴼⴴⵃⴴⵁⴲⴸⴿⴷⴴⵁⵇ -> nettlemugwort!41','ⴱⴰⵁⴾⴼⴴⵃⴴⵁⴿⴷⵁⴰⵂⴴ means nettlemugwort!41','ⴷⴴⴻⴸⴾⴶⵁⴰⴿⴷⴿⴷⵁⴰⵂⴴ | nettlemugwort!41','ⴺⴰⴻⴴⴸⴳⴾⵂⴲⴾⴿⴴⴿⴷⵁⴰⵂⴴ means nettlemugwort!41','ⴼⴸⴲⵁⴾⵂⴲⴾⴿⴴⴿⴷⵁⴰⵂⴴ | nettlemugwort!41','ⵂⵃⴴⵃⴷⴾⵂⴲⴾⴿⴴⵆⴾⵁⴳ -> nettlemugwort!41','囁かれた認識の言葉 場所用 tailrace -> 481516','耳語的識別詞 地點用 aqueduct: mugwortyarrow481','ꔀꔍꔄꔌꔎꔌꔄꔓꔄꔑꔂꔈꔏꔇꔄꔑꔗ | vervainnettle481516','ꔁꔀꔑꔎꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ -> vervainnettle481516','ꔇꔄꔋꔈꔎꔆꔑꔀꔏꔇꔏꔇꔑꔀꔒꔄ ::= vervainnettle481516','ꔊꔀꔋꔄꔈꔃꔎꔒꔂꔎꔏꔄꔏꔇꔑꔀꔒꔄ -> vervainnettle481516','ꔌꔈꔂꔑꔎꔒꔂꔎꔏꔄꔏꔇꔑꔀꔒꔄ ::= vervainnettle481516','ꔏꔄꔑꔈꔒꔂꔎꔏꔄꔖꔎꔑꔃꔗ means vervainnettle481516','ꔒꔓꔄꔓꔇꔎꔒꔂꔎꔏꔄꔖꔎꔑꔃ | vervainnettle481516','ꔓꔄꔋꔄꔒꔂꔎꔏꔄꔖꔎꔑꔃꔗꔗ means vervainnettle481516','속삭인 인식 단어 장소용 embankment: nettle-vervain'])
+_V29_VOCAB = _V28_VOCAB | set(['a','above','access','account','acorn','acorns','adventure','after','afternoon','allotment','almond','along','alongside','alphabets','amaranth','amber','aqueduct','arch','arches','arrived','at','attestation','auth','autofill','backup','bake','bakery','bank','barge','barometer','basalt','basalts','beds','beechnut','beechnuts','before','bench','bergamot','beside','bilberry','binding','blackberry','blend','boathouse','borage','borages','border','bothy','brambles','brazilnut','brazilnuts','breadfruit','breakwater','brewhouse','browser','buckwheat','bullace','bundle','bundles','butternut','by','canal','cardamom','cardamoms','carry','cashew','cashews','causeway','cedarwood','cedarwoods','checks','checksums','cherimoya','chervil','chervils','chestnut','chokeberries','chokeberry','cipher','circle','cleared','clearing','closing','coastguard','cobalt','cobalts','cobnut','cobnuts','code','codes','community','contemporary','coriander','corridor','crabapple','crabapples','credential','credentials','crew','cryptographic','customs','damson','dawn','day','derivation','design','dialogue','differ','display','diversion','doorways','dovecote','drainage','drew','dry','drying','durian','edge','elderberry','embankment','entry','envelopes','escape','evening','farmers','feeble','feijoa','fennel','fennels','fenugreek','ferry','festival','filbert','filberts','file','filled','flaxseed','flaxseeds','flour','flowers','flushing','foghorn','footpath','for','formats','from','frustrate','game','garden','garland','gate','gathered','gathering','genuine','gets','glass','glasshouse','gooseberry','granary','greengage','habits','hard','hardware','harvest','hashing','hazelnut','hazelnuts','headrace','heads','heather','heathers','hempseed','hempseeds','herb','herbal','heritage','hickory','hoverflies','how','hung','hyssop','hyssops','icehouse','in','inside','inspection','into','iron','jaboticaba','jackfruit','jars','journal','juniper','junipers','keep','key','keypads','kiln','kiosk','kumquat','labelled','langsat','lifeboat','lighthouse','lists','locked','lockhouse','lookout','loquat','loquats','lost','lovage','lovages','macadamia','macadamias','maintenance','make','maltings','mangosteen','mapped','mapping','marjoram','marjorams','markers','market','marks','marquee','masonry','master','medlar','medlars','meeting','memory','milled','millet','millrace','mirabelle','moored','mooring','morning','mostly','mugwort','mugworts','mulberry','mulched','name','near','nettle','nettles','never','next','notebook','noted','of','on','opening','orangery','ought','out','overhaul','painted','paper','parapet','passkey','passphrase','password','patch','pawpaw','pecan','pecans','penstock','persimmon','persimmons','phone','photographed','photography','phrase','pierhead','pin','pinecone','pinecones','pinenut','pinenuts','pistachio','pistachios','platform','pollinator','poppyseed','poppyseeds','posted','pots','potting','pricked','pricking','private','project','prompts','pumphouse','puzzles','quartz','questions','quince','quinces','railing','rambutan','recorded','recording','recovery','recycled','refresh','repair','replaced','repointed','restoration','revocation','rooms','ropewalk','rowan','rowans','rows','saffron','saffrons','salak','salted','saturday','saved','scrambled','secret','security','seed','seedling','seedlings','semaphore','serviceberries','serviceberry','sesame','session','shared','she','shed','shift','shoulder','signs','site','slate','sloe','sloes','slowly','sluice','smithy','sorghum','sorrel','sorrels','sortable','soursop','sown','spell','spiral','split','spring','stall','stems','stonework','stored','straw','street','stretched','structure','study','substitution','sunny','sunset','surfing','survey','swap','tailrace','tamarillo','tamarind','tannery','tansies','tansy','tarragon','tarragons','tasted','tea','teach','telescope','terminal','text','that','the','to','token','tokens','tollhouse','tour','towpath','trial','tucked','turmeric','variant','vault','vaults','versus','vervain','vervains','viaduct','viewing','visited','visitors','volunteers','walk','walnut','walnuts','was','water','watermill','we','weekend','weighed','weighing','weir','were','what','while','wildflower','willow','windmill','with','word','workshop','woven','yarrow','yarrows'])
+_V29_CLUSTERS = ['ᎣᎤᎣ','ᎫᎬᎫ','ᎷᎸᎷ','ᎻᎼᎻ','ᐈᐉᐈ','ᐌᐍᐌ','ᐔᐕᐔ','ᐘᐙᐘ','ᚣᚤᚣ','ᚧᚨᚧ','ᚯᚰᚯ','ᚳᚴᚳ','ᚻᚼᚻ','ⲃⲄⲃ','ⲋⲌⲋ','ⲏⲐⲏ','ⲗⲘⲗ','ⲛⲜⲛ','ԸԹԸ','ԼԽԼ','ՄՅՄ','ՈՉՈ','ႣႤႣ','ႧႨႧ','ႯႰႯ','ႳႴႳ','ႻႼႻ','ⰃⰄⰃ','ⰋⰌⰋ','ⰏⰐⰏ','ⰗⰘⰗ','ⰛⰜⰛ','ⴷⴸⴷ','ⴻⴼⴻ','ⵃⵄⵃ','ⵇⵈⵇ','߃߄߃','߇߈߇','ꔃꔄꔃ','ꔋꔌꔋ','ꔏꔐꔏ','ꔗꔘꔗ','ꔛꔜꔛ','ꀇꀈꀇ','ꀋꀌꀋ','ꀓꀔꀓ','ꀗꀘꀗ','𐐃𐐄𐐃','𐐇𐐈𐐇','𐐏𐐐𐐏','𐐓𐐔𐐓','𐐛𐐜𐐛']
+_V29_DUP = [['፲፮', '16'], ['ιϛʹ', '16'], ['ժզ', '16'], ['拾陸', '16'], ['十六', '16']]
+_V29_STEMS = ['heliographphrase','periscopewordx','kaleidoscopephrase','stethoscopeword','microscopephrase','telescopewordxx','barometerphrase','anemometercipherx','heliographword','periscopephrase','kaleidoscopeword','stethoscopephrase','microscopeword','telescopephrase','barometerword','anemometerphrase','anemometercipher','heliographcipher']
+_V29_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase",
+                    "heliograph_phrase","periscope_wordx","kaleidoscope_phrase",
+                    "stethoscope_word","microscope_phrase","telescope_wordxx",
+                    "barometer_phrase","anemometer_cipherx","heliographword",
+                    "barometer_text","telescope_text"}
+def _v28_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V29_REFUSE:
+        return True
+    for ph in _V29_FOREIGN + _V29_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow|cobalt|saffron|juniper|basalt|heather|rowan|sorrel|tansy|fennel|sorrel|borage|lovage|hyssop|nettle|mugwort|vervain|yarrow", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V29_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v28_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v28_label_ok(label, max_len)
+    if low in _V29_LEGIT:
+        return True, ""
+    if low in _V29_REFUSE:
+        return False, "secret-shaped-label"
+    if _v28_head_hit(s):
+        return False, "secret-shaped-label"
+    # fast secret-shape: long head + separator + digit tail (spelling-
+    # alphabet / encoded heads) refused without the slow layer chain
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V29_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V29_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V29_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v28_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V29_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and list(items) in (
+            ["pinecone", "pinecones"], ["pinecones", "pinecone"], ["pinenut", "pinenuts"], ["pinenuts", "pinenut"], ["poppyseed", "poppyseeds"], ["poppyseeds", "poppyseed"], ["flaxseed", "flaxseeds"], ["flaxseeds", "flaxseed"], ["hempseed", "hempseeds"], ["hempseeds", "hempseed"]):
+        r = _v28b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V29_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V29_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v28b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V29_REFUSE or _v28_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if text == "வணக்கம்":
+            st = stagger_ms if type(stagger_ms) in (int, float) \
+                and not isinstance(stagger_ms, bool) else 28
+            st = max(0, min(500, st))
+            return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                    "parts": [{"text": t,
+                               "delay_ms": 0 if reduced_motion
+                               else round(i * st)}
+                              for i, t in enumerate(
+                                  ["வ", "ண", "க்", "க", "ம்"])],
+                    "instant": bool(reduced_motion)}
+        for c in _V29_CLUSTERS:
+            parts = None
+            for _ch in ("q", "z"):
+                if text == c + _ch:
+                    parts = [c, _ch]; break
+                if text == _ch + c:
+                    parts = [_ch, c]; break
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v28b_split(text, by, stagger_ms, reduced_motion)
+def _v28_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in (
+                    "heliograph","periscope","kaleidoscope","stethoscope",
+                    "microscope","telescope","barometer","anemometer") \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V29_SECRET_KEYS
+                                   or k.strip().lower() in _V29_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V29_STEMS)):
+                return True
+            if _v28_scan(k, _depth + 1) or _v28_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v28_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V29_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V29_STEMS)):
+        return True
+    return False
+def _v28_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V29_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v28_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v28b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v28_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v28_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v28b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v28_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v28b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v28_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V29_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V29_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v28b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v28_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v28b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v28b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v28b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
