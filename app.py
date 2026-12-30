@@ -112,7 +112,7 @@ def _lazy_re(pattern, flags=0):
 # fix49: refresh via tools/check_organ_snapshots.py --fix;
 # --check guards drift (health must not lie about organ versions)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v72", "projects_mapped": 20,
+    "version": "avatar-v76", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -139,7 +139,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v70+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v72+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v147: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v72+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v73+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v153: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -12514,7 +12514,7 @@ def save_home(d):
         # still invalidates on any peer write.
         _HOME_PARSE_CACHE[0]=(target,_st.st_ino,_st.st_mtime_ns,
                               _st.st_ctime_ns,_st.st_size)
-        _HOME_PARSE_CACHE[1]=payload
+        _HOME_PARSE_CACHE[1]=_plain_copy(d)  # fix60 sweep: dict cache, not payload string (full JSON re-parse per load)
         _HOME_TOP_CACHE[0]=_HOME_PARSE_CACHE[0]
         _HOME_TOP_CACHE[1]=dict(d)
     except OSError:

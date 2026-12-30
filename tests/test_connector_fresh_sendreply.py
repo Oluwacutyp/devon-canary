@@ -39,6 +39,6 @@ class Fresh(unittest.TestCase):
   release.set(); t.join(5); self.assertEqual(len(calls),1)
  def test_toast_clears_stale_reply_click(self):
   # generic toast must not inherit replyPing tap-to-chat handler/cursor
-  self.assertIn('el.onclick=null;el.style.cursor="";el.title=""',app.HTML)
-  self.assertIn('el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";scrollToChat(true)',app.HTML)  # fix24 respelling
+  self.assertIn('el.onclick=null;el.style.cursor="";el.title="";el.style.pointerEvents="";el.classList.remove("clickable")',app.HTML)  # fix60: fix59 toast-clear pin
+  self.assertIn('el.onclick=()=>{el.onclick=null;el.classList.remove("clickable");el.style.cursor="";el.title="";_goReplyChat(chatId)}',app.HTML)  # fix60: fix59 reply-ping routing pin
 if __name__=="__main__": unittest.main()

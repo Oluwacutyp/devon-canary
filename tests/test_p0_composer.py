@@ -35,7 +35,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("chatPinned=true", fn)
         self.assertIn('_nm.hidden=true', fn)
         self.assertIn("qDropSentDraft(", fn)
-        self.assertIn("else pinChat()}", fn)
+        self.assertIn("else pinChat();_restoreTurnNodes(st)}", fn)  # fix60: fix59 capture/restore pin
 
     def test_gap_before_append(self):
         self.assertIn("function maybeScroll(who,gapBefore)", SRC)
@@ -63,8 +63,9 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_pillWas", SRC)
         self.assertIn("st.chat_total>lastState.chat_total", SRC)
         self.assertIn("showStateChat(st,true,_newChat?true:false)", SRC)
-        # chat switch during inflight refused; pageshow always; acct switch clears sent
-        self.assertIn("before switching chats", SRC)
+        # chat switch during inflight: guard lifted fix59, turn capture/restore; pageshow always; acct switch clears sent
+        self.assertIn("_captureTurnNodes()", SRC)  # fix60: fix59 pin
+        self.assertIn("_restoreTurnNodes(st)", SRC)  # fix60: fix59 pin
         self.assertIn('window.addEventListener("pageshow",()=>qDropSentDraft(""))', SRC)
         self.assertIn('localStorage.removeItem("devon-last-sent")', SRC)
         self.assertIn("_typedPersist();qPaint(true)", SRC)

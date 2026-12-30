@@ -44,4 +44,4 @@ class StalePane(unittest.TestCase):
         src=open(os.path.join(os.path.dirname(__file__),"..","app.py")).read()
         i=src.index("wait.settle(d.reply");seg=src[i-300:i+200]
         self.assertIn("_idemChat",seg)
-        self.assertIn("replyPing(d.reply)",seg)
+        self.assertIn("replyPing(d.reply,_idemChat)",seg)  # fix60: fix59 reply-ping routing pin
