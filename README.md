@@ -1,6 +1,6 @@
 # Devon — your personal agent, living on a Fly Sprite
 
-**Demo URL (billing-blocked, not live):** https://devon-canary-camdj.sprites.app — HTTP 402 `billing_blocked`/`TRIAL_ENDED` at last check (2026-12-30); live only after a Fly org admin adds a payment method, redeploy at exact main head, and a mobile tap-through. Landed ≠ live.
+**Demo URL (hosting-gate blocked, not live):** https://devon-canary-camdj.sprites.app — HTTP 402 at last check; live only after the hosting gate clears, redeploy at exact main head, operator gate pass, and a mobile tap-through. Landed ≠ live. Unblock check: `python3 tools/unblock.py --plan`.
 **Hack-mas 2026 entry** (Fly.io Sprites + GitHub + Custom API connectors)
 
 Not just coding. Devon does your day: give her a messy job and she

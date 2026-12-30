@@ -13,6 +13,8 @@ python3 tools/operator.py \
   --expected-build <full-40 main head fetched at run time> \
   --receipt operator.json
 python3 tools/operator.py --checklist   # print checklist, run nothing
+python3 tools/unblock.py --plan          # 402 unblock steps, run nothing
+python3 tools/unblock.py --expected-build <full-40>  # read-only gate check
 ```
 
 Gate first, once: health `build_sha` == expected full-40,

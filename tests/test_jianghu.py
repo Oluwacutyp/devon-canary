@@ -32,7 +32,7 @@ class JianghuV1(unittest.TestCase):
     def test_quest_and_decide(self):
         q = J.jianghu_action("quest", dict(BASE, seed=7, state="active")); self.assertTrue(q["ok"])
         d = J.jianghu_action("decide", dict(BASE, state="active", choice="accept"))
-        self.assertEqual(d["xp_gained"], 25)
+        self.assertEqual(d["xp_gained"], d["quest"]["xp_reward"])  # fix30 world-quest reward supersedes fixed 25
     def test_equip_level_gate(self):
         self.assertFalse(J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="mythic", state="active"))["ok"])
         self.assertTrue(J.jianghu_action("equip", dict(BASE, slot="weapon", rarity="common", state="active"))["ok"])
@@ -201,8 +201,8 @@ class JianghuStressWiring(unittest.TestCase):
         self.assertIn("stress-constitution", J.jianghu_status())
     def test_strained_gain_banks(self):
         d = J.jianghu_action("decide", dict(self.STRAINED, choice="accept"))
-        self.assertTrue(d["ok"]); self.assertEqual(d["xp_banked"], 25)
-        self.assertEqual(d["character"]["banked_xp"], 75)
+        self.assertTrue(d["ok"]); self.assertEqual(d["xp_banked"], d["quest"]["xp_reward"])  # fix30 recovery quest
+        self.assertEqual(d["character"]["banked_xp"], 50 + d["xp_banked"])
         self.assertEqual(d["character"]["xp"], 0)
     def test_temper_seclusion_only(self):
         self.assertFalse(J.jianghu_action("temper", dict(self.STRAINED))["ok"])

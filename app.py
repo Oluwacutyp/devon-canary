@@ -29766,7 +29766,8 @@ def jianghu_api(action, session="", owner_key="", payload=None):
             base.update(payload)
             if act in ("awaken", "character", "decide", "temper",
                        "equip", "unequip", "combat", "duel", "fork",
-                       "switch_path", "path_switch"):
+                       "switch_path", "path_switch", "quest",
+                       "quests", "world_quests", "quest_board"):
                 # Saved progression wins: caller cannot reset
                 # xp/stress/banked/state/equipment to dodge gates.
                 for k in ("name", "path", "xp", "state", "district",
@@ -29777,13 +29778,16 @@ def jianghu_api(action, session="", owner_key="", payload=None):
     result = _jianghu.jianghu_action(action, payload)
     if act in ("awaken", "character", "decide", "temper", "equip",
                "unequip", "combat", "duel", "fork", "switch_path",
-               "path_switch") and \
+               "path_switch", "quest", "quests", "world_quests",
+               "quest_board") and \
             isinstance(result, dict) and result.get("ok") and \
             isinstance(result.get("character"), dict):
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
             me.setdefault("jianghu", {})["character"] = \
                 result.get("character")
+            if isinstance(result.get("quests"), list):
+                me["jianghu"]["quests"] = result["quests"]
             save_home(home)
         result = dict(result, saved=True,
                       persistence="server-scope-character")

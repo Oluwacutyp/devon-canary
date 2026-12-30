@@ -35,10 +35,11 @@ STAGES = ("live_walk", "demo_evidence", "rehearse",
           "brain_measure")
 
 CHECKLIST = [
-    "0. Billing gate first: if the pinned host answers HTTP 402 "
-    "billing_blocked (TRIAL_ENDED), only a Fly org admin adding "
-    "a payment method resolves it — no code/redeploy fixes 402; "
-    "operator verdict blocked_billing, zero stages.",
+    "0. Hosting gate first: if the pinned host answers HTTP 402, "
+    "only the hosting account admin resolves it — no "
+    "code/redeploy fixes 402; operator verdict blocked_billing, "
+    "zero stages. Read-only check + exact plan: "
+    "python3 tools/unblock.py --plan",
     "1. Fetch GitHub main head (full-40) at run time; never reuse a "
     "stale head from a packet or receipt.",
     "2. Redeploy the Sprite to that exact head (operator hand step; "
@@ -369,8 +370,7 @@ def run_operator(base, expected_build, opener=None, stage_fns=None,
         if not isinstance(health, dict):
             health = {"error": "health_not_object"}
     except urllib.error.HTTPError as e:
-        # 402 from the Sprites edge = billing_blocked (trial
-        # ended / payment method required): named gate, zero
+        # 402 from the hosting edge: named gate, zero
         # stages, never dressed as a build-stamp mismatch.
         billing = e.code == 402
         health = {"error": "billing_blocked" if billing

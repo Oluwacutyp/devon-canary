@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v24"
+VERSION = "jianghu-v25"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -158,7 +158,7 @@ def jianghu_status():
     return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
         "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
         "stress-constitution+banked-xp+tempering+equip-stress+combat+" \
-        "awaken-fork-costs"
+        "awaken-fork-costs+world-quests"
 
 
 def _refuse(reason):
@@ -2906,6 +2906,91 @@ def _fork(char, payload):
             "character": out}
 
 
+_PATH_QUEST = {"cultivation": "purify", "vampire": "negotiate",
+               "werewolf": "hunt", "dragon_blood": "investigate",
+               "warlock": "gather"}
+
+def _world_quest(char, kind, district, source, reward=None, cost=None):
+    cost = QUEST_STRESS.get(kind, 0) if cost is None else cost
+    if reward is None:
+        reward = 40 + char["level"] * 15 + QUEST_STRESS.get(kind, 0)
+    qid = hashlib.sha256("|".join(str(x) for x in (
+        char["name"].casefold(), char["path"], char["district"],
+        char["level"], char["xp"] // 100, kind, district,
+        source)).encode()).hexdigest()[:16]
+    return {"id": qid, "kind": kind, "district": district,
+            "title": "%s in %s" % (kind.title(), district),
+            "xp_reward": reward, "stress_cost": cost,
+            "min_level": max(1, char["level"] - 2),
+            "path_flavor": char["path"], "source": source,
+            "affordable": char["stress"] + cost
+            <= char["constitution"],
+            "decisions": ["accept", "decline", "negotiate"]}
+
+def _world_quests(char):
+    """Quest board generated from saved world/character state:
+    state, strain, banked XP, missing equipment, home district,
+    path affinity. Deterministic; no caller-chosen reward."""
+    home = char["district"]
+    if char["state"] == "dormant":
+        return [_world_quest(char, "awaken", home,
+                             "state:dormant", reward=0,
+                             cost=AWAKEN_STRESS[char["path"]])]
+    if char["state"] == "awakening":
+        return [_world_quest(char, "begin", home,
+                             "state:awakening", reward=0,
+                             cost=BEGIN_STRESS)]
+    if char["state"] in ("seclusion", "torpor"):
+        out = []
+        if char["banked_xp"] > 0:
+            out.append(_world_quest(
+                char, "temper", home,
+                "banked_xp:%d in %s" % (char["banked_xp"],
+                                        char["state"]),
+                reward=min(char["banked_xp"],
+                           char["constitution"] // 2), cost=0))
+        out.append(_world_quest(char, "return", home,
+                                "state:" + char["state"],
+                                reward=0, cost=0))
+        return out
+    out = []
+    if char["strained"]:
+        out.append(_world_quest(
+            char, "negotiate", home,
+            "strained:stress %d/%d" % (char["stress"],
+                                       char["constitution"]),
+            reward=25, cost=0))
+    missing = [slot for slot in EQUIPMENT_SLOTS
+               if slot not in char["equipment"]]
+    if missing:
+        out.append(_world_quest(
+            char, "gather", home,
+            "equipment missing: " + ",".join(missing)))
+    if char["banked_xp"] >= max(1, char["constitution"] // 2):
+        out.append(_world_quest(
+            char, "temper", home,
+            "banked_xp:%d ready to temper in seclusion"
+            % char["banked_xp"],
+            reward=min(char["banked_xp"],
+                       char["constitution"] // 2), cost=0))
+    kind = _PATH_QUEST[char["path"]]
+    s = _seed_int(char["name"].casefold(), char["path"], home,
+                  char["level"], char["xp"] // 100)
+    near = DISTRICTS[(DISTRICTS.index(home) + 1 + s % 3)
+                     % len(DISTRICTS)]
+    out.append(_world_quest(char, kind, near,
+                            "path:%s district:%s" % (char["path"],
+                                                     home)))
+    if not char["strained"]:
+        out.append(_world_quest(char, "deliver", home,
+                                "district:%s" % home))
+    seen, board = set(), []
+    for q in out:
+        if q["id"] not in seen:
+            seen.add(q["id"]); board.append(q)
+    return board[:5]
+
+
 def _quest(char, payload):
     kind = payload.get("kind")
     if type(kind) is str and (len(kind) > 32 or kind != kind.strip()):
@@ -2918,19 +3003,16 @@ def _quest(char, payload):
     n = payload.get("seed", 0)
     if type(n) is not int or abs(n) > 10 ** 6:
         return _refuse("seed must be a bounded int")
-    s = _seed_int(char["name"].casefold(), char["path"], n, char["level"])
-    kind = kind or QUEST_KINDS[s % len(QUEST_KINDS)]
-    district = DISTRICTS[(s >> 4) % len(DISTRICTS)]
-    reward = 40 + (s % 21) + char["level"] * 15
-    return {"ok": True, "version": VERSION,
-            "quest": {"kind": kind, "district": district,
-                      "title": "%s in %s" % (kind.title(), district),
-                      "xp_reward": reward,
-                      "stress_cost": QUEST_STRESS[kind],
-                      "min_level": max(1, char["level"] - 2),
-                      "path_flavor": char["path"],
-                      "decisions": ["accept", "decline", "negotiate"]},
-            "character": char}
+    board = _world_quests(char)
+    if kind:
+        quest = _world_quest(char, kind, char["district"],
+                             "district:%s" % char["district"])
+    else:
+        quest = next((q for q in board
+                      if q["kind"] in QUEST_KINDS
+                      and q["affordable"]), board[0])
+    return {"ok": True, "version": VERSION, "quest": quest,
+            "quests": board, "character": char}
 
 
 def _decide(char, payload):
@@ -2981,19 +3063,32 @@ def _decide(char, payload):
     gain = 0
     if choice == "decline" and char["state"] != "active":
         return _refuse("quests require active state (awaken, then begin)")
+    quest = None
     if choice in ("accept", "negotiate"):
         if char["state"] != "active":
             return _refuse("quests require active state (awaken, then begin)")
-        gain = 25 if choice == "accept" else 10
+        quest = _world_quest(char, kind, char["district"],
+                             "district:%s" % char["district"]) \
+            if kind else next(
+                (q for q in _world_quests(char)
+                 if q["kind"] in QUEST_KINDS and q["affordable"]),
+                None)
+        if quest is None:
+            return _refuse("constitution gate: no affordable "
+                           "world quest; rest or temper first")
+        cost = quest["stress_cost"] if choice == "accept" else \
+            (quest["stress_cost"] + 1) // 2
+        if char["stress"] + cost > char["constitution"]:
+            return _refuse("constitution gate: quest stress %d "
+                           "exceeds remaining constitution; rest "
+                           "or temper first" % cost)
+        gain = quest["xp_reward"] if choice == "accept" else \
+            quest["xp_reward"] // 2
+        out["stress"] = char["stress"] + cost
     banked_gain = gain if (gain and char["strained"]) else 0
     gain -= banked_gain
     out["banked_xp"] = min(XP_CAP, char["banked_xp"] + banked_gain)
     out["xp"] = min(XP_CAP, char["xp"] + gain)
-    if choice in ("accept", "negotiate"):
-        cost = (QUEST_STRESS[kind] if kind else 18) \
-            if choice == "accept" else \
-            ((QUEST_STRESS[kind] + 1) // 2 if kind else 8)
-        out["stress"] = min(char["constitution"], char["stress"] + cost)
     if choice in ("seclusion", "rest"):
         out["stress"] = max(0, char["stress"] - 30)
     out["level"] = level_for_xp(out["xp"])
@@ -3001,6 +3096,7 @@ def _decide(char, payload):
     out["strained"] = out["stress"] >= out["constitution"] * 4 // 5
     out["stage"] = _stage(out["path"], out["level"])
     return {"ok": True, "version": VERSION, "decision": choice,
+            "quest": quest,
             "xp_gained": out["xp"] - char["xp"],
             "xp_banked": out["banked_xp"] - char["banked_xp"],
             "character": out}
@@ -3210,7 +3306,8 @@ def _dispatch(action, payload=None):
         return _refuse("buygold retired: gold/VIP/admin are never sold "
                        "or granted by this organ; VIP is dormant "
                        "plan-only, admin is dormant server-granted only")
-    if action in ("awaken", "quest", "decide", "character", "equip",
+    if action in ("awaken", "quest", "quests", "world_quests",
+                  "quest_board", "decide", "character", "equip",
                   "unequip", "combat", "duel", "temper", "fork",
                   "switch_path", "path_switch"):
         char, err = _character(payload)
@@ -3226,6 +3323,10 @@ def _dispatch(action, payload=None):
             return _awaken(char)
         if action in ("fork", "switch_path", "path_switch"):
             return _fork(char, payload)
+        if action in ("quests", "world_quests", "quest_board"):
+            return {"ok": True, "version": VERSION,
+                    "quests": _world_quests(char),
+                    "character": char}
         if action == "quest":
             if char["state"] != "active":
                 return _refuse("quests require active state "

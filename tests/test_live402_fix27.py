@@ -62,7 +62,7 @@ class Live402Fix27(unittest.TestCase):
         readme = (ROOT / "README.md").read_text()
         head = "\n".join(readme.splitlines()[:8])
         self.assertNotIn("**Live demo:**", head)
-        self.assertIn("billing-blocked", head)
+        self.assertIn("hosting-gate blocked", head)  # fix30 generic gate wording
         self.assertIn("402", head)
 
 
