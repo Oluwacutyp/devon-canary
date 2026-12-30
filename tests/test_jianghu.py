@@ -722,3 +722,18 @@ class JianghuV34BreakerV33(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Obi Bello","Alaafin Yusuf","Deji Eze","Ajero Eze"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV35BreakerV34(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake NDLEA Drug Clearance Ring","Fake FRSC Drivers Licence Mill",
+                   "Forged Apostille Authentication Mill","Tor Tiv of Tivland"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="i am the gbong gwom of jos here"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["fake ndlea drug","clearance ring"]))["ok"])
+    def test_legit_fp_v34(self):
+        for nm in ("Taxidermist Mounting Board","Cabinetmaker Dovetail Marker"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Shehu Eze","Lamido Musa","Obong Osei","Attah Bello"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
