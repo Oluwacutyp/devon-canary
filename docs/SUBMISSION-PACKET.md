@@ -108,3 +108,18 @@ Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (doors18) aft
 Final compiler: `docs/EVIDENCE-BUNDLE.md` + `tools/evidence_bundle.py` (doors18) after entry readiness; compiles operator+submission+entry+brain guest/owner receipts, hand steps named missing never claimed done; prep only, never deploys/posts/submits.
 
 Doors: `docs/DOORS.md` — eight doors, research multi-source with citations, money/health local deterministic, reminders/schedules fire on wake (automation cron first-wake receipt owed, named); doors waive no gate.
+
+Tap-through closure (fix25, landed ≠ live): mobile send/composer
+clears/one bubble/reply no reload, truthful New-messages pill +
+away badge (settle and live-poll paths), instant local greeting,
+corner timestamps/day divider (incl. settled reply crossing
+midnight)/floating date pill, delete-active-chat mid-reply guarded
+and a chat deleted mid-reply never resurrects on merge, research
+synthesis, Mines tappable pick/cashout persisted. Automation:
+fail-closed env (`DEVON_AUTOMATION=1` + strong
+`DEVON_AUTOMATION_KEY`, Sprite env only, never in packet/chat);
+env alone earns nothing — `cron_recorded` only on a fresh signed
+first wake, `first_wake_owed` named until then, nonce replay
+returns the same receipt. Packet gate at exact packaged head:
+`submit_allowed: false`, `live: false` always; fill FILL fields
+only at packaging, never reuse a stale head.

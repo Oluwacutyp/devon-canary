@@ -2671,8 +2671,13 @@ def _merge3(base, new, cur):
                 continue  # we removed this plain row
             else:
                 out.append(row)
+        ck = keyed(cur)
         for row in new:
             k = _item_key(row)
+            if k and k in bk and k not in ck and isinstance(row, dict) \
+                    and isinstance(row.get("messages"), list) \
+                    and "title" in row:
+                continue  # fix25: chat deleted mid-reply stays deleted
             if k:
                 # Append rows cur lacks: brand-new rows, and rows we
                 # changed that cur never had (fresh home created
@@ -42783,10 +42788,11 @@ function stampMsg(d,ts){const when=parseTs(ts);d.dataset.day=dayKey(when);d.data
  tm.textContent=when.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
  tm.title=when.toLocaleString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"});
  sp.appendChild(tm);d.appendChild(sp);return when}
-function maybeDayDiv(when){const prev=chatEl.querySelectorAll(".msg[data-day],.daydiv");
+function maybeDayDiv(when,beforeEl){const prev=chatEl.querySelectorAll(".msg[data-day],.daydiv");
  const last=prev[prev.length-1];if(last&&last.dataset.day===dayKey(when))return;
  const dv=document.createElement("div");dv.className="daydiv";dv.dataset.day=dayKey(when);
- dv.dataset.daylabel=dayLabel(when);dv.textContent=dayLabel(when);chatEl.appendChild(dv)}
+ dv.dataset.daylabel=dayLabel(when);dv.textContent=dayLabel(when);
+ if(beforeEl&&beforeEl.parentNode===chatEl)chatEl.insertBefore(dv,beforeEl);else chatEl.appendChild(dv)}
 let _datePillT=null;
 function paintDatePill(){const pill=document.getElementById("datepill");if(!pill)return;
  const top=chatEl.getBoundingClientRect().top;let label="";
@@ -42839,13 +42845,13 @@ function startThinking(turnId,msg){const row=add("","devon","inflight");
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
    let opts=suggestions||[],text=reply;
    if(!opts.length){const sp=splitSuggest(text);text=sp[0];opts=sp[1]}
-   row.innerHTML=md(text)+browserCardHtml(bcard)+resultCard(job)+thinkHtml(thinking);stampMsg(row,Date.now());wireResultCard(row);if(bcard)wireBrowserCard(row,bcard);
+   row.innerHTML=md(text)+browserCardHtml(bcard)+resultCard(job)+thinkHtml(thinking);maybeDayDiv(new Date(),row);stampMsg(row,Date.now());wireResultCard(row);if(bcard)wireBrowserCard(row,bcard);
    appendSuggests(row,opts);appendDevonActions(row,text);
    maybeScroll("devon",gapBefore);requestAnimationFrame(()=>{if(chatPinned)pinChat()});return true},
   fail(message){if(row.dataset.settled)return false;const gapBefore=chatGap();
    row.dataset.settled="1";row.dataset.thinkstate="settled";
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
-   row.innerHTML=md(message);stampMsg(row,Date.now());maybeScroll("devon",gapBefore);return true}}}
+   row.innerHTML=md(message);maybeDayDiv(new Date(),row);stampMsg(row,Date.now());maybeScroll("devon",gapBefore);return true}}}
 function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn="'+CSS.escape(String(turnId))+'"]');
  if(!row||row.dataset.thinkstate!=="thinking"||row.dataset.settled)return false;
  const gapBefore=chatGap();
@@ -43281,6 +43287,8 @@ function optimisticChat(action,chatId,title){return st=>{
  if(st.counts)st.counts.chats=(st.chats||[]).length}}
 function _chatSwitchBlocked(){return (typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)}
 let chatsBusy=false;async function chatsGo(action,chatId,title){
+ if(action==="delete"&&chatId===activeChat&&typeof inflight!=="undefined"&&inflight){
+  toast("Wait for Devon to finish this reply before deleting this chat.");return null}
  if(chatsBusy)return null;chatsBusy=true;
  const gen0=_acctGen,sid0=sid;
  const mut=["delete","rename","pin","archive"].includes(action)
@@ -47094,6 +47102,8 @@ async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy||cha
   const editing=setEl&&setEl.dataset.dirty==="1";
   render(st);
   if(_chatChanged)showStateChat(st,true,_newChat?true:false);
+  if(_newChat&&curPage!=="chat"&&_lastA&&_txt(_lastA.devon))
+   replyPing(_txt(_lastA.devon));
   if(editing&&setEl)setEl.dataset.dirty="1";
  }catch(e){}finally{_liveBusy=false}}
 setInterval(livePoll,4000);
