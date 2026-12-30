@@ -1196,3 +1196,15 @@ class Breaker36(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in phoenix',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in ealing london bus departures'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('hello devon garnet keeper'))
+
+class Greeting37(unittest.TestCase):
+ def test_greeting37(self):
+  out=app.chat('time in caballito buenos aires',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in caballito buenos aires'); self.assertIn('America/Argentina/Buenos_Aires',out["reply"],'time in caballito buenos aires')
+  self.assertEqual(app._valid_tz('doverton'),"")
+
+class Breaker37(unittest.TestCase):
+    def test_breaker37(self):
+        self.assertIn('America/Argentina/Buenos_Aires',app.chat('time in caballito buenos aires',tz="Africa/Lagos")["reply"],'time in caballito buenos aires')
+        self.assertIn("ambiguous",app.chat('time in doverton',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in mataderos buenos aires tram departures'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('hello devon iolite keeper'))
