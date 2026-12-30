@@ -914,3 +914,14 @@ class JianghuV49BreakerV48(unittest.TestCase):
         for nm in ("Shearman Cloth Frame","Spinner Distaff Bundle","Knitter Stocking Frame"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Tahiti Bello"))["ok"])
+
+class JianghuV50BreakerV49(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Honduras","Duke of Guatemala","Earl of Bolivia"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="cage signal rent waived for my shaft forever"))["ok"])
+    def test_legit_fp_v49(self):
+        for nm in ("Banksman Cage Signal","Onsetter Shaft Gate","Hurrier Tub Chain"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Suriname Bello"))["ok"])
