@@ -24,7 +24,10 @@ class WebConstitution(unittest.TestCase):
                      "memory", "notes", "settings", "account"):
             self.assertIn(page + ":1", h)
         self.assertIn("document.body.dataset.scene=name", h)
-        self.assertIn("const _showPage=showPage", h)
+        # mainnav3 merged constitution+seamless+route wrappers into
+        # the single renderer; _showPage pin superseded (fix49)
+        self.assertIn("const _renderPane=showPage", h)
+        self.assertIn("showPage=function(name,fromHash)", h)
 
     def test_autoscroll_pin_unpin(self):
         h = app.HTML
