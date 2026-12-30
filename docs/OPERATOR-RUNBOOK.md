@@ -40,6 +40,12 @@ from GitHub main at run time, never from a stale packet/receipt.
 
 ## Redeploy checklist (operator hand steps)
 
+0. Hosting gate first: if the pinned host answers HTTP 402, only
+   the hosting account admin resolves it — no code/redeploy fixes
+   402; operator verdict `blocked_billing`, zero stages, exit 3.
+   Package ready code-side: this checklist + submission packet;
+   no spend/deploy/post/submit until the gate clears, then steps
+   1-8 in order with the exact full-40 fetched at run time.
 1. Fetch GitHub main head (full-40) at run time.
 2. Redeploy the Sprite to that exact head.
 3. Env names only (values never in chat/receipts):

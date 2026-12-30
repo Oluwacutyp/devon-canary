@@ -63,6 +63,17 @@ _PATH_CONSTITUTION = {"cultivation": 10, "vampire": 0, "werewolf": 20,
 QUEST_STRESS = {"duel": 24, "hunt": 18, "purify": 16, "investigate": 12,
                 "escort": 10, "gather": 8, "negotiate": 6, "deliver": 5}
 STRESS_CAP = 10000
+# Equipment/combat layer (fix28): equipping costs stress by rarity and
+# is constitution-gated; duels cost QUEST_STRESS["duel"] shaved by
+# armor rarity; strained combat gains bank like quest gains.
+EQUIP_STRESS = {"common": 1, "uncommon": 3, "rare": 5, "epic": 8,
+                "legendary": 12, "mythic": 18}
+
+
+def combat_power(char):
+    return char["level"] * 10 + sum(
+        RARITIES.index(i["rarity"]) * 6
+        for i in char["equipment"].values())
 
 
 def constitution_for(path, level):
@@ -136,7 +147,7 @@ def _retired_action(action):
 def jianghu_status():
     return VERSION + "+paths5+admin-dormant+lagos10+quests+xp+equip+" \
         "decisions+vip-plan-only+buygold-retired+declared-unverified+" \
-        "stress-constitution+banked-xp+tempering"
+        "stress-constitution+banked-xp+tempering+equip-stress+combat"
 
 
 def _refuse(reason):
@@ -2808,6 +2819,9 @@ def _character(payload):
             "district": district, "vip_declared": vip,
             "vip_effective": "none", "equipment": equip,
             "resource": PATHS[path]["resource"],
+            "combat_power": level * 10 + sum(
+                RARITIES.index(i["rarity"]) * 6
+                for i in equip.values()),
             "provenance": "caller-supplied-unverified"}, None
 
 
@@ -2876,6 +2890,10 @@ def _decide(char, payload):
             return _refuse("cannot %s from state %s"
                            % (choice, char["state"]))
         out["state"] = dst
+    kind = payload.get("kind")
+    if kind is not None and (type(kind) is not str
+                             or kind not in QUEST_KINDS):
+        return _refuse("quest kind unknown")
     gain = 0
     if choice == "decline" and char["state"] != "active":
         return _refuse("quests require active state (awaken, then begin)")
@@ -2888,8 +2906,10 @@ def _decide(char, payload):
     out["banked_xp"] = min(XP_CAP, char["banked_xp"] + banked_gain)
     out["xp"] = min(XP_CAP, char["xp"] + gain)
     if choice in ("accept", "negotiate"):
-        out["stress"] = min(char["constitution"],
-                            char["stress"] + (18 if choice == "accept" else 8))
+        cost = (QUEST_STRESS[kind] if kind else 18) \
+            if choice == "accept" else \
+            ((QUEST_STRESS[kind] + 1) // 2 if kind else 8)
+        out["stress"] = min(char["constitution"], char["stress"] + cost)
     if choice in ("seclusion", "rest"):
         out["stress"] = max(0, char["stress"] - 30)
     out["level"] = level_for_xp(out["xp"])
@@ -3107,7 +3127,7 @@ def _dispatch(action, payload=None):
                        "or granted by this organ; VIP is dormant "
                        "plan-only, admin is dormant server-granted only")
     if action in ("awaken", "quest", "decide", "character", "equip",
-                  "temper"):
+                  "unequip", "combat", "duel", "temper"):
         char, err = _character(payload)
         if err:
             return _refuse(err)
@@ -3143,8 +3163,66 @@ def _dispatch(action, payload=None):
                     "xp_converted": tranche,
                     "stress_shed": char["stress"] - out["stress"],
                     "character": out}
+        if action in ("combat", "duel"):
+            if char["state"] != "active":
+                return _refuse("combat requires active state "
+                               "(awaken, then begin)")
+            opp = payload.get("opponent_level", char["level"])
+            if type(opp) is not int or not 1 <= opp <= 200:
+                return _refuse("opponent_level must be an int in [1, 200]")
+            seed = payload.get("seed", 0)
+            if type(seed) is not int or abs(seed) > 10 ** 6:
+                return _refuse("seed must be a bounded int")
+            armor = char["equipment"].get("armor", {})
+            shave = RARITIES.index(armor["rarity"]) * 2 \
+                if armor.get("rarity") in RARITIES else 0
+            cost = max(12, QUEST_STRESS["duel"] - shave)
+            if char["stress"] + cost > char["constitution"]:
+                return _refuse("constitution gate: duel stress %d "
+                               "exceeds remaining constitution; rest "
+                               "or temper first" % cost)
+            power = combat_power(char)
+            opp_power = opp * 10 + _seed_int(
+                char["name"].casefold(), "opp", seed, opp) % 15
+            roll = _seed_int(char["name"].casefold(), char["path"],
+                             seed, char["level"], opp) % 20
+            win = power + roll >= opp_power
+            gain = 40 + opp * 5 if win else 10
+            banked_gain = gain if char["strained"] else 0
+            out = dict(char, xp=min(XP_CAP, char["xp"] + gain
+                                    - banked_gain),
+                       banked_xp=min(XP_CAP, char["banked_xp"]
+                                     + banked_gain),
+                       stress=char["stress"] + cost)
+            out["level"] = level_for_xp(out["xp"])
+            out["constitution"] = constitution_for(out["path"],
+                                                   out["level"])
+            out["strained"] = out["stress"] >= \
+                out["constitution"] * 4 // 5
+            out["stage"] = _stage(out["path"], out["level"])
+            out["combat_power"] = combat_power(out)
+            return {"ok": True, "version": VERSION,
+                    "combat": {"outcome": "win" if win else "loss",
+                               "power": power, "roll": roll,
+                               "opponent_level": opp,
+                               "opponent_power": opp_power,
+                               "stress_cost": cost},
+                    "xp_gained": out["xp"] - char["xp"],
+                    "xp_banked": out["banked_xp"] - char["banked_xp"],
+                    "character": out}
         if char["state"] not in ("active", "awakening"):
             return _refuse("cannot equip while in %s" % char["state"])
+        if action == "unequip":
+            slot = payload.get("slot", "")
+            if type(slot) is not str or slot not in EQUIPMENT_SLOTS:
+                return _refuse("unknown equipment slot")
+            if slot not in char["equipment"]:
+                return _refuse("nothing equipped in %s" % slot)
+            equip = dict(char["equipment"]); del equip[slot]
+            out = dict(char, equipment=equip)
+            out["combat_power"] = combat_power(out)
+            return {"ok": True, "version": VERSION,
+                    "unequipped": {"slot": slot}, "character": out}
         slot = payload.get("slot", "")
         rarity = payload.get("rarity", "common")
         iname = payload.get("item_name", "")
@@ -3166,11 +3244,21 @@ def _dispatch(action, payload=None):
         if char["level"] < need:
             return _refuse("%s equipment requires level %d (you are %d)"
                            % (rarity, need, char["level"]))
+        cost = EQUIP_STRESS[rarity]
+        if char["stress"] + cost > char["constitution"]:
+            return _refuse("constitution gate: equip stress %d "
+                           "exceeds remaining constitution; rest "
+                           "or temper first" % cost)
         char = dict(char, equipment=dict(
             char["equipment"],
             **{slot: {"name": iname.strip(),
-                          "rarity": RARITIES[RARITIES.index(rarity)]}}))
+                          "rarity": RARITIES[RARITIES.index(rarity)]}}),
+            stress=char["stress"] + cost)
+        char["strained"] = char["stress"] >= \
+            char["constitution"] * 4 // 5
+        char["combat_power"] = combat_power(char)
         return {"ok": True, "version": VERSION,
-                "equipped": {"slot": slot, "rarity": rarity},
+                "equipped": {"slot": slot, "rarity": rarity,
+                             "stress_cost": cost},
                 "character": char}
     return _refuse("unknown action")

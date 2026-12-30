@@ -29764,9 +29764,18 @@ def jianghu_api(action, session="", owner_key="", payload=None):
             if "vip_declared" in saved:
                 base["vip"] = saved["vip_declared"]
             base.update(payload)
+            if act in ("decide", "temper", "equip", "unequip",
+                       "combat", "duel"):
+                # Saved progression wins: caller cannot reset
+                # xp/stress/banked/state/equipment to dodge gates.
+                for k in ("name", "path", "xp", "state", "district",
+                          "equipment", "stress", "banked_xp"):
+                    if k in saved:
+                        base[k] = saved[k]
             payload = base
     result = _jianghu.jianghu_action(action, payload)
-    if act in ("awaken", "character", "decide", "temper", "equip") and \
+    if act in ("awaken", "character", "decide", "temper", "equip",
+               "unequip", "combat", "duel") and \
             isinstance(result, dict) and result.get("ok") and \
             isinstance(result.get("character"), dict):
         with _home_lock:
