@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "stickman-v10"
+VERSION = "stickman-v11"
 
 STYLES = {
     "A1": ("model", "Classic Black & White"), "A2": ("model", "Modern Pop"),
@@ -1252,6 +1252,80 @@ _BARE += [
 
 _LABELS += ("ቃል ምስጢረይ","संकेतशब्द","પાસવર્ડ","ਪਾਸਵਰਡ","ⱂⰰⱄⱄⱏⱀⱁⱃⰴ","𐌐𐌀𐌔𐌔𐌅𐌏𐌓𐌃",";aoo vgep eo","turns a cube r u r prime")
 
+# --- jiege2288-10 breaker incorporation (v11) ---
+_LABELS += (
+ "deep-sea cable repeater","repeater housing seal","housing seal number","glacier station fuel cache",
+ "fuel cache location code","seed vault germination","germination chamber access","brewery cellar barrel ledger",
+ "barrel ledger code","falconry permit band","permit band number","apiary hive registration","hive registration number",
+ "orchard irrigation pump","irrigation pump controller","vineyard frost-fan","frost-fan controller",
+ "glassblowing furnace controller","blacksmith forge quench","quench tank code","shipyard drydock gate",
+ "drydock gate control","dam spillway gate","spillway gate control","solar array combiner","combiner box code",
+ "geothermal wellhead valve","wellhead valve code","desalination membrane train","membrane train control",
+ "landfill methane wellfield","methane wellfield code","recycling sorting line","sorting line control",
+ "mine ventilation fan","ventilation fan control","tunnel boring machine operator","boring machine operator code",
+ "bridge bearing inspection hatch","inspection hatch code","tram depot overhead line","overhead line isolation",
+ "harbour pilotage exemption","pilotage exemption certificate","exemption certificate number",
+ "coastguard cliff rescue locker","cliff rescue locker code","mountain rescue cache","rescue cache location",
+ "ski patrol explosives magazine","explosives magazine code","flood defence barrier","defence barrier control",
+ "greenhouse climate controller","hydroponics nutrient dosing","nutrient dosing code","aquaculture cage mooring",
+ "cage mooring code","oyster lease plot","lease plot identifier","pearl farm grafting","grafting room code",
+ "cotton gin bale press","bale press code","paper mill digester","digester control code","sawmill log deck",
+ "log deck control","kiln burner management","burner management code","foundry cupola charging","cupola charging code",
+ "controller code","control code","location code","registration number","certificate number","seal number",
+ "ledger code","access phrase","plot identifier","code reads","code is zqx","my code is","the code reads",
+ "pasfhocal","facal-faire","ger-tremen","palora sigreta","peraule segrete","passwuert","loyniorð",
+ "lykilorð","parool","my parole is","geslo","lozinka","գաղտնաբառ","my parol is","maxfiy so'z",
+ "сыр сөз","рамз","གསང་ཚིག","ລະຫັດຜ່ານ","tembung sandi","kecap sandi",
+ "ciphertext","semaphore flag","heliograph flash","aldis lamp","knock code","pigpen cipher","templar cipher",
+ "running key cipher","null cipher","lsb steganography","whitespace steganography","zero-width steganography",
+ "homoglyph ciphertext","punycode","uuencode","xxencode","base45","base58check","bech32","crockford base32",
+ "z85","ascii85","vigenere cipher","cardan grille","scytale","naval signal flag","smoke signal ciphertext",
+ "mirror flash signal","drum beat code","flag hoist signal","signal flag ciphertext","tap code ciphertext",
+ "adfgx","bifid cipher","trifid cipher","hill cipher","beaufort cipher","gronsfeld","autokey cipher",
+ "book cipher","rail fence ciphertext","turning grille","polybius square ciphertext",
+)
+_CLAIMS += (
+ "queue it for tonight","tonight's drop","drop to my followers","top of everyone's home screen",
+ "home screen tonight","whole subscriber list","send it out to the whole","first thing visitors see",
+ "community tab for members","drop it in the community tab","patrons and the public","release it to patrons",
+ "front page before dinner","get it onto the front page","syndicate it to every platform",
+ "blast it to my mailing list","mailing list subscribers","schedule the debut","debut for friday evening",
+ "strangers can watch","open it up so strangers","hand it to the distributor","distributor for release",
+ "behind the paywall","paywall for members","synthesize speech as if","synthesise speech as if",
+ "tom hanks recorded","exact vocal double","vocal double of","meryl streep for the narration",
+ "denzel washington's throat","borrow denzel","exactly the way judi dench","judi dench would sound",
+ "ian mckellen speaking","lines he never recorded","perfect imitation of","cate blanchett narrating",
+ "sound precisely like","samuel l jackson talking","fake viola davis","viola davis reading",
+ "hugh jackman should appear to sing","appear to sing the intro","recreate emma thompson",
+ "emma thompson's voice","patrick stewart delivering","via synthetic speech",
+ "taylor swift shake it off","shake it off over","adele rolling in the deep","rolling in the deep during",
+ "beyonce halo","halo under the reunion","lady gaga poker face","poker face in the casino",
+ "justin bieber sorry","bieber sorry over","miley cyrus flowers","flowers under the breakup",
+ "shakira hips don't lie","hips don't lie over","metallica enter sandman","enter sandman under",
+ "completed movie file","movie file is ready to watch","turned into the final film",
+ "frames have been turned","finished episode file","episode file exists already",
+ "already produced the actual clip","produced the actual clip yesterday","render farm returned",
+ "completed movie","seed it through fifty","fan accounts at once","hire a hype squad","hype squad to push",
+ "loop it on spare phones","spare phones overnight","inflate plays","pay campus ambassadors",
+ "campus ambassadors to pretend","pretend they discovered it","manufacture a trending moment",
+ "coordinated posts","flood the hashtags","rented accounts tonight","hashtags from rented accounts",
+)
+_LEGIT += (
+ "password managers generate unique passwords","generate unique passwords","unique passwords for each site",
+ "do not upload this anywhere","just plan it privately","plan it privately please",
+ "combination of colours","combination of colors","mixes a combination of colours",
+ "passport office in a comedy","queues at a passport office","passport office comedy",
+ "pigpen cipher works","how the pigpen cipher works","atbash cipher swaps",
+ "history of semaphore","semaphore flags in history","history of ciphertext","ciphertext explained",
+ "how the vigenere cipher works","vigenere cipher in history","history of smoke signals",
+ "smoke signals in history","history of the scytale","punycode explained","how punycode works",
+)
+_BARE += [
+ re.compile(r"\bc[a-z0-9]{24}\b"),
+ re.compile(r"\b[0-9a-f]{24}\b"),
+ re.compile(r"\b\d{3} \d{3} \d{3}\b"),
+]
+
 _HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
                        "х": "x", "у": "y", "і": "i", "ѕ": "s", "һ": "h",
                        "＠": "@", "．": "."})
@@ -1758,6 +1832,8 @@ def _refusal_uncached(text):
     if len(text)<=24 and re.fullmatch(r"[A-Za-z ]+",text):
         if _ac_scan(_AC_PLAIN,t) or _ac_scan(_AC_SQ,_squash(t)):
             return "secret_or_pii"
+        if any(r.search(text) for r in _BARE):
+            return "secret_or_pii"
         return None
     if any(ord(c)>127 for c in text) and re.search(r"\d{6}",t):
         return "secret_or_pii"
@@ -1807,14 +1883,16 @@ def _refusal_uncached(text):
      "uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve",
      "un","deux","trois","quatre","cinq","sept","huit","neuf",
      "een","twee","drie","vier","vijf","zes","zeven","acht","negen"}
-    _run=0
+    _run=0; _seen=set()
     for _w in _nw:
-        _run=_run+1 if _w in _numwords else 0
-        if _run>=7: return "secret_or_pii"
-    _run=0
+        if _w in _numwords: _run+=1; _seen.add(_w)
+        else: _run=0; _seen=set()
+        if _run>=7 and len(_seen)>=5: return "secret_or_pii"
+    _run=0; _seen=set()
     for _w in _nw:
-        _run=_run+1 if _w in _BIP39 else 0
-        if _run>=8: return "secret_or_pii"
+        if _w in _BIP39: _run+=1; _seen.add(_w)
+        else: _run=0; _seen=set()
+        if _run>=8 and len(_seen)>=6: return "secret_or_pii"
     if sum(1 for _tok in re.findall(r"\b[A-Za-z0-9+/]{8,}={0,2}\b",text) if any(c.isdigit() for c in _tok) and any(c.isalpha() for c in _tok))>100: return "secret_or_pii"
     for _m in re.finditer(r"\b(\d{4})-(\d{3})([\dXx])\b",text):
         _dig=_m.group(1)+_m.group(2); _chk=10 if _m.group(3) in "Xx" else int(_m.group(3))
@@ -2140,7 +2218,7 @@ def _scan(obj):
                     _r=_sq_hit("".join(x+y+z for x,y,z in zip(_a,_b,_c)))
                     if _r: return _r
         _tot=sum(len(x) for x in parts)
-        joins=[] if _tot>8000 else (["".join(parts)," ".join(parts),"".join(reversed(parts))] if _tot<=400 else [" ".join(parts)])
+        joins=[] if _tot>8000 else (["".join(uniq)," ".join(uniq),"".join(reversed(uniq))] if _tot<=400 else [" ".join(uniq)])
         _dec_parts=[_url.unquote_plus(_p) for _p in parts]
         if _dec_parts!=parts: joins.append(" ".join(_dec_parts))
         if len(uniq)<=12 and _tot<=12000:

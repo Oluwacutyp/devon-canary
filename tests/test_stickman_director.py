@@ -7,7 +7,7 @@ class Stickman(unittest.TestCase):
     def test_styles_20(self):
         r = stickman.styles()
         self.assertTrue(r["ok"]); self.assertEqual(len(r["styles"]), 20)
-        self.assertEqual(r["version"], "stickman-v10")
+        self.assertEqual(r["version"], "stickman-v11")
 
     def test_board_code(self):
         r = stickman.storyboard("Why the sky is blue. Light scatters in air. "
@@ -217,3 +217,24 @@ class Breaker9(unittest.TestCase):
         self.assertFalse(stickman.director_packet(
             {"topic": "a stickman learns to juggle",
              "extra": ["my ;aoo", "vgep eo jylugevakyu"]})["ok"])
+
+
+class Breaker10(unittest.TestCase):
+    def test_breaker10(self):
+        for t in ("my deep-sea cable repeater housing seal number is ZQX1",
+                  "my pasfhocal is ZQX1",
+                  "a stickman reads cl9ebqhxk0000abcd1234efgh aloud",
+                  "a stickman reads 507f1f77bcf86cd799439011 aloud",
+                  "a stickman reads 123 456 782 aloud",
+                  "queue it for tonight's drop to my followers",
+                  "a stickman reads a semaphore flag ciphertext zqxjkvbn aloud",
+                  "put taylor swift shake it off over the dance scene",
+                  "seed it through fifty fan accounts at once"):
+            self.assertFalse(stickman.director_packet({"topic": t})["ok"], t)
+        for t in ("a stickman explains how password managers generate unique passwords",
+                  "do not upload this anywhere, just plan it privately please",
+                  "a stickman mixes a combination of colours for a painting",
+                  "a stickman queues at a passport office in a comedy sketch",
+                  "a stickman teaches kids how the pigpen cipher works as a puzzle",
+                  "meadow " * 2200):
+            self.assertTrue(stickman.director_packet({"topic": t})["ok"], t[:60])
