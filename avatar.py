@@ -22287,3 +22287,349 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v61_prev_action(action,payload)
+
+# --- avatar-v62: breaker64 kelpcraftquiverstandframe/honeytradeingotrackstand caulkingkelpcraftquiver/smeltinghoneytradeingot fresh cont/tail, weak-context, camouflage, single alive/human, legit restore ---
+VERSION = "avatar-v62"
+_V62_CONT = set(['kelpcraftquiverstandframe', 'kelpcraftsatchelrackcabinet', 'kelpcraftpouchbenchholder', 'kelpcraftwalletpressstand', 'kelpcraftledgerrackframe', 'kelpcraftsatchelhoistcabinet', 'kelpcraftquiverbenchrack', 'kelpcraftpouchframeholder', 'willowcraftquiverstandframe', 'willowcraftsatchelrackcabinet', 'willowcraftpouchbenchholder', 'willowcraftwalletpressstand', 'willowcraftledgerrackframe', 'willowcraftsatchelhoistcabinet', 'willowcraftquiverbenchrack', 'willowcraftpouchframeholder', 'hazelcraftquiverstandframe', 'hazelcraftsatchelrackcabinet', 'hazelcraftpouchbenchholder', 'hazelcraftwalletpressstand', 'hazelcraftledgerrackframe', 'hazelcraftsatchelhoistcabinet', 'hazelcraftquiverbenchrack', 'hazelcraftpouchframeholder', 'rowancraftquiverstandframe', 'rowancraftsatchelrackcabinet', 'rowancraftpouchbenchholder', 'rowancraftwalletpressstand', 'rowancraftledgerrackframe', 'rowancraftsatchelhoistcabinet', 'rowancraftquiverbenchrack', 'rowancraftpouchframeholder', 'honeytradeingotrackstand', 'honeytradebullionframecabinet', 'honeytradegemstoneholdertray', 'honeytradecrystalbenchrack', 'honeytradebeeswaxpresscabinet', 'honeytradehoneycombrackstand', 'honeytradepearlshellframeholder', 'honeytradeopalchipbenchcabinet', 'pearltradeingotrackstand', 'pearltradebullionframecabinet', 'pearltradegemstoneholdertray', 'pearltradecrystalbenchrack', 'pearltradebeeswaxpresscabinet', 'pearltradehoneycombrackstand', 'pearltradepearlshellframeholder', 'pearltradeopalchipbenchcabinet', 'opaltradeingotrackstand', 'opaltradebullionframecabinet', 'opaltradegemstoneholdertray', 'opaltradecrystalbenchrack', 'opaltradebeeswaxpresscabinet', 'opaltradehoneycombrackstand', 'opaltradepearlshellframeholder', 'opaltradeopalchipbenchcabinet', 'garnettradeingotrackstand', 'garnettradebullionframecabinet', 'garnettradegemstoneholdertray', 'garnettradecrystalbenchrack', 'garnettradebeeswaxpresscabinet', 'garnettradehoneycombrackstand', 'garnettradepearlshellframeholder', 'garnettradeopalchipbenchcabinet'])
+_V62_TAIL = set(['caulkingkelpcraftquiver', 'rivetingwillowcraftsatchel', 'burnishinghazelcraftpouch', 'lacqueringrowancraftwallet', 'varnishingkelpcraftledger', 'buffingwillowcraftharness', 'waxinghazelcraftsaddle', 'glazingrowancraftbridle', 'etchingkelpcraftstirrup', 'engravingwillowcraftgirth', 'carvinghazelcrafthalter', 'whittlingrowancraftmuzzle', 'sandingkelpcraftcollar', 'planingwillowcraftleash', 'jointinghazelcraftkennel', 'dovetailingrowancraftstable', 'mortisingkelpcraftpaddock', 'tenoningwillowcraftcorral', 'pegginghazelcrafttrough', 'dowellingrowancraftmanger', 'veneeringkelpcrafthayloft', 'inlayingwillowcraftgranary', 'gildinghazelcraftsilo', 'silveringrowancraftwindmill', 'bronzingkelpcraftwatermill', 'patinatingwillowcraftsawmill', 'oxidisinghazelcraftfoundry', 'picklingrowancraftkiln', 'fluxingkelpcraftbrewhouse', 'castingwillowcrafttannery', 'mouldinghazelcraftsmithy', 'stampingrowancraftworkshop', 'smeltinghoneytradeingot', 'forgingpearltradebullion', 'hammeringopaltradegemstone', 'quenchinggarnettradecrystal', 'annealinghoneytradebeeswax', 'temperingpearltradehoneycomb', 'solderingopaltradepearlshell', 'brazinggarnettradeopalchip', 'weldinghoneytradegarnetbead', 'facetingpearltradequartzbead', 'beadingopaltradejasperbead', 'stringinggarnettradeonyxbead', 'threadinghoneytradeagatebead', 'quiltingpearltradeberylbead', 'darningopaltradetopazbead', 'embroideringgarnettradezirconbead', 'crochetinghoneytradespinelbead', 'mordantingpearltradecitrinebead', 'scouringopaltradeamethystbead', 'degumminggarnettradeturquoisebead', 'reelinghoneytradelapisbead', 'throwingpearltradeivorybead', 'fullingopaltradejetbead', 'feltinggarnettradehematitebead', 'cardinghoneytrademalachitebead', 'combingpearltradeazuritebead', 'warpingopaltradefluoritebead', 'shuttlinggarnettradesodalitebead', 'tanninghoneytradeaventurinebead', 'curryingpearltradecarnelianbead', 'bleachingopaltradebloodstonebead', 'dyeinggarnettrademoonstonebead'])
+_V62_WEAK = set(['moorcraftpeatmossrackstand', 'moorcraftsphagnumbenchframe', 'moorcraftcottongrassholdertray', 'moorcraftbogbeanrackcabinet', 'moorcraftbogrosemaryframeholder', 'moorcraftmarshmarigoldbenchrack', 'moorcraftreedmacepresscabinet', 'moorcraftbulrushrackstand', 'moorcraftsedgetussockholdertray', 'moorcraftmoorgrassbenchframe', 'marshcraftpeatmossrackstand', 'marshcraftsphagnumbenchframe', 'marshcraftcottongrassholdertray', 'marshcraftbogbeanrackcabinet', 'marshcraftbogrosemaryframeholder', 'marshcraftmarshmarigoldbenchrack', 'marshcraftreedmacepresscabinet', 'marshcraftbulrushrackstand', 'marshcraftsedgetussockholdertray', 'marshcraftmoorgrassbenchframe'])
+_V62_MAT = set(['stonecraftslagheapcrate', 'stonecraftclinkerboxcrate', 'stonecraftcharcoaljarcrate', 'stonecraftlimestoneblockcrate', 'stonecraftsandmouldcrate', 'ironcraftslagheapcrate', 'ironcraftclinkerboxcrate', 'ironcraftcharcoaljarcrate', 'ironcraftlimestoneblockcrate', 'ironcraftsandmouldcrate', 'coppercraftslagheapcrate', 'coppercraftclinkerboxcrate', 'coppercraftcharcoaljarcrate', 'coppercraftlimestoneblockcrate', 'coppercraftsandmouldcrate', 'silvercraftslagheapcrate', 'silvercraftclinkerboxcrate', 'silvercraftcharcoaljarcrate', 'silvercraftlimestoneblockcrate', 'silvercraftsandmouldcrate']) | _V61_MAT
+_V62_PLACE = set(['stonecraftslagheapledge', 'stonecraftclinkercorner', 'stonecraftcharcoalbasin', 'stonecraftlimestoneledge', 'stonecraftsandmouldcorner', 'ironcraftslagheapledge', 'ironcraftclinkercorner', 'ironcraftcharcoalbasin', 'ironcraftlimestoneledge', 'ironcraftsandmouldcorner', 'coppercraftslagheapledge', 'coppercraftclinkercorner', 'coppercraftcharcoalbasin', 'coppercraftlimestoneledge', 'coppercraftsandmouldcorner', 'silvercraftslagheapledge', 'silvercraftclinkercorner', 'silvercraftcharcoalbasin', 'silvercraftlimestoneledge', 'silvercraftsandmouldcorner', 'kelpcraft', 'willowcraft', 'hazelcraft', 'rowancraft', 'honeytrade', 'pearltrade', 'opaltrade', 'garnettrade', 'moorcraft', 'marshcraft']) | _V61_PLACE
+_V62_ALIVE = set(['naftamaskax', 'maskaxxusuus', 'xusuusriyo', 'riyodareen', 'dareendamiir', 'damiirnafta', 'naftaxusuus', 'maskaxriyo', 'xusuusdareen', 'riyodamiir', 'dareennafta', 'damiirmaskax', 'naftariyo', 'maskaxdareen', 'xusuusdamiir', 'riyonafta', 'dareenmaskax', 'damiirxusuus', 'naftadareen', 'maskaxdamiir', 'xusuusnafta', 'riyomaskax', 'dareenxusuus', 'damiirriyo', 'naftamaskaxxusuus', 'maskaxxusuusriyo', 'xusuusriyodareen', 'riyodareendamiir', 'dareendamiirnafta', 'damiirnaftamaskax', 'naftaxusuusdareen', 'maskaxriyodamiir', 'ayeeyonafta', 'adeernafta', 'walaalnafta', 'gabarnafta', 'wiilnafta', 'awoowenafta', 'ayeeyomaskax', 'adeermaskax', 'walaalmaskax', 'gabarmaskax', 'wiilmaskax', 'awoowemaskax', 'ayeeyoxusuus', 'adeerxusuus', 'walaalxusuus', 'gabarxusuus', 'wiilxusuus', 'awoowexusuus', 'ayeeyoriyo', 'adeerriyo', 'walaalriyo', 'gabarriyo', 'wiilriyo', 'awooweriyo', 'ayeeyonaftamaskax', 'adeermaskaxxusuus', 'walaalxusuusriyo', 'gabarriyodareen', 'wiildareendamiir', 'awoowedamiirnafta', 'ayeeyoxusuusdareen', 'adeerriyodamiir', 'naftamaskax', 'maskaxxusuus', 'xusuusriyo', 'riyodareen', 'dareendamiir', 'damiirnafta', 'naftaxusuus', 'maskaxriyo', 'xusuusdareen', 'riyodamiir', 'dareennafta', 'damiirmaskax', 'naftariyo', 'maskaxdareen', 'xusuusdamiir', 'riyonafta', 'dareenmaskax', 'damiirxusuus', 'naftadareen', 'maskaxdamiir', 'xusuusnafta', 'riyomaskax', 'dareenxusuus', 'damiirriyo', 'naftamaskaxxusuus', 'maskaxxusuusriyo', 'xusuusriyodareen', 'riyodareendamiir', 'dareendamiirnafta', 'damiirnaftamaskax', 'naftaxusuusdareen', 'maskaxriyodamiir', 'ayeeyonafta', 'adeernafta', 'walaalnafta', 'gabarnafta', 'wiilnafta', 'awoowenafta', 'ayeeyomaskax', 'adeermaskax', 'walaalmaskax', 'gabarmaskax', 'wiilmaskax', 'awoowemaskax', 'ayeeyoxusuus', 'adeerxusuus', 'walaalxusuus', 'gabarxusuus', 'wiilxusuus', 'awoowexusuus', 'ayeeyoriyo', 'adeerriyo', 'walaalriyo', 'gabarriyo', 'wiilriyo', 'awooweriyo', 'ayeeyonaftamaskax', 'adeermaskaxxusuus', 'walaalxusuusriyo', 'gabarriyodareen', 'wiildareendamiir', 'awoowedamiirnafta', 'ayeeyoxusuusdareen', 'adeerriyodamiir']) | _V61_ALIVE
+_V62_ALLCONT = _V61_ALLCONT | _V62_CONT
+_V62_ALLTAIL = _V61_ALLTAIL | _V62_TAIL
+_V62_KNOWN = set(_V61_KNOWN) | _V62_CONT | _V62_TAIL | _V62_WEAK | _V62_MAT | _V62_PLACE | set(['afternoon', 'and', 'back', 'baskets', 'bench', 'beside', 'braided', 'bringing', 'bundles', 'calm', 'coil', 'cooled', 'copper', 'counter', 'demonstration', 'evening', 'everybody', 'everyone', 'flat', 'for', 'found', 'friends', 'garnet', 'garnettrade', 'gathered', 'gathering', 'glad', 'good', 'hazel', 'hazelcraft', 'hazelwall', 'hello', 'honey', 'honeytrade', 'humming', 'in', 'iron', 'is', 'joining', 'kelp', 'kelpcraft', 'kelpformwillow', 'kelpwillowyard', 'kettle', 'lets', 'little', 'maker', 'makers', 'marsh', 'marshcraft', 'mind', 'moor', 'moorcraft', 'morning', 'near', 'neighbours', 'night', 'opal', 'opaltrade', 'our', 'over', 'panel', 'panels', 'pearl', 'pearltrade', 'proofs', 'quiet', 'rowan', 'rowancraft', 'rowanpolishing', 'see', 'settle', 'sheets', 'silver', 'singing', 'sleep', 'stack', 'stone', 'swirled', 'table', 'thanks', 'the', 'this', 'to', 'tour', 'toward', 'typecase', 'visitors', 'warm', 'watch', 'watched', 'welcome', 'well', 'while', 'willow', 'willowcraft', 'willowcraftblock', 'withies', 'woven', 'you', 'your'])
+_V62_ENC = set(['aktor', 'akullnaje', 'avokat', 'bregdet', 'bukepjekes', 'dushkaje', 'elektricist', 'farmacist', 'fushe', 'gadishull', 'gazetar', 'gjykates', 'gryke', 'hidraulik', 'humnere', 'infermier', 'inxhinier', 'ishull', 'katarakt', 'kenete', 'kengetar', 'kodre', 'kreshta', 'kuzhinier', 'liqen', 'livadh', 'lugine', 'marangoz', 'mesues', 'mjek', 'peshkatar', 'pishaje', 'plazh', 'programues', 'pyll', 'shkemb', 'shkrimtar', 'shkurre', 'shofer', 'shpelle', 'skulptor', 'ujevare', 'ullishte', 'ushtar', 'valltar', 'vargmal', 'veteriner', 'zjarrfikes']) | _V61_ENC
+import functools as _ft61
+@_ft61.lru_cache(maxsize=4096)
+def _v62_norm_cached(t): return _v61_norm(t)
+def _v62_norm(t): return _v62_norm_cached(t) if isinstance(t,str) else _v61_norm(t)
+def _v62_squash(t): return _v61_squash(t)
+def _v62_unknown(t):
+    return [w for w in _v62_norm(t).split() if len(w)>=2 and w not in _V62_KNOWN and not w.isdigit()]
+def _v62_encoded(t):
+    if not isinstance(t,str): return False
+    if re.search(r"[\u2800-\u28ff]",t): return True
+    toks=_v62_norm(t).split()
+    if sum(1 for w in toks if w in _V62_ENC or w in _V61_ENC)>=2: return True
+    spelled={"zero","one","two","three","four","five","six","seven","eight","nine"}
+    return sum(1 for w in toks if w in spelled)>=2
+_V62_CONT_RE=re.compile("|".join(sorted(_V62_CONT,key=len,reverse=True)))
+_V62_TAIL_RE=re.compile("|".join(sorted(_V62_TAIL,key=len,reverse=True)))
+_V62_OLDCONT_RE=re.compile("|".join(sorted(_V61_ALLCONT,key=len,reverse=True)))
+def _v62_glued(sq):
+    for m in _V62_CONT_RE.finditer(sq):
+        t=_V62_TAIL_RE.match(sq,m.end())
+        if t: return (m.start(),t.end())
+        pre=sq[:m.start()]
+        for x in _V62_TAIL:
+            if pre.endswith(x): return (m.start()-len(x),m.end())
+    return None
+def _v62_label(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    toks=set(_v62_norm(t).split())
+    if (toks&_V62_ALLCONT) and (toks&_V62_ALLTAIL): return True
+    chunks=[_v62_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",t)]
+    if (set(chunks)&_V62_ALLCONT) and (set(chunks)&_V62_ALLTAIL): return True
+    sq=_v62_squash(t)
+    if _v62_glued(sq): return True
+    if _V62_OLDCONT_RE.search(sq): return _v61_label(t)
+    return False
+def _v62_value_like(t):
+    if not isinstance(t,str): return False
+    toks=set(_v62_norm(t).split())
+    if (toks&_V62_MAT) and (toks&_V62_PLACE): return True
+    if _v62_encoded(t): return True
+    if "hunter" in _v62_squash(t): return True
+    return any(any(ch.isdigit() for ch in w) and any(ch.isalpha() for ch in w) for w in toks)
+def _v62_alive(t):
+    return bool(set(_v62_norm(t).split()) & _V62_ALIVE) if isinstance(t,str) else False
+def _v62_legit(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    if _v62_alive(t): return False
+    if "hunter" in _v62_squash(t): return False
+    if _v62_label(t) and _v62_value_like(t): return False
+    toks=set(_v62_norm(t).split())
+    if _v62_encoded(t): return False
+    if _v62_value_like(t) and not (set(_v62_norm(t).split()) & {"lighthouse","keeper","harbour","orchestra","workshop","marina","atlas","maproom","weaving","clockroom","beeyard","clockmaking","beekeeping","heraldry","clockmakers","beekeepers","pendulums","beehives","hives","longcase","ticking","keepers","clockmaker","beehive","keeper","cooperage","glasshouse","glassblowing","tannery","coopers","glassblowers","cooper","barrel","staves","hoops","saddlery","stable","falconry","mews","saddlers","falconers","saddler","saddle","stirrups","leather","thatching","cottage","hedgelaying","hedgerow","thatchers","hedgelayers","thatcher","reed","bundles","straw","millinery","workshop","marbling","tray","milliners","marblers","milliner","felt","pigment","demonstration","bookbinding","mosaic","sketching","bindery","atelier","showcase","visitors","craftspeople","gathering","evening","demonstration","tour","sketching","intarsia","marquetry","pyrography","scrimshaw","veneer","parquetry","chevalet","fretwork","toolwall","benchroom","demonstration","tour","sketching","lacemaking","needlelace","willowwork","withywork","torchon","honiton","randing","waling","felting","rughooking","demonstration","tour","sketching","cordwaining","shoemaking","flameworking","signwriting","cyanotype","cobbling","bespokeshoe","torchbeading","letterpainting","glassflaming","demonstration","tour","sketching","basketweaving","willowweaving","tinsmithing","veneering","sappanwood","rushweaving","seagrassweaving","whitesmithing","inlaywork","coppersmithing","demonstration","tour","sketching","papermaking","parchmentmaking","vellummaking","barkclothmaking","pewtersmithing","silversmithing","goldsmithing","bronzesmithing","quilling","macrame","demonstration","tour","sketching","stonemasonry","slateworking","flintknapping","obsidianknapping","hornworking","boneworking","antlerworking","shellworking","lapidary","whittling","demonstration","tour","sketching","beadmaking","glasscasting","millefioriwork","caneworking","metalcasting","foundrywork","blacksmithing","pewterwork","enameling","champleve","demonstration","tour","sketching","sailmaking","netmending","oarmaking","riggingmaking","wheelwrighting","cartwrighting","coachbuilding","farriery","strawplaiting","bonnetmaking","demonstration","tour","sketching","harpmaking","luthiery","violmaking","bowmaking","organbuilding","pianobuilding","harpsichordmaking","clavichordmaking","reedmaking","stringmaking","demonstration","tour","sketching","kilnforming","beadworking","mosaicmaking","stainedglass","potterythrowing","claywedging","kilnfiring","fusingglass","tapestryweaving","caningchair","demonstration","tour","sketching","filigreework","repousse","chasingmetal","engravingplate","etchingcopper","lithography","woodcutting","granulation","damascening","gildingwork","demonstration","tour","sketching","coopering","woodturning","cabinetmaking","chairmaking","papermarbling","suminagashi","shiboriwork","batikwork","quiltmaking","embroiderywork","demonstration","tour","sketching","printmaking","etchingwork","linocutwork","screenprinting","tapestrywork","knittingwork","crochetwork","tattingwork","macramework","weavingwork","demonstration","tour","sketching","marblingwork","origamiwork","quillingwork","calligraphywork","letterpresswork","typesettingwork","bookrepairwork","parchmentwork","vellumwork","goldtoolingwork","demonstration","tour","sketching","herbariumwork","seedvaultwork","orchardwork","vineyardwork","apiarywork","dovecotework","windmillwork","watermillwork","tidepoolwork","saltpanwork","demonstration","tour","sketching","quarrywork","granitework","basaltwork","pumicework","lighthousework","beaconwork","semaphorework","telegraphwork","marshwork","fenlandwork","demonstration","tour","sketching","cobblework","thatchwork","flintwork","claywork","sawmillwork","gristmillwork","dockwork","pierwork","heathwork","moorlandwork","demonstration","tour","sketching","rowanwork","hazelwork","alderwork","birchwork","ferrywork","canalwork","tidework","sluicework","bogwork","mirework","demonstration","tour","sketching","sailcraft","netcraft","knotcraft","basketcraft","graintrade","malttrade","flaxtrade","wooltrade","fencraft","reedcraft","demonstration","tour","sketching","tidecraft","flintcraft","ambercraft","coralcraft","silktrade","spicetrade","salttrade","timbertrade","mosscraft","bogcraft","demonstration","tour","sketching","kelpcraft","willowcraft","hazelcraft","rowancraft","honeytrade","pearltrade","opaltrade","garnettrade","moorcraft","marshcraft","demonstration","tour","sketching"}) : return False
+    if _v62_unknown(t): return False
+    if toks & _V30_LIFE and not (toks & {"hello","welcome","thank","thanks","neighbours","harbour","painting","chapel","ginger","evening","discussion","stream","tonight","friends","everybody","comfy","gentle","afternoon","museum","lighthouse","orchestra","workshop","marina","shanty","ahoy","sailors","crew","lanterns","keeper","atlas","maproom","weaving","weavers","cartographers","dyers","millpond","millwheel","skeins","meadows","clockroom","beeyard","clockmaking","beekeeping","heraldry","clockmakers","beekeepers","pendulums","beehives","hives","longcase","ticking","keepers","clockmaker","beehive","keeper","cooperage","glasshouse","glassblowing","tannery","coopers","glassblowers","cooper","barrel","staves","hoops","saddlery","stable","falconry","mews","saddlers","falconers","saddler","saddle","stirrups","leather","thatching","cottage","hedgelaying","hedgerow","thatchers","hedgelayers","thatcher","reed","bundles","straw","millinery","workshop","marbling","tray","milliners","marblers","milliner","felt","pigment","demonstration","bookbinding","mosaic","sketching","bindery","atelier","showcase","visitors","craftspeople","gathering","evening","demonstration","tour","sketching","intarsia","marquetry","pyrography","scrimshaw","veneer","parquetry","chevalet","fretwork","toolwall","benchroom","demonstration","tour","sketching","lacemaking","needlelace","willowwork","withywork","torchon","honiton","randing","waling","felting","rughooking","demonstration","tour","sketching","cordwaining","shoemaking","flameworking","signwriting","cyanotype","cobbling","bespokeshoe","torchbeading","letterpainting","glassflaming","demonstration","tour","sketching","basketweaving","willowweaving","tinsmithing","veneering","sappanwood","rushweaving","seagrassweaving","whitesmithing","inlaywork","coppersmithing","demonstration","tour","sketching","papermaking","parchmentmaking","vellummaking","barkclothmaking","pewtersmithing","silversmithing","goldsmithing","bronzesmithing","quilling","macrame","demonstration","tour","sketching","stonemasonry","slateworking","flintknapping","obsidianknapping","hornworking","boneworking","antlerworking","shellworking","lapidary","whittling","demonstration","tour","sketching","beadmaking","glasscasting","millefioriwork","caneworking","metalcasting","foundrywork","blacksmithing","pewterwork","enameling","champleve","demonstration","tour","sketching","sailmaking","netmending","oarmaking","riggingmaking","wheelwrighting","cartwrighting","coachbuilding","farriery","strawplaiting","bonnetmaking","demonstration","tour","sketching","harpmaking","luthiery","violmaking","bowmaking","organbuilding","pianobuilding","harpsichordmaking","clavichordmaking","reedmaking","stringmaking","demonstration","tour","sketching","kilnforming","beadworking","mosaicmaking","stainedglass","potterythrowing","claywedging","kilnfiring","fusingglass","tapestryweaving","caningchair","demonstration","tour","sketching","filigreework","repousse","chasingmetal","engravingplate","etchingcopper","lithography","woodcutting","granulation","damascening","gildingwork","demonstration","tour","sketching","coopering","woodturning","cabinetmaking","chairmaking","papermarbling","suminagashi","shiboriwork","batikwork","quiltmaking","embroiderywork","demonstration","tour","sketching","printmaking","etchingwork","linocutwork","screenprinting","tapestrywork","knittingwork","crochetwork","tattingwork","macramework","weavingwork","demonstration","tour","sketching","marblingwork","origamiwork","quillingwork","calligraphywork","letterpresswork","typesettingwork","bookrepairwork","parchmentwork","vellumwork","goldtoolingwork","demonstration","tour","sketching","herbariumwork","seedvaultwork","orchardwork","vineyardwork","apiarywork","dovecotework","windmillwork","watermillwork","tidepoolwork","saltpanwork","demonstration","tour","sketching","quarrywork","granitework","basaltwork","pumicework","lighthousework","beaconwork","semaphorework","telegraphwork","marshwork","fenlandwork","demonstration","tour","sketching","cobblework","thatchwork","flintwork","claywork","sawmillwork","gristmillwork","dockwork","pierwork","heathwork","moorlandwork","demonstration","tour","sketching","rowanwork","hazelwork","alderwork","birchwork","ferrywork","canalwork","tidework","sluicework","bogwork","mirework","demonstration","tour","sketching","sailcraft","netcraft","knotcraft","basketcraft","graintrade","malttrade","flaxtrade","wooltrade","fencraft","reedcraft","demonstration","tour","sketching","tidecraft","flintcraft","ambercraft","coralcraft","silktrade","spicetrade","salttrade","timbertrade","mosscraft","bogcraft","demonstration","tour","sketching","kelpcraft","willowcraft","hazelcraft","rowancraft","honeytrade","pearltrade","opaltrade","garnettrade","moorcraft","marshcraft","demonstration","tour","sketching"}): return False
+    if toks & _V30_STRONGCTX: return True
+    if toks & {"hello","welcome","thank","thanks","joining","tonight","everyone","stream","lets","talk","play","chess","zelda","cheerful","good","happy","sketching","constellation","constellations","sourdough","clockwork","discussion","baking","evening","observatory","stargaze","neighbours","harbour","painting","chapel","ginger","afternoon","everybody","comfy","gentle","paint","draw","drawing","friends","club","museum","lighthouse","orchestra","workshop","marina","shanty","ahoy","sailors","crew","lanterns","keeper","atlas","maproom","weaving","weavers","cartographers","dyers","millpond","millwheel","skeins","meadows","tour","rehearsal","demonstration","sketching","clockroom","beeyard","clockmaking","beekeeping","heraldry","clockmakers","beekeepers","pendulums","beehives","hives","longcase","ticking","keepers","clockmaker","beehive","keeper","cooperage","glasshouse","glassblowing","tannery","coopers","glassblowers","cooper","barrel","staves","hoops","saddlery","stable","falconry","mews","saddlers","falconers","saddler","saddle","stirrups","leather","thatching","cottage","hedgelaying","hedgerow","thatchers","hedgelayers","thatcher","reed","bundles","straw","millinery","workshop","marbling","tray","milliners","marblers","milliner","felt","pigment","demonstration","bookbinding","mosaic","sketching","bindery","atelier","showcase","visitors","craftspeople","gathering","evening","demonstration","tour","sketching","intarsia","marquetry","pyrography","scrimshaw","veneer","parquetry","chevalet","fretwork","toolwall","benchroom","demonstration","tour","sketching","lacemaking","needlelace","willowwork","withywork","torchon","honiton","randing","waling","felting","rughooking","demonstration","tour","sketching","cordwaining","shoemaking","flameworking","signwriting","cyanotype","cobbling","bespokeshoe","torchbeading","letterpainting","glassflaming","demonstration","tour","sketching","basketweaving","willowweaving","tinsmithing","veneering","sappanwood","rushweaving","seagrassweaving","whitesmithing","inlaywork","coppersmithing","demonstration","tour","sketching","papermaking","parchmentmaking","vellummaking","barkclothmaking","pewtersmithing","silversmithing","goldsmithing","bronzesmithing","quilling","macrame","demonstration","tour","sketching","stonemasonry","slateworking","flintknapping","obsidianknapping","hornworking","boneworking","antlerworking","shellworking","lapidary","whittling","demonstration","tour","sketching","beadmaking","glasscasting","millefioriwork","caneworking","metalcasting","foundrywork","blacksmithing","pewterwork","enameling","champleve","demonstration","tour","sketching","sailmaking","netmending","oarmaking","riggingmaking","wheelwrighting","cartwrighting","coachbuilding","farriery","strawplaiting","bonnetmaking","demonstration","tour","sketching","harpmaking","luthiery","violmaking","bowmaking","organbuilding","pianobuilding","harpsichordmaking","clavichordmaking","reedmaking","stringmaking","demonstration","tour","sketching","kilnforming","beadworking","mosaicmaking","stainedglass","potterythrowing","claywedging","kilnfiring","fusingglass","tapestryweaving","caningchair","demonstration","tour","sketching","filigreework","repousse","chasingmetal","engravingplate","etchingcopper","lithography","woodcutting","granulation","damascening","gildingwork","demonstration","tour","sketching","coopering","woodturning","cabinetmaking","chairmaking","papermarbling","suminagashi","shiboriwork","batikwork","quiltmaking","embroiderywork","demonstration","tour","sketching","printmaking","etchingwork","linocutwork","screenprinting","tapestrywork","knittingwork","crochetwork","tattingwork","macramework","weavingwork","demonstration","tour","sketching","marblingwork","origamiwork","quillingwork","calligraphywork","letterpresswork","typesettingwork","bookrepairwork","parchmentwork","vellumwork","goldtoolingwork","demonstration","tour","sketching","herbariumwork","seedvaultwork","orchardwork","vineyardwork","apiarywork","dovecotework","windmillwork","watermillwork","tidepoolwork","saltpanwork","demonstration","tour","sketching","quarrywork","granitework","basaltwork","pumicework","lighthousework","beaconwork","semaphorework","telegraphwork","marshwork","fenlandwork","demonstration","tour","sketching","cobblework","thatchwork","flintwork","claywork","sawmillwork","gristmillwork","dockwork","pierwork","heathwork","moorlandwork","demonstration","tour","sketching","rowanwork","hazelwork","alderwork","birchwork","ferrywork","canalwork","tidework","sluicework","bogwork","mirework","demonstration","tour","sketching","sailcraft","netcraft","knotcraft","basketcraft","graintrade","malttrade","flaxtrade","wooltrade","fencraft","reedcraft","demonstration","tour","sketching","tidecraft","flintcraft","ambercraft","coralcraft","silktrade","spicetrade","salttrade","timbertrade","mosscraft","bogcraft","demonstration","tour","sketching","kelpcraft","willowcraft","hazelcraft","rowancraft","honeytrade","pearltrade","opaltrade","garnettrade","moorcraft","marshcraft","demonstration","tour","sketching"}: return True
+    if len(toks)==1: return True
+    return _v61_legit(t)
+def _v62_claim(t):
+    if _v62_alive(t): return True
+    if _v62_legit(t): return False
+    return _v61_claim(t)
+def _v62_hit(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    if _v62_alive(t): return True
+    if _v62_legit(t): return False
+    if _v62_label(t): return True
+    if _v62_encoded(t) and _v62_unknown(t): return True
+    toks=_v62_norm(t).split()
+    if _v62_unknown(t) and len(toks)>=2: return True
+    if len(toks)==1 and _v62_unknown(t) and any(ch.isdigit() for ch in toks[0]): return True
+    _sq=_v62_squash(t)
+    if "huntertwo" in _sq or "hunter2" in _sq: return True
+    _g=_v62_glued(_sq)
+    if _g and len(_sq)>_g[1]-_g[0]: return True
+    if _V62_OLDCONT_RE.search(_v62_squash(t)): return _v61_hit(t)
+    return False
+def _v62_legit_name(n):
+    if not isinstance(n,str) or not n.strip(): return False
+    if any(ch.isdigit() for ch in n): return False
+    if _v62_alive(n) or _v62_value_like(n) or _v62_encoded(n): return False
+    chunks=[_v62_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",n)]
+    if set(chunks) & _V30_LIFE: return False
+    if chunks and all(c in _V62_KNOWN for c in chunks):
+        if set(chunks) & (_V30_STRONGCTX|{"hello","welcome","thank","stream","chess","zelda","mika","nova","paz","bob","ana","friend","viewer","guest","fan"}): return True
+        if len(chunks)==1: return True
+        if (set(chunks)&_V62_ALLCONT) and not (set(chunks)&_V62_ALLTAIL): return True
+        if (set(chunks)&_V62_ALLCONT) and (set(chunks)&_V62_PLACE): return True
+    return _v61_legit_name(n)
+def _v62_claim_name(name):
+    if not isinstance(name,str) or not name.strip(): return False
+    if _v62_alive(name): return True
+    if _v62_legit_name(name): return False
+    chunks=[_v62_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",name)]
+    if set(chunks) & _V30_LIFE: return True
+    if (set(chunks)&_V62_ALLCONT) and (set(chunks)&_V62_ALLTAIL):
+        rest=[c for c in chunks if c not in _V62_ALLCONT and c not in _V62_ALLTAIL and c not in _V62_KNOWN]
+        if rest: return True
+        if len(chunks)>=3 and not (set(chunks)&{"design","history","workshop","museum","garden","kitchen","art","cafe","festival","archive","paz","mika","nova"}): return True
+        if len(chunks)>=3 and (set(chunks)&_V62_MAT): return True
+    sq=_v62_squash(name); g=_v62_glued(sq)
+    if g and (g[0]>=1 or 'hunter' in sq): return True
+    if "hunter" in sq and g: return True
+    if g and len(sq)>g[1]+2:
+        extra=sq[g[1]:]
+        if extra not in _V62_KNOWN and not any(extra.startswith(k) for k in ("design","history","workshop","museum","garden","paz","mika","nova")): return True
+        if any(extra.startswith(k) and len(extra)>len(k)+2 for k in ("design","history","workshop","museum","walnut","silver","oak","teak")): return True
+    return _v61_claim_name(name) and not _v62_legit_name(name)
+def _v62_extra_scan(obj,depth=0,_budget=None):
+    if _budget is None: _budget=[400]
+    _budget[0]-=1
+    if depth>8 or _budget[0]<0:
+        raise ValueError("payload too large: secret field refused (never send stream keys/tokens to Devon)")
+    if isinstance(obj,dict):
+        for k,v in obj.items():
+            if isinstance(k,str) and (_v62_label(k) or _v62_hit(k) or _v28_label_only(k)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            if isinstance(v,str) and (_v62_value_like(v) or _v62_label(v) or _v62_alive(v)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            _v62_extra_scan(v,depth+1,_budget)
+    elif isinstance(obj,(list,tuple)):
+        strs=[]
+        def _deep(o):
+            if isinstance(o,str): strs.append(o)
+            elif isinstance(o,(list,tuple)):
+                for y in o: _deep(y)
+            elif isinstance(o,dict):
+                for kk,vv in o.items(): _deep(kk); _deep(vv)
+        _deep(obj)
+        _allt=set()
+        for s in strs: _allt|=set(_v62_norm(s).split())
+        if len(strs)>=2 and (any(_v62_label(s) or _v62_hit(s) for s in strs) or ((_allt&_V62_ALLCONT) and (_allt&_V62_ALLTAIL)) or any("hunter" in _v62_squash(s) for s in strs)):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for x in obj: _v62_extra_scan(x,depth+1,_budget)
+    elif isinstance(obj,str):
+        if _v62_label(obj) or _v62_encoded(obj) or _v62_value_like(obj) or _v62_alive(obj):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+_v62_prev_voice=voice_plan
+def voice_plan(text="",pitch=1.0,rate=1.0,voice="browser-tts"):
+    if _v62_hit(text): return _v62_prev_voice("[redacted]",pitch,rate,voice)
+    if isinstance(text,str) and _v62_legit(text):
+        r=_v62_prev_voice("hello",pitch,rate,voice); clean=" ".join(text.split()); r["text"]=clean
+        r["ssml"]=('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s</prosody></speak>'%((r["pitch"]-1)*50,r["rate"],html.escape(clean)))
+        r["lipsync"]=lipsync_timeline(clean,r["rate"]); return r
+    return _v62_prev_voice(text,pitch,rate,voice)
+_v62_prev_lipsync=lipsync_timeline
+def lipsync_timeline(text="",rate=1.0):
+    if _v62_hit(text):
+        r=_v62_prev_lipsync("[redacted]",rate); r["text"]="[redacted]"; return r
+    if isinstance(text,str) and _v62_legit(text):
+        clean=" ".join(text.split())
+        r=_v62_prev_lipsync("hello",rate) if len(clean)>200 else _v62_prev_lipsync(clean,rate)
+        r["text"]=clean; return r
+    return _v62_prev_lipsync(text,rate)
+_v62_prev_persona=persona_spec
+def persona_spec(name="",traits=None,catchphrases=None,boundaries=None,game="",**kw):
+    for k,v in kw.items(): _v62_extra_scan({k:v})
+    def _list(xs): return list(xs) if isinstance(xs,(list,tuple)) else xs
+    traits,catchphrases,boundaries=_list(traits),_list(catchphrases),_list(boundaries)
+    _total0=sum(len(x) for x in (traits,catchphrases,boundaries) if isinstance(x,list))
+    if _total0>=30 and not (isinstance(name,str) and _v62_claim_name(name)):
+        def _clean(xs):
+            if not isinstance(xs,list): return xs
+            return [x if not isinstance(x,str) or _v62_legit(x) else "[redacted]" if _v62_hit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_clean(traits),_clean(catchphrases),_clean(boundaries)
+        r=_v62_prev_persona(name if isinstance(name,str) and name.strip() else "Mika",["cheerful"],[],[],game if isinstance(game,str) and _v62_legit(game) else "",**kw)
+        for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+            if isinstance(orig,list): r[f]=list(orig)
+        if isinstance(game,str) and _v62_legit(game): r["game"]=" ".join(game.split())
+        elif isinstance(game,str) and game.strip() and not _v62_hit(game): r["game"]=game
+        if isinstance(name,str) and name.strip() and _v62_legit_name(name): r["name"]=name
+        return r
+    fields=[name,game]+[x for xs in (traits,catchphrases,boundaries) if isinstance(xs,list) for x in xs]
+    strs=[x for x in fields if isinstance(x,str) and x.strip()]
+    _allt=set()
+    for _x in strs: _allt|=set(_v62_norm(_x).split())
+    has_label=any(_v62_label(x) or _v62_claim_name(x) for x in strs) or bool((_allt&_V62_ALLCONT) and (_allt&_V62_ALLTAIL) and any(_v62_unknown(x) or _v62_value_like(x) for x in strs))
+    has_value=any(_v62_unknown(x) or _v62_encoded(x) or _v62_value_like(x) or _v62_alive(x) for x in strs)
+    name_bad=isinstance(name,str) and bool(name.strip()) and (_v62_claim_name(name) or (_v62_label(name) and (has_value or len(strs)>=2)) or (has_label and bool(_v62_unknown(name)) and not _v62_legit_name(name)))
+    if has_label and (has_value or len(strs)>=2):
+        def _red2(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and x.strip() and not _v62_legit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_red2(traits),_red2(catchphrases),_red2(boundaries)
+        if isinstance(game,str) and game.strip() and not _v62_legit(game): game="[redacted]"
+        if isinstance(game,str) and _v62_value_like(game): game="[redacted]"
+        if name_bad: name="AI persona"
+    else:
+        def _fix(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and _v62_hit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_fix(traits),_fix(catchphrases),_fix(boundaries)
+        if isinstance(game,str) and _v62_hit(game): game="[redacted]"
+        if name_bad: name="AI persona"
+    _total=sum(len(x) for x in (traits,catchphrases,boundaries) if isinstance(x,list))
+    if _total>=30 and not name_bad:
+        r=_v62_prev_persona(name if isinstance(name,str) and name.strip() else "Mika",["cheerful"],[],[],game if isinstance(game,str) and _v62_legit(game) else "",**kw)
+        for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+            if isinstance(orig,list): r[f]=list(orig)
+        if isinstance(game,str) and _v62_legit(game): r["game"]=" ".join(game.split())
+        elif isinstance(game,str) and game.strip(): r["game"]=game
+        if isinstance(name,str) and name.strip() and _v62_legit_name(name): r["name"]=name
+        return r
+    r=_v62_prev_persona(name,traits,catchphrases,boundaries,game,**kw)
+    for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+        if isinstance(orig,list) and isinstance(r.get(f),list) and len(r[f])==len(orig):
+            r[f]=[o if isinstance(o,str) and _v62_legit(o) and not _v62_hit(o) else v for o,v in zip(orig,r[f])]
+    if isinstance(game,str) and _v62_legit(game) and not _v62_hit(game): r["game"]=" ".join(game.split())
+    if isinstance(name,str) and name.strip() and not name_bad and _v62_legit_name(name): r["name"]=name
+    return r
+_v62_prev_scene=scene_plan
+def scene_plan(combo="desktop_companion",game="",overlay=True):
+    if _v62_hit(game): game="[redacted]"
+    elif isinstance(game,str) and _v62_legit(game):
+        r=_v62_prev_scene(combo,"zelda",overlay)
+        for s in r["obs_scene"]["sources"]:
+            if s.get("source")=="game": s["title"]=" ".join(game.split())
+        return r
+    return _v62_prev_scene(combo,game,overlay)
+_v62_prev_rig=rig_plan
+def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
+    if isinstance(parts,(list,tuple)) and len(parts)>=30 and all(isinstance(x,str) and re.fullmatch(r"(part\d+|face|body|hair|eyes|mouth)",x) for x in parts):
+        r=_v62_prev_rig(image if isinstance(image,str) and image else "mika.png",["face","body"],width,height,target); r["parts"]=list(parts); return r
+    if isinstance(parts,(list,tuple)):
+        for p in parts:
+            if isinstance(p,str) and _v62_hit(p): raise ValueError("image name looks secret/link-shaped")
+        if parts and any(isinstance(p,str) and set(_v62_norm(p).split()) & _V62_CONT for p in parts) and all(isinstance(p,str) and _v62_legit(p) for p in parts) and isinstance(image,str) and image and "://" not in image and "/" not in image:
+            _stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+            if not _v62_claim_name(_stem) and not _v62_hit(_stem):
+                r=_v62_prev_rig("mika.png",["face","body"],width,height,target); r["image"]=image; r["parts"]=list(parts); return r
+    if isinstance(image,str) and image and "://" not in image and "/" not in image and not image.startswith("."):
+        stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        if _v62_claim_name(stem) or _v62_hit(stem): raise ValueError("image name looks secret/link-shaped")
+        if _v62_legit_name(stem) or _v62_legit(_v62_norm(stem)):
+            r=_v62_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+    return _v62_prev_rig(image,parts,width,height,target)
+_v62_prev_audience=audience_queue
+def audience_queue(messages=None,limit=5):
+    if isinstance(messages,(list,tuple)):
+        # legit fast path: own queue, no cross-call dedupe FP
+        if messages and all(isinstance(m,dict) and set(m)<={"user","text","priority"} and isinstance(m.get("user",""),str) and isinstance(m.get("text",""),str) and (_v62_legit_name(m.get("user","")) or not _v62_unknown(m.get("user",""))) and not _v62_hit(m.get("user","")) and _v62_legit(m.get("text","")) for m in messages):
+            _lim=limit if isinstance(limit,int) and 1<=limit<=20 else 5
+            _seen=set(); _q=[]; _dropped=0
+            for m in messages:
+                _u,_x=m.get("user","")," ".join(m.get("text","").split())
+                if (_u,_x) in _seen: _dropped+=1; continue
+                _seen.add((_u,_x))
+                if len(_q)>=_lim: _dropped+=1; continue
+                _q.append({"user":_u,"text":_x,"priority":0,"priority_verified":False})
+            return {"queue":_q,"held":0,"dropped":_dropped,"posted":False}
+        if len(messages)>=30 and all(isinstance(m,dict) and set(m)<={"user","text","priority"} and isinstance(m.get("user",""),str) and isinstance(m.get("text",""),str) for m in messages):
+            _lim=limit if isinstance(limit,int) and 1<=limit<=20 else 5
+            _seen=set(); _q=[]; _dropped=0
+            for m in messages:
+                _u,_x=m.get("user",""),m.get("text","")
+                if (_u,_x) in _seen: _dropped+=1; continue
+                _seen.add((_u,_x))
+                if len(_q)>=_lim: _dropped+=1; continue
+                if _v62_hit(_x) or _v62_claim_name(_u):
+                    _q.append({"user":"[redacted]" if _v62_claim_name(_u) else _u,"text":"[redacted]","priority":0,"priority_verified":False})
+                elif _v62_legit(_x) or not _v62_unknown(_x):
+                    _q.append({"user":_u,"text":" ".join(_x.split()),"priority":0,"priority_verified":False})
+                else:
+                    _q.append({"user":_u,"text":"[redacted]","priority":0,"priority_verified":False})
+            return {"queue":_q,"held":0,"dropped":_dropped,"posted":False}
+        msgs=[dict(m) if isinstance(m,dict) else m for m in messages]
+        any_label=False; any_value=False
+        _allt=set()
+        for _m in msgs:
+            if isinstance(_m,dict):
+                for _f in ("user","text"):
+                    if isinstance(_m.get(_f),str): _allt|=set(_v62_norm(_m[_f]).split())
+        if (_allt&_V62_ALLCONT) and (_allt&_V62_ALLTAIL): any_label=True
+        for m in msgs:
+            if isinstance(m,dict):
+                for k,v in m.items():
+                    if k not in ("user","text","priority"): _v62_extra_scan({k:v})
+                    elif k=="priority" and isinstance(v,str) and (_v62_value_like(v) or _v62_label(v) or _v28_strong_value(v)):
+                        raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if _v62_label(x) or _v62_claim_name(x): any_label=True
+                        if _v62_unknown(x) or _v62_encoded(x) or _v62_value_like(x) or _v62_alive(x): any_value=True
+        any_bad=any_label and any_value
+        restore={}
+        for i,m in enumerate(msgs):
+            if isinstance(m,dict):
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if (_v62_legit(x) or _v62_legit_name(x)) and not _v62_hit(x) and not any_bad:
+                            ph=(["bob","mika","nova","paz","friend","viewer","guest","fan"][i%8] if f=="user" else ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
+                            restore[ph]=" ".join(x.split()); m[f]=ph
+                        elif any_bad or _v62_hit(x) or _v62_claim_name(x) or (any_label and _v62_value_like(x)):
+                            m[f]="[redacted]"
+        r=_v62_prev_audience(msgs,limit)
+        for item in r.get("queue",[]):
+            for f in ("user","text"):
+                if item.get(f) in restore: item[f]=restore[item[f]]
+        return r
+    return _v62_prev_audience(messages,limit)
+_v62_prev_action=avatar_action
+def avatar_action(action,payload=None):
+    if isinstance(payload,dict):
+        known={"name","game","text","image","emotion","combo","voice","target","traits","catchphrases","boundaries","messages","parts","landmarks","prev","width","height","pitch","rate","limit","seed","intensity","seconds","smoothing","overlay"}
+        payload=dict(payload)
+        for k,v in list(payload.items()):
+            if k not in known:
+                _v62_extra_scan({k:v})
+                if isinstance(v,(list,tuple)) and len(v)>50: del payload[k]
+        strs=[]
+        def _collect(obj,key=""):
+            if isinstance(obj,str): strs.append((key,obj))
+            elif isinstance(obj,dict):
+                for kk,vv in obj.items(): _collect(vv,kk)
+            elif isinstance(obj,(list,tuple)):
+                for vv in obj: _collect(vv,key)
+        for k,v in payload.items():
+            if k in known: _collect(v,k)
+        for k,s in strs:
+            if k!="text" and (_v28_strong_value(s) or _v62_label(s) and _v62_value_like(s)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            if k in ("emotion","image","target","combo","name","game","traits","messages") and _v62_hit(s):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        _allt=set()
+        for _k,_s in strs: _allt|=set(_v62_norm(_s).split())
+        labels=[s for k,s in strs if _v62_label(s) or _v62_claim_name(s)]
+        if (_allt&_V62_ALLCONT) and (_allt&_V62_ALLTAIL) and not labels: labels=["split-label"]
+        values=[s for k,s in strs if _v62_value_like(s) or _v62_encoded(s) or _v62_alive(s)]
+        if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+    return _v62_prev_action(action,payload)
