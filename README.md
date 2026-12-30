@@ -682,6 +682,8 @@ Motion promptz89 (motion-v90): independent breaker NOT CLEAR incorporated — fr
 
 Motion promptz90 (motion-v91): independent breaker NOT CLEAR incorporated — fresh families (keep-legit-prose-fresh90 6 bad, keep-public-fresh90 36 bad, pii-labelled-fresh90 34 bad), including fresh indirect verbs/frames, fresh labelled PII, fresh typo/foreign/encoded subjects, fresh CLI/wrappers and URL paths/params, with exact-keep for fresh public codes and legit prose. Python and JS cleaners mirrored. Landed != live: redeploy current main with full-40 stamp + live motion walk before any live/demo/post/submit claim.
 
+Motion promptz91 (motion-v92): independent breaker NOT CLEAR incorporated — fresh families (keep-legit-prose-fresh91 9 bad, keep-public-fresh91 36 bad, pii-labelled-fresh91 34 bad), including fresh indirect verbs/frames, fresh labelled PII, fresh typo/foreign/encoded subjects, fresh CLI/wrappers and URL paths/params, with exact-keep for fresh public codes and legit prose. Python and JS cleaners mirrored. Landed != live: redeploy current main with full-40 stamp + live motion walk before any live/demo/post/submit claim.
+
 
 Danikkk3 (browser residual lane): split-secret scanner v2 classifies each chunk secret/prose/ambiguous (dictionary + vowel ratio + consonant clusters) so lowercase multi-split chunks >4 chars are redacted while short-word prose after a prefix is preserved; dictionary-word splits remain indistinguishable from prose, named residual. Visited-page change receipt now carries a line diff (added/removed counts + redacted samples); page recall is multi-term AND with rank. Health `extract_qa_memory: markdown-extract-qa-page-memory-v2-splitsecret-diff-recall`. Landed is not live until death redeploys full-40 and live browser walk passes.
 
