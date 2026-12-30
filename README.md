@@ -1210,9 +1210,10 @@ P0 greeting65: quinquaquadragesimal towns worldwide, greet/brief/core, hijack to
 
 
 
-Jianghu living world (jianghu-v74): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v73 incorporated (own+independent: titles/claims/waiver/secret-labels/fraud/encoded/split/FP) over v73. Wired /api/jianghu + health. Landed != live.
 
 
 Jackmudr avatar guards v79: breaker81 kapokcraftcountermarcheframecabinet/kapokcraftlammsleverrackholder kapokcraft + veszelyitetradedopstationcabinet/veszelyitetradefacetingmaststand espartocraft containers, kapoksprangingkapokcraftkerisbox + veszelyitebezelcupsettingveszelyitetradewitheritecake tails, weak-context and material/place camouflage defeated, single-token foreign alive/human claims (vitevolanimevol/animevolspirtvol/umanvolvitevol/feminevolvitevol) refused, glued x-prefix/split and nested-list extra refused, legit fresh container-tail prose, greetings, long legit text, Kapokcraftcountermarcheframecabinet name and kapokcraftcountermarcheframecabinet-kapokcraft rig image restored; landed is not live until death redeploys full-40 and live avatar walk passes.
 
 Avery YouTube pilot organ (avery-v79): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v78 fresh families (puntoinaria/copticbinding/verreglomise/tunbridgeware/patedeverre/thinkific) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
+
+Jianghu living world (jianghu-v75): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v74 incorporated (own+independent: titles/claims/waiver/secret-labels/fraud/encoded/split/FP) over v74. Wired /api/jianghu + health. Landed != live.
