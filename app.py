@@ -27128,7 +27128,7 @@ def offline_sync(session="", owner_key="", ops=None):
             results.append({"op_id": "", "status": "failed",
                             "error": "queued op is not an object"}); continue
         import unicodedata as _ud_op
-        _zw = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061\u2062\u2063\u180e\u061c\u2066\u2067\u2068\u2069\u202a\u202b\u202c\u202d\u202e\ufe00\ufe01\ufe02\ufe03\ufe04\ufe05\ufe06\ufe07\ufe08\ufe09\ufe0a\ufe0b\ufe0c\ufe0d\ufe0e\ufe0f"), None)
+        _zw = dict.fromkeys(list(map(ord, "\u200b\u200c\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061\u2062\u2063\u180e\u061c\u2066\u2067\u2068\u2069\u202a\u202b\u202c\u202d\u202e\ufe00\ufe01\ufe02\ufe03\ufe04\ufe05\ufe06\ufe07\ufe08\ufe09\ufe0a\ufe0b\ufe0c\ufe0d\ufe0e\ufe0f")) + [0x206A, 0x206B, 0x206C, 0x206D, 0x206E, 0x206F, 0xFFF9, 0xFFFA, 0xFFFB, 0xE0001] + list(range(0xE0020, 0xE0080)) + list(range(0xE0100, 0xE01F0)), None)
         def _span_strip(_v):
             return str(_v or "").strip()[:20001]
         def _span_len(_v):
@@ -27142,7 +27142,7 @@ def offline_sync(session="", owner_key="", ops=None):
             results.append({"op_id": _eid0, "status": "failed",
                             "error": "unknown queued op kind"}); continue
         op_id = _ud_op.normalize("NFKC", str(op.get("op_id") or "")
-                                  .translate(_zw).strip())
+                                  .translate(_zw).translate({0x660 + _i28: 48 + _i28 for _i28 in range(10)} | {0x6F0 + _i28: 48 + _i28 for _i28 in range(10)}).strip())
         kind = _ud_op.normalize("NFKC", str(op.get("kind") or "").translate(_zw).strip().lower())
         if any(_c.isspace() or ord(_c) < 32 for _c in op_id):
             results.append({"op_id": op_id, "status": "failed",
@@ -27280,7 +27280,8 @@ def offline_sync(session="", owner_key="", ops=None):
                             "error": "queued support context is " + _why
                             + "; fix it and retry"}); continue
         def _strip_norm(_v):
-            return _ud_op.normalize("NFKC", str(_v or "").translate(_zw).replace("\u00a0", " ").strip()[:20001])
+            _t28 = __import__("re").sub(r"(?<=[\u2600-\u27ff\U0001f000-\U0001faff])\u200d(?=[\u2600-\u27ff\U0001f000-\U0001faff])", "\ue000", str(_v or ""))
+            return _ud_op.normalize("NFKC", _t28.translate(_zw).replace("\u00a0", " ").strip()[:20001]).replace("\ue000", "\u200d")
         _txt_stripped = _strip_norm(op.get("text"))
         _eff_body0 = _strip_norm(op.get("body"))
         _eff_title = _strip_norm(op.get("title")) \
@@ -27319,21 +27320,21 @@ def offline_sync(session="", owner_key="", ops=None):
                     results.append({"op_id": op_id, "status": "failed",
                         "error": "queued op seen list is corrupt; retry in a later sync"})
                     continue
-                _seen0_set = ["\x1f".join(_ud_op.normalize("NFKC", _p.translate(_zw).strip()) for _p in _x.replace("\n", "\x1f").split("\x1f")) if isinstance(_x, str) else _x for _x in _seen0] if isinstance(_seen0, list) else []
+                _seen0_set = ["\x1f".join(_ud_op.normalize("NFKC", _p.translate(_zw).translate({0x660 + _i28: 48 + _i28 for _i28 in range(10)} | {0x6F0 + _i28: 48 + _i28 for _i28 in range(10)}).strip()) for _p in _x.replace("\n", "\x1f").split("\x1f")) if isinstance(_x, str) else _x for _x in _seen0] if isinstance(_seen0, list) else []
                 _early_seen = (id(_seen0), len(_seen0_set))
                 _variants = [_k + _sep + _o + _sep + _g
                     for _k in (kind, kind.upper(), kind.title())
                     for _sep in ("\x1f", "\n")
-                    for _o in (op_id, op_id.upper(), op_id.title(), op_id.lower(), op_id.capitalize(), op_id.swapcase())
+                    for _o in (op_id, op_id.upper(), op_id.title(), op_id.lower(), op_id.capitalize(), op_id.swapcase(), op_id.casefold())
                     for _g in (_txt_sig, _txt_sig.upper())]
                 _mem0 = globals().setdefault("_offline_seen_mem", {})
                 if (scope, _seen_key) in _mem0 and not any(
                         _v in _seen0_set for _v in _variants):
                     _mem0.pop((scope, _seen_key), None)
                 _persisted = any(_v in _seen0_set for _v in _variants) or \
-                    any(isinstance(_x, str) and _x.lower() in
-                        {_v.lower() for _v in _variants} |
-                        {(kind + _sep + op_id).lower() for _sep in ("\x1f", "\n")}
+                    any(isinstance(_x, str) and _x.casefold() in
+                        {_v.casefold() for _v in _variants} |
+                        {(kind + _sep + op_id).casefold() for _sep in ("\x1f", "\n")}
                         for _x in _seen0_set) or \
                     (scope, _seen_key) in _mem0
                 if not _persisted and (scope, op_id) not in _offline_inflight:
@@ -27343,10 +27344,13 @@ def offline_sync(session="", owner_key="", ops=None):
                         for _vk in _variants:
                             if _vk in _pend:
                                 _pend_ts = _pend.get(_vk); break
-                    if isinstance(_pend_ts, (list, tuple)) and _pend_ts:
-                        _pend_ts = _pend_ts[0]
-                    if isinstance(_pend_ts, dict):
-                        _pend_ts = _pend_ts.get("ts", _pend_ts.get("t", _pend_ts.get("time")))
+                    for _u28 in range(6):
+                        if isinstance(_pend_ts, (list, tuple)) and _pend_ts:
+                            _pend_ts = _pend_ts[0]
+                        elif isinstance(_pend_ts, dict):
+                            _pend_ts = _pend_ts.get("ts", _pend_ts.get("t", _pend_ts.get("time", _pend_ts.get("value"))))
+                        else:
+                            break
                     _pend_now = __import__("time").time()
                     _pend_num = None
                     if _pend_ts is True:
@@ -27362,8 +27366,12 @@ def offline_sync(session="", owner_key="", ops=None):
                             if _pend_num != _pend_num:
                                 _pend_num = None
                         except Exception:
-                            _pend_num = None
-                    if _pend_num is not None and _pend_num > 100000000000:
+                            try:
+                                _pend_num = __import__("datetime").datetime.fromisoformat(
+                                    _pend_ts.strip().replace("Z", "+00:00")).timestamp()
+                            except Exception:
+                                _pend_num = None
+                    while _pend_num is not None and _pend_num > 100000000000:
                         _pend_num = _pend_num / 1000.0
                     if _pend_num is not None and abs(_pend_num) == float("inf"):
                         _pend_num = _pend_now if _pend_num > 0 else None
@@ -27501,15 +27509,15 @@ def offline_sync(session="", owner_key="", ops=None):
                 else:
                     results.append({"op_id": op_id, "status": "busy", "kind": kind})
                 continue
-            _seen_set = ["\x1f".join(_ud_op.normalize("NFKC", _p.translate(_zw).strip()) for _p in _x.replace("\n", "\x1f").split("\x1f")) if isinstance(_x, str) else _x for _x in seen] if isinstance(seen, list) else seen
+            _seen_set = ["\x1f".join(_ud_op.normalize("NFKC", _p.translate(_zw).translate({0x660 + _i28: 48 + _i28 for _i28 in range(10)} | {0x6F0 + _i28: 48 + _i28 for _i28 in range(10)}).strip()) for _p in _x.replace("\n", "\x1f").split("\x1f")) if isinstance(_x, str) else _x for _x in seen] if isinstance(seen, list) else seen
             _mem2 = globals().setdefault("_offline_seen_mem", {})
             if (scope, _seen_key) in _mem2 and not any(
                     _v in _seen_set for _v in _variants):
                 _mem2.pop((scope, _seen_key), None)
             _persisted2 = any(_v in _seen_set for _v in _variants) or \
-                any(isinstance(_x, str) and _x.lower() in
-                    {_v.lower() for _v in _variants} |
-                    {(kind + _sep + op_id).lower() for _sep in ("\x1f", "\n")}
+                any(isinstance(_x, str) and _x.casefold() in
+                    {_v.casefold() for _v in _variants} |
+                    {(kind + _sep + op_id).casefold() for _sep in ("\x1f", "\n")}
                     for _x in _seen_set) or \
                 (scope, _seen_key) in _mem2
             if op_id and _persisted2:
@@ -27534,13 +27542,13 @@ def offline_sync(session="", owner_key="", ops=None):
                 results.append(_dup2); continue
             def _seen_parts(_x):
                 if not isinstance(_x, str): return None
-                _pp = [_ud_op.normalize("NFKC", _p.translate(_zw).strip()) for _p in _x.replace("\n", "\x1f").split("\x1f")]
+                _pp = [_ud_op.normalize("NFKC", _p.translate(_zw).translate({0x660 + _i28: 48 + _i28 for _i28 in range(10)} | {0x6F0 + _i28: 48 + _i28 for _i28 in range(10)}).strip()) for _p in _x.replace("\n", "\x1f").split("\x1f")]
                 if len(_pp) == 2: return [_pp[0].lower(), _pp[1]]
                 if len(_pp) in (3, 4) and len(_pp[2]) == 16 and all(
                         _c in "0123456789abcdefABCDEF" for _c in _pp[2]):
                     return [_pp[0].lower(), _pp[1], _pp[2].lower()] + [_x.lower() for _x in _pp[3:]]
                 return None
-            if op_id and any(((_pp := _seen_parts(_x)) and _pp[1].lower() == op_id.lower()
+            if op_id and any(((_pp := _seen_parts(_x)) and _pp[1].casefold() == op_id.casefold()
                               and len(_pp) > 3 and _pp[3] == "pending"
                               and [_pp[0], op_id, _pp[2]] != [kind, op_id, _txt_sig])
                              for _x in seen if isinstance(_x, str)):
@@ -27549,12 +27557,12 @@ def offline_sync(session="", owner_key="", ops=None):
             _um_chk = globals().get("_offline_unmarked", {})
             if op_id and isinstance(_um_chk, dict) and any(
                     _uk[0] == scope and _uk[1] != _seen_key
-                    and (_pp := _seen_parts(_uk[1])) and _pp[1].lower() == op_id.lower()
+                    and (_pp := _seen_parts(_uk[1])) and _pp[1].casefold() == op_id.casefold()
                     for _uk in list(_um_chk.keys())):
                 results.append({"op_id": op_id, "status": "failed",
                                 "error": "queued op_id already used for a different op"})
                 continue
-            if op_id and any(((_pp := _seen_parts(_x)) and _pp[1].lower() == op_id.lower()
+            if op_id and any(((_pp := _seen_parts(_x)) and _pp[1].casefold() == op_id.casefold()
                               and not (len(_pp) > 3 and _pp[3] == "pending" and [_pp[0], op_id, _pp[2]] == [kind, op_id, _txt_sig]))
                              or _x == op_id for _x in seen
                              if isinstance(_x, str) and op_id.lower() in _x.lower()
@@ -27659,40 +27667,44 @@ def offline_sync(session="", owner_key="", ops=None):
                        "note": lambda: notes_action("add", session, owner_key, -1, text),
                        "memory": lambda: memory_action("add_fact", session, owner_key, text)}[kind]
                 _r = _fn()
-                _payload27 = isinstance(_r, dict) and any(
+                _payload28 = isinstance(_r, dict) and any(
                     _k in _r and _r[_k] not in (None, "", [], {})
                     and _r[_k] is not False
                     and not (type(_r[_k]) in (int, float) and _r[_k] == 0)
-                    and not (isinstance(_r[_k], str) and _r[_k].translate(_zw).strip().lower() in ("false", "0", "0.0", "no", "off", "disabled", "none", "idle", "ready", "null"))
-                    and not (isinstance(_r[_k], (list, tuple)) and _r[_k] and all(_e is False or _e is None or (type(_e) in (int, float) and _e == 0) or (isinstance(_e, str) and _e.translate(_zw).strip().lower() in ("", "false", "0", "0.0", "no", "off", "null")) for _e in _r[_k]))
+                    and not (isinstance(_r[_k], str) and _ud_op.normalize("NFKC", _r[_k].translate(_zw).strip()).lower() in ("false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished"))
+                    and not (isinstance(_r[_k], (list, tuple)) and _r[_k] and all(_e is False or _e is None or (type(_e) in (int, float) and _e == 0) or (isinstance(_e, str) and _ud_op.normalize("NFKC", _e.translate(_zw).strip()).lower() in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished")) for _e in _r[_k]))
+                    and not (isinstance(_r[_k], dict) and _r[_k].get("value", _r[_k].get("active")) in (False, None, 0, ""))
                     for _k in ("tasks", "notes", "facts", "note", "task", "fact"))
                 _okv = _r.get("ok") if isinstance(_r, dict) else None
                 while isinstance(_okv, (list, tuple)) and len(_okv) == 1: _okv = _okv[0]
-                if isinstance(_okv, dict): _okv = _okv.get("value", _okv.get("active"))
+                for _u28 in range(4):
+                    if isinstance(_okv, dict): _okv = _okv.get("value", _okv.get("active"))
+                    elif isinstance(_okv, (list, tuple)) and len(_okv) == 1: _okv = _okv[0]
+                    else: break
                 _ok_truth = _okv is True or (isinstance(_okv, (int, float))
                     and not isinstance(_okv, bool) and _okv == _okv and _okv != 0) or (
-                    isinstance(_okv, str) and (_okv.translate(_zw).strip().lower() in ("true", "1", "yes", "ok", "done", "on", "y", "success")
-                    or (_okv.strip() not in ("",) and _okv.translate(_zw).strip().lstrip("+").replace(".", "", 1).replace("-", "", 1).isdigit()
-                        and float(_okv.translate(_zw).strip()) != 0)))
-                if isinstance(_r, dict) and (_r.get("busy") is True or ((isinstance(_r.get("busy"), list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _e.translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "no", "off", "disabled", "none", "idle", "ready", "null")) for _e in _r.get("busy"))) or (isinstance(_r.get("busy"), dict) and (_r.get("busy").get("active") is True or _r.get("busy").get("value") is True or (isinstance(_r.get("busy").get("active"), (int, float)) and not isinstance(_r.get("busy").get("active"), bool) and _r.get("busy").get("active") != 0) or (isinstance(_r.get("busy").get("active"), str) and _r.get("busy").get("active").translate(_zw).strip().lower() in ("true", "1", "yes", "on", "y"))))) or (isinstance(_r.get("busy"), str) and _r.get("busy").translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "00", "no", "off", "disabled", "none", "idle", "ready", "null"))
+                    isinstance(_okv, str) and (_ud_op.normalize("NFKC", _okv.translate(_zw).strip()).lower() in ("true", "1", "yes", "ok", "done", "on", "y", "success", "t", "complete", "enabled", "finished")
+                    or (_okv.strip() not in ("",) and __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _okv.translate(_zw).strip()))
+                        and float(_ud_op.normalize("NFKC", _okv.translate(_zw).strip())) != 0)))
+                if isinstance(_r, dict) and (_r.get("busy") is True or ((isinstance(_r.get("busy"), list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _ud_op.normalize("NFKC", _e.translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished")) for _e in _r.get("busy"))) or (isinstance(_r.get("busy"), dict) and (_r.get("busy").get("active") is True or (_r.get("busy").get("value") is True or (isinstance(_r.get("busy").get("value"), (int, float)) and not isinstance(_r.get("busy").get("value"), bool) and _r.get("busy").get("value") != 0) or (isinstance(_r.get("busy").get("value"), str) and (_ud_op.normalize("NFKC", _r.get("busy").get("value").translate(_zw).strip()).lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _r.get("busy").get("value").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", _r.get("busy").get("value").translate(_zw).strip())) != 0))) or (isinstance(_r.get("busy").get("active"), (int, float)) and not isinstance(_r.get("busy").get("active"), bool) and _r.get("busy").get("active") != 0) or (isinstance(_r.get("busy").get("active"), str) and _r.get("busy").get("active").translate(_zw).strip().lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _r.get("busy").get("active").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", _r.get("busy").get("active").translate(_zw).strip())) != 0)))) or (isinstance(_r.get("busy"), str) and _ud_op.normalize("NFKC", _r.get("busy").translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished"))
                         or (isinstance(_r.get("busy"), (int, float)) and not isinstance(_r.get("busy"), bool)
                             and _r.get("busy") == _r.get("busy") and _r.get("busy") != 0)) \
-                        and not (_ok_truth or _payload27):
+                        and not (_ok_truth or _payload28):
                     _unmark_seen(); _batch_busy.add(op_id)
                     results.append({"op_id": op_id, "status": "busy", "kind": kind}); continue
                 if _r is True:
                     _ok_truth = True
-                elif not isinstance(_r, dict) or not (_ok_truth or (_payload27)):
+                elif not isinstance(_r, dict) or not (_ok_truth or (_payload28)):
                     _re = _r.get("error") if isinstance(_r, dict) else None
                     raise ValueError((str(_re)[:160] if isinstance(_re, str) and _re
                                       else "queued op failed"))
-                if isinstance(_r, dict) and (_r.get("busy") is True or ((isinstance(_r.get("busy"), list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _e.translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "no", "off", "disabled", "none", "idle", "ready", "null")) for _e in _r.get("busy"))) or (isinstance(_r.get("busy"), dict) and (_r.get("busy").get("active") is True or _r.get("busy").get("value") is True or (isinstance(_r.get("busy").get("active"), (int, float)) and not isinstance(_r.get("busy").get("active"), bool) and _r.get("busy").get("active") != 0) or (isinstance(_r.get("busy").get("active"), str) and _r.get("busy").get("active").translate(_zw).strip().lower() in ("true", "1", "yes", "on", "y"))))) or (isinstance(_r.get("busy"), str) and _r.get("busy").translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "00", "no", "off", "disabled", "none", "idle", "ready", "null"))
+                if isinstance(_r, dict) and (_r.get("busy") is True or ((isinstance(_r.get("busy"), list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _ud_op.normalize("NFKC", _e.translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished")) for _e in _r.get("busy"))) or (isinstance(_r.get("busy"), dict) and (_r.get("busy").get("active") is True or (_r.get("busy").get("value") is True or (isinstance(_r.get("busy").get("value"), (int, float)) and not isinstance(_r.get("busy").get("value"), bool) and _r.get("busy").get("value") != 0) or (isinstance(_r.get("busy").get("value"), str) and (_ud_op.normalize("NFKC", _r.get("busy").get("value").translate(_zw).strip()).lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _r.get("busy").get("value").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", _r.get("busy").get("value").translate(_zw).strip())) != 0))) or (isinstance(_r.get("busy").get("active"), (int, float)) and not isinstance(_r.get("busy").get("active"), bool) and _r.get("busy").get("active") != 0) or (isinstance(_r.get("busy").get("active"), str) and _r.get("busy").get("active").translate(_zw).strip().lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _r.get("busy").get("active").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", _r.get("busy").get("active").translate(_zw).strip())) != 0)))) or (isinstance(_r.get("busy"), str) and _ud_op.normalize("NFKC", _r.get("busy").translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished"))
                         or (isinstance(_r.get("busy"), (int, float)) and not isinstance(_r.get("busy"), bool)
                             and _r.get("busy") == _r.get("busy") and _r.get("busy") != 0)) \
-                        and not (_ok_truth or _payload27):
+                        and not (_ok_truth or _payload28):
                     _unmark_seen(); _batch_busy.add(op_id)
                     results.append({"op_id": op_id, "status": "busy", "kind": kind}); continue
-                _task_partial = _r.get("error") if isinstance(_r, dict) and (_ok_truth or _payload27) and not (isinstance(_r.get("error"), str) and _r.get("error").translate(_zw).strip().lower() in ("false", "0", "0.0", "00", "no", "off", "disabled", "none", "idle", "ready", "null", "")) else None
+                _task_partial = _r.get("error") if isinstance(_r, dict) and (_ok_truth or _payload28) and not (isinstance(_r.get("error"), str) and _ud_op.normalize("NFKC", _r.get("error").translate(_zw).strip()).lower() in ("false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished", "")) else None
                 if isinstance(_r, dict) and not _task_partial and (
                         _r.get("ok") is False
                         or (isinstance(_r.get("ok"), str)
@@ -27729,20 +27741,25 @@ def offline_sync(session="", owner_key="", ops=None):
                 _busy_r = r.get("busy") if isinstance(r, dict) else None
                 _sup_okv = r.get("ok") if isinstance(r, dict) else None
                 while isinstance(_sup_okv, (list, tuple)) and len(_sup_okv) == 1: _sup_okv = _sup_okv[0]
-                if isinstance(_sup_okv, dict): _sup_okv = _sup_okv.get("value", _sup_okv.get("active"))
+                for _u28 in range(4):
+                    if isinstance(_sup_okv, dict): _sup_okv = _sup_okv.get("value", _sup_okv.get("active"))
+                    elif isinstance(_sup_okv, (list, tuple)) and len(_sup_okv) == 1: _sup_okv = _sup_okv[0]
+                    else: break
                 _sup_ok = _sup_okv is True or (isinstance(_sup_okv, (int, float))
                     and not isinstance(_sup_okv, bool) and _sup_okv == _sup_okv
                     and _sup_okv != 0) or (isinstance(_sup_okv, str)
-                    and (_sup_okv.translate(_zw).strip().lower() in ("true", "1", "yes", "ok", "done", "on", "y", "success")
-                    or (_sup_okv.strip() not in ("",) and _sup_okv.translate(_zw).strip().lstrip("+").replace(".", "", 1).replace("-", "", 1).isdigit()
-                        and float(_sup_okv.translate(_zw).strip()) != 0)))
+                    and (_ud_op.normalize("NFKC", _sup_okv.translate(_zw).strip()).lower() in ("true", "1", "yes", "ok", "done", "on", "y", "success", "t", "complete", "enabled", "finished")
+                    or (_sup_okv.strip() not in ("",) and __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _sup_okv.translate(_zw).strip()))
+                        and float(_ud_op.normalize("NFKC", _sup_okv.translate(_zw).strip())) != 0)))
                 _tid = None
                 if isinstance(r, dict):
                     _tk = r.get("ticket")
                     if isinstance(_tk, dict):
                         _tid = _tk.get("id")
-                        while isinstance(_tid, (list, tuple)) and len(_tid) == 1: _tid = _tid[0]
-                        if isinstance(_tid, dict): _tid = _tid.get("id")
+                        for _u28 in range(5):
+                            if isinstance(_tid, (list, tuple)) and len(_tid) == 1: _tid = _tid[0]
+                            elif isinstance(_tid, dict): _tid = _tid.get("id", _tid.get("value"))
+                            else: break
                         if (_tid is None or _tid is False
                                 or (type(_tid) in (int, float) and _tid == 0)
                                 or (isinstance(_tid, str) and not _tid.strip())) \
@@ -27754,24 +27771,24 @@ def offline_sync(session="", owner_key="", ops=None):
                                          or (isinstance(_x.get("id"), int) and not isinstance(_x.get("id"), bool) and _x.get("id") > 0)))
                                      or (isinstance(_x, str) and _x.strip())
                                      or (isinstance(_x, int) and not isinstance(_x, bool) and _x > 0)), None)
-                    elif isinstance(_tk, (str, int)) and not isinstance(_tk, bool):
+                    elif isinstance(_tk, (str, int, float)) and not isinstance(_tk, bool):
                         _tid = _tk
                     if _tid is None or (isinstance(_tid, str) and not _tid.strip()):
                         _tid = r.get("id")
                     if (_tid is None or (isinstance(_tid, str) and not _tid.strip())) and _sup_ok:
                         _tid = "created"
-                _tid_valid = (isinstance(_tid, str) and bool(_tid.strip()) and _tid.translate(_zw).strip().lower() not in ("0", "0.0", "false", "null")) \
+                _tid_valid = (isinstance(_tid, str) and bool(_tid.strip()) and _ud_op.normalize("NFKC", _tid.translate(_zw).strip()).lower() not in ("0", "0.0", "00", "+0", "-0", "false", "null", "nil", "undefined", "none", "no", "off", "disabled")) \
                     or (isinstance(_tid, int) and not isinstance(_tid, bool) and _tid > 0) \
                     or (isinstance(_tid, float) and _tid == _tid and _tid > 0 and _tid.is_integer()
                         and abs(_tid) != float("inf"))
-                if (_busy_r is True or ((isinstance(_busy_r, list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _e.translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "no", "off", "disabled", "none", "idle", "ready", "null")) for _e in _busy_r)) or (isinstance(_busy_r, dict) and (_busy_r.get("active") is True or _busy_r.get("value") is True or (isinstance(_busy_r.get("active"), (int, float)) and not isinstance(_busy_r.get("active"), bool) and _busy_r.get("active") != 0) or (isinstance(_busy_r.get("active"), str) and _busy_r.get("active").translate(_zw).strip().lower() in ("true", "1", "yes", "on", "y"))))) or (isinstance(_busy_r, str) and _busy_r.translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "00", "no", "off", "disabled", "none", "idle", "ready", "null")) or (
+                if (_busy_r is True or ((isinstance(_busy_r, list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _ud_op.normalize("NFKC", _e.translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished")) for _e in _busy_r)) or (isinstance(_busy_r, dict) and (_busy_r.get("active") is True or (_busy_r.get("value") is True or (isinstance(_busy_r.get("value"), (int, float)) and not isinstance(_busy_r.get("value"), bool) and _busy_r.get("value") != 0) or (isinstance(_busy_r.get("value"), str) and (_ud_op.normalize("NFKC", _busy_r.get("value").translate(_zw).strip()).lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _busy_r.get("value").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", _busy_r.get("value").translate(_zw).strip())) != 0))) or (isinstance(_busy_r.get("active"), (int, float)) and not isinstance(_busy_r.get("active"), bool) and _busy_r.get("active") != 0) or (isinstance(_busy_r.get("active"), str) and _ud_op.normalize("NFKC", _busy_r.get("active").translate(_zw).strip()).lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", _busy_r.get("active").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", _busy_r.get("active").translate(_zw).strip())) != 0)))) or (isinstance(_busy_r, str) and _ud_op.normalize("NFKC", _busy_r.translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished")) or (
                         isinstance(_busy_r, (int, float))
                         and not isinstance(_busy_r, bool) and _busy_r == _busy_r and _busy_r != 0)) \
                         and not (_tid_valid or _sup_ok):
                     _unmark_seen(); _batch_busy.add(op_id)
                     results.append({"op_id": op_id, "status": "busy",
                                     "kind": "support"}); continue
-                _tid_ok = (isinstance(_tid, str) and bool(_tid.strip()) and _tid.translate(_zw).strip().lower() not in ("0", "0.0", "false", "null")) \
+                _tid_ok = (isinstance(_tid, str) and bool(_tid.strip()) and _ud_op.normalize("NFKC", _tid.translate(_zw).strip()).lower() not in ("0", "0.0", "00", "+0", "-0", "false", "null", "nil", "undefined", "none", "no", "off", "disabled")) \
                     or (isinstance(_tid, int) and not isinstance(_tid, bool)
                         and _tid > 0) \
                     or (isinstance(_tid, float) and _tid == _tid and _tid > 0 and _tid.is_integer()
@@ -27825,7 +27842,7 @@ def offline_sync(session="", owner_key="", ops=None):
                     _sres["error"] = "queued support reported not ok"
                 if isinstance(r, dict) and r.get("error") and not (
                         isinstance(r.get("error"), str)
-                        and r.get("error").translate(_zw).strip().lower() in ("false", "0", "0.0", "00", "no", "off", "disabled", "none", "idle", "ready", "null", "")):
+                        and _ud_op.normalize("NFKC", r.get("error").translate(_zw).strip()).lower() in ("false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished", "")):
                     _sres["error"] = (str(r.get("error"))[:160]
                         if isinstance(r.get("error"), str)
                         else "queued support reported an error")
@@ -27861,7 +27878,7 @@ def offline_sync(session="", owner_key="", ops=None):
                             _parts.append(str(_x))
                     return "\n".join(_parts)
                 _reply_txt = _coerce_reply(out.get("reply")) if isinstance(out, dict) else ""
-                if isinstance(out, dict) and (out.get("busy") is True or (isinstance(out.get("busy"), list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _e.translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "no", "off", "disabled", "none", "idle", "ready", "null")) for _e in out.get("busy"))) or (isinstance(out.get("busy"), dict) and (out.get("busy").get("active") is True or out.get("busy").get("value") is True)) or (isinstance(out.get("busy"), str) and out.get("busy").translate(_zw).strip().lower() not in ("", "false", "0", "0.0", "00", "no", "off", "disabled", "none", "idle", "ready", "null")) or (isinstance(out.get("busy"), (int, float)) and not isinstance(out.get("busy"), bool) and out.get("busy") == out.get("busy") and out.get("busy") != 0)) \
+                if isinstance(out, dict) and (out.get("busy") is True or (isinstance(out.get("busy"), list) and any(_e is True or (isinstance(_e, (int, float)) and not isinstance(_e, bool) and _e != 0) or (isinstance(_e, str) and _ud_op.normalize("NFKC", _e.translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished")) for _e in out.get("busy"))) or (isinstance(out.get("busy"), dict) and (out.get("busy").get("active") is True or (isinstance(out.get("busy").get("active"), (int, float)) and not isinstance(out.get("busy").get("active"), bool) and out.get("busy").get("active") != 0) or (isinstance(out.get("busy").get("active"), str) and (_ud_op.normalize("NFKC", out.get("busy").get("active").translate(_zw).strip()).lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", out.get("busy").get("active").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", out.get("busy").get("active").translate(_zw).strip())) != 0)) or (out.get("busy").get("value") is True or (isinstance(out.get("busy").get("value"), (int, float)) and not isinstance(out.get("busy").get("value"), bool) and out.get("busy").get("value") != 0) or (isinstance(out.get("busy").get("value"), str) and (_ud_op.normalize("NFKC", out.get("busy").get("value").translate(_zw).strip()).lower() in ("true", "1", "yes", "on", "y", "t", "enabled", "paused") or __import__("re").fullmatch(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", _ud_op.normalize("NFKC", out.get("busy").get("value").translate(_zw).strip())) and float(_ud_op.normalize("NFKC", out.get("busy").get("value").translate(_zw).strip())) != 0))))) or (isinstance(out.get("busy"), str) and _ud_op.normalize("NFKC", out.get("busy").translate(_zw).strip()).lower() not in ("", "false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished")) or (isinstance(out.get("busy"), (int, float)) and not isinstance(out.get("busy"), bool) and out.get("busy") == out.get("busy") and out.get("busy") != 0)) \
                         and not _reply_txt.strip():
                     _unmark_seen(); _batch_busy.add(op_id)
                     results.append({"op_id": op_id, "status": "busy",
@@ -27931,7 +27948,7 @@ def offline_sync(session="", owner_key="", ops=None):
                 if len(reply) > 500: _chat_res["reply_truncated"] = True
                 if isinstance(out, dict) and ((out.get("error") and not (
                         isinstance(out.get("error"), str)
-                        and out.get("error").translate(_zw).strip().lower() in ("false", "0", "0.0", "00", "no", "off", "disabled", "none", "idle", "ready", "null", "")))
+                        and _ud_op.normalize("NFKC", out.get("error").translate(_zw).strip()).lower() in ("false", "0", "0.0", "00", "+0", "-0", "no", "off", "disabled", "none", "idle", "ready", "null", "nil", "undefined", "done", "complete", "finished", "")))
                         or out.get("ok") is False
                         or (isinstance(out.get("ok"), str)
                             and out.get("ok").strip().lower() in ("false", "0", "no"))
@@ -27963,7 +27980,7 @@ def offline_sync(session="", owner_key="", ops=None):
         _offline_seen_mem.pop(next(iter(_offline_seen_mem)), None)
     for _extra_i, _extra in enumerate(_ops_all[50:]):
         import unicodedata as _ud_x
-        _zwx = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061\u2062\u2063\u180e\u061c\u2066\u2067\u2068\u2069\u202a\u202b\u202c\u202d\u202e\ufe00\ufe01\ufe02\ufe03\ufe04\ufe05\ufe06\ufe07\ufe08\ufe09\ufe0a\ufe0b\ufe0c\ufe0d\ufe0e\ufe0f"), None)
+        _zwx = dict.fromkeys(list(map(ord, "\u200b\u200c\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061\u2062\u2063\u180e\u061c\u2066\u2067\u2068\u2069\u202a\u202b\u202c\u202d\u202e\ufe00\ufe01\ufe02\ufe03\ufe04\ufe05\ufe06\ufe07\ufe08\ufe09\ufe0a\ufe0b\ufe0c\ufe0d\ufe0e\ufe0f")) + [0x206A, 0x206B, 0x206C, 0x206D, 0x206E, 0x206F, 0xFFF9, 0xFFFA, 0xFFFB, 0xE0001] + list(range(0xE0020, 0xE0080)) + list(range(0xE0100, 0xE01F0)), None)
         if _extra_i >= 1000:
             _xid = _extra.get("op_id") if isinstance(_extra, dict) else ""
             results.append({"op_id": _xid[:64] if isinstance(_xid, str) else "",
@@ -43403,7 +43420,7 @@ function _rmwTouch(_k){try{const _r=localStorage.getItem(_k);if(_r!==null)localS
 function _lateVal(_fn){return{toString:function(){try{return _fn()}catch(e){return "[]"}}}}
 function _genT(_g){const _p=String(_g||"").split("-")[0];if(!/^[0-9a-z]+$/i.test(_p))return 0;const _n=parseInt(_p,36);return isFinite(_n)?_n:0}
 function _draftGenFenced(_keepFresh){try{const _gp=localStorage.getItem("devon-draft-gen")||"",_ga=localStorage.getItem("devon-draft-gen-alt")||"";
- let _gf="";try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_fl&&(typeof _fl.__draftGen==="string"||typeof _fl.__draftGen==="number"||(Array.isArray(_fl.__draftGen)&&(typeof _fl.__draftGen[0]==="string"||typeof _fl.__draftGen[0]==="number"))))_gf=String(Array.isArray(_fl.__draftGen)?_fl.__draftGen[0]:_fl.__draftGen)}catch(e){}
+ let _gf="";try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_fl){let _dg28=_fl.__draftGen;for(let _i28=0;_i28<4&&_dg28&&typeof _dg28==="object";_i28++)_dg28=Array.isArray(_dg28)?_dg28[0]:(_dg28.value!==undefined?_dg28.value:_dg28.active);if(typeof _dg28==="string"||typeof _dg28==="number")_gf=String(_dg28)}}catch(e){}
  const _gt2=_g2=>{const _n=_genT(_g2);return _n<=Date.now()+5000?(_n>Date.now()?_n-5000:_n):0};
  const _gs2=_g2=>{const _p=String(_g2||"").split("-");const _n=_p.length>2&&/^[0-9a-z]+$/i.test(_p[1])?parseInt(_p[1],36):0;return isFinite(_n)&&_n>=0&&_n<=9007199254740991?_n:0};
  const _betterG=(_a,_b)=>_gt2(_a)>0&&(_gt2(_a)>_gt2(_b)||(_gt2(_a)===_gt2(_b)&&_gs2(_a)>_gs2(_b)));
@@ -43411,10 +43428,10 @@ function _draftGenFenced(_keepFresh){try{const _gp=localStorage.getItem("devon-d
  if(_gf&&_genT(_gf)>Date.now()+5000&&_g){try{const _fl2=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");delete _fl2.__draftGen;localStorage.setItem("devon-send-queue-flags",JSON.stringify(_fl2))}catch(e){}_gf=""}
  if(_betterG(_gf,_g))_g=_gf;
  const _futG=[_gp,_ga,_gf].find(_x=>_x&&_genT(_x)>Date.now()+5000&&_x!==_draftGen);
- if(_futG&&!_g){if(_keepFresh&&_typedOwn&&window._typedFreshMark===_typedAt&&Date.now()-_typedAt<5000&&q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===_typedVal){_draftGen=_futG;return false}_draftGen=_futG;_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";try{q.value=""}catch(e){}return true}
+ if(_futG&&!_g){if(_keepFresh&&_typedOwn&&window._typedFreshMark===_typedAt&&Date.now()-_typedAt<5000&&q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===_typedVal){_draftGen=_futG;return false}_draftGen=_futG;_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";try{q.value=""}catch(e){}return true}
  if(_futG&&_g&&_g!==_draftGen){}
  if(_g&&_g!==_draftGen){const _gt=_genT(_g);
-  if(_keepFresh&&_typedOwn&&(_typedAt>_gt||(_typedAt===_gt&&window._typedFreshMark===_typedAt))&&q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===_typedVal){_draftGen=_g;return false}
+  if(_keepFresh&&_typedOwn&&(_typedAt>_gt||(_typedAt===_gt&&window._typedFreshMark===_typedAt))&&q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===_typedVal){_draftGen=_g;return false}
   
   
   _draftGen=_g;_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";try{q.value=""}catch(e){}return true}}catch(e){}return false}try{_sentGen=localStorage.getItem("devon-last-sent-gen")||localStorage.getItem("devon-last-sent-gen-alt")||""}catch(e){}
@@ -43440,7 +43457,7 @@ function _typedEntries(raw){let _l=[];
    _ks.sort((a,b)=>(a==="devon-draft-typed-"+_tabId?-1:b==="devon-draft-typed-"+_tabId?1:_kt(b)-_kt(a)));
    for(const _k of _ks.slice(0,1024)){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
     if(_e)_l.push(_e)}catch(e){}}}catch(e){}}
- _l=_l.filter(_typedOk).map(_tp=>({val:_tp.val.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:Math.min(_tp.t,Date.now()),tab:String(_tp.tab||"")})).sort((a,b)=>a.t-b.t);const _ownE=_l.filter(_tp=>_tp.tab===_tabId);const _rest=_l.filter(_tp=>_tp.tab!==_tabId).slice(_ownE.length?-1023:-1024);const _out=_rest.concat(_ownE.slice(-1)).sort((a,b)=>a.t-b.t);
+ _l=_l.filter(_typedOk).map(_tp=>({val:_tp.val.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:Math.min(_tp.t,Date.now()),tab:String(_tp.tab||"")})).sort((a,b)=>a.t-b.t);const _ownE=_l.filter(_tp=>_tp.tab===_tabId);const _rest=_l.filter(_tp=>_tp.tab!==_tabId).slice(_ownE.length?-1023:-1024);const _out=_rest.concat(_ownE.slice(-1)).sort((a,b)=>a.t-b.t);
  if(raw===undefined)try{window._typedCache={t:Date.now(),sig:_typedSig(),list:_out.slice()}}catch(e){}
  return _out}
 try{const _te=_typedEntries();if(_te.length){_typedVal=_te[_te.length-1].val;
@@ -43468,11 +43485,11 @@ function _typedDropVal(msg,tab){try{try{const _l0=_typedEntries().filter(_tp=>_t
  if(typeof localStorage.key==="function"){const _ks=[];
   for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);
    if(_k==="devon-draft-typed-"+_tabId||_k==="devon-draft-typed-"+tab){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
-    if(_e&&String(_e.val||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)_ks.push(_k)}catch(e){}}}
+    if(_e&&String(_e.val||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)_ks.push(_k)}catch(e){}}}
   _ks.forEach(_k=>localStorage.removeItem(_k))}}catch(e){}}
 function _refillComposer(msg){try{if(typeof _draftGenFenced==="function"&&_draftGenFenced(true))return false;
- const _st=(localStorage.getItem("devon-draft")||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
- if((!q.value.trim()||q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)&&(!_st||_st===msg)){
+ const _st=(localStorage.getItem("devon-draft")||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ if((!q.value.trim()||q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)&&(!_st||_st===msg)){
   q.value=msg;_typedVal=msg;_typedAt=Date.now();_typedOwn=true;_typedPersist();
   if(typeof qPaint==="function")qPaint();return true}}catch(e){}return false}
 function _sentEntry(msg){msg=String(msg||"").normalize("NFC");let best=null;
@@ -43489,7 +43506,7 @@ function _sentMerge(extra){const now=Date.now(),by=new Map();
  const add=x=>{if(!x||typeof x.msg!=="string"||!x.msg.trim()||!isFinite(x.t)||x.t<=0||x.t>now+4200000)return;
   const t=Math.min(x.t,now);if(now-t>=_SENT_TTL)return;
   if(_sentGen&&x.g!==_sentGen)return;
-  const e={msg:x.msg.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:t,g:x.g||_sentGen||undefined};if(x.fc===true||(typeof x.fc==="number"&&x.fc!==0)||(typeof x.fc==="string"&&(["true","1","yes","on","y"].includes(x.fc.trim().toLowerCase())||(x.fc.trim()!==""&&isFinite(Number(x.fc))&&Number(x.fc)!==0))))e.fc=1;if(x.comp===true||(typeof x.comp==="number"&&x.comp!==0)||(typeof x.comp==="string"&&(["true","1","yes","on","y"].includes(x.comp.trim().toLowerCase())||(x.comp.trim()!==""&&isFinite(Number(x.comp))&&Number(x.comp)!==0)))){e.comp=true;
+  const e={msg:x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:t,g:x.g||_sentGen||undefined};if(x.fc===true||(Array.isArray(x.fc)&&x.fc.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.fc==="number"&&x.fc!==0)||(typeof x.fc==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.fc.trim().toLowerCase())||(x.fc.trim()!==""&&isFinite(Number(x.fc))&&Number(x.fc)!==0))))e.fc=1;if(x.comp===true||(Array.isArray(x.comp)&&x.comp.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.comp==="number"&&x.comp!==0)||(typeof x.comp==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.comp.trim().toLowerCase())||(x.comp.trim()!==""&&isFinite(Number(x.comp))&&Number(x.comp)!==0)))){e.comp=true;
    if(x.compTab)e.compTab=String(x.compTab);if(isFinite(x.compSeq))e.compSeq=x.compSeq}
   const old=by.get(e.msg);if(old&&old.fc&&!e.fc)e.fc=1;
    if(old&&e.fc&&!old.fc)old.fc=1;
@@ -43519,7 +43536,7 @@ function qMarkSent(msg,fromComposer){const now=Date.now();
  catch(e){try{localStorage.setItem("devon-last-sent-alt",_lateVal(_sentLate))}catch(e2){}}}
 function _compBlocksFresh(ent){return !!(ent&&ent.comp&&_composing&&
  ent.compTab===_tabId&&ent.compSeq===_compSeq)}
-function _futureTyped24(msg,ent){try{for(let _i=0;_i<localStorage.length;_i++){try{const _k=localStorage.key(_i);if(!_k||_k.indexOf("devon-draft-typed")!==0)continue;const _v=JSON.parse(localStorage.getItem(_k)||"null");const _l=Array.isArray(_v)?_v:(_v?[_v]:[]);for(const _tp of _l)if(_tp&&typeof _tp.val==="string"&&_tp.val.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&isFinite(_tp.t)&&_tp.t>ent.t&&_tp.t<=Date.now()+4200000)return true}catch(e){}}}catch(e){}return false}
+function _futureTyped24(msg,ent){try{for(let _i=0;_i<localStorage.length;_i++){try{const _k=localStorage.key(_i);if(!_k||_k.indexOf("devon-draft-typed")!==0)continue;const _v=JSON.parse(localStorage.getItem(_k)||"null");const _l=Array.isArray(_v)?_v:(_v?[_v]:[]);for(const _tp of _l)if(_tp&&typeof _tp.val==="string"&&_tp.val.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&isFinite(_tp.t)&&_tp.t>ent.t&&_tp.t<=Date.now()+4200000)return true}catch(e){}}}catch(e){}return false}
 function _freshIdentical(msg,ent,stored,dt){
  if(!ent)return !!((_typedOwn&&_typedVal===msg&&_typedOk({val:msg,t:_typedAt}))||(stored===msg&&dt>0&&dt<=Date.now()+4200000));
  if(_futureTyped24(msg,ent)&&!_compBlocksFresh(ent))return true;
@@ -43536,16 +43553,16 @@ function _draftClearList(){const _out=[];
  return [..._by.values()]}
 function _draftCleared(val,typedAt){return _draftClearList().some(x=>{
  const _ct=Math.min(x.t,Date.now());
- return String(x.val||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===val&&((typedAt||0)<_ct
+ return String(x.val||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===val&&((typedAt||0)<_ct
   ||((typedAt||0)===_ct&&(!x.tab||x.tab!==_tabId)&&!(_typedOwn&&_typedVal===val)))})}
 function qClearSent(msg,guardFresh,fromStorage){try{
- const raw=localStorage.getItem("devon-draft"),stored=(raw||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const raw=localStorage.getItem("devon-draft"),stored=(raw||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
  const dtRaw=localStorage.getItem("devon-draft-t");
  let dt=Number(dtRaw||0);if(!isFinite(dt)||dt>Date.now()+4200000)dt=0;else dt=dt;
  const ent=_sentEntry(msg);
  if(guardFresh&&_freshIdentical(msg,ent,stored,dt))return false;
- if(fromStorage&&(_typedProtected(msg,stored)||(_typedVal===msg&&_typedOk({val:msg,t:_typedAt})))&&(!ent||!ent.fc||_typedEntries().some(_tp=>_tp.val===msg&&_tp.t>ent.t)||(_typedVal===msg&&_typedAt>=ent.t))&&!_compBlocksFresh(ent)&&q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)return false;
- if(q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg){q.value="";
+ if(fromStorage&&(_typedProtected(msg,stored)||(_typedVal===msg&&_typedOk({val:msg,t:_typedAt})))&&(!ent||!ent.fc||_typedEntries().some(_tp=>_tp.val===msg&&_tp.t>ent.t)||(_typedVal===msg&&_typedAt>=ent.t))&&!_compBlocksFresh(ent)&&q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)return false;
+ if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg){q.value="";
   if(stored===msg&&_typedProtected(msg,stored)){
    if(typeof qPaint==="function")qPaint(false,true);return true}
   if(!stored||stored===msg){localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");
@@ -43557,19 +43574,19 @@ function qClearSent(msg,guardFresh,fromStorage){try{
   localStorage.removeItem("devon-draft");
   localStorage.removeItem("devon-draft-t");return true}
  }catch(e){}return false}
-function qDropSentDraft(lastYou){try{lastYou=String(lastYou||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+function qDropSentDraft(lastYou){try{lastYou=String(lastYou||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
  _sentMerge([]);
  const now=Date.now();
- const raw=localStorage.getItem("devon-draft"),d=(raw||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const raw=localStorage.getItem("devon-draft"),d=(raw||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
  let dt=Number(localStorage.getItem("devon-draft-t")||0);
  if(!isFinite(dt)||dt>now+4200000)dt=0;else dt=dt;
  const ent=d?_sentEntry(d):null;
  if(d&&ent&&now-ent.t<_SENT_TTL&&!_freshIdentical(d,ent,d,dt)){
   localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");
-  if(q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
+  if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
  if(d&&lastYou&&d===lastYou&&!ent&&!dt&&!_typedProtected(d,d)&&!(_typedVal===d&&_typedOk({val:d,t:_typedAt}))){localStorage.removeItem("devon-draft");
-  if(q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
- const qv=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),qEnt=qv?_sentEntry(qv):null;
+  if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
+ const qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),qEnt=qv?_sentEntry(qv):null;
  if(qv&&lastYou&&qv===lastYou&&!qEnt&&!d&&!(_typedVal===qv&&_typedOk({val:qv,t:_typedAt}))){q.value="";
   if(typeof qPaint==="function")qPaint();return true}
  if(qv&&qEnt&&now-qEnt.t<_SENT_TTL&&!_freshIdentical(qv,qEnt,d,dt)){
@@ -43586,20 +43603,20 @@ window.addEventListener("storage",e=>{
    q.value="";if(typeof qPaint==="function")qPaint(false,true);return}
  if(e.key==="devon-draft-gen"||e.key==="devon-draft-gen-alt"||e.key==="devon-send-queue-flags"){try{_draftGenFenced(true)}catch(err){}return}
  if(e.key==="devon-draft-clear"||e.key==="devon-draft-clear-alt"){try{
-   if(_draftCleared(q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_typedAt)){q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
+   if(_draftCleared(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_typedAt)){q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
     if(typeof qPaint==="function")qPaint(false,true)}}catch(err){}return}
  if(e.key==="devon-draft-typed"||(e.key&&e.key.indexOf("devon-draft-typed-")===0)){try{if(!_typedOwn){const _te2=_typedEntries();
    if(_te2.length){_typedVal=_te2[_te2.length-1].val;_typedAt=_te2[_te2.length-1].t;_typedTab=_te2[_te2.length-1].tab}
    else{_typedVal="";_typedAt=0;_typedTab=""}}}catch(err){}return}
- if(e.key==="devon-draft"){if(e.newValue){const _qv2=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
-    const _ov=(e.oldValue||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
-    const _nv=e.newValue.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ if(e.key==="devon-draft"){if(e.newValue){const _qv2=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+    const _ov=(e.oldValue||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+    const _nv=e.newValue.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
     const _se23=_nv?_sentEntry(_nv):null;if(_nv&&_se23&&_se23.fc&&!_typedEntries().some(_tp=>_tp.val===_nv&&_tp.t>=_se23.t)&&!_futureTyped24(_nv,_se23)){return}
     if(!_qv2||(_qv2===_ov&&!(_typedOwn&&_typedVal===_qv2
      &&_typedOk({val:_qv2,t:_typedAt})))){q.value=e.newValue;
      if(typeof qPaint==="function")qPaint()}return}
-   if(!e.newValue){const qv=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
-   const _ov2=(e.oldValue||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+   if(!e.newValue){const qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+   const _ov2=(e.oldValue||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
    if(qv&&_sentEntry(qv))qClearSent(qv,true,true);
    else if(qv&&qv===_ov2&&!(_typedOwn&&_typedVal===qv
     &&_typedOk({val:qv,t:_typedAt}))){q.value="";
@@ -44296,7 +44313,7 @@ function _queueCancel(id){_queueMerge();const i=_queueFind(id);if(i<0)return;
  toast(_cok?"Queued message cancelled ("+sendQueue.length+"/"+QUEUE_CAP+" waiting)."+(_fxC?" The original may still finish separately.":"")
   :"Cancel could not be saved (storage full) — it may still run in another tab or after reload; cancel again when storage frees.")}
 function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)return;
- const msg=inp.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const msg=inp.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
  if(!msg){toast("Queued message can't be empty — cancel it with ✕ instead.");return}
  const _preE=sendQueue[_queueFind(id)];const _preMsg=_preE?_preE.msg:null;
  _queueMerge();const i=_queueFind(id);if(i<0){_queueEditing="";_queuePaint();
@@ -44305,13 +44322,13 @@ function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)r
   toast("That one is already running — your edit was not saved; queue the edited text as a new message.");return}
  if(_preMsg!==null&&sendQueue[i].msg!==_preMsg&&sendQueue[i].msg!==msg){_queueEditing="";_queuePaint();
   toast("That queued message changed in another tab — your edit was not saved; reopen Edit to change the current text.");return}
- if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).trim().normalize("NFC")===String(sendQueue[i].chat||"").trim().normalize("NFC")))){
+ if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")))){
   toast("That exact message is already queued — edit cancelled so it does not run twice.");return}
- if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).trim().normalize("NFC")===String(sendQueue[i].chat||"").trim().normalize("NFC"))&&(y.hold||(y.nb&&y.nb>Date.now())))){
+ if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))&&(y.hold||(y.nb&&y.nb>Date.now())))){
   toast("That exact message is already queued — edit cancelled so it does not run twice.");return}
- if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).trim().normalize("NFC")===String(sendQueue[i].chat||"").trim().normalize("NFC"))&&y.claim&&y.claim!==_instId&&Date.now()-(y.claimT||0)<=100000)){
+ if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))&&y.claim&&y.claim!==_instId&&Date.now()-(y.claimT||0)<=100000)){
   toast("That exact message is already running in another tab — edit cancelled so it does not run twice.");return}
- if(typeof inflight!=="undefined"&&inflight&&typeof _inflightMsg!=="undefined"&&msg===_inflightMsg&&(!_inflightChat||!sendQueue[i].chat||String(_inflightChat).trim().normalize("NFC")===String(sendQueue[i].chat).trim().normalize("NFC"))){
+ if(typeof inflight!=="undefined"&&inflight&&typeof _inflightMsg!=="undefined"&&msg===_inflightMsg&&(!_inflightChat||!sendQueue[i].chat||String(_inflightChat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){
   toast("That exact message is already running — edit cancelled so it does not run twice.");return}
  const _busyEdit=String(sendQueue[i].id).indexOf("busy-")===0&&sendQueue[i].msg!==msg;
  if(_busyEdit){const _oldBusyId=String(sendQueue[i].id);const _oldMsg=sendQueue[i].msg,_oldChat=String(sendQueue[i].chat||"");
@@ -44338,7 +44355,7 @@ function _queueDone(raw){let _l=[];
   try{const _v=JSON.parse(localStorage.getItem(_dk)||"[]");
    if(Array.isArray(_v))_l=_l.concat(_v)}catch(e){}}
  const _now=Date.now();
- const _dm=new Map();const _dadd=(id,t)=>{if(id===undefined||id===null||String(id).trim()===""||!isFinite(t))return;id=String(id).trim();
+ const _dm=new Map();const _dadd=(id,t)=>{if(id===undefined||id===null||String(id).trim()===""||!isFinite(t))return;if(typeof id==="number"&&!Number.isSafeInteger(id))return;id=(v=>{let _s=String(v).normalize("NFKC").trim();if(/^0x[0-9a-f]+$/i.test(_s))_s=String(parseInt(_s,16));else if(/^[+-]?\d+\.0+$/.test(_s))_s=String(parseInt(_s,10));else if(/^[+-]?\d+$/.test(_s)&&_s.replace(/^[+-]/,"").length<=15)_s=String(parseInt(_s,10));else if(/^[+-]?\d+e[+-]?\d+$/i.test(_s))_s=String(Number(_s));return _s})(id);
    const _tt=Math.min(t,_now+300000);if(_now-_tt>=86400000)return;
    const _o=_dm.get(String(id));if(!_o||_tt>_o.t)_dm.set(String(id),{id:String(id),t:_tt})};
  _l.forEach(x=>{if(x)_dadd(x.id,x.t)});
@@ -44388,27 +44405,27 @@ function _queueMerge(raw){_queueGenRead();const _done=new Set(_queueDone().map(x
      if(_fseen.size>20000)for(const _ok of [..._fseen.keys()]){
       if(_fseen.size<=10000)break;_fseen.delete(_ok)}}
     _fseen.set(kk,Math.min(orig,Date.now()+cap));try{localStorage.setItem("devon-q-future-seen",JSON.stringify([..._fseen.entries()].slice(-5000)))}catch(e){}}return _fseen.get(kk)};
- const _add=(x,_own)=>{if(!x||typeof x.msg!=="string"||!x.msg.trim()||(x.t!==null&&x.t!==undefined&&typeof x.t!=="number"&&!(typeof x.t==="string"&&x.t.trim()!==""&&isFinite(Number(x.t)))))return;if(typeof x.t==="string")x=Object.assign({},x,{t:Number(x.t)});
+ const _add=(x,_own)=>{if(!x||typeof x.msg!=="string"||!x.msg.trim())return;const _t28=Array.isArray(x.t)?x.t[0]:((x.t&&typeof x.t==="object")?(x.t.value!==undefined?x.t.value:(x.t.ts!==undefined?x.t.ts:x.t.t)):x.t);const _tn28=(typeof _t28==="string"&&_t28.trim()!=="")?(isFinite(Number(_t28.normalize("NFKC")))?Number(_t28.normalize("NFKC")):Date.parse(_t28)):_t28;if(_t28!==null&&_t28!==undefined&&(typeof _tn28!=="number"||!isFinite(_tn28)))return;if(_tn28!==x.t)x=Object.assign({},x,{t:_tn28});
   const _t=(typeof x.t!=="number"||!isFinite(x.t))?Date.now():(x.t>Date.now()+5000?_fage("t|"+String(x.id||x.msg),x.t,0):Math.min(x.t,Date.now()));if(Date.now()-_t>=86400000){if(x.id){window._qExp=window._qExp||new Set();
     if(!window._qExp.has(String(x.id))){window._qExp.add(String(x.id));
      try{toast("A queued job expired after a day and was dropped — resend it if you still need it.")}catch(e){}}}return}
-  const _staleG=!!(_queueGen&&x.g&&String(x.g).trim()!==_queueGen);if(_staleG&&!_own&&!(x.hold===true||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
-  if(_queueGenT&&!x.g&&!_staleG&&!(x.hold===true||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
-  let _id=String((x.id!==undefined&&x.id!==null&&String(x.id).trim()!=="")?String(x.id).trim():x.msg.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")+"\n"+String(x.chat||"").trim().normalize("NFC")+"\n"+_t);
+  const _gv28=(x.g&&typeof x.g==="object")?(Array.isArray(x.g)?x.g[0]:(x.g.value!==undefined?x.g.value:x.g.active)):x.g;const _staleG=!!(_queueGen&&_gv28&&String(_gv28).trim()!==_queueGen);if(_staleG&&!_own&&!(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
+  if(_queueGenT&&!x.g&&!_staleG&&!(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
+  let _id=String((x.id!==undefined&&x.id!==null&&String(x.id).trim()!=="")?(v=>{let _s=String(v).normalize("NFKC").trim();if(/^0x[0-9a-f]+$/i.test(_s))_s=String(parseInt(_s,16));else if(/^[+-]?\d+\.0+$/.test(_s))_s=String(parseInt(_s,10));else if(/^[+-]?\d+$/.test(_s)&&_s.replace(/^[+-]/,"").length<=15)_s=String(parseInt(_s,10));else if(/^[+-]?\d+e[+-]?\d+$/i.test(_s))_s=String(Number(_s));return _s})(x.id):x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")+"\n"+String(x.chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")+"\n"+_t);
   if(_done.has(_id))return;
-  const _ordv=(typeof x.ord==="string"&&x.ord.trim()!==""&&isFinite(Number(x.ord)))?Number(x.ord):x.ord;const _ord=(typeof _ordv==="number"&&isFinite(_ordv))
+  const _ord0=Array.isArray(x.ord)?x.ord[0]:((x.ord&&typeof x.ord==="object")?(x.ord.value!==undefined?x.ord.value:x.ord.ts):x.ord);const _ordv=(typeof _ord0==="string"&&_ord0.trim()!=="")?(isFinite(Number(_ord0.normalize("NFKC")))?Number(_ord0.normalize("NFKC")):Date.parse(_ord0)):_ord0;const _ord=(typeof _ordv==="number"&&isFinite(_ordv))
    ?(_ordv>Date.now()+5000?_t:_ordv):_t;
-  const _e={msg:x.msg.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),chat:String(x.chat||"").trim().normalize("NFC"),t:_t,id:_id,ord:_ord,_ro:(typeof _ordv==="number"&&isFinite(_ordv)&&_ordv<=Date.now()+5000)?_ordv:_t};
+  const _e={msg:x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),chat:String(x.chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:_t,id:_id,ord:_ord,_ro:(typeof _ordv==="number"&&isFinite(_ordv)&&_ordv<=Date.now()+5000)?_ordv:_t};
   if(isFinite(x.v))_e.v=x.v>Date.now()+5000?_fage("v|"+_id,x.v,86400000):Math.min(x.v,Date.now()+5000);
   if(typeof x.vt==="string"&&x.vt)_e.vt=x.vt.slice(0,64);
-  const _nbv=Array.isArray(x.nb)?x.nb[0]:((typeof x.nb==="string"&&x.nb.trim()!==""&&isFinite(Number(x.nb))&&Number(x.nb)>100000000000)?Number(x.nb):x.nb);if(typeof _nbv==="number"&&isFinite(_nbv)&&_nbv>Date.now())_e.nb=_fage("nb|"+_id,_nbv,120000);else if(x.nb===true||(typeof x.nb==="string"&&(["true","1","yes","on","y"].includes(x.nb.trim().toLowerCase())||(x.nb.trim()!==""&&isFinite(Number(x.nb))&&Number(x.nb)!==0))))_e.nb=Date.now()+120000;
-  if(x.fx===true||(typeof x.fx==="number"&&x.fx!==0)||(typeof x.fx==="string"&&(["true","1","yes","on","y"].includes(x.fx.trim().toLowerCase())||(x.fx.trim()!==""&&isFinite(Number(x.fx))&&Number(x.fx)!==0))))_e.fx=1;
-  if(x.hold===true||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))||_staleG)_e.hold=1;
+  const _nb0=(x.nb&&typeof x.nb==="object"&&!Array.isArray(x.nb))?(x.nb.value!==undefined?x.nb.value:(x.nb.ts!==undefined?x.nb.ts:x.nb.t)):x.nb;const _nbv=Array.isArray(_nb0)?_nb0[0]:((typeof _nb0==="string"&&_nb0.trim()!==""&&isFinite(Number(_nb0.normalize("NFKC")))&&Number(_nb0.normalize("NFKC"))>100000000000)?Number(_nb0.normalize("NFKC")):_nb0);if(typeof _nbv==="number"&&isFinite(_nbv)&&_nbv>Date.now())_e.nb=_fage("nb|"+_id,_nbv,120000);else if(_nbv===true||x.nb===true||(typeof x.nb==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.nb.trim().toLowerCase())||(x.nb.trim()!==""&&isFinite(Number(x.nb))&&Number(x.nb)!==0))))_e.nb=Date.now()+120000;
+  if(x.fx===true||(Array.isArray(x.fx)&&x.fx.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.fx==="number"&&x.fx!==0)||(typeof x.fx==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.fx.trim().toLowerCase())||(x.fx.trim()!==""&&isFinite(Number(x.fx))&&Number(x.fx)!==0))))_e.fx=1;
+  if(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))||_staleG)_e.hold=1;
   if(isFinite(x.fv)&&x.fv>0)_e.fv=_fage("fv|"+_id,x.fv,60000);
-  const _attv=(typeof x.att==="string"&&x.att.trim()!==""&&isFinite(Number(x.att)))?Number(x.att):x.att;if(typeof _attv==="number"&&isFinite(_attv)&&_attv>0)_e.att=Math.min(Math.floor(_attv),99);
-  if(x.g)_e.g=String(x.g).trim();else if(_queueGen)_e.g=_queueGen;
-  if(x.claim!==undefined&&x.claim!==null&&x.claim!==""){_e.claim=String(x.claim);
-   _e.claimT=(typeof x.claimT==="number"&&isFinite(x.claimT)&&x.claimT>0)?(x.claimT>Date.now()+4200000?Date.now():_fage("claim|"+_id+"|"+String(x.claim),x.claimT,0)):Date.now()}
+  const _att0=Array.isArray(x.att)?x.att[0]:x.att;const _attv=(typeof _att0==="string"&&_att0.trim()!==""&&isFinite(Number(_att0.normalize("NFKC"))))?Number(_att0.normalize("NFKC")):_att0;if(typeof _attv==="number"&&isFinite(_attv)&&_attv>0)_e.att=Math.min(Math.floor(_attv),99);
+  if(_gv28)_e.g=String(_gv28).trim();else if(_queueGen)_e.g=_queueGen;
+  if((typeof x.claim==="string"&&x.claim.trim()!==""&&!["false","0","no","off","null","nil","undefined"].includes(x.claim.trim().normalize("NFKC").toLowerCase()))||(typeof x.claim==="number"&&isFinite(x.claim))){_e.claim=String(x.claim);const _ct28=(typeof x.claimT==="string"&&x.claimT.trim()!=="")?(isFinite(Number(x.claimT.normalize("NFKC")))?Number(x.claimT.normalize("NFKC")):Date.parse(x.claimT)):x.claimT;
+   _e.claimT=(typeof _ct28==="number"&&isFinite(_ct28)&&_ct28>0)?(_ct28>Date.now()+4200000?Date.now():_fage("claim|"+_id+"|"+String(x.claim),_ct28,0)):Date.now()}
   let _old=_by.get(_id);
   if(_old&&(_e.v||0)!==(_old.v||0)){const _w=(_e.v||0)>(_old.v||0)?_e:_old;
    _by.set(_id,_compose(_w,_e,_old));return}
@@ -44453,8 +44470,8 @@ function _queueMerge(raw){_queueGenRead();const _done=new Set(_queueDone().map(x
   const _clr=window._qFlagClear||new Set();
   _l.forEach(x=>{const f=_fl[String(x.id)];if(f&&!_clr.has(String(x.id))){
    const _ffv=Math.min(typeof f.fv==="number"&&isFinite(f.fv)?f.fv:0,Date.now());
-   if((f.hold===true||(Array.isArray(f.hold)&&f.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof f.hold==="number"&&isFinite(f.hold)&&f.hold!==0)||(typeof f.hold==="string"&&(["true","1","yes","on","y"].includes(f.hold.trim().toLowerCase())||(f.hold.trim()!==""&&isFinite(Number(f.hold))&&Number(f.hold)!==0))))&&!(x.fv&&_ffv<x.fv)){x.hold=1;delete x.nb}
-   if(f.fx)x.fx=1;if(typeof f.att==="number"&&isFinite(f.att)&&!(x.fv&&_ffv<x.fv))x.att=Math.min(99,Math.max(x.att||0,Math.floor(f.att)))}})}catch(e){}
+   if((f.hold===true||(f.hold&&typeof f.hold==="object"&&!Array.isArray(f.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(f.hold.active!==undefined?f.hold.active:f.hold.value))||(Array.isArray(f.hold)&&f.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof f.hold==="number"&&isFinite(f.hold)&&f.hold!==0)||(typeof f.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(f.hold.trim().toLowerCase())||(f.hold.trim()!==""&&isFinite(Number(f.hold))&&Number(f.hold)!==0))))&&!(x.fv&&_ffv<x.fv)){x.hold=1;delete x.nb}
+   if(f.fx===true||(typeof f.fx==="number"&&f.fx!==0)||(typeof f.fx==="string"&&(["true","1","yes","on","y","t","enabled"].includes(f.fx.trim().toLowerCase())||(f.fx.trim()!==""&&isFinite(Number(f.fx))&&Number(f.fx)!==0)))||(Array.isArray(f.fx)&&f.fx.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())))))x.fx=1;if(typeof f.att==="number"&&isFinite(f.att)&&!(x.fv&&_ffv<x.fv))x.att=Math.min(99,Math.max(x.att||0,Math.floor(f.att)))}})}catch(e){}
  sendQueue.length=0;_l.forEach(x=>sendQueue.push(x));
  if(raw===undefined){try{const _st2=JSON.parse(localStorage.getItem("devon-send-queue")||"[]");
   if(Array.isArray(_st2)&&_st2.some(x=>x&&_done.has(String(x.id))))
@@ -44488,7 +44505,7 @@ function _queueSave(){_queueMerge();
         const _pfv=Math.min(typeof _pf[_k].fv==="number"?_pf[_k].fv:0,Date.now());
         if(_pfv>(_fl[_k].fv||0))_fl[_k]={..._pf[_k],fv:_pfv};
         else{if(typeof _pf[_k].att==="number"&&(_pf[_k].att||0)>(_fl[_k].att||0)&&_pfv>=(_fl[_k].fv||0))_fl[_k].att=_pf[_k].att;
-         if((_pf[_k].hold===true||(Array.isArray(_pf[_k].hold)&&_pf[_k].hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof _pf[_k].hold==="number"&&isFinite(_pf[_k].hold)&&_pf[_k].hold!==0)||(typeof _pf[_k].hold==="string"&&(["true","1","yes","on","y"].includes(_pf[_k].hold.trim().toLowerCase())||(_pf[_k].hold.trim()!==""&&isFinite(Number(_pf[_k].hold))&&Number(_pf[_k].hold)!==0))))&&_pfv>=(_fl[_k].fv||0)&&!(window._qFlagClear&&window._qFlagClear.has(_k)))_fl[_k].hold=1}}});
+         if((_pf[_k].hold===true||(_pf[_k].hold&&typeof _pf[_k].hold==="object"&&!Array.isArray(_pf[_k].hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(_pf[_k].hold.active!==undefined?_pf[_k].hold.active:_pf[_k].hold.value))||(Array.isArray(_pf[_k].hold)&&_pf[_k].hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof _pf[_k].hold==="number"&&isFinite(_pf[_k].hold)&&_pf[_k].hold!==0)||(typeof _pf[_k].hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_pf[_k].hold.trim().toLowerCase())||(_pf[_k].hold.trim()!==""&&isFinite(Number(_pf[_k].hold))&&Number(_pf[_k].hold)!==0))))&&_pfv>=(_fl[_k].fv||0)&&!(window._qFlagClear&&window._qFlagClear.has(_k)))_fl[_k].hold=1}}});
       const _dm2=new Map();(Array.isArray(_pf.__done)?_pf.__done:[]).concat(_fl.__done||[])
        .forEach(x=>{if(x&&x.id){const _o=_dm2.get(String(x.id));
          if(!_o||(x.t||0)>(_o.t||0))_dm2.set(String(x.id),x)}});
@@ -44734,8 +44751,8 @@ function _idemMerge(list){const now=Date.now(),by=new Map();
  for(const x of (list||[])){if(!x||typeof x.msg!=="string"||!x.msg||typeof x.key!=="string"||!x.key||!isFinite(x.t))continue;
   if(x.t>now+4200000)continue;
   const t=Math.min(x.t,now);if(now-t>=600000)continue;
-  const _m=x.msg.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_c=String(x.chat||"").trim().normalize("NFC"),_k=_m+"\n"+_c;
-  const _e={msg:_m,key:x.key,t:t,chat:_c,dead:(x.dead===true||(typeof x.dead==="number"&&x.dead!==0)||(typeof x.dead==="string"&&(["true","1","yes","on","y"].includes(x.dead.trim().toLowerCase())||(x.dead.trim()!==""&&isFinite(Number(x.dead))&&Number(x.dead)!==0))))||undefined,
+  const _m=x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_c=String(x.chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_k=_m+"\n"+_c;
+  const _e={msg:_m,key:x.key,t:t,chat:_c,dead:(x.dead===true||(Array.isArray(x.dead)&&x.dead.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.dead==="number"&&x.dead!==0)||(typeof x.dead==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.dead.trim().toLowerCase())||(x.dead.trim()!==""&&isFinite(Number(x.dead))&&Number(x.dead)!==0))))||undefined,
    afterDead:x.afterDead||undefined,fut:(x.t>now+5000||x.fut)?1:undefined};
   const old=by.get(_k);
   const _win=!old||(old.fut&&!_e.fut)||(!old.fut&&_e.fut?false:(!_e.dead&&x.afterDead&&old.dead
@@ -44764,8 +44781,8 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
    toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.")}
   else toast((authBusy?"Account":"Chat")+" action running — that tap was not queued; your draft is kept.");return}
  const _genSend=_acctGen;
- if(!fromQueue&&_draftGenFenced(!text||q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(text).replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){toast("Account changed in another tab — that old draft was not sent.");return}
- const msg=(text||q.value).replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ if(!fromQueue&&_draftGenFenced(!text||q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(text).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){toast("Account changed in another tab — that old draft was not sent.");return}
+ const msg=(text||q.value).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
  if(!msg){toast("Type a message first — or tap a door.");q.focus();return}
  if(!fromQueue&&typeof _queueMerge==="function")_queueMerge();
  if(msg!==_inflightMsg&&!fromQueue&&!inflight
@@ -44852,7 +44869,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
      add("Offline — queueing failed, so your message is back in the composer. Tap Send when you're reconnected.","devon")}
     else{_offlineKeep=true;
      add("Offline — queueing failed and your newer draft is kept; the failed message stays queued and retries on reconnect.","devon")}}}
-  if(q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg||_typedVal!==msg)qClearSent(msg,true);
+  if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg||_typedVal!==msg)qClearSent(msg,true);
   }catch(e){if(_refillComposer(msg))
    add("Offline handling hit a wall — your message is back in the composer. Tap Send when you're reconnected.","devon");
    else{_offlineKeep=true;
@@ -44905,10 +44922,10 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
      if(typeof _x==="boolean"||(typeof _x==="number"&&isFinite(_x)))_parts.push(String(_x))}
     return _parts.join("\n")};
   if(typeof d.reply!=="string")d.reply=_coerceReply25(d.reply);
-  const _busy27=d.busy===true||(typeof d.busy==="number"&&isFinite(d.busy)&&d.busy!==0)||(typeof d.busy==="string"&&(["true","yes","on","y"].includes(d.busy.trim().toLowerCase())||(d.busy.trim()!==""&&isFinite(Number(d.busy))&&Number(d.busy)!==0)))||(Array.isArray(d.busy)&&d.busy.some(_b=>_b===true||(typeof _b==="number"&&_b!==0)||(typeof _b==="string"&&(["true","1","yes","on","y"].includes(_b.trim().toLowerCase())||(_b.trim()!==""&&isFinite(Number(_b))&&Number(_b)!==0)))))||(d.busy&&typeof d.busy==="object"&&!Array.isArray(d.busy)&&(d.busy.active===true||d.busy.value===true||(typeof d.busy.active==="number"&&d.busy.active!==0)||(typeof d.busy.active==="string"&&["true","1","yes","on","y"].includes(d.busy.active.trim().toLowerCase()))));
-  if(_busy27&&_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
+  const _bt28=_b=>_b===true||(typeof _b==="number"&&isFinite(_b)&&_b!==0)||(typeof _b==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_b.trim().normalize("NFKC").toLowerCase())||(_b.trim()!==""&&isFinite(Number(_b.normalize("NFKC")))&&Number(_b.normalize("NFKC"))!==0)))||(Array.isArray(_b)&&_b.some(_bt28))||(_b&&typeof _b==="object"&&!Array.isArray(_b)&&(_bt28(_b.active)||_bt28(_b.value)));const _busy28=_bt28(d.busy);
+  if(_busy28&&_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
    wait.fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending.");return d}
-  if(_busy27&&!d.reply.trim()){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
+  if(_busy28&&!d.reply.trim()){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
    if(gen0!==_acctGen){if(fromQueue&&_qId){_genHold=true;_busyRequeue=true}
     wait.fail("Account changed — that job is still running in your original home"+(fromQueue&&_qId?"; the queued copy is paused here and will not run in this account.":" and was not queued here."));return d}
    _busyRequeue=true;_busyHandled=true;
@@ -44916,7 +44933,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
    const _bq=_queueUnshift({msg:msg,chat:_idemChat,id:fromQueue&&_qId?_qId:"busy-"+idem,t:fromQueue&&_qT?_qT:Date.now(),nb:_attB>=8?undefined:Date.now()+5000,att:_attB,hold:_attB>=8?1:undefined,fx:_qFx||undefined,fv:Math.max(Date.now(),_qFv+1),v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined},fromQueue?0:QUEUE_CAP);
    wait.fail(_bq?"Still working on that exact job — it stays queued and will not send twice."
     :"Still working on that exact job, but the queue is full or could not be saved — tap Send again later; it will not send twice.");return d}
-  if(d.error&&!(typeof d.reply==="string"&&d.reply.trim()))throw new Error(typeof d.error==="string"&&d.error.trim()&&(()=>{const _w=d.error.replace(/[\u200b-\u200d\ufeff\u2060\u00ad]/g,"").trim().toLowerCase();return !["false","0","no","off","disabled","none","idle","null","ready"].includes(_w)&&!(_w!==""&&isFinite(Number(_w))&&Number(_w)===0)})()?d.error:"Devon returned an empty reply");
+  if(d.error&&!(typeof d.reply==="string"&&d.reply.trim()))throw new Error(typeof d.error==="string"&&d.error.trim()&&(()=>{const _w=d.error.normalize("NFKC").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").trim().toLowerCase();return !["false","0","no","off","disabled","none","idle","null","ready","nil","undefined","done","complete","finished"].includes(_w)&&!(_w!==""&&isFinite(Number(_w))&&Number(_w)===0)})()?d.error:"Devon returned an empty reply");
   if(typeof d.reply!=="string"||!d.reply.trim())throw new Error("Devon returned an empty reply");
   if(gen0!==_acctGen){d._genStale=true;wait.fail("Account changed — that reply landed in your original home.");return d}
   _timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,dead:true}]));_idemSave();
@@ -44925,26 +44942,26 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   if(d.state&&((_prevTotal!==null&&typeof d.state.chat_total==="number"
    &&d.state.chat_total>_prevTotal+1)
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
     &&(!_prevLast||String((d.state.chat[d.state.chat.length-2]||{}).you||"")!==String(_prevLast.you||"")
      ||String((d.state.chat[d.state.chat.length-2]||{}).ts||(d.state.chat[d.state.chat.length-2]||{}).t||"")!==String(_prevLast.ts||_prevLast.t||""))
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
     &&_prevTotal!==null&&typeof d.state.chat_total==="number"
     &&d.state.chat_total>=_prevTotal)
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
     &&_prevTotal!==null&&typeof d.state.chat_total==="number"
     &&d.state.chat_total>=_prevTotal)
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&(!_prevLast||String(_prevLast.you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&(!_prevLast||String(_prevLast.you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
      ||d.state.chat.length>_prevLen+1
      ||(_prevTotal!==null&&typeof d.state.chat_total==="number"&&d.state.chat_total>_prevTotal)))
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
     &&_prevTotal!==null&&typeof d.state.chat_total==="number"
     &&d.state.chat_total===_prevTotal
     &&(()=>{const _tp=x=>String(x.you||"")+""+String(x.devon||"")+""+String(x.ts||x.t||"");
@@ -45256,28 +45273,28 @@ function qPaint(fromInput,keepStored){if(_draftGenFenced(true)){try{document.get
  document.getElementById("qcount").textContent=q.value.length+"/2000";
  q.style.height="44px";q.style.height=Math.min(120,Math.max(44,q.scrollHeight))+"px";
  try{const _stored0=localStorage.getItem("devon-draft");
-  try{if(_draftCleared(q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_typedAt)){
+  try{if(_draftCleared(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_typedAt)){
     q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
     localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t")}}catch(e){}
   if(!fromInput&&_stored0&&_stored0!==q.value&&q.value
-   &&typeof _sentEntry==="function"&&_sentEntry(q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))
-   &&!_sentEntry(_stored0.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){q.value=_stored0}
+   &&typeof _sentEntry==="function"&&_sentEntry(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))
+   &&!_sentEntry(_stored0.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){q.value=_stored0}
   const _guardStored=_stored0&&_stored0!==q.value
-   &&!(fromInput&&_typedOwn&&_typedVal===q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))
+   &&!(fromInput&&_typedOwn&&_typedVal===q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))
    &&typeof _typedProtectedOther==="function"
-   &&_typedProtectedOther(_stored0.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_stored0.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"));
+   &&_typedProtectedOther(_stored0.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_stored0.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"));
   if(q.value){if(!_guardStored){const _stamp=fromInput||(_stored0&&_stored0!==q.value);
     localStorage.setItem("devon-draft",q.value);
     if(_stamp)localStorage.setItem("devon-draft-t",String(Date.now()))}}
   else if(!keepStored&&!_guardStored){localStorage.removeItem("devon-draft");
    localStorage.removeItem("devon-draft-t")}}catch(e){}}
-q.addEventListener("input",()=>{const _nv0=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");const _firstFresh=!(_typedVal&&((_nv0.startsWith(_typedVal)&&_nv0.length===_typedVal.length+1)||(_typedVal.startsWith(_nv0)&&_nv0.length===_typedVal.length-1)));
- if(_firstFresh){_typedAt=Date.now();try{const _sg24=[localStorage.getItem("devon-draft-gen")||"",localStorage.getItem("devon-draft-gen-alt")||""];try{const _fl25=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_fl25&&typeof _fl25.__draftGen==="string")_sg24.push(_fl25.__draftGen)}catch(e2){}window._typedFreshMark=_sg24.some(_g=>_g&&_g!==_draftGen)?_typedAt:0}catch(e){window._typedFreshMark=0};_typedVal=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedOwn=true;_typedTab=_tabId}
+q.addEventListener("input",()=>{const _nv0=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");const _firstFresh=!(_typedVal&&((_nv0.startsWith(_typedVal)&&_nv0.length===_typedVal.length+1)||(_typedVal.startsWith(_nv0)&&_nv0.length===_typedVal.length-1)));
+ if(_firstFresh){_typedAt=Date.now();try{const _sg24=[localStorage.getItem("devon-draft-gen")||"",localStorage.getItem("devon-draft-gen-alt")||""];try{const _fl25=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_fl25&&typeof _fl25.__draftGen==="string")_sg24.push(_fl25.__draftGen)}catch(e2){}window._typedFreshMark=_sg24.some(_g=>_g&&_g!==_draftGen)?_typedAt:0}catch(e){window._typedFreshMark=0};_typedVal=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedOwn=true;_typedTab=_tabId}
  if(_draftGenFenced(true)){try{document.getElementById("qcount").textContent="0/2000"}catch(e){}return}
- _typedAt=Date.now();_typedVal=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedOwn=true;_typedTab=_tabId;_typedPersist();qPaint(true)});qPaint();
+ _typedAt=Date.now();_typedVal=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedOwn=true;_typedTab=_tabId;_typedPersist();qPaint(true)});qPaint();
 q.addEventListener("compositionstart",()=>{_composing=true;_compSeq++});
 q.addEventListener("compositionend",()=>{_composing=false;
- const _qv=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_ent=_qv?_sentEntry(_qv):null;
+ const _qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_ent=_qv?_sentEntry(_qv):null;
  if(_ent&&_ent.comp&&_ent.compTab===_tabId&&_ent.compSeq===_compSeq
   &&Date.now()-_ent.t<600000){_compAtSend=false;qClearSent(_qv)}
  _sentList.forEach(x=>{if(x.compTab===_tabId&&x.compSeq===_compSeq){
@@ -45789,7 +45806,7 @@ document.getElementById("attach").addEventListener("change",async e=>{
    budget=Math.max(0,2000-prefix.length-suffix.length);
   if(typeof _draftGenFenced==="function"&&_draftGenFenced()){toast("Account changed in another tab — that file draft was not kept.");return}
   q.value=(prefix+text.slice(0,Math.min(1400,budget))+suffix).slice(0,2000);
-  _typedVal=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedAt=Date.now();_typedOwn=true;_typedTab=_tabId;_typedPersist();
+  _typedVal=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedAt=Date.now();_typedOwn=true;_typedTab=_tabId;_typedPersist();
   if(budget<Math.min(1400,text.length))toast("File excerpt trimmed so your draft fits whole.");
   qPaint(true);q.focus()}
  catch(err){add("Attach failed: "+err.message,"devon","error")}});
@@ -45806,7 +45823,7 @@ document.getElementById("clearbtn").onclick=()=>{const _st=(localStorage.getItem
  if(!q.value&&!_st){if(_typedVal&&typeof _typedDropVal==="function")_typedDropVal(_typedVal);
    _typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";_typedPersist();
    toast("Composer already empty.");return}
- const _qv=q.value.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_sv=_st.replace(/[\u200b-\u200d\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u2069\u202a-\u202e\ufe0f]/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const _qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_sv=_st.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
  q.value="";_typedVal="";_typedAt=0;_typedOwn=false;_typedPersist();
  if(_sv&&typeof _typedDropVal==="function")_typedDropVal(_sv);
  if(_qv&&_qv!==_sv&&typeof _typedDropVal==="function")_typedDropVal(_qv);
@@ -47972,7 +47989,7 @@ async function livePoll(){if(_liveBusy||document.hidden||inflight||authBusy||cha
    +"&chat="+encodeURIComponent(activeChat)+"&since="+encodeURIComponent(lastState.rev)
    +_cur("tasks_before","tasks")+_cur("reminders_before","reminders")+_cur("notes_before","notes"),
    {headers},10000);
-  const _f27=_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(()=>{const _w=_v.replace(/[\u200b-\u200d\ufeff\u2060\u00ad]/g,"").trim().toLowerCase();return !["","false","0","no","off","disabled","none","idle","null","ready"].includes(_w)&&!(_w!==""&&isFinite(Number(_w))&&Number(_w)===0)})());if(gen0!==_acctGen||seq0!==_pageSeq||_f27(st.unchanged)||_f27(st.error))return;
+  const _f28=_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(()=>{const _w=_v.normalize("NFKC").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").trim().toLowerCase();return !["","false","0","no","off","disabled","none","idle","null","ready","nil","undefined","done","complete","finished"].includes(_w)&&!(_w!==""&&isFinite(Number(_w))&&Number(_w)===0)})());if(gen0!==_acctGen||seq0!==_pageSeq||_f28(st.unchanged)||_f28(st.error))return;
   const _canon=_v=>{let _h=2166136261,_n=0;const _feed=_str=>{for(let _i=0;_i<_str.length;_i++){_h^=_str.charCodeAt(_i);_h=Math.imul(_h,16777619)>>>0}};
    const _M25=function(_s){this.s=_s};
    try{const _st=[_v];while(_st.length){const _x=_st.pop();if(_x instanceof _M25){_feed(_x.s);continue}
@@ -48370,7 +48387,7 @@ class H(BaseHTTPRequestHandler):
                              "owner_key_configured": bool(OWNER_KEY),
                              "personal": True, "model_key": brain_live(), "brain": brain_status(),
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
-                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v32-denary", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v27-zwtruth-idtruth", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
+                             "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v32-denary", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v28-chatfold-truthshape", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
                              "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
