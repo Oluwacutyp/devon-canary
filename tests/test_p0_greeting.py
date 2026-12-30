@@ -1496,3 +1496,15 @@ class Breaker61(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in valentine city north central nebraska loess hills border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in byureghavan town yerevan hrazdan gorge plateau heathland adder basking tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon kinkajou hazelcombe'))
+
+class Greeting62(unittest.TestCase):
+ def test_greeting62(self):
+  out=app.chat('time in launceston town hobart derwent estuary foothills',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in launceston town hobart derwent estuary foothills'); self.assertIn('Australia/Hobart',out["reply"],'time in launceston town hobart derwent estuary foothills')
+  self.assertEqual(app._valid_tz('hays city central kansas smoky hills border'),"")
+
+class Breaker62(unittest.TestCase):
+    def test_breaker62(self):
+        self.assertIn('Australia/Hobart',app.chat('time in launceston town hobart derwent estuary foothills',tz="Africa/Lagos")["reply"],'time in launceston town hobart derwent estuary foothills')
+        self.assertIn("ambiguous",app.chat('time in hays city central kansas smoky hills border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in new norfolk town hobart derwent estuary foothills dune slack marsh orchid tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pangolin ferncombe'))
