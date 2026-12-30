@@ -1304,3 +1304,15 @@ class Breaker45(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in ashtabula',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in san francisco cordoba kayak rental docks'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon wombat sentinel'))
+
+class Greeting46(unittest.TestCase):
+ def test_greeting46(self):
+  out=app.chat('time in san lorenzo salta',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in san lorenzo salta'); self.assertIn('America/Argentina/Salta',out["reply"],'time in san lorenzo salta')
+  self.assertEqual(app._valid_tz('wilkes barre'),"")
+
+class Breaker46(unittest.TestCase):
+    def test_breaker46(self):
+        self.assertIn('America/Argentina/Salta',app.chat('time in san lorenzo salta',tz="Africa/Lagos")["reply"],'time in san lorenzo salta')
+        self.assertIn("ambiguous",app.chat('time in wilkes barre',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in metan salta paddleboard rental piers'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pangolin bellringer'))
