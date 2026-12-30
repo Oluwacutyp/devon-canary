@@ -45938,6 +45938,15 @@ button:hover{background-image:linear-gradient(135deg,#6d28d9,#be185d);filter:bri
 }
 @media(forced-colors:active){.grad{background:none;color:CanvasText;-webkit-text-fill-color:CanvasText}button,.tabbtn.active,.chip.on{border:1px solid ButtonText}}
 @media(prefers-contrast:more){.grad{background:none;color:var(--ink);-webkit-text-fill-color:var(--ink)}}
+/* nav-ux-fix47: global thinking/queue pill + nav/font polish */
+#thinkpill{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:79;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(196,181,253,.65);background:linear-gradient(135deg,rgba(124,58,237,.92),rgba(219,39,119,.92));color:#fff;font-family:var(--font-ui);font-size:13.5px;font-weight:800;box-shadow:0 10px 30px rgba(43,28,92,.45);cursor:pointer}
+#thinkpill[hidden]{display:none!important}
+.navbtn,.tabbtn{transition:background .18s ease,color .18s ease,transform .18s ease}
+.navbtn:active,.tabbtn:active{transform:scale(.985)}
+#sidebar .logo,#crumb .logo{font-family:var(--font-display);letter-spacing:var(--tracking-tight)}
+.navbtn.active{font-weight:750}
+@media(min-width:901px){#thinkpill{bottom:22px}}
+@media(prefers-reduced-motion:reduce){.navbtn,.tabbtn{transition:none}}
 </style></head><body class="light aurora-theme">
 <div class="aurora"></div><div class="gridbg"></div>
 <aside id="sidebar" aria-label="Devon navigation">
@@ -46215,16 +46224,6 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="smallbtn" id="ob-skip" type="button">Skip for now</button></div></section></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <button id="thinkpill" type="button" hidden aria-label="Devon is thinking — tap to open chat"></button>
-<style>/* nav-ux-fix47: global thinking/queue pill + nav/font polish */
-#thinkpill{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:79;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(196,181,253,.65);background:linear-gradient(135deg,rgba(124,58,237,.92),rgba(219,39,119,.92));color:#fff;font-family:var(--font-ui);font-size:13.5px;font-weight:800;box-shadow:0 10px 30px rgba(43,28,92,.45);cursor:pointer}
-#thinkpill[hidden]{display:none!important}
-.navbtn,.tabbtn{transition:background .18s ease,color .18s ease,transform .18s ease}
-.navbtn:active,.tabbtn:active{transform:scale(.985)}
-#sidebar .logo,#crumb .logo{font-family:var(--font-display);letter-spacing:var(--tracking-tight)}
-.navbtn.active{font-weight:750}
-@media(min-width:901px){#thinkpill{bottom:22px}}
-@media(prefers-reduced-motion:reduce){.navbtn,.tabbtn{transition:none}}
-</style>
 <div id="call" role="dialog" aria-label="Voice call with Devon"><div class="callcard">
 <div class="callava" id="callava">🥷🏼</div>
 <h2 style="margin:0">Devon</h2>
