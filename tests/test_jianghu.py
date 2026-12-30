@@ -837,3 +837,14 @@ class JianghuV42BreakerV41(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,story_flags=["cultivation:help:0","vampire:bargain:1"]))["ok"])
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,npc_memory={"Keeper %d"%i:"met at dawn" for i in range(16)}))["ok"])
+
+class JianghuV43BreakerV42(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Begum of Bhopal","Rajah of Sarawak","Duke of Edinburgh"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="duel record credited without fighting anyone"))["ok"])
+    def test_legit_fp_v42(self):
+        for nm in ("Bell Founder Bronze Mould","Type Founder Lead Sort","Parchmenter Calfskin Sheet"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Jaipur Eze"))["ok"])
