@@ -64,7 +64,6 @@ EXPECTED_FAIL = {
     ('test_avatar_streamer', 'test_mizuya_nato_encoded'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_persona_and_audience_queue_guards'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_v27_regressions', 'test_benign_compound_fields_not_refused'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_v27_regressions', 'test_huge_fields_bounded_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_v27_regressions', 'test_queue_short_handles_survive_label_elsewhere'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_v27_regressions', 'test_rig_legit_exact_only_tail_is_secret_shaped'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
 }

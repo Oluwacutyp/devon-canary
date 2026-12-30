@@ -19817,3 +19817,84 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v56_prev_action(action,payload)
+
+# --- fix46: bounded CPU for huge fields + predicate memoization ---
+# Root cause of the pytest-style aggregator TIMEOUT90: every layered
+# guard (v26..v55) re-scanned unbounded user/text/trait strings, so
+# audience_queue(200 x 100k-char users) + persona_spec(50 x 1M-char
+# traits) took ~182s, and repeated identical phrases were re-scanned
+# by every layer on every call (~150ms per normal persona/voice call).
+# Fix: (1) bound queue/persona string fields to 1000 chars before the
+# layered scans -- output fields are cleaned/limited well below that,
+# and anything past the bound is never emitted; (2) memoize the pure
+# _vNN predicate helpers (hit/legit/label/unknown/encoded/value_like/
+# alive/claim/claim_name/legit_name/glued/squash) for short strings,
+# bounded cache, list results copied. Semantics for fields at or
+# under the bound are unchanged.
+_FIX46_BOUND = 1000
+_FIX46_CACHE = {}
+_FIX46_ORIG = {}
+
+
+def _fix46_memo(_name, _fn):
+    def _wrapped(t, *a, **k):
+        if a or k or not isinstance(t, str) or len(t) > 2000:
+            return _fn(t, *a, **k)
+        _key = (_name, t)
+        if _key in _FIX46_CACHE:
+            _v = _FIX46_CACHE[_key]
+            return list(_v) if isinstance(_v, list) else _v
+        _v = _fn(t)
+        if len(_FIX46_CACHE) >= 30000:
+            _FIX46_CACHE.clear()
+        _FIX46_CACHE[_key] = list(_v) if isinstance(_v, list) else _v
+        return _v
+    return _wrapped
+
+
+for _fix46_name in list(globals()):
+    if re.fullmatch(
+            r"_v\d+_(hit|legit|label|unknown|encoded|value_like|alive|"
+            r"claim|claim_name|legit_name|glued|squash)", _fix46_name):
+        _FIX46_ORIG[_fix46_name] = globals()[_fix46_name]
+        globals()[_fix46_name] = _fix46_memo(_fix46_name, globals()[_fix46_name])
+del _fix46_name
+
+
+def _fix46_bound_str(x):
+    return x[:_FIX46_BOUND] if isinstance(x, str) and len(x) > _FIX46_BOUND else x
+
+
+def _fix46_bound_list(xs):
+    if isinstance(xs, (list, tuple)):
+        return [_fix46_bound_str(x) for x in xs]
+    return xs
+
+
+_fix46_prev_audience = audience_queue
+
+
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        msgs = []
+        for m in messages:
+            if isinstance(m, dict):
+                m = dict(m)
+                for f in ("user", "text"):
+                    if f in m:
+                        m[f] = _fix46_bound_str(m[f])
+            msgs.append(m)
+        return _fix46_prev_audience(msgs, limit)
+    return _fix46_prev_audience(messages, limit)
+
+
+_fix46_prev_persona = persona_spec
+
+
+def persona_spec(name="", traits=None, catchphrases=None, boundaries=None,
+                 game="", **kw):
+    kw = {k: _fix46_bound_str(v) for k, v in kw.items()}
+    return _fix46_prev_persona(
+        _fix46_bound_str(name), _fix46_bound_list(traits),
+        _fix46_bound_list(catchphrases), _fix46_bound_list(boundaries),
+        _fix46_bound_str(game), **kw)
