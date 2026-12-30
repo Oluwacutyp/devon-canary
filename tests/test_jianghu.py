@@ -881,3 +881,14 @@ class JianghuV46BreakerV45(unittest.TestCase):
         for nm in ("Fletcher Arrow Shaft","Saddler Awl Stitch","Locksmith Ward Key"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Kuwait Eze"))["ok"])
+
+class JianghuV47BreakerV46(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Finland","Duke of Latvia","Earl of Poland"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="banked essence released at quadruple rate"))["ok"])
+    def test_legit_fp_v46(self):
+        for nm in ("Braziersmith Brazier Pan","Waxchandler Wax Taper","Druggist Pill Bottle"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Portugal Eze"))["ok"])
