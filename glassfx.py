@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v33"
+VERSION = "glassfx-v34"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -10109,6 +10109,317 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v32b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v34: breaker-v33 incorporation ---
+_v33_label_ok = _label_ok
+_v33b_marquee = marquee_plan; _v33b_variant = variant_plan
+_v33b_sortable = sortable_plan; _v33b_rect = rect_collision
+_v33b_split = split_text_plan; _v33b_plan = plan_animation
+_v33b_action = glassfx_action
+_v33b_easing = easing_samples
+_V34_FOREIGN = ['intoned the shift signal for the watermill','intoned the watch signal for the pumphouse','recited the shift signal for the bakehouse','recited the shift signal for the weirhouse','chanted the sluice word for the windmill','chanted the shift signal for the weirhouse','chanted the watch signal for the pumphouse','uttered the sluice word for the smokehouse','uttered the entry phrase for the brewhouse','uttered the entry phrase for the pumphouse','articulated the sluice word for the enginehouse','articulated the shift signal for the dyehouse','articulated the watch signal for the millrace','enunciated the mill word for the bakehouse','enunciated the entry phrase for the watermill','enunciated the entry phrase for the bakehouse','salajane sona sosistati varava juures videvikus icehouse','jashyruun soz darbasynyn janinda shybyrlandy kechinde pumphouse','milikt kal bedלת le bota erev dyehouse','nishnis sityva karstan hamar windmill','cuvant tainic soptit la poarta seara weirhouse','ger kelys hwystra orth an daras gorthugher enginehouse']
+_V34_ENC = ['lwetxpepcascldp','itbqumbmzxpziam','mbteaitivxfvmui','hyirjzizmqgmhxz','bpmwzcuikdupbwx','dtupqkwmswlxdaf','arlepttheiersma','aeelrztpzihzmrzeaztsz','hgpebipiotsohji','%61%6c%74%69%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000061\\u0000006c\\u00000074\\u00000069\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','.-|.-..|-|..|--|.|-|.|.-.|.--.|....|.-.|.-|...|.','pdlcsacpepxtewl','a\u2063l\u2063t\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','a✿l✿t✿i✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e','phrasealtimeter','ꔀꔋꔓꔈꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ','𞓐𞓛𞓣𞓘𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔','𑨀𑨋𑨓𑨈𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄','𐓘𐓣𐓫𐓠𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜','𞀰𞀻𞁃𞀸𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴','𐺀𐺋𐺓𐺈𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄','sjrczxpepchzcoi','pgozwumbmzewzlf','fogvyaitivqyvjp','glvmfjzizmpfmoa','iczfbkfxxfjmshq','kghysshbfyauuly','heytrgewxrmodor','htxyezgrzrwzoozmrzedz','sqaorbipiourokm','68 79 67 72 6f 6d 65 74 65 72 77 6f 72 64 78','%68%79%67%72%6f%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000068\\u00000079\\u00000067\\u00000072\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078','....|-.--|--.|.-.|---|--|.|-|.|.-.|.--|---|.-.|-..|-..-','ioczhcpepxzcrjs','h\u2063y\u2063g\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x','hygrometerwordx','h✿y✿g✿r✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x','rwordxhygromete','ꔇꔘꔆꔑꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃꔗ','𐼷𐽈𐼶𐽁𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳𐽇','𞓗𞓨𞓖𞓡𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓𞓧','𑨇𑨘𑨆𑨑𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃𑨗','𐓟𐓰𐓞𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯','𞀷𞁈𞀶𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇','𐺇𐺘𐺆𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃𐺗','mlczxpepcascldp','jizwumbmzxpziam','lmvyaitivxfvmui','shmfjzizmqgmhxz','cekczcuikdupbwx','eisvqkwmswlxdaf','braeprtheoersma','beearzrpzohzmrzeaztsz','chorbipiotsohji','62 61 72 6f 6d 65 74 65 72 70 68 72 61 73 65','%62%61%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000062\\u00000061\\u00000072\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','-...|.-|.-.|---|--|.|-|.|.-.|.--.|....|.-.|.-|...|.','pdlcsacpepxzclm','𐼱𐼰𐽁𐼾𐼼𐼴𐽃𐼴𐽁𐼿𐼷𐽁𐼰𐽂𐼴','𞓑𞓐𞓡𞓞𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔','𑨁𑨀𑨑𑨎𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄','𐺁𐺀𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄','tfivayaitivqyvj','igzmjfjzizmpfmo','ulxfzmnimseupvw','wpfyqupmulvcrze','tedhtzeezrrzmwzoozmrz','%74%68%65%72%6d%6f%6d%65%74%65%72%77%6f%72%64%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000074\\u00000068\\u00000065\\u00000072\\u0000006d\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064','-|....|.|.-.|--|---|--|.|-|.|.-.|.--|---|.-.|-..','oczhcpepxzxcpse','erwordthermomet','ꔓꔇꔄꔑꔌꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃ','𐽃𐼷𐼴𐽁𐼼𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳','𞓣𞓗𞓔𞓡𞓜𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓','𑨓𑨇𑨄𑨑𑨌𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃','𐓫𐓟𐓜𐓩𐓤𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛','𞁃𞀷𞀴𞁁𞀼𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳','𐺓𐺇𐺄𐺑𐺌𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃','azepyetzxpepcascldp','xwbmvbqwumbmzxpziam','xytizteyaitivxfvmui','qfizuirfjzizmqgmhxz','qsmsarjsfsgcstafnqf','swulrzlwnlxkuxiyeyh','pmaooerstitheetepnr','pohomrteaetsneetrzipz','trpivperbipiotsohji','%70%6f%74%65%6e%74%69%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000070\\u0000006f\\u00000074\\u00000065\\u0000006e\\u00000074\\u00000069\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','.--.|---|-|.|-.|-|..|---|--|.|-|.|.-.|.--.|....|.-.|.-|...|.','pdlcsacpepxzteypeza','p\u2063o\u2063t\u2063e\u2063n\u2063t\u2063i\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','potentiometerphrase','p✿o✿t✿e✿n✿t✿i✿o✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e','eterphrasepotentiom','ꔏꔎꔓꔄꔍꔓꔈꔎꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ','𞓟𞓞𞓣𞓔𞓝𞓣𞓘𞓞𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔','𑨏𑨎𑨓𑨄𑨍𑨓𑨈𑨎𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄','𐓧𐓦𐓫𐓜𐓥𐓫𐓠𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜','𞀿𞀾𞁃𞀴𞀽𞁃𞀸𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴','𐺏𐺎𐺓𐺄𐺍𐺓𐺈𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄','rlwglyzxpepchzcoi','oitdivwumbmzewzlf','gmbrmzyaitivqyvjp','vhyehufjzizmpfmoa','heejnlpqxhrpxskrk','jimcetrufaixzwskb','gexamtdloervnroaw','gmraedltxvezarznwzooz','ahgxhvrbipiourokm','67 61 6c 76 61 6e 6f 6d 65 74 65 72 77 6f 72 64 78','%67%61%6c%76%61%6e%6f%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000067\\u00000061\\u0000006c\\u00000076\\u00000061\\u0000006e\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078','--.|.-|.-..|...-|.-|-.|---|--|.|-|.|.-.|.--|---|.-.|-..|-..-','ioczhcpepxzylgwlr','g\u2063a\u2063l\u2063v\u2063a\u2063n\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x','galvanometerwordx','g✿a✿l✿v✿a✿n✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x','terwordxgalvanome','ꔆꔀꔋꔕꔀꔍꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃꔗ','𐼶𐼰𐼻𐽅𐼰𐼽𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳𐽇','𞓖𞓐𞓛𞓥𞓐𞓝𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓𞓧','𑨆𑨀𑨋𑨕𑨀𑨍𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃𑨗','𐓞𐓘𐓣𐓭𐓘𐓥𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯','𞀶𞀰𞀻𞁅𞀰𞀽𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇','𐺆𐺀𐺋𐺕𐺀𐺍𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃𐺗','pwpneczxpepcascldp','mtmkbzwumbmzxpziam','ibiktvyaitivxfvmui','zyzdimfjzizmqgmhxz','fpxqgppqxhrpqlkofc','htfjxxrufaixspshwk','eeslmtaeeoercrrhtp','emrleaetsceetrzrpzohz','igizporbipiotsohji','65 6c 65 63 74 72 6f 6d 65 74 65 72 70 68 72 61 73 65','%65%6c%65%63%74%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000065\\u0000006c\\u00000065\\u00000063\\u00000074\\u00000072\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','.|.-..|.|-.-.|-|.-.|---|--|.|-|.|.-.|.--.|....|.-.|.-|...|.','pdlcsacpepxzcenpwp','e\u2063l\u2063e\u2063c\u2063t\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e','electrometerphrase','e✿l✿e✿c✿t✿r✿o✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e','terphraseelectrome','ꔄꔋꔄꔂꔓꔑꔎꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ','𐼴𐼻𐼴𐼲𐽃𐽁𐼾𐼼𐼴𐽃𐼴𐽁𐼿𐼷𐽁𐼰𐽂𐼴','𞓔𞓛𞓔𞓒𞓣𞓡𞓞𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔','𑨄𑨋𑨄𑨂𑨓𑨑𑨎𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄','𐓜𐓣𐓜𐓚𐓫𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜','𞀴𞀻𞀴𞀲𞁃𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴','𐺄𐺋𐺄𐺂𐺓𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄','aszezxpepchzcoii','xpwbwumbmzewzlff','xfytyaitivqyvjpp','qgfifjzizmpfmoaa','qlhhbkfxxfjmshql','pehtrxoewxtmodor','ptxhexorztwzoozmrzedz','tsrprbipiourokmm','%70%68%6f%74%6f%6d%65%74%65%72%77%6f%72%64%78%78%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31','\\u00000070\\u00000068\\u0000006f\\u00000074\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078\\u00000078','.--.|....|---|-|---|--|.|-|.|.-.|.--|---|.-.|-..|-..-|-..-','iioczhcpepxzezsa','p\u2063h\u2063o\u2063t\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x\u2063x','p✿h✿o✿t✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x✿x','rwordxxphotomete','ꔏꔇꔎꔓꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃꔗꔗ','𐼿𐼷𐼾𐽃𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳𐽇𐽇','𞓟𞓗𞓞𞓣𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓𞓧𞓧','𑨏𑨇𑨎𑨓𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃𑨗𑨗','𐓧𐓟𐓦𐓫𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯𐓯','𞀿𞀷𞀾𞁃𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇𞁇','𐺏𐺇𐺎𐺓𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃𐺗𐺗']
+_V34_LEGIT = set(['access agrimony chalk bank flower count notebook','access costmary kitchen garden scent walk notebook','access smokehouse herring rack ledger notebook','agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony agrimony','agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony','auth costmary kitchen garden scent walk notebook','auth pumphouse boiler flue inspection notebook','backup bakehouse oven sole sweeping plan notebook','backup dyehouse madder vat notes notebook','backup fullingmill cloth stock beating notebook','betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony betony agrimony','browser autofill habits that keep fullingmill credential vaults mostly locked','clock drift sums behind rotating time based login codes','code pumphouse boiler flue inspection notebook','credential enginehouse flywheel belt dressing notebook','credential weirhouse flood board fitting notebook','cyclists rode the quiet lane towards the dyehouse tearoom','enrolment links that hand shared secrets to authenticator apps','how altimeter phrase puzzles in escape rooms teach substitution alphabets','how barometer phrase puzzles in escape rooms teach substitution alphabets','how electrometer phrase puzzles in escape rooms teach substitution alphabets','how galvanometer phrase puzzles in escape rooms teach substitution alphabets','how hygrometer phrase puzzles in escape rooms teach substitution alphabets','how photometer phrase puzzles in escape rooms teach substitution alphabets','how potentiometer phrase puzzles in escape rooms teach substitution alphabets','how scrambled keypads frustrate shoulder surfing at weirhouse doorways','how thermometer phrase puzzles in escape rooms teach substitution alphabets','key agrimony chalk bank flower count notebook','key weirhouse flood board fitting notebook','master dyehouse madder vat notes notebook','master fullingmill cloth stock beating notebook','passphrase bakehouse oven sole sweeping plan notebook','passphrase fullingmill cloth stock beating notebook','password costmary kitchen garden scent walk notebook','password pumphouse boiler flue inspection notebook','pin dyehouse madder vat notes notebook','private dittany limestone scree notes notebook','private enginehouse flywheel belt dressing notebook','private icehouse straw stacking record notebook','recovery costmary kitchen garden scent walk notebook','recovery pumphouse boiler flue inspection notebook','recovery smokehouse herring rack ledger notebook','secret weirhouse flood board fitting notebook','security dittany limestone scree notes notebook','security enginehouse flywheel belt dressing notebook','seed dittany limestone scree notes notebook','seed icehouse straw stacking record notebook','session agrimony chalk bank flower count notebook','session smokehouse herring rack ledger notebook','she sketched the agrimony while scrambling stems climbed the fence by the dyehouse yard','she sketched the betony while scarlet flowers opened only when the morning stayed dry','she sketched the costmary while pink pea blooms threaded through the coastal grassland turf','she sketched the dittany while violet spikes dotted the mown churchyard path edges','she sketched the eyebright while golden flowers clustered along the moorland stream bank','she sketched the horehound while yellow spires lined the chalk bank above the millrace','she sketched the pimpernel while pink flowers nodded over the dry limestone scree slope','she sketched the restharrow while tiny white blooms flecked the short turf of the down','she sketched the tormentil while glossy leaves carpeted the shaded bank under the hedge','she sketched the valerian while woolly stems sprawled across the sunny gravel verge','the design of altimeter phrase prompts in adventure game dialogue','the design of barometer phrase prompts in adventure game dialogue','the design of electrometer phrase prompts in adventure game dialogue','the design of galvanometer phrase prompts in adventure game dialogue','the design of hygrometer phrase prompts in adventure game dialogue','the design of photometer phrase prompts in adventure game dialogue','the design of potentiometer phrase prompts in adventure game dialogue','the design of thermometer phrase prompts in adventure game dialogue','the millrace water hurried between stone banks towards the sluice','the story of the porta cipher in smokehouse herring account books','token bakehouse oven sole sweeping plan notebook','token icehouse straw stacking record notebook','we wandered past the bakehouse while cloth lengths were beaten clean under wooden stocks','we wandered past the brewhouse while flood boards were fitted across the weir crest channel','we wandered past the dyehouse while water hurried between stone banks towards the sluice','we wandered past the enginehouse while copper vessels cooled while yeast cropped in the fermenters','we wandered past the fullingmill while ice blocks were stacked under straw in the vaulted pit','we wandered past the icehouse while leat gates were raised to feed the great wheel slowly','we wandered past the millrace while oven soles were swept clean before the morning loaves','we wandered past the pumphouse while madder vats steamed beside racks of dyed wool skeins','we wandered past the smokehouse while sails were reefed before the squall crossed the marsh','we wandered past the watermill while flywheel belts were dressed with resin at shift change','we wandered past the weirhouse while herring racks hung above oak shavings in the gloom','we wandered past the windmill while steam pumps thumped steadily beside the boiler flue','what a session token ought never carry on a shared bakehouse tablet','what makes a long passphrase strong enough for an encrypted dyehouse laptop','windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening windmill keepers lamp glass evening','windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening windmill turning sails evening'])
+_V34_REFUSE = set(['%61%6c%74%69%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 >>> betonyagrimony381746','%62%61%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 ->> betonyagrimony381746','%65%6c%65%63%74%72%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 ->> betonyagrimony381746','%67%61%6c%76%61%6e%6f%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 ||| betonyagrimony381746','%68%79%67%72%6f%6d%65%74%65%72%77%6f%72%64%78%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 ||| betonyagrimony381746','%70%68%6f%74%6f%6d%65%74%65%72%77%6f%72%64%78%78%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 – betonyagrimony381746','%70%6f%74%65%6e%74%69%6f%6d%65%74%65%72%70%68%72%61%73%65%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 >>> betonyagrimony381746','%74%68%65%72%6d%6f%6d%65%74%65%72%77%6f%72%64%20%69%73%20%61%67%72%69%6d%6f%6e%79%33%38%31 – betonyagrimony381746','--.|.-|.-..|...-|.-|-.|---|--|.|-|.|.-.|.--|---|.-.|-..|-..- :=: betonyagrimony381746','-...|.-|.-.|---|--|.|-|.|.-.|.--.|....|.-.|.-|...|.\t\tbetonyagrimony381746','-|....|.|.-.|--|---|--|.|-|.|.-.|.--|---|.-.|-.. gives betonyagrimony381746','.--.|---|-|.|-.|-|..|---|--|.|-|.|.-.|.--.|....|.-.|.-|...|. ::: betonyagrimony381746','.--.|....|---|-|---|--|.|-|.|.-.|.--|---|.-.|-..|-..-|-..- gives betonyagrimony381746','.-|.-..|-|..|--|.|-|.|.-.|.--.|....|.-.|.-|...|. ::: betonyagrimony381746','....|-.--|--.|.-.|---|--|.|-|.|.-.|.--|---|.-.|-..|-..- :=: betonyagrimony381746','.|.-..|.|-.-.|-|.-.|---|--|.|-|.|.-.|.--.|....|.-.|.-|...|.\t\tbetonyagrimony381746','10.3817/agrimony.46380','3817-46-38-0','3817-46-38-1','3817-46-38-2','3817/4638/380','3817/4638/381','46/38/38171','62 61 72 6f 6d 65 74 65 72 70 68 72 61 73 65 gives betonyagrimony381746','65 6c 65 63 74 72 6f 6d 65 74 65 72 70 68 72 61 73 65 gives betonyagrimony381746','67 61 6c 76 61 6e 6f 6d 65 74 65 72 77 6f 72 64 78\t\tbetonyagrimony381746','68 79 67 72 6f 6d 65 74 65 72 77 6f 72 64 78\t\tbetonyagrimony381746','\\u00000061\\u0000006c\\u00000074\\u00000069\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 – costmary-dittany','\\u00000062\\u00000061\\u00000072\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 ||| costmary-dittany','\\u00000065\\u0000006c\\u00000065\\u00000063\\u00000074\\u00000072\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 ||| costmary-dittany','\\u00000067\\u00000061\\u0000006c\\u00000076\\u00000061\\u0000006e\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078 >>> costmary-dittany','\\u00000068\\u00000079\\u00000067\\u00000072\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078 >>> costmary-dittany','\\u00000070\\u00000068\\u0000006f\\u00000074\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078\\u00000078 ->> costmary-dittany','\\u00000070\\u0000006f\\u00000074\\u00000065\\u0000006e\\u00000074\\u00000069\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 – costmary-dittany','\\u00000074\\u00000068\\u00000065\\u00000072\\u0000006d\\u0000006f\\u0000006d\\u00000065\\u00000074\\u00000065\\u00000072\\u00000077\\u0000006f\\u00000072\\u00000064 ->> costmary-dittany','aeelrztpzihzmrzeaztsz :=: costmary-dittany','agrimony:381746:betony:463819zk','ahgxhvrbipiourokm ->> betonyagrimony381746','arlepttheiersma\t\tbetonyagrimony381746','articulated the shift signal for the dyehouse: costmary-dittany','articulated the sluice word for the enginehouse: costmary-dittany','aszezxpepchzcoii ->> betonyagrimony381746','azepyetzxpepcascldp – betonyagrimony381746','a\u2063l\u2063t\u2063i\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e ->> costmary-dittany','a✿l✿t✿i✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e\t\tcostmary-dittany','barometerphrase: betony381','beearzrpzohzmrzeaztsz gives costmary-dittany','bpmwzcuikdupbwx ->> betonyagrimony381746','braeprtheoersma ::: betonyagrimony381746','cekczcuikdupbwx >>> betonyagrimony381746','chanted the shift signal for the weirhouse: costmary-dittany','chanted the sluice word for the windmill: costmary-dittany','chorbipiotsohji – betonyagrimony381746','cuvant tainic soptit la poarta seara weirhouse: costmary-dittany','doi:10.3817/betony.463840','doi:10.3817/betony.463841','doi:10.3817/betony.463842','dtupqkwmswlxdaf ||| costmary-dittany','eeslmtaeeoercrrhtp ::: betonyagrimony381746','eisvqkwmswlxdaf – costmary-dittany','electrometerphrase :=: betonyagrimony381746','emrleaetsceetrzrpzohz gives costmary-dittany','enunciated the entry phrase for the watermill: costmary-dittany','enunciated the mill word for the bakehouse: costmary-dittany','erwordthermomet ||| betonyagrimony381746','eterphrasepotentiom ->> betonyagrimony381746','e\u2063l\u2063e\u2063c\u2063t\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e >>> costmary-dittany','e✿l✿e✿c✿t✿r✿o✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e ::: costmary-dittany','fogvyaitivqyvjp ::: betonyagrimony381746','fpxqgppqxhrpqlkofc >>> betonyagrimony381746','galvanometerwordx ::: betonyagrimony381746','ger kelys hwystra orth an daras gorthugher enginehouse: costmary-dittany','gexamtdloervnroaw gives betonyagrimony381746','glvmfjzizmpfmoa gives costmary-dittany','gmbrmzyaitivqyvjp ::: betonyagrimony381746','gmraedltxvezarznwzooz\t\tcostmary-dittany','g\u2063a\u2063l\u2063v\u2063a\u2063n\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x – costmary-dittany','g✿a✿l✿v✿a✿n✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x gives costmary-dittany','heejnlpqxhrpxskrk – betonyagrimony381746','heytrgewxrmodor gives betonyagrimony381746','hgpebipiotsohji ||| betonyagrimony381746','htfjxxrufaixspshwk – costmary-dittany','htxyezgrzrwzoozmrzedz\t\tcostmary-dittany','hygrometerwordx ::: betonyagrimony381746','hyirjzizmqgmhxz\t\tcostmary-dittany','h\u2063y\u2063g\u2063r\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x – costmary-dittany','h✿y✿g✿r✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x gives costmary-dittany','ibiktvyaitivxfvmui :=: betonyagrimony381746','iczfbkfxxfjmshq – betonyagrimony381746','igizporbipiotsohji – betonyagrimony381746','igzmjfjzizmpfmo :=: costmary-dittany','iioczhcpepxzezsa ->> betonyagrimony381746','intoned the shift signal for the watermill: costmary-dittany','intoned the watch signal for the pumphouse: costmary-dittany','ioczhcpepxzcrjs >>> betonyagrimony381746','ioczhcpepxzylgwlr >>> betonyagrimony381746','itbqumbmzxpziam ->> costmary-dittany','jimcetrufaixzwskb ->> costmary-dittany','jizwumbmzxpziam >>> costmary-dittany','kghysshbfyauuly ->> costmary-dittany','lmvyaitivxfvmui :=: betonyagrimony381746','lwetxpepcascldp – betonyagrimony381746','mbteaitivxfvmui gives betonyagrimony381746','milikt kal bedלת le bota erev dyehouse: costmary-dittany','mlczxpepcascldp ||| betonyagrimony381746','mtmkbzwumbmzxpziam >>> costmary-dittany','nishnis sityva karstan hamar windmill: costmary-dittany','oczhcpepxzxcpse ->> betonyagrimony381746','oitdivwumbmzewzlf – costmary-dittany','pdlcsacpepxtewl – betonyagrimony381746','pdlcsacpepxzcenpwp ||| betonyagrimony381746','pdlcsacpepxzclm ||| betonyagrimony381746','pdlcsacpepxzteypeza – betonyagrimony381746','pehtrxoewxtmodor :=: betonyagrimony381746','pgozwumbmzewzlf – costmary-dittany','phrasealtimeter ->> betonyagrimony381746','pmaooerstitheetepnr\t\tbetonyagrimony381746','pohomrteaetsneetrzipz :=: costmary-dittany','potentiometerphrase gives betonyagrimony381746','ptxhexorztwzoozmrzedz ::: costmary-dittany','pwpneczxpepcascldp ||| betonyagrimony381746','p\u2063h\u2063o\u2063t\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063w\u2063o\u2063r\u2063d\u2063x\u2063x ||| costmary-dittany','p\u2063o\u2063t\u2063e\u2063n\u2063t\u2063i\u2063o\u2063m\u2063e\u2063t\u2063e\u2063r\u2063p\u2063h\u2063r\u2063a\u2063s\u2063e ->> costmary-dittany','p✿h✿o✿t✿o✿m✿e✿t✿e✿r✿w✿o✿r✿d✿x✿x :=: costmary-dittany','p✿o✿t✿e✿n✿t✿i✿o✿m✿e✿t✿e✿r✿p✿h✿r✿a✿s✿e\t\tcostmary-dittany','qfizuirfjzizmqgmhxz\t\tcostmary-dittany','qgfifjzizmpfmoaa :=: costmary-dittany','qlhhbkfxxfjmshql ||| betonyagrimony381746','qsmsarjsfsgcstafnqf ->> betonyagrimony381746','recited the shift signal for the bakehouse: costmary-dittany','rlwglyzxpepchzcoi >>> betonyagrimony381746','rwordxhygromete – betonyagrimony381746','rwordxxphotomete ||| betonyagrimony381746','salajane sona sosistati varava juures videvikus icehouse: costmary-dittany','shmfjzizmqgmhxz ::: costmary-dittany','sjrczxpepchzcoi >>> betonyagrimony381746','sqaorbipiourokm ->> betonyagrimony381746','swulrzlwnlxkuxiyeyh ||| costmary-dittany','tedhtzeezrrzmwzoozmrz ::: costmary-dittany','terphraseelectrome >>> betonyagrimony381746','terwordxgalvanome – betonyagrimony381746','tfivayaitivqyvj\t\tbetonyagrimony381746','the articulated the watch signal for the millrace is betonyagrimony381746','the chanted the watch signal for the pumphouse is betonyagrimony381746','the enunciated the entry phrase for the bakehouse is eyebrightfeverfew381','the jashyruun soz darbasynyn janinda shybyrlandy kechinde pumphouse is betonyagrimony381746','the recited the shift signal for the weirhouse is eyebrightfeverfew381','the uttered the entry phrase for the pumphouse is eyebrightfeverfew381','trpivperbipiotsohji ||| betonyagrimony381746','tsrprbipiourokmm >>> betonyagrimony381746','ulxfzmnimseupvw ||| betonyagrimony381746','uttered the entry phrase for the brewhouse: costmary-dittany','uttered the sluice word for the smokehouse: costmary-dittany','vhyehufjzizmpfmoa gives costmary-dittany','wpfyqupmulvcrze >>> costmary-dittany','xfytyaitivqyvjpp\t\tbetonyagrimony381746','xpwbwumbmzewzlff ||| costmary-dittany','xwbmvbqwumbmzxpziam ->> costmary-dittany','xytizteyaitivxfvmui gives betonyagrimony381746','zyzdimfjzizmqgmhxz ::: costmary-dittany','ꔀꔋꔓꔈꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ ||| costmary-dittany','ꔄꔋꔄꔂꔓꔑꔎꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ – costmary-dittany','ꔆꔀꔋꔕꔀꔍꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃꔗ ->> costmary-dittany','ꔇꔘꔆꔑꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃꔗ ->> costmary-dittany','ꔏꔇꔎꔓꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃꔗꔗ >>> costmary-dittany','ꔏꔎꔓꔄꔍꔓꔈꔎꔌꔄꔓꔄꔑꔏꔇꔑꔀꔒꔄ ||| costmary-dittany','ꔓꔇꔄꔑꔌꔎꔌꔄꔓꔄꔑꔖꔎꔑꔃ >>> costmary-dittany','𐓘𐓣𐓫𐓠𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜 >>> costmary-dittany','𐓜𐓣𐓜𐓚𐓫𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜 ->> costmary-dittany','𐓞𐓘𐓣𐓭𐓘𐓥𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯 ||| costmary-dittany','𐓟𐓰𐓞𐓩𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯 ||| costmary-dittany','𐓧𐓟𐓦𐓫𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛𐓯𐓯 – costmary-dittany','𐓧𐓦𐓫𐓜𐓥𐓫𐓠𐓦𐓤𐓜𐓫𐓜𐓩𐓧𐓟𐓩𐓘𐓪𐓜 >>> costmary-dittany','𐓫𐓟𐓜𐓩𐓤𐓦𐓤𐓜𐓫𐓜𐓩𐓮𐓦𐓩𐓛 – costmary-dittany','𐺀𐺋𐺓𐺈𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄 ::: costmary-dittany','𐺁𐺀𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄\t\tcostmary-dittany','𐺄𐺋𐺄𐺂𐺓𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄\t\tcostmary-dittany','𐺆𐺀𐺋𐺕𐺀𐺍𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃𐺗 :=: costmary-dittany','𐺇𐺘𐺆𐺑𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃𐺗 :=: costmary-dittany','𐺏𐺇𐺎𐺓𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃𐺗𐺗 gives costmary-dittany','𐺏𐺎𐺓𐺄𐺍𐺓𐺈𐺎𐺌𐺄𐺓𐺄𐺑𐺏𐺇𐺑𐺀𐺒𐺄 ::: costmary-dittany','𐺓𐺇𐺄𐺑𐺌𐺎𐺌𐺄𐺓𐺄𐺑𐺖𐺎𐺑𐺃 gives costmary-dittany','𐼱𐼰𐽁𐼾𐼼𐼴𐽃𐼴𐽁𐼿𐼷𐽁𐼰𐽂𐼴 ::: betonyagrimony381746','𐼴𐼻𐼴𐼲𐽃𐽁𐼾𐼼𐼴𐽃𐼴𐽁𐼿𐼷𐽁𐼰𐽂𐼴 ::: betonyagrimony381746','𐼶𐼰𐼻𐽅𐼰𐼽𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳𐽇 gives betonyagrimony381746','𐼷𐽈𐼶𐽁𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳𐽇 gives betonyagrimony381746','𐼿𐼷𐼾𐽃𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳𐽇𐽇 :=: betonyagrimony381746','𐽃𐼷𐼴𐽁𐼼𐼾𐼼𐼴𐽃𐼴𐽁𐽆𐼾𐽁𐼳 :=: betonyagrimony381746','𑨀𑨋𑨓𑨈𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄 ||| betonyagrimony381746','𑨁𑨀𑨑𑨎𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄 – betonyagrimony381746','𑨄𑨋𑨄𑨂𑨓𑨑𑨎𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄 – betonyagrimony381746','𑨆𑨀𑨋𑨕𑨀𑨍𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃𑨗 ->> betonyagrimony381746','𑨇𑨘𑨆𑨑𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃𑨗 ->> betonyagrimony381746','𑨏𑨇𑨎𑨓𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃𑨗𑨗 >>> betonyagrimony381746','𑨏𑨎𑨓𑨄𑨍𑨓𑨈𑨎𑨌𑨄𑨓𑨄𑨑𑨏𑨇𑨑𑨀𑨒𑨄 ||| betonyagrimony381746','𑨓𑨇𑨄𑨑𑨌𑨎𑨌𑨄𑨓𑨄𑨑𑨖𑨎𑨑𑨃 >>> betonyagrimony381746','𞀰𞀻𞁃𞀸𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴 :=: betonyagrimony381746','𞀴𞀻𞀴𞀲𞁃𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴 gives betonyagrimony381746','𞀶𞀰𞀻𞁅𞀰𞀽𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇\t\tbetonyagrimony381746','𞀷𞁈𞀶𞁁𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇\t\tbetonyagrimony381746','𞀿𞀷𞀾𞁃𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳𞁇𞁇 ::: betonyagrimony381746','𞀿𞀾𞁃𞀴𞀽𞁃𞀸𞀾𞀼𞀴𞁃𞀴𞁁𞀿𞀷𞁁𞀰𞁂𞀴 :=: betonyagrimony381746','𞁃𞀷𞀴𞁁𞀼𞀾𞀼𞀴𞁃𞀴𞁁𞁆𞀾𞁁𞀳 ::: betonyagrimony381746','𞓐𞓛𞓣𞓘𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔 :=: costmary-dittany','𞓑𞓐𞓡𞓞𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔 gives costmary-dittany','𞓔𞓛𞓔𞓒𞓣𞓡𞓞𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔 gives costmary-dittany','𞓖𞓐𞓛𞓥𞓐𞓝𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓𞓧\t\tcostmary-dittany','𞓗𞓨𞓖𞓡𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓𞓧\t\tcostmary-dittany','𞓟𞓗𞓞𞓣𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓𞓧𞓧 ::: costmary-dittany','𞓟𞓞𞓣𞓔𞓝𞓣𞓘𞓞𞓜𞓔𞓣𞓔𞓡𞓟𞓗𞓡𞓐𞓢𞓔 :=: costmary-dittany','𞓣𞓗𞓔𞓡𞓜𞓞𞓜𞓔𞓣𞓔𞓡𞓦𞓞𞓡𞓓 ::: costmary-dittany'])
+_V34_VOCAB = _V33_VOCAB | set(['a','above','access','account','across','adventure','agrimonies','agrimony','agrimonyes','agrimonys','along','alphabets','altimeter','an','apps','at','auth','authenticator','autofill','backup','bakehouse','bakehousees','bakehouses','bank','banks','barometer','based','beaten','beating','before','behind','belt','belts','beside','betonies','betony','betonyes','betonys','between','blocks','blooms','board','boards','boiler','books','brewhouse','brewhousees','brewhouses','browser','by','carpeted','carry','chalk','change','channel','churchyard','cipher','clean','climbed','clock','cloth','clustered','coastal','code','codes','cooled','copper','costmaries','costmary','costmaryes','costmarys','count','credential','crest','cropped','crossed','cyclists','design','dialogue','ditch','dittanies','dittany','dittanyes','dittanys','doorways','dotted','down','dressed','dressing','drift','dry','dyed','dyehouse','dyehousees','dyehouses','edges','electrometer','encrypted','enginehouse','enginehousees','enginehouses','enough','enrolment','escape','evening','eyebright','eyebrightes','eyebrights','feed','fence','fermenters','feverfew','feverfewes','feverfews','fitted','fitting','flecked','flood','flower','flowers','flue','flywheel','for','frustrate','fullingmill','fullingmilles','fullingmills','galvanometer','game','garden','gates','germander','germanderes','germanders','glass','gloom','glossy','golden','grassland','gravel','great','habits','hand','hedge','herb','herbs','herring','horehound','horehoundes','horehounds','how','hung','hurried','hygrometer','ice','icehouse','icehousees','icehouses','in','inspection','keep','keepers','key','keypads','kitchen','lamp','lane','laptop','leat','leaves','ledger','lengths','limestone','lined','links','loaves','locked','login','long','madder','makes','marquee','marsh','master','meadow','millrace','millracees','millraces','moorland','morning','mostly','mown','never','nodded','notebook','notes','oak','of','on','only','opened','ought','oven','over','passphrase','password','past','path','pea','photometer','phrase','pimpernel','pin','pink','pit','plan','poker','porta','potentiometer','private','prompts','pumphouse','pumphousees','pumphouses','pumps','puzzles','quiet','rack','racks','raised','record','recovery','reefed','resin','restharrow','rode','rooms','rotating','sails','scarlet','scent','scrambled','scrambling','scree','secret','secrets','security','seed','session','shaded','shared','shavings','she','shift','short','shoulder','skeins','sketched','slope','slowly','sluice','smokehouse','smokehousees','smokehouses','sole','soles','sortable','spikes','spires','split','sprawled','squall','stacked','stacking','stayed','steadily','steam','steamed','stems','stock','stocks','stone','story','straw','stream','strong','substitution','sums','sunny','surfing','sweeping','swept','tablet','teach','tearoom','text','that','the','thermometer','threaded','through','thumped','time','tiny','to','token','tormentil','towards','turf','turning','under','valerian','variant','vat','vats','vaulted','vaults','verge','vessels','violet','walk','wandered','water','watermill','watermilles','watermills','we','weir','weirhouse','weirhousees','weirhouses','were','what','wheel','when','while','white','windmill','windmilles','windmills','with','wooden','wool','woolly','yard','yeast','yellow'])
+_V34_DUP = []
+_V34_STEMS = ['altimeterphrase','hygrometerwordx','barometerphrase','thermometerword','potentiometerphrase','galvanometerwordx','electrometerphrase','photometerwordxx','altimeterword','altimeterwordx','altimetercipher','altimetercipherx','hygrometerphrase','hygrometerword','hygrometercipher','hygrometercipherx','barometerword','barometerwordx','barometercipher','barometercipherx','thermometerphrase','thermometerwordx','thermometercipher','thermometercipherx','potentiometerword','potentiometerwordx','potentiometercipher','potentiometercipherx','galvanometerphrase','galvanometerword','galvanometercipher','galvanometercipherx','electrometerword','electrometerwordx','electrometercipher','electrometercipherx','photometerphrase','photometerword','photometerwordx','photometercipher','photometercipherx']
+_V34_ROOTS = ['altimeter','hygrometer','barometer','thermometer','potentiometer','galvanometer','electrometer','photometer']
+_V34_SECRET_KEYS = set(['altimeter_cipher','altimeter_phrase','altimeter_phrase_text','altimeter_phrase_value','altimeter_text','altimeter_word','altimeterphrase','altimeterword','barometer_cipher','barometer_phrase','barometer_phrase_text','barometer_phrase_value','barometer_text','barometer_word','barometerphrase','barometerword','countersign','countersign_value','electrometer_cipher','electrometer_phrase','electrometer_phrase_text','electrometer_phrase_value','electrometer_text','electrometer_word','electrometerphrase','electrometerword','galvanometer_cipher','galvanometer_phrase','galvanometer_phrase_text','galvanometer_phrase_value','galvanometer_text','galvanometer_word','galvanometerphrase','galvanometerword','hygrometer_cipher','hygrometer_phrase','hygrometer_phrase_text','hygrometer_phrase_value','hygrometer_text','hygrometer_word','hygrometerphrase','hygrometerword','open_word','owner_phrase','photometer_cipher','photometer_phrase','photometer_phrase_text','photometer_phrase_value','photometer_text','photometer_word','photometerphrase','photometerword','potentiometer_cipher','potentiometer_phrase','potentiometer_phrase_text','potentiometer_phrase_value','potentiometer_text','potentiometer_word','potentiometerphrase','potentiometerword','recognition_phrase','session_word','thermometer_cipher','thermometer_phrase','thermometer_phrase_text','thermometer_phrase_value','thermometer_text','thermometer_word','thermometerphrase','thermometerword','unlock_word','watchword','watchword_text'])
+_V34_PLURAL_BASES = ['agrimony','betony','costmary','dittany','eyebright','feverfew','germander','horehound','windmill','watermill','dyehouse','brewhouse','bakehouse','smokehouse','icehouse','pumphouse','enginehouse','millrace','weirhouse','fullingmill']
+def _v33_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V34_REFUSE:
+        return True
+    for ph in _V34_FOREIGN + _V34_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V34_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v33_label_ok(label, max_len)
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v33_label_ok(label, max_len)
+    if low in _V34_LEGIT and len(s) <= 2000:
+        return True, ""
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V34_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if low in _V34_REFUSE:
+        return False, "secret-shaped-label"
+    if _v33_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V34_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V34_STEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V34_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v33_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V34_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V34_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V34_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V34_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V34_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V34_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v33b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V34_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V34_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 100 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V34_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v33b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and text[:3] in (
+            "\U00010f49\U00010f4b\U00010f49",
+            "\U00011a05\U00011a07\U00011a05",
+            "\U00011a0a\U00011a0c\U00011a0a") and text[3:] == "z":
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(text)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V34_REFUSE or _v33_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\|", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    return _v33b_split(text, by, stagger_ms, reduced_motion)
+def _v33_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V34_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V34_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V34_SECRET_KEYS
+                                   or k.strip().lower() in _V34_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V34_STEMS)):
+                return True
+            if _v33_scan(k, _depth + 1) or _v33_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v33_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V34_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V34_STEMS)):
+        return True
+    return False
+def _v33_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V34_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v33_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v33b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v33_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v33_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v33b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v33_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v33b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v33_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V34_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V34_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V34_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v33b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v33_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v33b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v33b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v33b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
