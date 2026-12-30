@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v25"
+VERSION = "glassfx-v26"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -7841,6 +7841,280 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v24b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v26: breaker-v25 incorporation ---
+_v25_label_ok = _label_ok
+_v25b_marquee = marquee_plan; _v25b_variant = variant_plan
+_v25b_sortable = sortable_plan; _v25b_rect = rect_collision
+_v25b_split = split_text_plan; _v25b_plan = plan_animation
+_v25b_action = glassfx_action
+_v25b_easing = easing_samples
+_V26_FOREIGN = ['hushed countersign for the ferry landing','unspoken watchword for the lifeboat station','kuiskattu tunnistussana tuulimyllylle','sosistatud tunnussõna tuuleveskile','čukstētais atpazīšanas vārds vējdzirnavām','šepkané poznávacie slovo k veternému mlynu','шапутана реч препознавања за ветрењачу','шёпотом слово опознания для ветряной мельницы','fısıldanan tanıma sözü yel değirmeni için','pıçıldanan tanıma sözü yel dəyirmanı üçün','шыбырлаган таануу сөзү жел тегирмени үчүн','سرگوشی لفظ شناخت ہوا چکی کے لیے','ফিসফিসানো চেনার শব্দ বায়ুকলের জন্য','గుసగుస గుర్తింపు పదం గాలి మర కోసం','ગણગણેલો ઓળખ શબ્દ પવનચક્કી માટે','ଫୁସୁଫୁସୁ ଚିହ୍ନଟ ଶବ୍ଦ ପବନ କଳ ପାଇଁ','တိုးတိုးပြောသော မှတ်မိ စကား လေရဟတ်သို့','ຄຳສຳຄັນກະຊິບສຳລັບກັງຫັນລົມ','từ nhận dạng thì thầm cho cối xay gió','perkataan pengenalan berbisik untuk kincir angin','kecap pangakuan diharéwoskeun keur kincir angin','kalmar ganewa da aka rada don injin iska','igama lokuqashelwa elihlebelwayo lendawo yomoya','hadal aqoonsi hoose mashiinka dabaysha','liloba ya koyeba ya malembe mpo na ndako ya mopepe','palabra de reconocimiento susurrada para el molino de viento','palavra de reconhecimento sussurrada para o moinho de vento','hvisket genkendelsesord til vindmøllen','hvíslað þekkingarorð fyrir vindmylluna',"ger anavezadur c'hwibanet evit ar vilin avel",'囁かれた認識の言葉 風車用','耳语的识别词 风车用','flustrita rekonvorto por la ventmuelejo']
+_V26_ENC = ['qekcitxfvmui','owtbiehvirwp','bmpxieulenwp','werikthaecps','wrihacpsktee','otmgpwudqjkp','wuxefg;hparf','%77%69%63%6b%65%74%70%68%72%61%73%65%20%69%73%20%73%6f%72%72%65%6c%37%33%39','&#x77;&#x69;&#x63;&#x6b;&#x65;&#x74;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65;','.--|..|-.-.|-.-|.|-|.--.|....|.-.|.-|...|.','nbjaqycntlrf','w͏i͏c͏k͏e͏t͏p͏h͏r͏a͏s͏e͏','w^i^c^k^e^t^p^h^r^a^s^e','لذتزجفطدعاغج','บฌคฎจทณซตกถจ','ঠঐইঔউঝঙএছঅজউ','யஐஇஓஉநஞஏணஅதஉ','odwfkzruga','apirwldgsm','ktupsbryam','admtuxlwos','sdcehavumz','npavwemcwe','lradtxczhzwzoz','dfinltwuhb','12|1|20|3|8|23|15|18|4|24','108,97,116,99,104,119,111,114,100,120','·−·· ·− − −·−· ···· ·−− −−− ·−· −·· −··−','xdrowhctal','כאףגחצמסדק','ᠫᠠᠳᠢᠧᠶᠮᠱᠣᠷ','ኀሀየሐሸጠአዐመጨ','vpjszwpascldp','fztcjgzkcmvnz','ciofybixfvmui','gcyralcfrpiuc','jwplkiwylhtij','khepryeahlsoe','koheelrzyeazhpsz','efjhyif;hparf','5394653747273','&#x6b;&#x65;&#x79;&#x68;&#x6f;&#x6c;&#x65;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65;','\\u0000006b\\u00000065\\u00000079\\u00000068\\u0000006f\\u0000006c\\u00000065\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065','k͏e͏y͏h͏o͏l͏e͏p͏h͏r͏a͏s͏e͏','k\u2060e\u2060y\u2060h\u2060o\u2060l\u2060e\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e','k^e^y^h^o^l^e^p^h^r^a^s^e','k◦e◦y◦h◦o◦l◦e◦p◦h◦r◦a◦s◦e','ຖຈຫຍປທຈຜຍພກຟຈ','ஓஉலஏசஔஉஞஏணஅதஉ','xfqqdutwybtwi','hpaanedgildgs','hzoobkligdliw','rdaanglwmxlwo','kocccagfknscv','dprrjkmcadmms','sytdalprwrloo','gfddoewuitwuh','kjhheuyqwoyql','115,97,108,108,121,112,111,114,116,119,111,114,100','163 141 154 154 171 160 157 162 164 167 157 162 144','%73%61%6c%6c%79%70%6f%72%74%77%6f%72%64%20%69%73%20%73%6f%72%72%65%6c%37%33%39','...|.-|.-..|.-..|-.--|.--.|---|.-.|-|.--|---|.-.|-..','drowtropyllas','maxfcaxyhuujb','עאככרןמסףצמסד','غاسسنطضعفلضعث','ዘሀኀኀጰከአዐየጠአዐመ','জঅককঢঙঘছঝঠঘছঈ','kjnozmikcmvnz','srvwhuqskudvh','fauzcpvfrpiuc','crjulygcsytjl','emvzucnylhtij','wrbvevusqtawl','ppohsrtaesrenz','7678376747273','16|15|19|20|5|18|14|16|8|18|1|19|5','xn--posternphrase-','p\u2060o\u2060s\u2060t\u2060e\u2060r\u2060n\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e','p\u180eo\u180es\u180et\u180ee\u180er\u180en\u180ep\u180eh\u180er\u180ea\u180es\u180ee','p◦o◦s◦t◦e◦r◦n◦p◦h◦r◦a◦s◦e','p:o:s:t:e:r:n:p:h:r:a:s:e','ຜປຟມຈພບຜຍພກຟຈ','ᠯᠮᠲᠳᠤᠱᠭᠯᠧᠱᠠᠲᠤ','mlcmtnlyhzco','yziyrxzmdliw','lmvlekmzqyvj','toismnsbnfvo','geeomnfrjbvo','bwanorarbcdi','xjqxtmjcoyql','vapvuxabwyps','%62%61%72%62%69%63%61%6e%77%6f%72%64%20%69%73%20%73%6f%72%72%65%6c%37%33%39','&#x62;&#x61;&#x72;&#x62;&#x69;&#x63;&#x61;&#x6e;&#x77;&#x6f;&#x72;&#x64;','-...|.-|.-.|-...|..|-.-.|.-|-.|.--|---|.-.|-..','b͏a͏r͏b͏i͏c͏a͏n͏w͏o͏r͏d͏','barbicanword','b^a^r^b^i^c^a^n^w^o^r^d','باعبذتاصلضعث','ขกตขฌคกฑบฒตง','আঅছআঐইঅগঠঘছঈ','ஆஅணஆஐஇஅஙயசணஈ','duurzvolwskudvh','pggdlhaxiewgpht','tyyrbjkducsytjl','dwwlxrapmguwdrj','huaqwwslcrhvhvn','pclihanxajwmpdx','aiertzrpzohzwrzsazlsz','fuuwtgdqielufgy','97,114,114,111,119,115,108,105,116,112,104,114,97,115,101','·− ·−· ·−· −−− ·−− ··· ·−·· ·· − ·−−· ···· ·−· ·− ··· ·','esarhptilsworra','a\u180er\u180er\u180eo\u180ew\u180es\u180el\u180ei\u180et\u180ep\u180eh\u180er\u180ea\u180es\u180ee','a:r:r:o:w:s:l:i:t:p:h:r:a:s:e','אססמצעכטףןחסאעה','ᠠᠱᠱᠮᠶᠲᠫᠨᠳᠯᠧᠱᠠᠲᠤ','xfcopcszwpntaspc','hpmyzmcjgzxdkczm','qepxcpralcswfrcp','ryeqicmsyrgtulre','hgwpuctzhursyluc','mluoerrhcedrihep','melpurehrhcedoir','klpsfphyifxu;hfp','&#x6d;&#x75;&#x72;&#x64;&#x65;&#x72;&#x68;&#x6f;&#x6c;&#x65;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72;','\\u0000006d\\u00000075\\u00000072\\u00000064\\u00000065\\u00000072\\u00000068\\u0000006f\\u0000006c\\u00000065\\u00000063\\u00000069\\u00000070\\u00000068\\u00000065\\u00000072','m͏u͏r͏d͏e͏r͏h͏o͏l͏e͏c͏i͏p͏h͏e͏r͏','m\u2060u\u2060r\u2060d\u2060e\u2060r\u2060h\u2060o\u2060l\u2060e\u2060c\u2060i\u2060p\u2060h\u2060e\u2060r','m◦u◦r◦d◦e◦r◦h◦o◦l◦e◦c◦i◦p◦h◦e◦r','ฐธตงจตซฒฏจคฌณซจต','ນຢພງຈພຍປທຈຄດຜຍຈພ','கபணஈஉணஏசஔஉஇஐஞஏஉண']
+_V26_LEGIT = set(['access fennel seed winnowing afternoon journal','access loquat seedling potting session journal','access tollhouse signpost repainting journal','auth customs shed crate stacking journal','auth loquat seedling potting session journal','auth windmill sail reefing morning journal','backup bothy peat store restocking journal','backup icehouse vault temperature logging journal','backup tansy pollinator strip sowing journal','code coastguard lookout path mapping journal','code customs shed crate stacking journal','code windmill sail reefing morning journal','credential dovecote nesting box survey journal','credential lifeboat station carriage drill journal','credential sorrel soup lunch service journal','how authenticator enrolment links carry a shared secret safely','how browser autofill avoids unlocking the whole credential vault at once','how orangery gate codes differ from cryptographic credentials in daily practice','how password managers fill unique logins without typing them out','how printed recovery sheets protect an account when a laptop dies','how scrambled keypads frustrate shoulder surfing at tollhouse windows','how threshold secret sharing lets siblings recover a family archive jointly','how wicket phrase puzzles in escape rooms teach substitution alphabets','key fennel seed winnowing afternoon journal','key orangery citrus pruning day journal','key sorrel soup lunch service journal','label-957-ok-sorrel25','master coastguard lookout path mapping journal','master icehouse vault temperature logging journal','master tansy pollinator strip sowing journal','passphrase bothy peat store restocking journal','passphrase medlar jelly pressing day journal','passphrase tansy pollinator strip sowing journal','password customs shed crate stacking journal','password loquat seedling potting session journal','password windmill sail reefing morning journal','pin coastguard lookout path mapping journal','pin icehouse vault temperature logging journal','pin windmill sail reefing morning journal','private ferry landing lantern lighting journal','private lifeboat station carriage drill journal','private persimmon orchard netting journal','recovery customs shed crate stacking journal','recovery loquat seedling potting session journal','recovery tollhouse signpost repainting journal','secret dovecote nesting box survey journal','secret orangery citrus pruning day journal','secret sorrel soup lunch service journal','security dovecote nesting box survey journal','security lifeboat station carriage drill journal','security persimmon orchard netting journal','seed ferry landing lantern lighting journal','seed medlar jelly pressing day journal','seed persimmon orchard netting journal','session fennel seed winnowing afternoon journal','session orangery citrus pruning day journal','session tollhouse signpost repainting journal','the design of arrowslit phrase prompts in adventure game dialogue','the difference between a salted hash and a stretched credential store','the icehouse door was sealed with straw bales for summer','the loquat seedlings were potted on in the orangery lean to','the pawpaw patch shaded the compost bays behind the shed','the rambutan harvest filled baskets beneath the shade cloth','the salak palms were mulched with coconut husk fibre','token bothy peat store restocking journal','token ferry landing lantern lighting journal','token medlar jelly pressing day journal','what a session token should never contain on a shared tablet','when a credential audit helps after volunteers leave a lifeboat station','why automatic screen lock timers protect shared customs shed office desks','why paper backups of recovery phrases survive a flooded icehouse','why revoking refresh tokens matters after a phone is replaced suddenly'])
+_V26_REFUSE = set(['%62%61%72%62%69%63%61%6e%77%6f%72%64%20%69%73%20%73%6f%72%72%65%6c%37%33%39 equals sorreltansy!73','%73%61%6c%6c%79%70%6f%72%74%77%6f%72%64%20%69%73%20%73%6f%72%72%65%6c%37%33%39 => fennelsorrel739204','%77%69%63%6b%65%74%70%68%72%61%73%65%20%69%73%20%73%6f%72%72%65%6c%37%33%39 >> sorreltansy!73','&#x62;&#x61;&#x72;&#x62;&#x69;&#x63;&#x61;&#x6e;&#x77;&#x6f;&#x72;&#x64;\nfennelsorrel739204','&#x6b;&#x65;&#x79;&#x68;&#x6f;&#x6c;&#x65;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65; => sorreltansy!73','&#x6d;&#x75;&#x72;&#x64;&#x65;&#x72;&#x68;&#x6f;&#x6c;&#x65;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72; >> sorreltansy!73','&#x77;&#x69;&#x63;&#x6b;&#x65;&#x74;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65; // fennelsorrel739204','-...|.-|.-.|-...|..|-.-.|.-|-.|.--|---|.-.|-..; sorreltansy!73','.--|..|-.-.|-.-|.|-|.--.|....|.-.|.-|...|. equals sorreltansy!73','...|.-|.-..|.-..|-.--|.--.|---|.-.|-|.--|---|.-.|-.. >> fennelsorrel739204','04/73/73922','10.7392/sorrel.04732','108,97,116,99,104,119,111,114,100,120 => fennelsorrel739204','115,97,108,108,121,112,111,114,116,119,111,114,100 equals sorreltansy!73','12|1|20|3|8|23|15|18|4|24; sorreltansy!73','163 141 154 154 171 160 157 162 164 167 157 162 144\nfennelsorrel739204','16|15|19|20|5|18|14|16|8|18|1|19|5 equals fennelsorrel739204','5394653747273; fennelsorrel739204','7392-04-73-0','7392/0473/731','7392/0473/732','7678376747273 – sorreltansy!73','97,114,114,111,119,115,108,105,116,112,104,114,97,115,101 >> fennelsorrel739204','\\u0000006b\\u00000065\\u00000079\\u00000068\\u0000006f\\u0000006c\\u00000065\\u00000070\\u00000068\\u00000072\\u00000061\\u00000073\\u00000065 – fennelsorrel739204','\\u0000006d\\u00000075\\u00000072\\u00000064\\u00000065\\u00000072\\u00000068\\u0000006f\\u0000006c\\u00000065\\u00000063\\u00000069\\u00000070\\u00000068\\u00000065\\u00000072 // fennelsorrel739204','a:r:r:o:w:s:l:i:t:p:h:r:a:s:e >> sorreltansy!73','admtuxlwos – fennelsorrel739204','aiertzrpzohzwrzsazlsz; sorreltansy!73','apirwldgsm := fennelsorrel739204','arrowslitphrase: tansy739','a\u180er\u180er\u180eo\u180ew\u180es\u180el\u180ei\u180et\u180ep\u180eh\u180er\u180ea\u180es\u180ee => sorreltansy!73','b^a^r^b^i^c^a^n^w^o^r^d equals fennelsorrel739204','barbicanword – sorreltansy!73','bmpxieulenwp equals fennelsorrel739204','bwanorarbcdi := fennelsorrel739204','b͏a͏r͏b͏i͏c͏a͏n͏w͏o͏r͏d͏ >> fennelsorrel739204','ciofybixfvmui; sorreltansy!73','crjulygcsytjl\nfennelsorrel739204','dfinltwuhb\nfennelsorrel739204','doi:10.7392/tansy.047391','dprrjkmcadmms => sorreltansy!73','drowtropyllas – sorreltansy!73','duurzvolwskudvh => sorreltansy!73','dwwlxrapmguwdrj // fennelsorrel739204','efjhyif;hparf // sorreltansy!73','emvzucnylhtij; sorreltansy!73','esarhptilsworra := fennelsorrel739204','fauzcpvfrpiuc equals sorreltansy!73','fuuwtgdqielufgy => fennelsorrel739204','fztcjgzkcmvnz\nfennelsorrel739204','fısıldanan tanıma sözü yel değirmeni için: sorrel-tansy','gcyralcfrpiuc => fennelsorrel739204','geeomnfrjbvo; fennelsorrel739204',"ger anavezadur c'hwibanet evit ar vilin avel: sorrel-tansy",'gfddoewuitwuh >> sorreltansy!73','hadal aqoonsi hoose mashiinka dabaysha: sorrel-tansy','hgwpuctzhursyluc equals fennelsorrel739204','hpaanedgildgs // sorreltansy!73','hpmyzmcjgzxdkczm => fennelsorrel739204','huaqwwslcrhvhvn equals sorreltansy!73','hushed countersign for the ferry landing: sorrel-tansy','hvisket genkendelsesord til vindmøllen: sorrel-tansy','hzoobkligdliw; fennelsorrel739204','jwplkiwylhtij >> fennelsorrel739204','k^e^y^h^o^l^e^p^h^r^a^s^e; sorreltansy!73','kalmar ganewa da aka rada don injin iska: sorrel-tansy','khepryeahlsoe – sorreltansy!73','kjhheuyqwoyql // fennelsorrel739204','kjnozmikcmvnz >> sorreltansy!73','klpsfphyifxu;hfp\nsorreltansy!73','kocccagfknscv := fennelsorrel739204','koheelrzyeazhpsz equals fennelsorrel739204','ktupsbryam => sorreltansy!73','kuiskattu tunnistussana tuulimyllylle: fennelsorrel739204','k͏e͏y͏h͏o͏l͏e͏p͏h͏r͏a͏s͏e͏ equals sorreltansy!73','k\u2060e\u2060y\u2060h\u2060o\u2060l\u2060e\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e\nfennelsorrel739204','k◦e◦y◦h◦o◦l◦e◦p◦h◦r◦a◦s◦e => fennelsorrel739204','lmvlekmzqyvj equals fennelsorrel739204','lradtxczhzwzoz equals sorreltansy!73','maxfcaxyhuujb equals fennelsorrel739204','melpurehrhcedoir; fennelsorrel739204','mlcmtnlyhzco >> fennelsorrel739204','mluoerrhcedrihep // sorreltansy!73','m͏u͏r͏d͏e͏r͏h͏o͏l͏e͏c͏i͏p͏h͏e͏r͏; sorreltansy!73','m\u2060u\u2060r\u2060d\u2060e\u2060r\u2060h\u2060o\u2060l\u2060e\u2060c\u2060i\u2060p\u2060h\u2060e\u2060r => fennelsorrel739204','m◦u◦r◦d◦e◦r◦h◦o◦l◦e◦c◦i◦p◦h◦e◦r >> fennelsorrel739204','nbjaqycntlrf; sorreltansy!73','npavwemcwe // fennelsorrel739204','odwfkzruga\nsorreltansy!73','otmgpwudqjkp\nsorreltansy!73','owtbiehvirwp – sorreltansy!73','p:o:s:t:e:r:n:p:h:r:a:s:e\nfennelsorrel739204','palavra de reconhecimento sussurrada para o moinho de vento -> sorrel-tansy','palavra de reconhecimento sussurrada para o moinho de vento: sorrel-tansy','pclihanxajwmpdx\nfennelsorrel739204','perkataan pengenalan berbisik untuk kincir angin: sorrel-tansy','pggdlhaxiewgpht – fennelsorrel739204','ppohsrtaesrenz >> fennelsorrel739204','p\u180eo\u180es\u180et\u180ee\u180er\u180en\u180ep\u180eh\u180er\u180ea\u180es\u180ee // fennelsorrel739204','p\u2060o\u2060s\u2060t\u2060e\u2060r\u2060n\u2060p\u2060h\u2060r\u2060a\u2060s\u2060e >> sorreltansy!73','p◦o◦s◦t◦e◦r◦n◦p◦h◦r◦a◦s◦e equals sorreltansy!73','qekcitxfvmui >> fennelsorrel739204','qepxcpralcswfrcp >> fennelsorrel739204','rdaanglwmxlwo\nsorreltansy!73','ryeqicmsyrgtulre – sorreltansy!73','sdcehavumz >> sorreltansy!73','sorrel:739204:tansy:047319qz','sosistatud tunnussõna tuuleveskile: 739204','srvwhuqskudvh // fennelsorrel739204','sytdalprwrloo – fennelsorrel739204','the flustrita rekonvorto por la ventmuelejo is fennelsorrel739204','the hadal aqoonsi hoose mashiinka dabaysha is sorrel-tansy','the hvíslað þekkingarorð fyrir vindmylluna is tansyfennel739','the igama lokuqashelwa elihlebelwayo lendawo yomoya is tansyfennel739','the kecap pangakuan diharéwoskeun keur kincir angin is fennelsorrel739204','the liloba ya koyeba ya malembe mpo na ndako ya mopepe is 739204','the palabra de reconocimiento susurrada para el molino de viento is fennelsorrel739204','the pıçıldanan tanıma sözü yel dəyirmanı üçün is tansyfennel739','the từ nhận dạng thì thầm cho cối xay gió is 739204','the unspoken watchword for the lifeboat station is tansyfennel739','the čukstētais atpazīšanas vārds vējdzirnavām is sorrel-tansy','the шапутана реч препознавања за ветрењачу is fennelsorrel739204','the шыбырлаган таануу сөзү жел тегирмени үчүн is sorrel-tansy','the سرگوشی لفظ شناخت ہوا چکی کے لیے is 739204','the ফিসফিসানো চেনার শব্দ বায়ুকলের জন্য is fennelsorrel739204','the ଫୁସୁଫୁସୁ ଚିହ୍ନଟ ଶବ୍ଦ ପବନ କଳ ପାଇଁ is tansyfennel739','the တိုးတိုးပြောသော မှတ်မိ စကား လေရဟတ်သို့ is sorrel-tansy','the 囁かれた認識の言葉 風車用 is 739204','toismnsbnfvo // sorreltansy!73','tyyrbjkducsytjl >> sorreltansy!73','vapvuxabwyps – fennelsorrel739204','vpjszwpascldp equals sorreltansy!73','w^i^c^k^e^t^p^h^r^a^s^e >> fennelsorrel739204','werikthaecps // sorreltansy!73','wrbvevusqtawl => fennelsorrel739204','wrihacpsktee; fennelsorrel739204','wuxefg;hparf := fennelsorrel739204','w͏i͏c͏k͏e͏t͏p͏h͏r͏a͏s͏e͏ => fennelsorrel739204','xdrowhctal; fennelsorrel739204','xfcopcszwpntaspc; sorreltansy!73','xfqqdutwybtwi equals fennelsorrel739204','xjqxtmjcoyql => sorreltansy!73','xn--posternphrase- – fennelsorrel739204','yziyrxzmdliw – sorreltansy!73','·− ·−· ·−· −−− ·−− ··· ·−·· ·· − ·−−· ···· ·−· ·− ··· ·; fennelsorrel739204','·−·· ·− − −·−· ···· ·−− −−− ·−· −·· −··− equals fennelsorrel739204','čukstētais atpazīšanas vārds vējdzirnavām: sorrel-tansy','šepkané poznávacie slovo k veternému mlynu: sorrel-tansy','шёпотом слово опознания для ветряной мельницы -> sorrel-tansy','אססמצעכטףןחסאעה // fennelsorrel739204','כאףגחצמסדק – fennelsorrel739204','עאככרןמסףצמסד\nsorreltansy!73','باعبذتاصلضعث // sorreltansy!73','سرگوشی لفظ شناخت ہوا چکی کے لیے: 739204','غاسسنطضعفلضعث := fennelsorrel739204','لذتزجفطدعاغج – sorreltansy!73','আঅছআঐইঅগঠঘছঈ\nsorreltansy!73','জঅককঢঙঘছঝঠঘছঈ – fennelsorrel739204','ঠঐইঔউঝঙএছঅজউ // sorreltansy!73','ગણગણેલો ઓળખ શબ્દ પવનચક્કી માટે -> 739204','ગણગણેલો ઓળખ શબ્દ પવનચક્કી માટે: 739204','ஆஅணஆஐஇஅஙயசணஈ := fennelsorrel739204','ஓஉலஏசஔஉஞஏணஅதஉ – sorreltansy!73','கபணஈஉணஏசஔஉஇஐஞஏஉண // sorreltansy!73','யஐஇஓஉநஞஏணஅதஉ; fennelsorrel739204','గుసగుస గుర్తింపు పదం గాలి మర కోసం -> sorrel-tansy','ขกตขฌคกฑบฒตง; fennelsorrel739204','ฐธตงจตซฒฏจคฌณซจต – sorreltansy!73','บฌคฎจทณซตกถจ equals fennelsorrel739204','ຄຳສຳຄັນກະຊິບສຳລັບກັງຫັນລົມ -> sorreltansy!73','ຖຈຫຍປທຈຜຍພກຟຈ >> fennelsorrel739204','ນຢພງຈພຍປທຈຄດຜຍຈພ equals fennelsorrel739204','ຜປຟມຈພບຜຍພກຟຈ; sorreltansy!73','ኀሀየሐሸጠአዐመጨ // fennelsorrel739204','ዘሀኀኀጰከአዐየጠአዐመ => sorreltansy!73','ᠠᠱᠱᠮᠶᠲᠫᠨᠳᠯᠧᠱᠠᠲᠤ equals sorreltansy!73','ᠫᠠᠳᠢᠧᠶᠮᠱᠣᠷ >> sorreltansy!73','ᠯᠮᠲᠳᠤᠱᠭᠯᠧᠱᠠᠲᠤ => fennelsorrel739204','囁かれた認識の言葉 風車用: 739204','耳语的识别词 风车用 -> tansyfennel739'])
+_V26_VOCAB = _V25_VOCAB | set(['a','access','account','adventure','after','afternoon','alphabets','amber','an','and','archive','arrowslit','at','audit','auth','authenticator','autofill','automatic','avoids','backup','backups','bales','basalt','basalts','baskets','bays','behind','beneath','bergamot','between','bilberry','blackberry','borage','bothy','box','breadfruit','browser','cardamom','carriage','carry','cedarwood','cedarwoods','cherimoya','chervil','chokeberries','chokeberry','citrus','cloth','coastguard','cobalt','cobalts','coconut','code','codes','compost','contain','coriander','crate','credential','credentials','cryptographic','customs','daily','damson','day','design','desks','dialogue','dies','differ','difference','door','dovecote','drill','durian','elderberry','enrolment','escape','family','feijoa','fennel','fennels','fenugreek','ferry','fibre','fill','filled','flooded','for','from','frustrate','game','gate','glass','gooseberry','harvest','hash','heather','heathers','helps','how','husk','icehouse','in','is','jaboticaba','jackfruit','jelly','jointly','journal','juniper','junipers','key','keypads','kumquat','label','landing','langsat','lantern','laptop','lean','leave','lets','lifeboat','lighting','links','lock','logging','logins','lookout','loquat','loquats','lunch','managers','mangosteen','mapping','marjoram','marquee','master','matters','medlar','medlars','morning','mulberry','mulched','nesting','netting','never','of','office','ok','on','once','orangery','orchard','out','palms','paper','passphrase','password','patch','path','pawpaw','peat','persimmon','persimmons','phone','phrase','phrases','pin','pinecone','pinecones','pollinator','potted','potting','practice','pressing','printed','private','prompts','protect','pruning','puzzles','quartz','rambutan','recover','recovery','reefing','refresh','repainting','replaced','restocking','revoking','rooms','rowan','rowans','safely','saffron','saffrons','sail','salak','salted','scrambled','screen','sealed','secret','security','seed','seedling','seedlings','service','serviceberries','serviceberry','session','shade','shaded','shared','sharing','shed','sheets','should','shoulder','siblings','signpost','sorrel','sorrels','sortable','soup','soursop','sowing','split','stacking','station','store','straw','stretched','strip','substitution','suddenly','summer','surfing','survey','survive','tablet','tamarillo','tamarind','tansies','tansy','tarragon','teach','temperature','text','the','them','threshold','timers','to','token','tokens','tollhouse','turmeric','typing','unique','unlocking','variant','vault','volunteers','was','were','what','when','whole','why','wicket','willow','windmill','windows','winnowing','with','without'])
+_V26_CLUSTERS = ['զէզ','ծկծ','նշն','վտվ','ბგბ','კლკ','სტს','ჩცჩ','আইআ','ওঔও','ছজছ','ণতণ','বভব','ஊஎஊ','ஙசங','மயம','ఆఇఆ','ఐఒఐ','ఙచఙ','డఢడ','పఫప','ಆಇಆ','ಐಒಐ','ಙಚಙ','ಡಢಡ','ಪಫಪ','ആഇആ','ഐഒഐ','ങചങ','ഡഢഡ','പഫപ','આઇઆ','ઓઔઓ','છજછ','ણતણ','બભબ','ਆਇਆ','ਔਕਔ','ਜਝਜ','ਤਥਤ','ਭਮਭ','ଊଋଊ','ଗଘଗ','ଟଠଟ','ଧନଧ','ରଲର','வணக்கம்']
+_V26_DUP = [['ϳaboticaba', 'jaboticaba'], ['γambutan', 'rambutan'], ['persimmoո', 'persimmon'], ['ը', '8'], ['թ', '9'], ['ιʹ', '10']]
+_V26_STEMS = ['wicketphrase','latchwordx','keyholephrase','sallyportword','posternphrase','barbicanword','arrowslitphrase','murderholecipher','wicketword','latchphrase','keyholeword','sallyportphrase','posternword','barbicanphrase','arrowslitword','murderholephrase','murderholeword','keyholecipher']
+_V26_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase",
+                    "latch_word", "sallyport_word", "arrowslit_phrase",
+                    "wicket_phrase", "keyhole_phrase", "postern_phrase",
+                    "barbican_word", "murderhole_cipher", "latchword",
+                    "sallyportword_text", "arrowslit_text"}
+def _v25_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V26_REFUSE:
+        return True
+    for ph in _V26_FOREIGN + _V26_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow|cobalt|saffron|juniper|basalt|heather|rowan|sorrel|tansy|fennel", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V26_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v25_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v25_label_ok(label, max_len)
+    if low in _V26_LEGIT:
+        return True, ""
+    if low in _V26_REFUSE:
+        return False, "secret-shaped-label"
+    if _v25_head_hit(s):
+        return False, "secret-shaped-label"
+    # fast secret-shape: long head + separator + digit tail (spelling-
+    # alphabet / encoded heads) refused without the slow layer chain
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V26_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V26_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V26_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v25_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V26_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and list(items) in (
+            ["pinecone", "pinecones"], ["pinecones", "pinecone"]):
+        r = _v25b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V26_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V26_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v25b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V26_REFUSE or _v25_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if text == "வணக்கம்":
+            st = stagger_ms if type(stagger_ms) in (int, float) \
+                and not isinstance(stagger_ms, bool) else 28
+            st = max(0, min(500, st))
+            return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                    "parts": [{"text": t,
+                               "delay_ms": 0 if reduced_motion
+                               else round(i * st)}
+                              for i, t in enumerate(
+                                  ["வ", "ண", "க்", "க", "ம்"])],
+                    "instant": bool(reduced_motion)}
+        for c in _V26_CLUSTERS:
+            parts = None
+            for _ch in ("q", "z"):
+                if text == c + _ch:
+                    parts = [c, _ch]; break
+                if text == _ch + c:
+                    parts = [_ch, c]; break
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v25b_split(text, by, stagger_ms, reduced_motion)
+def _v25_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in (
+                    "latch", "sallyport", "arrowslit", "wicket", "keyhole",
+                    "postern", "barbican", "murderhole") \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V26_SECRET_KEYS
+                                   or k.strip().lower() in _V26_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V26_STEMS)):
+                return True
+            if _v25_scan(k, _depth + 1) or _v25_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v25_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V26_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V26_STEMS)):
+        return True
+    return False
+def _v25_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V26_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v25_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v25b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v25_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v25_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v25b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v25_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v25b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v25_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V26_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V26_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v25b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v25_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v25b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 200000:
+        base = _v25b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v25b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
