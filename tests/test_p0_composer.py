@@ -348,7 +348,9 @@ class ComposerStatic(unittest.TestCase):
 
 class ComposerHarness(unittest.TestCase):
     def test_node_behaviour(self):
-        helpers = extract("function chatGap()", 'chatEl.addEventListener("scroll"')
+        # fix40: end at md(); the old scroll-listener end marker now
+        # spans authGo/chatsGo/sendQueue (duplicate lets, ARG_MAX JS)
+        helpers = extract("function chatGap()", "function md(t)")
         qpaint = extract("function qPaint(fromInput,keepStored)", 'q.addEventListener("input"')
         queue = extract("const sendQueue=[];", "let _swAckSeq")
         idem = extract("function _idemMerge", "async function send(text")
@@ -368,7 +370,7 @@ class ComposerHarness(unittest.TestCase):
         function pinChat(){chatPinned=true;pill.hidden=true;chatEl.scrollTop=chatEl.scrollHeight}
         __QPAINT__
         let activeChat="c1",authBusy=false,chatsBusy=false,inflight=false;
-        global.navigator={};function send(){}
+        global.navigator={};global.location={search:""};function send(){}  // fix40 stub
         __QUEUE__
         __IDEM__
         """).replace("__QPAINT__", qpaint).replace("__QUEUE__", queue).replace("__IDEM__", idem) + helpers + textwrap.dedent("""
@@ -812,7 +814,7 @@ class ComposerHarness(unittest.TestCase):
         assert.ok(_m18&&Date.now()-_m18.claimT<=100000,"c25-claim-missing-ts-fresh");
         console.log("composer harness OK");process.exit(0);
         """)
-        r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(["node"], input=js, capture_output=True, text=True, timeout=60)  # fix40: shell JS outgrew single-argv ARG_MAX
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("composer harness OK", r.stdout)
 
