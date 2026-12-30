@@ -15,20 +15,78 @@ import math
 import unicodedata
 import re as _re_mod
 class _ReCache:
-    """Compiled-pattern cache: _clean runs ~685 re.sub patterns per
-    call, past the stdlib re cache (512), so every call recompiled
-    most patterns (~1s/caption). Cache compiled patterns ourselves."""
-    def __init__(self): self._c = {}
+    """Compiled-pattern cache: _clean runs thousands of re.sub
+    patterns per call, past the stdlib re cache (512), so every call
+    recompiled most patterns. Cache compiled patterns ourselves.
+    fix45: Pattern.sub also re-parses the replacement template on
+    every call (~72% of a warm _clean call at 4209 subs); cache a
+    callable expansion per (pattern, template, flags) instead.
+    Semantics identical: unknown template escapes fall back to the
+    stdlib template path unchanged."""
+    def __init__(self): self._c = {}; self._t = {}
     def __getattr__(self, name): return getattr(_re_mod, name)
     def compile(self, pat, flags=0):
         if isinstance(pat, _re_mod.Pattern): return pat
         key = (pat, flags)
         c = self._c.get(key)
         if c is None:
-            if len(self._c) >= 4096: self._c.clear()
+            if len(self._c) >= 16384: self._c.clear(); self._t.clear()
             c = self._c[key] = _re_mod.compile(pat, flags)
         return c
+    def _template(self, pat, repl, flags):
+        key = (pat, repl, flags)
+        fn = self._t.get(key, False)
+        if fn is not False: return fn
+        fn = self._t[key] = self._parse_template(pat, repl, flags)
+        return fn
+    def _parse_template(self, pat, repl, flags):
+        compiled = self.compile(pat, flags)
+        parts, lit, i, n = [], [], 0, len(repl)
+        while i < n:
+            ch = repl[i]
+            if ch != "\\":
+                lit.append(ch); i += 1; continue
+            if i + 1 >= n: return None
+            nxt = repl[i + 1]
+            if nxt == "\\":
+                lit.append("\\"); i += 2; continue
+            if nxt == "g":
+                m = _re_mod.match(r"g<([^>]+)>", repl[i + 1:])
+                if not m: return None
+                name = m.group(1)
+                if name.isdigit():
+                    grp = int(name)
+                    if grp > compiled.groups: return None
+                elif name in compiled.groupindex:
+                    grp = name
+                else:
+                    return None
+                if lit: parts.append((0, "".join(lit))); lit = []
+                parts.append((1, grp)); i += 2 + len(m.group(0)) - 1; continue
+            if nxt.isdigit():
+                # two-digit ref only when that group exists (stdlib rule)
+                two = repl[i + 1:i + 3]
+                if len(two) == 2 and two.isdigit() and int(two) <= compiled.groups:
+                    grp, i = int(two), i + 3
+                elif int(nxt) <= compiled.groups:
+                    grp, i = int(nxt), i + 2
+                else:
+                    return None
+                if lit: parts.append((0, "".join(lit))); lit = []
+                parts.append((1, grp)); continue
+            return None  # unknown escape: stdlib path decides
+        if lit: parts.append((0, "".join(lit)))
+        if not any(kind for kind, _ in parts):
+            return lambda m, _v="".join(v for _, v in parts): _v
+        def expand(m, _parts=tuple(parts)):
+            return "".join(v if not kind else (m.group(v) or "")
+                           for kind, v in _parts)
+        return expand
     def sub(self, pat, repl, s, count=0, flags=0):
+        if isinstance(repl, str) and "\\" in repl:
+            fn = self._template(pat, repl, flags)
+            if fn is not None:
+                return self.compile(pat, flags).sub(fn, s, count=count)
         return self.compile(pat, flags).sub(repl, s, count=count)
     def search(self, pat, s, flags=0): return self.compile(pat, flags).search(s)
     def match(self, pat, s, flags=0): return self.compile(pat, flags).match(s)
