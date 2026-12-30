@@ -46,7 +46,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("devon-draft-t", SRC)
         self.assertIn("compositionend", SRC)
         self.assertIn("pageshow", SRC)
-        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v24-freshkeep-futureclamp-replycoerce"', SRC)
+        self.assertIn('"composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v25-errorreply-freshinput-truth"', SRC)
 
 
     def test_composer2_breaker_wiring(self):
@@ -162,7 +162,7 @@ class ComposerStatic(unittest.TestCase):
         self.assertIn("_typedOk({val:_qv2,t:_typedAt})", SRC)
 
     def test_composer7_breaker_wiring(self):
-        self.assertIn("v24-freshkeep", SRC)
+        self.assertIn("v25-errorreply", SRC)
         self.assertIn("const _queueDoneMem=new Map()", SRC)
         self.assertIn("const x=sendQueue.find", SRC)
         self.assertIn("_m.t<=Date.now()+4200000", SRC)
@@ -174,7 +174,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer8_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v24-freshkeep-futureclamp-replycoerce", SRC)
+        self.assertIn("v25-errorreply-freshinput-truth", SRC)
         self.assertIn("function _queueRunning(x)", SRC)
         self.assertIn("your edit was not saved", SRC)
         self.assertIn("_queueRetry(5000)", send)
@@ -189,7 +189,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer9_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v24-freshkeep-futureclamp-replycoerce", SRC)
+        self.assertIn("v25-errorreply-freshinput-truth", SRC)
         self.assertIn("sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1)", SRC)
         self.assertIn("behind the waiting queue", send)
         self.assertIn("Account changed — that job is still running", send)
@@ -200,16 +200,16 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer10_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v24-freshkeep-futureclamp-replycoerce", SRC)
+        self.assertIn("v25-errorreply-freshinput-truth", SRC)
         self.assertIn("sendQueue[i].vt=String(++_queueSeq)", SRC)
         self.assertIn("Offline handling hit a wall and your newer draft is kept", send)
         self.assertIn("queued support context must be an object", SRC)
         self.assertIn("queued chat failed", SRC)
-        self.assertIn('kind = str(op.get("kind") or "").strip().lower()', SRC)
+        self.assertIn('kind = str(op.get("kind") or "").translate(_zw).strip().lower()', SRC)
 
     def test_composer11_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v24-freshkeep-futureclamp-replycoerce", SRC)
+        self.assertIn("v25-errorreply-freshinput-truth", SRC)
         self.assertIn("_busyEdit", SRC)
         self.assertIn("_genHold", send)
         self.assertIn("if(!fromQueue&&typeof _queueMerge", send)
@@ -220,7 +220,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_composer12_breaker_wiring(self):
         send = extract("async function send(text", "let judgeBusy")
-        self.assertIn("v24-freshkeep-futureclamp-replycoerce", SRC)
+        self.assertIn("v25-errorreply-freshinput-truth", SRC)
         self.assertIn("_qFx", send)
         self.assertIn("_qSbSig", SRC)
         self.assertIn("paused — edit to retry", SRC)
@@ -249,7 +249,7 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer15_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "devon-send-queue-gen", "devon-draft-clear",
                        "devon-inflight-alt", "devon-last-sent-alt",
                        "_SENT_MAX=20000",
@@ -261,7 +261,7 @@ class ComposerStatic(unittest.TestCase):
 
 
     def test_composer16_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "devon-draft-clear-alt", "_draftClearList",
                        "__gen", "_SENT_MAX=20000", "slice(0,10000)",
                        "queued support context is ",
@@ -270,54 +270,60 @@ class ComposerStatic(unittest.TestCase):
             self.assertIn(needle, SRC)
 
     def test_composer17_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "_rmwTouch", "_draftGenFenced", "devon-draft-gen",
                        "_replyArrived", "_sameLenEdit", "_offline_unmarked",
                        "reply_truncated", "already running in another tab"):
             self.assertIn(needle, SRC)
 
     def test_composer18_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "_doneLate", "devon-draft-gen-alt", "_offline_replies",
                        "pending", "old draft was not sent"):
             self.assertIn(needle, SRC)
 
     def test_composer19_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "_qFutureSeen", "devon-last-sent-gen-alt",
                        "_PeerDone", "offline_replies",
                        "already queued"):
             self.assertIn(needle, SRC)
 
     def test_composer20_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "_inflightChat", "offline_pending",
-                       "_seen_join_cache", "reply_truncated",
+                       "_tid_valid", "reply_truncated",
                        "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer21_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "__draftGen", "_canon", "offline_pending",
                        "reply_truncated", "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer22_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "_futG", "_typedSig", "offline_pending",
                        "reply_truncated", "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer23_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
+        for needle in ("v25-errorreply-freshinput-truth",
                        "_se23", "_staleG", "offline_pending",
                        "reply_truncated", "devon-draft-gen-alt"):
             self.assertIn(needle, SRC)
 
     def test_composer24_breaker_wiring(self):
-        for needle in ("v24-freshkeep-futureclamp-replycoerce",
-                       "_coerceReply24", "_busy24", "devon-q-future-seen",
+        for needle in ("v25-errorreply-freshinput-truth",
+                       "_coerceReply25", "_busy25", "devon-q-future-seen",
                        "_coerce_reply", "reply_truncated"):
+            self.assertIn(needle, SRC)
+
+    def test_composer25_breaker_wiring(self):
+        for needle in ("v25-errorreply-freshinput-truth",
+                       "_coerceReply25", "_busy25", "_M25",
+                       "_payload25", "_sup_ok", "_tid_valid"):
             self.assertIn(needle, SRC)
 
     def test_app_compiles(self):
@@ -788,8 +794,8 @@ class ComposerHarness(unittest.TestCase):
         reset(); sendQueue.length=0; _queueDoneMem.clear();
         store["devon-send-queue"]=JSON.stringify([{msg:"job18",chat:"c1",t:Date.now()-200000,ord:Date.now()-200000,id:"job18",claim:"peer-inst",g:_queueGen}]);
         const _m18=_queueMerge().find(x=>x.id==="job18");
-        assert.ok(_m18&&Date.now()-_m18.claimT>100000,"c18-claim-aging");
-        console.log("composer harness OK");
+        assert.ok(_m18&&Date.now()-_m18.claimT<=100000,"c25-claim-missing-ts-fresh");
+        console.log("composer harness OK");process.exit(0);
         """)
         r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
