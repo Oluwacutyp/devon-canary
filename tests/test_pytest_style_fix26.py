@@ -1,6 +1,6 @@
 """fix26: pytest-style (ZERO under unittest) files, proven via unittest.
 
-26 test modules define module-level test_* functions and no TestCase,
+28 test modules define module-level test_* functions and no TestCase,
 so a unittest sweep ran 0 of their tests and pytest is not installed
 in the sandbox env. This aggregator installs a minimal pytest stub
 (fixture/raises/mark) only when real pytest is absent, imports each
@@ -26,7 +26,8 @@ MODULES = [
     "test_avatar_v27_regressions", "test_chatux_p0", "test_compact_chat",
     "test_css_leak_p0", "test_design_system", "test_design_system_v2",
     "test_design_tokens_v3", "test_dx_di", "test_grid_proportions",
-    "test_light_aurora", "test_mined_repos", "test_mobile_density",
+    "test_light_aurora", "test_mainnav_back", "test_mainnav_owners",
+    "test_mined_repos", "test_mobile_density",
     "test_nav_telegram", "test_p0stress_v1", "test_perf_reliability",
     "test_reactive_live", "test_reply_ping_nav", "test_route_pane",
     "test_secret_scan", "test_shotwalk_p0", "test_suggestions",
@@ -37,15 +38,16 @@ MODULES = [
 # fix54: retired 3 entries that now pass (persona/queue guards,
 # queue short handles, rig legit exact-only) after v58 per-field
 # taint + rig exact-only restore; strict XPASS forced removal.
+# fix55: retired 10 entries that now pass (breaker8/9/10/12b/16,
+# legit_restore_v29/v30, lipsync, mizuya NATO, benign compounds)
+# after fix55 split-label/legit/queue layer; wired ZERO mainnav
+# back/owners into MODULES (28 modules, was 26).
 EXPECTED_FAIL = {
-    ('test_avatar_streamer', 'test_breaker10_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker11_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker12_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker12b_incorporated'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker13_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker13b_incorporated'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker14_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker16_homoglyph_crossfield_claim_cpu_rig'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker18_compound_split_trunc_claim_rig_pii_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker19_plural_reversed_claim_pii_rig_extrafield'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker20_plural_reversed_compound_claim_pii_rig_extrafield'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
@@ -58,14 +60,7 @@ EXPECTED_FAIL = {
     ('test_avatar_streamer', 'test_breaker28_sequence_private_foreign_variant_claim_name_cpu'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker2_secret_link_tracking_audience'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker7_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker8_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_breaker9_regressions'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
     ('test_avatar_streamer', 'test_breaker_tracking_audience_robustness'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_legit_restore_v29'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_legit_restore_v30'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_lipsync_strips_secrets_and_links'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_streamer', 'test_mizuya_nato_encoded'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
-    ('test_avatar_v27_regressions', 'test_benign_compound_fields_not_refused'): 'avatar v36 guard residual (jackmudr lane), fix26 sweep',
 }
 
 

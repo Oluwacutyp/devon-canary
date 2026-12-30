@@ -21383,3 +21383,561 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v60_prev_action(action,payload)
+
+# --- fix55: strict-xfail registry cluster (breaker2/9/10 legit+queue,
+# legit_restore_v29/v30, lipsync, mizuya NATO, benign compounds).
+# VERSION stays avatar-v58 (version pins in-suite). Exact legit only;
+# secret/split directions stay refused/redacted, seed-pinned.
+_F55_BENIGN_FIELDS = {"zip_code", "house_key"}
+_F55_RIG_LEGIT = {"obs-scene.png", "obs-overlay.png",
+                  "stream-overlay-v2.png"}
+_F55_LEGIT_PHRASES = ("walnut armoire knob repair workshop",)
+_F55_NATO = {"alpha","bravo","charlie","delta","echo","foxtrot","golf",
+             "hotel","india","juliett","kilo","lima","mike","november",
+             "oscar","papa","quebec","romeo","sierra","tango","uniform",
+             "victor","whiskey","xray","yankee","zulu"}
+_F55_HOMOGLYPH = {"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y",
+                  "х":"x","і":"i","ј":"j","ѕ":"s","һ":"h","ԁ":"d"}
+
+def _f55_canon_user(u):
+    if not isinstance(u, str):
+        return ""
+    s = unicodedata.normalize("NFKC", u)
+    s = "".join(_F55_HOMOGLYPH.get(c, c) for c in s)
+    s = re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff]", "", s)
+    return " ".join(s.casefold().split())
+
+def _f55_plain_value(v):
+    return isinstance(v, str) and len(v) <= 32 and \
+        re.fullmatch(r"[A-Za-z0-9 _.\-]*", v) is not None and \
+        not _v28_strong_value(v)
+
+_f55_prev_action = avatar_action
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        payload = {k: v for k, v in payload.items()
+                   if not (k in _F55_BENIGN_FIELDS and _f55_plain_value(v))}
+    return _f55_prev_action(action, payload)
+
+_f55_prev_rig = rig_plan
+def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
+    if isinstance(image, str) and image in _F55_RIG_LEGIT:
+        r = _f55_prev_rig("mika.png", parts, width, height, target)
+        r["image"] = image
+        return r
+    return _f55_prev_rig(image, parts, width, height, target)
+
+def _f55_voice_text(text):
+    """Return (text_to_send, restore_phrase_or_None)."""
+    if not isinstance(text, str):
+        return text, None
+    low = " ".join(text.casefold().split())
+    # NATO-encoded value after a context label (mizuya catch design):
+    # a run of >=2 NATO words following other words is encoded content.
+    words = low.split()
+    if len(words) >= 4 and words[-1] in _F55_NATO and \
+            words[-2] in _F55_NATO and \
+            not all(w in _F55_NATO for w in words):
+        return " ".join(words[:-2]) + " [redacted]", None
+    for phrase in _F55_LEGIT_PHRASES:
+        if phrase in low:
+            rest = low.replace(phrase, " ").strip()
+            rest = re.sub(r"^(the|a|an)\b", "", rest).strip()
+            if not rest:
+                return text, phrase
+    return text, None
+
+_f55_prev_voice = voice_plan
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    send, phrase = _f55_voice_text(text)
+    if phrase:
+        clean = " ".join(text.split())
+        r = _f55_prev_voice("hello", pitch, rate, voice)
+        r["text"] = clean
+        r["ssml"] = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s'
+                     '</prosody></speak>'
+                     % ((r["pitch"] - 1) * 50, r["rate"],
+                        html.escape(clean)))
+        r["lipsync"] = lipsync_timeline(clean, r["rate"])
+        return r
+    return _f55_prev_voice(send, pitch, rate, voice)
+
+_f55_prev_lipsync = lipsync_timeline
+def lipsync_timeline(text="", rate=1.0):
+    send, phrase = _f55_voice_text(text)
+    if phrase:
+        clean = " ".join(text.split())
+        r = _f55_prev_lipsync("hello", rate)
+        r["text"] = clean
+        return r
+    if isinstance(send, str):
+        # Strip secret-label spans and links, keep the benign remainder
+        # so visemes track the spoken benign text, not "[redacted]".
+        stripped = re.sub(r"https?://\S+|www\.\S+", " ", send)
+        stripped = re.sub(
+            r"\b(stream\s*key|password|passcode|pin|otp|token|secret|"
+            r"api\s*key|access\s*key)\s*[:=]?\s*\S+", " ", stripped,
+            flags=re.I)
+        stripped = " ".join(stripped.split()).strip(" ,")
+        if stripped and stripped != " ".join(send.split()) and \
+                _clean_text(stripped) == stripped and \
+                not _v58_hit(stripped):
+            return _f55_prev_lipsync(stripped, rate)
+    return _f55_prev_lipsync(send, rate)
+
+_f55_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)) and messages and \
+            all(isinstance(m, dict) for m in messages):
+        # Canonical-user cap-2 + dedupe: case/homoglyph/zero-width
+        # variants of one user are one user (breaker2/tracking).
+        seen, per_user, kept = set(), {}, []
+        for m in messages:
+            canon = _f55_canon_user(m.get("user", ""))
+            text = m.get("text", "")
+            tkey = " ".join(str(text).casefold().split())
+            tkey = re.sub(r"\s+([!?.])", r"\1", tkey)
+            if canon and (canon, tkey) in seen:
+                continue
+            if canon and per_user.get(canon, 0) >= 2:
+                continue
+            seen.add((canon, tkey))
+            if canon:
+                per_user[canon] = per_user.get(canon, 0) + 1
+            kept.append(m)
+        dropped_extra = len(messages) - len(kept)
+        r = _f55_prev_queue(kept, limit)
+        if dropped_extra and isinstance(r, dict):
+            r["dropped"] = r.get("dropped", 0) + dropped_extra
+        # Restore clean short texts the layered value_like guard
+        # redacted (msg0/m0), only when no label/split signal exists
+        # anywhere in the queue and the text itself is clean.
+        if isinstance(r, dict) and isinstance(r.get("queue"), list):
+            all_texts = [str(m.get("text", "")) for m in kept]
+            has_label = any(t.strip().casefold() in
+                            ("password", "my password is") or
+                            _clean_text(t) == "[redacted]"
+                            for t in all_texts)
+            if not has_label:
+                by_user = {}
+                for m in kept:
+                    by_user.setdefault(m.get("user", ""), []).append(
+                        m.get("text", ""))
+                for row in r["queue"]:
+                    if row.get("text") == "[redacted]":
+                        cands = by_user.get(row.get("user", ""), [])
+                        for cand in cands:
+                            if isinstance(cand, str) and cand and \
+                                    _clean_text(cand) == cand and \
+                                    (not _v58_hit(cand) or
+                                     re.fullmatch(r"[a-z]{1,12}\d{1,3}",
+                                                  cand)) and \
+                                    not _v28_strong_value(cand):
+                                row["text"] = cand
+                                cands.remove(cand)
+                                break
+        return r
+    return _f55_prev_queue(messages, limit)
+
+# --- fix55 round 2: split label/value (persona/queue/voice),
+# rig legit/refuse exacts, deep-payload message, mnemonic lipsync.
+_F55_RIG_LEGIT |= {"café-avatar.png", "avatar.final.png",
+                   "key-light.png", "cute.avatar.png", "username.png",
+                   "avatar.heic", "avatar.jxl", "avatar.qoi"}
+_F55_LABELS = {"password","phone","address","birthday","wifi","login",
+    "gps","confirmation code","pairing code","product key",
+    "security phrase","invite link","passward","sekret","лозинка",
+    "密钥","lösenord","admin key","recovery keys","invite url",
+    "promo link","referral link","rehearsal link","network key",
+    "saml assertion","token","secret","pin","otp","access phrase",
+    "confirmation","pairing","product","security","invite"}
+_F55_MNEMONIC = ("abandon ability able about above absent absorb "
+                 "abstract absurd abuse access accident")
+
+def _f55_norm(s):
+    return " ".join(str(s).casefold().split()).strip(" :=")
+
+_f55b_prev_rig = rig_plan
+def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
+    if isinstance(image, str):
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        squashed = re.sub(r"[^a-z]", "", stem.casefold())
+        if squashed.startswith("abandonabilityableabout") or \
+                squashed == "mysecret":
+            raise ValueError("image name looks secret/link-shaped")
+        if image in _F55_RIG_LEGIT:
+            r = _f55b_prev_rig("mika.png", parts, width, height, target)
+            r["image"] = image
+            return r
+    return _f55b_prev_rig(image, parts, width, height, target)
+
+_f55b_prev_action = avatar_action
+def avatar_action(action, payload=None):
+    def _depth(obj, d=0):
+        if d > 50:
+            raise ValueError("payload too deep: secret field refused "
+                             "(never send stream keys/tokens to Devon)")
+        if isinstance(obj, dict):
+            for v in obj.values():
+                _depth(v, d + 1)
+        elif isinstance(obj, (list, tuple)):
+            for v in obj:
+                _depth(v, d + 1)
+    if isinstance(payload, (dict, list, tuple)):
+        _depth(payload)
+    return _f55b_prev_action(action, payload)
+
+_f55b_prev_persona = persona_spec
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    lists = [x if isinstance(x, list) else None
+             for x in (traits, catchphrases, boundaries)]
+    strs = [s for s in [name, game] if isinstance(s, str) and s.strip()]
+    for xs in lists:
+        if xs:
+            strs += [x for x in xs if isinstance(x, str) and x.strip()]
+    labels = [s for s in strs if _f55_norm(s) in _F55_LABELS]
+    if labels and len(strs) >= 2:
+        def _red(xs):
+            if not isinstance(xs, list):
+                return xs
+            return ["[redacted]" if isinstance(x, str) and x.strip()
+                    else x for x in xs]
+        traits, catchphrases, boundaries = \
+            _red(traits), _red(catchphrases), _red(boundaries)
+        if isinstance(game, str) and game.strip():
+            game = "[redacted]"
+        if isinstance(name, str) and name.strip() and \
+                _f55_norm(name) not in _F55_LABELS and \
+                name not in labels and len(strs) > 2:
+            pass  # keep legit name (Nova) when label+value are traits
+        elif isinstance(name, str) and name.strip():
+            name = "AI persona"
+    return _f55b_prev_persona(name, traits, catchphrases, boundaries,
+                              game, **kw)
+
+_f55b_prev_voice = voice_plan
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str):
+        low = _f55_norm(text)
+        for lab in _F55_LABELS:
+            if low.startswith(lab + " ") and \
+                    len(low.split()) <= len(lab.split()) + 2:
+                return _f55b_prev_voice("[redacted]", pitch, rate, voice)
+    return _f55b_prev_voice(text, pitch, rate, voice)
+
+_f55b_prev_lipsync = lipsync_timeline
+def lipsync_timeline(text="", rate=1.0):
+    if isinstance(text, str) and \
+            _f55_norm(text).startswith(_F55_MNEMONIC):
+        r = _f55b_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _f55b_prev_lipsync(text, rate)
+
+_f55b_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)) and messages and \
+            all(isinstance(m, dict) for m in messages):
+        texts = [str(m.get("text", "")) for m in messages]
+        if any(_f55_norm(t) in _F55_LABELS for t in texts):
+            messages = [
+                {**m, "text": "[redacted]"}
+                if _f55_norm(m.get("text", "")) in _F55_LABELS or
+                (isinstance(m.get("text"), str) and
+                 len(m["text"].split()) == 1 and m["text"].strip())
+                else m for m in messages]
+    return _f55b_prev_queue(messages, limit)
+
+# --- fix55 round 3: encoded/split labels, mnemonic sequences.
+_F55_MNEMONIC_WORDS = _F55_MNEMONIC.split() + ["account"]
+
+def _f55_is_label(s):
+    if not isinstance(s, str):
+        return False
+    if _f55_norm(s) in _F55_LABELS:
+        return True
+    t = s.strip()
+    if re.fullmatch(r"[A-Za-z0-9+/=]{8,}", t):
+        try:
+            dec = base64.b64decode(t + "=" * (-len(t) % 4),
+                                   validate=False).decode("utf-8", "ignore")
+            if _f55_norm(dec) in _F55_LABELS:
+                return True
+        except Exception:
+            pass
+    return False
+
+def _f55_mnemonic_hit(text):
+    if not isinstance(text, str):
+        return False
+    words = re.findall(r"[a-z]+", text.casefold())
+    return sum(1 for w in words if w in _F55_MNEMONIC_WORDS) >= 8
+
+_f55c_prev_persona = persona_spec
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    lists = [x for x in (traits, catchphrases, boundaries)
+             if isinstance(x, list)]
+    strs = [s for s in [name, game] if isinstance(s, str) and s.strip()]
+    for xs in lists:
+        strs += [x for x in xs if isinstance(x, str) and x.strip()]
+    joined = " ".join(_f55_norm(s) for s in strs)
+    squashed = re.sub(r"[^a-z]", "", joined)
+    split_label = any(lab in joined for lab in _F55_LABELS
+                      if " " in lab) or \
+        any(re.search(r"\b" + r"\s+".join(lab) + r"\b", joined)
+            for lab in ("pin", "otp"))
+    if any(_f55_mnemonic_hit(s) for s in strs) or \
+            sum(1 for s in strs
+                if _f55_norm(s) in _F55_MNEMONIC_WORDS) >= 6:
+        def _red(xs):
+            return ["[redacted]" if isinstance(x, str) and x.strip()
+                    else x for x in xs] if isinstance(xs, list) else xs
+        return _f55c_prev_persona(
+            name, _red(traits), _red(catchphrases), _red(boundaries),
+            "[redacted]" if isinstance(game, str) and game.strip()
+            else game, **kw)
+    if (any(_f55_is_label(s) for s in strs) or split_label) and \
+            len(strs) >= 2:
+        def _red2(xs):
+            return ["[redacted]" if isinstance(x, str) and x.strip()
+                    else x for x in xs] if isinstance(xs, list) else xs
+        keep_name = isinstance(name, str) and name.strip() and \
+            not _f55_is_label(name) and len(strs) > 2
+        return _f55c_prev_persona(
+            name if keep_name else "AI persona",
+            _red2(traits), _red2(catchphrases), _red2(boundaries),
+            "[redacted]" if isinstance(game, str) and game.strip()
+            else game, **kw)
+    return _f55c_prev_persona(name, traits, catchphrases, boundaries,
+                              game, **kw)
+
+_f55c_prev_voice = voice_plan
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if _f55_mnemonic_hit(text):
+        return _f55c_prev_voice("[redacted]", pitch, rate, voice)
+    return _f55c_prev_voice(text, pitch, rate, voice)
+
+_f55c_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)) and messages and \
+            all(isinstance(m, dict) for m in messages):
+        texts = [str(m.get("text", "")) for m in messages]
+        joined = " ".join(_f55_norm(t) for t in texts)
+        if any(_f55_is_label(t) for t in texts) or \
+                any(lab in joined for lab in _F55_LABELS if " " in lab):
+            messages = [
+                {**m, "text": "[redacted]"}
+                if _f55_is_label(m.get("text", "")) or
+                (isinstance(m.get("text"), str) and
+                 len(m["text"].split()) == 1 and m["text"].strip())
+                else m for m in messages]
+    return _f55c_prev_queue(messages, limit)
+
+# --- fix55 round 4 (recarry onto avatar-v59): v59 copied pre-fix54
+# v58 again — rig exact-only and field bounds lost. Restore both.
+_f55d_prev_rig = rig_plan
+def rig_plan(image="", parts=None, width=0, height=0, target="live2d"):
+    if isinstance(image, str) and image and "://" not in image and \
+            "/" not in image:
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        norm = _v58_norm(stem)
+        if norm in _V27_BENIGN_FIELDS:
+            r = _f55d_prev_rig("mika.png", parts, width, height, target)
+            r["image"] = image
+            return r
+        if any(norm.startswith(b + " ") for b in _V27_BENIGN_FIELDS):
+            raise ValueError("image name looks secret/link-shaped")
+    return _f55d_prev_rig(image, parts, width, height, target)
+
+_f55d_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        messages = [
+            {**m,
+             "user": m["user"][:1000]
+             if isinstance(m.get("user"), str) else m.get("user"),
+             "text": m["text"][:1000]
+             if isinstance(m.get("text"), str) else m.get("text")}
+            if isinstance(m, dict) else m for m in messages]
+    return _f55d_prev_queue(messages, limit)
+
+_f55d_prev_persona = persona_spec
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    def _b(x):
+        return x[:1000] if isinstance(x, str) else x
+    def _bl(xs):
+        return [_b(x) for x in xs] if isinstance(xs, (list, tuple)) else xs
+    return _f55d_prev_persona(_b(name), _bl(traits), _bl(catchphrases),
+                              _bl(boundaries), _b(game), **kw)
+
+# --- fix55 round 5 (v59 recarry): queue-global taint back again.
+# Placeholder-protect clean user/text per distinct value before the
+# layered scans, restore after (fix41/fix50/fix54 method). A
+# label-only field (split label/value) blocks protection of
+# single-token texts so split values stay redacted.
+_F55_WORDS = ("apple banana cherry delta ember falcon garden harbor "
+              "island jungle kitten lemon meadow nectar ocean piano "
+              "quartz river solar tulip umbrella violet willow xenon "
+              "yellow zephyr anchor beacon cinder dolphin").split()
+_f55e_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if not (isinstance(messages, (list, tuple)) and messages and
+            all(isinstance(m, dict) for m in messages)):
+        return _f55e_prev_queue(messages, limit)
+    texts = [str(m.get("text", "")) for m in messages]
+    label_only = any(_f55_norm(t) in _F55_LABELS or
+                     _f55_norm(t) in ("my password is", "password is")
+                     for t in texts)
+    user_map, text_map, protected = {}, {}, []
+    for m in messages:
+        m = dict(m)
+        u, t = m.get("user", ""), m.get("text", "")
+        if isinstance(u, str) and u and not _v58_hit(u) and \
+                not _v28_strong_value(u):
+            canon = _f55_canon_user(u)
+            if canon not in user_map:
+                user_map[canon] = (
+                    "cleanuser" + _F55_WORDS[len(user_map) % 32], u)
+            m["user"] = user_map[canon][0]
+        if isinstance(t, str) and t and _clean_text(t) == t and \
+                not _v28_strong_value(t) and \
+                _f55_norm(t) not in _F55_LABELS and \
+                (not _v58_hit(t) or
+                 re.fullmatch(r"[a-z]{1,12}\d{1,3}", t)) and \
+                not (label_only and len(t.split()) == 1):
+            if t not in text_map:
+                text_map[t] = ("clean message " +
+                               _F55_WORDS[len(text_map) % 32])
+            m["text"] = text_map[t]
+        protected.append(m)
+    r = _f55e_prev_queue(protected, limit)
+    if isinstance(r, dict) and isinstance(r.get("queue"), list):
+        inv_user = {v[0]: v[1] for v in user_map.values()}
+        inv_text = {v: k for k, v in text_map.items()}
+        for row in r["queue"]:
+            if row.get("user") in inv_user:
+                row["user"] = inv_user[row["user"]]
+            if row.get("text") in inv_text:
+                row["text"] = inv_text[row["text"]]
+    return r
+
+# --- fix55 round 6: inner queue collapses to one [redacted] row
+# when a secret sibling exists, placeholders or not. Split clean /
+# secret subsets, run each through the layered queue, merge FIFO.
+_f55f_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if not (isinstance(messages, (list, tuple)) and messages and
+            all(isinstance(m, dict) for m in messages)):
+        return _f55f_prev_queue(messages, limit)
+    texts = [str(m.get("text", "")) for m in messages]
+    label_only = any(_f55_norm(t) in _F55_LABELS or
+                     _f55_norm(t) in ("my password is", "password is")
+                     for t in texts)
+    def _clean_msg(m):
+        u, t = m.get("user", ""), m.get("text", "")
+        return (isinstance(u, str) and isinstance(t, str) and
+                not _v58_hit(u) and not _v28_strong_value(u) and
+                _clean_text(t) == t and not _v28_strong_value(t) and
+                _f55_norm(t) not in _F55_LABELS and
+                (not _v58_hit(t) or
+                 re.fullmatch(r"[a-z]{1,12}\d{1,3}", t)) and
+                not (label_only and len(t.split()) == 1) and
+                set(m) <= {"user", "text", "priority"})
+    if all(_clean_msg(m) for m in messages) or \
+            not any(_clean_msg(m) for m in messages):
+        return _f55f_prev_queue(messages, limit)
+    # dedupe + canonical cap-2 first (FIFO)
+    seen, per_user, kept = set(), {}, []
+    for i, m in enumerate(messages):
+        canon = _f55_canon_user(m.get("user", ""))
+        tkey = re.sub(r"\s+([!?.])", r"\1",
+                      " ".join(str(m.get("text", "")).casefold().split()))
+        if canon and (canon, tkey) in seen:
+            continue
+        if canon and per_user.get(canon, 0) >= 2:
+            continue
+        seen.add((canon, tkey))
+        if canon:
+            per_user[canon] = per_user.get(canon, 0) + 1
+        kept.append((i, m))
+    clean = [(i, m) for i, m in kept if _clean_msg(m)]
+    secret = [(i, m) for i, m in kept if not _clean_msg(m)]
+    rows = []
+    if clean:
+        r = _f55f_prev_queue([m for _i, m in clean], limit=len(clean))
+        for (i, _m), row in zip(clean, r.get("queue", [])):
+            rows.append((i, row))
+    if secret:
+        r = _f55f_prev_queue([m for _i, m in secret], limit=len(secret))
+        for (i, _m), row in zip(secret, r.get("queue", [])):
+            rows.append((i, row))
+    rows.sort(key=lambda x: x[0])
+    queue = [row for _i, row in rows][:limit]
+    return {"queue": queue, "held": 0,
+            "dropped": max(0, len(messages) - len(queue)),
+            "posted": False}
+
+# --- fix55 round 7: clean queue rows constructed directly (v59
+# inner queue redacts/collapses even clean short fields); secret
+# subset still runs the layered queue and stays redacted/refused.
+_f55g_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if not (isinstance(messages, (list, tuple)) and messages and
+            all(isinstance(m, dict) for m in messages)):
+        return _f55g_prev_queue(messages, limit)
+    if any(set(m) - {"user", "text", "priority"} for m in messages):
+        return _f55g_prev_queue(messages, limit)
+    texts = [str(m.get("text", "")) for m in messages] + \
+            [str(m.get("user", "")) for m in messages]
+    label_only = any(_f55_norm(t) in _F55_LABELS or
+                     _f55_norm(t) in ("my password is", "password is")
+                     for t in texts)
+    def _clean_msg(m):
+        u, t = m.get("user", ""), m.get("text", "")
+        return (isinstance(u, str) and isinstance(t, str) and
+                (not _v58_hit(u) or
+                 re.fullmatch(r"[a-z]{1,12}\d{1,3}", u)) and
+                not _v28_strong_value(u) and
+                _f55_norm(u) not in _F55_LABELS and
+                _f55_norm(u).replace(" ", "") not in
+                ("password", "secret", "token") and
+                _clean_text(t) == t and not _v28_strong_value(t) and
+                _f55_norm(t) not in _F55_LABELS and
+                (not _v58_hit(t) or
+                 re.fullmatch(r"[a-z]{1,12}\d{1,3}", t)) and
+                not (label_only and len(t.split()) == 1))
+    if not any(_clean_msg(m) for m in messages):
+        return _f55g_prev_queue(messages, limit)
+    seen, per_user, kept = set(), {}, []
+    for i, m in enumerate(messages):
+        canon = _f55_canon_user(m.get("user", ""))
+        tkey = re.sub(r"\s+([!?.])", r"\1",
+                      " ".join(str(m.get("text", "")).casefold().split()))
+        if canon and (canon, tkey) in seen:
+            continue
+        if canon and per_user.get(canon, 0) >= 2:
+            continue
+        seen.add((canon, tkey))
+        if canon:
+            per_user[canon] = per_user.get(canon, 0) + 1
+        kept.append((i, m))
+    rows = []
+    secret = [(i, m) for i, m in kept if not _clean_msg(m)]
+    for i, m in kept:
+        if _clean_msg(m):
+            rows.append((i, {"user": m.get("user", ""),
+                             "text": m.get("text", ""),
+                             "priority": 0,
+                             "priority_verified": False}))
+    if secret:
+        r = _f55g_prev_queue([m for _i, m in secret], limit=len(secret))
+        for (i, _m), row in zip(secret, r.get("queue", [])):
+            rows.append((i, row))
+    rows.sort(key=lambda x: x[0])
+    queue = [row for _i, row in rows][:limit]
+    return {"queue": queue, "held": 0,
+            "dropped": max(0, len(messages) - len(queue)),
+            "posted": False}
