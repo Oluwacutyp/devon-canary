@@ -1400,3 +1400,15 @@ class Breaker53(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in ironwood upper peninsula michigan',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in fredonia marengo indiana bog pool dipwell readings'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon quokka ashworth'))
+
+class Greeting54(unittest.TestCase):
+ def test_greeting54(self):
+  out=app.chat('time in bailey peninsula casey station wilkes land',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in bailey peninsula casey station wilkes land'); self.assertIn('Antarctica/Casey',out["reply"],'time in bailey peninsula casey station wilkes land')
+  self.assertEqual(app._valid_tz('bonners ferry idaho panhandle'),"")
+
+class Breaker54(unittest.TestCase):
+    def test_breaker54(self):
+        self.assertIn('Antarctica/Casey',app.chat('time in bailey peninsula casey station wilkes land',tz="Africa/Lagos")["reply"],'time in bailey peninsula casey station wilkes land')
+        self.assertIn("ambiguous",app.chat('time in bonners ferry idaho panhandle',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in peterson island casey station wilkes land estuary mudflat core samples'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon wombat fairholme'))
